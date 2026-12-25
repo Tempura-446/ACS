@@ -46,6 +46,9 @@ func run(t: Object, seeds: Array) -> void:
 		print("  money %s wealth %s late %d halls %s" % [money, g.sects.values().map(func(x: Dictionary) -> int: return x.wealth), g.late, g.halls.values().map(func(x: Dictionary) -> int: return x.done)])
 		money = {}
 		print("  %s" % tally)
+		var ids: Array = g.told.keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
+		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)

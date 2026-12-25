@@ -59,6 +59,11 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 
 ## Lives of their own (0.5)
 - **Missions:** the master asks one person, who may refuse and says why, or pins a paper anyone may take. Everyone else pins papers too.
+- **The ladder (0.6.1):** Mortal, Qi Refining (nine layers), Foundation, Golden Core, Nascent Soul, Spirit Transformation, Void Refining,
+  Body Integration, Great Vehicle, Crossing Tribulation. A stage is climbed in thirds, shown as layers or early, middle, late and peak;
+  each third makes the body a little stronger. (`Data.REALMS`, `sim/cultivation.gd`)
+- **Tiers and grades (0.6.1):** gear 凡器 法器 灵器 法宝 仙器, arts 凡黄玄地天, both graded 下中上极; pills by 品, beasts by 阶.
+  Grades are close enough that a higher tier always wins. (`Items.rank`)
 - **Belongings and arts:** five tiers for gear, forms (功法) and heart methods (心法). Pieces are forged, bought, found or won;
   finders may keep them, and say so or not. Prodigies and the highly cultivated write new arts. (`sim/items.gd`, `sim/arts.gd`)
 - **Halls and posts:** seven halls. A post has a wage and a term of ten days; it can be refused, but once signed it binds,
@@ -70,7 +75,7 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
   name for good or ill decides who invites it. (`sim/fairs.gd`)
 - **The master's heart:** meet, write, court, marry, part, or keep a secret that may come out. Adults only, and told without detail.
   Children take after their parents' roots and are usually better than strangers. (`sim/master.gd`, `sim/lives.gd`)
-- **Endless:** chosen at the start or after winning. Four realms past the Golden Core, an age of the world each year that changes
+- **Endless:** chosen at the start or after winning. Six realms past the Golden Core, an age of the world each year that changes
   the rules, goals that never run out, and ascension, which leaves a lasting gift. (`sim/endless.gd`)
 
 ## A longer memory (0.6)

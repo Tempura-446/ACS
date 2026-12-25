@@ -1826,6 +1826,23 @@ func test_ladder() -> void:
 	Sim.upgrade(g)
 	ok(d.stage == Endless.TOP, "the summit is still the summit")
 
+func test_tide() -> void:
+	var g := game()
+	g.hard = 2
+	g.band = {"kind": "beast", "dead": 2}
+	Combat._turn(g)
+	ok(g.tide < -0.2, "after a bad raid the next is smaller")
+	g.band = {"kind": "beast"}
+	for i in 12: Combat._turn(g)
+	ok(g.tide > 0.2 and g.tide <= 0.3, "a sect that never bleeds draws a crowd: %s" % g.tide)
+	g.told = {}
+	var got := []
+	for i in 5:
+		g.event = {}
+		Tales.begin(g, ["peakwell", "peakcook", "peakghost", "peakharvest", "peakguest"], {"who": g.disciples[0].id})
+		got.append(g.last_event)
+	ok(got.all(func(x: String) -> bool: return got.count(x) == 1), "five stories, five different ones: %s" % [got])
+
 func test_polish() -> void:
 	# The watchtower keeps its promise.
 	var g := staffed(80, 10)

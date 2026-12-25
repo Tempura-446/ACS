@@ -203,6 +203,7 @@ static func _wars(g: Dictionary) -> void:
 	if tie(g, a, b) > -45 or at_war(g, a) or at_war(g, b): return
 	g.wars.append({"a": a, "b": b, "until": g.time + 8 * Data.DAY})
 	Sim.say(g, "War: the %s has marched on the %s." % [ALL[a].name, ALL[b].name], "bad")
-	if g.event.is_empty() and g.goal >= 5:
+	if g.event.is_empty() and g.goal >= 5 and g.time >= g.next_plea:
+		g.next_plea = g.time + 30 * Data.DAY
 		var ask := a if g.sects[a].rel >= g.sects[b].rel else b
 		Tales.begin(g, ["callarms"], {"sect": ask, "foe": b if ask == a else a})

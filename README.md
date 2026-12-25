@@ -1,14 +1,33 @@
 # Cloudroot
 
-An offline cultivation sect sim for Android, made with Godot 4.8. "Cloudroot" is a working title.
-Raise disciples from Qi Refining to the Golden Core, shape the valley by feng shui, and survive the tribulation,
-or play endless mode, where the realms go on and the world changes age every year.
-All art and sound is made by code in this repository.
+**An offline cultivation sect sim for Android: raise a mountain full of stubborn people from mortal dust to heaven.**
 
-## Install on a phone
+Raise disciples from Qi Refining (炼气) to the Golden Core (金丹), shape the valley by feng shui, and survive the tribulation,
+or play endless mode, where the realms go on to the edge of the sky and the world changes age every year.
+No account, no ads, no permissions, never online. Made with Godot 4.8; all art and sound is made by code in this repository.
+"Cloudroot" is a working title.
 
-Copy `cloudroot.apk` to the phone, open it, and allow installs from that app when Android asks. Needs a 64-bit phone
-with Android 7 or newer. It asks for no permissions and never goes online. New builds install over old ones and keep the save.
+---
+
+## Latest Release (`v0.6.1`)
+
+Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
+
+| Platform | Recommended Download | Checksum | Install Notes |
+| --- | --- | --- | --- |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.6.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.6.1/Cloudroot-0.6.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.6.1/Cloudroot-0.6.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+
+---
+
+## Highlights
+
+- **v0.6.1, the ladder and the polish**: Realms now follow the classic xianxia order: nine layers of Qi Refining, then Foundation, Golden Core, Nascent Soul, Spirit Transformation, Void Refining, Body Integration, Great Vehicle and Crossing Tribulation, with early, middle, late and peak steps. Gear runs from mortal tools (凡器) to immortal artifacts (仙器) and arts from Mortal to Heaven (凡黄玄地天), each in four grades. Pills have ranks and beasts have orders. Trees fade in front of people, pages can be pulled taller, help steps back once read, the second mountain has a painted view, travel has 18 new stories, and Merciless is hard without being random.
+- **v0.6.0, the desk and the heir**: A morning desk with standing orders, hard seasons, an heir who can take your seat, people who leave and come back, letters from the ascended, a second mountain, and lightning, shaking and sound.
+- **v0.5.0, a free world**: Admission day, gatherings, the master's own heart, marriages and children, and endless play.
+- **v0.4.0, work and money**: Halls, posts, contracts and wages, and a market that remembers.
+- **v0.3.0, lives of their own**: Missions people can refuse, gear and arts in tiers, forging, manuals, and journeys they choose themselves.
+
+---
 
 ## Work on it
 
@@ -17,9 +36,10 @@ with Android 7 or newer. It asks for no permissions and never goes online. New b
     godot --headless -s tests/run.gd -- part 0 4      # every fourth test; run parts 0 to 3 side by side
     godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
     ENDLESS=240 godot --headless -s tests/run.gd -- bot 1   # the same without an end; also HARD=0..2, NEGLECT=1, NOWAGES=1
-    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to m)
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to n)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
+    python3 tools/han-font.py FULL_FONT.woff2         # after using new Chinese characters
 
 `sim/` holds the rules and knows nothing about the screen: `mind.gd` is how disciples think, `sects.gd` and `region.gd`
 the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts and wages, `market.gd` prices and orders,

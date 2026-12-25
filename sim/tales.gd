@@ -127,7 +127,43 @@ const LIST := {
 		"options": [{"label": "Teach them manners", "chance": "party", "win": {"gain": {"spirit": 3}, "learn": 4}, "fail": {"hurt": 35}}, {"label": "Go round through the bog", "lose_day": 1, "mine": ["Lost a boot in the bog", -3]}]},
 	"pilgrim": {"at": "road", "title": "An old pilgrim", "text": "An old pilgrim shares the fire and most of your supper, and asks what you are looking for.",
 		"options": [{"label": "The Way", "insight": 6}, {"label": "Somewhere new", "reveal": 2}, {"label": "Supper", "mine": ["The pilgrim laughed", 5], "bond": 5}]},
+	"inn": {"at": "road", "title": "One room left", "text": "The inn has one room, four thin blankets and a stove with opinions. The innkeeper would trade a bed for a day of chopping.",
+		"options": [{"label": "Chop the wood", "lose_day": 1, "gain": {"rice": 14}, "bond": 6}, {"label": "Pay and sleep", "gain": {"spirit": -1}, "mine": ["A real bed", 9]}, {"label": "Sleep in the stable", "learn": 3, "bond": 3}]},
+	"bell": {"at": "road", "title": "A bell in the fog", "text": "Fog to the knees, then to the chin. Somewhere on the left a bell is ringing, slowly, the way one calls cattle, or people.",
+		"options": [{"label": "Follow the bell", "chance": 60, "win": {"insight": 8, "gain": {"spirit": 3}}, "fail": {"hurt": 20, "lose_day": 1}}, {"label": "Sit still until it lifts", "lose_day": 1, "qi": 15}, {"label": "Sing louder than it", "mine": ["We sang all night", 5], "bond": 5}]},
+	"oxcart": {"at": "road", "title": "The stubborn ox", "text": "A family stands around an ox that has sat down in the middle of the road and will not discuss it.",
+		"options": [{"label": "Pull the cart yourselves", "gain": {"rice": 12}, "hurt": 8}, {"label": "Let {who} talk to the ox", "chance": "heart", "win": {"learn": 8, "gain": {"rice": 12}}, "fail": {"mine": ["The ox won", -4]}}, {"label": "Walk round", "qi": 5}]},
+	"swordtree": {"at": "road", "title": "A sword in a pine", "text": "Someone drove a sword into a pine so long ago that the bark has closed round it. Only the grip shows, worn by a hundred hopeful hands.",
+		"options": [{"label": "Pull", "chance": 25, "win": {"item": ["weapon", 2]}, "fail": {"mine": ["The tree kept it", -3]}}, {"label": "Study how it was thrown", "learn": 9}, {"label": "Tie a ribbon like the others", "mood": ["A wish on a pine", 3]}]},
+	"funeral": {"at": "road", "title": "White flags", "text": "A funeral is coming the other way on a path wide enough for one. The drummer looks at your robes and stops drumming.",
+		"options": [{"label": "Step into the field and bow", "insight": 5, "mine": ["They bowed back", 4]}, {"label": "Offer a prayer", "gain": {"herbs": -3}, "insight": 9}, {"label": "Ask who it was", "reveal": 2}]},
+	"debtor": {"at": "road", "title": "A man running", "text": "A man runs past, says he was never here, and climbs into a ditch. Two collectors with sticks arrive, very polite.",
+		"options": [{"label": "Pay his debt", "gain": {"spirit": -3}, "mood": ["We paid a stranger's debt", 6]}, {"label": "Send the collectors off", "chance": "party", "win": {"gain": {"spirit": 2}, "bond": 4}, "fail": {"hurt": 30}}, {"label": "Point at the ditch", "gain": {"spirit": 2}, "mine": ["I pointed at the ditch", -6]}]},
+	"snowfox": {"at": "road", "title": "Tracks that stop", "text": "Small tracks run beside yours all morning, then stop in the middle of clean snow. In your pack, the dried fish is gone. A flower lies in its place.",
+		"options": [{"label": "Leave more fish", "gain": {"rice": -4}, "qi": 20}, {"label": "Keep the flower", "gain": {"herbs": 6}}, {"label": "Set a watch tonight", "chance": 35, "win": {"beast": 1}, "fail": {"mine": ["Stayed up for nothing", -3]}}]},
+	"milestone": {"at": "road", "title": "The wrong milestone", "text": "This is the third time today you have passed the stone that says nine li to home.",
+		"options": [{"label": "Turn the stone round", "chance": 55, "win": {"insight": 7}, "fail": {"lose_day": 1}}, {"label": "Walk backwards", "mine": ["It worked, do not ask", 5]}, {"label": "Break the array", "chance": "party", "win": {"gain": {"spirit": 5}, "learn": 5}, "fail": {"hurt": 25}}]},
+	"rivalcamp": {"at": "road", "two": true, "title": "Another fire", "text": "There is already a fire where you meant to camp. Two wanderers from nowhere in particular make room, and one of them has a wine jar.",
+		"options": [{"label": "Trade stories", "reveal": 2, "bond": 4}, {"label": "Trade blows, kindly", "learn": 8, "hurt": 10}, {"label": "Finish the jar", "bond": 9, "mine": ["My head", -3]}]},
 	# --- places ---
+	"ruin_school": {"at": "ruin", "title": "A lesson still going on", "text": "{place}. Rows of stone desks, and on the wall a problem in chalk that is not quite finished. The chalk is fresh.",
+		"options": [{"label": "Finish it", "chance": "heart", "win": {"item": ["manual", 2]}, "fail": {"learn": 5}}, {"label": "Write a harder one below", "learn": 12}, {"label": "Search the desks", "gain": {"spirit": 5, "ore": 3}}]},
+	"lair_empty": {"at": "lair", "title": "Nobody home", "text": "{place}. The den is empty and still warm. By the size of the bed, that will not last.",
+		"options": [{"label": "Take what it hoarded", "chance": 65, "win": {"gain": {"spirit": 7, "hide": 4}}, "fail": {"hurt": 45}}, {"label": "Wait in ambush", "chance": "party", "win": {"gain": {"hide": 8, "herbs": 8}, "learn": 5}, "fail": {"hurt": 50}}, {"label": "Leave quietly", "qi": 10, "bond": 3}]},
+	"vale_bees": {"at": "vale", "title": "Bees the size of thumbs", "text": "{place}. The bees here carry sparks instead of pollen, and the whole slope hums a little below hearing.",
+		"options": [{"label": "Take honey", "chance": 60, "win": {"gain": {"herbs": 12}, "pill": {"heal": 2}}, "fail": {"hurt": 25, "gain": {"herbs": 5}}}, {"label": "Meditate to the hum", "qi": 30}, {"label": "Move a hive downhill", "gain": {"rice": 15}, "lose_day": 1}]},
+	"vein_old": {"at": "vein", "title": "Somebody else's lamp", "text": "{place}. An old gallery runs off to the left. There is a lamp in it, lit, and nobody holding it.",
+		"options": [{"label": "Follow the lamp", "chance": 55, "win": {"gain": {"ore": 12, "spirit": 5}}, "fail": {"hurt": 30}}, {"label": "Shore up the gallery first", "lose_day": 1, "gain": {"ore": 10}}, {"label": "Leave it an offering", "gain": {"rice": -4}, "insight": 7}]},
+	"vein_miners": {"at": "vein", "title": "A disagreement with shovels", "text": "{place}. Miners from two villages have each found the vein first, and are about to settle it.",
+		"options": [{"label": "Judge between them", "chance": "heart", "win": {"gain": {"spirit": 9}, "mood": ["Two villages thanked us", 5]}, "fail": {"hurt": 15}}, {"label": "Buy both out", "gain": {"spirit": -5, "ore": 20}}, {"label": "Dig while they argue", "gain": {"spirit": 5}, "mine": ["We dug while they argued", -4]}]},
+	"village_play": {"at": "village", "title": "A play about you", "text": "{place}. The travelling players are doing the story of your sect. {who} is played by a goat.",
+		"options": [{"label": "Laugh the loudest", "mood": ["The goat was very good", 7]}, {"label": "Join them on stage", "chance": "heart", "win": {"learn": 6, "gain": {"spirit": 4}}, "fail": {"mine": ["Forgot my own lines", -7]}}, {"label": "Pay them for a better ending", "gain": {"spirit": -3}, "loyal": 2}]},
+	"village_well": {"at": "village", "title": "The sour well", "text": "{place}. The well has gone sour, and the headman has a theory about foreigners. He is looking at your boots.",
+		"options": [{"label": "Climb down and look", "chance": 65, "win": {"gain": {"rice": 18}, "insight": 4}, "fail": {"hurt": 20}}, {"label": "Treat the sick", "gain": {"herbs": -8, "rice": 10}, "mood": ["We mended a village", 7]}, {"label": "Dig a new one", "lose_day": 1, "gain": {"rice": 16}}]},
+	"shrine_keeper": {"at": "shrine", "title": "A keeper of no one", "text": "{place}. A very small keeper sweeps a very large shrine and cannot remember which god it was for.",
+		"options": [{"label": "Help them choose one", "insight": 7, "mine": ["We chose a god", 5]}, {"label": "Mend the roof", "gain": {"wood": -10}, "qi": 20, "bond": 6}, {"label": "Ask what is in the box", "chance": 45, "win": {"item": ["manual", 2]}, "fail": {"demon": 8}}]},
+	"rift_letter": {"at": "rift", "title": "A letter, falling upward", "text": "{place}. Leaves fall up into the gap here. So does a letter, slowly, addressed in {who}'s own hand.",
+		"options": [{"label": "Catch it", "chance": 55, "win": {"learn": 20, "insight": 5}, "fail": {"hurt": 30}}, {"label": "Read it aloud as it goes", "insight": 9}, {"label": "Send an answer after it", "qi": 35}]},
 	"ruin_door": {"at": "ruin", "title": "The unopened hall", "text": "{place}. Dust, pillars, and a bronze door that hums when {who} stands near it.",
 		"options": [{"label": "Force the door", "chance": "party", "win": {"relic": true, "gain": {"spirit": 6}}, "fail": {"hurt": 45}}, {"label": "Copy the carvings", "insight": 10}, {"label": "Pry loose the bronze", "gain": {"stone": 18, "spirit": 3}}]},
 	"ruin_dead": {"at": "ruin", "title": "Someone still sweeps here", "text": "{place}. The floor is clean. A thin ghost with a broom waits politely for you to notice.",
@@ -178,7 +214,9 @@ static func sects_for(g: Dictionary, id: String) -> Array:
 ## Fills in who and where, then opens the story, or sends a visitor walking in to bring it.
 static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	if ids.is_empty(): return
-	var fresh_ids := ids.filter(func(x: String) -> bool: return x != g.last_event)
+	# Whatever has been told least comes next, so nothing comes round again while something else is waiting.
+	var least: int = ids.reduce(func(v: int, x: String) -> int: return mini(v, g.told.get(x, 0)), 9999)
+	var fresh_ids := ids.filter(func(x: String) -> bool: return x != g.last_event and g.told.get(x, 0) <= least)
 	e.id = Rng.pick(g, fresh_ids if fresh_ids else ids)
 	g.last_event = e.id
 	g.told[e.id] = g.told.get(e.id, 0) + 1

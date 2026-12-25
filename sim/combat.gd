@@ -192,6 +192,7 @@ static func _won(g: Dictionary) -> void:
 		g.raiding = false
 		Sim.say(g, "The thieves are caught, and everything is back where it belongs." if not g.band.get("lost", false) else "The rest of the thieves are caught.", "good")
 		return
+	_turn(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
 	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
@@ -357,10 +358,17 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (g.omen if g.raid_kind == "beast" else 1.0)
+	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0)
+
+## Raiders talk. A sect that buried people is left with less worth taking; on Merciless, one that never bleeds draws bigger bands.
+static func _turn(g: Dictionary) -> void:
+	var dead: int = g.band.get("dead", 0)
+	if dead: g.tide = maxf(-0.5, minf(0.0, g.tide) - 0.14 * mini(3, dead))
+	elif g.tide < 0: g.tide = minf(0.0, g.tide + 0.12)
+	elif g.hard == 2: g.tide = minf(0.3, g.tide + 0.05)
 
 static func size(g: Dictionary) -> int:
-	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.4][g.hard]), 1, 8)
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]), 1, 8)
 
 static func _spawn(g: Dictionary, what: String) -> void:
 	var day := pressure(g)

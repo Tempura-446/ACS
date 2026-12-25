@@ -427,6 +427,7 @@ func people() -> void:
 	await shot("66-life")
 	main.hud.close_sheet()
 	g.cup.next = g.time + 1000
+	g.cup.who = -1
 	g.fair.kind = ""
 	main.hud._site = -1
 	await press("World")
@@ -501,7 +502,7 @@ func money() -> void:
 	await wait(12)
 	await shot("86-hall")
 	await reach("Make head")
-	print("head made by touch: ", g.halls.cauldron.head == d.id)
+	print("head made by touch: ", g.halls.cauldron.head >= 0)
 	main.hud.close_modal()
 	await reach("Orders")
 	await shot("87-orders")
@@ -607,6 +608,8 @@ func beyond() -> void:
 	await reach(g.me.name)
 	await wait(6)
 	await shot("A8-you")
+	await reach("Heart")
+	await wait(6)
 	await reach(Master.them(g, g.me.hearts[0]).name)
 	await wait(10)
 	await shot("A9-heart")
