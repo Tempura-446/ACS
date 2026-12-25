@@ -125,10 +125,10 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	while name == "" or ALL.values().any(func(a: Dictionary) -> bool: return a.name == name or a.name.get_slice(" ", 0) == name.get_slice(" ", 0)): name = "%s %s" % [Rng.pick(g, FIRST), Rng.pick(g, LAST)]
 	var kind: Array = Rng.pick(g, TEMPERS)
 	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
-	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2]}
+	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
 	if g.has("treasures"): Relics.spoils(g, id, by)
 	st.gen = st.get("gen", 0) + 1
-	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0}, true)
+	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0, "seen": {}, "ways": {}}, true)
 	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)
 	g.wars = g.wars.filter(func(w: Dictionary) -> bool: return id not in [w.a, w.b])
 	for s: Dictionary in g.region.sites:

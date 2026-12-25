@@ -15,6 +15,7 @@ var hud := Hud.new()
 var cam := Camera2D.new()
 var sfx := Sound.new()
 var voice := Voice.new()
+var updater := Updater.new()
 var playing := false
 var _touch := {}
 var _moved := 0.0
@@ -24,6 +25,7 @@ var _glide := Vector2.ZERO
 var config := ConfigFile.new()
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
+var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
 
@@ -33,9 +35,12 @@ func _ready() -> void:
 	sfx.music = config.get_value("sound", "music", true)
 	sfx.effects = config.get_value("sound", "effects", true)
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
+	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
+	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
 	add_child(sfx)
 	add_child(Studio.new())
 	add_child(voice)
+	add_child(updater)
 	voice.spoke.connect(valley.speak)
 	valley.voice = voice
 	add_child(valley)
@@ -45,6 +50,7 @@ func _ready() -> void:
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
 		cam.position = p
+		_follow = 0.0
 		sfx.play("bad")
 		hud.toast("Attackers have entered the valley", "bad"))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
@@ -56,6 +62,8 @@ func _ready() -> void:
 	voice.setup(config)
 	_open(SaveGame.load_game())
 	hud.show_title(not g.is_empty())
+	updater.changed.connect(hud.updates._changed)
+	updater.setup(config)
 	if g.is_empty(): _open(Sim.new_game(int(Time.get_unix_time_from_system()) % 100000, "Cloudroot"))
 
 func _fit() -> void:
@@ -99,6 +107,8 @@ func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
 	config.set_value("sound", "effects", sfx.effects)
 	config.set_value("play", "pace", pace)
+	config.set_value("play", "large", Look.scale > 1)
+	config.set_value("play", "saver", Engine.max_fps > 0)
 	config.save("user://settings.cfg")
 
 func _process(dt: float) -> void:
@@ -118,6 +128,15 @@ func _process(dt: float) -> void:
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(dt, running)
 	if playing: sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt)
+	if not _touch.is_empty() or g.enemies.is_empty(): _follow = -1.0
+	elif _follow >= 0 and hud.orders.visible:
+		# First where they came in, then with the fight, in the part of the screen the orders leave free.
+		_follow += dt
+		if _follow > 2.0:
+			var all: Array = g.enemies + g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
+			var mid: Vector2 = all.reduce(func(v: Vector2, x: Dictionary) -> Vector2: return v + x.pos, Vector2.ZERO) / all.size()
+			var low := Vector2.ZERO if hud.wide else Vector2(0, 90 / cam.zoom.y)
+			cam.position = cam.position.lerp(Art.iso(mid + Vector2(0.5, 0.5)) + low, minf(1, dt * 1.5))
 	if _touch.is_empty():
 		cam.position += _glide * dt
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))

@@ -108,7 +108,9 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			if a and b:
 				Person.change_bond(g, a, b, 4 + skill * 0.4)
 				for o: Dictionary in [a, b]: Person.feel(g, o, "Ran into someone, quite by accident", 4, 1)
-		"array": g.array = minf(100, g.array + 5 + skill * 0.6)
+		"array":
+			g.array = minf(100, g.array + 5 + skill * 0.6)
+			Battle.study(g, d, skill)
 		"tea":
 			if g.stock.herbs < 1: return
 			g.stock.herbs -= 1
@@ -217,7 +219,7 @@ static func _record(g: Dictionary, d: Dictionary, skill: float) -> void:
 static func brace(g: Dictionary) -> void:
 	var n := 0
 	for d: Dictionary in g.disciples:
-		if d.downed or g.charms < 1 or not Combat.wants_to_fight(d): continue
+		if d.downed or g.charms < 1 or not Combat.wants_to_fight(g, d): continue
 		g.charms -= 1
 		d.ward += Person.max_hp(d) * 0.15
 		n += 1

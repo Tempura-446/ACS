@@ -159,6 +159,7 @@ const LESSONS := {
 	"posts": ["Posts and wages", "Open a post, set the pay, and people decide for themselves whether to take it. Once they sign, they stay for the term. Payday comes every five days, and unpaid people walk.", "posts"],
 	"break": ["A breakthrough", "The way to Foundation can fail. Their page lists what helps and what hurts. Insight, a good meditation hall and a Foundation pill count most.", "person"],
 	"ring": ["The five elements", "Every blow has an element, from the weapon or the art behind it. Every body has one, from its armour or its law. Water beats fire, fire metal, metal wood, wood earth, earth water. The scouts say what is coming, and Today shows who should meet it.", ""],
+	"battle": ["Commanding a battle", "Set a formation, say who stands where, and give orders while they fight. Their captain does the same: a sign over the fight says what they are up to, and each has an answer. They remember how you fight, so change now and then. Or leave it to your steadiest fighter.", "battle"],
 	"scout": ["They have a plan", "Clever enemies look for a weak spot before they come. The scouts tell us what they were looking at, and we have a day to do something about it.", ""],
 	"want": ["Hard times", "Two days' warning, then something runs short for a while. The Market tab buys what we lack, and standing orders can stop us selling it.", "market"],
 	"loyal": ["Loyalty", "Everyone keeps their own opinion of you. It falls when they are ignored, unpaid or passed over. Below 28 they start packing, and some go to other sects.", "person"],
@@ -183,6 +184,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"posts": return Halls.open(g)
 		"break": return g.disciples.any(func(d: Dictionary) -> bool: return Cultivation.can_break(d))
 		"ring": return g.raid_warned and g.lessons.has("raid") and Elements.raid(g) != ""
+		"battle": return g.raid_warned and g.raid_kind != "beast" and g.lessons.has("raid")
 		"scout": return g.plan != "" and g.raid_warned
 		"want": return not g.want.is_empty()
 		"loyal": return g.goal >= 4 and g.disciples.any(func(d: Dictionary) -> bool: return d.loyal < 40)
