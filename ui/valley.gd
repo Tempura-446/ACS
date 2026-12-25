@@ -505,7 +505,20 @@ func _effect(x: Dictionary) -> void:
 		"bolt":
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
 			sound.emit("tap")
-		_: _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2), "age": 0.0})
+		_: _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": _ink(x), "age": 0.0, "size": 21 if x.get("el", "") else (13 if x.get("weak", false) else 16)})
+
+## A blow that beats the other element is written large in its own colour; one that is beaten, small and grey.
+func _ink(x: Dictionary) -> Color:
+	if x.get("weak", false): return Color("a8a09a")
+	if x.get("el", ""): return Look.EL[x.el].lightened(0.3)
+	return Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2)
+
+## The element of someone in a fight, as a small seal.
+func _seal(at: Vector2, el: String) -> void:
+	if el == "": return
+	over.draw_circle(at, 8.5, Look.INK)
+	over.draw_arc(at, 8.5, 0, TAU, 20, Look.EL[el], 1.5, true)
+	_label(at + Vector2(0, 4.5), Elements.HAN[el], 12, Look.EL[el].lightened(0.3))
 
 ## Light at a place on the map, with the sound and the shaking that belong to it.
 func burst(kind: String, at: Vector2, color := Color("ffe9a8")) -> void:
@@ -606,10 +619,12 @@ func _draw_over() -> void:
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
 		_label(p + Vector2(0, 18), d.name.get_slice(" ", 1), 14, Look.TEXT)
+		if g.enemies and d.task.get("kind", "") == "fight": _seal(p + Vector2(-23, -64), Elements.strikes(d))
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:
 		if figs.has("e%d" % e.id): 
 			_bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
+			_seal(figs["e%d" % e.id].position + Vector2(-23, -50), e.get("el", ""))
 			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
 	for u: Dictionary in g.guests:
 		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)

@@ -741,7 +741,7 @@ static func dare_problem(g: Dictionary, id: String) -> String:
 	return "" if Steward.champion(g) else "Nobody is fit to fight"
 
 static func dare_odds(g: Dictionary, id: String) -> int:
-	return clampi(roundi(48 + (Person.might(Steward.champion(g)) - 8 - g.sects[entry(g, id).sect].power * 0.36) * 1.3), 6, 88)
+	return clampi(roundi(48 + (Person.might(Steward.champion(g)) - 8 - g.sects[entry(g, id).sect].power * 0.36) * 1.3) + Elements.odds([Steward.champion(g)], Sects.ALL[entry(g, id).sect].el, 12), 6, 88)
 
 ## Our best against theirs, with the treasure on the table between them.
 static func dare(g: Dictionary, id: String) -> bool:
@@ -822,7 +822,7 @@ static func view(g: Dictionary) -> Dictionary:
 	return {"title": n, "text": "", "options": [["Continue", "", true]]}
 
 static func _duel(g: Dictionary, e: Dictionary) -> int:
-	return clampi(roundi(52 + (Person.might(Person.any(g, e.who)) - g.sects[e.sect].power * 0.33) * 1.4), 8, 90) if Person.any(g, e.who) else 8
+	return clampi(roundi(52 + (Person.might(Person.any(g, e.who)) - g.sects[e.sect].power * 0.33) * 1.4) + Elements.odds([Person.any(g, e.who)], Sects.ALL[e.sect].el, 12), 8, 90) if Person.any(g, e.who) else 8
 
 static func choose(g: Dictionary, i: int) -> void:
 	var v := view(g)
