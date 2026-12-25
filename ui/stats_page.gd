@@ -9,6 +9,7 @@ var g: Dictionary:
 
 func show(d: Dictionary) -> void:
 	h.hint("self", "Touch anything here to see what it does and what makes it so. Attributes change slowly, with practice, with each new realm, and in a revelation.")
+	_plate(d)
 	_facts(d)
 	h.body.add_child(webs(d, true, true))
 	h.body.add_child(h.section("Nature"))
@@ -156,3 +157,86 @@ func brief(v: VBoxContainer, d: Dictionary) -> void:
 	best.sort_custom(func(a: String, b: String) -> bool: return d.skills[a] + d.flair[a] * 3 > d.skills[b] + d.flair[b] * 3)
 	skills(v, d, best.slice(0, 5))
 	v.add_child(h.lab("Wants to: %s." % Data.AMBITIONS[d.ambition][0].to_lower(), 16))
+
+# --- the name they have earned ---
+
+func _plate(d: Dictionary) -> void:
+	var b := h.btn("%s %s" % [Titles.LIST[d.title].name, Titles.LIST[d.title].han] if d.title else "Titleless", func() -> void: titles(d))
+	b.add_theme_color_override("font_color", Look.GOLD if d.title else Look.MUTED)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.body.add_child(h.row([b, h.btn("Compare", func() -> void: choose(d))], 8))
+
+func titles(d: Dictionary) -> void:
+	var v := h._modal("What people call %s" % Lives.short(d), "A title comes from deeds. One is worn at a time.", true)
+	for k: String in d.titles: v.add_child(h._card(h.col([h.row([h.lab("%s %s" % [Titles.LIST[k].name, Titles.LIST[k].han], 18, Look.GOLD, true), h.lab("Worn" if d.title == k else "", 16, Look.tone("good"), true, false)]),
+		h.lab("%s. For %s." % [Items.stat_text(Titles.LIST[k].plus), Titles.need_text(k)], 16, Look.MUTED)], 0), func() -> void:
+			Titles.wear(d, "" if d.title == k else k)
+			h._rebuild(h._sheet_sig.call())
+			titles(d)))
+	var near: Array = Titles.LIST.keys().filter(func(k: String) -> bool: return not k in d.titles)
+	var far := func(k: String) -> float: return float(Titles.count(g, d, Titles.LIST[k].count)) / Titles.LIST[k].need
+	near.sort_custom(func(a: String, b: String) -> bool: return far.call(a) > far.call(b))
+	v.add_child(h.section("Within reach"))
+	for k: String in near.slice(0, 4):
+		var x: Dictionary = Titles.LIST[k]
+		var have: float = far.call(k)
+		v.add_child(h.col([h.row([h.lab(x.name, 17, Look.TEXT, true), h.lab("" if x.get("plain", false) else "%d of %d" % [Titles.count(g, d, x.count), x.need], 16, Look.MUTED, true, false)]), h.bar(func() -> float: return have, Look.GOLD, 8),
+			h.lab("%s. For %s." % [Items.stat_text(x.plus), Titles.need_text(k)], 16, Look.MUTED)], 2))
+	v.add_child(h.btn("Close", h.close_modal))
+
+# --- two people side by side ---
+
+func choose(d: Dictionary) -> void:
+	var v := h._modal("Compare %s with" % Lives.short(d), "", true)
+	for o: Dictionary in g.disciples: if o.id != d.id: v.add_child(h._card(h.row([Portrait.make(o, 48), h.col([h.lab(o.name, 18, Look.TEXT, true), h.lab(Cultivation.title(o), 16, Look.MUTED)], 0)], 10), func() -> void: compare(d, o)))
+	v.add_child(h.btn("Close", h.close_modal))
+
+func compare(a: Dictionary, b: Dictionary) -> void:
+	var v := h._modal("Side by side", "", true)
+	var face := func(d: Dictionary, c: Color) -> Control:
+		var name := h.lab(Lives.short(d), 19, c, true)
+		var r: Control = h.row([Portrait.make(d, 56), h.col([name, h.lab(Cultivation.title(d), 16, Look.MUTED)], 0)], 8)
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return r
+	v.add_child(h.row([face.call(a, Look.GOLD), face.call(b, WebChart.COOL)], 8))
+	var keys: Array = Stats.SIX.keys()
+	var w := WebChart.make(Vector2(300, 230), keys.map(func(k: String) -> String: return Stats.SIX[k].name), keys.map(func(k: String) -> float: return float(Stats.of(a, k))), 24.0, 10.0)
+	w.rival = keys.map(func(k: String) -> float: return float(Stats.of(b, k)))
+	v.add_child(w)
+	v.add_child(h.section("In a fight"))
+	for x: Array in [["Attack", Person.attack(a), Person.attack(b), 80.0], ["Armour", Person.armor(a) * 100, Person.armor(b) * 100, 60.0], ["Health", Person.max_hp(a), Person.max_hp(b), 400.0], ["Dodge", Stats.dodge(a), Stats.dodge(b), 35.0], ["Critical", Stats.crit(a), Stats.crit(b), 40.0]]:
+		v.add_child(Versus.make(x[0], x[1], x[2], maxf(maxf(x[1], x[2]), x[3] * 0.5)))
+	v.add_child(h.section("Battle skills"))
+	for k: String in Stats.BATTLE: v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	v.add_child(h.section("Lifestyle skills"))
+	for k: String in Stats.life(): v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	v.add_child(h.btn("Close", h.close_modal))
+
+# --- finding the right person ---
+
+## What the list of disciples can be sorted by: [key, name, how much, how it is written].
+func orders() -> Array:
+	var out := [["", "How they came", func(d: Dictionary) -> float: return -d.id, ""], ["realm", "Realm", func(d: Dictionary) -> float: return Cultivation.level(d) + d.qi * 0.00001, ""], ["might", "Strength", func(d: Dictionary) -> float: return Person.might(d), "%d"],
+		["loyal", "Loyalty", func(d: Dictionary) -> float: return d.loyal, "%d"], ["mood", "Mood", func(d: Dictionary) -> float: return d.mood, "%d"], ["demon", "Inner demon", func(d: Dictionary) -> float: return d.demon, "%d"]]
+	for k: String in Stats.SIX: out.append([k, Stats.SIX[k].name, func(d: Dictionary) -> float: return float(Stats.of(d, k)), "%d"])
+	for k: String in Stats.SKILLS: out.append(["s_" + k, Stats.SKILLS[k].name, func(d: Dictionary) -> float: return d.skills[k], "%d"])
+	return out
+
+func order(key: String) -> Array:
+	for x: Array in orders(): if x[0] == key: return x
+	return orders()[0]
+
+func ask_order(now: String, cb: Callable) -> void:
+	var v := h._modal("Sort by", "", true)
+	var all := orders()
+	var pick := func(x: Array) -> Button: return h.chip(x[1], x[0] == now, func() -> void:
+		h.close_modal()
+		cb.call(x[0]))
+	v.add_child(h.flow(all.slice(0, 6).map(pick)))
+	v.add_child(h.section("Attributes"))
+	v.add_child(h.flow(all.slice(6, 12).map(pick)))
+	v.add_child(h.section("Battle skills"))
+	v.add_child(h.flow(all.slice(12, 12 + Stats.BATTLE.size()).map(pick)))
+	v.add_child(h.section("Lifestyle skills"))
+	v.add_child(h.flow(all.slice(12 + Stats.BATTLE.size()).map(pick)))
+	v.add_child(h.btn("Close", h.close_modal))

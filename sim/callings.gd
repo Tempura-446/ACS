@@ -11,6 +11,10 @@ const KINDS := {
 	"inscribe": {"doing": "Drawing paper charms", "skill": "arts", "hone": "will"},
 	"settle": {"doing": "Settling a quarrel", "skill": "talk", "hone": "will"},
 	"tutor": {"doing": "Teaching the children", "skill": "lore", "hone": "grace"},
+	"spy": {"doing": "Listening at other people's doors", "skill": "step", "hone": "luck"},
+	"match": {"doing": "Arranging an accidental meeting", "skill": "talk", "hone": "grace"},
+	"array": {"doing": "Tuning the great formation", "skill": "qisense", "hone": "sense"},
+	"tea": {"doing": "Pouring tea", "skill": "cook", "hone": "grace"},
 	"chart": {"doing": "Drawing maps", "skill": "lore", "hone": "sense"},
 }
 const CHARMS := 20
@@ -38,6 +42,16 @@ static func task(g: Dictionary, d: Dictionary, job: String) -> Dictionary:
 			if pair: return {"kind": "settle", "pos": Vector2i(pair[0].pos.round()), "left": 40, "extra": {"with": pair[0].id, "other": pair[1].id}}
 			return Board.task(g, d, {"id": d.id * 7, "kind": "watch", "what": "", "order": false})
 		"tutor": return Halls._room(g, d, "library", "tutor" if g.children else "copy", 60)
+		"spy": return Halls._room(g, d, "market", "spy", 60)
+		"matchmaker":
+			var two := _pair(g, d)
+			if two: return {"kind": "match", "pos": Vector2i(two[0].pos.round()), "left": 40, "extra": {"with": two[0].id, "other": two[1].id}}
+			return Halls._room(g, d, "kitchen", "tell", 50)
+		"arraymaster":
+			var t: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
+			if t.is_empty(): return {}
+			return {"kind": "array", "pos": Brain._spot(g, t[(int(g.time / 60) + d.id) % t.size()]), "left": 60, "extra": {}}
+		"teamaster": return Halls._room(g, d, "kitchen", "tea", 50)
 		"mapmaker": return Halls._room(g, d, "library", "chart", 60)
 	return {}
 
@@ -57,6 +71,19 @@ static func _quarrel(g: Dictionary, d: Dictionary) -> Array:
 				out = [a, b]
 	return out
 
+## Two people who might suit each other and have not noticed. The matchmaker can be wrong about nothing except the timing.
+static func _pair(g: Dictionary, d: Dictionary) -> Array:
+	var out := []
+	var top := -10.0
+	for a: Dictionary in g.disciples:
+		for b: Dictionary in g.disciples:
+			if a.id >= b.id or d.id in [a.id, b.id] or a.downed or b.downed: continue
+			var v: float = a.bonds.get(b.id, 0.0)
+			if v <= top or v >= 60 or not Lives.spark(g, a, b): continue
+			top = v
+			out = [a, b]
+	return out
+
 static func _news(g: Dictionary) -> Array:
 	var from: int = g.annals[-1].n if g.annals else 0
 	return g.log.filter(func(l: Dictionary) -> bool: return l.n > from and l.tone != "info")
@@ -72,7 +99,24 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 		for o: Dictionary in g.disciples:
 			if o.pos.distance_to(d.pos) < 9: o.demon = maxf(0, o.demon - 0.008 * (1 + skill * 0.08))
 	if t.left > 0: return
+	Titles.did(d, t.kind)
 	match t.kind:
+		"spy": _spy(g, d, skill)
+		"match":
+			var a := Person.find(g, t.with)
+			var b := Person.find(g, t.other)
+			if a and b:
+				Person.change_bond(g, a, b, 4 + skill * 0.4)
+				for o: Dictionary in [a, b]: Person.feel(g, o, "Ran into someone, quite by accident", 4, 1)
+		"array": g.array = minf(100, g.array + 5 + skill * 0.6)
+		"tea":
+			if g.stock.herbs < 1: return
+			g.stock.herbs -= 1
+			for o: Dictionary in g.disciples:
+				if o.pos.distance_to(d.pos) > 9: continue
+				o.rest = minf(100, o.rest + 6 + skill * 0.4)
+				o.insight = minf(100, o.insight + 0.4 + skill * 0.04)
+				Person.feel(g, o, "A proper cup of tea", 3 + int(skill / 6), 0.8)
 		"tell": _tell(g, d, skill)
 		"record": _record(g, d, skill)
 		"divine":
@@ -110,6 +154,27 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			dark.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return here.distance_to(Vector2(a.x, a.y)) < here.distance_to(Vector2(b.x, b.y)))
 			dark[0].known = true
 			Sim.say(g, "%s worked out from old maps and gossip where %s lies." % [d.name, dark[0].name], "good", d.id)
+
+## News, mischief, or a chase over the roofs.
+static func _spy(g: Dictionary, d: Dictionary, skill: float) -> void:
+	var foe := Sects.most_hostile(g)
+	if not foe: foe = g.sects.keys().reduce(func(a: String, b: String) -> String: return a if g.sects[a].rel <= g.sects[b].rel else b)
+	var name: String = Sects.ALL[foe].name
+	if Rng.chance(g, 0.1 - skill * 0.004):
+		Sects.change(g, foe, -5, "We caught a spy")
+		d.hp = maxf(5, d.hp - 15)
+		Sim.say(g, "%s was seen on a roof of the %s, and came home faster than planned." % [d.name, name], "bad", d.id)
+		return
+	if not Rng.chance(g, 0.3 + skill * 0.025): return
+	if g.raid_kind != "beast" and not g.foretold and not g.raid_warned:
+		g.foretold = true
+		Sim.say(g, "%s read a letter not meant for us: raiders of the %s, about day %d." % [d.name, Sects.ALL[g.raid_sect].name, int(g.next_raid / Data.DAY) + 1], "good", d.id)
+	elif Rng.chance(g, 0.5):
+		g.sects[foe].power = maxf(20, g.sects[foe].power - 2)
+		Sim.say(g, "%s moved every signpost around the %s. They have lost two days and a cart." % [d.name, name], "good", d.id)
+	else:
+		Market.earn(g, "Secrets sold", 3)
+		Sim.say(g, "%s sold a secret of the %s back to the %s." % [d.name, name, name], "info", d.id)
 
 static func _tell(g: Dictionary, d: Dictionary, skill: float) -> void:
 	# Our own deeds go down better than anyone else's.
@@ -166,5 +231,6 @@ static func note(g: Dictionary, job: String) -> String:
 		"diviner": return "The next raid is foretold: about day %d" % (int(g.next_raid / Data.DAY) + 1) if g.foretold else "The next raid is not foretold yet"
 		"tutor": return "%d children to teach" % g.children.size()
 		"beastkeeper": return "%d beasts still growing" % beasts(g).size()
+		"arraymaster": return "The formation is %d%% charged: raiders hit %d%% softer, towers %d%% harder" % [g.array, roundi(g.array * 0.15), roundi(g.array * 0.5)]
 		"mapmaker": return "%d places still in the mist" % g.region.sites.filter(func(s: Dictionary) -> bool: return not s.known).size()
 	return ""

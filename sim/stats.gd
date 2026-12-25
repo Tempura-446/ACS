@@ -66,6 +66,7 @@ static func fresh(d: Dictionary) -> void:
 	if not d.has("grown"): d.grown = {}
 	if not d.has("obsess"): d.obsess = ""
 	if not d.has("story"): d.story = []
+	for k: Array in [["titles", []], ["title", ""], ["deeds", {}]]: if not d.has(k[0]): d[k[0]] = k[1]
 	for k: String in SKILLS:
 		if not d.skills.has(k): d.skills[k] = clampf(d.skills.get(OLD[k], 2.0) + _roll(d, "s" + k) % 31 / 10.0 - 1.5, 0, 20) if OLD.has(k) else _roll(d, "s" + k) % 41 / 10.0
 	d.skills.erase("labor")
@@ -108,7 +109,9 @@ static func adds(d: Dictionary, key: String) -> float:
 		"armor": v = 0.004 * edge(d, "bone")
 		"insight": v = 0.03 * edge(d, "wit") + 0.015 * d.get("skills", {}).get("lore", 0.0)
 	var o: String = d.get("obsess", "")
-	return v + OBSESS[o].plus.get(key, 0.0) if o else v
+	if o: v += OBSESS[o].plus.get(key, 0.0)
+	var t: String = d.get("title", "")
+	return v + Titles.LIST[t].plus.get(key, 0.0) if t else v
 
 # --- in a fight ---
 

@@ -7,7 +7,7 @@ var g: Dictionary:
 	get: return h.g
 
 func sig() -> Array:
-	return [g.posts, g.goal, g.charms, g.chapters, g.foretold, Halls.payday_in(g), int(g.stock.spirit), g.late, g.rooms.size(), Person.everyone(g).map(func(d: Dictionary) -> Array: return [d.id, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), int(d.merit.get(d.hall, 0))]),
+	return [g.posts, g.goal, g.charms, int(g.array), g.chapters, g.foretold, Halls.payday_in(g), int(g.stock.spirit), g.late, g.rooms.size(), Person.everyone(g).map(func(d: Dictionary) -> Array: return [d.id, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), int(d.merit.get(d.hall, 0))]),
 		g.halls.values().map(func(x: Dictionary) -> int: return x.head), g.market.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken, int(o.have), Market.order_ready(g, o)])]
 
 func _locked() -> bool:

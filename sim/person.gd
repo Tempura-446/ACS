@@ -205,6 +205,7 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	Kin.gone(g, d, died)
 	g.disciples.erase(d)
 	Peak.here(g).erase(d)
 	if died: Saga.bury(g, d)

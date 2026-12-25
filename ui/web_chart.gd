@@ -9,6 +9,8 @@ var colors: Array = []
 var most := 20.0
 var even := 0.0  ## where an ordinary person stands, drawn as a brighter ring
 var fill := Color("ff9a2e")
+var rival: Array = []  ## a second person laid over the first
+const COOL := Color("5fb8e8")
 
 static func make(px: Vector2, names_: Array, values_: Array, most_: float, even_ := 0.0, colors_ := []) -> WebChart:
 	var w := WebChart.new()
@@ -66,6 +68,12 @@ func _draw() -> void:
 		draw_primitive(PackedVector2Array([hub, pts[i], pts[j]]), PackedColorArray([Color(a.lerp(b, 0.5).darkened(0.35), 0.75), Color(a, 0.85), Color(b, 0.85)]), PackedVector2Array())
 	pts.append(pts[0])
 	draw_polyline(pts, Color("ffe0a0"), 2, true)
+	if rival:
+		var other := PackedVector2Array()
+		for i in rival.size(): other.append(hub + _spoke(i) * r * clampf(rival[i] / most, 0.06, 1.0))
+		draw_colored_polygon(other, Color(COOL, 0.3))
+		other.append(other[0])
+		draw_polyline(other, COOL, 2.4, true)
 	var font := get_theme_default_font()
 	for i in values.size():
 		draw_circle(pts[i], 3.4, Color("ffe0a0"), true, -1, true)
@@ -73,7 +81,7 @@ func _draw() -> void:
 		var way := _spoke(i)
 		var at := hub + way * (r + 15)
 		var name_: String = names[i]
-		var num := str(roundi(values[i]))
+		var num := str(roundi(values[i])) + (" / %d" % roundi(rival[i]) if rival else "")
 		var wn := font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var wv := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x
 		var wide := maxf(wn, wv)

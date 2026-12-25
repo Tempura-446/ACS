@@ -44,6 +44,8 @@ func show(d: Dictionary) -> void:
 	web.custom_minimum_size = Vector2(380, 230 if ties.size() < 3 else (330 if ties.size() < 5 else 420))
 	web.picked.connect(func(i: int) -> void: person(d, ties[i]))
 	h.body.add_child(web)
+	Kin.daily(g)
+	if Kin.tree(g, d.id).reduce(func(n: int, r: Array) -> int: return n + r.size(), 0) > 1: h.body.add_child(h.btn("Family tree", func() -> void: tree(d.id)))
 	h.body.add_child(h.section("You"))
 	var mine := "Married to you" if d.get("spouse", false) else ("Your child" if d.get("mine", false) else "")
 	h.body.add_child(h._card(h.row([Portrait.make(Master.face(g), 52), h.col([h.row([h.lab(mine if mine else Lives.loyal_text(d), 17, Look.TEXT, true), h.lab(str(int(d.loyal)), 17, Look.GOLD, true, false)]), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 8)], 4)], 10), func() -> void:
@@ -110,3 +112,16 @@ func annals() -> void:
 			h.body.add_child(h.section(c.title))
 			h.body.add_child(h.lab(c.text, 17))
 			h.body.add_child(h.lab("Set down by %s" % c.by, 16, Look.GOLD)))
+
+## The family book, open at one person.
+func tree(id: int) -> void:
+	var e := Kin.entry(g, id)
+	var v := h._modal("The family of %s" % ("you" if id == Kin.ME else e.name), "", true)
+	var t := TreeView.make(g, id)
+	t.picked.connect(func(k: int) -> void: if k != id: tree(k))
+	v.add_child(t)
+	v.add_child(h.lab("Touch a face to see the family from there. Grey faces are gone.", 16, Look.MUTED))
+	if Person.find(g, id): v.add_child(h.btn("See %s" % e.name, func() -> void:
+		h.close_modal()
+		h.open_disciple(id)))
+	v.add_child(h.btn("Close", h.close_modal))

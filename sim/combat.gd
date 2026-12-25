@@ -224,7 +224,7 @@ static func step(g: Dictionary) -> void:
 			if e.pos.distance_to(c) <= 7:
 				r.cool = 14
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
-				_hit_enemy(g, e, 8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1, {})
+				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {})
 				break
 	if g.enemies.is_empty(): return
 	if g.time >= g.raid_ends:
@@ -256,6 +256,7 @@ static func _won(g: Dictionary) -> void:
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
 	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
 	var fought: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
+	for d: Dictionary in fought: Titles.did(d, "raid")
 	for d: Dictionary in g.disciples:
 		Person.feel(g, d, "We held the mountain", 6, 2)
 		for o: Dictionary in fought:
@@ -271,6 +272,7 @@ static func _won(g: Dictionary) -> void:
 static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
 	g.foretold = false
+	g.array *= 0.5
 	g.plan = ""
 	Saga.scattered(g)
 	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Data.DAY)
@@ -442,6 +444,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 		g.fx.append({"pos": d.pos, "text": "dodge", "kind": "hit"})
 		Person.learn(d, "step", 0.4)
 		return
+	if g.raiding: raw *= 1.0 - g.array * 0.0015
 	var dmg := raw * (1.0 - Person.armor(d))
 	Person.learn(d, "guard", 0.15)
 	if d.ward > 0:

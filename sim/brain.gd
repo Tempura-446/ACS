@@ -282,6 +282,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "cook", 0.006)
 			if t.left <= 0 and g.stock.rice >= 3:
 				g.stock.rice -= 3
+				Titles.did(d, "cook")
 				g.stock.meals += 4 + int(Rng.chance(g, d.skills.cook * 0.03))
 		"gather":
 			t.left -= speed

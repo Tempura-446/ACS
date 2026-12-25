@@ -324,7 +324,7 @@ static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
 		return great
 	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3))
 	Person.learn(d, "craft", 1.0)
-	d.made = d.get("made", 0) + 1
+	Titles.did(d, "forge")
 	g.crafted += 1
 	Sim.say(g, "%s finished %s, a %s." % [d.name, it.name, tier_text(it)], "good" if tier >= 2 else "info", d.id)
 	if tier >= 3:

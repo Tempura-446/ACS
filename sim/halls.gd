@@ -7,11 +7,11 @@ const SHIFT := 6.0  ## hours of work a day
 const HALLS := {
 	"cauldron": {"name": "Medicine Hall", "han": "丹堂", "key": "alchemy", "verbs": ["alchemy", "forage", "tend", "treat"], "desc": "Pills, herbs and the sick."},
 	"anvil": {"name": "Forging Hall", "han": "器堂", "key": "forge", "verbs": ["forge", "inscribe"], "desc": "Blades, mail and robes."},
-	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle"], "desc": "The gate, the night and the hunt."},
+	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "array"], "desc": "The gate, the night and the hunt."},
 	"scripture": {"name": "Scripture Hall", "han": "经堂", "key": "library", "verbs": ["study", "write", "copy", "teach", "record", "divine", "tutor"], "desc": "Books, copies and lessons."},
-	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play"], "desc": "Everyone else depends on it."},
+	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play", "tea", "match"], "desc": "Everyone else depends on it."},
 	"works": {"name": "Works Hall", "han": "工堂", "key": "", "verbs": ["build", "gather", "groom"], "desc": "Timber, stone and roofs."},
-	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "letters", "chart"], "desc": "Trade, letters and other people's money."},
+	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "letters", "chart", "spy"], "desc": "Trade, letters and other people's money."},
 }
 ## pay: an ordinary wage for an unskilled hand, each payday. room: what the post needs to exist.
 const JOBS := {
@@ -25,11 +25,14 @@ const JOBS := {
 	"nightwatch": {"name": "Night watch", "hall": "blade", "room": "yard", "skill": "combat", "pay": 5, "night": true, "desc": "Sleeps by day. Thieves hate them"},
 	"hunter": {"name": "Hunter", "hall": "blade", "room": "yard", "skill": "combat", "pay": 4, "desc": "Brings back hides and meat"},
 	"arbiter": {"name": "Arbiter 执法", "hall": "blade", "room": "yard", "skill": "talk", "pay": 4, "desc": "Sits down with the two who like each other least, and walks the walls when all is quiet"},
+	"arraymaster": {"name": "Formation master 阵师", "hall": "blade", "room": "tower", "skill": "qisense", "pay": 5, "desc": "Tunes the great formation at the ward towers. Raiders hit softer and towers hit harder. Each raid drains half of it"},
 	"scribe": {"name": "Scribe", "hall": "scripture", "room": "library", "skill": "lore", "pay": 3, "desc": "Copies texts that outsiders pay for, and learns from them"},
 	"lecturer": {"name": "Lecturer", "hall": "scripture", "room": "library", "skill": "lore", "pay": 5, "stage": 2, "desc": "Teaches those below them. Needs Qi Refining, middle"},
 	"chronicler": {"name": "Chronicler 史官", "hall": "scripture", "room": "library", "skill": "lore", "pay": 4, "desc": "Writes down what happens to us, chapter by chapter. The annals make everyone's study faster, and storytellers use them"},
 	"diviner": {"name": "Diviner 卜师", "hall": "scripture", "room": "library", "skill": "lore", "pay": 5, "desc": "Reads the sticks for the day of the next raid. A raid that was foretold is met 8% harder"},
 	"tutor": {"name": "Tutor 塾师", "hall": "scripture", "room": "library", "skill": "lore", "pay": 4, "desc": "Teaches the children what they themselves do best, and sharpens their wit"},
+	"teamaster": {"name": "Tea master 茶师", "hall": "hearth", "room": "kitchen", "skill": "cook", "pay": 3, "desc": "One herb makes a pot. Everyone near the stove leaves rested, and a little wiser"},
+	"matchmaker": {"name": "Matchmaker 红娘", "hall": "hearth", "room": "kitchen", "skill": "talk", "pay": 3, "desc": "Sees who might suit whom, and arranges for them to meet. Tells stories when everyone is settled"},
 	"storyteller": {"name": "Storyteller 说书人", "hall": "hearth", "room": "kitchen", "skill": "talk", "pay": 3, "desc": "Lifts the mood of everyone near the stove. Tales from our own annals bring loyalty and fame"},
 	"musician": {"name": "Musician 琴师", "hall": "hearth", "room": "", "skill": "music", "pay": 3, "desc": "Plays in the yard. Moods rise and inner demons fade for all who can hear it"},
 	"cook": {"name": "Cook", "hall": "hearth", "room": "kitchen", "skill": "cook", "pay": 3, "desc": "Keeps a warm pot for everyone"},
@@ -38,6 +41,7 @@ const JOBS := {
 	"builder": {"name": "Builder", "hall": "works", "room": "", "skill": "build", "pay": 4, "desc": "Raises roofs, and carries timber when none are wanted"},
 	"gatherer": {"name": "Gatherer", "hall": "works", "room": "", "skill": "gather", "pay": 3, "desc": "Brings in whatever the stores lack most"},
 	"mapmaker": {"name": "Mapmaker 舆图师", "hall": "road", "room": "library", "skill": "lore", "pay": 4, "desc": "Finds places in the mist without leaving the desk, and sells maps when there are none left to find"},
+	"spy": {"name": "Spy 细作", "hall": "road", "room": "market", "skill": "step", "pay": 6, "desc": "Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen"},
 	"trader": {"name": "Trader", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Buys and sells to your standing orders in Market"},
 	"envoy": {"name": "Envoy", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Writes to other sects, which slowly warm to us"},
 }
@@ -111,7 +115,7 @@ static func reasons(g: Dictionary, d: Dictionary, job: String, asked: bool) -> A
 	if t.curious > 0.62 and def.hall != "road": why.append(["Ten days in one place", -8])
 	if def.hall == "blade" and t.brave < 0.35: why.append(["Someone might hit me", -20])
 	if job == "nightwatch" and t.brave >= 0.35: why.append(["I would miss the sun", -8])
-	if def.hall == "road" and job != "mapmaker" or job in ["lecturer", "storyteller", "arbiter", "tutor"]: why.append(["I like talking to people" if t.social >= 0.5 else "I would have to talk to people", roundi((t.social - 0.5) * 36)])
+	if def.hall == "road" and job not in ["mapmaker", "spy"] or job in ["matchmaker", "lecturer", "storyteller", "arbiter", "tutor"]: why.append(["I like talking to people" if t.social >= 0.5 else "I would have to talk to people", roundi((t.social - 0.5) * 36)])
 	if d.purse < 4: why.append(["I could use the money", 12])
 	elif d.purse > 25: why.append(["I have money enough", -12])
 	if d.focus == "cultivate": why.append(["You told me to cultivate", -26])

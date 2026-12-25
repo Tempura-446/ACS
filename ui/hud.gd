@@ -39,6 +39,7 @@ var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
+var _sort := ""
 var stores := StoresPage.new()
 var halls := HallsPage.new()
 var me := MasterPage.new()
@@ -568,15 +569,21 @@ func _ignore(n: Node) -> void:
 
 func show_people() -> void:
 	if _toggle("people"): return
-	_open_sheet("people", "Disciples", func() -> String: return str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
-		# Whoever is waiting for an answer stands in front.
-		for d: Dictionary in g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
+		var by := stats.order(_sort)
+		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
+			_sort = k
+			_rebuild(_sheet_sig.call()))))
+		var line: Array = g.disciples.duplicate()
+		if _sort: line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return by[2].call(a) > by[2].call(b))
+		# Whoever is waiting for an answer stands in front, unless the master asked for an order.
+		for d: Dictionary in line if _sort else g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
 			var c := col([
-				row([lab(d.name, 19, Look.TEXT, true), lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
-				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
+				row([lab(d.name, 19, Look.TEXT, true), lab(by[1] + " " + by[3] % by[2].call(d), 17, Look.GOLD, true, false) if by[3] else lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
+				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
 		for t: Dictionary in g.region.trips:
@@ -618,7 +625,7 @@ func _person_body(d: Dictionary) -> void:
 	var what: String = Cultivation.title(d) + " " + Cultivation.han(d) + (", %s core %s" % [d.core.to_lower(), Data.CORES[d.core][1]] if d.core else "")
 	body.add_child(row([Portrait.make(d, 92), col([
 		lab(what, 19, Look.GOLD, true),
-		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else ""), 16, Look.TEXT),
+		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else "") + (", \"%s\"" % Titles.full(d) if d.title else ""), 16, Look.TEXT),
 		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
 		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)])], 4)], 12))
 	body.add_child(tabs)

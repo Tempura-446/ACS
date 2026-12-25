@@ -1169,6 +1169,9 @@ func selves() -> void:
 	d.skills.merge({"combat": 13.0, "arts": 9.0, "guard": 11.0, "step": 6.0, "qisense": 15.0, "talk": 7.0, "alchemy": 12.0}, true)
 	d.flair.merge({"combat": 2, "qisense": 3, "alchemy": 1, "cook": 1}, true)
 	d.demon = 62.0
+	d.kills = 14
+	Titles.did(d, "record")
+	Titles.daily(g)
 	d.feud = g.disciples[1].id
 	Stats.daily(g)
 	main.hud.open_disciple(d.id)
@@ -1219,6 +1222,34 @@ func selves() -> void:
 	for i in 3:
 		Callings._record(g, d, 9.0)
 		Sim.say(g, ["%s and the Mist lynx looked at each other for a long time. The lynx left." % d.name, "The roof of the kitchen was killed by snow."][i % 2], "good", d.id)
+	main.hud.stats.compare(d, g.disciples[2])
+	await wait(12)
+	await shot("R1-compare")
+	var cs: ScrollContainer = main.hud.modal.get_meta("body").get_parent()
+	cs.scroll_vertical = 700
+	await wait(4)
+	await shot("R1b-compare")
+	main.hud.stats.titles(d)
+	await wait(12)
+	await shot("R2-titles")
+	if g.children:
+		var kid: Dictionary = g.children[0]
+		var ma := Person.any(g, kid.parents[0])
+		ma.parents = [d.id] if ma.id != d.id else [g.disciples[1].id, g.disciples[2].id]
+		Lives.born(g, ma, d).parents = kid.parents
+		Kin.daily(g)
+		main.hud.ties.tree(ma.id)
+		await wait(12)
+		await shot("R3-tree")
+	main.hud.stats.ask_order("wit", func(_k: String) -> void: pass)
+	await wait(12)
+	await shot("R4-sort")
+	main.hud.close_modal()
+	main.hud._sort = "s_combat"
+	main.hud.close_sheet()
+	main.hud.show_people()
+	await wait(12)
+	await shot("R5-people")
 	g.posts.chronicler.seats = 1
 	main.hud._open_sheet("posts", "Posts", func() -> String: return "", main.hud.halls.posts)
 	await wait(12)

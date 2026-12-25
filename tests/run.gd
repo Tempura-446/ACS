@@ -524,7 +524,7 @@ func test_items() -> void:
 	for i in Data.DAY * 3:
 		Sim.step(g)
 		if g.event: Events.choose(g, 0)
-	ok(g.crafted > before and d.made > 0, "the forge is worked")
+	ok(g.crafted > before and Titles.count(g, d, "forge") > 0, "the forge is worked")
 
 func test_arts() -> void:
 	var g := rich()
@@ -2328,7 +2328,7 @@ func test_old_stats() -> void:
 
 func test_callings() -> void:
 	var g := game(8)
-	for type: String in ["library", "kitchen", "den", "yard"]: put(g, type)
+	for type: String in ["library", "kitchen", "den", "yard", "market", "tower"]: put(g, type)
 	while g.disciples.size() < 5: g.disciples.append(Person.create(g, Vector2(World.center(g))))
 	var d: Dictionary = g.disciples[0]
 	for k: String in d.skills: d.skills[k] = 12.0
@@ -2339,7 +2339,7 @@ func test_callings() -> void:
 	Items.wear(g, g.disciples[1], beast)
 	Person.change_bond(g, g.disciples[1], g.disciples[2], -50)
 	Lives.born(g, g.disciples[3], g.disciples[4]).parents = [g.disciples[3].id, g.disciples[4].id]
-	for j: String in ["storyteller", "chronicler", "diviner", "musician", "beastkeeper", "charmwright", "arbiter", "tutor", "mapmaker"]:
+	for j: String in ["storyteller", "chronicler", "diviner", "musician", "beastkeeper", "charmwright", "arbiter", "tutor", "mapmaker", "spy", "matchmaker", "arraymaster", "teamaster"]:
 		ok(not Callings.task(g, d, j).is_empty(), j + " finds something to do")
 	var finish := func(kind: String, extra := {}) -> void: Callings.work(g, d, {"kind": kind, "left": 1}.merged(extra))
 	var before: Dictionary = g.children[0].skills.duplicate()
@@ -2370,7 +2370,19 @@ func test_callings() -> void:
 	eq(g.charms, Callings.CHARMS, "charms stop at the limit")
 	Callings.brace(g)
 	ok(d.ward > 0 and g.charms < Callings.CHARMS, "charms are burnt before a raid")
+	for i in 5: finish.call("array")
+	ok(g.array > 20, "the formation charges")
+	var held: float = g.array
+	Person.change_bond(g, g.disciples[1], g.disciples[2], 5)
+	before = {"bond": g.disciples[1].bonds[g.disciples[2].id]}
+	finish.call("match", {"with": g.disciples[1].id, "other": g.disciples[2].id})
+	ok(g.disciples[1].bonds[g.disciples[2].id] > before.bond, "a meeting is arranged")
+	g.stock.herbs = 1
+	for i in 2: finish.call("tea")
+	eq(g.stock.herbs, 0, "a pot of tea takes a herb, and never more than there is")
+	for i in 60: finish.call("spy")
 	Combat._schedule(g)
+	eq(g.array, held * 0.5, "a raid drains half the formation")
 	ok(not g.foretold, "the next raid is unknown again")
 	for j: String in Halls.JOBS: Callings.note(g, j)
 	for i in 2 * Data.DAY: Sim.step(g)
@@ -2389,3 +2401,57 @@ func test_ties() -> void:
 	eq(all[0].kind, "love", "a spouse stands nearest")
 	ok(all.any(func(t: Dictionary) -> bool: return t.words == "Child"), "children are family")
 	ok(d.story.any(func(s: Dictionary) -> bool: return "close friends" in s.text), "a friendship is part of a life")
+
+func test_titles() -> void:
+	var g := game(10)
+	var d: Dictionary = g.disciples[0]
+	for k: String in Titles.LIST:
+		var x: Dictionary = Titles.LIST[k]
+		ok(Titles.need_text(k) != "" and Items.stat_text(x.plus) != "", k + " can be read")
+		Titles.count(g, d, x.count)
+	Titles.daily(g)
+	eq(d.titles, [], "nobody starts with a name")
+	var hits := Person.attack(d)
+	d.kills = 12
+	Titles.daily(g)
+	eq(d.title, "breaker", "twelve foes earn one")
+	ok(Person.attack(d) > hits, "and it helps")
+	Titles.wear(d, "breaker")
+	for i in 15: Titles.did(d, "tell")
+	Titles.daily(g)
+	ok("tongue" in d.titles and d.title == "breaker", "the master's choice stands")
+	Titles.daily(g)
+	eq(d.titles.size(), 2, "each name is given once")
+
+func test_kin() -> void:
+	var g := game(11)
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	Lives.wed(g, a, b, true)
+	var c := Lives.born(g, a, b)
+	c.parents = [a.id, b.id]
+	var grand := Lives.born(g, c, a)
+	grand.parents = [c.id]
+	Kin.daily(g)
+	eq(Kin.tree(g, c.id).map(func(r: Array) -> int: return r.size()), [0, 2, 1, 1, 0], "a child stands between parents and children")
+	ok(Kin.tree(g, a.id)[4] == [grand.id], "a grandparent sees the grandchild")
+	Person.remove(g, a, true)
+	Kin.daily(g)
+	ok(Kin.entry(g, a.id).end > 0 and a.id in Kin.tree(g, c.id)[1], "the dead stay in the book")
+	var lone := Person.create(g, Vector2.ZERO)
+	g.disciples.append(lone)
+	Kin.daily(g)
+	Person.remove(g, lone, false)
+	Kin.daily(g)
+	ok(Kin.entry(g, lone.id).is_empty(), "strangers are let go")
+	c.mine = true
+	Kin.daily(g)
+	ok(Kin.ME in Kin.tree(g, c.id)[1] and Kin.entry(g, Kin.ME).name == g.me.name, "the master is a parent too")
+
+func test_waiting_does_not_age() -> void:
+	var g := game(12)
+	var d := Person.create(g, Vector2.ZERO)
+	var old := Lives.age(g, d)
+	g.time += 10 * Data.DAY
+	Admission.join(g, d)
+	eq(Lives.age(g, d), old, "someone met long ago arrives at the age they were met")

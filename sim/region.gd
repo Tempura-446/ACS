@@ -263,6 +263,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	var at := Guests.edge(g)
 	var s := site(g, t.site)
 	for d: Dictionary in t.party:
+		Titles.did(d, "road")
 		d.pos = at
 		d.food = maxf(d.food, 45)
 		d.rest = maxf(d.rest, 40)
