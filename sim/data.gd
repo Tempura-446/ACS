@@ -213,7 +213,17 @@ const GEAR := {
 ## Beasts there is only one of. See Relics.
 const GREAT := {"dragon": {"name": "dragon", "attack": 0.08, "armor": 0.02}, "fox": {"name": "fox", "qi": 6, "mood": 2, "insight": 0.04}, "bird": {"name": "vermilion bird", "health": 0.07, "qi": 3}}
 const STAT := {"attack": "Hits %d%% harder", "armor": "Takes %d%% less damage", "health": "%d%% more health", "qi": "Gathers Qi %d%% faster", "work": "Works %d%% faster", "insight": "Gains insight %d%% faster", "mood": "Mood +%d"}
-const GEAR_WORDS := {"weapon": ["Wind", "Frost", "Ember", "Heron", "Widow", "Thunder", "Moonlit", "Nameless", "Weeping", "Patient"], "armor": ["Cloud", "Tide", "Pine", "Ashen", "Evening", "Stubborn", "Ninefold", "Quiet"]}
+## The word in a thing's name is its element. The first few of each are older than the elements, and old saves are read by them.
+const GEAR_WORDS := {
+	"weapon": {"wood": ["Wind", "Weeping", "Thousand Leaf", "Willow"], "fire": ["Ember", "Red Lantern", "Cinder", "Sunward"], "earth": ["Patient", "Nameless", "Yellow Clay", "Buried"],
+		"metal": ["Widow", "Thunder", "Cold Edge", "Falling Star"], "water": ["Frost", "Heron", "Moonlit", "Ninth Wave"]},
+	"armor": {"wood": ["Pine", "Orchard", "Moss"], "fire": ["Ashen", "Lantern", "Smoulder"], "earth": ["Stubborn", "Quiet", "Terrace"], "metal": ["Evening", "Ninefold", "Autumn"], "water": ["Cloud", "Tide", "Still Lake"]},
+}
+## Charms and beasts are what they are, whoever finds them.
+const KIND_EL := {"needle": "metal", "mirror": "water", "bell": "fire", "scale": "water", "gourd": "earth", "brush": "wood", "root": "wood", "wolf": "fire", "lynx": "wood", "boar": "earth", "crane": "metal", "tortoise": "water"}
+## The things there is only one of, by their power. The empty book takes the element of its reader.
+const POWER_EL := {"first": "water", "stagger": "earth", "gate": "metal", "wind": "wood", "song": "water", "nine": "metal", "eel": "water", "shadow": "earth", "wake": "fire", "line": "wood", "cup": "earth", "bone": "water",
+	"dragon": "wood", "fox": "earth", "bird": "fire", "cauldron": "fire", "banner": "earth", "hours": "water", "seed": "wood", "book": "any"}
 const BEAST_NAMES := ["Dumpling", "Biscuit", "Thunder", "Old Sock", "Pepper", "Moss", "Button", "Radish", "Plum", "Trouble"]
 
 ## What a forging costs. fine: extra spirit stones for a chance at a higher tier.

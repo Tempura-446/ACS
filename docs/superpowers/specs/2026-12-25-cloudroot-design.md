@@ -98,6 +98,7 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - **Attributes.** Six, ordinary at ten, worked out from the person's looks and id so that old saves get the same ones every time. Traits, realms, practice (at most five) and revelations add to them. Effects are small and centred on ten, so an average sect is as strong as before. (`sim/stats.gd`)
 - **Skills.** Five for battle and twelve for daily life. Every one feeds a number or a chance in the rules. Talent of zero to three stars makes learning up to 2.2 times as fast. `labor` from old saves is split over five skills.
 - **Obsessions.** Nature and memories decide which of eight an inner demon becomes at 40. It holds until the demon is under 25.
+- **Elements.** `Items.element` and `Items.fit`: a root of 30 or less gives nothing extra, 100 gives 50%. Applies to gear, forms and heart methods, and to what people choose to wear and learn.
 - **Titles.** Deeds are counted on the person; one new title a day at most, worn one at a time. (`sim/titles.gd`)
 - **Family book.** `g.kin` keeps a face, parents and marriages for everyone tied to someone. Strangers who leave without ties are dropped. (`sim/kin.gd`)
 - **Callings.** Thirteen posts whose work is moods, records, omens, order, lessons and maps. The annals are made from the chronicle: three lines that mattered most since the last chapter. They speed up study by up to a fifth. (`sim/callings.gd`)

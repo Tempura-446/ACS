@@ -1222,6 +1222,21 @@ func selves() -> void:
 	for i in 3:
 		Callings._record(g, d, 9.0)
 		Sim.say(g, ["%s and the Mist lynx looked at each other for a long time. The lynx left." % d.name, "The roof of the kitchen was killed by snow."][i % 2], "good", d.id)
+	d.roots.water = 88
+	Items.receive(g, d, Items.make(g, "weapon", "sword", 3, "", 2, "water"))
+	g.vault.append(Items.make(g, "armor", "robe", 2, "", 1, "water"))
+	g.vault.append(Items.make(g, "armor", "mail", 2, "", 1, "fire"))
+	Arts.tally(g, d)
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Gear"
+	main.hud._tall = true
+	await wait(14)
+	await shot("S1-gear")
+	main.hud.stores._item(g.vault[-2])
+	await wait(12)
+	await shot("S2-give")
+	main.hud.close_modal()
+	main.hud._tab = "Self"
 	main.hud.stats.compare(d, g.disciples[2])
 	await wait(12)
 	await shot("R1-compare")

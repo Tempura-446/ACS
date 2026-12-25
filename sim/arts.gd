@@ -38,27 +38,31 @@ static func invent(g: Dictionary, type: String, el: String, tier: int, author: S
 static func type_name(a: Dictionary) -> String:
 	return "Heart method 心法" if a.type == "heart" else "Form 功法"
 
-static func power(a: Dictionary, mastery := 100.0) -> int:
-	var k: float = Items.mult(a) * (0.55 + mastery / 220.0)
+static func power(a: Dictionary, mastery := 100.0, d := {}) -> int:
+	var k: float = Items.mult(a) * Items.fit(d, a.el) * (0.55 + mastery / 220.0)
 	return roundi({"strike": 170 + 50 * k, "sweep": 70 + 40 * k, "bolt": 90 + 45 * k, "ward": 9 + 8 * k, "mend": 8 + 7 * k, "step": minf(85, 30 + 14 * k), "roar": 60 + 45 * k}[a.power])
 
-static func effects(a: Dictionary, mastery := 100.0) -> Dictionary:
+static func effects(a: Dictionary, mastery := 100.0, d := {}) -> Dictionary:
+	var fit := Items.fit(d, a.el)
 	if a.type == "heart":
-		var m: float = Items.mult(a)
-		var out := {"qi": roundi(HEART_QI[a.tier] * Data.GRADE_MULT[a.get("grade", 1)])}
+		var m: float = Items.mult(a) * fit
+		var out := {"qi": roundi(HEART_QI[a.tier] * Data.GRADE_MULT[a.get("grade", 1)] * fit)}
 		out[a.gift] = {"insight": 0.06, "health": 0.04, "attack": 0.04, "mood": 1.5, "work": 0.04, "armor": 0.015}[a.gift] * m
 		return out
-	return {"attack": 0.03 * Items.mult(a) * mastery / 100.0}
+	return {"attack": 0.03 * Items.mult(a) * fit * mastery / 100.0}
 
 ## How well a form is known, in the words the manuals use.
 static func depth(mastery: float) -> String:
 	return "Perfected 圆满" if mastery >= 100 else ("Great success 大成" if mastery >= 66 else ("Small success 小成" if mastery >= 33 else "Beginner 入门"))
 
-static func describe(a: Dictionary) -> String:
-	var s := Items.stat_text(effects(a))
-	return "%s, %s. %s%s." % [type_name(a), Data.EL_NAME[a.el].to_lower(), Data.POWERS[a.power][1] % power(a) + ". " if a.type == "form" else "", s]
+static func describe(a: Dictionary, d := {}) -> String:
+	var s := Items.stat_text(effects(a, 100.0, d))
+	return "%s, %s. %s%s." % [type_name(a), Data.EL_NAME[a.el].to_lower(), Data.POWERS[a.power][1] % power(a, 100.0, d) + ". " if a.type == "form" else "", s]
 
 # --- learning ---
+
+static func rank_for(d: Dictionary, a: Dictionary) -> float:
+	return Items.rank(a) + (Items.fit(d, a.el) - 1) * 6
 
 static func room_for(d: Dictionary) -> int:
 	return 1 + Person.realm(d)
@@ -68,14 +72,14 @@ static func suits(d: Dictionary, a: Dictionary) -> bool:
 
 static func wants(g: Dictionary, d: Dictionary, id: int) -> bool:
 	var a: Dictionary = g.arts[id]
-	if a.type == "heart": return suits(d, a) and (d.heart < 0 or Items.rank(g.arts[d.heart]) < Items.rank(a))
+	if a.type == "heart": return suits(d, a) and (d.heart < 0 or rank_for(d, g.arts[d.heart]) < rank_for(d, a))
 	if d.forms.has(id): return false
-	return d.forms.size() < room_for(d) or Items.rank(_weakest(g, d)) < Items.rank(a)
+	return d.forms.size() < room_for(d) or rank_for(d, _weakest(g, d)) < rank_for(d, a)
 
 static func _weakest(g: Dictionary, d: Dictionary) -> Dictionary:
 	var low := {}
 	for id: int in d.forms:
-		if low.is_empty() or Items.rank(g.arts[id]) < Items.rank(low): low = g.arts[id]
+		if low.is_empty() or rank_for(d, g.arts[id]) < rank_for(d, low): low = g.arts[id]
 	return low
 
 static func learn(g: Dictionary, d: Dictionary, id: int) -> bool:
@@ -95,7 +99,7 @@ static func shelve(g: Dictionary, id: int) -> void:
 static func practise(g: Dictionary, d: Dictionary, heart: bool, by: float) -> void:
 	var best := {}
 	for id: int in g.shelf:
-		if (g.arts[id].type == "heart") == heart and wants(g, d, id) and (best.is_empty() or Items.rank(g.arts[id]) > Items.rank(best)): best = g.arts[id]
+		if (g.arts[id].type == "heart") == heart and wants(g, d, id) and (best.is_empty() or rank_for(d, g.arts[id]) > rank_for(d, best)): best = g.arts[id]
 	if best and learn(g, d, best.id): Sim.say(g, "%s has begun to learn %s." % [d.name, best.name], "info", d.id)
 	if heart: return
 	Person.learn(d, "arts", 0.5)
@@ -108,9 +112,9 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	var sum := {}
 	var add := func(st: Dictionary) -> void:
 		for k: String in st: if Data.STAT.has(k): sum[k] = sum.get(k, 0.0) + st[k]
-	for it: Dictionary in d.gear.values(): add.call(Items.stats(it))
-	if d.heart >= 0: add.call(effects(g.arts[d.heart]))
-	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id]))
+	for it: Dictionary in d.gear.values(): add.call(Items.stats(it, d))
+	if d.heart >= 0: add.call(effects(g.arts[d.heart], 100.0, d))
+	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id], d))
 	if d.path: add.call(Data.PATHS[d.path])
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
@@ -175,7 +179,7 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 	if dist > 2.4 and a.power in ["strike", "sweep", "roar"]: return
 	d.charge = 0
 	d.forms[id] = minf(100, d.forms[id] + 2.0)
-	var p: float = power(a, d.forms[id]) / 100.0 * (0.94 + d.skills.arts * 0.02)
+	var p: float = power(a, d.forms[id], d) / 100.0 * (0.94 + d.skills.arts * 0.02)
 	Person.learn(d, "arts", 0.4)
 	g.fx.append({"pos": d.pos, "kind": "art", "text": a.name, "el": a.el, "power": a.power})
 	match a.power:

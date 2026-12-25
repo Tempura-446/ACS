@@ -2,7 +2,7 @@ class_name Items
 ## Things people can own: weapons, armour, treasures, spirit beasts and manuals.
 ## The sect's own things lie in g.vault. Whatever someone finds, buys or is given is theirs, in d.gear (worn) or d.bag.
 
-static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := "", grade := -1) -> Dictionary:
+static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := "", grade := -1, el := "") -> Dictionary:
 	var def: Dictionary = Data.GEAR[slot][kind]
 	if slot == "charm": tier = maxi(2, tier)
 	tier = clampi(tier, 0, 4)
@@ -11,25 +11,58 @@ static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := 
 	match slot:
 		"charm": it.name = def.name
 		"beast": it.name = "%s the %s" % [Rng.pick(g, Data.BEAST_NAMES), def.name]
-		_: it.name = "Plain %s" % def.name if tier == 0 else "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot]), def.name]
+		_:
+			if tier == 0: el = ""
+			elif el == "": el = Rng.pick(g, Data.ELS)
+			it.name = "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot][el]) if el else "Plain", def.name]
+	it.el = Data.KIND_EL.get(kind, el)
 	return it
+
+# --- elements ---
+
+## What something is made of: one of the five, "any", or nothing for plain mortal goods.
+static func element(it: Dictionary) -> String:
+	if it.get("unique", ""): return Data.POWER_EL.get(it.power, "")
+	if it.has("el"): return it.el
+	if Data.KIND_EL.has(it.kind): return Data.KIND_EL[it.kind]
+	# Made before things had elements: the name knows.
+	for e: String in Data.GEAR_WORDS.get(it.slot, {}): for w: String in Data.GEAR_WORDS[it.slot][e]: if it.name.begins_with(w + " "): return e
+	return ""
+
+## How much more it gives to someone whose root in its element is strong: nothing up to 30, half as much again at 100. Never less than its worth.
+static func fit(d: Dictionary, el: String) -> float:
+	if el == "" or not d.has("roots"): return 1.0
+	var root: float = d.roots.values().max() if el == "any" else d.roots[el]
+	return 1.0 + clampf((root - 30) / 140.0, 0, 0.5)
+
+static func element_text(el: String) -> String:
+	return "" if el == "" else ("Any element" if el == "any" else Data.EL_NAME[el])
+
+## "Suits Qingshi, 36% stronger", or nothing.
+static func fit_text(d: Dictionary, el: String) -> String:
+	var n := roundi((fit(d, el) - 1) * 100)
+	return "Suits %s, %d%% stronger" % [Lives.short(d), n] if n > 0 else ""
+
+## Where it stands for one person. A strong element is worth up to three grades.
+static func rank_for(d: Dictionary, it: Dictionary) -> float:
+	return rank(it) + (fit(d, element(it)) - 1) * 6
 
 static func manual(g: Dictionary, art: int) -> Dictionary:
 	var a: Dictionary = g.arts[art]
 	g.next_id += 1
 	return {"id": g.next_id - 1, "slot": "manual", "kind": a.type, "art": art, "tier": a.tier, "grade": a.get("grade", 1), "name": a.name, "maker": a.author, "loan": false, "hidden": false}
 
-static func stats(it: Dictionary) -> Dictionary:
+static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
 	var def: Dictionary = Data.GREAT[it.kind] if it.slot == "beast" and Data.GREAT.has(it.kind) else Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
-		if def.has(k): out[k] = def[k] * mult(it)
+		if def.has(k): out[k] = def[k] * mult(it) * fit(d, element(it))
 	return out
 
-static func describe(g: Dictionary, it: Dictionary) -> String:
-	if it.slot == "manual": return Arts.describe(g.arts[it.art])
-	return stat_text(stats(it)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
+static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
+	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
+	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
 static func stat_text(st: Dictionary) -> String:
 	var out := []
@@ -98,7 +131,7 @@ static func all_of(d: Dictionary) -> Array:
 # --- wearing ---
 
 static func better(d: Dictionary, it: Dictionary) -> bool:
-	return it.slot != "manual" and (not d.gear.has(it.slot) or rank(d.gear[it.slot]) < rank(it))
+	return it.slot != "manual" and (not d.gear.has(it.slot) or rank_for(d, d.gear[it.slot]) < rank_for(d, it))
 
 static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	if it.slot == "manual": return
@@ -142,7 +175,7 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 	for slot: String in ["weapon", "armor"]:
 		var best := {}
 		for it: Dictionary in g.vault:
-			if it.slot == slot and not it.get("unique", "") and better(d, it) and (best.is_empty() or rank(it) > rank(best)): best = it
+			if it.slot == slot and not it.get("unique", "") and better(d, it) and (best.is_empty() or rank_for(d, it) > rank_for(d, best)): best = it
 		# Leave the finest pieces for the master to hand out.
 		if best.is_empty() or best.tier > d.rank + 1: continue
 		g.vault.erase(best)
@@ -322,7 +355,7 @@ static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
 		Person.learn(d, "craft", 1.0)
 		g.crafted += 1
 		return great
-	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3))
+	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3), Admission.best_root(d) if Rng.chance(g, 0.6) else "")
 	Person.learn(d, "craft", 1.0)
 	Titles.did(d, "forge")
 	g.crafted += 1

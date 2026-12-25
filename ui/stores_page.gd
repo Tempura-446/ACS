@@ -76,9 +76,13 @@ func _armoury() -> void:
 func _item(it: Dictionary) -> void:
 	var v := h._modal(it.name, "%s. %s.%s" % [Items.full_tier(it), Items.describe(g, it), " Made by %s." % it.maker if it.maker else ""], true)
 	h.person.tale_button(v, it)
-	for d: Dictionary in g.disciples:
+	var el := Items.element(it) if it.slot != "manual" else g.arts[it.art].el as String
+	if el: v.add_child(h.lab("%s. Those with a strong %s root get more from it, and stand first here." % [Items.element_text(el), Items.element_text(el).to_lower()] if el != "any" else "It takes the element of whoever holds it.", 16, Look.EL.get(el, Look.TEXT)))
+	var line: Array = g.disciples.duplicate()
+	line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.fit(a, el) > Items.fit(b, el))
+	for d: Dictionary in line:
 		var now: Dictionary = d.gear.get(it.slot, {})
-		v.add_child(h._card(h.row([Portrait.make(d, 40), h.col([h.lab("Give to %s" % Lives.short(d), 17, Look.TEXT, true), h.lab("Wears %s, %s" % [now.name, Items.tier_text(now)] if now else "Has none", 16, Look.MUTED)], 0)], 8), func() -> void:
+		v.add_child(h._card(h.row([Portrait.make(d, 40), h.col([h.lab("Give to %s" % Lives.short(d), 17, Look.TEXT, true), h.lab("Wears %s, %s" % [now.name, Items.tier_text(now)] if now else "Has none", 16, Look.MUTED)] + h.person.fit_line(d, el), 0)], 8), func() -> void:
 			Items.give(g, d, it)
 			h.main.sfx.play("good")
 			h.close_modal()))

@@ -69,7 +69,7 @@ func open(id: String) -> void:
 	v.move_child(art, 1)
 	v.add_child(h.lab(Relics.POWER[d.power] + ".", 18, ink(id), true))
 	var f := Relics.find(g, id) if e.at == "ours" else {}
-	if f: v.add_child(h.lab("%s. %s." % [Items.cap(Items.tier_text(f.item)), Items.stat_text(Items.stats(f.item))], 16, Look.MUTED))
+	if f: v.add_child(h.lab("%s. %s." % [Items.cap(Items.tier_text(f.item)), Items.stat_text(Items.stats(f.item)) + (". " + Items.element_text(Items.element(f.item)) if Items.element(f.item) else "")], 16, Look.MUTED))
 	v.add_child(h.lab(where(id) + ".", 17))
 	if e.has("spirit") and e.at == "ours": _spirit(v, id, d, e)
 	match e.at:

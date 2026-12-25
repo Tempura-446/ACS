@@ -414,6 +414,7 @@ func test_minds() -> void:
 func test_treasures() -> void:
 	var g := game()
 	var d: Dictionary = g.disciples[0]
+	d.roots.metal = 30  # nothing extra from its element
 	var was := Person.attack(d)
 	var needle := Items.make(g, "charm", "needle", 2, "", 1)
 	var bell := Items.make(g, "charm", "bell", 2, "", 1)
@@ -2455,3 +2456,39 @@ func test_waiting_does_not_age() -> void:
 	g.time += 10 * Data.DAY
 	Admission.join(g, d)
 	eq(Lives.age(g, d), old, "someone met long ago arrives at the age they were met")
+
+func test_elements() -> void:
+	var g := game(13)
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	for e: String in Data.ELS:
+		d.roots[e] = 20
+		o.roots[e] = 20
+	d.roots.fire = 100
+	for slot: String in ["weapon", "armor"]: for k: String in Data.GEAR[slot]: for e: String in Data.ELS:
+		var it := Items.make(g, slot, k, 2, "", 1, e)
+		eq(Items.element(it), e, "it is what it was made of")
+		it.erase("el")
+		eq(Items.element(it), e, "and its name says so: " + it.name)
+	for slot: String in ["charm", "beast"]: for k: String in Data.GEAR[slot]: ok(Items.element(Items.make(g, slot, k, 2)) in Data.ELS, k + " has an element")
+	for id: String in g.treasures.list: ok(Items.element(Relics.piece(g, id)) in Data.ELS + ["any"], id + " has an element")
+	eq(Items.element(Items.make(g, "weapon", "sword", 0)), "", "plain goods have none")
+	eq(Items.fit(d, "fire"), 1.5, "a perfect root takes half as much again")
+	eq(Items.fit(o, "fire"), 1.0, "a weak one loses nothing")
+	eq(Items.fit(d, "any"), 1.5, "the empty book suits everyone")
+	var hot := Items.make(g, "weapon", "sword", 2, "", 1, "fire")
+	var wet := Items.make(g, "weapon", "sword", 2, "", 1, "water")
+	ok(Items.better(d, hot), "bare hands take it")
+	Items.receive(g, d, wet)
+	Items.wear(g, d, wet)
+	var cold := Person.attack(d)
+	ok(Items.better(d, hot), "their own element is better")
+	Items.wear(g, d, hot)
+	ok(Person.attack(d) > cold and not Items.better(d, wet), "and hits harder")
+	Items.wear(g, o, wet)
+	ok(not Items.better(o, hot), "to anyone else they are the same")
+	var form: Dictionary = g.arts[Arts.invent(g, "form", "fire", 2, "", "strike", 1)]
+	ok(Arts.power(form, 100.0, d) > Arts.power(form, 100.0, o) and Arts.effects(form, 100.0, d).attack > Arts.effects(form).attack, "a form burns brighter")
+	var heart: Dictionary = g.arts[Arts.invent(g, "heart", "fire", 2, "", "", 1)]
+	ok(Arts.effects(heart, 100.0, d).qi > Arts.effects(heart).qi, "a heart method runs deeper")
+	ok(Items.fit_text(d, "fire").contains("50%") and Items.fit_text(o, "fire") == "", "and people can read it")
