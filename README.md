@@ -52,6 +52,11 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 
 `android-test.keystore` is public and only for personal test builds. A store release needs its own private key.
 
+## Make a release
+
+Raise the version in `project.godot` and `export_presets.cfg`, write `docs/releases/vX.Y.Z.md`, update the table above and
+merge to `main`. Then open Actions, build, Run workflow. It tests, builds, and publishes the APK with its checksum.
+
 ## Voices (optional)
 In the game, open Chronicle, then Voices, and choose a `.gguf` model file. The engine is the NobodyWho plugin
 (EUPL-1.2, https://github.com/nobodywho-ooo/nobodywho), fetched by `tools/get-voice.sh` because it is too big for git.

@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # The "Run workflow" button on the Actions page. Pressed on main, it also publishes a release.
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -40,3 +42,26 @@ jobs:
           name: cloudroot-apk
           path: build/cloudroot.apk
           if-no-files-found: error
+
+  # Publishes the version named in project.godot, with docs/releases/vX.Y.Z.md as its notes.
+  # Only ever runs when somebody presses the button on main, and never replaces a release that exists.
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: cloudroot-apk }
+      - name: Publish
+        run: |
+          v=$(sed -n 's/^config\/version="\(.*\)"$/\1/p' project.godot)
+          apk="Cloudroot-$v-android.apk"
+          mv cloudroot.apk "$apk"
+          sha256sum "$apk" > "$apk.sha256"
+          gh release create "v$v" "$apk" "$apk.sha256" --target "$GITHUB_SHA" --title "Cloudroot v$v" --notes-file "docs/releases/v$v.md"
