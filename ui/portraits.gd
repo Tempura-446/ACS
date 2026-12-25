@@ -111,22 +111,36 @@ static var _buckets := {}
 static var _all_risen: Array[Dictionary] = []
 static var _cache := {}
 
+static var _by_file := {}
+
 static func _ensure() -> void:
 	if not _buckets.is_empty():
 		return
 	_buckets = {"male": [], "female": [], "elder_male": []}
-	for e: Dictionary in CAST:
-		(_buckets[e.bucket] as Array).append(e)
-	_all_risen = []
+	_by_file = {}
+	for e: Dictionary in FOUNDING_LEADERS.values():
+		_by_file[e.file] = e
 	for el: String in ["wood", "fire", "earth", "metal", "water"]:
 		for e: Dictionary in RISEN_LEADERS[el]:
 			_all_risen.append(e)
+			_by_file[e.file] = e
+	for e: Dictionary in CAST:
+		(_buckets[e.bucket] as Array).append(e)
+		_by_file[e.file] = e
 
 static func resolved_file(entry: Dictionary) -> String:
 	var f: String = entry.get("file", "")
 	if f != "" and ResourceLoader.exists(f):
 		return f
 	return entry.get("fallback", DIR + "p00.webp")
+
+## Returns the entry whose pixels are actually displayed (handles temporary fallbacks cleanly).
+static func visual_entry(entry: Dictionary) -> Dictionary:
+	_ensure()
+	var rf := resolved_file(entry)
+	if rf != entry.get("file", "") and _by_file.has(rf):
+		return _by_file[rf]
+	return entry
 
 static func texture(entry: Dictionary) -> Texture2D:
 	var path := resolved_file(entry)
@@ -145,8 +159,8 @@ static func pick(d: Dictionary) -> Dictionary:
 		var el: String = Data.LAWS[law].el if Data.LAWS.has(law) else ""
 		if RISEN_LEADERS.has(el):
 			var pool: Array = RISEN_LEADERS[el]
-			return pool[absi(hash(l)) % pool.size()]
-		return _all_risen[absi(hash(l)) % _all_risen.size()]
+			return pool[posmod(l, pool.size())]
+		return _all_risen[posmod(l, _all_risen.size())]
 	var nl: int = posmod(l, 10000)
 	var is_soft: bool = (nl / 20) % 6 >= 3
 	var is_elder_male: bool = (not is_soft) and ((nl / 11) % 5 == 0)

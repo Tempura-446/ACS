@@ -38,22 +38,22 @@ static func overlay_params(who: Dictionary) -> Dictionary:
 	var r_col := Color("f5cc66")
 	match tier:
 		2:
-			glow = 0.24
-			r_col = el_col.lerp(Color("a8e0c8"), 0.5) if has_el else Color("b4d2d8")
+			glow = 0.22
+			r_col = el_col.lerp(Color("a8e0c8"), 0.45) if has_el else Color("b4d2d8")
 		3:
-			glow = 0.56
-			r_col = Color("f6c858")
+			glow = 0.48
+			r_col = Color("f2be4c")
 		4:
-			glow = 0.85
-			r_col = Color("fff0a4").lerp(el_col if has_el else Color("8ce8c8"), 0.28)
+			glow = 0.78
+			r_col = Color("f8e38c").lerp(el_col if has_el else Color("8ce8c8"), 0.25)
 	var mood: float = float(who.get("mood", 60.0))
 	var desat := clampf((30.0 - mood) / 30.0, 0.0, 1.0) * 0.34 if mood < 30.0 else 0.0
-	var warmth := clampf((mood - 72.0) / 28.0, 0.0, 1.0) * 0.25 if mood >= 75.0 else 0.0
+	var warmth := clampf((mood - 72.0) / 28.0, 0.0, 1.0) * 0.22 if mood >= 75.0 else 0.0
 	var scars: Variant = who.get("scars", [])
 	var scarred: bool = scars is Array and (scars as Array).size() > 0
 	return {
 		"el_color": el_col,
-		"el_strength": 0.42 if has_el else 0.0,
+		"el_strength": 0.28 if has_el else 0.0,
 		"mood_desat": desat,
 		"mood_warmth": warmth,
 		"realm_tier": tier,
@@ -173,17 +173,17 @@ func _draw_frame() -> void:
 				_overlay.draw_line(inner_o, inner_o + dy * (arm * 0.55), accent, 1.4)
 				_overlay.draw_circle(inner_o + (dx + dy) * 1.2, 1.5, border_col)
 
-	# Subtle floating golden / celestial qi motes along the frame edges for Golden Core+
+	# Delicate gold-leaf / celestial qi motes along the outer margin for Golden Core+
 	if tier >= 3:
-		var mote_col := Color(1.0, 0.90, 0.55, 0.78) if tier == 3 else Color(0.86, 0.98, 0.88, 0.85)
+		var mote_col := Color(0.98, 0.85, 0.45, 0.72) if tier == 3 else Color(0.88, 0.96, 0.82, 0.78)
 		var seed_v := int(d.get("look", 0))
-		var n_motes := 5 if tier == 3 else 8
+		var n_motes := 4 if tier == 3 else 6
 		for i in n_motes:
 			var side := -1.0 if i % 2 == 0 else 1.0
-			var mx := (0.11 + ((seed_v + i * 37) % 13) * 0.008) * s.x if side < 0 else (0.89 - ((seed_v + i * 29) % 13) * 0.008) * s.x
-			var my := (0.16 + (i / float(n_motes)) * 0.68) * s.y
-			var r := 1.4 + float(i % 2) * 0.7
-			_overlay.draw_circle(Vector2(mx, my), r + 1.1, Color(mote_col.r, mote_col.g, mote_col.b, 0.25))
+			var mx := (0.09 + ((seed_v + i * 37) % 9) * 0.008) * s.x if side < 0 else (0.91 - ((seed_v + i * 29) % 9) * 0.008) * s.x
+			var my := (0.18 + (i / float(n_motes)) * 0.64) * s.y
+			var r := 1.0 + float(i % 2) * 0.45
+			_overlay.draw_circle(Vector2(mx, my), r + 0.9, Color(mote_col.r, mote_col.g, mote_col.b, 0.22))
 			_overlay.draw_circle(Vector2(mx, my), r, mote_col)
 
 	# Elemental corner jewel (upper-right)

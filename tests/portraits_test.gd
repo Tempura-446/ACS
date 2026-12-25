@@ -163,7 +163,7 @@ func test_map_traits_sync_with_portrait() -> void:
 		looks.append(i * 491 + 17)
 	for l: int in looks:
 		var d := {"look": l, "law": "greenwood", "stage": 4, "mood": 60, "scars": [], "focus": "balanced"}
-		var p := Portraits.pick(d)
+		var p := Portraits.visual_entry(Portraits.pick(d))
 		var mt := Painter.map_traits(d)
 		eq(mt.skin, p.skin, "look %d map_traits skin matches portrait" % l)
 		eq(mt.hair, p.hair, "look %d map_traits hair matches portrait" % l)
@@ -171,6 +171,11 @@ func test_map_traits_sync_with_portrait() -> void:
 		eq(mt.soft, p.soft, "look %d map_traits soft matches portrait" % l)
 		eq(mt.beard, p.beard, "look %d map_traits beard matches portrait" % l)
 		eq(mt.ribbon, p.ribbon, "look %d map_traits ribbon matches portrait" % l)
+	for law: String in ["greenwood", "ember", "mountain", "blade", "tide"]:
+		var ids := {}
+		for l in 20:
+			ids[Portraits.pick({"look": l, "law": law, "leader": true}).id] = true
+		eq(ids.size(), 2, "risen leaders for %s hit both portraits across looks" % law)
 
 func test_raider_sprites_and_translation_safety() -> void:
 	for s: String in ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]:

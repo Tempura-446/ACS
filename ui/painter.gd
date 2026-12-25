@@ -321,9 +321,9 @@ static func _crown(ci: CanvasItem, realm: int, hair: Color, c: Color, t: Diction
 
 # --- figure on the map, feet on the origin, about 48 tall ---
 
-## Syncs the valley figure's hair, skin, style, beard, and accent ribbon directly from its painted portrait.
+## Syncs the valley figure's hair, skin, style, beard, and accent ribbon directly from its displayed painted portrait.
 static func map_traits(d: Dictionary) -> Dictionary:
-	var p := Portraits.pick(d)
+	var p := Portraits.visual_entry(Portraits.pick(d))
 	return {
 		"skin": p.skin,
 		"hair": p.hair,
