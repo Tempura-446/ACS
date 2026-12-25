@@ -58,6 +58,8 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var def: Dictionary = Data.GREAT[it.kind] if it.slot == "beast" and Data.GREAT.has(it.kind) else Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
 		if def.has(k): out[k] = def[k] * mult(it) * fit(d, element(it))
+	var core := Furnace.core_stats(it)
+	for k: String in core: out[k] = out.get(k, 0.0) + core[k] * fit(d, element(it))
 	return out
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:

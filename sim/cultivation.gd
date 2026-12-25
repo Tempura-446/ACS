@@ -31,6 +31,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart], 100.0, d).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
 	if worn: out.append(["Gear and beast", int(worn)])
 	if d.core and Data.CORES[d.core][2]: out.append(["%s core" % d.core, Data.CORES[d.core][2]])
+	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
 	if Hardship.mod(g, "qi", 0): out.append([Hardship.LIST[g.want.id].name, int(Hardship.mod(g, "qi", 0))])
@@ -140,7 +141,7 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	var hall := best_hall(g)
 	if hall > -1000: why.append(["Best meditation hall", clampi(int(hall * 0.25), -10, 15)])
 	else: why.append(["No meditation hall", -10])
-	if use_pill: why.append(["Foundation pill", 20])
+	if use_pill: why.append(["Foundation pill", roundi(20 * Furnace.FINER[Furnace.best(g, "foundation")])])
 	why.append(["Mood %d" % d.mood, clampi(int((d.mood - 50) * 0.2), -10, 10)])
 	if d.hp < Person.max_hp(d) * 0.8: why.append(["Wounded", -12])
 	if d.traits.has("serene"): why.append(["Serene", 6])
@@ -148,6 +149,7 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	var demons: int = d.scars.count("demon")
 	if demons: why.append(["Heart demon", -8 * demons])
 	if d.demon >= 20: why.append(["Inner demon %d" % d.demon, -int(d.demon * 0.2)])
+	if d.get("toxin", 0.0) >= 20: why.append(["Pill poison %d" % d.toxin, -int(d.toxin * 0.2)])
 	if d.partner >= 0: why.append(["Someone keeps watch at the door", 3])
 	why.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
 	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
@@ -164,7 +166,7 @@ static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
 	use_pill = use_pill and g.pills.foundation > 0
 	var c: int = odds(g, d, use_pill).chance
 	if use_pill:
-		g.pills.foundation -= 1
+		Furnace.swallow(g, d, "foundation")
 	d.task = {}
 	if Rng.chance(g, c / 100.0):
 		d.insight *= 0.5

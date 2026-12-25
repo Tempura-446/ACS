@@ -89,8 +89,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 		Person.remove(g, d, true)
 		return
 	if d.hp < Person.max_hp(d) * 0.5 and g.pills.heal > 0:
-		g.pills.heal -= 1
-		d.hp = minf(Person.max_hp(d), d.hp + 60)
+		d.hp = minf(Person.max_hp(d), d.hp + 60 * Furnace.swallow(g, d, "heal"))
 	if d.downed and d.hp >= Person.max_hp(d) * 0.4:
 		d.downed = false
 	# Someone always brings food to the wounded.
@@ -273,7 +272,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if t.left <= 0:
 				if r.growth >= 1:
 					if r.type == "field": g.stock.rice += 14 + (4 if Rng.chance(g, d.skills.farm * 0.025) else 0)
-					else: g.stock.herbs += 7
+					else:
+						g.stock.herbs += 7
+						if Rng.chance(g, 0.25): _rare(g, d, 0.1)
 					r.growth = -1.0
 				else:
 					r.growth = 0.0
@@ -311,6 +312,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "gather", 0.004)
 			if t.left <= 0:
 				g.stock.herbs += 3
+				if Rng.chance(g, 0.35): _rare(g, d, 0.1)
 				Board.did(g, d, "gather", "herbs", 3)
 		"hunt":
 			t.left -= speed
@@ -364,10 +366,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if not t.has("begun"):
 				t.begun = true
 				var today := int(g.time / Data.DAY)
-				if g.pills.clarity > 0 and d.get("clear_day", -1) != today and d.insight < 90:
-					g.pills.clarity -= 1
+				if g.pills.clarity > 0 and d.get("clear_day", -1) != today and d.insight < 90 and not Furnace.wary(d):
 					d.clear_day = today
-					d.insight += 6
+					d.insight += 6 * Furnace.swallow(g, d, "clarity")
 				Arts.practise(g, d, true, 0)
 			d.insight = minf(100, d.insight + 0.07 * FengShui.power(g, r) * (1.4 if d.law == "tide" else 1.0) * (1.3 if d.traits.has("curious") else 1.0) * (1.0 + Person.sum(d, "insight")) * Callings.learned(g))
 			Person.learn(d, "lore", 0.012)
@@ -382,10 +383,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if not t.has("begun"):
 				t.begun = true
 				var today := int(g.time / Data.DAY)
-				if g.pills.qi > 0 and d.pill_day != today and d.stage > 0 and need_left(d) > 30:
-					g.pills.qi -= 1
+				if g.pills.qi > 0 and d.pill_day != today and d.stage > 0 and need_left(d) > 30 and not Furnace.wary(d):
 					d.pill_day = today
-					Cultivation.gain(g, d, 30)
+					Cultivation.gain(g, d, 30 * Furnace.swallow(g, d, "qi"))
 			t.left -= 1
 			if not t.has("rate") or int(t.left) % 10 == 0: t.rate = Cultivation.qi_rate(g, d, r)
 			Cultivation.gain(g, d, t.rate)
@@ -446,6 +446,11 @@ static func _depart(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	if t.get("buddy", -1) >= 0 and Region.can_go(Person.find(g, t.buddy) if Person.find(g, t.buddy) else {"downed": true}) == "": party.append(t.buddy)
 	Region.send(g, party, t.site, t.aim, t.mission < 0)
 
+## Something in the basket that is not like the others.
+static func _rare(g: Dictionary, d: Dictionary, great: float) -> void:
+	var k := Furnace.gather(g, great)
+	Sim.say(g, "%s found %s among the weeds." % [d.name, Furnace.SIMPLES[k].name], "good", d.id)
+
 static func _finish_craft(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	var it := Items.craft(g, d, t.slot)
 	if it.is_empty(): return
@@ -463,7 +468,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if slow or Rng.chance(g, pill_chance(d, pill) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
 		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
-		g.pills[pill] += 2 if two else 1
+		Furnace.store(g, pill, 2 if two else 1, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2))
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
 		Sim.say(g, "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)

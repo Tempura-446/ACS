@@ -30,6 +30,7 @@ const KINDS := {
 }
 const GIFTS := {
 	"treasure": ["Take the treasure", "One piece far better than anything else in here"], "art": ["Take the scripture", "An art of the element of this realm, for our shelves"],
+	"flame": ["Carry the fire home", "%s %s. %s"],
 	"pool": ["Send someone into the pool", "%s: Qi for this stage filled, Bone and Will +1"], "seed": ["Take the seed of the realm", "One spirit stone a day for as long as the sect stands. At most three can grow with us"],
 }
 const BODY := {"wood": "Mist lynx", "fire": "Ash wolf", "earth": "Stone boar", "metal": "Sword shade", "water": "Star lynx"}
@@ -314,7 +315,7 @@ static func options(g: Dictionary) -> Array:
 			out.append(["bluff", "Tell them the ceiling is coming down", "%d%%: they turn back. Otherwise it comes to a fight" % bluff_odds(g)])
 			out.append(["wait", "Let them go first", "2 air"])
 		"gift":
-			for k: String in r.gifts: out.append([k, GIFTS[k][0], GIFTS[k][1] % Lives.short(_pupil(g)) if "%s" in GIFTS[k][1] else GIFTS[k][1]])
+			for k: String in r.gifts: out.append([k, GIFTS[k][0], _gift_text(g, k)])
 		"room":
 			match c.kind:
 				"guard", "heart":
@@ -337,7 +338,7 @@ static func options(g: Dictionary) -> Array:
 					out.append(["one", "Take one good thing", "Nothing stirs"])
 					out.append(["all", "Empty the shelves", "Two things and 6 spirit stones. One time in two the ceiling objects: everyone loses 25% health"])
 				"garden":
-					out.append(["pick", "Pick what is ripe", "14 herbs"])
+					out.append(["pick", "Pick what is ripe", "14 herbs, and a rare one"])
 					var d := _best(g, func(x: Dictionary) -> float: return x.skills.farm)
 					out.append(["root", "Let %s dig for the old root" % Lives.short(d), "1 air. %d%%: half a stage of Qi for whoever is furthest behind. Otherwise 4 herbs" % clampi(45 + int(d.skills.farm * 3), 45, 90)])
 				"mirror":
@@ -349,6 +350,12 @@ static func options(g: Dictionary) -> Array:
 					out.append(["learn", "Ask to be taught", "1 air. %s: %s +3" % [Lives.short(d), Stats.SKILLS[_craft(d)].name.to_lower()]])
 					out.append(["promise", "Promise to burn incense for them", "Virtue +4, and a little luck for everyone"])
 	return out
+
+static func _gift_text(g: Dictionary, k: String) -> String:
+	if k == "flame":
+		var f: Dictionary = Furnace.FLAMES[g.realm.el]
+		return GIFTS.flame[1] % [f.name, f.han, f.does]
+	return GIFTS[k][1] % Lives.short(_pupil(g)) if "%s" in GIFTS[k][1] else GIFTS[k][1]
 
 static func _leave_text(g: Dictionary) -> Array:
 	var need := way_out(g)
@@ -439,7 +446,8 @@ static func act(g: Dictionary, k: String) -> void:
 				r.said += " Then the ceiling came down."
 		"pick":
 			t.loot.herbs = t.loot.get("herbs", 0) + 14
-			r.said = "Sleeves, hats and one boot full of herbs."
+			var herb := Furnace.gather(g, 0.4)
+			r.said = "Sleeves, hats and one boot full of herbs, and at the very back %s." % Furnace.SIMPLES[herb].name
 		"root":
 			_spend(g, 1)
 			var d := _best(g, func(x: Dictionary) -> float: return x.skills.farm)
@@ -561,12 +569,12 @@ static func _found(g: Dictionary, t: Dictionary, more: float) -> String:
 
 static func _offer(g: Dictionary) -> void:
 	var r: Dictionary = g.realm
-	var all: Array = GIFTS.keys().filter(func(k: String) -> bool: return k != "seed" or g.seeds < 3)
+	var all: Array = GIFTS.keys().filter(func(k: String) -> bool: return (k != "seed" or g.seeds < 3) and (k != "flame" or not g.flames.has(r.el)))
 	while all.size() > (4 if r.el == "water" else 3): all.erase(Rng.pick(g, all))
 	if r.allies:
 		var theirs: String = Rng.pick(g, all)
 		all.erase(theirs)
-		r.said += " Our friends of the %s choose first, and choose %s." % [Sects.ALL[r.allies].name, {"treasure": "the treasure", "art": "the scripture", "pool": "the pool", "seed": "the seed"}[theirs]]
+		r.said += " Our friends of the %s choose first, and choose %s." % [Sects.ALL[r.allies].name, {"treasure": "the treasure", "art": "the scripture", "pool": "the pool", "seed": "the seed", "flame": "the fire"}[theirs]]
 	r.gifts = all
 	r.mode = "gift"
 
@@ -591,6 +599,9 @@ static func _gift(g: Dictionary, k: String) -> void:
 			Cultivation.gain(g, d, Cultivation.need(d) * 0.05)
 			d.hp = Person.max_hp(d)
 			r.said = "%s went under, and the pool went dark. They came up on the other side of something." % Lives.short(d)
+		"flame":
+			Furnace.catch_flame(g, r.el)
+			r.said = "It fitted into a lantern, in the end, once it had looked everyone in the eye."
 		"seed":
 			g.seeds += 1
 			r.said = "It is the size of a plum stone, and there is weather inside."
@@ -740,6 +751,8 @@ static func fought(g: Dictionary, won: bool, _why: String) -> void:
 		r.said += "%s lies down, and does not mind." % KEEPER[here(g).el]
 		return _offer(g)
 	r.said += "Where it slept: %s." % _found(g, t, 12.0)
+	Furnace.add_core(g, here(g).el)
+	r.said += " Its core is still warm."
 	_cleared(g)
 
 # --- out again ---

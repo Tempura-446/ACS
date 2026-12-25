@@ -3212,3 +3212,262 @@ func test_realm_others() -> void:
 	for k: String in ["realm", "next_realm", "realms", "seeds"]: g.erase(k)
 	Sim.upgrade(g)
 	ok(g.realm == {} and g.next_realm > g.time and g.seeds == 0, "old games learn about it")
+
+# --- the pill furnace and the forge ---
+
+func hearth(seed_: int, skill := 8.0) -> Dictionary:
+	var g := staffed(seed_, 4, 3)
+	g.goal = 12
+	for t: String in ["alchemy", "forge", "loom"]: g.rooms.append({"id": g.next_id + 900 + g.rooms.size(), "type": t, "mat": "timber", "x": 0, "y": 0, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	for k: String in g.stock: g.stock[k] = 90
+	for k: String in Furnace.SIMPLES: g.simples[k] = 9
+	for e: String in Data.ELS: g.cores[e] = 3
+	g.star = 6
+	g.event = {}
+	g.enemies = []
+	for d: Dictionary in g.disciples:
+		d.skills.alchemy = skill
+		d.skills.craft = skill
+		d.hp = Person.max_hp(d)
+	return g
+
+func plan(g: Dictionary, more := {}) -> Dictionary:
+	var p := {"kind": "pill", "what": "qi", "mix": [], "who": g.disciples[0].id, "shape": "sword", "core": "", "star": 0}
+	p.merge(more, true)
+	return p
+
+## Any choice at any moment leads somewhere, and every firing ends.
+func test_fire_ends() -> void:
+	for s in 60:
+		var g := hearth(s % 6 + 1, s % 20)
+		g.rng = g.rng + s * 101
+		var kind: String = ["pill", "try", "gear"][s % 3]
+		var p := plan(g, {"kind": kind, "mix": ["vine", "crow", "yam"].slice(0, 2 + s % 2)} if kind != "gear" else {"kind": kind, "what": ["weapon", "armor"][s % 2], "shape": ["sword", "robe"][s % 2], "core": Data.ELS[s % 5], "star": s % 4})
+		g.flame = Furnace.FLAMES.keys()[s % 6]
+		ok(Furnace.light(g, p), "it lights: %s" % Furnace.problem(g, p))
+		ok(not Furnace.light(g, p), "not twice at once")
+		var now: int = g.time
+		Sim.step(g)
+		eq(g.time, now, "time waits for the fire")
+		var turns := 0
+		while g.event and turns < 30:
+			var v := Events.view(g)
+			ok(v.title != "" and v.text != "" and v.options.size() > 0, "there is something to read")
+			Events.choose(g, Rng.i(g, 0, v.options.size() - 1))
+			turns += 1
+			ok(g.work.is_empty() or (g.work.heat >= 0 and g.work.heat <= 10 and g.work.breath <= Furnace.BREATHS), "the fire keeps to its bounds")
+		ok(turns < 30 and g.work.is_empty(), "it ends")
+		ok(Furnace.problem(g, p) != "", "and has to cool")
+		g.time += Furnace.REST * Data.HOUR
+		eq(Furnace.problem(g, plan(g)), "", "by tomorrow it is ready again")
+
+func test_fire_rewards_care() -> void:
+	var sum := {"right": 0, "wrong": 0}
+	for how: String in sum:
+		for s in 40:
+			var g := hearth(s % 5 + 1, 8)
+			g.rng = g.rng + s * 37
+			Furnace.light(g, plan(g))
+			while g.work.stage == "fire": Furnace.act(g, ("open" if Furnace._enough(g) else Furnace.right(g)) if how == "right" else Rng.pick(g, Furnace.ORDER))
+			sum[how] += g.work.get("grade", -1)
+	ok(sum.right > sum.wrong + 40, "a steady hand does better than a careless one: %s" % sum)
+
+func test_fire_costs() -> void:
+	var g := hearth(2)
+	var herbs: int = g.stock.herbs
+	Furnace.light(g, plan(g, {"mix": ["dew"]}))
+	eq(g.stock.herbs, herbs - Data.PILLS.qi.cost.herbs, "common herbs are used")
+	eq(g.simples.dew, 8, "and the rare one")
+	g = hearth(2)
+	ok("two herbs" in Furnace.problem(g, plan(g, {"kind": "try", "mix": ["dew"]})), "one herb is no recipe")
+	g.simples.dew = 1
+	ok(Furnace.problem(g, plan(g, {"kind": "try", "mix": ["dew", "dew"]})) != "", "you cannot use what is not there")
+	g.cores = {}
+	ok(Furnace.problem(g, plan(g, {"kind": "gear", "what": "weapon", "core": "fire"})) != "", "nor a core")
+	g.rooms = []
+	ok(Furnace.problem(g, plan(g)) != "", "nor a furnace")
+
+func test_recipes() -> void:
+	var g := hearth(3)
+	var seen := {}
+	for i in 5: for j in range(i, 5):
+		var key := Furnace.pair(Data.ELS[j], Data.ELS[i])
+		var kind := Furnace.makes(g, key)
+		ok(kind in Furnace.ELIXIRS, "%s makes something" % key)
+		if i == j: eq(kind, "root", "one element washes the marrow")
+		else:
+			ok(not seen.has(kind), "%s only once" % kind)
+			seen[kind] = key
+	eq(seen.size(), 10, "every pill can be found")
+	eq(Furnace.makes(g, seen.truth), "truth", "and stays where it is")
+	var other := hearth(4)
+	ok(seen.keys().any(func(k: String) -> bool: return Furnace.makes(other, seen[k]) != k), "another valley has other recipes")
+	# Finding one, naming it, and giving it away.
+	Furnace.light(g, plan(g, {"kind": "try", "mix": ["ginseng", "vine"]}))
+	g.work.essence = 80.0
+	g.work.breath = 5
+	Furnace.act(g, "open")
+	eq(g.elixirs.size(), 2, "a high grade makes two")
+	ok(g.book.has("wood+wood"), "it is in the book")
+	Furnace.name_recipe(g, "wood+wood", "  Old Pine pill ")
+	eq(g.elixirs[0].name, "Old Pine pill", "and goes by our name")
+	Furnace.name_recipe(g, "wood+wood", "   ")
+	eq(g.book["wood+wood"].name, "Old Pine pill", "nobody can call it nothing")
+
+func test_elixirs() -> void:
+	for k: String in Furnace.ELIXIRS:
+		if k == "slag": continue
+		for grade in 5:
+			var g := hearth(5)
+			var d: Dictionary = g.disciples[0]
+			d.demon = 60.0
+			d.toxin = 70.0
+			d.insight = 10.0
+			var e := {"id": 1, "kind": k, "key": "wood+wood", "name": "Test pill", "el": "wood" if k == "root" else "", "grade": grade, "pure": false, "maker": "x"}
+			g.elixirs = [e]
+			ok(Furnace.give(g, d, e) != "", "%s of grade %d does something" % [k, grade])
+			eq(g.elixirs.size(), 0, "and is gone")
+			eq(Furnace.give(g, d, e), "", "it cannot be eaten twice")
+			ok(d.toxin >= 0 and d.toxin <= 100 and d.demon >= 0 and d.insight <= 100 and d.roots.wood <= 100, "within bounds")
+			ok(Furnace.does(k, "wood", grade) != "", "it can be read")
+	var g := hearth(5)
+	var d: Dictionary = g.disciples[0]
+	d.roots.wood = 20
+	var gains := []
+	for i in 3:
+		var e := {"id": i, "kind": "root", "key": "wood+wood", "name": "P", "el": "wood", "grade": 2, "pure": true, "maker": "x"}
+		g.elixirs = [e]
+		var was: int = d.roots.wood
+		Furnace.give(g, d, e)
+		gains.append(d.roots.wood - was)
+	ok(gains[0] > gains[1] and gains[1] >= gains[2] and gains[2] >= 1, "each does less: %s" % [gains])
+
+func test_pill_grades() -> void:
+	var g := hearth(6)
+	var d: Dictionary = g.disciples[0]
+	g.pills.qi = 0
+	g.finer = {}
+	Furnace.store(g, "qi", 2, 0)
+	Furnace.store(g, "qi", 1, 3)
+	eq(Furnace.best(g, "qi"), 3, "the best is known")
+	eq(Furnace.swallow(g, d, "qi"), Furnace.FINER[3], "and is taken first")
+	eq(Furnace.swallow(g, d, "qi"), 1.0, "then the plain ones")
+	eq(g.pills.qi, 1, "and the count follows")
+	Furnace.store(g, "qi", 2, 2)
+	g.pills.qi = 1  # sold behind our back
+	eq(Furnace.best(g, "qi"), 2, "selling takes the plain ones first")
+	eq(g.finer.qi.size(), 1, "never more grades than pills")
+	g.pills.foundation = 1
+	g.finer.foundation = [3]
+	d.stage = 2
+	ok(Cultivation.odds(g, d, true).why.any(func(w: Array) -> bool: return w[0] == "Foundation pill" and w[1] == 30), "a finer pill helps more")
+
+func test_pill_poison() -> void:
+	var g := hearth(7)
+	var d: Dictionary = g.disciples[0]
+	var before := Cultivation.qi_reasons(g, d, {}).size()
+	d.toxin = 60.0
+	eq(Cultivation.qi_reasons(g, d, {}).size(), before + 1, "poison slows Qi and says so")
+	ok(Furnace.wary(d), "and they stop taking more")
+	for i in 30: Furnace.daily(g)
+	eq(d.toxin, 0.0, "it fades")
+	d.toxin = 100.0
+	d.hp = 6.0
+	for i in 6: Furnace.daily(g)
+	ok(d.hp >= 4 and not d.get("dead", false), "it does not kill by itself")
+
+func test_pill_lightning() -> void:
+	var seen := {}
+	for s in 30:
+		var g := hearth(s % 6 + 1, 10)
+		g.rng = g.rng + s * 53
+		Furnace.light(g, plan(g))
+		g.work.essence = 99.0
+		g.work.breath = 5
+		var had: int = g.pills.qi
+		Furnace.act(g, "open")
+		eq(g.work.stage, "storm", "heaven notices")
+		eq(g.pills.qi, had, "nothing is in hand yet")
+		var way: String = "strike" if s % 3 else "shelter"
+		Furnace.act(g, way)
+		eq(g.work.stage, "done", "and it is over")
+		if way == "shelter": eq(g.work.grade, 2, "hiding costs a grade")
+		elif g.work.won:
+			seen.kept = true
+			eq(Furnace.best(g, "qi"), 4, "marked by lightning")
+		else:
+			seen.lost = true
+			ok(g.disciples[0].hp > 0 and g.pills.qi == had, "lost, and somebody is singed")
+	eq(seen.size(), 2, "both happen")
+
+func test_forge_by_hand() -> void:
+	var g := hearth(8, 6)
+	for e: String in Data.ELS:
+		g.hearth = {}
+		var n: int = g.vault.size()
+		Furnace.light(g, plan(g, {"kind": "gear", "what": "weapon", "shape": "sword", "core": e, "star": 1}))
+		g.work.essence = 60.0
+		g.work.breath = 5
+		Furnace.act(g, "open")
+		eq(g.vault.size(), n + 1, "a blade is in the stores")
+		var it: Dictionary = g.vault[-1]
+		eq([it.core, Items.element(it)], [e, e], "with the core's element")
+		var bare := it.duplicate()
+		bare.erase("core")
+		ok(Items.stats(it) != Items.stats(bare), "and its strength")
+		Furnace.act(g, "take")
+		var have: int = g.cores[e]
+		Furnace.melt(g, it)
+		eq(g.cores[e], have + 1, "melting gives the core back")
+		ok(not g.vault.has(it), "and nothing else stays")
+	# Setting one into a piece that is worn already.
+	var d: Dictionary = g.disciples[0]
+	var robe := Items.make(g, "armor", "robe", 2)
+	d.gear.armor = robe
+	var hp := Person.max_hp(d)
+	Furnace.set_core(g, robe, "wood")
+	ok(Person.max_hp(d) > hp, "it helps at once")
+	eq(g.cores.wood, 2, "and is used up")
+	Furnace.set_core(g, robe, "fire")
+	eq(robe.core, "wood", "one core to a piece")
+	var plain := Furnace.reach(g, d, 0)
+	ok(Furnace.reach(g, d, 3) > plain + 1, "star iron lifts the work")
+	g.flame = "metal"
+	ok(Furnace.reach(g, d, 0) > plain, "and so does the White Edge")
+	ok(not Furnace.can_melt({"slot": "weapon", "unique": "x", "tier": 4}), "nobody melts the things there are only one of")
+
+func test_flames() -> void:
+	var g := hearth(9)
+	for f: String in Furnace.FLAMES: Furnace.catch_flame(g, f)
+	eq(g.flames.size(), 6, "each once")
+	g.flame = "earth"
+	Furnace.light(g, plan(g))
+	ok(Furnace.wide(g) > Furnace.WIDE, "the coal is patient")
+	Furnace.act(g, "auto")
+	if g.work.stage == "storm": Furnace.act(g, "shelter")
+	Furnace.act(g, "take")
+	g.hearth = {}
+	g.flame = "water"
+	Furnace.light(g, plan(g, {"kind": "try", "mix": ["dew", "orchid"]}))
+	g.work.essence = 80.0
+	g.work.breath = 5
+	Furnace.act(g, "open")
+	ok(g.elixirs[0].pure, "the Cold Lamp leaves no poison")
+	var d: Dictionary = g.disciples[0]
+	d.toxin = 0.0
+	Furnace.give(g, d, g.elixirs[0])
+	eq(d.toxin, 0.0, "none at all")
+
+func test_furnace_kept() -> void:
+	var g := hearth(10)
+	Furnace.light(g, plan(g, {"kind": "try", "mix": ["dew", "crow"]}))
+	Furnace.act(g, "feed")
+	var back: Dictionary = str_to_var(var_to_str(g))
+	Sim.upgrade(back)
+	for x: Dictionary in [g, back]: Furnace.act(x, "auto")
+	eq(var_to_str(back.work), var_to_str(g.work), "a saved fire burns on the same way")
+	var old := game(3)
+	for k: String in ["simples", "cores", "star", "flames", "flame", "book", "elixirs", "finer", "hearth", "peddler", "struck", "work"]: old.erase(k)
+	Sim.upgrade(old)
+	ok(old.flames == ["plain"] and old.book == {} and old.work == {}, "old games learn about it")
+	run_to(old, 2)

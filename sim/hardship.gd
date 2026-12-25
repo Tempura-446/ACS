@@ -72,7 +72,7 @@ static func _bite(g: Dictionary) -> void:
 		for d: Dictionary in g.disciples:
 			if not Rng.chance(g, [0.12, 0.2, 0.32][g.hard] * (0.5 if d.traits.has("hardy") else 1.0)): continue
 			if g.pills.heal > 0:
-				g.pills.heal -= 1
+				Furnace.swallow(g, d, "heal")
 				continue
 			d.hp = maxf(6, d.hp - Person.max_hp(d) * 0.42)
 			d.rest = maxf(0, d.rest - 35)

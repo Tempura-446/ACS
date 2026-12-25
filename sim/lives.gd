@@ -151,13 +151,12 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
 	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
 	if d.demon > 55 and g.pills.calm > 0:
-		g.pills.calm -= 1
-		d.demon -= 40
+		d.demon = maxf(0, d.demon - 40 * Furnace.swallow(g, d, "calm"))
 	if d.demon >= 100 and g.disciples.has(d) and g.event.is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty():
 		d.demon = 60.0
 		Tales.begin(g, ["demon"], {"who": d.id})
 	if d.scars and g.pills.renewal > 0:
-		g.pills.renewal -= 1
+		Furnace.swallow(g, d, "renewal")
 		Sim.say(g, "%s took a bone renewal pill. The %s is gone." % [d.name, Data.SCARS[d.scars[-1]][0].to_lower()], "good", d.id)
 		d.scars.pop_back()
 	if d.oath and g.time > d.oath.until:

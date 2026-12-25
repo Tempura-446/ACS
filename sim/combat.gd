@@ -198,6 +198,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	else:
 		g.stock.herbs += 2
 		g.stock.hide += 1
+		if e.get("el", "") in Data.ELS and Rng.chance(g, 0.16): Furnace.add_core(g, e.el)
 		if Rng.chance(g, 0.5): g.stock.spirit += 1
 
 static func _give_back(g: Dictionary, e: Dictionary) -> void:
@@ -254,7 +255,7 @@ static func step(g: Dictionary) -> void:
 static func _brace(g: Dictionary) -> void:
 	for d: Dictionary in g.disciples:
 		if g.pills.vigor > 0 and wants_to_fight(g, d):
-			g.pills.vigor -= 1
+			Furnace.swallow(g, d, "vigor")
 			d.tiger = true
 
 static func _over(g: Dictionary) -> void:

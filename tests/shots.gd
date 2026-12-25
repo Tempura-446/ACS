@@ -59,8 +59,10 @@ func press(text: String) -> void:
 func go(part: String) -> void:
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
-	Zh.turn(OS.has_environment("ZH"))
+	await wait(2)  # the game sets its own language as it starts
+	Zh.turn(OS.get_environment("ZH") != "")
 	main.pace = 0  # the tours were timed with short days
+	main.hud.show_title(false)
 	await wait(30)
 	await shot("01-title")
 	await press("Found a new sect")
@@ -118,6 +120,9 @@ func go(part: String) -> void:
 	elif part == "u":
 		await grow(20)
 		await realms()
+	elif part == "v":
+		await grow(20)
+		await fires()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -1631,3 +1636,87 @@ func realms() -> void:
 		main.hud.close_modal()
 		await wait(8)
 		calm(g)
+
+## The pill furnace and the forge, by hand.
+func fires() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.goal = maxi(g.goal, 12)
+	g.time = maxi(g.time, 30 * Data.DAY + 10 * Data.HOUR)
+	for t: String in ["alchemy", "forge"]:
+		if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == t and r.done): g.rooms.append({"id": g.next_id + 700, "type": t, "mat": "timber", "x": 2, "y": 2 if t == "forge" else 7, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	for res: String in g.stock: g.stock[res] = maxi(g.stock[res], 60)
+	for k: String in Furnace.SIMPLES: g.simples[k] = 2
+	g.cores = {"fire": 1, "water": 2, "metal": 1}
+	g.star = 3
+	g.flames = ["plain", "fire", "water"]
+	g.vault.append(Items.make(g, "weapon", "spear", 2))
+	g.peddler = {"what": "dew", "price": 9, "n": 1, "until": g.time + 9999}
+	var hud: Hud = main.hud
+	hud.furnace.show()
+	await wait(20)
+	await shot("V1-pot")
+	hud.furnace._p.merge({"kind": "try", "mix": ["ginseng", "crow"]}, true)
+	await wait(20)
+	await shot("V2-try")
+	Furnace.light(g, hud.furnace._p)
+	hud.close_sheet()
+	await wait(20)
+	await shot("V3-fire")
+	for i in 3: hud.furnace._do(Furnace.right(g))
+	await wait(26)
+	await shot("V4-later")
+	g.work.essence = 99.0
+	g.work.dross = 0.0
+	hud.furnace._do("open")
+	await wait(20)
+	await shot("V5-lid")
+	if g.work.stage == "storm":
+		g.work.grade = 3
+		Furnace._finish(g, "One stroke, white from end to end. When they could see again, there was a line on the pill like a river on a map.")
+		hud.furnace.fire()
+		await wait(20)
+		await shot("V6-done")
+	hud.furnace._do("take")
+	await wait(20)
+	if g.elixirs:
+		hud.furnace._give(g.elixirs[0])
+		await wait(16)
+		await shot("V7-give")
+		hud.close_modal()
+	hud.stores.show("Pills")
+	await wait(16)
+	await shot("V8-stores")
+	g.peddler = {}
+	hud.furnace.show(true)
+	hud.furnace._p.merge({"core": "fire", "star": 2}, true)
+	await wait(20)
+	await shot("V9-forge")
+	Furnace.light(g, hud.furnace._p)
+	hud.close_sheet()
+	await wait(16)
+	for i in 2: hud.furnace._do("fan")
+	await wait(26)
+	await shot("VA-anvil")
+	hud.furnace._do("auto")
+	await wait(20)
+	await shot("VB-piece")
+	hud.furnace._do("take")
+	hud.stores._item(g.vault[-1])
+	await wait(16)
+	await shot("VC-item")
+	hud.close_modal()
+	# Every fire's own colour.
+	g.hearth = {}
+	g.flames = Furnace.FLAMES.keys()
+	for f: String in ["wood", "metal"]:
+		g.flame = f
+		g.hearth = {}
+		Furnace.light(g, {"kind": "pill", "what": "qi", "mix": [], "who": Furnace.masters(g)[0].id})
+		await wait(20)
+		await shot("VD-" + f)
+		Furnace.act(g, "auto")
+		hud.furnace.fire()
+		if g.work.stage == "storm": Furnace.act(g, "shelter")
+		hud.furnace._do("take")
+		await wait(6)

@@ -238,6 +238,12 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
+	if s.kind in ["vale", "rift", "shrine"] and Rng.chance(g, 0.75): t.simples = t.get("simples", []) + [Furnace.herb(g, 0.35)]
+	if s.kind == "lair" and Rng.chance(g, 0.6): t.cores = t.get("cores", []) + [Rng.pick(g, Data.ELS)]
+	if s.kind == "vein" and Rng.chance(g, 0.4): t.star = t.get("star", 0) + 1
+	if s.kind == "rift" and Rng.chance(g, 0.05):
+		var wild: Array = Data.ELS.filter(func(e: String) -> bool: return not g.flames.has(e))
+		if wild: t.flame = Rng.pick(g, wild)
 	if Relics.arrive(g, t, s): return
 	if t.own and Dawn.road(g, t.party[0], s): return
 	_story(g, t, s, s.kind)
@@ -288,6 +294,18 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		for o: Dictionary in t.party:
 			if o.id > d.id: Person.change_bond(g, d, o, 10)
 	var purse := {}
+	var rare := []
+	for k: String in t.get("simples", []):
+		Furnace.add(g, k)
+		rare.append(Furnace.SIMPLES[k].name)
+	for el: String in t.get("cores", []):
+		Furnace.add_core(g, el)
+		rare.append(Furnace.core_name(el))
+	if t.get("star", 0):
+		g.star += t.star
+		rare.append("star iron")
+	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
+	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(rare), "good")
 	# A cart that never arrived comes home full.
 	for res: String in t.cargo: g.stock[res] += t.cargo[res]
 	if t.taking: Market.earn(g, "Caravans", t.taking)
