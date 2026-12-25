@@ -10,5 +10,6 @@ TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 curl -fsSL --retry 3 -o "$TMP/p.zip" "https://github.com/nobodywho-ooo/nobodywho/releases/download/nobodywho-godot-$V/nobodywho-godot-nobodywho-godot-$V.zip"
 echo "$SUM  $TMP/p.zip" | sha256sum -c -
+mkdir -p "$TO"
 unzip -qoj "$TMP/p.zip" 'bin/addons/nobodywho/*x86_64-unknown-linux*' 'bin/addons/nobodywho/*aarch64-linux-android*' bin/addons/nobodywho/LICENSE bin/addons/nobodywho/icon.svg bin/addons/nobodywho/nobodywho.gdextension -d "$TO"
 echo "$V" > "$TO/.version"
