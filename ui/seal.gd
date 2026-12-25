@@ -31,6 +31,6 @@ func _draw() -> void:
 	var han: String = Stats.OBSESS[key].han
 	var w := font.get_string_size(han, HORIZONTAL_ALIGNMENT_LEFT, -1, 27).x
 	draw_string(font, c + Vector2(-w / 2, 10), han, HORIZONTAL_ALIGNMENT_LEFT, -1, 27, Look.TEXT if ruling or pull > 25 else Look.MUTED.darkened(0.2))
-	var text: String = Stats.OBSESS[key].name
+	var text := Zh.of(Stats.OBSESS[key].name)
 	w = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	draw_string(font, Vector2(c.x - w / 2, 80), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Look.tone("bad") if ruling else Look.MUTED)

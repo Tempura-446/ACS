@@ -12,7 +12,9 @@ func ok(cond: bool, what: String) -> void:
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.has("bot"): Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
+	if args.has("bot"):
+		Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
+		for s: String in Zh.missed: print("ENGLISH ", s.c_escape(), " => ", Zh.missed[s].c_escape())
 	elif args.has("only"): for n: String in args.slice(1): call("test_" + n)
 	else:
 		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
@@ -35,6 +37,40 @@ func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
 				g.rooms.append(r)
 				return r
 	return {}
+
+func test_chinese() -> void:
+	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
+	Zh.on = true
+	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为知交。"], ["%s", "%s"],
+			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "以水攻，以火守"], ["09:00, Water", "巳时，水"],
+			["Heyu: to The Lynx Stair, 15 hours left", "和玉：前往猞猁梯，尚需 7 个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉在猞猁梯寻得安之，人尚在世。"],
+			["Everyone's mood +6. Heyu loses 25% health.", "人人心境 +6。和玉失去 25% 气血。"]]:
+		eq(Zh.of(x[0]), x[1], "in Chinese")
+	Zh.leave(["Peach Blossom Sect", "Bob"])
+	ok(Zh.of("Bob is home from The Lynx Stair.").begins_with("Bob"), "a name somebody typed stays as it was typed")
+	Zh.leave([])
+	eq("".join(Zh.words("掌门，请坐。Hello there")), "掌门，请坐。Hello there", "cutting a line loses nothing")
+	for w: String in Zh.words("「掌门，请坐。」"): ok(w[0] not in "，。」", "a line never begins with a closing mark")
+	var hole := RegEx.create_from_string("%[-+0-9.]*[sdf]|\\{\\w+\\}")
+	for l: String in FileAccess.get_file_as_string(Zh.FILE).split("\n", false):
+		var en := l.get_slice("\t", 0)
+		var zh := l.get_slice("\t", 1)
+		var there := hole.search_all(en)
+		var used := hole.search_all(zh)
+		ok(l.count("\t") == 1, "one tab a line: " + l)
+		ok(used.size() <= there.size() or zh.contains("{"), "nothing is asked for that is not there: " + l)
+		for m: RegExMatch in used: if m.get_string()[0] == "{": ok(en.contains(m.get_string()), "a named part exists: " + l)
+		for i in 9: if zh.contains(Zh.MARKS[i]): ok(i < there.size() and not zh.contains("%s"), "a numbered part exists: " + l)
+	var t := Time.get_ticks_msec()
+	Zh.of("They say nobody has ever, and of the for in on at by with, seen the like of it. Not here, and not there, and not in the hills of the west; nor by the river, where it was, they say, and is not.")
+	ok(Time.get_ticks_msec() - t < 1000, "a text nobody has translated does not hold up the game")
+	Zh.on = false
+
+func test_pictures() -> void:
+	for p: String in Pictures.problems(): ok(false, p)
+	var known := Pictures.slots()
+	for k: String in ["sprites/pine0", "people/hair0-1", "relics/snowless", "relics/dragonling-0", "beasts/fox-4", "buildings/kitchen", "buildings/kitchen-jade", "buildings/field-inside", "medals/arts", "icons/rice", "sites/lair"]: ok(known.has(k), "a picture can be made for " + k)
+	for e: Dictionary in [{"grown": 0}, {"grown": 9999}]: ok(known.has("beasts/dragon-%d" % Relics.grade_of(e)), "a great beast has a picture at every age")
 
 func test_voice() -> void:
 	ok(Voice.clean("The rain found my boots again.\nThen stop leaving them by the door.", "Lin", "Tao").size() == 2, "good lines pass")
@@ -2707,3 +2743,255 @@ func test_ring() -> void:
 	eq(Elements.odds([d], "fire"), 20, "the right person is worth twenty points")
 	hall.name = "Nowhere"
 	ok(wet >= Region.odds(g, [d], hall), "and it shows in the odds")
+
+## A party of ours below the mountain of another sect, waiting for a word.
+func besieging(s: int, hard := 1, sect := "iron", strong := 1.0) -> Dictionary:
+	var g := staffed(s, 8, 5)
+	g.hard = hard
+	g.time = 40 * Data.DAY
+	g.next_event = g.time + 9999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 100
+	var ids: Array = g.disciples.slice(0, 5).map(func(d: Dictionary) -> int: return d.id)
+	g.sects[sect].power = maxf(1, (Region.might(War.party(g, ids)) * strong - Sects.my_power(g) * War.CALLED[hard]) / War.SHARE)
+	ok(War.march(g, ids, sect), "they set out")
+	War.arrive(g, g.region.trips[-1])
+	War.hourly(g)
+	return g
+
+func fought(g: Dictionary) -> void:
+	for i in 900:
+		if not War.on(g): return
+		Sim.step(g)
+		g.fx.clear()
+	ok(false, "a battle ends")
+
+func test_war_march() -> void:
+	var g := staffed(3, 8, 5)
+	var ids: Array = g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id)
+	for res: String in g.stock: g.stock[res] = 100
+	ok(War.problem(g, ids.slice(0, 2), "iron") != "", "two are not an army")
+	ok(War.problem(g, g.disciples.map(func(d: Dictionary) -> int: return d.id), "iron") != "", "nor is everyone")
+	g.sects.reed.ally = true
+	ok(War.problem(g, ids, "reed") != "", "nobody marches on a friend")
+	g.sects.reed.ally = false
+	eq(War.problem(g, ids, "iron"), "", "four can go")
+	var rel: float = g.sects.moss.rel
+	var rice: int = g.stock.rice
+	ok(War.march(g, ids, "iron"), "and do")
+	eq(g.stock.rice, rice - 16, "with provisions")
+	eq([g.feud.sect, g.disciples.size(), Person.everyone(g).size()], ["iron", 4, 8], "it is war, and half of us are gone")
+	ok(g.sects.moss.rel < rel, "a war without a reason is noticed")
+	ok(War.problem(g, ids, "kite").begins_with("One war"), "one at a time")
+	ok(Sects.problem(g, "iron", "gift") != "", "no gifts to an enemy")
+	ok(War.offer(g) == false, "no peace while they march")
+	Region.recall(g, g.region.trips[-1].id)
+	ok(War.offer(g) and g.feud == {}, "peace can be had")
+	run_to(g, 1.5)
+	eq(g.disciples.size(), 8, "and everyone comes home")
+	# With a reason nobody minds.
+	g.sects.kite.struck = g.time
+	rel = g.sects.moss.rel
+	War.declare(g, "kite")
+	eq(g.sects.moss.rel, rel, "they started it")
+	# Whoever arrives after the war is over turns round.
+	g.next_raid = g.time + 99 * Data.DAY
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	var again: Array = g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id)
+	g.enemies = []
+	g.raiding = false
+	g.next_thief = g.time + 99 * Data.DAY
+	eq(War.problem(g, again, "kite"), "", "nothing stops them")
+	ok(War.march(g, again, "kite"), "off again")
+	g.feud = {}
+	run_to(g, 3)
+	eq(g.disciples.size(), 8, "nothing happens to them")
+
+func test_war_home() -> void:
+	var g := besieging(4)
+	eq(g.event.get("tale", ""), "foot", "the master is asked which way")
+	eq(Events.view(g).options.size(), 4, "three ways up and one home")
+	var home := {}
+	for k: String in War.HOME: home[k] = str(g[k])
+	var trip: Dictionary = War.camped(g)
+	var names: Array = trip.party.map(func(d: Dictionary) -> int: return d.id)
+	Events.choose(g, 0)
+	ok(War.on(g) and g.enemies.size() > 5 and g.disciples.size() == 5, "a battle on another mountain")
+	eq(Person.everyone(g).size(), 8, "those at home still exist")
+	eq(Steward.asks(g), [], "and can wait")
+	ok(Sim.build_problem(g, "dorm", "timber", 3, 3) != "", "nobody builds there")
+	for e: Dictionary in g.enemies: ok(World.reachable(g, int(e.post.x), int(e.post.y)), "every post can be reached")
+	# The game can be put down in the middle and taken up again.
+	ok(SaveGame.store(g, "user://war.save"), "saved")
+	var h := SaveGame.load_game("user://war.save")
+	for x: Dictionary in [g, h]:
+		fought(x)
+		for k: String in War.HOME: eq(str(x[k]), home[k], "home is as it was: " + k)
+		eq(x.battle.foe, {}, "nothing left of the battle")
+		ok(x.battle.report.war, "there is an account")
+	eq(g.battle.report.won, h.battle.report.won, "and it ends the same way")
+	var there: Array = Region.trip(g, trip.id).get("party", []) + War.captives(g, "iron").get("party", [])
+	eq(there.size() + g.fallen.size(), 5, "everyone is accounted for")
+	for d: Dictionary in there: ok(names.has(d.id) and d.hp > 0 and not d.downed, "and can walk")
+
+func test_war_ground() -> void:
+	var g := staffed(5)
+	for id: String in g.sects:
+		for el: String in Data.ELS:
+			Sects.ALL[id].el = el
+			var f := War.ground(g, id)
+			g.merge(f, true)
+			ok(World.reachable(g, 26, 43) and World.reachable(g, 41, 15) and World.reachable(g, 26, 19), "%s of %s can be climbed" % [id, el])
+			for r: Dictionary in f.rooms: for x in range(r.x, r.x + Data.ROOMS[r.type].w): for y in range(r.y, r.y + Data.ROOMS[r.type].h): ok(World.at(g, x, y) == World.GRASS and not f.walls.has(Vector2i(x, y)), "buildings stand on open ground")
+			for i in f.rooms.size(): for j in i: ok(not World.room_rect(f.rooms[i]).intersects(World.room_rect(f.rooms[j])), "and apart")
+			ok(World.path(g, War.CAMP, Vector2i(26, 19)).all(func(p: Vector2i) -> bool: return not f.walls.has(p)), "the stair leads through the gate")
+			ok(World.path(g, Vector2(43, 26), Vector2i(26, 19)).all(func(p: Vector2i) -> bool: return not f.walls.has(p)), "the goat path has its own door")
+			eq(War.ground(g, id), f, "a mountain does not move")
+	Sects.wake(g)
+
+func test_war_memory() -> void:
+	var g := besieging(6, 2, "moss")
+	g.event = {}
+	g.feud.ask = ""
+	g.sects.moss.came = {"night": 3.0}
+	var n := 0
+	for i in 200:
+		var t: Dictionary = g.region.trips[-1]
+		War.arrive(g, t)
+		n += int(t.watch == "night")
+	ok(n > 120, "they watch the way we came: %d" % n)
+	g.hard = 0
+	n = 0
+	for i in 200:
+		War.arrive(g, g.region.trips[-1])
+		n += int(g.region.trips[-1].watch == "night")
+		eq(g.region.trips[-1].said, g.region.trips[-1].watch, "scouts are right on Gentle")
+	ok(n < 130, "Gentle sects learn slowly: %d" % n)
+	War.begin(g, g.region.trips[-1], "path")
+	ok(g.sects.moss.came.path >= 1, "and remember this time too")
+
+func test_war_ends() -> void:
+	var won := 0
+	var lost := 0
+	for i in 12:
+		var hard := i % 3
+		var g := besieging(30 + i, hard, Sects.ALL.keys()[i % 5], [0.6, 1.6][i / 3 % 2])
+		Events.choose(g, i % 3)
+		fought(g)
+		var id: String = g.feud.sect
+		if g.battle.report.won:
+			won += 1
+			eq(g.feud.ask, "terms", "they ask what we want")
+			War.hourly(g)
+			ok(Events.view(g).options.size() >= 2, "and there is something to choose")
+			Events.choose(g, i % Events.view(g).options.size())
+			eq(g.feud, {}, "that ends it")
+			ok(War.captives(g, id).is_empty(), "nobody is left behind")
+		else:
+			lost += 1
+			ok(g.feud.score < 0, "they are ahead")
+	ok(won >= 3 and lost >= 2, "strength tells: %d won, %d lost" % [won, lost])
+
+func test_war_terms() -> void:
+	for pick: String in ["tribute", "relic", "land", "bow", "end", "mercy"]:
+		var g := staffed(8, 9, 6)
+		g.feud = {"sect": "kite", "by": "us", "since": 0, "until": 9999999, "score": 2, "ask": "terms", "won": true}
+		g.sects.kite.power = 30.0
+		for x: String in Relics.with(g, "sect"): if Relics.entry(g, x).sect == "kite": Relics.entry(g, x).sect = "iron"
+		var id: String = g.treasures.list.keys()[0]
+		if pick == "relic": Relics.goes(g, id, "kite", "test")
+		else: g.region.sites[7].owner = "kite"
+		var spirit: int = g.stock.spirit
+		War.hourly(g)
+		var keys: Array = War.options(g).map(func(o: Array) -> String: return o[0])
+		ok(keys.has(pick), "%s can be asked for" % pick)
+		Events.choose(g, keys.find(pick))
+		eq(g.feud, {}, "peace after " + pick)
+		match pick:
+			"tribute": ok(g.stock.spirit > spirit, "they pay")
+			"relic": eq([Relics.entry(g, id).at, g.vault.any(func(it: Dictionary) -> bool: return it.get("unique", "") == id)], ["ours", true], "it is ours")
+			"land": eq(g.region.sites[7].owner, "us", "so is the land")
+			"mercy": ok(g.sects.kite.grudge == 0 and g.battle.known.size() == 2, "forgiven, and taught")
+			"end":
+				eq(g.sects.kite.get("gen", 0), 1, "others live there now")
+				ok(War.foe(g) == "" and Sects.ALL.kite.name != "Kite Pavilion", "with another name")
+			"bow":
+				ok(War.bowed(g, "kite") and War.barred(g, "kite") != "", "they bow")
+				g.sects.kite.rel = -90.0
+				ok(Sects.most_hostile(g) != "kite", "and keep the peace")
+				g.time += 4 * Data.DAY
+				spirit = g.stock.spirit
+				War.daily(g)
+				eq(g.stock.spirit, spirit + 3, "and pay")
+				g.sects.kite.power = 9999.0
+				for i in 60: War.daily(g)
+				ok(not War.bowed(g, "kite"), "until they are stronger")
+	Sects.wake(staffed(1))
+
+func test_war_captives() -> void:
+	for how: String in ["pay", "wait", "peace"]:
+		var g := besieging(12)
+		g.event = {}
+		g.feud.ask = ""
+		g.sects.iron.power = 900.0
+		War.begin(g, g.region.trips[-1], "gate")
+		for d: Dictionary in g.disciples: d.downed = true
+		var i := 0
+		while War.captives(g, "iron").is_empty() and i < 40:
+			i += 1
+			if War.on(g): War.retreat(g)
+			else: War._taken(g, {"party": g.region.trips[0].party.map(func(d: Dictionary) -> Dictionary: d.downed = true; return d), "site": War.seat(g, "iron").id}, "iron")
+			if g.region.trips.size() > 1: break
+		var held := War.captives(g, "iron")
+		if held.is_empty(): continue
+		ok(g.feud.score < 0 and War.cause(g, "iron") != "", "a reason to go back")
+		var who: Dictionary = held.party[0]
+		ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key.begins_with("captive")), "it is on the desk")
+		var loyal: float = who.loyal
+		g.next_raid = g.time + 999 * Data.DAY
+		match how:
+			"pay": ok(War.buy_back(g, "iron") and who.loyal > loyal, "bought back, and grateful")
+			"wait": run_to(g, War.HELD + 0.2)
+			"peace":
+				for t: Dictionary in g.region.trips: if t.aim == "war" and not t.has("captive"): t.stage = "back"
+				ok(War.offer(g), "peace")
+		ok(War.captives(g, "iron").is_empty(), "nobody is held after: " + how)
+		run_to(g, 2)
+		ok(not Person.any(g, who.id).is_empty(), "free again after: %s %s" % [how, g.log.slice(-6).map(func(l: Dictionary) -> String: return l.text)])
+
+func test_war_tally() -> void:
+	var g := raid(14, 1, "reed")
+	g.feud = {"sect": "reed", "by": "them", "since": g.time, "until": g.time + 100, "score": 1, "ask": ""}
+	g.enemies = []
+	Combat._won(g)
+	eq([g.feud.score, g.feud.ask], [2, "terms"], "two ahead, and they talk")
+	ok(not War.options({"event": {"sect": "reed", "tale": "terms"}, "sects": g.sects, "feud": g.feud, "region": g.region, "treasures": g.treasures, "stock": g.stock, "battle": g.battle, "disciples": g.disciples, "peak": {}, "rooms": g.rooms}).any(func(o: Array) -> bool: return o[0] in ["bow", "end"]), "but keep their gate")
+	eq(War.cause(g, "reed"), "They declared this war", "and it was theirs")
+	g.feud.merge({"score": -1, "ask": ""}, true)
+	War.tally(g, "reed", -1)
+	eq(g.feud.ask, "demand", "two behind, and they want to be paid")
+	War.hourly(g)
+	g.stock.spirit = 90
+	Events.choose(g, 0)
+	eq(g.feud, {}, "paid")
+	# They declare war when they hate us and are strong enough.
+	g.goal = 20
+	g.sects.iron.merge({"rel": -90.0, "power": 999.0}, true)
+	for i in 400: if not g.feud: War.daily(g)
+	eq(War.foe(g), "iron", "they come of their own accord")
+	# A sect from before there were wars.
+	var old := game(9)
+	for k: String in ["feud", "away"]: old.erase(k)
+	for id: String in old.sects: for k: String in ["came", "bow", "struck"]: old.sects[id].erase(k)
+	Sim.upgrade(old)
+	ok(old.feud == {} and not War.on(old), "an old sect is at peace")
+	War.daily(old)
+
+## What happens on their mountain does not empty our stores at home.
+func test_war_stores() -> void:
+	for way in 3:
+		var g := besieging(50 + way, 1, "moss", 4.0)
+		var stock: Dictionary = g.stock.duplicate()
+		Events.choose(g, way)
+		fought(g)
+		ok(not g.battle.report.won, "four times our strength is too much")
+		for res: String in stock: ok(g.stock[res] >= stock[res], "they carry off no %s from another valley" % res)

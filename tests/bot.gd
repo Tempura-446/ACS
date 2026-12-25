@@ -5,25 +5,28 @@ extends RefCounted
 const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
+	Zh.on = OS.has_environment("ZH")
 	for s: int in seeds:
 		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0
 		var seen := 0
-		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
-		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else 260
+		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
+		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
 		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
 			Sim.step(g)
 			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
 				for k: String in tally: if l.text.contains(k): tally[k] += 1
+			if Zh.on: _read(g, seen)
 			seen = g.log_n
 			g.fx.clear()
 			if g.event.get("id", "") == "fair":
 				var ways: Array = Events.view(g).options
 				var way: int = int(g.time / Data.DAY) % ways.size()
 				Events.choose(g, way if ways[way][2] else ways.size() - 1)
+			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
@@ -110,6 +113,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	for id: String in hosts:
 		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
 	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
+	_wage(g)
 	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 5 and g.next_raid - g.time > 2 * Data.DAY:
 		var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d != star and Region.can_go(d) == "").slice(0, 2)
 		var goal := {}
@@ -120,6 +124,18 @@ func _manage(g: Dictionary, built: int) -> int:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), stop) == "" and Region.odds(g, fit, stop) >= 45: goal = stop
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
+
+## War when there is a reason for it and it looks winnable, never the day before a raid.
+func _wage(g: Dictionary) -> void:
+	for id: String in g.sects:
+		if War.captives(g, id) and g.stock.spirit > War.ransom(g, War.captives(g, id)) + 10: War.buy_back(g, id)
+	if g.goal < 9 or g.disciples.size() < 7 or g.next_raid - g.time < 2.5 * Data.DAY or OS.has_environment("PEACE"): return
+	var best: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "" and d.stage < 6)
+	best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	best = best.slice(0, 5)
+	for id: String in g.sects:
+		if War.cause(g, id) == "" and War.foe(g) != id or best.size() < 4 or War.balance(g, best, id) < 0.85: continue
+		if War.march(g, best.map(func(d: Dictionary) -> int: return d.id), id): return
 
 ## An heir in good time, and a daughter house once there are people to spare.
 func _house(g: Dictionary) -> void:
@@ -180,3 +196,20 @@ func _tribulation(g: Dictionary) -> void:
 		Trib.strike(g, "guard" if g.trib.wave >= 4 else "endure")
 	if g.trib.result == "dead": print("  a tribulation death")
 	Trib.close(g)
+
+## Puts everything a player could be reading into Chinese. What stays English ends up in Zh.missed.
+func _read(g: Dictionary, seen: int) -> void:
+	for l: Dictionary in g.log: if l.n > seen: Zh.of(l.text)
+	for f: Dictionary in g.fx: if f.has("text"): Zh.of(f.text)
+	for x: Variant in g.get("said", []): if x is Dictionary: Zh.of(str(x.get("text", "")))
+	if g.event:
+		var v := Events.view(g)
+		Zh.of(v.title)
+		Zh.of(v.text)
+		for o: Array in v.options:
+			Zh.of(o[0])
+			Zh.of(o[1])
+	if int(g.time) % 60 == 0: for d: Dictionary in g.disciples:
+		Zh.of(d.name)
+		Zh.of(Brain.describe(d))
+		for m: Dictionary in d.mem: Zh.of(m.text)

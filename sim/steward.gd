@@ -21,6 +21,7 @@ static func fresh() -> Dictionary:
 ## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master.
 static func asks(g: Dictionary) -> Array:
 	var out := []
+	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
 	for d: Dictionary in g.disciples:
@@ -55,6 +56,9 @@ static func asks(g: Dictionary) -> Array:
 	for id: String in Relics.with(g, "ours"):
 		if Relics.is_myth(id) and Relics.entry(g, id).spirit.who >= 0 and Relics.entry(g, id).spirit.trust < 30: add.call("spirit" + id, "%s is unhappy" % Relics.MYTH[id].spirit, -8)
 	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: add.call("pay", "Not enough for payday", -4)
+	for t: Dictionary in g.region.trips:
+		if not t.get("captive", ""): continue
+		add.call("captive%d" % t.id, "%s held by the %s" % [Region.names(t.party), Sects.ALL[t.captive].name], -2, [["Pay %d for them" % War.ransom(g, t), "pay"]] if g.stock.spirit >= War.ransom(g, t) else [])
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -73,6 +77,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"raise": Halls.answer_raise(g, d, what == "yes")
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
+		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
 			return Region.send(g, defenders(g, s).map(func(x: Dictionary) -> int: return x.id), s.id, "hold")
@@ -160,6 +165,7 @@ const LESSONS := {
 	"break": ["A breakthrough", "The way to Foundation can fail. Their page lists what helps and what hurts. Insight, a good meditation hall and a Foundation pill count most.", "person"],
 	"ring": ["The five elements", "Every blow has an element, from the weapon or the art behind it. Every body has one, from its armour or its law. Water beats fire, fire metal, metal wood, wood earth, earth water. The scouts say what is coming, and Today shows who should meet it.", ""],
 	"battle": ["Commanding a battle", "Set a formation, say who stands where, and give orders while they fight. Their captain does the same: a sign over the fight says what they are up to, and each has an answer. They remember how you fight, so change now and then. Or leave it to your steadiest fighter.", "battle"],
+	"war": ["Marching on a mountain", "On the World map, choose a sect and prepare a march. Up to six go, and the valley must do without them. Their captain knows how you fight, and which way you came the last time, so do not do the same thing twice. Win, and you name the terms.", "world"],
 	"scout": ["They have a plan", "Clever enemies look for a weak spot before they come. The scouts tell us what they were looking at, and we have a day to do something about it.", ""],
 	"want": ["Hard times", "Two days' warning, then something runs short for a while. The Market tab buys what we lack, and standing orders can stop us selling it.", "market"],
 	"loyal": ["Loyalty", "Everyone keeps their own opinion of you. It falls when they are ignored, unpaid or passed over. Below 28 they start packing, and some go to other sects.", "person"],
@@ -185,6 +191,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"break": return g.disciples.any(func(d: Dictionary) -> bool: return Cultivation.can_break(d))
 		"ring": return g.raid_warned and g.lessons.has("raid") and Elements.raid(g) != ""
 		"battle": return g.raid_warned and g.raid_kind != "beast" and g.lessons.has("raid")
+		"war": return not g.feud.is_empty() or g.goal >= 9 and g.time > 25 * Data.DAY and g.lessons.has("battle")
 		"scout": return g.plan != "" and g.raid_warned
 		"want": return not g.want.is_empty()
 		"loyal": return g.goal >= 4 and g.disciples.any(func(d: Dictionary) -> bool: return d.loyal < 40)

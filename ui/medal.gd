@@ -18,11 +18,12 @@ static func make(who: Dictionary, k: String) -> Medal:
 func _draw() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
 	var mid := size.x / 2
-	draw_texture(Studio.me.paint("medal/" + skill, Vector2i(52, 52), Vector2(26, 26), 1.0, func(ci: CanvasItem) -> void: _paint(ci, skill), false), Vector2(mid - 26, 2))
+	var made := Pictures.find("medals/" + skill, Vector2i(52, 52))
+	draw_texture(made if made else Studio.me.paint("medal/" + skill, Vector2i(52, 52), Vector2(26, 26), 1.0, func(ci: CanvasItem) -> void: _paint(ci, skill), false), Vector2(mid - 26, 2))
 	var font := get_theme_default_font()
 	var stars: int = d.flair.get(skill, 0)
 	for i in stars: _star(Vector2(mid - 19 + i * 13, 8))
-	var text: String = Stats.SKILLS[skill].name
+	var text := Zh.skill(skill)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 	draw_string_outline(font, Vector2(mid - w / 2, 63), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 6, Look.INK)
 	draw_string(font, Vector2(mid - w / 2, 63), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Look.TEXT)

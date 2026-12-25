@@ -548,6 +548,7 @@ func _draw_glow() -> void:
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:
+	text = Zh.of(text)
 	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	over.draw_string_outline(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(Look.INK, 0.85))
@@ -559,9 +560,12 @@ func _bubble(at: Vector2, text: String, a: float) -> void:
 	if z < 0.55: return
 	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
 	var lines := PackedStringArray([""])
-	for word: String in text.split(" "):
-		if lines[-1] and font.get_string_size(lines[-1] + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
-		else: lines[-1] += (" " if lines[-1] else "") + word
+	# Chinese breaks between any two characters, but never before a full stop or a comma.
+	text = Zh.of(text)
+	var gap := "" if Zh.on else " "
+	for word: String in Zh.words(text) if Zh.on else text.split(" "):
+		if lines[-1] and font.get_string_size(lines[-1] + gap + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
+		else: lines[-1] += (gap if lines[-1] else "") + word
 	var w := 0.0
 	for l in lines: w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 	var box := Vector2(w + 14, lines.size() * 16 + 9)

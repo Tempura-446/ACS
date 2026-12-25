@@ -279,7 +279,9 @@ static func _child(g: Dictionary, a: Dictionary, b: Dictionary) -> void:
 ## Roots run in families, and the children of cultivators start ahead: the higher the parents stand, the further.
 static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	var c := Person.create(g, a.pos)
-	c.name = "%s %s" % [(a if Rng.chance(g, 0.5) else b).name.get_slice(" ", 0), short(c)]
+	var house: String = (a if Rng.chance(g, 0.5) else b).name
+	# A master named in Chinese has no space between surname and name.
+	c.name = "%s %s" % [house[0] if house.length() < 5 and house.unicode_at(0) > 0x2fff else house.get_slice(" ", 0), short(c)]
 	c.since = g.time
 	c.purse = 0.0
 	c.loyal = 65.0

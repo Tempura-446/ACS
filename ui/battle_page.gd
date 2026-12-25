@@ -72,6 +72,9 @@ func _place(d: Dictionary) -> void:
 
 # --- during ---
 
+## The same signs mean something slightly different to those who hold a mountain.
+const SAID := {"lure": "Half of them leave the line to get around us. Charge while they are split.", "brace": "Shoulder to shoulder in the gate, waiting for us to run onto their blades. Hold, and give them nothing."}
+
 var _sig := ""
 
 func open() -> bool:
@@ -111,6 +114,7 @@ func _bar() -> Array:
 		var o: Array = Battle.FOE[foe.order]
 		var who := Person.find(g, foe.get("mark", -1))
 		out.append(h.lab("Their captain: %s" % o[0].to_lower(), 18, Look.tone("bad"), true))
+		if War.on(g) and foe.order in SAID: o = [o[0], SAID[foe.order]]
 		out.append(h.lab(o[1] % (Lives.short(who) if who else "one of us") if "%s" in o[1] else o[1], 16))
 	elif head: out.append(h.lab("Their captain is watching us.", 17, Look.MUTED))
 	elif foe: out.append(h.lab("Their captain is down. They fight each for themselves.", 17, Look.tone("good")))
@@ -140,6 +144,7 @@ func _bar() -> Array:
 	var last := [h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
 	if not b.used: last.push_front(h.btn(Battle.ACTS[b.act][0], func() -> void:
 		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if War.on(g): last.append(h.btn("Retreat", func() -> void: h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on")))
 	for c: Control in last:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_font_size_override("font_size", 16)
@@ -162,7 +167,7 @@ func report() -> void:
 	b.unseen = false
 	var r: Dictionary = b.report
 	if r.is_empty(): return
-	var v := h._modal("The valley held" if r.won else "They have gone", "%s, day %d" % [r.who, r.day], true)
+	var v := h._modal(("Their gate is open" if r.won else "The gate held") if r.get("war", false) else ("The valley held" if r.won else "They have gone"), "%s, day %d" % [r.who, r.day], true)
 	for l: Array in r.lines: v.add_child(h.lab(l[0], 17, Look.tone(l[1]), true))
 	if r.best:
 		v.add_child(h.section("Who did what"))

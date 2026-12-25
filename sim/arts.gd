@@ -169,6 +169,16 @@ static func ask_share(g: Dictionary, d: Dictionary, id: int) -> bool:
 
 # --- in a fight ---
 
+## How much their arts add to plain blows, as a factor. An estimate for whoever has to face them.
+static func worth(g: Dictionary, d: Dictionary) -> float:
+	if d.forms.is_empty(): return 1.0
+	var v := 0.0
+	for id: int in d.forms:
+		var a: Dictionary = g.arts[id]
+		var p := power(a, d.forms[id], d) / 100.0
+		v += {"strike": p, "bolt": p, "sweep": p * 2.0, "roar": p * 0.7, "ward": p * 6.0, "mend": p * 6.0}.get(a.power, 1.0)
+	return 1.0 + v / d.forms.size() * 10.0 / (70 - mini(6, Person.realm(d)) * 8)
+
 ## Called each step of a fight; now and then the Qi is ready and an art is loosed.
 static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) -> void:
 	if d.forms.is_empty(): return
@@ -191,7 +201,10 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 			for e: Dictionary in g.enemies.duplicate():
 				if e.pos.distance_to(d.pos) > 3.2: continue
 				if a.power == "sweep": Combat._hit_enemy(g, e, Person.attack(d) * p, d, a.el)
-				else: e.cool += int(16 * p)
+				# Nobody is startled twice in a row, or five voices could hold an army still for good.
+				elif g.time - e.get("awed", -999) > 45:
+					e.awed = g.time
+					e.cool += int(16 * p)
 		"ward": d.ward = Person.max_hp(d) * p
 		"step": d.slip = p
 		"mend":

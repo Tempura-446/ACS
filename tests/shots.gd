@@ -59,6 +59,7 @@ func press(text: String) -> void:
 func go(part: String) -> void:
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
+	Zh.turn(OS.has_environment("ZH"))
 	main.pace = 0  # the tours were timed with short days
 	await wait(30)
 	await shot("01-title")
@@ -114,6 +115,8 @@ func go(part: String) -> void:
 		await ring()
 	elif part == "s":
 		await grow(20)
+	elif part == "t":
+		await campaign()
 		await command()
 	elif part == "e":
 		await grow(12)
@@ -121,6 +124,8 @@ func go(part: String) -> void:
 	else:
 		await grow(16)
 		await late()
+	print("ENGLISH LEFT ", Zh.missed.size())
+	for s: String in Zh.missed: print("ENGLISH ", s.c_escape(), " => ", Zh.missed[s].c_escape())
 	quit()
 
 func early() -> void:
@@ -1435,3 +1440,102 @@ func command() -> void:
 	main.hud.show_title(true)
 	await wait(10)
 	await shot("U8-title")
+
+## A war: the sect's page, the march, the foot of the mountain, the fight there, and the terms.
+func campaign() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.hard = 1
+	g.time = maxi(g.time, 30 * Data.DAY + 10 * Data.HOUR)
+	while g.disciples.size() < 8: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		d.stage = maxi(d.stage, 4)
+		if not d.law: d.law = "ember"
+		d.hp = Person.max_hp(d)
+	for res: String in ["rice", "spirit"]: g.stock[res] = maxi(g.stock[res], 90)
+	g.battle.known = {"tortoise": 34.0, "sword": 12.0}
+	g.sects.moss.power = 270.0
+	g.standing.teach = false
+	g.sects.moss.seen = {"tortoise": 2.0}
+	g.sects.moss.came = {"night": 1.0}
+	g.sects.moss.struck = g.time - Data.DAY
+	Region.site(g, 10).owner = "moss"
+	main.hud._site = War.seat(g, "moss").id
+	main.hud.show_world()
+	await wait(12)
+	seek("March on their")
+	await wait(6)
+	await shot("W1-sect")
+	main.hud.war.show("moss")
+	main.hud.war._who = g.disciples.slice(0, 5).map(func(d: Dictionary) -> int: return d.id)
+	await wait(14)
+	await shot("W2-march")
+	seek("Provisions")
+	await wait(6)
+	await shot("W3-provisions")
+	War.march(g, main.hud.war._who, "moss")
+	shut()
+	var t: Dictionary = g.region.trips[-1]
+	War.arrive(g, t)
+	War.hourly(g)
+	await wait(20)
+	await shot("W4-foot")
+	main.hud.close_modal()
+	t.watch = "path"
+	War.choose(g, 0)
+	main.speed = 0
+	await wait(20)
+	main.cam.zoom = Vector2(0.42, 0.42)
+	main.cam.position = Art.iso(Vector2(27, 27))
+	main._follow = -1.0
+	await wait(20)
+	await shot("W5-mountain")
+	main.cam.zoom = Vector2(1.0, 1.0)
+	for i in 34: Sim.step(g)
+	main._follow = 2.1
+	main.speed = 1
+	await wait(60)
+	await shot("W6-fight")
+	main.speed = 0
+	for i in 900: if War.on(g): Sim.step(g)
+	main.speed = 0
+	await wait(30)
+	await shot("W7-report")
+	main.hud.close_modal()
+	g.battle.unseen = false
+	g.sects.moss.power = 40.0
+	g.feud = {"sect": "moss", "by": "us", "since": g.time, "until": g.time + 999, "score": 2, "ask": "terms", "won": true}
+	War.hourly(g)
+	await wait(20)
+	await shot("W8-terms")
+	main.hud.close_modal()
+	g.event = {}
+	g.feud.ask = ""
+	g.region.trips.append({"id": 99999, "party": [g.disciples.pop_back()], "site": War.seat(g, "moss").id, "stage": "lost", "start": g.time, "at": g.time + 8 * Data.DAY, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": false, "cargo": {}, "taking": 0.0, "captive": "moss"})
+	main.hud._site = War.seat(g, "moss").id
+	main.hud.show_world()
+	await wait(12)
+	seek("At war")
+	await wait(8)
+	await shot("W9-captive")
+	main.hud.close_modal()
+	for id: String in ["reed", "cinder", "kite", "iron"]:
+		g.feud = {"sect": id, "by": "us", "since": g.time, "until": g.time + 999, "score": 0, "ask": "", "just": true}
+		var who: Array = g.disciples.slice(0, 4)
+		for d: Dictionary in who: g.disciples.erase(d)
+		var x := {"id": g.next_id, "party": who, "site": War.seat(g, id).id, "stage": "out", "start": g.time, "at": g.time, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id}
+		g.next_id += 1
+		g.region.trips.append(x)
+		War.arrive(g, x)
+		g.feud.ask = ""
+		War.begin(g, x, "gate")
+		await wait(20)
+		main.cam.zoom = Vector2(0.42, 0.42)
+		main._follow = -1.0
+		main.cam.position = Art.iso(Vector2(27, 27))
+		await wait(20)
+		await shot("X-" + id)
+		War.retreat(g)
+		g.battle.unseen = false
+		await wait(8)
+		calm(g)

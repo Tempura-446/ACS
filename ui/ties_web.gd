@@ -58,7 +58,7 @@ func _draw() -> void:
 		else: draw_line(hub, to, c, w, true)
 	for i in ties.size():
 		var c := Color(TiesPage.TONE[ties[i].kind])
-		var text: String = Lives.short(ties[i].who)
+		var text := Zh.of(Lives.short(ties[i].who))
 		var x := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var at := _at(i) + Vector2(-x / 2, 51)
 		draw_rect(Rect2(_at(i) - Vector2(29, 36), Vector2(58, 72)), c, false, 2)

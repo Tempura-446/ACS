@@ -59,7 +59,7 @@ func _draw() -> void:
 		if Relics.here(g, s.id):
 			for i in 3: draw_arc(at, 17 + i * 5, 0, TAU, 28, Color(Look.LEGEND, 0.9 - i * 0.28), 2.4)
 		if s.id == picked: draw_arc(at, 20, 0, TAU, 28, Look.GOLD, 3)
-		draw_texture(Studio.me.paint("site/" + (s.kind if s.known else "mist"), Vector2i(44, 44), Vector2(22, 30), 1.0, func(ci: CanvasItem) -> void: _paint_site(ci, s.kind if s.known else "mist")), at - Vector2(22, 30))
+		draw_texture(_site_picture(s.kind if s.known else "mist"), at - Vector2(22, 30))
 		if s.known and s.owner:
 			var flag := at + Vector2(11, -24)
 			draw_line(flag, flag + Vector2(0, 20), Look.INK, 2.4)
@@ -73,7 +73,7 @@ func _draw() -> void:
 			_label(font, at + Vector2(0, 26), s.name, Color("a9ecb4") if st.rel >= 25 else (Color("ffab95") if st.rel <= -15 else Look.TEXT))
 		elif g.peak and g.peak.site == s.id: _label(font, at + Vector2(0, 24), g.peak.name, Look.GOLD)
 		elif s.known and (s.id == picked or s.ready <= g.time): _label(font, at + Vector2(0, 24), Region.KIND[s.kind][0], Look.TEXT)
-	draw_texture(Studio.me.paint("site/home", Vector2i(44, 44), Vector2(22, 30), 1.0, func(ci: CanvasItem) -> void: _paint_site(ci, "home")), Region.HOME - Vector2(22, 30))
+	draw_texture(_site_picture("home"), Region.HOME - Vector2(22, 30))
 	_label(font, Region.HOME + Vector2(0, 25), g.sect, Look.GOLD)
 	for t: Dictionary in g.region.trips:
 		var s := Region.site(g, t.site)
@@ -85,6 +85,7 @@ func _draw() -> void:
 		draw_circle(at, 2, Look.GOLD)
 
 func _label(font: Font, at: Vector2, text: String, col: Color) -> void:
+	text = Zh.of(text)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var x := clampf(at.x - w / 2, 4, SIZE.x - w - 4)
 	draw_string_outline(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Look.INK)
@@ -123,6 +124,10 @@ func _paint_land(ci: CanvasItem) -> void:
 		else:
 			Art.oval(ci, p + Vector2(1, 0), Vector2(6, 2.5) * k, Color(0, 0, 0, 0.25))
 			Art.poly(ci, [p + Vector2(-5, 0) * k, p + Vector2(0, -13) * k, p + Vector2(5, 0) * k], Color("38592c") if int(p.x) % 3 else Color("8a7c2c"), Color("16210f"), 1)
+
+func _site_picture(kind: String) -> Texture2D:
+	var made := Pictures.find("sites/" + kind, Vector2i(44, 44))
+	return made if made else Studio.me.paint("site/" + kind, Vector2i(44, 44), Vector2(22, 30), 1.0, func(ci: CanvasItem) -> void: _paint_site(ci, kind))
 
 func _paint_site(ci: CanvasItem, kind: String) -> void:
 	var o := Color("1c1210")

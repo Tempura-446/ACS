@@ -1,0 +1,55 @@
+# The art of Cloudroot
+
+## The look
+
+Pixel art in the spirit of The Legend of Sword and Fairy (仙剑奇侠传, 1995): painted, warm, a little melancholy. Dark
+outlines (`#2b1614`), light from the upper left, a limited palette, soft dithering. The menus are dark lacquer, bronze edges
+and old gold (`ui/look.gd`).
+
+The owner has said:
+
+- The small figures walking on the map are **fine as they are**. Leave them alone unless asked again.
+- Portraits, clothes and hair should look like The Legend of Sword and Fairy, with refined outlines and better faces.
+- Everybody is an adult or, for the sect's own children, plainly a child. Nothing sexual.
+
+## Two ways to add art
+
+**1. Give the game a finished picture.** Put a PNG in `art/pictures/` under the right name. It replaces what the code draws,
+and no code changes. Take it away and the old drawing is back. This is the way to prefer.
+
+**2. Change the drawing code** in the files that are yours (see `AGENTS.md`). After changing `ui/house.gd`, `ui/painter.gd`
+or `tools/bake.gd`, repaint the sheet: `godot --rendering-driver opengl3 -s tools/bake.gd`.
+
+## Names and sizes
+
+`godot --headless -s tools/slots.gd` lists every name. Sizes are in the game's own pixels. A file has to be that size or
+larger in exactly the same proportions; four times is a good size to deliver, at most 1024 x 1280.
+
+| Name | Size | What it is |
+| --- | --- | --- |
+| `people/hair0-1.png` to `people/hair5-12.png` | 128 x 160 | Portraits, head and shoulders, with their own background. The first number is how the hair is worn, so the portrait agrees with the figure on the map: 0 headband and ponytail, 1 topknot, 2 long and loose, 3 two buns, 4 long with flowers, 5 side tail. The second number is just a count. 0 to 2 are used for men, 3 to 5 for women. |
+| `relics/<id>.png` | 112 x 112 | A treasure there is only one of, with its own glowing background. The three beasts have five ages: `relics/dragonling-0` to `-4`. |
+| `beasts/dragon-0.png` and so on | 128 x 96 | The great beasts walking on the map, facing right, feet at (58, 82), transparent. |
+| `buildings/<type>.png` | varies | A building from outside. `buildings/<type>-jade.png` is used only when it is built of jade; without one, `<type>.png` serves for every material. |
+| `buildings/<type>-inside.png` | varies | The floor and furniture, seen when someone is in. Buildings without a roof (field, garden, yard, altar, den, stage, market) have only this one. |
+| `sprites/<name>.png` | 96 x 128 | Trees, rocks, ornaments, wild beasts, paving and walls. The foot stands at (48, 112). Transparent. |
+| `medals/<skill>.png` | 52 x 52 | The round medallion of a skill, transparent outside the circle. |
+| `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
+| `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. |
+
+Buildings are seen from above at a slant: x runs down to the right, y down to the left, and a tile is a diamond 64 wide and
+32 high. The top corner of the floor lies at (tiles deep x 32 + 12, 112). Paint over a photograph of the old one so walls,
+paths and people still line up. `buildings/field-inside` replaces every stage of the rice, so leave fields and the herb
+garden to the code unless that is what you want.
+
+Any new kind of picture (a title painting, scenes for events, weapons in the armoury) needs a place in the game first. Ask
+for it under **For Claude**.
+
+## A first piece of work
+
+1. Three portraits, `people/hair2-1`, `people/hair4-1` and `people/hair3-1`, for the owner to approve the style.
+2. When the style is right, the rest, at least four for each way of wearing the hair, so a sect of twenty does not meet itself.
+3. Then `relics/`, then buildings.
+
+As soon as one portrait exists for a way of wearing the hair, everybody who wears it that way uses the pictures. So add them
+in batches of at least four for one hairstyle, once the style is settled.

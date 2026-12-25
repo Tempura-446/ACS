@@ -25,6 +25,7 @@ var _glide := Vector2.ZERO
 var config := ConfigFile.new()
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
+var _away := false  ## the view is on somebody else's mountain
 var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
@@ -36,6 +37,7 @@ func _ready() -> void:
 	sfx.effects = config.get_value("sound", "effects", true)
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
+	Zh.turn(config.get_value("play", "chinese", true))
 	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
 	add_child(sfx)
 	add_child(Studio.new())
@@ -76,10 +78,17 @@ func _open(game: Dictionary) -> void:
 	if game.is_empty(): return
 	g = game
 	voice.forget()
-	valley.show_game(g)
 	hud.g = g
-	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
+	Zh.leave([g.sect, g.me.name])
+	_look()
 	cam.zoom = Vector2(1.1, 1.1)
+
+## Lays out the ground we stand on now: our valley, or the mountain our people are fighting for.
+func _look() -> void:
+	_away = War.on(g)
+	valley.show_game(g)
+	cam.position = Art.iso((g.away.stand if _away else Vector2(World.center(g))) + Vector2(1, 1))
+	_follow = 0.0 if _away else -1.0
 
 func begin(sect: String, hard := 1) -> void:
 	_open(Sim.new_game(randi() % 1000000, sect, hard))
@@ -108,11 +117,20 @@ func save_settings() -> void:
 	config.set_value("sound", "effects", sfx.effects)
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
+	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps > 0)
 	config.save("user://settings.cfg")
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
+	if War.on(g) != _away:
+		hud.close_sheet()
+		_look()
+		_touch.clear()
+		_glide = Vector2.ZERO
+		if _away:
+			speed = 1
+			sfx.play("gong", 0.8, -4)
 	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)

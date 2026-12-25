@@ -49,7 +49,9 @@ static func read(text: String, from: String) -> Dictionary:
 ## Release notes without their markings, and without the paragraph on how to install by hand.
 static func plain(notes: String) -> String:
 	var out := []
-	for l: String in notes.replace("\r", "").split("\n"):
+	# English first, then the same in Chinese under its own heading.
+	var both := notes.replace("\r", "").split("\n## 中文")
+	for l: String in both[both.size() - 1 if Zh.on else 0].split("\n"):
 		l = l.strip_edges()
 		if l == "" or l.begins_with("#") or l.contains(".apk") or l.begins_with("!["): continue
 		out.append(l.replace("**", "").replace("`", ""))

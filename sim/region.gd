@@ -152,8 +152,13 @@ static func hourly(g: Dictionary) -> void:
 		for d: Dictionary in t.party:
 			d.hp = minf(Person.max_hp(d), d.hp + 0.4)
 			Lives.hourly(g, d)
+		if t.stage == "camp":
+			if g.feud and g.feud.ask == "" or not g.feud: War._turn_back(g, t)
+			continue
 		if t.stage == "lost":
-			if g.time >= t.at: _lost(g, t)
+			if g.time >= t.at:
+				if t.get("captive", ""): War.released(g, t)
+				else: _lost(g, t)
 			continue
 		if t.stage == "back":
 			if g.time >= t.at: _home(g, t)
@@ -165,7 +170,8 @@ static func hourly(g: Dictionary) -> void:
 			_story(g, t, s, "road")
 			return
 		if g.time >= t.at:
-			_arrive(g, t, s)
+			if t.aim == "war": War.arrive(g, t)
+			else: _arrive(g, t, s)
 			return
 
 ## A party the master sent asks the master what to do. Those who left by themselves decide by themselves.
@@ -181,6 +187,12 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	t.start = g.time
 	t.at = g.time + road(s, t.party) * Data.HOUR
 	var lost := stranded(g, s.id)
+	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
+		t.well = false
+		for d: Dictionary in t.party: d.hp = maxf(4, d.hp * 0.4)
+		Sects.change(g, lost.captive, -4, "We tried their cellar door")
+		Sim.say(g, "%s got as far as the cellar door of the %s, and no further." % [names(t.party), Sects.ALL[lost.captive].name], "bad")
+		return
 	if lost:
 		g.region.trips.erase(lost)
 		for d: Dictionary in lost.party:
@@ -288,7 +300,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
-	if t.aim not in ["fair", "trade"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
@@ -383,7 +395,7 @@ static func daily(g: Dictionary) -> void:
 			if free:
 				free[0].owner = id
 				if free[0].known: Sim.say(g, "The %s has raised its banner over %s." % [Sects.ALL[id].name, free[0].name], "info")
-		if st.rel > 10 or not Rng.chance(g, 0.05 + 0.03 * g.hard - st.rel * 0.0012): continue
+		if st.rel > 10 or War.quiet(g, id) or not Rng.chance(g, 0.05 + 0.03 * g.hard - st.rel * 0.0012): continue
 		var ours: Array = held(g).filter(func(s: Dictionary) -> bool: return not s.threat)
 		if ours.is_empty(): continue
 		ours.sort_custom(near)

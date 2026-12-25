@@ -47,6 +47,7 @@ var desk := DeskPage.new()
 var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
+var war := WarPage.new()
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
@@ -167,7 +168,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -539,6 +540,9 @@ func back() -> bool:
 	return false
 
 func show_build() -> void:
+	if War.on(g):
+		toast("Nothing of ours is built on their mountain", "info")
+		return
 	if _toggle("build"): return
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
 		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines and the feng shui of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
@@ -598,9 +602,10 @@ func show_people() -> void:
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
-				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "back": "Coming home from", "lost": "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		for c: Dictionary in g.children: body.add_child(lab("%s, %d, child of %s" % [c.name, int((g.time - c.since) / float(Data.DAY)), Region.names(c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())) + (" and you" if c.get("mine", false) else "")], 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
 
@@ -774,6 +779,9 @@ func open_room(id: int) -> void:
 	var r := Brain.room(g, id)
 	if r.is_empty(): return
 	var def: Dictionary = Data.ROOMS[r.type]
+	if War.on(g):
+		toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
+		return
 	_open_sheet("room", def.name, func() -> String: return str([r.done, g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
 			close_sheet.call_deferred()
@@ -816,7 +824,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, Zh.on]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -833,6 +841,7 @@ func show_log() -> void:
 			chip("Save battery", Engine.max_fps > 0, func() -> void:
 				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
 				main.save_settings()),
+			btn(Zh.other(), _speak),
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
 			btn("Updates", updates.show),
@@ -986,8 +995,9 @@ func _news(into: VBoxContainer) -> void:
 	if ours:
 		into.add_child(section("Our land"))
 		for s: Dictionary in ours: into.add_child(lab("%s: %s a day%s" % [s.name, Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "insight", ". The %s is marching on it" % Sects.ALL[s.threat.sect].name if s.threat else ""], 17, Look.tone("bad") if s.threat else Look.TEXT))
+	if g.wars or g.feud: into.add_child(section("At war"))
+	if g.feud: into.add_child(lab("We are, with the %s: %s" % [Sects.ALL[g.feud.sect].name, war.standing()], 17, Look.tone("bad"), true))
 	if g.wars:
-		into.add_child(section("At war"))
 		for w: Dictionary in g.wars: into.add_child(lab("The %s against the %s" % [Sects.ALL[w.a].name, Sects.ALL[w.b].name], 17))
 
 func _land(into: VBoxContainer, s: Dictionary) -> void:
@@ -1023,8 +1033,9 @@ func _site_panel() -> void:
 	(into.get_parent() as ScrollContainer).scroll_vertical = 0
 	_party = _party.filter(func(id: int) -> bool: return not Person.find(g, id).is_empty())
 	for t: Dictionary in g.region.trips:
+		if t.party.is_empty(): continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "to", "back": "home from", "lost": "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
@@ -1037,7 +1048,9 @@ func _site_panel() -> void:
 	var s := Region.site(g, _site)
 	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
 	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
-	if s.sect: _sect_panel(into, s.sect)
+	if s.sect:
+		_sect_panel(into, s.sect)
+		war.panel(into, s.sect)
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
@@ -1248,9 +1261,9 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	fit.call_deferred()
 	return v
 
-func _confirm(head: String, text: String, yes: String, cb: Callable) -> void:
+func _confirm(head: String, text: String, yes: String, cb: Callable, no := "Keep it") -> void:
 	var v := _modal(head, text, true)
-	v.add_child(row([btn("Keep it", close_modal), btn(yes, func() -> void:
+	v.add_child(row([btn(no, close_modal), btn(yes, func() -> void:
 		close_modal()
 		cb.call(), true)]))
 
@@ -1382,11 +1395,21 @@ func show_title(can_continue: bool) -> void:
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
 	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
-	v.add_child(up)
+	var tongue := btn(Zh.other(), func() -> void:
+		_speak()
+		show_title(can_go_on))
+	tongue.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	v.add_child(row([up, tongue]))
+	for b: Button in [up, tongue]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 10)
 	m.add_child(v)
 	modal.set_meta("front", true)
 	add_child(modal)
+
+func _speak() -> void:
+	Zh.turn(not Zh.on)
+	main.voice.tongue()
+	main.save_settings()
 
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
@@ -1398,7 +1421,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
-		e.text = _new[key]
+		e.text = Zh.of(_new[key])
 		e.max_length = most
 		e.custom_minimum_size.y = 48
 		e.select_all_on_focus = true
@@ -1427,6 +1450,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)
+		Zh.leave([g.sect, g.me.name])
 		main.save(), true)]))
 
 # --- the contest ---
