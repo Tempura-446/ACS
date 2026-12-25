@@ -797,7 +797,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -811,6 +811,12 @@ func show_log() -> void:
 				main.save()
 				close_sheet()
 				show_title(true))]))
+		var days := []
+		for i in main.PACES.size(): days.append(chip(main.PACES[i][0], main.pace == i, func() -> void:
+			main.pace = i
+			main.save_settings()))
+		body.add_child(flow(days))
+		body.add_child(lab("A day takes about %d seconds at normal speed, and %d at the fastest." % [roundi(Data.DAY / main.PACES[main.pace][1]), roundi(Data.DAY / main.PACES[main.pace][1] / main.SPEEDS[3])], 16, Look.MUTED))
 		var lines: Array = g.log.duplicate()
 		lines.reverse()
 		var day := -1

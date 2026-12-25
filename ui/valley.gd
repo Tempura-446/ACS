@@ -24,6 +24,7 @@ var _trees := {}  ## node id to figure; checked a few at a time, since a valley 
 var _tree_i := 0
 var _tree_n := -1
 var _wood := {}  ## cell to node, for whatever can stand in front of a person
+var tempo := 1.0  ## below 1 when the world runs slowly, so that people walk evenly instead of in little hops
 var _shy := {}  ## node id to how far it has faded
 var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
 var voice: Voice
@@ -462,11 +463,11 @@ func _pose(d: Dictionary) -> String:
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
 	var step := to - f.position
-	f.position = to if snap or step.length() > 200 else f.position.lerp(to, 1 - exp(-dt * 12))
+	f.position = to if snap or step.length() > 200 else f.position.lerp(to, 1 - exp(-dt * 12 * tempo))
 	if absf(step.x) > 0.8: f.scale.x = signf(step.x)
 	if walking and absf(step.y) > 0.4: f.away = step.y < 0
 	elif not walking: f.away = false
-	f.bob = f.bob + dt * 6 if walking else 0.0
+	f.bob = f.bob + dt * 6 * (0.4 + 0.6 * tempo) if walking else 0.0
 	f.rotation = PI / 2 * f.scale.x if lying else 0.0
 	f.modulate = Color(1, 1, 1, 0.9) if lying else Color.WHITE
 
