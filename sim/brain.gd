@@ -5,13 +5,18 @@ const SPEED := 0.2
 const DOING := {
 	"build": "Building", "farm": "Farming", "cook": "Cooking", "gather": "Gathering", "alchemy": "Refining pills",
 	"study": "Studying", "train": "Training", "meditate": "Meditating", "eat": "Eating", "sleep": "Sleeping",
-	"fight": "Fighting", "rest": "Resting", "wander": "Strolling",
+	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
+	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 }
 
-static func describe(d: Dictionary) -> String:
+static func describe(d: Dictionary, g := {}) -> String:
 	if d.downed: return "Down, recovering"
 	if d.task.is_empty(): return "Thinking"
-	return DOING[d.task.kind] if d.task.path.is_empty() else "%s (on the way)" % DOING[d.task.kind]
+	var doing: String = DOING[d.task.kind]
+	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
+	if "%s" in doing: doing = doing % (Person.find(g, d.task.with).get("name", "a friend").get_slice(" ", 1) if g else "a friend")
+	if d.task.kind == "visit": doing = "Visiting %s" % Data.WONDERS[d.task.wonder].name.to_lower()
+	return doing if d.task.path.is_empty() else "%s (on the way)" % doing
 
 static func room(g: Dictionary, id: int) -> Dictionary:
 	for r: Dictionary in g.rooms:
@@ -53,7 +58,8 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 	if not g.enemies.is_empty() and Combat.wants_to_fight(d):
 		Combat.fight(g, d)
 		return
-	if d.task.get("kind", "") == "fight": d.task = {}
+	if not g.enemies.is_empty() and Combat.falls_back(g, d): return
+	if d.task.get("kind", "") in ["fight", "flee"]: d.task = {}
 	if d.task.is_empty(): _choose(g, d)
 	elif d.task.kind not in ["eat", "sleep"] and (d.food < 15 or d.rest < 8) and int(g.time) % 40 == 0:
 		d.task = {}
@@ -120,15 +126,21 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		_start(g, d, "rest", c, 60)
 		return
 
+	var opts := _practice(g, d)
+	for o: Dictionary in opts: Mind.weigh(g, d, o)
 	var chore := _best_chore(g, d)
-	var practice := _practice(g, d)
-	if chore.is_empty() and practice.is_empty():
+	if chore: opts.append(chore)
+	var fun := {}
+	for o: Dictionary in Mind.options(g, d):
+		Mind.weigh(g, d, o)
+		if fun.is_empty() or o.score > fun.score: fun = o
+	if fun: opts.append(fun)
+	if opts.is_empty():
+		d.why = "there is nothing that needs doing"
 		var p := c + Vector2i(Rng.i(g, -5, 5), Rng.i(g, -5, 5))
 		_start(g, d, "wander", p, 20)
 		return
-	var cp: float = chore.get("prio", 0.0)
-	var mp: float = practice.get("prio", 0.0)
-	var pickd := chore if Rng.f(g) < cp * cp / maxf(0.01, cp * cp + mp * mp) else practice
+	var pickd := Mind.pick(g, d, opts)
 	_start(g, d, pickd.kind, pickd.pos, pickd.left, pickd.extra)
 
 static func _near(d: Dictionary, r: Dictionary) -> float:
@@ -144,7 +156,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.build:
 		for r: Dictionary in g.rooms:
 			if not r.done and _occupied(g, r.id) < 3:
-				found.append({"kind": "build", "prio": p.build * 1.6, "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
+				found.append({"kind": "build", "prio": p.build * 1.6, "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
 	if p.farm or hungry:
 		for type: String in ["field", "garden"]:
 			for r: Dictionary in _open(g, type, d):
@@ -153,7 +165,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 					found.append({"kind": "farm", "prio": maxf(1, p.farm) * (3.0 if hungry and type == "field" else 1.3), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
 	if (p.cook or g.stock.meals < 1) and g.stock.rice >= 3 and g.stock.meals < mouths * 4:
 		for r: Dictionary in _open(g, "kitchen", d):
-			found.append({"kind": "cook", "prio": maxf(1, p.cook) * (2.5 if g.stock.meals < mouths else 1.2), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
+			found.append({"kind": "cook", "note": "people must eat", "prio": maxf(1, p.cook) * (2.5 if g.stock.meals < mouths else 1.2), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
 	if p.alchemy:
 		var pill := Sim.next_order(g)
 		if pill:
@@ -172,17 +184,17 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		for res: String in nearest:
 			var n: Dictionary = nearest[res][1]
 			var lack: float = 1.0 - float(g.stock[res]) / g.targets[res]
-			found.append({"kind": "gather", "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"node": n.id}})
+			found.append({"kind": "gather", "note": "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"node": n.id}})
 	for f: Dictionary in found:
-		var s: float = f.prio * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
+		Mind.weigh(g, d, f)
+		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
 		if s > top:
 			top = s
 			best = f
 	return best
 
-static func _practice(g: Dictionary, d: Dictionary) -> Dictionary:
+static func _practice(g: Dictionary, d: Dictionary) -> Array:
 	var opts := []
-	var total := 0.0
 	var p: Dictionary = d.prio
 	if p.meditate and d.stage < 7 and not Cultivation.is_full(d):
 		opts.append({"kind": "meditate", "prio": float(p.meditate)})
@@ -192,11 +204,7 @@ static func _practice(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.train and d.skills.combat < 20:
 		var r := _open(g, "yard", d)
 		if r: opts.append({"kind": "train", "prio": float(p.train), "pos": _spot(g, r[0]), "extra": {"room": r[0].id}})
-	for o: Dictionary in opts: total += o.prio * o.prio
-	var roll := Rng.f(g) * total
 	for o: Dictionary in opts:
-		roll -= o.prio * o.prio
-		if roll > 0: continue
 		o.left = 70
 		if o.kind == "meditate":
 			var hall := {}
@@ -208,8 +216,7 @@ static func _practice(g: Dictionary, d: Dictionary) -> Dictionary:
 					hall = r
 			o.pos = _spot(g, hall) if hall else World.center(g) + Vector2i(d.id % 5 - 2, 2)
 			o.extra = {"room": hall.id if hall else -1}
-		return o
-	return {}
+	return opts
 
 static func _work(g: Dictionary, d: Dictionary) -> void:
 	var t: Dictionary = d.task
@@ -259,7 +266,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if t.left <= 0: _finish_pill(g, d, t.pill)
 		"study":
 			t.left -= 1
-			d.insight = minf(100, d.insight + 0.07 * FengShui.power(g, r) * (1.4 if d.law == "tide" else 1.0) * (1.3 if d.traits.has("curious") else 1.0))
+			d.insight = minf(100, d.insight + 0.07 * FengShui.power(g, r) * (1.4 if d.law == "tide" else 1.0) * (1.3 if d.traits.has("curious") else 1.0) * (1.0 + Person.relic(d, "insight")))
 			if t.left <= 0: Person.check_ambition(g, d)
 		"train":
 			t.left -= 1
@@ -276,6 +283,31 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if not t.has("rate") or int(t.left) % 10 == 0: t.rate = Cultivation.qi_rate(g, d, r)
 			Cultivation.gain(g, d, t.rate)
 			if Cultivation.is_full(d): t.left = 0
+		"chat", "spar", "teach": Mind.together(g, d, t)
+		"tend":
+			t.left -= 1
+			var o := Person.find(g, t.with)
+			if o.is_empty() or not o.downed: t.left = 0
+			elif d.pos.distance_to(o.pos) < 2.5:
+				o.hp += 0.12
+				if o.hp >= Person.max_hp(o) * 0.4:
+					Mind.remember(g, o, "saved", "%s nursed me back" % d.name.get_slice(" ", 1), 9, d.id)
+					Person.change_bond(g, d, o, 14)
+		"visit":
+			t.left -= 1
+			match t.wonder:
+				"spring":
+					d.rest = minf(100, d.rest + 0.5)
+					d.hp = minf(Person.max_hp(d), d.hp + 0.12)
+				"stele": d.insight = minf(100, d.insight + 0.05)
+			if t.left <= 0:
+				Person.feel(g, d, "Visited %s" % Data.WONDERS[t.wonder].name.to_lower(), 7 if t.wonder in ["elder", "shrine"] else 4, 1.5)
+				Mind.fulfil(g, d, "visit")
+		"mourn":
+			t.left -= 1
+			if t.left <= 0:
+				Person.feel(g, d, "Said goodbye", 9, 4)
+				Mind.fulfil(g, d, "mourn")
 		"eat":
 			t.left -= 1
 			if t.left <= 0: _eat(g, d)
@@ -287,7 +319,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				t.left = 0
 		_:
 			t.left -= 1
-	if t.left <= 0 and d.task == t: d.task = {}
+	if t.left <= 0 and d.task == t:
+		if t.kind in ["meditate", "alchemy", "train", "study"]: Mind.fulfil(g, d, t.kind)
+		d.task = {}
 
 static func need_left(d: Dictionary) -> float:
 	return Cultivation.need(d) - d.qi

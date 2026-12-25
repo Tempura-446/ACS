@@ -3,9 +3,10 @@ class_name Person
 
 static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var name := ""
+	# Given names are what the player sees, so they are kept apart while there are enough to go round.
 	for _i in 60:
 		name = "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)]
-		if not g.disciples.any(func(o: Dictionary) -> bool: return o.name == name) and not g.fallen.has(name):
+		if not everyone(g).any(func(o: Dictionary) -> bool: return o.name == name or (_i < 40 and o.name.get_slice(" ", 1) == name.get_slice(" ", 1))) and not g.fallen.has(name):
 			break
 	var traits := []
 	while traits.size() < 2:
@@ -24,9 +25,11 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4)},
 		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
+		"mem": [], "wish": {}, "last": [], "why": "", "relic": "",
 	}
 	g.next_id += 1
 	set_focus(d, "balanced")
+	Mind.remember(g, d, "home", "The day I found this mountain", 5)
 	d.hp = max_hp(d)
 	return d
 
@@ -46,6 +49,19 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 			return d
 	return {}
 
+## Those at home and those on the road.
+static func everyone(g: Dictionary) -> Array:
+	var out: Array = g.disciples.duplicate()
+	for t: Dictionary in g.region.trips: out.append_array(t.party)
+	return out
+
+static func relic(d: Dictionary, key: String) -> float:
+	return Data.RELICS[d.relic].get(key, 0.0) if d.get("relic", "") else 0.0
+
+## One number for how much of a match someone is in a fight.
+static func might(d: Dictionary) -> float:
+	return attack(d) + max_hp(d) / 12.0
+
 static func realm(d: Dictionary) -> int:
 	return Data.STAGES[d.stage].realm
 
@@ -53,24 +69,24 @@ static func max_hp(d: Dictionary) -> float:
 	var v: float = 60.0 + d.stage * 20.0
 	if d.traits.has("hardy"): v *= 1.2
 	if d.law == "mountain": v *= 1.2
-	return v * pow(0.9, d.scars.count("limp"))
+	return v * (1.0 + relic(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
 	var v: float = 4.0 + d.skills.combat * 0.9 + d.stage * 3.0
 	if d.traits.has("reckless"): v *= 1.2
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
-	return v
+	return v * (1.0 + relic(d, "attack"))
 
 static func armor(d: Dictionary) -> float:
-	return minf(0.5, d.stage * 0.05 + d.skills.combat * 0.01)
+	return minf(0.5, d.stage * 0.05 + d.skills.combat * 0.01 + relic(d, "armor"))
 
 static func work_speed(d: Dictionary, skill: String) -> float:
 	var v: float = 0.7 + d.skills[skill] * 0.05
 	if d.traits.has("diligent"): v *= 1.25
 	if d.traits.has("dreamer"): v *= 0.85
 	if d.mood < 25: v *= 0.7
-	return v
+	return v * (1.0 + relic(d, "work"))
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
 	d.skills[skill] = minf(20.0, d.skills[skill] + xp / (1.0 + d.skills[skill] * 0.6))
@@ -99,6 +115,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	var demons: int = d.scars.count("demon")
 	if demons: out.append(["Heart demon", -8 * demons])
 	if d.ambition_done: out.append(["Ambition fulfilled", 12])
+	if relic(d, "mood"): out.append([Data.RELICS[d.relic].name, int(relic(d, "mood"))])
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
 	return out
@@ -124,6 +141,10 @@ static func check_ambition(g: Dictionary, d: Dictionary) -> void:
 		d.insight = minf(100, d.insight + 20)
 		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "good", d.id)
 
+## How naturally two people get on, 0 to 1. Fixed for each pair.
+static func click(a: Dictionary, b: Dictionary) -> float:
+	return float(hash(mini(a.look, b.look) * 10007 + maxi(a.look, b.look)) % 100) / 100.0
+
 ## Called once an hour: people who share a place grow closer, or don't.
 static func mingle(g: Dictionary) -> void:
 	var n: int = g.disciples.size()
@@ -133,8 +154,7 @@ static func mingle(g: Dictionary) -> void:
 			var b: Dictionary = g.disciples[j]
 			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
 				continue
-			var click := float(hash(mini(a.look, b.look) * 10007 + maxi(a.look, b.look)) % 100) / 100.0
-			var v := click * 1.1 - 0.25
+			var v := click(a, b) * 0.8 - 0.2
 			for t: Dictionary in [a, b]:
 				if t.traits.has("warm"): v += 0.35
 				if t.traits.has("proud"): v -= 0.3
@@ -146,8 +166,10 @@ static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void
 	a.bonds[b.id] = now
 	b.bonds[a.id] = now
 	if old < 40 and now >= 40:
+		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "friend", "%s became a true friend" % x[1].name.get_slice(" ", 1), 8, x[1].id)
 		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good", a.id)
 	elif old > -30 and now <= -30:
+		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "rival", "%s crossed me once too often" % x[1].name.get_slice(" ", 1), -8, x[1].id)
 		Sim.say(g, "%s and %s have become rivals." % [a.name, b.name], "bad", a.id)
 
 static func change_bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
@@ -160,12 +182,14 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	g.disciples.erase(d)
-	for o: Dictionary in g.disciples:
+	if d.relic: g.relics.append(d.relic)
+	for o: Dictionary in everyone(g):
 		var b: float = o.bonds.get(d.id, 0.0)
 		o.bonds.erase(d.id)
 		if died:
 			feel(g, o, "Mourning %s" % d.name, -22 if b >= 40 else -8, 6)
+			Mind.remember(g, o, "loss", "We lost %s" % d.name.get_slice(" ", 1), -10 if b >= 40 else -5)
 	if died:
 		g.fallen.append(d.name)
-	if g.disciples.is_empty():
+	if everyone(g).is_empty():
 		g.lost = true

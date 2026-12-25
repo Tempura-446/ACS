@@ -99,7 +99,7 @@ func _process(dt: float) -> void:
 	if _touch.is_empty():
 		cam.position += _glide * dt
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))
-	var edge: float = World.SIZE * Art.T
+	var edge: float = g.w * Art.T
 	cam.position = Art.ISO * (Art.ISO.affine_inverse() * cam.position).clamp(Vector2.ZERO, Vector2(edge, edge))
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * valley.shake * 8
 
@@ -210,6 +210,12 @@ func _tap(screen: Vector2) -> void:
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
+	var spot := Vector2i((w / Art.T).floor())
+	for o: Dictionary in g.wonders:
+		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
+			sfx.play("tap")
+			hud.toast("%s. %s." % [Data.WONDERS[o.kind].name, Data.WONDERS[o.kind].desc])
+			return
 	hud.close_sheet()
 
 func focus_on(pos: Vector2) -> void:

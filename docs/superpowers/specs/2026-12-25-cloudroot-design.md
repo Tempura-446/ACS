@@ -15,10 +15,17 @@ Single-player, offline, no ads, no energy timers.
 - **Cultivate:** mortal, Qi Gathering (3 steps), Foundation (3 steps), Golden Core. Five laws, one per element. Major
   breakthroughs list every factor in the odds. Failure costs Qi and leaves lasting scars; death is possible.
 - **Threats:** beast raids, rival sect, wave-by-wave tribulation with a stance per strike and the option to withdraw.
-- **Learning:** twelve objectives, each unlocking the next system.
+- **Minds:** each disciple has a temperament, up to 24 memories, a daily wish and two-way feelings. Every option (work,
+  practice, company, places to visit) is scored by named reasons, then drawn with better ones likelier. The top reasons
+  are shown to the player. People talk, gossip, make peace, teach, spar, nurse the wounded and mourn. (`sim/mind.gd`)
+- **Beyond the valley:** 18 places and five sect seats on a region map, shuffled per game. Parties of up to three travel,
+  meet a story, and carry the results home. Someone always stays behind. (`sim/region.gd`)
+- **Sects:** five, each with relations (every change is itemised), strength, trade, alliances, raids and wars. (`sim/sects.gd`)
+- **Stories:** data, not code. The effect text is generated from the effects themselves. (`sim/tales.gd`)
+- **Learning:** fifteen objectives, each unlocking the next system.
 - **Phone:** 44px+ targets, pinch/drag, portrait and landscape, autosave (also when backgrounded), pause any time.
 
-**Non-goals now:** artifacts, expeditions, diplomacy, cloud save, iOS, Play Store release signing.
+**Non-goals now:** cloud save, iOS, Play Store release signing.
 
 **Anti-goals:** hidden maths; chores needing per-action taps; monetisation hooks.
 
@@ -27,6 +34,10 @@ Single-player, offline, no ads, no energy timers.
    game): newest stable release, excellent 2D, native Android, MIT licence, no account or online check.
 2. *TypeScript in a web view*: easy to test, but not a real game engine.
 3. *Unity / Unreal*: powerful, but need accounts and licence activation and could not be verified here.
+
+## Why the minds are not a language model
+Decisions must be instant for a dozen people, identical after loading, explainable, and free of battery cost, so they are
+scored by rules. A small on-device model could later word the conversations; it would never decide anything.
 
 ## Look
 In the spirit of mid-1990s Chinese role-playing games; every picture is original and painted by code.

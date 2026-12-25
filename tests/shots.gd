@@ -72,6 +72,9 @@ func go(part: String) -> void:
 		await grow(24)
 		await sheets()
 	elif part == "d": await compound()
+	elif part == "e":
+		await grow(12)
+		await world()
 	else:
 		await grow(16)
 		await late()
@@ -191,7 +194,16 @@ func compound() -> void:
 	await drag.call("carpet", Vector2i(-1, -6), Vector2i(1, 6))
 	for d: Array in [["pagoda", 4, 7], ["pagoda", 13, 6], ["blossom", 4, -8], ["lion", 2, 6], ["basin", 3, 0], ["brazier", 2, -6]]:
 		await drag.call(d[0], Vector2i(d[1], d[2]), Vector2i(d[1], d[2]))
-	ok_wall = g.walls.size() >= 66
+	# Every tile of the ring must be wall, unless it is the gate or a wall cannot stand there.
+	ok_wall = g.walls.size() >= 50
+	for y in range(-7, 6):
+		for x in range(-12, 13):
+			if absi(x) != 12 and y not in [-7, 5] or (y == 5 and absi(x) <= 1): continue
+			var p := c + Vector2i(x, y)
+			if g.walls.has(p): continue
+			var why := "unreachable" if not World.reachable(g, p.x, p.y) else ("ornament" if Sim.decor_at(g, p) else ("old place" if World.wonder_at(g, p) else ("room" if World.room_at(g, p) else "MISSING")))
+			print("no wall at %s: %s" % [Vector2i(x, y), why])
+			if why == "MISSING": ok_wall = false
 	print("long wall drag complete: ", ok_wall, "\nwalls %d floors %d ornaments %d" % [g.walls.size(), g.floors.size(), g.decor.size()])
 	await shot("21-painting")
 	main.hud.cancel_place()
@@ -201,3 +213,101 @@ func compound() -> void:
 	main.cam.zoom = Vector2(1.0, 1.0)
 	main.cam.position = Art.iso(Vector2(c) + Vector2(-3, 0))
 	await shot("23-close")
+
+## Roofs, talk, visitors, weather, and the lands beyond.
+func world() -> void:
+	var g: Dictionary = main.g
+	g.enemies = []
+	g.raiding = false
+	g.next_raid = g.time + 99999
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "dorm")[0]
+	var d: Dictionary = g.disciples[0]
+	var far: Array = g.disciples.slice(1)
+	for o: Dictionary in far: o.pos = Vector2(World.center(g)) + Vector2(3, 9)
+	d.pos = Vector2(r.x + 6, r.y + 6)
+	d.task = {}
+	main.cam.zoom = Vector2(1.6, 1.6)
+	main.cam.position = Art.iso(Vector2(r.x + 1, r.y + 1))
+	await wait(40)
+	await shot("30-roof-solid")
+	d.pos = Vector2(r.x - 1, r.y - 1)
+	await wait(40)
+	print("roof fades: ", main.valley._veil[r.id] > 0.9)
+	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "text": "Ask the mountain. It likes you."})
+	Guests.arrive(g, Guests.stranger(g, "reed"), "Envoy", {})
+	g.guests[-1].pos = Vector2(r.x + 5, r.y + 3)
+	await shot("31-roof-faded")
+	g.guests = []
+	main.hud._tab = "Life"
+	main.hud.open_disciple(d.id)
+	await shot("32-mind")
+	main.hud.close_sheet()
+	await press("World")
+	await shot("33-world")
+	var map: Control = main.hud.modal.find_children("*", "RegionMap", true, false)[0] if main.hud.modal.find_children("*", "RegionMap", true, false) else null
+	if map == null: map = _map(main.hud.modal)
+	var tap_site := func(s: Dictionary) -> void: await touch(map.get_global_transform_with_canvas() * (Vector2(s.x, s.y) * map._k()))
+	await tap_site.call(g.region.sites[1])
+	await shot("34-sect")
+	var near: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known and s.kind != "seat" and s.ready <= g.time)[0]
+	await tap_site.call(near)
+	for o: Dictionary in g.disciples:
+		if not Region.can_go(o) and main.hud._party.size() < 2: await press(o.name.get_slice(" ", 1))
+	await shot("35-party")
+	var c := find("Set out")
+	if c:
+		var sc: ScrollContainer = main.hud.modal.get_meta("info").get_parent()
+		sc.ensure_control_visible(c)
+		await wait(4)
+	await press("Set out")
+	print("party sent by touch: ", g.region.trips.size() > 0)
+	await shot("36-travelling")
+	var t: Dictionary = g.region.trips[0]
+	main.hud.close_modal()
+	Tales.begin(g, Tales.pool(g, near.kind, near), {"trip": t.id, "site": near.id, "sect": near.sect})
+	await wait(20)
+	await shot("37-tale")
+	await press(Events.view(g).options[0][0])
+	print("tale resolved by touch: ", g.event.is_empty())
+	while Sim.weather(g) != "rain": g.time += Data.DAY
+	main.valley.want_sight = true
+	main.cam.position = Art.iso(Vector2(g.wonders[0].x, g.wonders[0].y))
+	await wait(30)
+	await shot("38-rain-spring")
+	main.valley.want_sight = false
+	main.cam.zoom = Vector2(0.3, 0.3)
+	main.cam.position = Art.iso(Vector2(World.center(g)))
+	await wait(30)
+	var from := Time.get_ticks_usec()
+	for i in 20:
+		main.valley._slow = 0
+		main.valley.refresh(0.016, true)
+	print("full valley refresh %d ms, %d trees and stones" % [(Time.get_ticks_usec() - from) / 20000, g.nodes.size()])
+	await shot("39-far")
+	main.set_speed(3)
+	main.cam.zoom = Vector2(1.4, 1.4)
+	for i in 500:
+		await process_frame
+		if main.hud.modal and g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if main.hud.modal and g.event.is_empty(): main.hud.close_modal()
+		if main.valley._talk and i > 60: break
+	print("overheard: ", main.valley._talk)
+	if main.valley._talk and main.valley.figs.has("d%d" % main.valley._talk.keys()[0]): main.cam.position = main.valley.figs["d%d" % main.valley._talk.keys()[0]].position
+	main.set_speed(0)
+	await shot("40-talk")
+	main.hud._tab = "Work"
+	main.hud.open_disciple(g.disciples[0].id)
+	await shot("41-why")
+	main.hud.close_sheet()
+	root.size = Vector2i(1404, 648)
+	await wait(20)
+	main.hud._site = 1
+	main.hud.show_world()
+	await shot("42-world-wide")
+
+func _map(n: Node) -> Control:
+	for c in n.get_children():
+		if c is RegionMap: return c
+		var x := _map(c)
+		if x: return x
+	return null

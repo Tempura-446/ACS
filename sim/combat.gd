@@ -1,17 +1,46 @@
 class_name Combat
 
 static func wants_to_fight(d: Dictionary) -> bool:
-	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * 0.2: return false
+	# Brave people fight on when the timid have already fallen back.
+	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * lerpf(0.34, 0.12, Mind.temper(d).brave): return false
 	return not d.traits.has("timid") or d.prio.guard >= 3
+
+## Anyone who will not fight keeps away from the enemy, and shelters by a ward tower if there is one.
+static func falls_back(g: Dictionary, d: Dictionary) -> bool:
+	var near := 1e9
+	for e: Dictionary in g.enemies: near = minf(near, d.pos.distance_to(e.pos))
+	var fleeing: bool = d.task.get("kind", "") == "flee"
+	if near > (9.0 if fleeing else 5.0): return false
+	if not fleeing or d.task.path.is_empty() or int(g.time) % 20 == d.id % 20:
+		var best := World.center(g)
+		var top := -1e9
+		var spots: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y))
+		for i in 8: spots.append(Vector2i((d.pos + Vector2.from_angle(i * TAU / 8) * 8).round()))
+		for i: int in spots.size():
+			var p: Vector2i = spots[i]
+			if not World.reachable(g, p.x, p.y): continue
+			var safe := 1e9
+			for e: Dictionary in g.enemies: safe = minf(safe, e.pos.distance_to(Vector2(p)))
+			if i < spots.size() - 8: safe += 6
+			safe -= d.pos.distance_to(Vector2(p)) * 0.3
+			if safe > top:
+				top = safe
+				best = p
+		d.task = {"kind": "flee", "path": World.path(g, d.pos, best), "room": -1, "left": 1, "pos": best}
+	Brain.walk(g, d)
+	return true
 
 static func fight(g: Dictionary, d: Dictionary) -> void:
 	var foe := {}
 	var best := 1e9
 	for e: Dictionary in g.enemies:
+		# Finish the wounded first, and help whoever is being mobbed.
 		var dist: float = d.pos.distance_to(e.pos)
-		if dist < best:
-			best = dist
+		var worth: float = dist - (1.0 - e.hp / e.max_hp) * 2.5
+		if worth < best:
+			best = worth
 			foe = e
+	best = d.pos.distance_to(foe.pos)
 	if d.task.get("kind", "") != "fight": d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
 	if best <= 1.6:
 		d.task.path = []
@@ -41,11 +70,17 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary)
 		if Rng.chance(g, 0.5): g.stock.spirit += 1
 
 static func step(g: Dictionary) -> void:
+	if g.enemies.is_empty() and g.raiding:
+		_won(g)
+		return
 	if g.enemies.is_empty():
-		if g.time >= g.next_raid: _spawn(g)
+		if g.time >= g.next_raid:
+			_spawn(g)
+			Guests.call_allies(g)
 		return
 	for e: Dictionary in g.enemies.duplicate():
 		_enemy(g, e)
+		if not g.raiding: return
 	for r: Dictionary in g.rooms:
 		if r.type != "tower" or not r.done: continue
 		r.cool -= 1
@@ -57,18 +92,32 @@ static func step(g: Dictionary) -> void:
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
 				_hit_enemy(g, e, 8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1, {})
 				break
-	if g.enemies.is_empty():
-		g.raids += 1
-		Sim.say(g, "The attackers are beaten back.", "good")
-		for d: Dictionary in g.disciples: Person.feel(g, d, "We held the mountain", 6, 2)
-		_schedule(g)
+	if g.enemies.is_empty(): _won(g)
 	elif g.time >= g.raid_ends:
 		_leave(g, "The attackers withdraw.")
 
+static func _won(g: Dictionary) -> void:
+	g.raids += 1
+	Sim.say(g, "The attackers are beaten back.", "good")
+	var fought: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
+	for d: Dictionary in g.disciples:
+		Person.feel(g, d, "We held the mountain", 6, 2)
+		for o: Dictionary in fought:
+			if fought.has(d) and o.id > d.id:
+				Person.change_bond(g, d, o, 4)
+				Mind.remember(g, d, "battle", "%s stood beside me in the fight" % o.name.get_slice(" ", 1), 5, o.id)
+				Mind.remember(g, o, "battle", "%s stood beside me in the fight" % d.name.get_slice(" ", 1), 5, d.id)
+	if g.raid_kind == "rival":
+		g.sects[g.raid_sect].power = maxf(20, g.sects[g.raid_sect].power - 8)
+		Sects.change(g, g.raid_sect, 8, "We beat their raiders")
+	_schedule(g)
+
 static func _schedule(g: Dictionary) -> void:
+	g.raiding = false
 	g.next_raid = g.time + int(Rng.between(g, 5, 8) * Data.DAY)
 	g.raid_warned = false
-	g.raid_kind = "rival" if g.rivalry >= 2 and Rng.chance(g, 0.5) else "beast"
+	g.raid_sect = Sects.most_hostile(g)
+	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, 0.5) else "beast"
 
 static func _leave(g: Dictionary, text: String) -> void:
 	g.enemies = []
@@ -133,13 +182,14 @@ static func _spawn(g: Dictionary) -> void:
 			if Vector2(p).distance_to(c) > 14: break
 	if at == Vector2i.ZERO: at = World.center(g)
 	var human: bool = g.raid_kind == "rival"
-	var kind: String = "Iron Lotus blade" if human else Rng.pick(g, ["Ash wolf", "Stone boar", "Mist lynx"])
-	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3], "Iron Lotus blade": [1.15, 1.15]}[kind] as Array
+	var kind: String = Sects.ALL[g.raid_sect].fighter if human else Rng.pick(g, ["Ash wolf", "Stone boar", "Mist lynx"])
+	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3]}.get(kind, [1.15, 1.15]) as Array
 	var n := size(g)
 	for i in n:
-		var hp: float = (26 + day * 1.3) * k[0]
+		var hp: float = (26 + day * 1.6) * k[0]
 		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.13) * k[1], "human": human, "path": [], "cool": 0})
 		g.next_id += 1
+	g.raiding = true
 	g.raid_ends = g.time + Data.DAY
-	Sim.say(g, "%s! %d %s in the valley." % ["Rivals attack" if human else "Beasts attack", n, kind + ("s" if n > 1 else "")], "bad")
+	Sim.say(g, "%s! %d %s in the valley." % ["The %s attacks" % Sects.ALL[g.raid_sect].name if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
 	g.fx.append({"pos": Vector2(at), "kind": "raid"})

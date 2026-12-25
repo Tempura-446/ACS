@@ -50,6 +50,10 @@ func _draw() -> void:
 			draw_circle(Vector2(12, 7), 4, c)
 			draw_circle(Vector2(12, 2.2), 1.8, c)
 			Art.poly(self, [Vector2(9, 12), Vector2(15, 12), Vector2(20, 22), Vector2(4, 22)], c)
+		"world":
+			Art.poly(self, [Vector2(1, 19), Vector2(8, 6), Vector2(13, 14), Vector2(16, 9), Vector2(23, 19)], c)
+			draw_circle(Vector2(18, 5), 2.6, c)
+			draw_line(Vector2(3, 22), Vector2(21, 22), c, 2)
 		"stores":
 			Art.oval(self, Vector2(12, 15), Vector2(8, 7), c)
 			draw_line(Vector2(8, 6), Vector2(16, 6), c, 3.4)

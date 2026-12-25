@@ -4,7 +4,7 @@ class_name World
 const GRASS := 0
 const WATER := 1
 const ROCK := 2
-const SIZE := 60
+const SIZE := 96
 
 static var _astar: AStarGrid2D
 static var _reach: PackedByteArray
@@ -62,7 +62,7 @@ static func _blob(t: PackedByteArray, cx: float, cy: float, r: float, kind: int)
 
 static func _veins(g: Dictionary, c: float) -> void:
 	var pts: Array[Vector2] = []
-	for k in 4:
+	for k in 9:
 		var a := Rng.between(g, 0, TAU)
 		var p := Vector2(c + Rng.between(g, -4, 4), c + Rng.between(g, -4, 4))
 		if k > 0:
@@ -72,12 +72,12 @@ static func _veins(g: Dictionary, c: float) -> void:
 			a += Rng.between(g, -0.45, 0.45)
 			p += Vector2.from_angle(a) * 0.9
 	var vein := PackedFloat32Array()
-	for y in SIZE:
-		for x in SIZE:
-			var d := 99.0
-			for p in pts:
-				d = minf(d, p.distance_to(Vector2(x, y)))
-			vein.append(exp(-pow(d / 2.4, 2)))
+	vein.resize(SIZE * SIZE)
+	for p in pts:
+		for y in range(maxi(0, int(p.y) - 6), mini(SIZE, int(p.y) + 8)):
+			for x in range(maxi(0, int(p.x) - 6), mini(SIZE, int(p.x) + 8)):
+				var i := y * SIZE + x
+				vein[i] = maxf(vein[i], exp(-p.distance_squared_to(Vector2(x, y)) / 5.76))
 	g.vein = vein
 
 static func _scatter(g: Dictionary, c: float) -> void:
@@ -92,7 +92,7 @@ static func _scatter(g: Dictionary, c: float) -> void:
 			var r := Rng.f(g)
 			var by_rock := at(g, x - 1, y) == ROCK or at(g, x + 1, y) == ROCK or at(g, x, y - 1) == ROCK
 			var kind := ""
-			if r < ((0.55 if grove.get_noise_2d(x, y) > 0.02 else 0.12) * clampf(d * 0.09 - 0.35, 0.12, 1)):
+			if r < ((0.42 if grove.get_noise_2d(x, y) > 0.02 else 0.12) * clampf(d * 0.09 - 0.35, 0.12, 1)):
 				kind = "tree"
 			elif by_rock and r > 0.74:
 				kind = "crystal" if r > 0.965 else "boulder"
@@ -102,7 +102,7 @@ static func _scatter(g: Dictionary, c: float) -> void:
 				_add_node(g, kind, x, y)
 				used[Vector2i(x, y)] = true
 	# Every valley starts with enough to build from.
-	for want: Array in [["tree", 60], ["boulder", 24], ["crystal", 9]]:
+	for want: Array in [["tree", 90], ["boulder", 45], ["crystal", 18]]:
 		var have: int = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == want[0]).size()
 		var tries := 0
 		while have < want[1] and tries < 5000:
@@ -113,6 +113,26 @@ static func _scatter(g: Dictionary, c: float) -> void:
 			used[p] = true
 			_add_node(g, want[0], p.x, p.y)
 			have += 1
+
+## Four old places, one in each quarter of the valley, within a walk of home.
+static func wonders(g: Dictionary) -> void:
+	g.wonders = []
+	var c := Vector2(center(g))
+	var turn := Rng.between(g, 0, TAU)
+	for kind: String in Data.WONDERS:
+		for i in 200:
+			var p := Vector2i((c + Vector2.from_angle(turn + Rng.between(g, -0.6, 0.6)) * Rng.between(g, 12, minf(28, g.w / 2.0 - 4))).round())
+			if not reachable(g, p.x, p.y) or not reachable(g, p.x, p.y + 1) or room_at(g, p) or not Sim.decor_at(g, p).is_empty() or g.walls.has(p): continue
+			for n: Dictionary in g.nodes.duplicate():
+				if absi(n.x - p.x) <= 1 and absi(n.y - p.y) <= 1: g.nodes.erase(n)
+			g.wonders.append({"kind": kind, "x": p.x, "y": p.y})
+			break
+		turn += TAU / 4
+
+static func wonder_at(g: Dictionary, p: Vector2i) -> Dictionary:
+	for w: Dictionary in g.get("wonders", []):
+		if w.x == p.x and w.y == p.y: return w
+	return {}
 
 static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 	g.nodes.append({"id": g.next_id, "kind": kind, "x": x, "y": y, "regrow": 0})
@@ -180,6 +200,8 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int) -> String
 	for o: Dictionary in g.get("decor", []):
 		if rect.has_point(Vector2i(o.x, o.y)):
 			return "Overlaps the %s" % Data.DECOR[o.kind].name.to_lower()
+	for w: Dictionary in g.get("wonders", []):
+		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
 	return ""
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:

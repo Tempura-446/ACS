@@ -120,6 +120,25 @@ const DECOR := {
 	"basin": {"name": "Lotus basin", "el": "water", "cost": {"stone": 8, "spirit": 1}},
 }
 
+## Old places in the valley that disciples visit in their free time.
+const WONDERS := {
+	"spring": {"name": "The hot spring", "desc": "Rest and health return faster here"},
+	"stele": {"name": "The weathered stele", "desc": "Reading it gives insight"},
+	"elder": {"name": "The elder tree", "desc": "Sitting beneath it lifts the mood"},
+	"shrine": {"name": "The hill shrine", "desc": "Incense for the dead, calm for the living"},
+}
+
+## Treasures from journeys. Each disciple can carry one.
+const RELICS := {
+	"needle": {"name": "Star Needle", "desc": "Hits 20% harder", "attack": 0.2},
+	"mirror": {"name": "Quiet Mirror", "desc": "Gathers Qi 15% faster", "qi": 15},
+	"bell": {"name": "Cracked Dawn Bell", "desc": "Mood +10", "mood": 10},
+	"scale": {"name": "River Dragon Scale", "desc": "Takes 12% less damage", "armor": 0.12},
+	"gourd": {"name": "Bottomless Gourd", "desc": "Works 20% faster", "work": 0.2},
+	"brush": {"name": "Brush of Small Truths", "desc": "Gains insight 40% faster", "insight": 0.4},
+	"root": {"name": "Thousand Year Root", "desc": "25% more health", "health": 0.25},
+}
+
 const NODES := {
 	"tree": {"name": "Tree", "res": "wood", "yield": 6, "work": 30, "regrow": 12},
 	"boulder": {"name": "Boulder", "res": "stone", "yield": 5, "work": 36, "regrow": 14},

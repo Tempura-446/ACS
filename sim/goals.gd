@@ -13,7 +13,10 @@ const LIST := [
 	["Words of the ancients", "Build a scripture pavilion. Insight raises breakthrough odds.", {"spirit": 4}],
 	["Lay the Foundation", "Bring a disciple through the Foundation breakthrough. Tap them to see their odds.", {"spirit": 8}],
 	["An altar for the storm", "Build a thunder altar. A better feng shui score softens the lightning.", {"herbs": 12}],
-	["Nine strikes of heaven", "Fill a late Foundation disciple's Qi and survive the tribulation.", {}],
+	["Nine strikes of heaven", "Fill a late Foundation disciple's Qi and survive the tribulation.", {"spirit": 10}],
+	["Beyond the mist", "Open World and bring three parties home from journeys.", {"spirit": 8}],
+	["A voice among the sects", "Swear an alliance with another sect. Gifts and visits warm them to you.", {"spirit": 12}],
+	["No more tribute", "Settle things with the Iron Lotus: win their friendship, or break their strength to 25.", {"spirit": 20}],
 ]
 
 static func _has(g: Dictionary, type: String) -> bool:
@@ -33,6 +36,9 @@ static func met(g: Dictionary) -> bool:
 		9: return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 4)
 		10: return _has(g, "altar")
 		11: return g.won
+		12: return g.region.done >= 3
+		13: return g.sects.values().any(func(s: Dictionary) -> bool: return s.ally)
+		14: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25
 	return false
 
 static func step(g: Dictionary) -> void:
@@ -41,6 +47,7 @@ static func step(g: Dictionary) -> void:
 	for res: String in gift: g.stock[res] += gift[res]
 	Sim.say(g, "Goal reached: %s.%s" % [LIST[g.goal][0], " Gift: %s." % Sim.cost_text(gift) if gift else ""], "good")
 	g.goal += 1
+	if g.goal == 3: Sim.say(g, "The mist on the pass has thinned. Open World to send parties out and deal with other sects.", "good")
 	if g.goal == 7: g.next_raid = mini(g.next_raid, g.time + 2 * Data.DAY)
 
 static func unlocked(g: Dictionary, type: String) -> bool:

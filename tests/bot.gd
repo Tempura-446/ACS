@@ -21,7 +21,7 @@ func run(t: Object, seeds: Array) -> void:
 		if OS.has_environment("LOG"):
 			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
 		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)
-		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.stock, g.pills, Time.get_ticks_msec() - start])
+		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d trips=%d told=%d sects=%s stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.region.done, g.told.size(), g.sects.values().map(func(s: Dictionary) -> int: return int(s.rel)), g.stock, g.pills, Time.get_ticks_msec() - start])
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
@@ -51,6 +51,17 @@ func _manage(g: Dictionary, built: int) -> int:
 		if Trib.ready(g, d) and d.hp >= Person.max_hp(d) * 0.95:
 			Trib.start(g, d, true)
 			break
+	var hosts: Array = Sects.ALL.keys()
+	for id: String in hosts:
+		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
+	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
+	if g.relics: Sim.give_relic(g, star, g.relics[0])
+	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 5 and g.next_raid - g.time > 2 * Data.DAY:
+		var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d != star and Region.can_go(d) == "").slice(0, 2)
+		var goal := {}
+		for s: Dictionary in g.region.sites:
+			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
+		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
 
 func _best(g: Dictionary, type: String) -> Dictionary:

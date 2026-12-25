@@ -252,7 +252,7 @@ func _build_top() -> void:
 func _build_nav() -> void:
 	for c in nav.get_children(): c.queue_free()
 	var h := row([], 2)
-	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["stores", "Stores", show_stores], ["qi", "Qi sight", toggle_sight], ["log", "Chronicle", show_log]]:
+	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["world", "World", show_world], ["stores", "Stores", show_stores], ["qi", "Qi sight", toggle_sight], ["log", "Chronicle", show_log]]:
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 56
@@ -452,13 +452,16 @@ func _ignore(n: Node) -> void:
 
 func show_people() -> void:
 	if _toggle("people"): return
-	_open_sheet("people", "Disciples", func() -> String: return str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law])), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		for d: Dictionary in g.disciples:
 			var c := col([
 				row([lab(d.name, 19, Look.TEXT, true), lab(Data.FOCI[d.focus].name if d.focus != "custom" else "Custom", 16, Look.GOLD, true, false)]),
-				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s. %s." % [Data.STAGES[d.stage].name, Brain.describe(d)]),
+				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s. %s." % [Data.STAGES[d.stage].name, Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if d.stage < 7 else 1.0, Look.GOLD, 6)], 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		for t: Dictionary in g.region.trips:
+			for d: Dictionary in t.party:
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % ["Travelling to" if t.stage == "out" else "Coming home from", Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		body.add_child(lab("Beds for %d. Strangers ask to join when a bed is free." % Events.beds(g), 16, Look.MUTED)))
 
 func open_disciple(id: int) -> void:
@@ -466,7 +469,7 @@ func open_disciple(id: int) -> void:
 	if d.is_empty(): return
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
-		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, int(g.time / 100), Trib.ready(g, d)]),
+		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, d.relic, g.relics, d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
 				close_sheet.call_deferred()
@@ -485,7 +488,7 @@ func _person_body(d: Dictionary) -> void:
 		tabs.add_child(b)
 	body.add_child(row([Portrait.make(d, 92), col([
 		lab(Data.STAGES[d.stage].name + (", %s core" % d.core.to_lower() if d.core else ""), 19, Look.GOLD, true),
-		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d)),
+		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
 		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)]), tabs], 4)], 12))
 	match _tab:
 		"Qi": _tab_qi(d)
@@ -594,10 +597,25 @@ func _tab_work(d: Dictionary) -> void:
 func _tab_life(d: Dictionary) -> void:
 	for n: Array in [["Food", "food", Look.EL.earth], ["Rest", "rest", Look.EL.water], ["Mood", "mood", Look.MALACHITE]]:
 		body.add_child(row([lab(n[0], 17), bar(func() -> float: return d[n[1]] / 100.0, n[2], 10), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d[n[1]])))]))
+	if d.wish:
+		body.add_child(section("Today's wish"))
+		body.add_child(lab(d.wish.text + (". Done." if d.wish.done else "."), 17, Look.tone("good") if d.wish.done else Look.TEXT))
+	if d.relic or g.relics:
+		body.add_child(section("Treasure"))
+		if d.relic: body.add_child(_card(row([col([lab(Data.RELICS[d.relic].name, 18, Look.TEXT, true), lab(Data.RELICS[d.relic].desc, 16, Look.MUTED)], 0), lab("Put away", 16, Look.GOLD, true, false)]), func() -> void: Sim.give_relic(g, d, "")))
+		var shown := {}
+		for k: String in g.relics:
+			if shown.has(k): continue
+			shown[k] = true
+			body.add_child(_card(row([col([lab(Data.RELICS[k].name, 18, Look.TEXT, true), lab(Data.RELICS[k].desc, 16, Look.MUTED)], 0), lab("Swap" if d.relic else "Give", 16, Look.GOLD, true, false)]), func() -> void: Sim.give_relic(g, d, k)))
 	body.add_child(section("Mood is moving towards %d" % Person.mood_target(d)))
 	body.add_child(reasons(Person.mood_reasons(d)))
 	body.add_child(section("Nature"))
+	body.add_child(lab(Mind.temper_text(d), 16, Look.MUTED))
 	for t: String in d.traits: body.add_child(lab("%s. %s" % Data.TRAITS[t], 16))
+	body.add_child(section("Remembers"))
+	for m: Dictionary in Mind.strongest(g, d, 6):
+		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
 	body.add_child(section("Ambition: %s" % Data.AMBITIONS[d.ambition][0].to_lower()))
 	body.add_child(lab("Fulfilled. Mood is lifted for good." if d.ambition_done else "%s. Fulfilling it gives 20 insight and a lasting better mood." % Data.AMBITIONS[d.ambition][1], 16, Look.MUTED))
 	if d.scars:
@@ -689,6 +707,113 @@ func show_log() -> void:
 			if on != day: body.add_child(section("Day %d" % on))
 			day = on
 			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+
+# --- the world beyond ---
+
+var _site := -1
+var _party: Array = []
+
+func show_world() -> void:
+	cancel_place()
+	close_sheet()
+	if not Region.open(g):
+		toast("Mist closes the pass. Reach the goal \"%s\" first." % Goals.LIST[3][0], "info")
+		return
+	close_modal()
+	modal = Control.new()
+	modal.theme = root.theme
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.set_meta("closable", true)
+	var back_ := PanelContainer.new()
+	back_.add_theme_stylebox_override("panel", Look.board(Look.LACQUER, 12))
+	back_.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(back_)
+	var x := btn("Back", close_modal)
+	var map := RegionMap.new()
+	map.g = g
+	map.picked = _site
+	map.chosen.connect(func(id: int) -> void:
+		main.sfx.play("tap")
+		_site = id
+		map.picked = id
+		_site_panel())
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.scroll_deadzone = 12
+	var info := col([], 8)
+	scroll.add_child(info)
+	modal.set_meta("info", info)
+	var head := row([title("The lands around %s" % g.sect, 22), x])
+	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
+	else: back_.add_child(col([head, map, scroll], 6))
+	add_child(modal)
+	_site_panel()
+
+func _site_panel() -> void:
+	if not modal or not modal.has_meta("info"): return
+	var into: VBoxContainer = modal.get_meta("info")
+	for c in into.get_children():
+		into.remove_child(c)
+		c.queue_free()
+	(into.get_parent() as ScrollContainer).scroll_vertical = 0
+	_party = _party.filter(func(id: int) -> bool: return not Person.find(g, id).is_empty())
+	for t: Dictionary in g.region.trips:
+		var s := Region.site(g, t.site)
+		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), "to" if t.stage == "out" else "home from", s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		into.add_child(row([line, btn("Recall", func() -> void:
+			Region.recall(g, t.id)
+			_site_panel())]) if t.stage == "out" else line)
+	if _site < 0:
+		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		_pass_drag(into)
+		return
+	var s := Region.site(g, _site)
+	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
+	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	if s.sect: _sect_panel(into, s.sect)
+	into.add_child(section("Send a party, %d hours each way" % Region.hours(s)))
+	var chips := []
+	for d: Dictionary in g.disciples:
+		var no := Region.can_go(d)
+		var c := chip(d.name.get_slice(" ", 1) + (" %d" % Person.might(d) if not no else ", " + no.to_lower()), _party.has(d.id), func() -> void:
+			if _party.has(d.id): _party.erase(d.id)
+			elif _party.size() < Region.PARTY: _party.append(d.id)
+			_site_panel())
+		c.disabled = no != ""
+		chips.append(c)
+	into.add_child(flow(chips))
+	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
+	if s.known:
+		into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s), Region.odds(g, party, s)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s), 16))
+	else: into.add_child(lab("Danger unknown.", 16))
+	var no := Region.problem(g, _party, s)
+	var go := btn("Set out" if not no else no, func() -> void:
+		if Region.send(g, _party, _site):
+			main.sfx.play("good")
+			_party = []
+			main.save()
+			_site_panel(), true)
+	go.disabled = no != ""
+	into.add_child(go)
+	_pass_drag(into)
+
+func _sect_panel(into: VBoxContainer, id: String) -> void:
+	var st: Dictionary = g.sects[id]
+	var info := col([lab("%s, relations %+d" % [Sects.stance(st), int(st.rel)], 18, Look.signed_color(st.rel), true),
+		lab("Led by %s. Strength %d; ours is %d." % [Sects.ALL[id].leader, int(st.power), int(Sects.my_power(g))], 16)], 2)
+	for n: Array in st.notes.slice(0, 3): info.add_child(lab("%s %+d" % n, 15, Look.signed_color(n[1])))
+	into.add_child(row([Portrait.make(Sects.leader(id), 84), info], 10))
+	for a: Array in [["gift", "Send a gift", "5 spirit stones, relations +12"], ["pact", "Agree on trade", "A caravan every 4 days: %s" % Sim.cost_text(Sects.ALL[id].goods)], ["ally", "Swear an alliance", "They send two fighters to every raid"]]:
+		var no := Sects.problem(g, id, a[0])
+		var c := _card(col([lab(a[1], 18, Look.TEXT, true), lab(a[2] + (". " + no if no else ""), 16, Look.MUTED)], 0), func() -> void:
+			if not Sects.act(g, id, a[0]): return
+			main.sfx.play("good")
+			_site_panel())
+		if no: c.modulate.a = 0.55
+		into.add_child(c)
 
 # --- placing rooms ---
 
@@ -839,8 +964,11 @@ func _show_event() -> void:
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)
-	if g.event.has("recruit"):
-		var p := Portrait.make(g.event.recruit, 136)
+	var face: Dictionary = g.event.get("recruit", {})
+	if g.event.get("sect", ""): face = Sects.leader(g.event.sect)
+	elif not face and Tales.LIST.has(g.event.id): face = Tales._find(g, g.event.who)
+	if face:
+		var p := Portrait.make(face, 128)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p)
 		v.move_child(p, 1)

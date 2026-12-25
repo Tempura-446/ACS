@@ -27,6 +27,8 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 				var b: float = d.bonds.get(o.id, 0.0)
 				if b >= 40: out.append(["Beside a friend", 12])
 				elif b <= -30: out.append(["Beside a rival", -12])
+	if Person.relic(d, "qi"): out.append([Data.RELICS[d.relic].name, int(Person.relic(d, "qi"))])
+	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
 	if d.traits.has("proud"): out.append(["Proud", 10])
 	if d.mood >= 70: out.append(["High spirits", 10])

@@ -20,6 +20,13 @@ var glow := Node2D.new()
 var tint := CanvasModulate.new()
 var ground := ColorRect.new()
 var figs := {}
+var _trees := {}  ## node id to figure; checked a few at a time, since a valley has nearly two thousand
+var _tree_i := 0
+var _tree_n := -1
+var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
+var _talk := {}  ## what each person is saying: [text, age]
+var _chunks: Array[Node2D] = []
+var _wet := Node2D.new()
 var _open := {}  ## how far each room has opened, 0 to 1
 var selected := -1
 var sight := 0.0
@@ -33,6 +40,8 @@ var _glow_tex: GradientTexture2D
 var shake := 0.0
 signal raid_at(pos: Vector2)
 signal sound(clip: String)
+
+var _mist: ColorRect
 
 func _init() -> void:
 	var noise := FastNoiseLite.new()
@@ -59,7 +68,6 @@ func _ready() -> void:
 	flat.transform = Art.ISO
 	flat.add_child(ground)
 	add_child(flat)
-	growth.draw.connect(_draw_growth)
 	tiles.draw.connect(_draw_tiles)
 	add_child(growth)
 	add_child(tiles)
@@ -71,8 +79,8 @@ func _ready() -> void:
 	glow.draw.connect(_draw_glow)
 	add_child(glow)
 	var mist := ColorRect.new()
+	_mist = mist
 	mist.position = Vector2(-10, -10) * T
-	mist.size = Vector2(World.SIZE + 20, World.SIZE + 20) * T
 	mist.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mist.material = ShaderMaterial.new()
 	(mist.material as ShaderMaterial).shader = preload("res://ui/mist.gdshader")
@@ -82,13 +90,21 @@ func _ready() -> void:
 	add_child(flat_mist)
 	over.draw.connect(_draw_over)
 	add_child(over)
+	_wet.draw.connect(_draw_weather)
+	add_child(_wet)
 	add_child(tint)
 
 func show_game(game: Dictionary) -> void:
 	g = game
 	for f: Node in figs.values(): f.queue_free()
 	figs = {}
+	for f: Node in _trees.values(): f.queue_free()
+	_trees = {}
+	_tree_n = -1
 	_open = {}
+	_veil = {}
+	_talk = {}
+	_mist.size = Vector2(g.w + 20, g.h + 20) * T
 	_floats.clear()
 	_bolts.clear()
 	selected = -1
@@ -125,28 +141,46 @@ func _grounds() -> void:
 		img.set_pixel(i % g.w, i / g.w, Color(float(kind == World.ROCK), float(kind == World.WATER), g.vein[i], lush[i]))
 	img.resize(g.w * 3, g.h * 3, Image.INTERPOLATE_CUBIC)
 	(ground.material as ShaderMaterial).set_shader_parameter("map", ImageTexture.create_from_image(img))
-	growth.queue_redraw()
+	_regrow()
 	tiles.queue_redraw()
 
-func _draw_growth() -> void:
-	if g.is_empty() or lush.size() != g.w * g.h: return
-	var busy := {}
-	for n: Dictionary in g.nodes: busy[Vector2i(n.x, n.y)] = true
-	for o: Dictionary in g.decor: busy[Vector2i(o.x, o.y)] = true
+## Undergrowth is split into squares so the phone only draws the ones in view.
+const CHUNK := 12
+func _regrow() -> void:
+	var across := ceili(g.w / float(CHUNK))
+	var need := across * ceili(g.h / float(CHUNK))
+	while _chunks.size() > need: _chunks.pop_back().queue_free()
+	while _chunks.size() < need:
+		var c := Node2D.new()
+		c.draw.connect(func() -> void: _draw_growth(c))
+		growth.add_child(c)
+		_chunks.append(c)
+	for i in need:
+		_chunks[i].set_meta("area", Rect2i(i % across * CHUNK, i / across * CHUNK, CHUNK, CHUNK).intersection(Rect2i(0, 0, g.w, g.h)))
+		_chunks[i].queue_redraw()
+	_busy = {}
+	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
+	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
 	for r: Dictionary in g.rooms:
 		var rect := World.room_rect(r)
 		for y in range(rect.position.y, rect.end.y):
-			for x in range(rect.position.x, rect.end.x): busy[Vector2i(x, y)] = true
-	for i: int in g.w * g.h:
-		var p := Vector2i(i % g.w, i / g.w)
-		if g.terrain[i] != World.GRASS or busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
+			for x in range(rect.position.x, rect.end.x): _busy[Vector2i(x, y)] = true
+var _busy := {}
+
+func _draw_growth(on: Node2D) -> void:
+	if g.is_empty() or lush.size() != g.w * g.h: return
+	var area: Rect2i = on.get_meta("area")
+	for y in range(area.position.y, area.end.y): for x in range(area.position.x, area.end.x):
+		var i: int = y * g.w + x
+		var p := Vector2i(x, y)
+		if g.terrain[i] != World.GRASS or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
 		var h := hash(p)
 		var at := Art.iso(Vector2(p) + Vector2(0.3 + (h % 41) / 100.0, 0.3 + (h / 41 % 41) / 100.0)).round()
 		if lush[i] > 0.42:
-			if h % 10 < 4: Art.sprite(growth, "reed", at)
+			if h % 10 < 4: Art.sprite(on, "reed", at)
 		elif h % 100 < 58:
-			Art.sprite(growth, ["tuft0", "tuft1", "tuft2", "tuft3", "tuft0", "tuft1", "bush0", "bush1", "tuft3", "bush2"][h / 100 % 10], at)
-			if h / 1000 % 3 == 0: Art.sprite(growth, "tuft1", at + Vector2(15, 6))
+			Art.sprite(on, ["tuft0", "tuft1", "tuft2", "tuft3", "tuft0", "tuft1", "bush0", "bush1", "tuft3", "bush2"][h / 100 % 10], at)
+			if h / 1000 % 3 == 0: Art.sprite(on, "tuft1", at + Vector2(15, 6))
 
 func _draw_tiles() -> void:
 	if g.is_empty(): return
@@ -176,26 +210,25 @@ func refresh(dt: float, moving: bool) -> void:
 	if full:
 		_slow = 0.35
 		_grounds()
-	# Hundreds of trees rarely change, so they are only checked a few times a second.
 	for o: Dictionary in (g.decor if full else []):
 		var id := "o%d_%d" % [o.x, o.y]
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, o.kind))
 		f.position = Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) + Vector2(0, 4)
 		f.show_as(o.kind)
+	for w: Dictionary in (g.wonders if full else []):
+		var id: String = "o_" + w.kind
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
+		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
+		f.show_as(w.kind)
 	for p: Vector2i in (g.walls if full else {}):
 		var id := "w%d_%d" % [p.x, p.y]
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
-	for n: Dictionary in (g.nodes if full else []):
-		var id := "n%d" % n.id
-		seen[id] = true
-		var grown: bool = n.regrow <= g.time
-		var f := _fig(id, actors, func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1]))
-		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
-		f.show_as([grown, lush[n.y * g.w + n.x] > 0.42])
+	_forest()
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
@@ -218,16 +251,26 @@ func refresh(dt: float, moving: bool) -> void:
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
 		f.show_as([Studio.look_key(d), pose])
+	for u: Dictionary in g.guests:
+		var id := "g%d" % u.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			Art.sprite(ci, "shadow")
+			ci.draw_texture(Studio.me.picture(u.person, ci.key), Vector2(-48, -72)))
+		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
+		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
+		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
 	for e: Dictionary in g.enemies:
 		var id := "e%d" % e.id
 		seen[id] = true
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
-			Art.sprite(ci, Art.FOE[e.kind]))
+			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
 		f.show_as(e.kind)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
-		if not seen.has(id) and (full or id[0] not in ["n", "o", "w"]):
+		if not seen.has(id) and (full or id[0] not in ["o", "w"]):
 			figs[id].queue_free()
 			figs.erase(id)
 	for x: Dictionary in g.fx: _effect(x)
@@ -236,12 +279,41 @@ func refresh(dt: float, moving: bool) -> void:
 	_floats = _floats.filter(func(f: Dictionary) -> bool: return f.age < 1.1)
 	for b in _bolts: b.age += dt
 	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b.age < 0.25)
+	for id: int in _talk.keys():
+		_talk[id][1] += dt
+		if _talk[id][1] > 3.6: _talk.erase(id)
+	_wet.queue_redraw()
 	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
 	(ground.material as ShaderMaterial).set_shader_parameter("sight", sight)
 	tint.color = sky()
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
 	glow.queue_redraw()
+
+func _forest() -> void:
+	var count: int = g.nodes.size()
+	if count != _tree_n:
+		_tree_n = count
+		var alive := {}
+		for n: Dictionary in g.nodes:
+			alive[n.id] = true
+			if not _trees.has(n.id): _tree(n)
+		for id: int in _trees.keys():
+			if alive.has(id): continue
+			_trees[id].queue_free()
+			_trees.erase(id)
+	for k in mini(60, count):
+		_tree_i = (_tree_i + 1) % count
+		_tree(g.nodes[_tree_i])
+
+func _tree(n: Dictionary) -> void:
+	var f: Figure = _trees.get(n.id)
+	if f == null:
+		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
+		actors.add_child(f)
+		_trees[n.id] = f
+	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
@@ -254,6 +326,9 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 	var busy: bool = not tower and (r.id == selected or g.disciples.any(func(d: Dictionary) -> bool: return area.has_point(d.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
+	var hiding := _anyone_behind(area)
+	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
+	_veil[r.id] = veil
 	var corner := Vector2(r.x, r.y)
 	var top := Art.iso(corner)
 	for i in w + h:
@@ -271,7 +346,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
 		f.show_as(r.mat)
 		f.visible = open < 1
-		f.modulate.a = 1 - open
+		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
 	if tower: return
 	for i in w + h:
 		for front in 2:
@@ -285,9 +360,20 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 			f.show_as("w%s_%s" % [("s" if front else "n") if x else ("e" if front else "w"), r.mat])
 			f.visible = open > 0
 
+## Is someone standing where this building's walls and roof would cover them? Up the screen is
+## towards the top corner of the map, so step from each person towards the viewer and look for the plot.
+func _anyone_behind(area: Rect2) -> bool:
+	for list: Array in [g.disciples, g.enemies, g.guests]:
+		for d: Dictionary in list:
+			var p: Vector2 = d.pos + Vector2(0.5, 0.5)
+			if area.has_point(p) or p.x > area.end.x or p.y > area.end.y: continue
+			for k: float in [0.6, 1.2, 1.8, 2.4, 3.0]:
+				if area.grow(0.25).has_point(p + Vector2(k, k)): return true
+	return false
+
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
-	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit"}.get(d.task.kind, "stand")
+	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight"}.get(d.task.kind, "stand")
 
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
@@ -309,11 +395,13 @@ func sky() -> Color:
 	var h := Brain.hour(g)
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
 	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
+	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
 	if Cultivation.season(g)[0] == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
 	return c
 
 func _effect(x: Dictionary) -> void:
 	match x.kind:
+		"say": _talk[x.who] = [x.text, 0.0]
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
 		"bolt":
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
@@ -347,6 +435,50 @@ func _label(at: Vector2, text: String, size: int, color: Color) -> void:
 	over.draw_string_outline(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(Look.INK, 0.85))
 	over.draw_string(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
 
+## Speech, in a square-cornered paper bubble, kept the same size on screen at any zoom.
+func _bubble(at: Vector2, text: String, a: float) -> void:
+	var z := get_viewport().get_camera_2d().zoom.x if get_viewport().get_camera_2d() else 1.0
+	if z < 0.55: return
+	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
+	var lines := PackedStringArray([""])
+	for word: String in text.split(" "):
+		if lines[-1] and font.get_string_size(lines[-1] + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
+		else: lines[-1] += (" " if lines[-1] else "") + word
+	var w := 0.0
+	for l in lines: w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	var box := Vector2(w + 14, lines.size() * 16 + 9)
+	over.draw_set_transform(at, 0, Vector2.ONE / maxf(z, 0.8))
+	var r := Rect2(-box.x / 2, -box.y - 7, box.x, box.y)
+	over.draw_rect(r.grow(2), Color(Look.INK, a))
+	over.draw_rect(r, Color(0.96, 0.9, 0.76, a))
+	over.draw_colored_polygon(PackedVector2Array([Vector2(-6, -8), Vector2(6, -8), Vector2(0, 0)]), Color(Look.INK, a))
+	over.draw_colored_polygon(PackedVector2Array([Vector2(-3.5, -8), Vector2(3.5, -8), Vector2(0, -3)]), Color(0.96, 0.9, 0.76, a))
+	for i in lines.size(): over.draw_string(font, Vector2(-w / 2, r.position.y + 16 + i * 16), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Look.INK, a))
+	over.draw_set_transform(Vector2.ZERO)
+
+## Rain and snow fall over whatever is on the screen.
+func _draw_weather() -> void:
+	if g.is_empty(): return
+	var sky_now := Sim.weather(g)
+	if sky_now == "clear": return
+	var inv := get_viewport().get_canvas_transform().affine_inverse()
+	var view := get_viewport().get_visible_rect().size
+	_wet.draw_set_transform_matrix(inv)
+	var t := Time.get_ticks_msec() / 1000.0
+	var pts := PackedVector2Array()
+	for i in 90:
+		var h := absi(hash(i * 977))
+		if sky_now == "rain":
+			var y := fposmod(h / 1000 % 997 + t * (620 + h % 200), view.y + 40) - 20
+			var x := fposmod(h % 1009 * 1.7 - y * 0.18, view.x)
+			pts.append(Vector2(x, y))
+			pts.append(Vector2(x - 2.6, y + 14))
+		else:
+			var y := fposmod(h / 1000 % 997 + t * (34 + h % 30), view.y + 20) - 10
+			var x := fposmod(h % 1009 * 1.7 + sin(t + i) * 14, view.x)
+			_wet.draw_rect(Rect2(Vector2(x, y).round(), Vector2.ONE * (2 + i % 2)), Color(0.95, 0.97, 1, 0.75))
+	if pts: _wet.draw_multiline(pts, Color(0.75, 0.85, 0.95, 0.4), 1.2)
+
 func _bar(at: Vector2, k: float, col: Color) -> void:
 	over.draw_rect(Rect2(at.x - 13, at.y, 26, 4), Look.INK)
 	over.draw_rect(Rect2(at.x - 12, at.y + 1, 24 * clampf(k, 0, 1), 2), col)
@@ -372,6 +504,12 @@ func _draw_over() -> void:
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:
 		if figs.has("e%d" % e.id): _bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
+	for u: Dictionary in g.guests:
+		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	for w: Dictionary in g.wonders:
+		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
+	for id: int in _talk:
+		if figs.has("d%d" % id): _bubble(figs["d%d" % id].position - Vector2(0, 66), _talk[id][0], clampf((3.6 - _talk[id][1]) * 3, 0, 1))
 	for b in _bolts:
 		var pts := PackedVector2Array([b.a])
 		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))

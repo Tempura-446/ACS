@@ -137,6 +137,36 @@ class Cell extends RefCounted:
 				Art.poly(ci, [Vector2(5, -22), Vector2(10, -20.5), Vector2(9.6, -17.4), Vector2(5, -17)], s, k, 0.8)
 				ci.draw_line(Vector2(6, -18.8), Vector2(9.8, -19), k, 0.8)
 				ci.draw_circle(Vector2(5, -23), 0.9, k)
+			"spring":
+				Art.oval(ci, Vector2(0, -2), Vector2(26, 13), Color("4a453c"))
+				for i in 13: stone_body([Vector2(-4, 1), Vector2(-3, -4), Vector2(2, -5), Vector2(4.5, 0)].map(func(p: Vector2) -> Vector2: return p + Vector2.from_angle(i * TAU / 13) * Vector2(24, 11.5) + Vector2(0, -1)), Color("7d786a").darkened(0.12 if i % 2 else 0.0))
+				Art.oval(ci, Vector2(0, -2.5), Vector2(20, 9), Color("2f8f98"))
+				Art.oval(ci, Vector2(-3, -3.5), Vector2(13, 5), Color("6fd0c8"))
+				for i in 5: ci.draw_arc(Vector2(-10 + i * 5, -12 - (i % 3) * 5), 3.4, PI * 0.6, PI * 1.7, 8, Color(0.93, 0.98, 0.96, 0.8), 1.8)
+			"stele":
+				shadow(13)
+				stone_body([Vector2(-12, 1), Vector2(-10, -5), Vector2(10, -5), Vector2(12, 1)], Color("6b675c"))
+				stone_body([Vector2(-8, -5), Vector2(-8.6, -30), Vector2(-4, -36), Vector2(5, -35), Vector2(8.4, -29), Vector2(7.6, -5)], Color("8d897c"))
+				Art.poly(ci, [Vector2(4, -5), Vector2(4.6, -34), Vector2(8.4, -29), Vector2(7.6, -5)], Color("605c52"))
+				for i in 6: for x: float in [-5, -1.4, 2]: ci.draw_line(Vector2(x - 1, -28 + i * 3.6), Vector2(x + 1, -27.4 + i * 3.6 + (i % 2)), Color("3b382f"), 0.9)
+				leafy(Vector2(-8, -3), 4, Color("5f7a34"), 24)
+			"elder":
+				shadow(24)
+				Art.poly(ci, [Vector2(-9, 2), Vector2(-4, -4), Vector2(-5, -18), Vector2(5, -18), Vector2(5, -4), Vector2(11, 1.4), Vector2(3, 0)], Color("5d4329"), Color("1d140c"), 1)
+				for x: float in [-2, 1.6]: ci.draw_line(Vector2(x, -17), Vector2(x - 1, -2), Color("382616"), 1)
+				for p: Array in [[-14, -24, 11], [14, -26, 11], [-7, -34, 12], [8, -37, 12], [0, -28, 13]]: leafy(Vector2(p[0], p[1]), p[2], Color("6a8f3a"), 130)
+				for x: float in [-13, -5, 6, 14]:
+					ci.draw_line(Vector2(x, -19), Vector2(x + 0.6, -11), Color("d8412f"), 1.6)
+					ci.draw_circle(Vector2(x + 0.6, -10.4), 1.1, Color("e9b93f"))
+			"shrine":
+				shadow(17)
+				Art.poly(ci, [Vector2(-15, 0), Vector2(0, 5), Vector2(15, 0), Vector2(15, -4), Vector2(0, 1), Vector2(-15, -4)], Color("6b675c"), Color("231e18"), 0.9)
+				Art.poly(ci, [Vector2(-11, -3), Vector2(-11, -19), Vector2(11, -19), Vector2(11, -3), Vector2(0, 0)], Color("8a2f22"), Color("20100c"), 1)
+				Art.poly(ci, [Vector2(-5, -2), Vector2(-5, -15), Vector2(5, -15), Vector2(5, -2)], Color("2a1512"))
+				ci.draw_circle(Vector2(0, -8), 2.6, Color("e9b93f"))
+				Art.poly(ci, [Vector2(-18, -18), Vector2(-9, -26), Vector2(-7, -31), Vector2(7, -31), Vector2(9, -26), Vector2(18, -18), Vector2(0, -15.5)], Color("3f6b62"), Color("15211e"), 1)
+				for i in 9: ci.draw_line(Vector2(-6 + i * 1.5, -30), Vector2(-14 + i * 3.5, -17.5), Color("2b4b45"), 0.8)
+				for x: float in [-9, 9]: ci.draw_circle(Vector2(x, -14), 1.8, Color("ffb95a"))
 			"brazier":
 				shadow(9)
 				for x: float in [-5, 5]: ci.draw_line(Vector2(x * 0.7, -9), Vector2(x, 0), Color("3a2f22"), 2)
@@ -152,7 +182,7 @@ class Cell extends RefCounted:
 				ci.draw_circle(Vector2(-4, -7), 1.4, Color("f2b8c0"))
 
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
-	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "brazier": 1.6, "basin": 1.8, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25}
+	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25}
 
 func _initialize() -> void:
 	var all := Art.cells()

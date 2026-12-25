@@ -9,14 +9,38 @@ static func new_game(seed_: int, sect: String) -> Dictionary:
 		"targets": {"wood": 60, "stone": 60, "spirit": 25},
 		"pills": {"qi": 0, "heal": 0, "foundation": 0, "thunder": 0}, "orders": {"qi": 1, "heal": 1, "foundation": 0, "thunder": 0},
 		"goal": 0, "event": {}, "last_event": "", "trib": {}, "won": false, "lost": false,
-		"next_raid": 10 * Data.DAY, "raid_warned": false, "raid_kind": "beast", "raid_ends": 0, "raids": 0, "rivalry": 0,
+		"next_raid": 10 * Data.DAY, "raid_warned": false, "raid_kind": "beast", "raid_ends": 0, "raids": 0, "raid_sect": "", "raiding": false,
 		"next_event": 2 * Data.DAY,
 	}
 	World.generate(g)
+	upgrade(g)
 	var c := Vector2(World.center(g))
 	for i in 3: g.disciples.append(Person.create(g, c + Vector2(i - 1, i % 2)))
+	for d: Dictionary in g.disciples: Mind.remember(g, d, "home", "We climbed out of the mist together", 5)
 	Sim.say(g, "Three disciples climb out of the mist and call this place home.", "info")
 	return g
+
+## Gives a sect saved by an older version whatever has been added since.
+static func upgrade(g: Dictionary) -> void:
+	if not g.has("sects"): g.sects = Sects.fresh(g)
+	if g.has("rivalry"):
+		g.sects.iron.rel -= g.rivalry * 12
+		g.erase("rivalry")
+	if not g.has("region"): g.region = Region.fresh(g)
+	for k: Array in [["guests", []], ["relics", []], ["told", {}], ["raid_sect", ""], ["raiding", not g.enemies.is_empty()]]:
+		if not g.has(k[0]): g[k[0]] = k[1]
+	if not g.has("wonders"): World.wonders(g)
+	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"
+	for d: Dictionary in g.disciples:
+		for k: Array in [["mem", []], ["wish", {}], ["last", []], ["why", ""], ["relic", ""]]:
+			if not d.has(k[0]): d[k[0]] = k[1]
+
+## The day's weather, settled by the date alone.
+static func weather(g: Dictionary) -> String:
+	var roll := absi(hash(int(g.seed) * 7919 + int(g.time / Data.DAY))) % 100
+	var s: String = Cultivation.season(g)[0]
+	if s == "Winter": return "snow" if roll < 45 else "clear"
+	return "rain" if roll < (32 if s == "Spring" else 18) else "clear"
 
 static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1
@@ -31,22 +55,26 @@ static func step(g: Dictionary) -> void:
 		if g.disciples.has(d): Brain.step(g, d)
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
-			var pace := 0.5 if Cultivation.season(g)[0] == "Winter" else 1.0
+			var pace := (0.5 if Cultivation.season(g)[0] == "Winter" else 1.0) * (1.4 if weather(g) == "rain" else 1.0)
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
 			r.growth = minf(1, r.growth + pace * r.power / (2.2 * Data.DAY))
 	Combat.step(g)
+	Guests.step(g)
 	if not g.raid_warned and not g.enemies and g.next_raid - g.time < Data.DAY:
 		g.raid_warned = true
-		say(g, "Scouts report %s a day away: about %d." % ["Iron Lotus blades" if g.raid_kind == "rival" else "beasts", Combat.size(g)], "bad")
+		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name if g.raid_kind == "rival" else "beasts", Combat.size(g)], "bad")
 	if int(g.time) % Data.HOUR == 0:
 		Person.mingle(g)
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
+		Region.hourly(g)
+		if int(g.time) % Data.DAY == 0: Sects.daily(g)
 		Goals.step(g)
 	Events.step(g)
 
 static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.until > g.time)
 	Person.check_ambition(g, d)
+	Mind.hourly(g, d)
 	d.despair = d.despair + 1 if d.mood < 12 else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)
 	if d.despair >= 72:
@@ -107,6 +135,14 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 	if n.regrow <= g.time: g.stock[Data.NODES[n.kind].res] += 2
 	g.nodes.erase(n)
 
+## Hands a treasure from the stores to someone. What they carried before goes back.
+static func give_relic(g: Dictionary, d: Dictionary, kind: String) -> void:
+	if kind and not g.relics.has(kind): return
+	if kind: g.relics.erase(kind)
+	if d.relic: g.relics.append(d.relic)
+	d.relic = kind
+	d.hp = minf(d.hp, Person.max_hp(d))
+
 # --- free building: floors, walls, ornaments ---
 
 ## Tiles a drag from a to b would change. Tools: a floor kind, "wall", an ornament kind, or "erase".
@@ -131,6 +167,7 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty()
+	if not World.wonder_at(g, p).is_empty(): return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
 	if tool == "wall": return not g.walls.has(p)
 	if Data.DECOR.has(tool): return not g.walls.has(p)
@@ -201,7 +238,7 @@ static func alerts(g: Dictionary) -> Array:
 	var lacking := unstaffed(g)
 	if lacking: out.append(["Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1])
 	if g.stock.rice + g.stock.meals < g.disciples.size(): out.append(["Food is running out", -1])
-	if Events.beds(g) < g.disciples.size() and g.goal > 0: out.append(["Not enough beds", -1])
+	if Events.beds(g) < Person.everyone(g).size() and g.goal > 0: out.append(["Not enough beds", -1])
 	return out
 
 ## A job that has work waiting but that no disciple's priorities allow.

@@ -32,4 +32,6 @@ static func _read(path: String) -> Dictionary:
 	if not v is Dictionary: return {}
 	for k: String in KEYS:
 		if not v.has(k): return {}
-	return v if v.v == Data.SAVE_VERSION else {}
+	if v.v != Data.SAVE_VERSION: return {}
+	Sim.upgrade(v)
+	return v

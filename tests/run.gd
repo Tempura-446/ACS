@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . -s tests/run.gd [-- bot [seed ...]]
+## godot --headless --path . -s tests/run.gd [-- bot [seed ...] | part I N]
 
 var failed := 0
 var count := 0
@@ -14,8 +14,10 @@ func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("bot"): Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
 	else:
-		for m in get_script().get_script_method_list():
-			if m.name.begins_with("test_"): call(m.name)
+		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
+		var share: Array = [int(args[1]), int(args[2])] if args.size() == 3 and args[0] == "part" else [0, 1]
+		var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
+		for i in tests.size(): if i % share[1] == share[0]: call(tests[i])
 	print("%d checks, %d failed" % [count, failed])
 	quit(1 if failed else 0)
 
@@ -243,3 +245,160 @@ func test_ornaments_shape_feng_shui() -> void:
 	g.decor.append({"kind": "basin", "x": c.x - 1, "y": c.y + 1})
 	ok(FengShui.score(g, spot).score == before - 1, "water stifles it")
 	ok(World.place_problem(g, "dorm", c.x - 2, c.y - 1) == "Overlaps the blossom tree", "rooms cannot cover ornaments")
+
+func test_old_saves_gain_the_new_world() -> void:
+	var g := game()
+	for k: String in ["sects", "region", "guests", "relics", "told", "wonders", "raid_sect"]: g.erase(k)
+	for d: Dictionary in g.disciples: for k: String in ["mem", "wish", "last", "why", "relic"]: d.erase(k)
+	g.rivalry = 2
+	g.raid_kind = "rival"
+	SaveGame.store(g, "user://old.save")
+	var h := SaveGame.load_game("user://old.save")
+	ok(h.sects.iron.rel == -36.0 and not h.has("rivalry"), "old grudges carry over: %s" % h.sects.iron.rel)
+	ok(h.region.sites.size() == 23 and h.wonders.size() > 0, "an old valley gets a region and old places")
+	for i in Data.DAY * 3:
+		Sim.step(h)
+		if h.event: Events.choose(h, 0 if Events.view(h).options[0][2] else Events.view(h).options.size() - 1)
+	ok(h.time > g.time + Data.DAY * 2, "and plays on")
+
+func test_every_tale() -> void:
+	for id: String in Tales.LIST:
+		var t: Dictionary = Tales.LIST[id]
+		for i: int in t.options.size():
+			for luck in 2:
+				var g := game(luck * 31 + i)
+				g.goal = 10
+				for r: String in g.stock: g.stock[r] = 60
+				for p: String in g.pills: g.pills[p] = 2
+				if t.has("sect"): for s: String in g.sects: g.sects[s].rel = (t.sect[0] + t.sect[1]) / 2.0
+				put(g, "dorm")
+				put(g, "dorm")
+				var e := {}
+				if t.at != "home":
+					var kind: String = t.at if t.at != "road" else "ruin"
+					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
+					s.ready = 0
+					ok(Region.send(g, [g.disciples[0].id, g.disciples[1].id], s.id), "a party sets out")
+					e = {"trip": g.region.trips[0].id, "site": s.id, "sect": s.sect}
+				Tales.begin(g, [id], e)
+				if t.has("guest"):
+					ok(g.guests.size() == 1 and not g.event, "%s walks in first" % id)
+					for k in 900: if not g.event: Sim.step(g)
+				ok(g.event.get("id", "") == id, "%s opens" % id)
+				if g.event.is_empty(): continue
+				var v := Events.view(g)
+				ok("{" not in v.title + v.text + str(v.options.map(func(o: Array) -> String: return o[0] + o[1])), "%s has no gaps: %s" % [id, v])
+				ok(v.options[i][2], "%s option %d affordable when rich" % [id, i])
+				var before: int = g.stock.herbs
+				Events.choose(g, i)
+				ok(g.event.is_empty(), "%s option %d resolves" % [id, i])
+				if t.options[i].get("gain", {}).get("herbs", 0) < 0: ok(g.stock.herbs == before + t.options[i].gain.herbs, "%s takes what it says" % id)
+				for d: Dictionary in Person.everyone(g): ok(d.hp > 0 and is_finite(d.mood), "nobody breaks")
+	var g := game()
+	for r: String in g.stock: g.stock[r] = 0
+	g.event = {"id": "ultimatum", "who": g.disciples[0].id, "sect": "iron"}
+	Events.choose(g, 0)
+	ok(g.event.size() > 0 and g.stock.spirit == 0, "nobody pays with empty hands")
+
+func test_journeys() -> void:
+	var g := game()
+	g.goal = 5
+	var ids: Array = g.disciples.map(func(d: Dictionary) -> int: return d.id)
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vale")[0]
+	ok(Region.problem(g, ids, s) == "Someone must stay home", "the mountain is never left empty")
+	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 1 and Person.everyone(g).size() == 3, "two leave, one stays")
+	ok(Region.problem(g, [ids[2]], s) != "", "nobody follows to the same place")
+	SaveGame.store(g, "user://j.save")
+	g = SaveGame.load_game("user://j.save")
+	g.next_raid = 99999
+	for i in Data.DAY * 9:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+	ok(g.region.trips.is_empty() and g.disciples.size() >= 3 and g.region.done == 1, "they come home")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.mem.any(func(m: Dictionary) -> bool: return m.kind == "journey")), "and remember the road")
+	ok(g.region.sites[s.id].known and g.region.sites[s.id].ready > 0, "the place is marked and needs time")
+	var weak := Region.odds(g, g.disciples.slice(0, 1), s)
+	ok(Region.odds(g, g.disciples.slice(0, 3), s) >= weak, "numbers help")
+
+func test_sects() -> void:
+	var g := game()
+	g.stock.spirit = 50
+	ok(not Sects.act(g, "reed", "ally"), "allies must be earned")
+	ok(Sects.act(g, "reed", "gift") and g.stock.spirit == 45 and g.sects.reed.rel == 27, "a gift warms them")
+	ok(not Sects.act(g, "reed", "gift"), "once every three days")
+	ok(Sects.act(g, "reed", "pact"), "friends trade")
+	var herbs: int = g.stock.herbs
+	g.time += 2 * Data.DAY
+	Sects.daily(g)
+	ok(g.stock.herbs == herbs + 10, "and the caravan comes")
+	g.sects.reed.rel = 70.0
+	ok(Sects.act(g, "reed", "ally"), "sworn at last")
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.next_raid = g.time
+	Sim.step(g)
+	ok(g.enemies.size() > 0 and g.enemies[0].kind == "Iron Lotus blade", "the Iron Lotus attacks")
+	ok(g.guests.filter(func(u: Dictionary) -> bool: return u.stage == "fight").size() == 2, "and allies answer")
+	for i in 3000: if g.enemies: Sim.step(g)
+	ok(g.enemies.is_empty(), "the raid ends")
+	Sects.change(g, "reed", -60, "Test")
+	ok(not g.sects.reed.ally and g.sects.reed.notes[0] == ["Test", -60], "alliances can be lost, and we are told why")
+
+func test_minds() -> void:
+	var g := game(5)
+	g.next_raid = 999999
+	g.stock.rice = 200
+	var kinds := {}
+	for i in Data.DAY * 8:
+		Sim.step(g)
+		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		for d: Dictionary in g.disciples: kinds[d.task.get("kind", "")] = kinds.get(d.task.get("kind", ""), 0) + 1
+	ok(kinds.has("chat") and kinds.has("visit"), "people talk and explore on their own: %s" % kinds)
+	ok(kinds.get("gather", 0) > kinds.get("chat", 0), "but the work still gets done")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.mem.size() > 0 and d.mem.size() <= Mind.KEEP and d.wish.size() > 0 and Mind.temper_text(d) != ""), "everyone remembers and wants something")
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	b.downed = true
+	b.hp = 1.0
+	a.task = {}
+	a.food = 90.0
+	a.rest = 90.0
+	a.hp = Person.max_hp(a)
+	Person.set_focus(a, "cultivate")
+	var opts := Mind.options(g, a)
+	ok(opts.any(func(o: Dictionary) -> bool: return o.kind == "tend"), "the wounded are not ignored")
+	for k in 60: Mind.remember(g, a, "x", "thing %d" % k, 0.1)
+	Mind.remember(g, a, "loss", "We lost Someone", -10)
+	ok(a.mem.size() <= Mind.KEEP and Mind.strongest(g, a, 1)[0].val == -10, "strong memories outlive small ones")
+
+func test_treasures() -> void:
+	var g := game()
+	var d: Dictionary = g.disciples[0]
+	var was := Person.attack(d)
+	g.relics = ["needle", "bell"]
+	Sim.give_relic(g, d, "needle")
+	ok(is_equal_approx(Person.attack(d), was * 1.2) and g.relics == ["bell"], "a treasure helps its bearer")
+	Sim.give_relic(g, d, "bell")
+	ok(is_equal_approx(Person.attack(d), was) and g.relics == ["needle"], "one each")
+	Person.remove(g, d, true)
+	ok(g.relics.has("bell"), "and it is not lost with them")
+
+func test_a_raid_ends_once() -> void:
+	var g := game()
+	g.next_raid = g.time
+	Sim.step(g)
+	ok(g.enemies.size() > 0, "a raid comes")
+	g.enemies.resize(1)
+	Combat._hit_enemy(g, g.enemies[0], 9999, g.disciples[0])
+	Sim.step(g)
+	ok(g.raids == 1 and g.enemies.is_empty() and g.next_raid > g.time + 4 * Data.DAY, "a disciple's last blow ends it")
+	g.next_raid = g.time
+	g.time = 80 * Data.DAY + 1
+	Sim.step(g)
+	ok(g.enemies.size() > 3, "a big one")
+	g.stock.wood = 100
+	for d: Dictionary in g.disciples:
+		d.downed = true
+		d.hp = 1.0
+	Sim.step(g)
+	ok(g.stock.wood == 70 and g.raids == 1 and g.enemies.is_empty(), "a lost raid robs once: %d" % g.stock.wood)

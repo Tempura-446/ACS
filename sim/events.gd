@@ -11,7 +11,13 @@ static func beds(g: Dictionary) -> int:
 
 static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
-	g.next_event = g.time + int(Rng.between(g, 2.5, 4.5) * Data.DAY)
+	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
+	g.next_event = g.time + int(Rng.between(g, 1.8, 3.4) * Data.DAY)
+	var tales := Tales.pool(g, "home")
+	var needs_people: bool = Person.everyone(g).size() < 4 and _can(g, "wanderer")
+	if tales and not needs_people and Rng.chance(g, 0.62):
+		Tales.begin(g, tales, {})
+		return
 	var pool := IDS.filter(func(id: String) -> bool: return id != g.last_event and _can(g, id))
 	# An empty bed attracts people more often: a sect needs disciples.
 	if _can(g, "wanderer") and g.last_event != "wanderer" and g.disciples.size() < 5: pool += ["wanderer", "wanderer"]
@@ -27,9 +33,9 @@ static func step(g: Dictionary) -> void:
 
 static func _can(g: Dictionary, id: String) -> bool:
 	match id:
-		"wanderer": return g.disciples.size() < beds(g)
+		"wanderer": return Person.everyone(g).size() < beds(g)
 		"quarrel": return g.disciples.size() > 1
-		"tribute": return g.time > 14 * Data.DAY
+		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25
 		"merchant": return g.goal >= 3
 		"manuscript", "comet": return g.goal >= 4
 	return true
@@ -37,6 +43,7 @@ static func _can(g: Dictionary, id: String) -> bool:
 ## {title, text, options: [[label, effect, enabled]]}
 static func view(g: Dictionary) -> Dictionary:
 	var e: Dictionary = g.event
+	if Tales.LIST.has(e.id): return Tales.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -57,7 +64,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"rain": return {"title": "Spirit rain", "text": "Warm rain falls from a clear sky, and every leaf hums.",
 			"options": [["Sit in the rain", "Every disciple gains 25 Qi", true], ["Put out every bucket", "Rice terraces and herb gardens ripen at once", true]]}
 		"tribute": return {"title": "A visitor from the Iron Lotus", "text": "An envoy in grey gauntlets admires your roofs, your stores and your lack of walls. A gift would keep the peace.",
-			"options": [["Pay", "Lose 5 spirit stones", s.spirit >= 5], ["Refuse politely", "Iron Lotus attacks become likelier", true], ["Refuse at sword point", "Iron Lotus attacks become much likelier, everyone's mood +8", true]]}
+			"options": [["Pay", "Lose 5 spirit stones, Iron Lotus relations +10", s.spirit >= 5], ["Refuse politely", "Iron Lotus relations -12", true], ["Refuse at sword point", "Iron Lotus relations -25, everyone's mood +8", true]]}
 		"manuscript": return {"title": "Behind the loose brick", "text": "%s found a water-stained manuscript. Half of it is about soup. The other half is not." % n,
 			"options": [["Let %s study it" % n, "Insight +20", true], ["Read it aloud to everyone", "Everyone's insight +7", true]]}
 		"refugees": return {"title": "Smoke in the lowlands", "text": "Families fleeing a fire ask for food before the next pass.",
@@ -68,6 +75,9 @@ static func view(g: Dictionary) -> Dictionary:
 
 static func choose(g: Dictionary, i: int) -> void:
 	if g.event.is_empty(): return
+	if Tales.LIST.has(g.event.id):
+		Tales.choose(g, i)
+		return
 	var v := view(g)
 	if i < 0 or i >= v.options.size() or not v.options[i][2]: return
 	var e: Dictionary = g.event
@@ -111,10 +121,12 @@ static func choose(g: Dictionary, i: int) -> void:
 		["rain", 1]:
 			for r: Dictionary in g.rooms:
 				if r.done and r.type in ["field", "garden"]: r.growth = 1.0
-		["tribute", 0]: s.spirit -= 5
-		["tribute", 1]: g.rivalry += 1
+		["tribute", 0]:
+			s.spirit -= 5
+			Sects.change(g, "iron", 10, "We paid tribute")
+		["tribute", 1]: Sects.change(g, "iron", -12, "We refused tribute")
 		["tribute", 2]:
-			g.rivalry += 2
+			Sects.change(g, "iron", -25, "We drew steel on their envoy")
 			everyone.call("The master did not bow", 8)
 		["manuscript", 0]: d.insight = minf(100, d.insight + 20)
 		["manuscript", 1]:

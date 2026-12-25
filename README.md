@@ -13,12 +13,14 @@ with Android 7 or newer. It asks for no permissions and never goes online. New b
 
     godot                                             # open the project or play it
     godot --headless -s tests/run.gd                  # rule tests
+    godot --headless -s tests/run.gd -- part 0 4      # every fourth test; run parts 0 to 3 side by side
     godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
-    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a, b, c, d)
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to e)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
 
-`sim/` holds the rules and knows nothing about the screen. `ui/` draws and takes touches.
+`sim/` holds the rules and knows nothing about the screen: `mind.gd` is how disciples think, `sects.gd` and `region.gd`
+the world outside, `tales.gd` the stories. `ui/` draws and takes touches.
 `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
