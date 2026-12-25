@@ -1,0 +1,6 @@
+.godot/
+build/
+*.log
+.superpowers/
+android/
+addons/nobodywho/

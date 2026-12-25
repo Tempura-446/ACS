@@ -1,0 +1,643 @@
+class_name Valley
+extends Node2D
+## Draws the sect. Reads the game, never changes it (except draining its effect queue).
+
+const T := Art.T
+var g: Dictionary
+var flat := Node2D.new()
+var flat_mist := Node2D.new()
+var growth := Node2D.new()
+var tiles := Node2D.new()
+var lush := PackedFloat32Array()
+var _grounds_sig := ""
+var _slow := 0.0
+var paint_plan: Array[Vector2i] = []
+var paint_ok := true
+var floor_layer := Node2D.new()
+var actors := Node2D.new()
+var over := Node2D.new()
+var glow := Node2D.new()
+var tint := CanvasModulate.new()
+var ground := ColorRect.new()
+var figs := {}
+var _trees := {}  ## node id to figure; checked a few at a time, since a valley has nearly two thousand
+var _tree_i := 0
+var _tree_n := -1
+var _wood := {}  ## cell to node, for whatever can stand in front of a person
+var _shy := {}  ## node id to how far it has faded
+var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
+var voice: Voice
+var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
+var _chunks: Array[Node2D] = []
+var _wet := Node2D.new()
+var _open := {}  ## how far each room has opened, 0 to 1
+var selected := -1
+var sight := 0.0
+var want_sight := false
+var ghost := {}
+var ghost_ok := false
+var _floats: Array[Dictionary] = []
+var _bolts: Array[Dictionary] = []
+var _rings: Array[Dictionary] = []  ## Qi spreading out from an art
+var _grain: NoiseTexture2D
+var _glow_tex: GradientTexture2D
+var shake := 0.0
+signal raid_at(pos: Vector2)
+signal sound(clip: String)
+signal burst_at(kind: String)
+
+var _mist: ColorRect
+var light := Effects.new()
+var _gloom := 0.0  ## how dark a tribulation has made the day
+
+func _init() -> void:
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.02
+	noise.fractal_octaves = 4
+	_grain = NoiseTexture2D.new()
+	_grain.noise = noise
+	_grain.seamless = true
+	_grain.width = 256
+	_grain.height = 256
+	var grad := Gradient.new()
+	grad.colors = [Color(1, 0.75, 0.4, 0.55), Color(1, 0.6, 0.25, 0.0)]
+	_glow_tex = GradientTexture2D.new()
+	_glow_tex.gradient = grad
+	_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+	_glow_tex.fill_from = Vector2(0.5, 0.5)
+	_glow_tex.fill_to = Vector2(1.0, 0.5)
+	_glow_tex.width = 96
+	_glow_tex.height = 96
+
+func _ready() -> void:
+	ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	flat.transform = Art.ISO
+	flat.add_child(ground)
+	add_child(flat)
+	tiles.draw.connect(_draw_tiles)
+	add_child(growth)
+	add_child(tiles)
+	add_child(floor_layer)
+	actors.y_sort_enabled = true
+	add_child(actors)
+	glow.material = CanvasItemMaterial.new()
+	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	glow.draw.connect(_draw_glow)
+	add_child(glow)
+	var mist := ColorRect.new()
+	_mist = mist
+	mist.position = Vector2(-10, -10) * T
+	mist.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mist.material = ShaderMaterial.new()
+	(mist.material as ShaderMaterial).shader = preload("res://ui/mist.gdshader")
+	(mist.material as ShaderMaterial).set_shader_parameter("grain", _grain)
+	flat_mist.transform = Art.ISO
+	flat_mist.add_child(mist)
+	add_child(flat_mist)
+	over.draw.connect(_draw_over)
+	add_child(over)
+	_wet.draw.connect(_draw_weather)
+	add_child(_wet)
+	add_child(tint)
+	add_child(light)
+
+func show_game(game: Dictionary) -> void:
+	g = game
+	for f: Node in figs.values(): f.queue_free()
+	figs = {}
+	for f: Node in _trees.values(): f.queue_free()
+	_trees = {}
+	_tree_n = -1
+	_open = {}
+	_veil = {}
+	_wood = {}
+	_shy = {}
+	_talk = {}
+	_mist.size = Vector2(g.w + 20, g.h + 20) * T
+	_floats.clear()
+	_rings.clear()
+	_bolts.clear()
+	light.live.clear()
+	light.storm = {}
+	selected = -1
+	ghost = {}
+	var m := ShaderMaterial.new()
+	m.shader = preload("res://ui/ground.gdshader")
+	m.set_shader_parameter("grain", _grain)
+	m.set_shader_parameter("tiles", Vector2(g.w, g.h))
+	ground.material = m
+	ground.size = Vector2(g.w, g.h) * T
+	_grounds_sig = ""
+	_slow = 0.0
+
+## Repaints what only changes when something is built: spirit grass, undergrowth, floors and walls.
+func _grounds() -> void:
+	var sig := "%d %d %s" % [g.edit_n, g.rooms.size(), g.rooms.map(func(r: Dictionary) -> bool: return r.done)]
+	if sig == _grounds_sig: return
+	_grounds_sig = sig
+	lush.resize(g.w * g.h)
+	lush.fill(0.0)
+	for r: Dictionary in g.rooms:
+		if not r.done: continue
+		var k := clampf(0.55 + FengShui.score(g, r).score / 90.0, 0.0, 1.0)
+		var rect := World.room_rect(r)
+		for y in range(maxi(0, rect.position.y - 3), mini(g.h, rect.end.y + 3)):
+			for x in range(maxi(0, rect.position.x - 3), mini(g.w, rect.end.x + 3)):
+				var dx := maxi(maxi(rect.position.x - x, x - rect.end.x + 1), 0)
+				var dy := maxi(maxi(rect.position.y - y, y - rect.end.y + 1), 0)
+				var v := k * clampf(1.15 - Vector2(dx, dy).length() / 3.2, 0, 1)
+				lush[y * g.w + x] = maxf(lush[y * g.w + x], v)
+	var img := Image.create(g.w, g.h, false, Image.FORMAT_RGBA8)
+	for i: int in g.w * g.h:
+		var kind: int = g.terrain[i]
+		img.set_pixel(i % g.w, i / g.w, Color(float(kind == World.ROCK), float(kind == World.WATER), g.vein[i], lush[i]))
+	img.resize(g.w * 3, g.h * 3, Image.INTERPOLATE_CUBIC)
+	(ground.material as ShaderMaterial).set_shader_parameter("map", ImageTexture.create_from_image(img))
+	_regrow()
+	tiles.queue_redraw()
+
+## Undergrowth is split into squares so the phone only draws the ones in view.
+const CHUNK := 12
+func _regrow() -> void:
+	var across := ceili(g.w / float(CHUNK))
+	var need := across * ceili(g.h / float(CHUNK))
+	while _chunks.size() > need: _chunks.pop_back().queue_free()
+	while _chunks.size() < need:
+		var c := Node2D.new()
+		c.draw.connect(func() -> void: _draw_growth(c))
+		growth.add_child(c)
+		_chunks.append(c)
+	for i in need:
+		_chunks[i].set_meta("area", Rect2i(i % across * CHUNK, i / across * CHUNK, CHUNK, CHUNK).intersection(Rect2i(0, 0, g.w, g.h)))
+		_chunks[i].queue_redraw()
+	_busy = {}
+	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
+	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
+	for r: Dictionary in g.rooms:
+		var rect := World.room_rect(r)
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x): _busy[Vector2i(x, y)] = true
+var _busy := {}
+
+func _draw_growth(on: Node2D) -> void:
+	if g.is_empty() or lush.size() != g.w * g.h: return
+	var area: Rect2i = on.get_meta("area")
+	for y in range(area.position.y, area.end.y): for x in range(area.position.x, area.end.x):
+		var i: int = y * g.w + x
+		var p := Vector2i(x, y)
+		if g.terrain[i] != World.GRASS or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
+		var h := hash(p)
+		var at := Art.iso(Vector2(p) + Vector2(0.3 + (h % 41) / 100.0, 0.3 + (h / 41 % 41) / 100.0)).round()
+		if lush[i] > 0.42:
+			if h % 10 < 4: Art.sprite(on, "reed", at)
+		elif h % 100 < 58:
+			Art.sprite(on, ["tuft0", "tuft1", "tuft2", "tuft3", "tuft0", "tuft1", "bush0", "bush1", "tuft3", "bush2"][h / 100 % 10], at)
+			if h / 1000 % 3 == 0: Art.sprite(on, "tuft1", at + Vector2(15, 6))
+
+func _draw_tiles() -> void:
+	if g.is_empty(): return
+	for p: Vector2i in g.floors: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+	for p: Vector2i in g.floors:
+		# a kerb where the paving meets something else
+		var o := Vector2(p)
+		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
+			if g.floors.get(p + e[0], "") == g.floors[p]: continue
+			tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("d9a94e") if g.floors[p] == "carpet" else Color("2a1c18"), 2)
+
+func _joins(p: Vector2i) -> int:
+	return int(g.walls.has(p + Vector2i.UP)) + int(g.walls.has(p + Vector2i.LEFT)) * 2 + int(g.walls.has(p + Vector2i.DOWN)) * 4 + int(g.walls.has(p + Vector2i.RIGHT)) * 8
+
+func _fig(id: String, layer: Node2D, fn: Callable) -> Figure:
+	if not figs.has(id):
+		var f := Figure.make(fn)
+		layer.add_child(f)
+		figs[id] = f
+	return figs[id]
+
+func refresh(dt: float, moving: bool) -> void:
+	if g.is_empty(): return
+	var seen := {}
+	_slow -= dt
+	var full := _slow <= 0
+	if full:
+		_slow = 0.35
+		_grounds()
+	for o: Dictionary in (g.decor if full else []):
+		var id := "o%d_%d" % [o.x, o.y]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, o.kind))
+		f.position = Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) + Vector2(0, 4)
+		f.show_as(o.kind)
+	for w: Dictionary in (g.wonders if full else []):
+		var id: String = "o_" + w.kind
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
+		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
+		f.show_as(w.kind)
+	if full:
+		seen["o_post"] = true
+		var f := _fig("o_post", actors, func(ci: Figure) -> void: Art.sprite(ci, "post"))
+		f.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)) + Vector2(0, 4)
+		f.show_as("post")
+	for p: Vector2i in (g.walls if full else {}):
+		var id := "w%d_%d" % [p.x, p.y]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
+		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
+		f.show_as("wall%d" % _joins(p))
+	_forest(dt)
+	for r: Dictionary in g.rooms:
+		var id := "r%d" % r.id
+		seen[id] = true
+		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
+		f.position = Art.iso(Vector2(r.x, r.y))
+		f.show_as([r.done, snappedf(r.growth, 0.2)])
+		if r.done: _raise(r, seen, dt)
+	for d: Dictionary in g.disciples:
+		var id := "d%d" % d.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			Art.sprite(ci, "shadow")
+			ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
+		var lying: bool = d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty())
+		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
+		_place(f, d.pos, dt, fresh, moving and walking, lying)
+		var pose := _pose(d)
+		if pose == "stand":
+			if walking: pose = "walk%d" % (int(f.bob) % 2)
+			if f.away and not lying: pose = "back_" + pose
+		f.show_as([Studio.look_key(d), pose])
+		if d.gear.has("beast"): _beast(d, seen, dt, moving)
+	for c: Dictionary in g.children: _child(c, seen, dt, moving)
+	for u: Dictionary in g.guests:
+		var id := "g%d" % u.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			Art.sprite(ci, "shadow")
+			ci.draw_texture(Studio.me.picture(u.person, ci.key), Vector2(-48, -72)))
+		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
+		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
+		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
+	for e: Dictionary in g.enemies:
+		var id := "e%d" % e.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
+		f.show_as(e.kind)
+		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
+	for id: String in figs.keys():
+		if not seen.has(id) and (full or id[0] not in ["o", "w"]):
+			figs[id].queue_free()
+			figs.erase(id)
+	for x: Dictionary in g.fx: _effect(x)
+	g.fx.clear()
+	for f in _floats: f.age += dt
+	_floats = _floats.filter(func(f: Dictionary) -> bool: return f.age < 1.1)
+	for q in _rings: q.age += dt
+	_rings = _rings.filter(func(q: Dictionary) -> bool: return q.age < 0.5)
+	for b in _bolts: b.age += dt
+	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b.age < 0.25)
+	for id: int in _talk.keys():
+		_talk[id][1] += dt
+		if _talk[id][1] > _talk[id][2]: _talk.erase(id)
+	_wet.queue_redraw()
+	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
+	(ground.material as ShaderMaterial).set_shader_parameter("sight", sight)
+	_gloom = move_toward(_gloom, float(not g.trib.is_empty()), dt * 1.5)
+	if g.trib and not g.trib.result:
+		var who := Person.find(g, g.trib.who)
+		if who: light.storm = {"pos": Art.iso(who.pos + Vector2(0.5, 0.5)), "wave": g.trib.wave}
+	else: light.storm = {}
+	light.tick(dt)
+	tint.color = sky()
+	shake = maxf(0, shake - dt * 2)
+	over.queue_redraw()
+	glow.queue_redraw()
+
+## A spirit beast trots a step behind its owner.
+func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
+	var b: Dictionary = d.gear.beast
+	var id := "b%d" % d.id
+	seen[id] = true
+	var fresh := not figs.has(id)
+	var f := _fig(id, actors, func(ci: Figure) -> void:
+		var k: float = 0.55 + ci.key[1] * 0.09
+		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+		Art.sprite(ci, ci.key[0]))
+	_place(f, d.pos + Vector2(-0.75, 0.55), dt * 0.45, fresh, moving and not d.task.is_empty() and not d.task.path.is_empty(), false)
+	f.show_as([b.kind, b.tier])
+
+## Children play around whichever parent is home, and grow a little every day.
+func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
+	var near := Vector2(World.center(g))
+	for p: int in c.parents:
+		var who := Person.find(g, p)
+		if who:
+			near = who.pos
+			break
+	var id := "c%d" % c.id
+	seen[id] = true
+	var fresh := not figs.has(id)
+	var f := _fig(id, actors, func(ci: Figure) -> void:
+		var k: float = 0.48 + ci.key[2] * 0.028
+		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+		Art.sprite(ci, "shadow")
+		ci.draw_texture(Studio.me.picture(c, ci.key[1]), Vector2(-48, -72)))
+	var turn: float = floorf(g.time / 70.0) * 2.4 + c.id
+	var before := f.position
+	_place(f, near + Vector2(cos(turn), sin(turn)) * 1.3, dt * 0.18, fresh, moving, false)
+	var pose := "stand" if f.position.distance_to(before) < 0.25 else "walk%d" % (int(f.bob) % 2)
+	f.show_as([Studio.look_key(c), "back_" + pose if f.away else pose, mini(18, int((g.time - c.since) / float(Data.DAY)))])
+
+func _forest(dt: float) -> void:
+	var count: int = g.nodes.size()
+	if count != _tree_n:
+		_tree_n = count
+		_wood = {}
+		var alive := {}
+		for n: Dictionary in g.nodes:
+			alive[n.id] = true
+			if n.kind == "tree": _wood[Vector2i(n.x, n.y)] = n
+			if not _trees.has(n.id): _tree(n)
+		for id: int in _trees.keys():
+			if alive.has(id): continue
+			_trees[id].queue_free()
+			_trees.erase(id)
+	for k in mini(60, count):
+		_tree_i = (_tree_i + 1) % count
+		_tree(g.nodes[_tree_i])
+	_part(dt)
+
+## Trees grow thin while someone stands behind them, as roofs do.
+func _part(dt: float) -> void:
+	var hide := {}
+	for list: Array in [g.disciples, g.enemies, g.guests]:
+		for d: Dictionary in list:
+			var at := Vector2i((d.pos as Vector2).round())
+			for k: Vector2i in [Vector2i(1, 1), Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(3, 3)]:
+				var n: Dictionary = _wood.get(at + k, {})
+				if n and n.regrow <= g.time and _trees.has(n.id):
+					hide[n.id] = true
+					if not _shy.has(n.id): _shy[n.id] = 0.0
+	for id: int in _shy.keys():
+		_shy[id] = move_toward(_shy[id], float(hide.has(id)), dt * 4)
+		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
+		if _shy[id] <= 0: _shy.erase(id)
+
+func _tree(n: Dictionary) -> void:
+	var f: Figure = _trees.get(n.id)
+	if f == null:
+		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
+		actors.add_child(f)
+		_trees[n.id] = f
+	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42])
+
+## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
+## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
+func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
+	if r.type in Data.OPEN_AIR: return
+	var w: int = Data.ROOMS[r.type].w
+	var h: int = Data.ROOMS[r.type].h
+	var tower: bool = r.type == "tower"
+	var area := Rect2(World.room_rect(r))
+	var busy: bool = not tower and (r.id == selected or g.disciples.any(func(d: Dictionary) -> bool: return area.has_point(d.pos + Vector2(0.5, 0.5))))
+	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
+	_open[r.id] = open
+	var hiding := _anyone_behind(area)
+	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
+	_veil[r.id] = veil
+	var corner := Vector2(r.x, r.y)
+	var top := Art.iso(corner)
+	for i in w + h:
+		var id := "h%d_%d" % [r.id, i]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			var tex := Studio.me.outside(r)
+			var org := Studio.room_origin(r)
+			var x0 := org.x - h * 32 + i * 32
+			var x1 := x0 + 32
+			if i == 0: x0 = 0
+			if i == w + h - 1: x1 = tex.get_width()
+			ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, 0) - org + top - ci.position, Vector2(x1 - x0, tex.get_height())), Rect2(x0, 0, x1 - x0, tex.get_height())))
+		var foot := Vector2(i + 0.5, h) if i < w else Vector2(w, h - (i - w) - 0.5)
+		f.position = Art.iso(corner + foot) + Vector2(0, 1)
+		f.show_as(r.mat)
+		f.visible = open < 1
+		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
+	if tower: return
+	for i in w + h:
+		for front in 2:
+			if front and i == w / 2: continue
+			var id := "s%d_%d_%d" % [r.id, i, front]
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
+			var x := i < w
+			var at := Vector2(i + 0.5, h if front else 0) if x else Vector2(w if front else 0, i - w + 0.5)
+			f.position = Art.iso(corner + at)
+			f.show_as("w%s_%s" % [("s" if front else "n") if x else ("e" if front else "w"), r.mat])
+			f.visible = open > 0
+
+## Is someone standing where this building's walls and roof would cover them? Up the screen is
+## towards the top corner of the map, so step from each person towards the viewer and look for the plot.
+func _anyone_behind(area: Rect2) -> bool:
+	for list: Array in [g.disciples, g.enemies, g.guests]:
+		for d: Dictionary in list:
+			var p: Vector2 = d.pos + Vector2(0.5, 0.5)
+			if area.has_point(p) or p.x > area.end.x or p.y > area.end.y: continue
+			for k: float in [0.6, 1.2, 1.8, 2.4, 3.0]:
+				if area.grow(0.25).has_point(p + Vector2(k, k)): return true
+	return false
+
+func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
+
+func _pose(d: Dictionary) -> String:
+	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
+	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand"}.get(d.task.kind, "stand")
+
+func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
+	var to := Art.iso(pos + Vector2(0.5, 0.5))
+	var step := to - f.position
+	f.position = to if snap or step.length() > 200 else f.position.lerp(to, 1 - exp(-dt * 12))
+	if absf(step.x) > 0.8: f.scale.x = signf(step.x)
+	if walking and absf(step.y) > 0.4: f.away = step.y < 0
+	elif not walking: f.away = false
+	f.bob = f.bob + dt * 6 if walking else 0.0
+	f.rotation = PI / 2 * f.scale.x if lying else 0.0
+	f.modulate = Color(1, 1, 1, 0.9) if lying else Color.WHITE
+
+func night() -> float:
+	var h := Brain.hour(g)
+	return clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.5, 21.5, h), 0, 1)
+
+func sky() -> Color:
+	var c := Color.WHITE.lerp(Color(0.42, 0.52, 0.80), night())
+	var h := Brain.hour(g)
+	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
+	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
+	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
+	if Cultivation.season(g)[0] == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
+	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
+	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
+
+func _effect(x: Dictionary) -> void:
+	match x.kind:
+		"say":
+			if voice == null or not voice.takes(x): speak(x.who, x.text)
+		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
+		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
+		"layer": _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": Look.EL[x.el].lightened(0.35), "age": 0.0, "size": 19})
+		"broke", "ascend": burst(x.kind, x.pos)
+		"art":
+			var col: Color = Look.EL[x.el].lightened(0.25)
+			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": col, "age": 0.0, "size": 19})
+			_rings.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)), "color": col, "age": 0.0, "wide": {"sweep": 90.0, "roar": 100.0, "ward": 34.0, "mend": 60.0, "strike": 44.0}.get(x.power, 26.0)})
+			sound.emit("hit")
+		"bolt":
+			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
+			sound.emit("tap")
+		_: _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2), "age": 0.0})
+
+## Light at a place on the map, with the sound and the shaking that belong to it.
+func burst(kind: String, at: Vector2, color := Color("ffe9a8")) -> void:
+	light.add(kind, Art.iso(at + Vector2(0.5, 0.5)), color)
+	shake = maxf(shake, {"great": 0.6, "strike": 1.0, "ascend": 0.8, "broke": 0.35}.get(kind, 0.0))
+	burst_at.emit(kind)
+
+func float_text(pos: Vector2, text: String, color: Color) -> void:
+	_floats.append({"pos": Art.iso(pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": text, "color": color, "age": 0.0})
+
+func _draw_glow() -> void:
+	if g.is_empty(): return
+	var k := night()
+	if k > 0.05:
+		for r: Dictionary in g.rooms:
+			if not r.done or r.type in ["field", "garden"]: continue
+			var size := Vector2(World.room_rect(r).size)
+			var s := Vector2(2, 1.25) * (size.x + size.y) * 26
+			glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(r.x, r.y) + size / 2) - s / 2, s), false, Color(1, 1, 1, k))
+		for o: Dictionary in g.decor:
+			if o.kind not in ["brazier", "pagoda"]: continue
+			glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) - Vector2(80, 70), Vector2(160, 110)), false, Color(1, 1, 1, k))
+	for d: Dictionary in g.disciples:
+		if d.task.get("kind", "") == "meditate" and d.task.path.is_empty() and figs.has("d%d" % d.id):
+			var p: Vector2 = figs["d%d" % d.id].position - Vector2(0, 20)
+			var s := 74.0 + sin(Time.get_ticks_msec() / 350.0 + d.id) * 7
+			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
+
+func _label(at: Vector2, text: String, size: int, color: Color) -> void:
+	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)
+	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	over.draw_string_outline(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(Look.INK, 0.85))
+	over.draw_string(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)
+
+## Speech, in a square-cornered paper bubble, kept the same size on screen at any zoom.
+func _bubble(at: Vector2, text: String, a: float) -> void:
+	var z := get_viewport().get_camera_2d().zoom.x if get_viewport().get_camera_2d() else 1.0
+	if z < 0.55: return
+	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
+	var lines := PackedStringArray([""])
+	for word: String in text.split(" "):
+		if lines[-1] and font.get_string_size(lines[-1] + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
+		else: lines[-1] += (" " if lines[-1] else "") + word
+	var w := 0.0
+	for l in lines: w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
+	var box := Vector2(w + 14, lines.size() * 16 + 9)
+	over.draw_set_transform(at, 0, Vector2.ONE / maxf(z, 0.8))
+	var r := Rect2(-box.x / 2, -box.y - 7, box.x, box.y)
+	over.draw_rect(r.grow(2), Color(Look.INK, a))
+	over.draw_rect(r, Color(0.96, 0.9, 0.76, a))
+	over.draw_colored_polygon(PackedVector2Array([Vector2(-6, -8), Vector2(6, -8), Vector2(0, 0)]), Color(Look.INK, a))
+	over.draw_colored_polygon(PackedVector2Array([Vector2(-3.5, -8), Vector2(3.5, -8), Vector2(0, -3)]), Color(0.96, 0.9, 0.76, a))
+	for i in lines.size(): over.draw_string(font, Vector2(-w / 2, r.position.y + 16 + i * 16), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(Look.INK, a))
+	over.draw_set_transform(Vector2.ZERO)
+
+## Rain and snow fall over whatever is on the screen.
+func _draw_weather() -> void:
+	if g.is_empty(): return
+	var sky_now := Sim.weather(g)
+	if sky_now == "clear": return
+	var inv := get_viewport().get_canvas_transform().affine_inverse()
+	var view := get_viewport().get_visible_rect().size
+	_wet.draw_set_transform_matrix(inv)
+	var t := Time.get_ticks_msec() / 1000.0
+	var pts := PackedVector2Array()
+	for i in 90:
+		var h := absi(hash(i * 977))
+		if sky_now == "rain":
+			var y := fposmod(h / 1000 % 997 + t * (620 + h % 200), view.y + 40) - 20
+			var x := fposmod(h % 1009 * 1.7 - y * 0.18, view.x)
+			pts.append(Vector2(x, y))
+			pts.append(Vector2(x - 2.6, y + 14))
+		else:
+			var y := fposmod(h / 1000 % 997 + t * (34 + h % 30), view.y + 20) - 10
+			var x := fposmod(h % 1009 * 1.7 + sin(t + i) * 14, view.x)
+			_wet.draw_rect(Rect2(Vector2(x, y).round(), Vector2.ONE * (2 + i % 2)), Color(0.95, 0.97, 1, 0.75))
+	if pts: _wet.draw_multiline(pts, Color(0.75, 0.85, 0.95, 0.4), 1.2)
+
+func _bar(at: Vector2, k: float, col: Color) -> void:
+	over.draw_rect(Rect2(at.x - 13, at.y, 26, 4), Look.INK)
+	over.draw_rect(Rect2(at.x - 12, at.y + 1, 24 * clampf(k, 0, 1), 2), col)
+
+func _draw_over() -> void:
+	if g.is_empty(): return
+	for r: Dictionary in g.rooms:
+		var size := Vector2(World.room_rect(r).size)
+		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
+		if not r.done: _bar(c, r.progress, Look.GOLD)
+		if r.id == selected: over.draw_polyline(_diamond(Vector2(r.x, r.y), size), Look.GOLD, 2)
+		if sight > 0.5 and r.id != ghost.get("id", -1):
+			var s: int = FengShui.score(g, r).score
+			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
+	for d: Dictionary in g.disciples:
+		if not figs.has("d%d" % d.id): continue
+		var p: Vector2 = figs["d%d" % d.id].position
+		if d.id == selected:
+			var pts := PackedVector2Array()
+			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
+			over.draw_polyline(pts, Look.GOLD, 2, true)
+		_label(p + Vector2(0, 18), d.name.get_slice(" ", 1), 14, Look.TEXT)
+		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
+	for e: Dictionary in g.enemies:
+		if figs.has("e%d" % e.id): 
+			_bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
+			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
+	for u: Dictionary in g.guests:
+		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	for w: Dictionary in g.wonders:
+		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
+	for id: int in _talk:
+		if figs.has("d%d" % id): _bubble(figs["d%d" % id].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
+	for b in _bolts:
+		var pts := PackedVector2Array([b.a])
+		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))
+		pts.append(b.b)
+		over.draw_polyline(pts, Color("bff8f2", 1 - b.age * 4), 2.5, true)
+	for q in _rings:
+		var u: float = q.age / 0.5
+		var pts := PackedVector2Array()
+		for i in 33: pts.append(q.pos + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * q.wide * sqrt(u))
+		over.draw_polyline(pts, Color(q.color, 1 - u), 5 * (1 - u) + 1, true)
+	for f in _floats: _label(f.pos - Vector2(0, f.age * 26), f.text, f.get("size", 16), Color(f.color, 1.2 - f.age))
+	for p in paint_plan: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE), Color(Look.GOLD if paint_ok else Look.CINNABAR, 0.5))
+	if ghost:
+		var at := Vector2(ghost.x, ghost.y)
+		var size := Vector2(World.room_rect(ghost).size)
+		var col := Color("8fe08a") if ghost_ok else Look.CINNABAR
+		over.draw_colored_polygon(_diamond(at, size), Color(col, 0.35))
+		var open: bool = ghost.type in Data.OPEN_AIR
+		over.draw_texture(Studio.me.inside(ghost) if open else Studio.me.outside(ghost), Art.iso(at) - Studio.room_origin(ghost), Color(1, 1, 1, 0.8))
+		over.draw_polyline(_diamond(at, size), col, 3)
+		# the front, which feng shui calls south
+		var door := Art.iso(at + Vector2(size.x / 2, size.y + 0.25))
+		var tip := Art.iso(at + Vector2(size.x / 2, size.y + 0.95))
+		over.draw_line(door, tip, Look.GOLD, 4)
+		var side := Vector2(8, 4)
+		over.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, 4.5), tip + side, tip - side]), Look.GOLD)
+
+func _diamond(at: Vector2, size: Vector2) -> PackedVector2Array:
+	return PackedVector2Array([Art.iso(at), Art.iso(at + Vector2(size.x, 0)), Art.iso(at + size), Art.iso(at + Vector2(0, size.y)), Art.iso(at)])

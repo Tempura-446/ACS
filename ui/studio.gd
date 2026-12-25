@@ -1,0 +1,55 @@
+class_name Studio
+extends Node
+## Paints people and buildings once as pixel art and keeps the pictures.
+
+static var me: Studio
+var _pictures := {}
+
+func _enter_tree() -> void:
+	me = self
+
+static func look_key(d: Dictionary) -> String:
+	return "%d/%s/%d/%d/%s/%s" % [d.look, d.law, Data.STAGES[d.stage].realm, int(d.mood / 30), d.scars.size() > 0, d.focus == "guard"]
+
+## `kind` is "bust" (128x160) or a pose from Painter.body (96x80, feet on 48,72).
+func picture(d: Dictionary, kind: String) -> Texture2D:
+	var who := d.duplicate(true)
+	if kind == "bust": return paint("bust" + look_key(d), Vector2i(128, 160), Vector2.ZERO, 0.5, func(ci: CanvasItem) -> void: Painter.bust(ci, who), false)
+	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind))
+
+const PAD := Vector2(12, 112)  ## room left of and above a building's top corner
+
+static func room_size(r: Dictionary) -> Vector2i:
+	var n: int = Data.ROOMS[r.type].w + Data.ROOMS[r.type].h
+	return Vector2i(n * 32 + int(PAD.x) * 2, n * 16 + int(PAD.y) + 16)
+
+static func room_origin(r: Dictionary) -> Vector2:
+	return Vector2(Data.ROOMS[r.type].h * 32 + PAD.x, PAD.y)
+
+func inside(r: Dictionary) -> Texture2D:
+	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2)}
+	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.inside(ci, s))
+
+func outside(r: Dictionary) -> Texture2D:
+	var def: Dictionary = Data.ROOMS[r.type]
+	var el := FengShui.element(r.type, r.mat)
+	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0))
+
+func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true) -> Texture2D:
+	if _pictures.has(key): return _pictures[key]
+	if _pictures.size() > 400: _pictures.clear()
+	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	_pictures[key] = tex
+	var v := Pixel.rig(px, origin, scale, fn, edge)
+	add_child(v)
+	_develop(v, tex)
+	return tex
+
+func _develop(v: SubViewport, tex: ImageTexture) -> void:
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var img := v.get_texture().get_image()
+	img.convert(Image.FORMAT_RGBA8)
+	img.generate_mipmaps()
+	tex.update(img)
+	v.queue_free()

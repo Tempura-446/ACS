@@ -1,0 +1,378 @@
+class_name Region
+## The lands beyond the valley: places to find, and parties sent to them.
+
+const HOME := Vector2(196, 214)  ## on a map 392 wide and 430 high
+const SPOTS := [[60, 60], [140, 44], [226, 54], [316, 50], [350, 122], [272, 118], [186, 112], [96, 124], [40, 170], [120, 188], [282, 186], [348, 214], [46, 250], [118, 268], [270, 266], [340, 300], [62, 330], [136, 350], [206, 304], [278, 358], [208, 394], [342, 384], [50, 396]]
+const PLACES := [
+	["ruin", "The Drowned Library"], ["ruin", "Hall of Broken Bells"], ["ruin", "Nine Step Tomb"],
+	["lair", "Boarback Ridge"], ["lair", "The Lynx Stair"], ["lair", "Ash Wolf Hollow"],
+	["vale", "Blue Lantern Vale"], ["vale", "Sleeping Orchard"], ["vale", "Heron Marsh"],
+	["vein", "The Singing Mine"], ["vein", "Glass Gully"],
+	["village", "Salt Bridge"], ["village", "Persimmon Market"], ["village", "Lower Teeth"],
+	["shrine", "Shrine of the Patient Turtle"], ["shrine", "The Empty Pillar"],
+	["rift", "The Door in the Rain"], ["rift", "Mirror Lake"],
+]
+const KIND := {
+	"ruin": ["Ruin", "Old halls, old traps. Treasure and scripture.", 1.15], "lair": ["Beast lair", "Dangerous. Herbs, spirit stones and glory.", 1.3],
+	"vale": ["Wild valley", "Rare herbs, if nothing has eaten them.", 0.75], "vein": ["Spirit vein", "Spirit stones in the rock.", 0.95],
+	"village": ["Village", "People, trade and gossip. Sometimes a new disciple.", 0.5], "shrine": ["Shrine", "Quiet places that give insight.", 0.7],
+	"rift": ["Secret realm", "The most dangerous places, and the best treasures.", 1.7], "seat": ["Sect seat", "Walk in as guests, or as something else.", 1.4],
+}
+const REST := 9  ## days before a place is worth visiting again
+const PARTY := 3
+
+static func fresh(g: Dictionary) -> Dictionary:
+	var spots := SPOTS.duplicate()
+	for i in range(spots.size() - 1, 0, -1):
+		var j := Rng.i(g, 0, i)
+		var t: Array = spots[i]
+		spots[i] = spots[j]
+		spots[j] = t
+	var sites := []
+	for id: String in Sects.ALL: sites.append({"kind": "seat", "name": Sects.ALL[id].name, "sect": id})
+	for p: Array in PLACES: sites.append({"kind": p[0], "name": p[1], "sect": ""})
+	for i in sites.size():
+		var s: Dictionary = sites[i]
+		var at := Vector2(spots[i][0], spots[i][1])
+		var far := at.distance_to(HOME)
+		s.merge({"id": i, "x": at.x, "y": at.y, "known": s.kind == "seat" or far < 105, "ready": 0, "visits": 0, "owner": "", "threat": {}, "danger": roundi((8 + far * 0.34) * KIND[s.kind][2])})
+	return {"sites": sites, "trips": [], "done": 0}
+
+static func site(g: Dictionary, id: int) -> Dictionary:
+	return g.region.sites[id] if id >= 0 and id < g.region.sites.size() else {}
+
+static func trip(g: Dictionary, id: int) -> Dictionary:
+	for t: Dictionary in g.region.trips:
+		if t.id == id: return t
+	return {}
+
+static func open(g: Dictionary) -> bool:
+	return g.goal >= 3
+
+## How hard a place is, for what the party means to do there.
+static func danger(g: Dictionary, s: Dictionary, aim := "journey") -> int:
+	if aim == "hold" and s.threat: return roundi(g.sects[s.threat.sect].power * 0.42)
+	if aim == "seize" and s.owner not in ["", "us"]: return roundi(g.sects[s.owner].power * 0.5)
+	return s.danger if s.kind != "seat" else roundi(g.sects[s.sect].power)
+
+static func hours(s: Dictionary) -> int:
+	return maxi(5, roundi(Vector2(s.x, s.y).distance_to(HOME) * 0.16))
+
+static func might(party: Array) -> float:
+	var v := 0.0
+	for d: Dictionary in party: v += Person.might(d)
+	return v
+
+## Chance in percent that a party handles whatever the place throws at it.
+static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
+	return clampi(roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+
+static func can_go(d: Dictionary) -> String:
+	if d.downed: return "Down"
+	if d.hp < Person.max_hp(d) * 0.6: return "Wounded"
+	return ""
+
+static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") -> String:
+	if not open(g): return "Reach the fourth goal first"
+	if ids.is_empty(): return "Choose who goes"
+	if ids.size() > PARTY: return "Three at most"
+	if ids.size() >= g.disciples.size(): return "Someone must stay home"
+	if g.enemies: return "The valley is under attack"
+	if g.trib and ids.has(g.trib.who): return "They are standing under the storm"
+	if aim == "journey" and s.ready > g.time: return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
+	if aim == "hold" and not s.threat: return "Nobody threatens it now"
+	if aim == "rescue" and stranded(g, s.id).is_empty(): return "Nobody is lost there"
+	if aim == "trade":
+		if not Market.takes_trade(g, s): return "Nobody there will trade with us"
+		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
+		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
+	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
+	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out"): return "A party is already on its way"
+	for id: int in ids:
+		var d := Person.find(g, id)
+		if d.is_empty() or can_go(d): return "Someone is not fit to travel"
+	return ""
+
+## The trip that is stuck at a place and needs help.
+static func stranded(g: Dictionary, site_id: int) -> Dictionary:
+	for t: Dictionary in g.region.trips:
+		if t.site == site_id and t.stage == "lost": return t
+	return {}
+
+static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own := false) -> bool:
+	var s := site(g, site_id)
+	if s.is_empty() or problem(g, ids, s, aim): return false
+	var party := []
+	for id: int in ids:
+		var d := Person.find(g, id)
+		d.task = {}
+		d.roamed = g.time
+		party.append(d)
+		g.disciples.erase(d)
+		if not own: Lives.kept(g, d, "journey")
+	var id: int = g.next_id
+	g.next_id += 1
+	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + hours(s) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	if aim == "trade":
+		var t: Dictionary = g.region.trips[-1]
+		t.cargo = Market.cargo(g, s, party.size())
+		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
+	var where: String = s.name if s.known else "the mist"
+	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
+	return true
+
+static func names(party: Array) -> String:
+	var n: Array = party.map(func(d: Dictionary) -> String: return d.name.get_slice(" ", 1))
+	if n.is_empty(): return "Nobody"
+	return n[0] if n.size() == 1 else ", ".join(n.slice(0, -1)) + " and " + n[-1]
+
+static func recall(g: Dictionary, id: int) -> void:
+	var t := trip(g, id)
+	if t.is_empty() or t.stage != "out" or t.own: return
+	t.stage = "back"
+	t.at = g.time + (g.time - t.start)
+	t.start = g.time
+
+static func hourly(g: Dictionary) -> void:
+	for t: Dictionary in g.region.trips.duplicate():
+		if not g.region.trips.has(t): continue
+		for d: Dictionary in t.party:
+			d.hp = minf(Person.max_hp(d), d.hp + 0.4)
+			Lives.hourly(g, d)
+		if t.stage == "lost":
+			if g.time >= t.at: _lost(g, t)
+			continue
+		if t.stage == "back":
+			if g.time >= t.at: _home(g, t)
+			continue
+		if g.event or g.trib or g.bout or (g.enemies and not t.own): continue
+		var s := site(g, t.site)
+		if t.road and g.time > (t.start + t.at) / 2:
+			t.road = false
+			_story(g, t, s, "road")
+			return
+		if g.time >= t.at:
+			_arrive(g, t, s)
+			return
+
+## A party the master sent asks the master what to do. Those who left by themselves decide by themselves.
+static func _story(g: Dictionary, t: Dictionary, s: Dictionary, at: String) -> void:
+	Tales.begin(g, Tales.pool(g, at, s), {"trip": t.id, "site": s.id, "sect": s.sect, "auto": t.own})
+
+static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
+	if not s.known:
+		s.known = true
+		Sim.say(g, "%s found %s." % [names(t.party), s.name], "good")
+	var chance := odds(g, t.party, s, t.aim)
+	t.stage = "back"
+	t.start = g.time
+	t.at = g.time + hours(s) * Data.HOUR
+	var lost := stranded(g, s.id)
+	if lost:
+		g.region.trips.erase(lost)
+		for d: Dictionary in lost.party:
+			t.party.append(d)
+			d.hp = maxf(d.hp, Person.max_hp(d) * 0.4)
+			for o: Dictionary in t.party:
+				if o.id == d.id: continue
+				Mind.remember(g, d, "saved", "%s came to %s for me" % [Lives.short(o), s.name], 10, o.id)
+				Person.change_bond(g, o, d, 22)
+			Lives.loyalty(g, d, 10, "They came back for me")
+		Sim.say(g, "%s found %s alive at %s." % [names(t.party.slice(0, t.party.size() - lost.party.size())), names(lost.party), s.name], "good")
+		t.finds += lost.finds
+	match t.aim:
+		"rescue": return
+		"fair":
+			Fairs.hold(g, t, s)
+			return
+		"trade":
+			Market.sell_cargo(g, t, s)
+			return
+		"hold", "seize":
+			var won := Rng.chance(g, chance / 100.0)
+			var foe: String = s.threat.sect if t.aim == "hold" and s.threat else s.owner
+			if foe in ["", "us"]: return
+			t.well = won
+			for d: Dictionary in t.party: d.hp = maxf(4, d.hp * (0.8 if won else 0.35))
+			if won:
+				s.owner = "us"
+				s.threat = {}
+				g.sects[foe].power = maxf(20, g.sects[foe].power - 7)
+				g.fame += 3
+				Sim.say(g, "%s won %s from the %s." % [names(t.party), s.name, Sects.ALL[foe].name], "good")
+			else:
+				if t.aim == "hold": _taken(g, s)
+				Sim.say(g, "%s could not hold %s, and are limping home." % [names(t.party), s.name], "bad")
+			Sects.change(g, foe, -14 if t.aim == "seize" else -5, "Blood at %s" % s.name)
+			return
+	s.visits += 1
+	s.ready = g.time + REST * Data.DAY
+	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
+	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
+	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
+	_story(g, t, s, s.kind)
+	# Going alone to a place that is too much for you can end there.
+	if t.own and not t.well and Rng.chance(g, 0.35 + g.hard * 0.1):
+		t.stage = "lost"
+		t.at = g.time + 5 * Data.DAY
+		Sim.say(g, "Word from a woodcutter: %s is trapped at %s, and will not last a week." % [names(t.party), s.name], "bad")
+		var d: Dictionary = t.party[0]
+		var m := Board.make(g, Board.BOSS, "rescue", s.id, 1, mini(4, int(g.stock.spirit / 3)), names(t.party))
+		m.who = d.id
+		m.until = t.at
+		Board.post(g, m)
+
+static func _lost(g: Dictionary, t: Dictionary) -> void:
+	var s := site(g, t.site)
+	if g.region.trips.any(func(o: Dictionary) -> bool: return o.site == t.site and o.stage == "out"): return
+	for d: Dictionary in t.party.duplicate():
+		if Rng.chance(g, 0.3 + 0.15 * g.hard):
+			Sim.say(g, "%s never came home from %s." % [d.name, s.name], "bad")
+			t.party.erase(d)
+			Person.remove(g, d, true)
+		else:
+			d.hp = 6.0
+			Person.scar(g, d, "limp")
+	if t.party.is_empty():
+		g.region.trips.erase(t)
+		return
+	Sim.say(g, "%s crawled out of %s alone." % [names(t.party), s.name], "good")
+	t.stage = "back"
+	t.start = g.time
+	t.at = g.time + hours(s) * Data.HOUR
+
+static func _home(g: Dictionary, t: Dictionary) -> void:
+	g.region.trips.erase(t)
+	g.region.done += 1
+	var at := Guests.edge(g)
+	var s := site(g, t.site)
+	for d: Dictionary in t.party:
+		d.pos = at
+		d.food = maxf(d.food, 45)
+		d.rest = maxf(d.rest, 40)
+		g.disciples.append(d)
+		Mind.remember(g, d, "journey", "The road to %s" % s.name, 5 if t.well else -3)
+		Person.learn(d, "combat", 1.2)
+		for o: Dictionary in t.party:
+			if o.id > d.id: Person.change_bond(g, d, o, 10)
+	var purse := {}
+	# A cart that never arrived comes home full.
+	for res: String in t.cargo: g.stock[res] += t.cargo[res]
+	if t.taking: Market.earn(g, "Caravans", t.taking)
+	for res: String in t.loot:
+		# On their own journeys people keep the stones and share the rest.
+		if t.own and res == "spirit": for d: Dictionary in t.party: d.purse += t.loot[res] / float(t.party.size())
+		else:
+			g.stock[res] += t.loot[res]
+			purse[res] = t.loot[res]
+	Sim.say(g, "%s %s home from %s%s." % [names(t.party), "is" if t.party.size() == 1 else "are", s.name, " with " + Sim.cost_text(purse) + " for the stores" if purse else ""], "good")
+	for f: Array in t.finds:
+		var d := Person.find(g, f[0])
+		if d.is_empty(): d = t.party[0]
+		Items.decide(g, d, f[1])
+	if t.aim not in ["fair", "trade"]: Admission.bring(g, t.party, t.own)
+	for d: Dictionary in t.party.duplicate():
+		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
+
+static func reveal(g: Dictionary, n: int) -> int:
+	var dark: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return not s.known)
+	dark.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return hours(a) < hours(b))
+	for s: Dictionary in dark.slice(0, n): s.known = true
+	return mini(n, dark.size())
+
+# --- going because they want to ---
+
+## Where someone would go by themselves, and with whom. {} when they would rather not.
+static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
+	if not open(g) or g.enemies or g.raid_warned or can_go(d) or d.mission >= 0 or d.job: return {}
+	if g.time - d.roamed < 5 * Data.DAY or d.stage < 1 or d.food < 35 or d.rest < 30: return {}
+	var away: int = g.region.trips.reduce(func(n: int, t: Dictionary) -> int: return n + t.party.size(), 0)
+	if g.disciples.size() < 4 or away >= 1 + (g.disciples.size() + away) / 3: return {}
+	var t := Mind.temper(d)
+	var with := {}
+	for o: Dictionary in g.disciples:
+		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
+		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
+		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
+	var party := [d]
+	if with and g.disciples.size() >= 5: party.append(with)
+	var best := {}
+	var top := 0.0
+	for s: Dictionary in g.region.sites:
+		if s.kind == "seat" or problem(g, party.map(func(x: Dictionary) -> int: return x.id), s): continue
+		var risk := odds(g, party, s) if s.known else 45 + int(t.curious * 25)
+		if risk < 58 - t.brave * 40: continue
+		var v: float = risk * 0.5 + (25 if not s.known else 0) * t.curious + {"rift": 22, "ruin": 16, "lair": 14 * t.brave, "shrine": 12, "vein": 12, "vale": 8, "village": 6}[s.kind] - hours(s) * 0.7 + Rng.between(g, 0, 18)
+		if v > top:
+			top = v
+			best = s
+	return {"site": best.id, "with": with.id if party.size() > 1 else -1} if best else {}
+
+# --- land ---
+
+const LAND := {"vein": {"spirit": 1, "ore": 1}, "vale": {"herbs": 3, "hide": 1}, "village": {"rice": 4}, "shrine": {}}
+const CLAIM := {"wood": 20, "stone": 20, "spirit": 4}
+
+static func held(g: Dictionary, who := "us") -> Array:
+	return g.region.sites.filter(func(s: Dictionary) -> bool: return s.owner == who)
+
+static func claim_problem(g: Dictionary, s: Dictionary) -> String:
+	if not LAND.has(s.kind): return "Nobody can hold this place"
+	if s.owner == "us": return "Already ours"
+	if s.owner: return "The %s holds it" % Sects.ALL[s.owner].name
+	if s.visits < 1: return "Send a party there first"
+	if held(g).size() >= 1 + Person.everyone(g).size() / 3: return "We have too few people to hold more"
+	if not Sim.can_afford(g, CLAIM): return "Needs %s" % Sim.cost_text(CLAIM)
+	return ""
+
+static func claim(g: Dictionary, s: Dictionary) -> bool:
+	if claim_problem(g, s): return false
+	Sim.pay(g, CLAIM)
+	s.owner = "us"
+	g.fame += 2
+	Sim.say(g, "Our banner flies over %s." % s.name, "good")
+	return true
+
+static func give_up(g: Dictionary, s: Dictionary) -> void:
+	if s.owner != "us": return
+	var foe: String = s.threat.get("sect", "")
+	s.owner = foe
+	s.threat = {}
+	if foe: Sects.change(g, foe, 6, "We left them %s" % s.name)
+
+static func _taken(g: Dictionary, s: Dictionary) -> void:
+	s.owner = s.threat.sect
+	Sim.say(g, "The %s has taken %s." % [Sects.ALL[s.threat.sect].name, s.name], "bad")
+	s.threat = {}
+	for d: Dictionary in g.disciples: Person.feel(g, d, "We lost %s" % s.name, -6, 3)
+
+static func daily(g: Dictionary) -> void:
+	for s: Dictionary in g.region.sites:
+		if s.owner != "us": continue
+		for res: String in LAND[s.kind]:
+			if res == "spirit": Market.earn(g, "Land", LAND[s.kind][res])
+			else: g.stock[res] += LAND[s.kind][res]
+		if s.kind == "shrine": for d: Dictionary in g.disciples: d.insight = minf(100, d.insight + 0.6)
+		if s.threat and g.time >= s.threat.until and not g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.aim == "hold" and t.stage == "out"): _taken(g, s)
+	if g.goal < 6: return
+	for id: String in g.sects:
+		var st: Dictionary = g.sects[id]
+		var seat: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.sect == id)[0]
+		var near := func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x - seat.x, a.y - seat.y).length() < Vector2(b.x - seat.x, b.y - seat.y).length()
+		if held(g, id).size() < 1 and Rng.chance(g, 0.04):
+			var free: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return LAND.has(s.kind) and s.owner == "")
+			free.sort_custom(near)
+			if free:
+				free[0].owner = id
+				if free[0].known: Sim.say(g, "The %s has raised its banner over %s." % [Sects.ALL[id].name, free[0].name], "info")
+		if st.rel > 10 or not Rng.chance(g, 0.05 + 0.03 * g.hard - st.rel * 0.0012): continue
+		var ours: Array = held(g).filter(func(s: Dictionary) -> bool: return not s.threat)
+		if ours.is_empty(): continue
+		ours.sort_custom(near)
+		var s: Dictionary = ours[0]
+		s.threat = {"sect": id, "until": g.time + int(3.5 * Data.DAY)}
+		Sim.say(g, "The %s is marching on %s. We have three days to send someone." % [Sects.ALL[id].name, s.name], "bad")
+		var m := Board.make(g, Board.BOSS, "hold", s.id, 1, mini(3, int(g.stock.spirit / 4)), "")
+		m.until = s.threat.until
+		Board.post(g, m)

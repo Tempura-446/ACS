@@ -1,0 +1,178 @@
+class_name Bot
+extends RefCounted
+## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
+
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
+
+func run(t: Object, seeds: Array) -> void:
+	for s: int in seeds:
+		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
+		var start := Time.get_ticks_msec()
+		var marks := {}
+		var built := 0
+		var seen := 0
+		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
+		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else 260
+		if OS.has_environment("ENDLESS"): Endless.begin(g)
+		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
+			Sim.step(g)
+			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
+				for k: String in tally: if l.text.contains(k): tally[k] += 1
+			seen = g.log_n
+			g.fx.clear()
+			if g.event.get("id", "") == "fair":
+				var ways: Array = Events.view(g).options
+				var way: int = int(g.time / Data.DAY) % ways.size()
+				Events.choose(g, way if ways[way][2] else ways.size() - 1)
+			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			if g.gate and int(g.time) % 40 == 0:
+				var line: Array = g.gate.people.duplicate()
+				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
+				if line and g.disciples.size() < 12: Admission.admit(g, line[0].id)
+			if int(g.time) % (Data.DAY / 2) == 0: for h: Dictionary in g.me.hearts.duplicate(): for a: String in ["propose", "court", "gift", "walk"]: if Master.problem(g, h, a) == "": Master.act(g, h, a)
+			if g.fair.kind and not g.fair.party and g.disciples.size() > 4 and Fairs.problem(g, g.fair.kind, g.fair.host) == "": g.fair.party = g.disciples.slice(1, 3).map(func(d: Dictionary) -> int: return d.id)
+			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
+			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
+			if int(g.time) % 40 == 0: built = _manage(g, built)
+			if g.trib: _tribulation(g)
+			while g.bout:
+				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
+				Cup.close(g)
+		if OS.has_environment("LOG"):
+			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
+		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)
+		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d trips=%d told=%d %s sects=%s stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.region.done, g.told.size(), _life(g), g.sects.values().map(func(s: Dictionary) -> int: return int(s.rel)), g.stock, g.pills, Time.get_ticks_msec() - start])
+		for k: String in money: money[k] = snappedf(money[k], 0.1)
+		print("  money %s wealth %s late %d halls %s" % [money, g.sects.values().map(func(x: Dictionary) -> int: return x.wealth), g.late, g.halls.values().map(func(x: Dictionary) -> int: return x.done)])
+		money = {}
+		print("  %s" % tally)
+		var ids: Array = g.told.keys()
+		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
+		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
+		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
+		if g.endless:
+			t.ok(not g.lost, "seed %d lasts" % s)
+			continue
+		t.ok(g.won, "seed %d reaches Golden Core" % s)
+		for d: Dictionary in g.disciples:
+			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
+		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
+
+func _manage(g: Dictionary, built: int) -> int:
+	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):
+		var type: String = PLAN[built]
+		if type == "altar": g.targets.spirit = 30
+		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
+		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
+	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
+	g.smith.fine = 1 if g.stock.spirit > 30 else 0
+	if Cup.open(g) and g.cup.who < 0:
+		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
+		g.cup.who = top.id
+	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d) and g.disciples.size() > 3: Endless.ascend(g, d)
+	for d: Dictionary in g.disciples:
+		if OS.has_environment("NEGLECT"): break
+		if Lives.may_rise(d): Lives.promote(g, d)
+		if Lives.can_say(g, d, "praise") and d.loyal < 60: Lives.tell(g, d, "praise")
+	for it: Dictionary in g.vault.duplicate():
+		for d: Dictionary in g.disciples:
+			if Items.better(d, it):
+				Items.give(g, d, it)
+				break
+	_economy(g)
+	_house(g)
+	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
+	for s: Dictionary in g.region.sites:
+		if s.threat and s.owner == "us":
+			var best: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+			best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+			if g.disciples.size() > 3: Region.send(g, best.slice(0, 2).map(func(d: Dictionary) -> int: return d.id), s.id, "hold")
+		if g.goal >= 9 and not Region.claim_problem(g, s): Region.claim(g, s)
+	var star := {}
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		if star.is_empty() or d.stage * 10000 + d.qi > star.stage * 10000 + star.qi: star = d
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		var want: String = "cultivate" if d == star and g.goal >= 4 else (["labor", "alchemy", "guard", "balanced"][(i - int(i > g.disciples.find(star))) % 4] if g.goal >= 4 else "balanced")
+		if d.focus != want: Person.set_focus(d, want)
+		if not d.law:
+			var best := "greenwood"
+			for l: String in Data.LAWS:
+				if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+			Cultivation.choose_law(g, d, best)
+		if Cultivation.can_break(d) and Cultivation.odds(g, d, g.pills.foundation > 0).chance >= 60: Cultivation.attempt(g, d, true)
+		if Trib.ready(g, d) and d.hp >= Person.max_hp(d) * 0.95:
+			Trib.start(g, d, true)
+			break
+	var hosts: Array = Sects.ALL.keys()
+	for id: String in hosts:
+		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
+	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
+	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 5 and g.next_raid - g.time > 2 * Data.DAY:
+		var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d != star and Region.can_go(d) == "").slice(0, 2)
+		var goal := {}
+		for s: Dictionary in g.region.sites:
+			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
+		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
+	return built
+
+## An heir in good time, and a daughter house once there are people to spare.
+func _house(g: Dictionary) -> void:
+	if g.me.heir < 0 and Heir.years_left(g) <= 6: for d: Dictionary in Heir.candidates(g): if Heir.problem(g, d) == "" and g.me.heir < 0: Heir.ask(g, d)
+	if Heir.sky_problem(g) == "" and Heir.years_left(g) < 10: Heir.succeed(g, "sky")
+	if Peak.problem(g) == "" and g.disciples.size() >= 10:
+		var go: Array = Peak.heads(g).slice(0, 1) + g.disciples.filter(func(d: Dictionary) -> bool: return d.rank < 2 and Peak.may_go(d)).slice(0, 2)
+		Peak.found(g, Peak.sites(g)[0].id, go.map(func(d: Dictionary) -> int: return d.id), Peak.LEANS.keys()[int(g.time) / 7 % 4])
+	if g.peak: for a: String in ["letter", "cart"]: if g.peak.bond < 75 and int(g.time / Data.DAY) % 3 == 0: Peak.act(g, a)
+
+## Posts for about half the sect, paid what people ask, as long as the chest can bear it.
+func _economy(g: Dictionary) -> void:
+	if not Halls.open(g) or OS.has_environment("NOWAGES"): return
+	var room: int = g.disciples.size() / 2 + 1
+	for j: String in ["farmer", "alchemist", "guard", "gatherer", "smith", "trader", "nightwatch", "healer", "scribe", "cook"]:
+		var want: bool = Halls.has_room(g, Halls.JOBS[j].room) and room > 0 and g.stock.spirit * 1.2 > Halls.bill(g)
+		if want: room -= 1
+		g.posts[j].seats = 1 if want else 0
+		g.posts[j].pay = roundi(Halls.JOBS[j].pay * Market.living(g)) + 1
+	for d: Dictionary in g.disciples:
+		if d.job.get("ask", 0): Halls.answer_raise(g, d, d.job.ask <= Halls.JOBS[d.job.id].pay + 4)
+	for h: String in g.halls:
+		if g.halls[h].head >= 0: continue
+		for d: Dictionary in Halls.members(g, h): if Halls.head_problem(g, h, d) == "": Halls.set_head(g, h, d)
+	for o: Dictionary in g.market.orders.duplicate():
+		if not o.taken: Market.accept(g, o)
+		else: Market.deliver(g, o)
+	for k: String in ["wood", "stone"]: g.market.deal[k] = {"sell": 90, "buy": 20}
+	g.market.deal.rice.sell = 80
+	g.market.deal.herbs.sell = 60
+	for k: String in g.market.last: money[k] = money.get(k, 0.0) + (g.market.last[k] if g.time % (5 * Data.DAY) < 40 else 0.0)
+
+var money := {}
+
+func _life(g: Dictionary) -> String:
+	var all := Person.everyone(g)
+	return "n=%d arts=%d written=%d made=%d tasks=%d land=%d cup=%s fame=%d kids=%d wed=%d loyal=%s purse=%s ranks=%s paths=%s demon=%s hard=%d" % [all.size(), g.arts.size(), g.written, g.crafted, g.tasks_done, Region.held(g).size(), [g.cup.won, g.cup.titles], g.fame, g.children.size(), all.filter(func(d: Dictionary) -> bool: return d.partner >= 0).size(),
+		all.map(func(d: Dictionary) -> int: return d.loyal), all.map(func(d: Dictionary) -> int: return d.purse), all.map(func(d: Dictionary) -> int: return d.rank), all.map(func(d: Dictionary) -> String: return d.path), all.map(func(d: Dictionary) -> int: return d.demon), g.hard]
+
+func _best(g: Dictionary, type: String) -> Dictionary:
+	var best := {}
+	var top := -999.0
+	var c := World.center(g)
+	for mat: String in Data.MATS:
+		if not Sim.can_afford(g, Sim.room_cost(type, mat)): continue
+		for y in range(c.y - 10, c.y + 10):
+			for x in range(c.x - 10, c.x + 10):
+				if World.place_problem(g, type, x, y): continue
+				var spot := {"type": type, "mat": mat, "x": x, "y": y}
+				var s: float = FengShui.score(g, spot).score - Vector2(x - c.x, y - c.y).length() * 2
+				if s > top:
+					top = s
+					best = spot
+	return best
+
+func _tribulation(g: Dictionary) -> void:
+	while g.trib and not g.trib.result:
+		Trib.strike(g, "guard" if g.trib.wave >= 4 else "endure")
+	if g.trib.result == "dead": print("  a tribulation death")
+	Trib.close(g)

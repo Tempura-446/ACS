@@ -1,0 +1,1414 @@
+class_name Hud
+extends CanvasLayer
+## Bars, sheets and dialogs. Sheets rebuild only when their signature changes, so taps are never lost mid-press.
+
+const BOLD := preload("res://fonts/alegreya-sans-latin-700-normal.woff2")
+const TITLE := preload("res://fonts/alegreya-latin-700-normal.woff2")
+var main: Node
+var g: Dictionary
+var wide := false
+var modal: Control
+var _hold := 0.0  ## seconds in which no dialog opens, so that what just happened can be seen
+var root := Control.new()
+var top := VBoxContainer.new()
+var alerts := VBoxContainer.new()
+var nav := PanelContainer.new()
+var sheet := PanelContainer.new()
+var place := PanelContainer.new()
+var toasts := VBoxContainer.new()
+var body: VBoxContainer
+var _live: Array = []
+var _sheet_sig: Callable
+var _sheet_fn: Callable
+var _sig := ""
+var _alert_sig := ""
+var _tick := 0.0
+var _tab := "Qi"
+var _mat := "timber"
+var _goal_open := true
+var _tall := false  ## sheets reach up to the top bar
+var _help := false  ## show every hint again
+var _hinted := false
+var _covered := false  ## a sheet lies over the lower half of the map
+var _ask: Button
+var _seen_log := 0
+var _use_pill := true
+var _sheet_kind := ""
+var board := BoardPage.new()
+var person := PersonPage.new()
+var stores := StoresPage.new()
+var halls := HallsPage.new()
+var me := MasterPage.new()
+var desk := DeskPage.new()
+var peak := PeakPage.new()
+
+# --- small builders ---
+
+func lab(text: String, size := 18, color := Look.TEXT, bold := false, wrap := true) -> Label:
+	var l := Label.new()
+	l.text = Sim.plain(text)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	if bold: l.add_theme_font_override("font", BOLD)
+	if wrap:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+func title(text: String, size := 26) -> Label:
+	var l := lab(text, size)
+	l.add_theme_font_override("font", TITLE)
+	return l
+
+func btn(text: String, cb: Callable, primary := false) -> Button:
+	var b := Button.new()
+	b.text = Sim.plain(text)
+	b.custom_minimum_size.y = 48
+	b.add_theme_font_override("font", BOLD)
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		cb.call())
+	if primary:
+		for s: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Look.box(Look.GOLD if s != "pressed" else Look.GOLD.darkened(0.2), 6, 8))
+		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, Look.INK)
+	return b
+
+func chip(text: String, on: bool, cb: Callable) -> Button:
+	var b := btn(text, cb)
+	b.custom_minimum_size.y = 44
+	if on: for s: String in ["normal", "hover"]: b.add_theme_stylebox_override(s, Look.box(Look.MALACHITE.darkened(0.15), 6, 8, Look.GOLD, 1))
+	return b
+
+## A row of equal tabs. Choosing one starts the page from its top.
+func tabs(names: Array, now: String, cb: Callable) -> HBoxContainer:
+	var r := row([], 5)
+	for t: String in names:
+		var b := chip(t, t == now, func() -> void:
+			cb.call(t)
+			var up: Node = body.get_parent()
+			while up and not up is ScrollContainer: up = up.get_parent()
+			if up: (up as ScrollContainer).scroll_vertical = 0)
+		for s: String in ["normal", "hover", "pressed"]:
+			var sb := Look.box(Look.MALACHITE.darkened(0.15) if t == now else Look.RAISED, 6, 8, Look.GOLD if t == now else Look.LINE, 1)
+			sb.content_margin_left = 5
+			sb.content_margin_right = 5
+			b.add_theme_stylebox_override(s, sb)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(b)
+	return r
+
+func row(kids: Array = [], gap := 8) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", gap)
+	for k: Node in kids: h.add_child(k)
+	return h
+
+func col(kids: Array = [], gap := 4) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", gap)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for k: Node in kids: v.add_child(k)
+	return v
+
+func flow(kids: Array) -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", 8)
+	f.add_theme_constant_override("v_separation", 8)
+	for k: Node in kids: f.add_child(k)
+	return f
+
+## Keeps a property up to date while the node lives.
+func live(n: Node, prop: String, fn: Callable) -> Node:
+	n.set(prop, fn.call())
+	_live.append([n, prop, fn])
+	return n
+
+func bar(fn: Callable, color := Look.MALACHITE, height := 8.0) -> ProgressBar:
+	var p := ProgressBar.new()
+	p.show_percentage = false
+	p.max_value = 1.0
+	p.step = 0.001
+	p.custom_minimum_size.y = height
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("fill", Look.box(color, 3, 0))
+	live(p, "value", fn)
+	return p
+
+func reasons(list: Array, percent := false) -> VBoxContainer:
+	var v := col([], 1)
+	for r: Array in list:
+		v.add_child(row([lab(r[0], 16, Look.MUTED), lab("%+d%s" % [r[1], "%" if percent else ""], 16, Look.signed_color(r[1]), true, false)]))
+	return v
+
+func cost_row(cost: Dictionary) -> HBoxContainer:
+	var h := row([], 4)
+	for res: String in cost:
+		h.add_child(Icon.make(res, 20))
+		h.add_child(lab(str(cost[res]), 17, Look.TEXT if g.stock[res] >= cost[res] else Look.tone("bad"), true, false))
+	return h
+
+func section(text: String) -> Label:
+	var l := lab(text, 19, Look.GOLD, true)
+	l.custom_minimum_size.y = 32
+	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	return l
+
+# --- frame ---
+
+func _ready() -> void:
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak]: p.h = self
+	root.theme = Look.theme()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	for c: Control in [top, alerts, toasts, sheet, place, nav]: root.add_child(c)
+	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheet.hide()
+	place.hide()
+	var up := Look.board(Look.LACQUER, 14)
+	for p: PanelContainer in [sheet, place]: p.add_theme_stylebox_override("panel", up)
+	nav.add_theme_stylebox_override("panel", Look.box(Look.INK, 0, 4, Look.LINE, 1))
+	root.resized.connect(_layout)
+	place.minimum_size_changed.connect(func() -> void: _place_layout.call_deferred())
+
+func set_wide(w: bool) -> void:
+	wide = w
+	_layout()
+
+func _layout() -> void:
+	var s := root.size
+	var win := Vector2(get_tree().root.size)
+	var k := s.x / maxf(1, win.x)
+	var safe := DisplayServer.get_display_safe_area()
+	var l := 0.0; var t := 0.0; var r := 0.0; var b := 0.0
+	if OS.has_feature("android") and safe.size.x > 0:
+		l = maxf(0, safe.position.x * k)
+		t = maxf(0, safe.position.y * k)
+		r = maxf(0, (win.x - safe.end.x) * k)
+		b = maxf(0, (win.y - safe.end.y) * k)
+	nav.position = Vector2(0, s.y - 64 - b)
+	nav.size = Vector2(s.x, 64 + b)
+	top.position = Vector2(l, t)
+	top.size = Vector2((s.x if not wide else s.x * 0.56) - l - (0.0 if wide else r), 0)
+	var side := minf(400, s.x * 0.44) if wide else s.x
+	for p: Control in [sheet, place]:
+		p.size = Vector2(side, 0)
+	if wide:
+		sheet.position = Vector2(s.x - side - r, t)
+		sheet.size.y = s.y - 64 - b - t
+	else:
+		var from := t + (top.get_child(0) as Control).get_combined_minimum_size().y if _tall and top.get_child_count() else s.y * 0.46
+		sheet.position = Vector2(0, from)
+		sheet.size.y = s.y - 64 - b - from
+	alerts.position = Vector2(l + 8, top.position.y + top.get_combined_minimum_size().y + 6)
+	toasts.position = Vector2(l + 8, alerts.position.y + (alerts.get_combined_minimum_size().y + 6 if alerts.visible else 0.0))
+	toasts.size.x = top.size.x - 16
+	_place_layout()
+
+func _place_layout() -> void:
+	var h := place.get_combined_minimum_size().y
+	place.size.y = h
+	place.position = Vector2(root.size.x - place.size.x, nav.position.y + nav.size.y - h - (root.size.y - nav.position.y - 64) if not wide else nav.position.y + 64 - h)
+
+func covers(p: Vector2) -> bool:
+	if modal: return true
+	for c: Control in [nav, sheet, place]:
+		if c.visible and c.get_global_rect().has_point(p): return true
+	for box: Control in [top, alerts]:
+		for c: Control in box.get_children():
+			if c.visible and c.get_global_rect().has_point(p): return true
+	return false
+
+func enter_game() -> void:
+	close_modal()
+	_seen_log = g.log_n
+	_goal_open = g.goal < 4
+	_build_top()
+	_build_nav()
+	_alert_sig = ""
+	_layout()
+
+func _build_top() -> void:
+	for c in top.get_children():
+		top.remove_child(c)
+		c.queue_free()
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.93), 0, 8))
+	var when := col([
+		live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "%s, day %d" % [Cultivation.season(g)[0], int(g.time / Data.DAY) + 1]),
+		live(lab("", 15, Look.MUTED), "text", func() -> String: return "%02d:00, %s season" % [int(Brain.hour(g)), Data.EL_NAME[Cultivation.season(g)[1]]])], -2)
+	var first := row([when], 4)
+	for i in 4:
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(48, 44)
+		b.tooltip_text = ["Pause", "Normal speed", "Double speed", "Five times speed"][i]
+		b.pressed.connect(func() -> void:
+			main.set_speed(i)
+			main.sfx.play("tap"))
+		var ic := Icon.make(["pause", "play1", "play2", "play3"][i], 24)
+		ic.position = Vector2(12, 10)
+		b.add_child(ic)
+		live(b, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed == i else Color(1, 1, 1, 0.6))
+		live(ic, "modulate", func() -> Color: return Look.GOLD if main.speed == i else Color.WHITE)
+		first.add_child(b)
+	var stock := row([], 3)
+	for res: String in Data.RES:
+		var ic := Icon.make(res, 22)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		stock.add_child(ic)
+		stock.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return str(int(g.stock[res]))))
+	p.add_child(col([first, stock], 6))
+	top.add_child(p)
+	top.add_theme_constant_override("separation", 0)
+	var aim_ := Goals.now(g)
+	if aim_.is_empty(): return
+	var goal := Button.new()
+	goal.add_theme_stylebox_override("normal", Look.box(Color(Look.RAISED, 0.94), 0, 10))
+	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
+	goal.pressed.connect(func() -> void:
+		if _covered: close_sheet()
+		else: _goal_open = not _goal_open
+		_build_top())
+	var c := col([lab(aim_[0], 18, Look.GOLD, true)], 0)
+	if _goal_open and not _covered: c.add_child(lab(aim_[1], 16))
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.offset_left = 12
+	c.offset_right = -12
+	c.offset_top = 7
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	goal.add_child(c)
+	top.add_child(goal)
+	goal.set_meta("goal", _goal_sig())
+	# Wrapped text has no true height until it has a width, so the strip follows it whenever it settles.
+	var fit := func() -> void:
+		if c.size.x < 100: return
+		var tall := maxf(44, c.get_combined_minimum_size().y + 14)
+		if goal.custom_minimum_size.y == tall: return
+		goal.custom_minimum_size.y = tall
+		_layout.call_deferred()
+	goal.custom_minimum_size.y = 44
+	c.minimum_size_changed.connect(fit)
+	c.resized.connect(fit)
+	fit.call_deferred()
+	_layout.call_deferred()
+
+## Endless goals count down, so the strip is redrawn as they do.
+func _goal_sig() -> String:
+	return str(g.goal) if g.goal < Goals.LIST.size() else str(Goals.now(g))
+
+func _build_nav() -> void:
+	for c in nav.get_children(): c.queue_free()
+	var h := row([], 2)
+	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["log", "Chronicle", show_log]]:
+		var b := Button.new()
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.custom_minimum_size.y = 56
+		b.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 2))
+		b.add_theme_stylebox_override("hover", Look.box(Color.TRANSPARENT, 4, 2))
+		b.pressed.connect(func() -> void:
+			main.sfx.play("tap")
+			(item[2] as Callable).call())
+		var ic := Icon.make(item[0], 26)
+		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var l := lab(item[1], 14, Look.TEXT, true, false)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var c := col([ic, l], 1)
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		c.offset_top = 4
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(c)
+		live(c, "modulate", func() -> Color: return Look.GOLD if sheet.visible and _sheet_kind == item[0] else Color.WHITE)
+		h.add_child(b)
+	nav.add_child(h)
+
+func toggle_sight() -> void:
+	main.valley.want_sight = not main.valley.want_sight
+	if main.valley.want_sight: toast("Gold shows ley lines. Numbers are each room's feng shui.", "info")
+
+func _process(dt: float) -> void:
+	if g.is_empty() or not main.playing: return
+	_tick -= dt
+	_hold = maxf(0, _hold - dt)
+	if _tick > 0: return
+	_tick = 0.15
+	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
+	for x: Array in _live:
+		var v: Variant = x[2].call()
+		if x[0].get(x[1]) != v: x[0].set(x[1], v)
+	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	if not held:
+		if _covered != (sheet.visible and not wide):
+			_covered = not _covered
+			alerts.visible = not _covered
+			_build_top()
+		if sheet.visible and _sheet_sig.is_valid():
+			var s: String = _sheet_sig.call()
+			if s != _sig: _rebuild(s)
+		_refresh_alerts()
+		if top.get_child_count() > 1 and top.get_child(-1).get_meta("goal", _goal_sig()) != _goal_sig():
+			_goal_open = true
+			_build_top()
+			main.sfx.play("good")
+	for line: Dictionary in g.log:
+		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
+	_seen_log = g.log_n
+	if modal or _hold > 0: return
+	if g.lost: _show_lost()
+	elif g.trib: _show_trib()
+	elif g.bout: _show_bout()
+	elif g.event: _show_event()
+	elif g.won and not g.has("won_seen"): _show_won()
+	elif g.enemies.is_empty() and not place.visible and main.tool == "":
+		var id := Steward.lesson(g)
+		if id: desk.teach(id)
+		elif g.report.get("show", false) and not sheet.visible: desk.show()
+
+func _refresh_alerts() -> void:
+	var list := Sim.alerts(g) if place.visible == false else []
+	var sig := str(list)
+	if sig == _alert_sig: return
+	_alert_sig = sig
+	for c in alerts.get_children():
+		alerts.remove_child(c)
+		c.queue_free()
+	alerts.add_theme_constant_override("separation", 6)
+	if list.size() > 3: list = list.slice(0, 2) + [["%d more on your desk" % (list.size() - 2), -7]]
+	for a: Array in list:
+		var b := btn(a[0], func() -> void: follow(a[0], a[1]))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		b.custom_minimum_size.y = 44
+		b.add_theme_font_size_override("font_size", 17)
+		b.add_theme_stylebox_override("normal", Look.box(Color(Look.LACQUER, 0.95), 6, 10, Look.GOLD, 1))
+		alerts.add_child(b)
+	alerts.reset_size()
+	_layout()
+
+## Goes to the place where a matter can be settled.
+func follow(text: String, to: int) -> void:
+	if to >= 0:
+		if text.contains("promise") or text.contains("rank") or text.contains("leave"): _tab = "Talk"
+		elif text.contains("raise"): _tab = "Work"
+		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break"): _tab = "Qi"
+		elif text.contains("demon"): _tab = "Life"
+		open_disciple(to)
+	elif to == -2:
+		_site = -1
+		for s: Dictionary in g.region.sites: if text.begins_with(s.name): _site = s.id
+		show_world()
+	elif to == -3: board.show("Orders")
+	elif to == -4: board.show("Posts")
+	elif to == -5: me.gate()
+	elif to == -6: me.heir()
+	elif to == -7: desk.show()
+	elif text.begins_with("Nobody"): show_people()
+	elif text.begins_with("Not enough"): show_build()
+	else: stores.show("Goods")
+
+func toast(text: String, tone := "info") -> void:
+	if toasts.get_child_count() >= 2:
+		var old := toasts.get_child(0)
+		toasts.remove_child(old)
+		old.queue_free()
+	var p := PanelContainer.new()
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.88), 6, 9))
+	p.add_child(lab(text, 17, Look.tone(tone) if tone != "info" else Look.TEXT))
+	toasts.add_child(p)
+	var tw := p.create_tween()
+	tw.tween_interval(4.5)
+	tw.tween_property(p, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(p.queue_free)
+
+# --- sheets ---
+
+func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> void:
+	cancel_place()
+	_sheet_kind = kind
+	main.valley.selected = -1
+	for c in sheet.get_children():
+		sheet.remove_child(c)
+		c.queue_free()
+	var x := Button.new()
+	x.custom_minimum_size = Vector2(48, 44)
+	x.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	x.pressed.connect(close_sheet)
+	var ic := Icon.make("close", 22)
+	ic.position = Vector2(13, 11)
+	x.add_child(ic)
+	var clear := Look.box(Color.TRANSPARENT, 4, 0)
+	_ask = btn("?", func() -> void:
+		_help = not _help
+		_rebuild(_sig))
+	_ask.add_theme_stylebox_override("normal", clear)
+	_ask.custom_minimum_size = Vector2(44, 44)
+	_ask.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_ask.tooltip_text = "Explain this page"
+	var grow := Button.new()
+	grow.custom_minimum_size = Vector2(44, 44)
+	grow.add_theme_stylebox_override("normal", clear)
+	grow.tooltip_text = "Taller or shorter"
+	var way := Icon.make("down" if _tall else "up", 22)
+	way.position = Vector2(11, 11)
+	grow.add_child(way)
+	grow.pressed.connect(func() -> void:
+		_tall = not _tall
+		way.kind = "down" if _tall else "up"
+		way.queue_redraw()
+		main.sfx.play("tap")
+		_layout())
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.scroll_deadzone = 12
+	body = col([], 8)
+	var inset := MarginContainer.new()
+	inset.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	inset.add_theme_constant_override("margin_right", 14)
+	inset.add_child(body)
+	scroll.add_child(inset)
+	# One line only: a heading that wraps for a moment would leave the sheet too tall for good.
+	var head := title(name, 24)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sheet.add_child(col([row([head, _ask] + ([] if wide else [grow]) + [x], 0), scroll], 4))
+	_sheet_sig = sig
+	_sheet_fn = fn
+	sheet.show()
+	_rebuild(sig.call())
+	_layout()
+
+func _rebuild(s: String) -> void:
+	_sig = s
+	for c in body.get_children():
+		body.remove_child(c)
+		c.queue_free()
+	_hinted = false
+	_sheet_fn.call()
+	_ask.visible = _hinted
+	_pass_drag(body)
+
+## Lets a finger that lands on a button still scroll the list.
+func _pass_drag(n: Node) -> void:
+	for c in n.get_children():
+		if c is Button: c.mouse_filter = Control.MOUSE_FILTER_PASS
+		elif c is Control and c.mouse_filter == Control.MOUSE_FILTER_STOP and not c is LineEdit: c.mouse_filter = Control.MOUSE_FILTER_PASS
+		_pass_drag(c)
+
+## Words that explain a page. They stay for two days after they are first seen, then wait behind the question mark.
+func hint(key: String, text: String) -> void:
+	_hinted = true
+	if not g.hints.has(key): g.hints[key] = g.time
+	if _help or g.time - g.hints[key] < 2 * Data.DAY: body.add_child(lab(text, 16, Look.MUTED))
+
+func close_sheet() -> void:
+	sheet.hide()
+	_sheet_kind = ""
+	main.valley.selected = -1
+
+func back() -> bool:
+	if modal and modal.has_meta("closable"):
+		close_modal()
+		return true
+	if modal: return false
+	if place.visible:
+		cancel_place()
+		return true
+	if sheet.visible:
+		close_sheet()
+		return true
+	return false
+
+func show_build() -> void:
+	if _toggle("build"): return
+	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
+		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines and the feng shui of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
+		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+		for type: String in Data.ROOMS:
+			var def: Dictionary = Data.ROOMS[type]
+			if not Goals.unlocked(g, type): continue
+			var el: String = def.el
+			var b := _card(col([row([lab(def.name, 19, Look.TEXT, true), lab(Data.EL_NAME[el] if el else "Any element", 16, Look.EL.get(el, Look.MUTED), true, false)]), lab(def.desc, 16, Look.MUTED), cost_row(Sim.room_cost(type, "timber"))], 2), func() -> void: start_place(type))
+			body.add_child(b)
+		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t))
+		if locked: body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
+
+func _toggle(kind: String) -> bool:
+	if sheet.visible and _sheet_kind == kind:
+		close_sheet()
+		return true
+	return false
+
+## A tappable panel holding arbitrary content.
+func _card(content: Control, cb: Callable) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Look.RAISED, 6, 10, Look.LINE, 1))
+	var b := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		cb.call())
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ignore(content)
+	p.add_child(content)
+	p.add_child(b)
+	return p
+
+func _ignore(n: Node) -> void:
+	for c in n.get_children():
+		if c is Control: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_ignore(c)
+
+func show_people() -> void:
+	if _toggle("people"): return
+	_open_sheet("people", "Disciples", func() -> String: return str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
+		var asks := {}
+		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		# Whoever is waiting for an answer stands in front.
+		for d: Dictionary in g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
+			var c := col([
+				row([lab(d.name, 19, Look.TEXT, true), lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
+				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
+				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
+			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		for t: Dictionary in g.region.trips:
+			for d: Dictionary in t.party:
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "back": "Coming home from", "lost": "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+		for c: Dictionary in g.children: body.add_child(lab("%s, %d, child of %s" % [c.name, int((g.time - c.since) / float(Data.DAY)), Region.names(c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())) + (" and you" if c.get("mine", false) else "")], 17, Look.MUTED))
+		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
+
+func open_disciple(id: int) -> void:
+	var d := Person.find(g, id)
+	if d.is_empty(): return
+	_open_sheet("person", d.name, func() -> String:
+		if not g.disciples.has(d): return "gone"
+		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
+		func() -> void:
+			if not g.disciples.has(d):
+				close_sheet.call_deferred()
+				return
+			_person_body(d))
+	main.valley.selected = id
+	main.focus_on(d.pos)
+
+func _person_body(d: Dictionary) -> void:
+	var tabs := row([], 4)
+	for t: String in ["Qi", "Work", "Talk", "Gear", "Life"]:
+		var b := chip(t, _tab == t, func() -> void:
+			_tab = t
+			_rebuild(_sheet_sig.call()))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(b)
+	var what: String = Cultivation.title(d) + " " + Cultivation.han(d) + (", %s core %s" % [d.core.to_lower(), Data.CORES[d.core][1]] if d.core else "")
+	body.add_child(row([Portrait.make(d, 92), col([
+		lab(what, 19, Look.GOLD, true),
+		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else ""), 16, Look.TEXT),
+		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
+		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)])], 4)], 12))
+	body.add_child(tabs)
+	match _tab:
+		"Qi": _tab_qi(d)
+		"Work": _tab_work(d)
+		"Talk": person.talk(d)
+		"Gear": person.gear(d)
+		"Life": _tab_life(d)
+
+func _tab_qi(d: Dictionary) -> void:
+	if d.stage >= 4 and not d.path: person.fork(d)
+	if Cultivation.grows(g, d):
+		body.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "Qi %d of %d" % [d.qi, Cultivation.need(d)]))
+		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
+	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
+	if not d.law:
+		body.add_child(section("Choose a law"))
+		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi.", 16, Look.MUTED))
+		_laws(d)
+		return
+	if d.stage == 3:
+		var o := Cultivation.odds(g, d, _use_pill and g.pills.foundation > 0)
+		body.add_child(section("Breakthrough to Foundation: %d%%" % o.chance))
+		body.add_child(reasons(o.why))
+		if g.pills.foundation > 0:
+			body.add_child(chip("Use a Foundation pill" if not _use_pill else "Using a Foundation pill", _use_pill, func() -> void: _use_pill = not _use_pill))
+		body.add_child(lab("Failure costs 40% of their Qi, wounds them and leaves a lasting scar.", 16, Look.tone("bad")))
+		var b := btn("Attempt breakthrough", func() -> void: _break(d), true)
+		b.disabled = not Cultivation.can_break(d)
+		if b.disabled: b.text = "Fill their Qi first"
+		body.add_child(b)
+	elif d.stage >= 6 and Cultivation.grows(g, d):
+		body.add_child(section("Heavenly tribulation"))
+		var why := Trib.wards(g, d, _use_pill and g.pills.thunder > 0)
+		if why:
+			body.add_child(lab("These soften every strike:", 16, Look.MUTED))
+			body.add_child(reasons(why, true))
+		if g.pills.thunder > 0: body.add_child(chip("Using a Thunder-ward pill" if _use_pill else "Use a Thunder-ward pill", _use_pill, func() -> void: _use_pill = not _use_pill))
+		body.add_child(lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
+		var b := btn("Face the tribulation", func() -> void:
+			Trib.start(g, d, _use_pill)
+			close_sheet(), true)
+		b.disabled = not Trib.ready(g, d)
+		if b.disabled: b.text = "Build a thunder altar first" if Trib.altar(g).is_empty() else ("Wait until the valley is safe" if g.enemies else "Fill their Qi first")
+		body.add_child(b)
+	elif d.stage >= Endless.TOP:
+		body.add_child(lab("There is nothing left here for them to learn. If they go, everyone who stays will gather Qi 6% faster, for good.", 17))
+		body.add_child(btn("Let them ascend", func() -> void: _confirm("Let %s ascend?" % Lives.short(d), "They leave the mountain for ever, and take only what they carry.", "Say goodbye", func() -> void: Endless.ascend(g, d)), true))
+	elif d.stage == 7:
+		body.add_child(lab("The core turns by itself now. Hunger and sleep barely touch them.", 17))
+	if Cultivation.grows(g, d):
+		var halls: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "hall" and r.done)
+		var best := {}
+		for r: Dictionary in halls:
+			if best.is_empty() or Cultivation.qi_rate(g, d, r) > Cultivation.qi_rate(g, d, best): best = r
+		body.add_child(section("Meditating gives %.1f Qi an hour" % (Cultivation.qi_rate(g, d, best) * Data.HOUR)))
+		body.add_child(reasons(Cultivation.qi_reasons(g, d, best), true))
+	body.add_child(section("Insight"))
+	body.add_child(row([bar(func() -> float: return d.insight / 100.0, Look.EL.water), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.insight)))]))
+	body.add_child(section(Data.LAWS[d.law].name))
+	body.add_child(lab(Data.LAWS[d.law].desc, 16, Look.MUTED))
+	body.add_child(btn("Change law", func() -> void: _law_dialog(d)))
+
+func _laws(d: Dictionary) -> void:
+	var order: Array = Data.LAWS.keys()
+	order.sort_custom(func(a: String, b: String) -> bool: return d.roots[Data.LAWS[a].el] > d.roots[Data.LAWS[b].el])
+	for l: String in order:
+		if l == d.law: continue
+		var law: Dictionary = Data.LAWS[l]
+		var into: Control = modal.get_meta("body") if modal else body
+		into.add_child(_card(col([row([lab(law.name, 18, Look.TEXT, true), lab("%s root %d" % [Data.EL_NAME[law.el], d.roots[law.el]], 16, Look.EL[law.el], true, false)]), lab(law.desc, 16, Look.MUTED)], 0), func() -> void:
+			Cultivation.choose_law(g, d, l)
+			main.sfx.play("good")
+			if modal: close_modal()))
+
+func _law_dialog(d: Dictionary) -> void:
+	_modal("Change law", "%s will lose half of the Qi gathered in this stage." % d.name, true)
+	_laws(d)
+	modal.get_meta("body").add_child(btn("Keep %s" % Data.LAWS[d.law].name, close_modal))
+
+func _break(d: Dictionary) -> void:
+	var won := Cultivation.attempt(g, d, _use_pill)
+	main.valley.shake = 1.0
+	main.sfx.play("thunder", 1.3)
+	main.sfx.play("good" if won else "bad")
+	_modal("The Foundation holds" if won else "The Qi scatters", ("%s opens their eyes, and the whole hall seems to breathe with them. Their health, strength and stamina have grown." if won else "%s survives, but something inside has cracked. They kept 60%% of their Qi and gained 12 insight, so the next attempt starts wiser.") % d.name, true)
+	modal.get_meta("body").add_child(btn("Continue", close_modal, true))
+
+func _tab_work(d: Dictionary) -> void:
+	halls.person(d)
+	body.add_child(section("Focus"))
+	var chips := []
+	for f: String in Data.FOCI: chips.append(chip(Data.FOCI[f].name, d.focus == f, func() -> void: Person.set_focus(d, f)))
+	body.add_child(flow(chips))
+	body.add_child(lab(Data.FOCI[d.focus].desc if d.focus != "custom" else "Your own mix of priorities", 16, Look.MUTED))
+	body.add_child(section("Priorities"))
+	for job: String in Data.JOBS:
+		var r := row([lab(Data.JOB_NAME[job], 17)], 4)
+		for v in 4:
+			var b := chip(["Off", "Low", "Mid", "High"][v], d.prio[job] == v, func() -> void: Person.set_prio(d, job, v))
+			b.custom_minimum_size.x = 56
+			b.add_theme_font_size_override("font_size", 16)
+			for s: String in ["normal", "hover", "pressed"]:
+				var sb := Look.box(Look.MALACHITE.darkened(0.15) if d.prio[job] == v else Look.RAISED, 6, 8, Look.GOLD, 1 if d.prio[job] == v else 0)
+				sb.content_margin_left = 6
+				sb.content_margin_right = 6
+				b.add_theme_stylebox_override(s, sb)
+			r.add_child(b)
+		body.add_child(r)
+	body.add_child(section("Skills"))
+	for s: Array in [["labor", "Labour"], ["alchemy", "Alchemy"], ["combat", "Combat"], ["craft", "Forge and loom"]]:
+		var name := lab(s[1], 16, Look.MUTED)
+		body.add_child(row([name, bar(func() -> float: return d.skills[s[0]] / 20.0), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.skills[s[0]])))]))
+
+func _tab_life(d: Dictionary) -> void:
+	for n: Array in [["Food", "food", Look.EL.earth], ["Rest", "rest", Look.EL.water], ["Mood", "mood", Look.MALACHITE]]:
+		body.add_child(row([lab(n[0], 17), bar(func() -> float: return d[n[1]] / 100.0, n[2], 10), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d[n[1]])))]))
+	if d.wish:
+		body.add_child(section("Today's wish"))
+		body.add_child(lab(d.wish.text + (". Done." if d.wish.done else "."), 17, Look.tone("good") if d.wish.done else Look.TEXT))
+	person.family(d)
+	body.add_child(section("Mood is moving towards %d" % Person.mood_target(d)))
+	body.add_child(reasons(Person.mood_reasons(d)))
+	body.add_child(section("Nature"))
+	body.add_child(lab(Mind.temper_text(d), 16, Look.MUTED))
+	for t: String in d.traits: body.add_child(lab("%s. %s" % Data.TRAITS[t], 16))
+	body.add_child(section("Remembers"))
+	for m: Dictionary in Mind.strongest(g, d, 6):
+		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
+	body.add_child(section("Ambition: %s" % Data.AMBITIONS[d.ambition][0].to_lower()))
+	body.add_child(lab("Fulfilled. Mood is lifted for good." if d.ambition_done else "%s. Fulfilling it gives 20 insight and a lasting better mood." % Data.AMBITIONS[d.ambition][1], 16, Look.MUTED))
+	if d.scars:
+		body.add_child(section("Scars"))
+		for s: String in d.scars: body.add_child(lab("%s. %s" % Data.SCARS[s], 16, Look.tone("bad")))
+	body.add_child(section("Roots"))
+	for e: String in Data.ELS:
+		body.add_child(row([lab(Data.EL_NAME[e], 16, Look.EL[e]), bar(func() -> float: return d.roots[e] / 100.0, Look.EL[e]), lab(str(d.roots[e]), 16, Look.TEXT, true, false)]))
+	body.add_child(section("Bonds"))
+	for o: Dictionary in g.disciples:
+		if o.id == d.id: continue
+		var v: float = d.bonds.get(o.id, 0.0)
+		body.add_child(row([lab(o.name, 16), lab("%s %+d" % ["Close friend" if v >= 40 else ("Rival" if v <= -30 else "Acquaintance"), v], 16, Look.signed_color(v), true, false)]))
+
+func open_room(id: int) -> void:
+	var r := Brain.room(g, id)
+	if r.is_empty(): return
+	var def: Dictionary = Data.ROOMS[r.type]
+	_open_sheet("room", def.name, func() -> String: return str([r.done, g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
+		if not g.rooms.has(r):
+			close_sheet.call_deferred()
+			return
+		body.add_child(lab(def.desc, 17, Look.MUTED))
+		if not r.done:
+			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
+			body.add_child(bar(func() -> float: return r.progress, Look.GOLD, 12))
+		elif r.type in ["field", "garden"]:
+			body.add_child(live(lab("", 17), "text", func() -> String: return "Waiting to be planted" if r.growth < 0 else ("Ready to harvest" if r.growth >= 1 else "Growing, %d%%" % (r.growth * 100))))
+		var s := FengShui.score(g, r)
+		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
+		body.add_child(reasons(s.why))
+		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
+		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
+		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
+		var back := Sim.cost_text(Sim.refund(r))
+		body.add_child(btn("Take down, returns %s" % back if r.done else "Cancel, returns %s" % back, func() -> void:
+			_confirm("Take down the %s?" % def.name.to_lower(), "You get back %s." % back, "Take down", func() -> void:
+				Sim.demolish(g, id)
+				close_sheet()))))
+	main.valley.selected = id
+	main.focus_on(Vector2(r.x + def.w / 2.0 - 0.5, r.y + def.h / 2.0))
+
+func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: String, by: int, most: int) -> Control:
+	var r := row([], 6)
+	if icon: r.add_child(Icon.make(icon, 24))
+	r.add_child(lab(name, 17, Look.TEXT, true))
+	if note: r.add_child(lab(note, 16, Look.GOLD, true, false))
+	var less := btn("−", func() -> void: dict[key] = maxi(0, dict[key] - by))
+	var more := btn("+", func() -> void: dict[key] = mini(most, dict[key] + by))
+	var n := lab(str(dict[key]), 19, Look.TEXT, true, false)
+	live(n, "text", func() -> String: return str(dict.get(key, 0)))
+	n.custom_minimum_size.x = 34
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	for b: Button in [less, more]: b.custom_minimum_size.x = 48
+	for c: Control in [less, n, more]: r.add_child(c)
+	return r
+
+func show_log() -> void:
+	if _toggle("log"): return
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects]), func() -> void:
+		body.add_child(flow([
+			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
+				main.sfx.music = not main.sfx.music
+				main.save_settings()),
+			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
+				main.sfx.effects = not main.sfx.effects
+				main.save_settings()),
+			btn("Voices", show_voices),
+			btn("How things work", desk.lessons),
+			btn("Save and leave", func() -> void:
+				main.save()
+				close_sheet()
+				show_title(true))]))
+		var lines: Array = g.log.duplicate()
+		lines.reverse()
+		var day := -1
+		for l: Dictionary in lines.slice(0, 60):
+			var on := int(l.t / Data.DAY) + 1
+			if on != day: body.add_child(section("Day %d" % on))
+			day = on
+			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+
+## The optional language model that words conversations.
+func show_voices() -> void:
+	close_sheet()
+	var v: Voice = main.voice
+	var box := _modal("Voices", "A language model on your phone can word what disciples say to each other. It never decides anything, and nothing leaves the phone.", true)
+	modal.set_meta("voices", true)
+	if not v.changed.is_connected(_voices_changed): v.changed.connect(_voices_changed)
+	if not Voice.supported():
+		box.add_child(lab("This build was made without the model engine.", 17, Look.tone("bad")))
+	else:
+		var said: String = {"": "Off. The written lines are used.", "copying": "Copying the model...", "loading": "Waking the model...", "ready": "Ready."}.get(v.state, v.state)
+		var status := lab(said, 18, Look.GOLD, true)
+		box.add_child(status)
+		if v.state == "copying":
+			var tick := Timer.new()
+			tick.wait_time = 0.3
+			tick.autostart = true
+			tick.timeout.connect(func() -> void: status.text = "Copying the model, %d%%" % int(v.share * 100))
+			box.add_child(tick)
+		elif v.state != "loading":
+			if v.has_file():
+				box.add_child(btn("Turn off" if v.on else "Turn on", func() -> void: v.switch(not v.on), not v.on))
+				box.add_child(btn("Remove the model", v.remove_file))
+			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Llama 3.2 3B Instruct at Q4_K_M writes best and needs 2 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
+			box.add_child(btn("Choose another file" if v.has_file() else "Choose the file", v.choose_file, not v.has_file()))
+		if v.used + v.refused > 0:
+			box.add_child(lab("Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds." % [v.used, v.refused, v.last_ms / 1000.0], 16, Look.MUTED))
+		for h: String in v.heard.slice(0, 3): box.add_child(lab(h, 16))
+	box.add_child(btn("Close", close_modal))
+
+func _voices_changed() -> void:
+	if modal and modal.has_meta("voices"): show_voices()
+
+# --- the world beyond ---
+
+var _site := -1
+var _party: Array = []
+
+func show_world() -> void:
+	cancel_place()
+	close_sheet()
+	if not Region.open(g):
+		toast("Mist closes the pass. Reach the goal \"%s\" first." % Goals.LIST[3][0], "info")
+		return
+	close_modal()
+	modal = Control.new()
+	modal.theme = root.theme
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.set_meta("closable", true)
+	var back_ := PanelContainer.new()
+	back_.add_theme_stylebox_override("panel", Look.board(Look.LACQUER, 12))
+	back_.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(back_)
+	var x := btn("Back", close_modal)
+	var map := RegionMap.new()
+	map.g = g
+	map.picked = _site
+	map.chosen.connect(func(id: int) -> void:
+		main.sfx.play("tap")
+		_aim = ""
+		_site = id
+		map.picked = id
+		_site_panel())
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.scroll_deadzone = 12
+	var info := col([], 8)
+	scroll.add_child(info)
+	modal.set_meta("info", info)
+	var head := row([title("The lands around %s" % g.sect, 22), x])
+	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
+	else: back_.add_child(col([head, map, scroll], 6))
+	add_child(modal)
+	_site_panel()
+
+## Reasons to send people somewhere, and what each is called.
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade"}
+var _aim := "journey"
+
+func _aims(s: Dictionary) -> Array:
+	var out := []
+	if Region.stranded(g, s.id): out.append("rescue")
+	if s.threat and s.owner == "us": out.append("hold")
+	out.append("journey")
+	if Market.takes_trade(g, s): out.append("trade")
+	if s.owner not in ["", "us"] and s.known: out.append("seize")
+	return out
+
+## The news of the five sects and the contest, shown when no place is chosen.
+func _news(into: VBoxContainer) -> void:
+	if g.fair.kind:
+		var f: Dictionary = Fairs.LIST[g.fair.kind]
+		into.add_child(section("%s %s, in %d days" % [f.name, f.han, Fairs.days_left(g)]))
+		into.add_child(lab("%s %s" % ["On our own mountain." if g.fair.ours else "At the %s." % Sects.ALL[g.fair.host].name, f.text], 16, Look.MUTED))
+		into.add_child(lab("Coming: %s." % ", ".join(Fairs.comes(g.fair.kind).map(func(s: String) -> String: return Sects.ALL[s].name)), 16))
+		var no := Fairs.problem(g, g.fair.kind, g.fair.host)
+		if no: into.add_child(lab(no + ".", 16, Look.tone("bad")))
+		elif not g.fair.ours:
+			into.add_child(lab("Choose up to three. The competition there tests %s. They leave when it opens." % Fairs.METRIC[f.test], 16))
+			var go := []
+			for d: Dictionary in g.disciples:
+				go.append(chip("%s %d" % [Lives.short(d), Fairs.skill(d, f.test)], g.fair.party.has(d.id), func() -> void:
+					if g.fair.party.has(d.id): g.fair.party.erase(d.id)
+					elif g.fair.party.size() < Region.PARTY: g.fair.party.append(d.id)
+					_site_panel()))
+			into.add_child(flow(go))
+		if not g.fair.ours:
+			var why := Fairs.host_problem(g)
+			var b := btn("Hold it here, %s" % Sim.cost_text(Fairs.HOST) if not why else "To hold it here: %s" % (why[0].to_lower() + why.substr(1)), func() -> void:
+				if Fairs.host(g): main.sfx.play("good")
+				_site_panel())
+			b.disabled = why != ""
+			into.add_child(b)
+	elif Fairs.open(g) and g.fair.at: into.add_child(lab("The next great gathering is about %d days away." % Fairs.days_left(g), 16, Look.MUTED))
+	if Cup.open(g) and g.cup.next:
+		into.add_child(section("Contest of Five Peaks, in %d days" % Cup.days_left(g)))
+		into.add_child(lab("Every twenty days each sect sends one champion. Three bouts to the title.%s" % (" We have won it %s." % ("once" if g.cup.titles == 1 else "%d times" % g.cup.titles) if g.cup.titles else ""), 16, Look.MUTED))
+		var chips := []
+		for d: Dictionary in g.disciples:
+			chips.append(chip("%s %d" % [Lives.short(d), Person.might(d)], g.cup.who == d.id, func() -> void:
+				g.cup.who = -1 if g.cup.who == d.id else d.id
+				_site_panel()))
+		into.add_child(flow(chips))
+	var ours := Region.held(g)
+	if ours:
+		into.add_child(section("Our land"))
+		for s: Dictionary in ours: into.add_child(lab("%s: %s a day%s" % [s.name, Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "insight", ". The %s is marching on it" % Sects.ALL[s.threat.sect].name if s.threat else ""], 17, Look.tone("bad") if s.threat else Look.TEXT))
+	if g.wars:
+		into.add_child(section("At war"))
+		for w: Dictionary in g.wars: into.add_child(lab("The %s against the %s" % [Sects.ALL[w.a].name, Sects.ALL[w.b].name], 17))
+
+func _land(into: VBoxContainer, s: Dictionary) -> void:
+	if not s.known or not Region.LAND.has(s.kind): return
+	var gives: String = "Holding it brings %s a day." % (Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "everyone a little insight")
+	if s.owner == "us":
+		into.add_child(lab("Our banner flies here. " + gives, 16, Look.tone("good")))
+		if s.threat: into.add_child(lab("The %s arrives in %d hours." % [Sects.ALL[s.threat.sect].name, maxi(0, ceili((s.threat.until - g.time) / float(Data.HOUR)))], 17, Look.tone("bad"), true))
+		if g.peak and g.peak.site == s.id: into.add_child(btn("Visit %s" % g.peak.name, peak.show, true))
+		elif g.peak.is_empty() and Peak.problem(g) == "": into.add_child(btn("Found a daughter house here", func() -> void:
+			peak.draft.site = s.id
+			peak.show(), true))
+		into.add_child(btn("Give it up" + (" to the %s, relations +6" % Sects.ALL[s.threat.sect].name if s.threat else ""), func() -> void:
+			Region.give_up(g, s)
+			_site_panel()))
+		return
+	if s.owner: into.add_child(lab("The %s holds this place. Taking it means blood, and they will remember. %s" % [Sects.ALL[s.owner].name, gives], 16, Look.MUTED))
+	var no := Region.claim_problem(g, s)
+	if s.owner: return
+	var b := btn("Raise our banner, %s" % Sim.cost_text(Region.CLAIM) if not no else "To claim: %s" % (no[0].to_lower() + no.substr(1)), func() -> void:
+		if Region.claim(g, s): main.sfx.play("good")
+		_site_panel())
+	b.disabled = no != ""
+	into.add_child(lab(gives, 16, Look.MUTED))
+	into.add_child(b)
+
+func _site_panel() -> void:
+	if not modal or not modal.has_meta("info"): return
+	var into: VBoxContainer = modal.get_meta("info")
+	for c in into.get_children():
+		into.remove_child(c)
+		c.queue_free()
+	(into.get_parent() as ScrollContainer).scroll_vertical = 0
+	_party = _party.filter(func(id: int) -> bool: return not Person.find(g, id).is_empty())
+	for t: Dictionary in g.region.trips:
+		var s := Region.site(g, t.site)
+		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "to", "back": "home from", "lost": "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		into.add_child(row([line, btn("Recall", func() -> void:
+			Region.recall(g, t.id)
+			_site_panel())]) if t.stage == "out" and not t.own else line)
+	if _site < 0:
+		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		_news(into)
+		_pass_drag(into)
+		return
+	var s := Region.site(g, _site)
+	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
+	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	if s.sect: _sect_panel(into, s.sect)
+	_land(into, s)
+	var aims := _aims(s)
+	if not aims.has(_aim): _aim = aims[0]
+	into.add_child(section("Send a party, %d hours each way" % Region.hours(s)))
+	if aims.size() > 1: into.add_child(flow(aims.map(func(a: String) -> Button: return chip(AIMS[a], _aim == a, func() -> void:
+		_aim = a
+		_site_panel()))))
+	var chips := []
+	for d: Dictionary in g.disciples:
+		var no := Region.can_go(d)
+		var c := chip(d.name.get_slice(" ", 1) + (" %d" % Person.might(d) if not no else ", " + no.to_lower()), _party.has(d.id), func() -> void:
+			if _party.has(d.id): _party.erase(d.id)
+			elif _party.size() < Region.PARTY: _party.append(d.id)
+			_site_panel())
+		c.disabled = no != ""
+		chips.append(c)
+	into.add_child(flow(chips))
+	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
+	if s.known and _aim != "trade":
+		into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
+	elif not s.known: into.add_child(lab("Danger unknown.", 16))
+	if _aim == "trade":
+		var likes := Market.tastes(s)
+		into.add_child(lab("They pay well for %s, and make their own %s." % [" and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] > 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())), " and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] < 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())) if likes.values().any(func(v: float) -> bool: return v < 1) else "luck"], 16, Look.MUTED))
+		var cart := Market.cargo(g, s, maxi(1, party.size()))
+		if cart: into.add_child(lab("The cart: %s. Worth about %d there." % [Sim.cost_text(cart), Market.worth(g, s, cart, party)], 17, Look.GOLD))
+	var no := Region.problem(g, _party, s, _aim)
+	var go := btn("Set out" if not no else no, func() -> void:
+		if Region.send(g, _party, _site, _aim):
+			main.sfx.play("good")
+			_party = []
+			main.save()
+			_site_panel(), true)
+	go.disabled = no != ""
+	into.add_child(go)
+	_pass_drag(into)
+
+func _sect_panel(into: VBoxContainer, id: String) -> void:
+	var st: Dictionary = g.sects[id]
+	var info := col([lab("%s, relations %+d" % [Sects.stance(st), int(st.rel)], 18, Look.signed_color(st.rel), true),
+		lab("Led by %s. Strength %d; ours is %d." % [Sects.ALL[id].leader, int(st.power), int(Sects.my_power(g))], 16)], 2)
+	for n: Array in st.notes.slice(0, 3): info.add_child(lab("%s %+d" % n, 15, Look.signed_color(n[1])))
+	into.add_child(row([Portrait.make(Sects.leader(id), 84), info], 10))
+	if st.grudge >= 8: into.add_child(lab("They hold a grudge of %d. It fades slowly." % int(st.grudge), 16, Look.tone("bad")))
+	var ties := []
+	for o: String in Sects.ALL:
+		if o == id: continue
+		var w := Sects.at_war(g, id)
+		var v := Sects.tie(g, id, o)
+		if w and Sects.other(w, id) == o: ties.append("at war with the %s" % Sects.ALL[o].name)
+		elif v >= 30: ties.append("friends of the %s" % Sects.ALL[o].name)
+		elif v <= -30: ties.append("enemies of the %s" % Sects.ALL[o].name)
+	into.add_child(lab("They live by %s and are %s.%s" % [Market.good_name(Market.MAKES[id]).to_lower(), "rich" if st.wealth > 90 else ("poor" if st.wealth < 30 else "getting by"), " Money buys them blades." if st.wealth > 90 else ""], 16, Look.MUTED))
+	if ties: into.add_child(lab("They are %s." % ", ".join(ties), 16, Look.MUTED))
+	for a: Array in [["gift", "Send a gift", "5 spirit stones, relations +12"], ["pact", "Agree on trade", "A caravan every 4 days: %s" % Sim.cost_text(Sects.ALL[id].goods)], ["ally", "Swear an alliance", "They send two fighters to every raid"]]:
+		var no := Sects.problem(g, id, a[0])
+		var c := _card(col([lab(a[1], 18, Look.TEXT, true), lab(a[2] + (". " + no if no else ""), 16, Look.MUTED)], 0), func() -> void:
+			if not Sects.act(g, id, a[0]): return
+			main.sfx.play("good")
+			_site_panel())
+		if no: c.modulate.a = 0.55
+		into.add_child(c)
+
+# --- placing rooms ---
+
+func start_place(type: String) -> void:
+	close_sheet()
+	if not Sim.can_afford(g, Sim.room_cost(type, _mat)): _mat = "timber"
+	var p := Sim.suggest(g, type, _mat) if g.rooms.is_empty() else Vector2i((main.world_at(root.size * Vector2(0.5, 0.35)) / Art.T).floor())
+	var d: Dictionary = Data.ROOMS[type]
+	main.valley.ghost = {"type": type, "mat": _mat, "x": clampi(p.x, 0, g.w - d.w), "y": clampi(p.y, 0, g.h - d.h), "done": true, "growth": 0.6}
+	place.show()
+	nav.hide()
+	main.focus_on(Vector2(main.valley.ghost.x + d.w / 2.0, main.valley.ghost.y + d.h / 2.0))
+	ghost_moved()
+
+## Free building: pick a tool, then drag on the valley.
+func start_paint(tool: String) -> void:
+	close_sheet()
+	main.valley.ghost = {}
+	main.tool = tool
+	place.show()
+	nav.hide()
+	for c in place.get_children():
+		place.remove_child(c)
+		c.queue_free()
+	var picks := []
+	var names := {"wall": "Wall", "erase": "Remove"}
+	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
+	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
+	for t: String in Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys() + ["erase"]:
+		var b := chip(names[t], t == tool, func() -> void: start_paint(t))
+		b.add_theme_font_size_override("font_size", 16)
+		picks.append(b)
+	_note = lab("", 16, Look.MUTED)
+	var done := btn("Done", cancel_place, true)
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	place.add_child(col([title("Shape the grounds", 22), flow(picks), _note, row([chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
+		main.mirror = not main.mirror
+		start_paint(main.tool)), done])], 8))
+	paint_note()
+	_layout()
+var _note: Label
+
+func paint_note() -> void:
+	if not is_instance_valid(_note): return
+	var n: int = main.valley.paint_plan.size()
+	var hint := "Drag to draw. Two fingers move the view."
+	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
+	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
+	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
+	var cost := Sim.plan_cost(main.tool, maxi(1, n))
+	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
+
+func cancel_place() -> void:
+	main.valley.ghost = {}
+	main.tool = ""
+	main.valley.paint_plan.clear()
+	place.hide()
+	nav.show()
+
+func ghost_moved() -> void:
+	var r: Dictionary = main.valley.ghost
+	var problem := Sim.build_problem(g, r.type, r.mat, r.x, r.y)
+	main.valley.ghost_ok = problem == ""
+	for c in place.get_children():
+		place.remove_child(c)
+		c.queue_free()
+	var s := FengShui.score(g, r)
+	var mats := row([], 4)
+	for m: String in Data.MATS:
+		var b := chip("Brick" if m == "brick" else Data.MATS[m].name, r.mat == m, func() -> void:
+			_mat = m
+			r.mat = m
+			ghost_moved())
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.add_theme_font_size_override("font_size", 16)
+		if r.mat != m: b.add_theme_color_override("font_color", Look.EL[Data.MATS[m].el])
+		mats.add_child(b)
+	var why: Array = s.why.duplicate()
+	why.sort_custom(func(a: Array, b: Array) -> bool: return absi(a[1]) > absi(b[1]))
+	var ok := btn("Build here" if not problem else problem, func() -> void:
+		var name: String = Data.ROOMS[r.type].name
+		if Sim.build(g, r.type, r.mat, r.x, r.y):
+			main.sfx.play("good", 0.75)
+			cancel_place()
+			toast("%s marked out. Disciples will build it." % name), true)
+	ok.disabled = problem != ""
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var list := reasons(why.slice(0, 5))
+	list.custom_minimum_size.y = 72 if not wide else 0
+	place.add_child(col([
+		row([title(Data.ROOMS[r.type].name, 22), cost_row(Sim.room_cost(r.type, r.mat))]),
+		mats,
+		lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
+		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
+		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
+			var p := Sim.suggest(g, r.type, r.mat)
+			r.x = p.x
+			r.y = p.y
+			main.focus_on(Vector2(p.x + 1, p.y + 1))
+			ghost_moved()), ok])], 6))
+	_layout()
+
+# --- dialogs ---
+
+func close_modal() -> void:
+	if modal:
+		modal.queue_free()
+		modal = null
+
+func _modal(head: String, text: String, closable := false) -> VBoxContainer:
+	close_modal()
+	modal = Control.new()
+	modal.theme = root.theme
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if closable: modal.set_meta("closable", true)
+	var shade := ColorRect.new()
+	shade.color = Color(0.05, 0.02, 0.02, 0.6)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(shade)
+	var c := CenterContainer.new()
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(c)
+	var p := PanelContainer.new()
+	var st := Look.board(Look.LACQUER, 20)
+	p.add_theme_stylebox_override("panel", st)
+	c.add_child(p)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	p.add_child(scroll)
+	var v := col([title(head)] + ([lab(text, 18)] if text else []), 12)
+	scroll.add_child(v)
+	modal.set_meta("body", v)
+	add_child(modal)
+	var page := modal
+	var fit := func() -> void:
+		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
+	v.minimum_size_changed.connect(fit)
+	modal.resized.connect(fit)
+	fit.call_deferred()
+	return v
+
+func _confirm(head: String, text: String, yes: String, cb: Callable) -> void:
+	var v := _modal(head, text, true)
+	v.add_child(row([btn("Keep it", close_modal), btn(yes, func() -> void:
+		close_modal()
+		cb.call(), true)]))
+
+func _show_event() -> void:
+	var e := Events.view(g)
+	var v := _modal(e.title, e.text)
+	main.sfx.play("good", 0.7)
+	var face: Dictionary = g.event.get("face", g.event.get("recruit", {}))
+	if g.event.get("sect", ""): face = Sects.leader(g.event.sect)
+	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
+	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
+	if face:
+		var p := Portrait.make(face, 128)
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(p)
+		v.move_child(p, 1)
+	for i: int in e.options.size():
+		var o: Array = e.options[i]
+		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". You do not have enough.", 16, Look.MUTED)], 0), func() -> void:
+			if not o[2]: return
+			Events.choose(g, i)
+			close_modal())
+		if not o[2]: card.modulate.a = 0.6
+		v.add_child(card)
+
+func _show_trib() -> void:
+	var t: Dictionary = g.trib
+	var d := Person.find(g, t.who)
+	var head := "Strike %d of 9" % mini(9, t.wave + 1)
+	if t.result: head = {"core": "A golden core" if t.get("stage", 6) == 6 else "Another realm", "withdrew": "Called back", "dead": "The ninth cloud closes"}[t.result]
+	var v := _modal(head, t.last)
+	(modal.get_child(0) as ColorRect).color = Color(0.05, 0.05, 0.16, 0.72)
+	if t.result:
+		v.add_child(btn("Continue", func() -> void:
+			Trib.close(g)
+			close_modal(), true))
+		return
+	var p := Portrait.make(d, 104)
+	v.add_child(row([p, col([
+		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
+		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),
+		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)], 4)], 12))
+	for s: String in Trib.STANCES:
+		var x := Trib.expected(t, s)
+		var can: bool = s != "guard" or t.qi >= 20
+		var note := "%d to %d damage" % x
+		var deadly: bool = x[1] >= t.hp
+		if deadly: note += ", could be fatal"
+		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)]), lab(Trib.STANCES[s][1] if can else "Not enough Qi left", 16, Look.MUTED)], 0), func() -> void:
+			if not can: return
+			Trib.strike(g, s)
+			main.save()
+			close_modal()
+			_hold = 1.0
+			main.cam.position = Art.iso(d.pos) - Vector2(0, 90)
+			main.valley.burst("strike", d.pos)
+			if g.trib.result == "core":
+				_hold = 2.4
+				main.valley.burst("great", d.pos))
+		if not can: card.modulate.a = 0.5
+		v.add_child(card)
+	v.add_child(btn("Call them back: lose half their Qi, gain a scar", func() -> void:
+		Trib.withdraw(g)
+		main.save()
+		_show_trib()))
+
+func _show_won() -> void:
+	g.won_seen = true
+	var core: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 7)
+	var v := _modal("The sect has a Golden Core", "On day %d, %s became the first of %s to outlast the storm. %s The mountain is yours now, and so is everything that will come looking for it." % [int(g.time / Data.DAY) + 1, core[0].name if core else "a disciple", g.sect, "Nobody was lost on the way." if g.fallen.is_empty() else "Remember %s." % ", ".join(g.fallen)], true)
+	main.sfx.play("good")
+	if g.endless: v.add_child(btn("Go on", close_modal, true))
+	else:
+		v.add_child(lab("Endless play opens the realms beyond, brings a new age every year, and never runs out of goals.", 16, Look.MUTED))
+		v.add_child(btn("Go on without an end", func() -> void:
+			Endless.begin(g)
+			close_modal(), true))
+		v.add_child(btn("Keep playing as before", close_modal))
+
+func _show_lost() -> void:
+	var v := _modal("The mountain is quiet", "%s stood for %d days. The mist has taken the steps back." % [g.sect, int(g.time / Data.DAY) + 1])
+	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
+
+func show_title(can_continue: bool) -> void:
+	main.playing = false
+	for c: Control in [top, alerts, nav, sheet, place]: c.hide()
+	close_modal()
+	modal = Control.new()
+	modal.theme = root.theme
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var wash := TextureRect.new()
+	var gr := Gradient.new()
+	gr.colors = [Color(0.1, 0.04, 0.04, 0.9), Color(0.1, 0.04, 0.04, 0.25), Color(Look.INK, 0.9)]
+	gr.offsets = [0.0, 0.5, 1.0]
+	var gt := GradientTexture2D.new()
+	gt.gradient = gr
+	gt.fill_to = Vector2(0, 1)
+	wash.texture = gt
+	wash.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wash.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(wash)
+	var m := MarginContainer.new()
+	m.set_anchors_preset(Control.PRESET_FULL_RECT)
+	for s: String in ["left", "right", "bottom"]: m.add_theme_constant_override("margin_" + s, 28)
+	m.add_theme_constant_override("margin_top", 28 if wide else 110)
+	modal.add_child(m)
+	var name := title("Cloudroot", 68)
+	name.add_theme_color_override("font_color", Look.GOLD)
+	var sub := lab("Raise a sect on a mountain that does not want one.", 21, Look.TEXT, true)
+	var gap := Control.new()
+	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var v := col([name, sub, gap], 4)
+	if can_continue: v.add_child(btn("Continue %s, day %d" % [g.sect, int(g.time / Data.DAY) + 1], func() -> void:
+		main.playing = true
+		_show_bars()
+		main.resume(), true))
+	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
+	v.add_theme_constant_override("separation", 10)
+	m.add_child(v)
+	add_child(modal)
+
+func _show_bars() -> void:
+	for c: Control in [top, alerts, nav]: c.show()
+
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": ""}
+
+func _new_sect(replaces: bool, fresh := true) -> void:
+	if fresh: _new = {"hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random()}
+	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
+	var field := func(key: String, most: int) -> LineEdit:
+		var e := LineEdit.new()
+		e.text = _new[key]
+		e.max_length = most
+		e.custom_minimum_size.y = 48
+		e.select_all_on_focus = true
+		e.text_changed.connect(func(t: String) -> void: _new[key] = t)
+		return e
+	v.add_child(row([col([Portrait.make({"look": _new.look, "law": "", "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 92), btn("Another", func() -> void:
+		_new.look = randi() % 10000
+		_new_sect(replaces, false))], 4), col([lab("The sect", 16, Look.MUTED), field.call("name", 20), lab("You, its master", 16, Look.MUTED), field.call("me", 18)], 4)], 12))
+	var pick := func(key: String, names: Array) -> void:
+		var ways := row([], 6)
+		for i in names.size():
+			var c := chip(names[i], int(_new[key]) == i, func() -> void:
+				_new[key] = i if key == "hard" else i == 1
+				_new_sect(replaces, false))
+			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			ways.add_child(c)
+		v.add_child(ways)
+	pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
+	v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
+	pick.call("endless", ["Story", "Endless"])
+	v.add_child(lab("No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out." if _new.endless else "Raise the first Golden Core. You can go on without an end after that.", 16, Look.MUTED))
+	var was_lost: bool = g.lost
+	v.add_child(row([btn("Back", func() -> void: show_title(replaces and not was_lost)), btn("Begin", func() -> void:
+		_show_bars()
+		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard)
+		g.me.look = _new.look
+		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
+		if _new.endless: Endless.begin(g)
+		main.save(), true)]))
+
+# --- the contest ---
+
+func _show_bout() -> void:
+	var b: Dictionary = g.bout
+	var d := Person.any(g, b.who)
+	if d.is_empty():
+		g.bout = {}
+		return
+	var f := Cup.foe(g)
+	var v := _modal({"won": "Champion of five peaks", "lost": "Out of the contest"}.get(b.result, Cup.ROUNDS[b.round]), b.last)
+	if b.result:
+		v.add_child(btn("Continue", func() -> void:
+			Cup.close(g)
+			main.save()
+			close_modal(), true))
+		return
+	var foe_look := Sects.leader(f.sect)
+	foe_look.look = f.look
+	var side := func(p: Dictionary, name: String, note: String, n: int) -> Control:
+		var pips := row([], 6)
+		for i in 3:
+			var c := ColorRect.new()
+			c.custom_minimum_size = Vector2(20, 9)
+			c.color = Look.GOLD if i < n else Look.INK
+			pips.add_child(c)
+		return col([Portrait.make(p, 104), lab(name, 17, Look.TEXT, true), lab(note, 16, Look.MUTED), pips], 4)
+	v.add_child(row([side.call(d, d.name, "Strength %d" % Person.might(d), b.us), side.call(foe_look, f.name, "%s. Strength %d" % [Sects.ALL[f.sect].name, f.might], b.them)], 12))
+	v.add_child(lab(b.tell, 18, Look.GOLD, true))
+	v.add_child(lab("Usually true, not always. Even stances give us %d%%; the right one adds 28, the wrong one takes 28." % Cup.even(g), 16, Look.MUTED))
+	for s: String in Cup.STANCES:
+		var beats: String = Cup.STANCES[Cup.STANCES[s][1]][0].to_lower()
+		v.add_child(_card(row([lab(Cup.STANCES[s][0], 19, Look.TEXT, true), lab("Beats %s" % beats, 16, Look.MUTED, false, false)]), func() -> void: _bout_act(s)))
+	var art := Cup.best_art(g)
+	if art and b.art: v.add_child(_card(row([lab(art.name, 19, Look.TIER[art.tier], true), lab("+%d%%, once a bout" % (25 + art.tier * 8), 16, Look.GOLD, true, false)]), func() -> void: _bout_act("art")))
+
+func _bout_act(s: String) -> void:
+	var was: int = g.bout.us
+	var round_: int = g.bout.round
+	Cup.act(g, s)
+	main.sfx.play("hit" if g.bout.us > was or g.bout.round > round_ or g.bout.result == "won" else "bad")
+	main.save()
+	_show_bout()

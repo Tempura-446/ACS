@@ -1,0 +1,160 @@
+class_name PersonPage
+extends RefCounted
+## The parts of a disciple's sheet about who they are to you: what you say to them, what they own, and whom they love.
+
+var h: Hud
+var g: Dictionary:
+	get: return h.g
+var said := {}  ## person id to the last thing they answered
+
+func sig(d: Dictionary) -> Array:
+	return [int(d.loyal), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
+
+# --- talking ---
+
+func talk(d: Dictionary) -> void:
+	var body := h.body
+	var line: String = said.get(d.id, "")
+	if line: body.add_child(h.lab("\u201c%s\u201d" % line, 19, Look.GOLD))
+	var say := []
+	for w: String in Lives.WORDS:
+		var b := h.btn(Lives.WORDS[w].name, func() -> void:
+			said[d.id] = Lives.tell(g, d, w)
+			h.main.voice.answer(d, {"praise": "praises their work", "scold": "scolds them", "why": "asks how they are and what they are doing", "comfort": "sits with them kindly"}[w], said[d.id], func(words: String) -> void: said[d.id] = words))
+		b.disabled = not Lives.can_say(g, d, w)
+		say.append(b)
+	body.add_child(h.flow(say))
+	body.add_child(h.section(Lives.loyal_text(d)))
+	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))
+	body.add_child(h.reasons(d.notes.filter(func(n: Array) -> bool: return n[1] != 0)))
+	body.add_child(h.section("Tasks"))
+	var m := Board.find(g, d.mission)
+	if m: body.add_child(h.lab("Doing: %s, for %s." % [Board.text(g, m).to_lower(), Board.poster(g, m) if not m.official else "you"], 17))
+	body.add_child(h.btn("Give a task", func() -> void: h.board.compose(d.id), true))
+	if Lives.may_rise(d): body.add_child(h.btn("Raise to %s" % Data.RANKS[d.rank + 1].to_lower(), func() -> void: Lives.promote(g, d), true))
+	body.add_child(h.section("Promise"))
+	if d.oath:
+		body.add_child(h.lab("You promised: %s. %d days left to keep your word." % [Lives.OATHS[d.oath.kind].name.to_lower(), maxi(0, ceili((d.oath.until - g.time) / float(Data.DAY)))], 17, Look.GOLD))
+	else:
+		body.add_child(h.lab("A promise lifts loyalty now, and more when kept. A broken one is not forgotten.", 16, Look.MUTED))
+		var vows := []
+		for k: String in Lives.OATHS: vows.append(h.chip(Lives.OATHS[k].name, false, func() -> void: said[d.id] = Lives.promise(g, d, k)))
+		body.add_child(h.flow(vows))
+
+# --- belongings ---
+
+func item_card(it: Dictionary, note: String, cb: Callable) -> Control:
+	var head := h.row([h.lab(it.name, 18, Look.TIER[it.tier], true), h.lab(Items.stamp(it), 17, Look.TIER[it.tier], true, false)])
+	var foot := h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
+	return h._card(h.col([head, foot], 0), cb)
+
+func art_card(a: Dictionary, note: String, cb: Callable) -> Control:
+	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true), h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
+		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
+
+func gear(d: Dictionary) -> void:
+	var body := h.body
+	body.add_child(h.section("Wears"))
+	for slot: String in Data.SLOTS:
+		if d.gear.has(slot):
+			var it: Dictionary = d.gear[slot]
+			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it)))
+		else: body.add_child(h.lab("%s: none" % Data.SLOTS[slot], 16, Look.MUTED))
+	if d.bag:
+		body.add_child(h.section("Keeps"))
+		for it: Dictionary in d.bag:
+			if it.hidden: body.add_child(h._card(h.lab("Something wrapped in cloth. They would rather not say.", 17), func() -> void: own_dialog(d, it)))
+			else: body.add_child(item_card(it, "For sale, %d" % it.price if it.has("price") else "Theirs", func() -> void: own_dialog(d, it)))
+	var spare: Array = g.vault.duplicate()
+	if spare:
+		body.add_child(h.section("Give from the stores"))
+		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
+		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it)))
+	body.add_child(h.section("Heart method 心法"))
+	if d.heart >= 0: body.add_child(art_card(g.arts[d.heart], "", func() -> void: pass))
+	else: body.add_child(h.lab("None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.", 16, Look.MUTED))
+	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
+	for id: int in d.forms:
+		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: pass))
+		body.add_child(h.bar(func() -> float: return d.forms.get(id, 0.0) / 100.0, Look.TIER[g.arts[id].tier], 6))
+	if d.forms.is_empty(): body.add_child(h.lab("They pick one up when they train.", 16, Look.MUTED))
+	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))
+	if want:
+		body.add_child(h.section("On our shelves for them"))
+		for id: int in want: body.add_child(art_card(g.arts[id], "Teach it", func() -> void:
+			Arts.learn(g, d, id)
+			h.main.sfx.play("good")))
+	if d.muse: body.add_child(h.lab("They are writing a new %s, %d%% done." % ["heart method" if d.muse.type == "heart" else "form", d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
+	for a: Dictionary in Arts.secrets(g, d):
+		body.add_child(h._card(h.col([h.lab("An art they have not shown anyone", 18, Look.TIER[a.tier], true), h.lab("Ask them to share it, %d%% likely" % Arts.share_odds(d), 16, Look.MUTED)], 0), func() -> void:
+			said[d.id] = "Copy it carefully, then. It bites." if Arts.ask_share(g, d, a.id) else "It is not finished. It may never be finished."
+			h._tab = "Talk"))
+
+func give_dialog(d: Dictionary, it: Dictionary) -> void:
+	var now: Dictionary = d.gear.get(it.slot, {})
+	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
+	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
+		Items.give(g, d, it)
+		h.main.sfx.play("good")
+		h.close_modal(), true))
+	v.add_child(h.lab("A gift is worth %d loyalty." % (4 + it.tier * 3), 16, Look.MUTED))
+	v.add_child(h.btn("Keep it in the stores", h.close_modal))
+
+func own_dialog(d: Dictionary, it: Dictionary) -> void:
+	var secret: bool = it.hidden
+	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	if it.loan:
+		v.add_child(h.btn("Take it back", func() -> void:
+			Items.take_off(g, d, it.slot)
+			h.close_modal(), true))
+	else:
+		if d.bag.has(it) and it.slot != "manual" and not secret:
+			v.add_child(h.btn("Ask them to wear it", func() -> void:
+				Items.wear(g, d, it)
+				h.close_modal()))
+		var price: int = it.get("price", ceili(Items.value(it) * 1.5))
+		if not secret:
+			var buy := h.btn("Buy it for %d spirit stones" % price, func() -> void:
+				Items.buy(g, d, it)
+				h.close_modal(), it.has("price"))
+			buy.disabled = g.stock.spirit < price
+			v.add_child(buy)
+		var o := Items.ask_odds(g, d, it)
+		v.add_child(h.section("Ask them to %s, %d%%" % ["show it and hand it over" if secret else "hand it over", o.chance]))
+		v.add_child(h.reasons(o.why))
+		v.add_child(h.btn("Ask", func() -> void:
+			var yes := Items.ask(g, d, it)
+			said[d.id] = "Take it. It was always the sect's." if yes else ("What cloth?" if secret else "No. I bled for it.")
+			h.main.sfx.play("good" if yes else "bad")
+			h._tab = "Talk"
+			h.close_modal()))
+	v.add_child(h.btn("Leave it", h.close_modal))
+
+# --- path, family ---
+
+func fork(d: Dictionary) -> void:
+	h.body.add_child(h.section("A fork in the way"))
+	h.body.add_child(h.lab("At Foundation everyone chooses once, for good. Left alone, %s would take %s." % [Lives.short(d), Data.PATHS[Lives.leaning(d)].name], 16, Look.MUTED))
+	for p: String in Data.PATHS:
+		h.body.add_child(h._card(h.col([h.lab(Data.PATHS[p].name, 18, Look.tone("bad") if p == "crooked" else Look.TEXT, true), h.lab(Data.PATHS[p].desc, 16, Look.MUTED)], 0), func() -> void:
+			Lives.choose_path(g, d, p)
+			h.main.sfx.play("good")))
+
+func family(d: Dictionary) -> void:
+	var body := h.body
+	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
+	body.add_child(h.lab("Most live to about %d in this realm." % Data.LIFESPAN[Person.realm(d)], 16, Look.MUTED))
+	var ties := []
+	for k: Array in [["partner", "Married to %s"], ["master", "Student of %s"], ["student", "Teaches %s"], ["feud", "In a feud with %s"]]:
+		var o := Person.any(g, d[k[0]])
+		if o: ties.append([k[1] % o.name, k[0] == "feud"])
+	if d.get("spouse", false): ties.append(["Married to you", false])
+	if d.get("mine", false): ties.append(["Your child", false])
+	for id: int in d.parents: if Person.any(g, id): ties.append(["Child of %s" % Person.any(g, id).name, false])
+	for o: Dictionary in Person.everyone(g): if d.id in o.parents: ties.append(["Parent of %s" % o.name, false])
+	for c: Dictionary in g.children: if d.id in c.parents: ties.append(["Parent of %s, who is %d" % [Lives.short(c), int((g.time - c.since) / float(Data.DAY))], false])
+	for t: Array in ties: body.add_child(h.lab(t[0], 17, Look.tone("bad") if t[1] else Look.TEXT))
+	if d.demon >= 10:
+		body.add_child(h.row([h.lab("Inner demon", 17, Look.tone("bad")), h.bar(func() -> float: return d.demon / 100.0, Look.CINNABAR, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.demon)))]))
+		body.add_child(h.lab("At 100 it speaks aloud. Comfort, a Still heart pill and good company quiet it.", 16, Look.MUTED))

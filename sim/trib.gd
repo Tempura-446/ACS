@@ -1,0 +1,98 @@
+class_name Trib
+## The heavenly tribulation: nine strikes, one decision before each.
+
+const STRIKES := [14, 16, 18, 24, 26, 28, 36, 40, 46]
+const STANCES := {
+	"endure": ["Endure", "Take the strike as it comes"],
+	"guard": ["Circulate Qi", "Spend 20 Qi to halve the strike"],
+	"temper": ["Embrace the lightning", "Hurts 60% more, but tempers the body: later strikes hurt 6% less and the core forms finer"],
+}
+
+static func altar(g: Dictionary) -> Dictionary:
+	var best := {}
+	for r: Dictionary in g.rooms:
+		if r.type == "altar" and r.done and (best.is_empty() or FengShui.score(g, r).score > FengShui.score(g, best).score): best = r
+	return best
+
+static func ready(g: Dictionary, d: Dictionary) -> bool:
+	return d.stage >= 6 and Cultivation.grows(g, d) and Cultivation.is_full(d) and not d.downed and not altar(g).is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty()
+
+## Damage reductions in percent, itemised.
+static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
+	var a := altar(g)
+	var out := []
+	if a: out.append(["Thunder altar", clampi(10 + int(FengShui.score(g, a).score * 0.3), 0, 30)])
+	if pill: out.append(["Thunder-ward pill", 20])
+	if d.law == "mountain": out.append(["Still Mountain Canon", 8])
+	if d.traits.has("serene"): out.append(["Serene", 5])
+	if d.path == "body": out.append(["The Mountain Body", 10])
+	if d.gear.has("armor") and d.gear.armor.tier: out.append([d.gear.armor.name, d.gear.armor.tier * 2])
+	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
+	return out
+
+static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
+	if not ready(g, d): return
+	pill = pill and g.pills.thunder > 0
+	var ward := 0
+	for w: Array in wards(g, d, pill): ward += w[1]
+	if pill: g.pills.thunder -= 1
+	d.task = {}
+	var a := altar(g)
+	d.pos = Vector2(a.x + 1.5, a.y + 1.5).floor()
+	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "stage": d.stage, "ward": ward, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
+
+static func expected(t: Dictionary, stance: String) -> Array:
+	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.12 * (t.get("stage", 6) - 6))
+	if stance == "guard": v *= 0.5
+	if stance == "temper": v *= 1.6
+	return [roundi(v * 0.85), roundi(v * 1.15)]
+
+static func strike(g: Dictionary, stance: String) -> void:
+	var t: Dictionary = g.trib
+	if t.is_empty() or t.result or (stance == "guard" and t.qi < 20): return
+	var e := expected(t, stance)
+	var dmg := Rng.i(g, e[0], e[1])
+	if stance == "guard": t.qi -= 20
+	t.hp -= dmg
+	t.wave += 1
+	if stance == "temper" and t.hp > 0: t.temper += 1
+	t.last = "Strike %d lands for %d." % [t.wave, dmg]
+	var d := Person.find(g, t.who)
+	if t.hp <= 0:
+		t.hp = 0
+		t.result = "dead"
+		t.last = "%s is gone, and the clouds with them." % d.name
+		Sim.say(g, "%s perished under the heavenly tribulation." % d.name, "bad")
+		Person.remove(g, d, true)
+	elif t.wave >= 9:
+		t.result = "core"
+		var pts: int = t.temper + int(t.hp / t.max_hp * 4)
+		if d.stage > 6:
+			d.stage += 1
+			d.qi = 0.0
+			d.hp = maxf(t.hp, 1)
+			g.fame += 10
+			t.last = "The clouds part. %s has reached %s." % [d.name, Data.STAGES[d.stage].name]
+			Sim.say(g, "%s survived another tribulation and reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
+			return
+		d.core = "Flawless" if pts >= 7 else ("Radiant" if pts >= 5 else ("Bright" if pts >= 2 else "Clouded"))
+		d.stage = 7
+		d.qi = 0.0
+		d.hp = maxf(t.hp, 1)
+		t.last = "The clouds part. A %s golden core of the %s turns in %s's dantian." % [d.core.to_lower(), Data.CORES[d.core][0], d.name]
+		Sim.say(g, "%s survived the tribulation and formed a %s golden core." % [d.name, d.core.to_lower()], "good", d.id)
+		g.won = true
+		for o: Dictionary in g.disciples: Person.feel(g, o, "Our sect has a Golden Core", 15, 10)
+
+static func withdraw(g: Dictionary) -> void:
+	var t: Dictionary = g.trib
+	if t.is_empty() or t.result: return
+	var d := Person.find(g, t.who)
+	t.result = "withdrew"
+	t.last = "%s steps off the altar alive. Half their Qi is lost." % d.name
+	d.hp = maxf(1, t.hp)
+	d.qi *= 0.5
+	Person.scar(g, d, "meridian")
+
+static func close(g: Dictionary) -> void:
+	if g.trib and g.trib.result: g.trib = {}

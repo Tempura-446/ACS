@@ -1,0 +1,251 @@
+extends Node
+## Wires the simulation to the screen: time, camera, touch, saving.
+
+const SPEEDS := [0, 1, 2, 5]
+var g: Dictionary = {}
+var speed := 1
+var before_pause := 1
+var _debt := 0.0
+var _save_in := 20.0
+var valley := Valley.new()
+var hud := Hud.new()
+var cam := Camera2D.new()
+var sfx := Sound.new()
+var voice := Voice.new()
+var playing := false
+var _touch := {}
+var _moved := 0.0
+var _down_at := 0
+var _drag_ghost := false
+var _glide := Vector2.ZERO
+var config := ConfigFile.new()
+var tool := ""  ## what a finger lays down in free building; "" when not painting
+var mirror := false
+var _painting := false  ## a second finger cancels the stroke
+var _paint_from := Vector2i.ZERO
+
+func _ready() -> void:
+	get_tree().root.size_changed.connect(_fit)
+	config.load("user://settings.cfg")
+	sfx.music = config.get_value("sound", "music", true)
+	sfx.effects = config.get_value("sound", "effects", true)
+	add_child(sfx)
+	add_child(Studio.new())
+	add_child(voice)
+	voice.spoke.connect(valley.speak)
+	valley.voice = voice
+	add_child(valley)
+	add_child(cam)
+	hud.main = self
+	add_child(hud)
+	valley.raid_at.connect(func(p: Vector2) -> void:
+		speed = 1
+		cam.position = p
+		sfx.play("bad")
+		hud.toast("Attackers have entered the valley", "bad"))
+	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
+	valley.burst_at.connect(func(k: String) -> void:
+		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0]}[k]
+		sfx.play(s[0], s[1], s[2])
+		if k == "ascend": sfx.play("rise", 0.7, -8.0))
+	_fit()
+	voice.setup(config)
+	_open(SaveGame.load_game())
+	hud.show_title(not g.is_empty())
+	if g.is_empty(): _open(Sim.new_game(int(Time.get_unix_time_from_system()) % 100000, "Cloudroot"))
+
+func _fit() -> void:
+	var s := get_tree().root.size
+	var wide := s.x > s.y
+	get_tree().root.content_scale_size = Vector2i(936, 432) if wide else Vector2i(432, 936)
+	hud.set_wide.call_deferred(wide)
+
+func _open(game: Dictionary) -> void:
+	if game.is_empty(): return
+	g = game
+	voice.forget()
+	valley.show_game(g)
+	hud.g = g
+	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
+	cam.zoom = Vector2(1.1, 1.1)
+
+func begin(sect: String, hard := 1) -> void:
+	_open(Sim.new_game(randi() % 1000000, sect, hard))
+	resume()
+	save()
+
+func resume() -> void:
+	playing = true
+	speed = 1
+	hud.enter_game()
+
+func save() -> void:
+	if not playing: return
+	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
+
+func set_speed(s: int) -> void:
+	if s == 0 and speed != 0: before_pause = speed
+	speed = s
+
+func save_settings() -> void:
+	config.set_value("sound", "music", sfx.music)
+	config.set_value("sound", "effects", sfx.effects)
+	config.save("user://settings.cfg")
+
+func _process(dt: float) -> void:
+	if g.is_empty(): return
+	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
+	if running:
+		_debt = minf(_debt + dt * 10 * SPEEDS[speed], 12)
+		while _debt >= 1:
+			_debt -= 1
+			Sim.step(g)
+	if playing:
+		_save_in -= dt
+		if _save_in <= 0:
+			_save_in = 20
+			save()
+	voice.tick(g, dt, running)
+	valley.refresh(dt, running)
+	if playing: sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt)
+	if _touch.is_empty():
+		cam.position += _glide * dt
+		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))
+	var edge: float = g.w * Art.T
+	cam.position = Art.ISO * (Art.ISO.affine_inverse() * cam.position).clamp(Vector2.ZERO, Vector2(edge, edge))
+	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * valley.shake * 8
+
+## A touch in slanted world units, and the same point on the flat ground (32 to a tile).
+func canvas_at(screen: Vector2) -> Vector2:
+	return get_viewport().get_canvas_transform().affine_inverse() * screen
+
+func world_at(screen: Vector2) -> Vector2:
+	return Art.ISO.affine_inverse() * canvas_at(screen)
+
+func _input(e: InputEvent) -> void:
+	if e is InputEventScreenTouch:
+		if e.pressed:
+			if not playing or hud.covers(e.position): return
+			_touch[e.index] = e.position
+			_glide = Vector2.ZERO
+			if _touch.size() == 1:
+				_moved = 0
+				_down_at = Time.get_ticks_msec()
+				var t := world_at(e.position) / Art.T
+				_drag_ghost = not valley.ghost.is_empty() and Rect2(World.room_rect(valley.ghost)).grow(0.8).has_point(t)
+				_painting = tool != ""
+				if tool:
+					_paint_from = Vector2i(t.floor())
+					_plan(_paint_from)
+			else:
+				_moved = 99
+				_painting = false
+				valley.paint_plan.clear()
+		elif _touch.has(e.index):
+			_touch.erase(e.index)
+			if tool:
+				if _touch.is_empty(): _lay()
+				return
+			if _touch.is_empty() and _moved < 14 and Time.get_ticks_msec() - _down_at < 500: _tap(e.position)
+	elif e is InputEventScreenDrag and _touch.has(e.index):
+		var old := _touch.duplicate()
+		_touch[e.index] = e.position
+		_moved += e.relative.length()
+		if _touch.size() >= 2:
+			var k: Array = _touch.keys()
+			var was: float = old[k[0]].distance_to(old[k[1]])
+			var now: float = _touch[k[0]].distance_to(_touch[k[1]])
+			var mid: Vector2 = (_touch[k[0]] + _touch[k[1]]) / 2
+			_zoom(now / maxf(1, was), mid)
+			cam.position -= e.relative / 2 / cam.zoom.x
+		elif tool:
+			if _painting: _plan(Vector2i((world_at(e.position) / Art.T).floor()))
+		elif _drag_ghost:
+			_ghost_to(world_at(e.position))
+		elif _moved > 8:
+			cam.position -= e.relative / cam.zoom.x
+			_glide = -e.velocity / cam.zoom.x * 0.6
+	elif e is InputEventMouseButton and e.pressed and playing and not hud.covers(e.position):
+		if e.button_index == MOUSE_BUTTON_WHEEL_UP: _zoom(1.1, e.position)
+		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _zoom(1 / 1.1, e.position)
+
+func _zoom(k: float, at: Vector2) -> void:
+	var before := canvas_at(at)
+	var z := clampf(cam.zoom.x * k, 0.25, 3.0)
+	cam.zoom = Vector2(z, z)
+	var centre := get_viewport().get_visible_rect().size / 2
+	cam.position = before - (at - centre) / z
+
+func _plan(to: Vector2i) -> void:
+	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
+	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
+	hud.paint_note()
+
+func _lay() -> void:
+	if valley.paint_plan:
+		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
+		else: hud.toast("Not enough materials for that many tiles", "bad")
+	valley.paint_plan.clear()
+	valley._slow = 0
+	hud.paint_note()
+
+func _ghost_to(w: Vector2) -> void:
+	var s := Vector2(World.room_rect(valley.ghost).size)
+	var p := Vector2i((w / Art.T - s / 2).round())
+	valley.ghost.x = clampi(p.x, 0, g.w - int(s.x))
+	valley.ghost.y = clampi(p.y, 0, g.h - int(s.y))
+	hud.ghost_moved()
+
+func _tap(screen: Vector2) -> void:
+	var w := world_at(screen)
+	var c := canvas_at(screen)
+	if valley.ghost:
+		_ghost_to(w)
+		return
+	var best := 34.0
+	var who := -1
+	for d: Dictionary in g.disciples:
+		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 28)
+		if at.distance_to(c) < best:
+			best = at.distance_to(c)
+			who = d.id
+	if who >= 0:
+		sfx.play("tap")
+		hud.open_disciple(who)
+		return
+	var spot := Vector2i((w / Art.T).floor())
+	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1 and not World.room_at(g, spot):
+		sfx.play("tap")
+		if hud._sheet_kind != "board": hud.board.show()
+		return
+	for up: float in [0.0, 30.0, 58.0]:
+		# the ground first, then walls and roofs standing in front of it
+		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+		for r: Dictionary in g.rooms:
+			if up > 0 and r.type in Data.OPEN_AIR: continue
+			if World.room_rect(r).has_point(tile):
+				sfx.play("tap")
+				hud.open_room(r.id)
+				return
+	for o: Dictionary in g.wonders:
+		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
+			sfx.play("tap")
+			hud.toast("%s. %s." % [Data.WONDERS[o.kind].name, Data.WONDERS[o.kind].desc])
+			return
+	hud.close_sheet()
+
+func focus_on(pos: Vector2) -> void:
+	# Keep the subject above the bottom sheet (or beside it in landscape).
+	var view := get_viewport().get_visible_rect().size / cam.zoom.x
+	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * 0.19))
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			save()
+		NOTIFICATION_WM_CLOSE_REQUEST:
+			save()
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			if not hud.back():
+				save()
+				get_tree().quit()

@@ -1,0 +1,1025 @@
+extends SceneTree
+## Drives the real interface with touches and saves screenshots: -s tests/shots.gd -- OUTDIR
+var out := ""
+var main: Node
+var ok_wall := false
+
+func _initialize() -> void:
+	out = OS.get_cmdline_user_args()[0]
+	create_timer(110 if OS.get_cmdline_user_args().has("f") else 70).timeout.connect(func() -> void:
+		printerr("TIMED OUT")
+		quit(1))
+	go(OS.get_cmdline_user_args()[1])
+
+func wait(n := 12) -> void:
+	for i in n: await process_frame
+
+func shot(name: String) -> void:
+	await wait(6)
+	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
+
+func touch(p: Vector2, to := Vector2.INF) -> void:
+	var win: Vector2 = root.get_final_transform() * p
+	var e := InputEventScreenTouch.new()
+	e.position = win
+	e.pressed = true
+	Input.parse_input_event(e)
+	await wait(2)
+	if to != Vector2.INF:
+		for i in 8:
+			var d := InputEventScreenDrag.new()
+			d.position = root.get_final_transform() * p.lerp(to, (i + 1) / 8.0)
+			d.relative = (root.get_final_transform() * to - win) / 8
+			Input.parse_input_event(d)
+			await wait(1)
+		win = root.get_final_transform() * to
+	e = InputEventScreenTouch.new()
+	e.position = win
+	Input.parse_input_event(e)
+	await wait(4)
+
+func find(text: String) -> Control:
+	var exact := _find(text, root, true)
+	return exact if exact else _find(text, root, false)
+
+func _find(text: String, n: Node, exact: bool) -> Control:
+	for c in n.get_children():
+		var f := _find(text, c, exact)
+		if f: return f
+	if (n is Button or n is Label) and n.is_visible_in_tree() and (n.text == text if exact else (n.text as String).begins_with(text)): return n
+	return null
+
+func press(text: String) -> void:
+	var c := find(text)
+	if c == null:
+		printerr("NOT FOUND: ", text)
+		return
+	await touch(c.get_global_rect().get_center())
+
+func go(part: String) -> void:
+	main = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	await wait(30)
+	await shot("01-title")
+	await press("Found a new sect")
+	await shot("02-name")
+	seed(4)
+	await press("Begin")
+	await wait(30)
+	await shot("03-start")
+	if part == "a": await early()
+	elif part == "b":
+		await grow(24)
+		await sheets()
+	elif part == "d": await compound()
+	elif part == "f":
+		await grow(12)
+		await voices(OS.get_environment("VOICE_MODEL"))
+	elif part == "g":
+		await grow(20)
+		await people()
+	elif part == "h":
+		await grow(20)
+		await things()
+	elif part == "i":
+		await grow(20)
+		await money()
+	elif part == "j":
+		await grow(20)
+		await beyond()
+	elif part == "k":
+		await grow(20)
+		await desk()
+	elif part == "l":
+		await grow(20)
+		await seat()
+	elif part == "m":
+		await grow(20)
+		await lights()
+	elif part == "n":
+		await grow(24)
+		await ranks()
+	elif part == "e":
+		await grow(12)
+		await world()
+	else:
+		await grow(16)
+		await late()
+	quit()
+
+func early() -> void:
+	await press("Build")
+	await shot("04-build")
+	await press("Dormitory")
+	await shot("05-place")
+	var gh: Dictionary = main.valley.ghost.duplicate()
+	var at: Vector2 = root.canvas_transform * (Art.iso(Vector2(gh.x, gh.y) + Vector2(1.5, 1.5)))
+	await touch(at, at + Vector2(-90, 60))
+	print("ghost dragged: ", gh.x != main.valley.ghost.x or gh.y != main.valley.ghost.y)
+	await press("Find a spot")
+	await press("Build here")
+	print("rooms after building by touch: ", main.g.rooms.size())
+
+## Lets the bot carry the sect forward to look at later screens.
+func grow(days: int) -> void:
+	var bot := Bot.new()
+	var built := 0
+	while main.g.time < days * Data.DAY + 9 * Data.HOUR:
+		Sim.step(main.g)
+		while main.g.bout:
+			Cup.act(main.g, "wait")
+			Cup.close(main.g)
+		main.g.fx.clear()
+		if main.g.event: Events.choose(main.g, 0 if Events.view(main.g).options[0][2] else Events.view(main.g).options.size() - 1)
+		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
+	main.hud._seen_log = main.g.log_n
+	main.g.standing.teach = false
+	main.g.standing.report = "never"
+	main.g.report = {}
+	main.set_speed(0)
+	main.cam.position = Art.iso(Vector2(World.center(main.g)) + Vector2(0.5, 0.5))
+	await wait(20)
+
+func sheets() -> void:
+	await shot("06-sect")
+	await press("Build")
+	await press("Qi sight")
+	main.hud.close_sheet()
+	await wait(30)
+	await shot("07-sight")
+	main.valley.want_sight = false
+	await press("Disciples")
+	await shot("08-people")
+	main.hud.open_disciple(main.g.disciples[1].id)
+	await shot("09-qi")
+	await press("Work")
+	await shot("10-work")
+	await press("Life")
+	await shot("11-life")
+	await press("Stores")
+	await shot("12-stores")
+	await press("Chronicle")
+	await shot("13-log")
+	main.hud.close_sheet()
+
+func late() -> void:
+	main.g.event = {"id": "wanderer", "who": main.g.disciples[0].id, "recruit": Person.create(main.g, Vector2(22, 22))}
+	await wait(20)
+	await shot("14-event")
+	await press("Take them in")
+	print("event resolved by touch: ", main.g.event.is_empty(), ", disciples ", main.g.disciples.size())
+	main.g.next_raid = main.g.time
+	main.set_speed(1)
+	await wait(90)
+	await shot("15-raid")
+	main.g.enemies = []
+	main.g.next_raid = main.g.time + 9999
+	if Trib.altar(main.g).is_empty(): main.g.rooms.append({"id": 9999, "type": "altar", "mat": "stone", "x": World.center(main.g).x - 2, "y": World.center(main.g).y - 2, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	var d: Dictionary = main.g.disciples[0]
+	if not d.law: d.law = "tide"
+	d.stage = 6
+	d.qi = Cultivation.need(d)
+	d.hp = Person.max_hp(d)
+	d.downed = false
+	main.set_speed(0)
+	main.hud._tab = "Qi"
+	main.hud.open_disciple(d.id)
+	await shot("16-ready")
+	await reach("Face the tribulation")
+	await wait(20)
+	await press("Embrace")
+	await wait(40)
+	await shot("17-tribulation")
+	print("strike by touch: ", main.g.trib.get("wave", 0))
+	main.g.trib = {}
+	main.hud.close_modal()
+	main.g.time += 13 * Data.HOUR
+	await shot("18-night")
+	root.size = Vector2i(1404, 648)
+	await wait(20)
+	await shot("19-landscape")
+	main.hud.open_disciple(d.id)
+	await shot("20-landscape-sheet")
+	main.save()
+	print("saved and readable: ", not SaveGame.load_game().is_empty())
+
+## A mirrored walled compound, drawn with real drags, then seen from far away.
+func compound() -> void:
+	var g: Dictionary = main.g
+	g.goal = 12
+	g.nodes = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind != "crystal")
+	for r: String in g.stock: g.stock[r] = 5000
+	var c := World.center(g)
+	for spec: Array in [["dorm", "brick", -11, -6], ["dorm", "brick", 9, -6], ["library", "jade", -7, -6], ["library", "jade", 5, -6], ["alchemy", "timber", -11, 0], ["kitchen", "timber", 9, 0], ["yard", "bronze", -8, 0], ["garden", "timber", 5, 0], ["field", "timber", -11, 7], ["field", "timber", 8, 7]]:
+		if Sim.build(g, spec[0], spec[1], c.x + spec[2], c.y + spec[3]): g.rooms[-1].merge({"done": true, "progress": 1.0, "growth": 0.8}, true)
+	main.mirror = true
+	main.hud.start_paint("wall")
+	main.cam.zoom = Vector2(0.3, 0.3)
+	main.cam.position = Art.iso(Vector2(c) + Vector2(3, 5))
+	await wait(4)
+	var drag := func(tool: String, a: Vector2i, b: Vector2i) -> void:
+		main.hud.start_paint(tool)
+		await wait(2)
+		var m: Transform2D = root.canvas_transform
+		await touch(m * (Art.iso(Vector2(c + a) + Vector2(0.5, 0.5))), m * (Art.iso(Vector2(c + b) + Vector2(0.5, 0.5))))
+	await drag.call("wall", Vector2i(-12, -7), Vector2i(12, 5))
+	await drag.call("erase", Vector2i(-1, 5), Vector2i(1, 5))
+	await drag.call("slate", Vector2i(-11, -6), Vector2i(11, 4))
+	await drag.call("jade", Vector2i(-3, -6), Vector2i(3, 11))
+	await drag.call("carpet", Vector2i(-1, -6), Vector2i(1, 6))
+	for d: Array in [["pagoda", 4, 7], ["pagoda", 13, 6], ["blossom", 4, -8], ["lion", 2, 6], ["basin", 3, 0], ["brazier", 2, -6]]:
+		await drag.call(d[0], Vector2i(d[1], d[2]), Vector2i(d[1], d[2]))
+	# Every tile of the ring must be wall, unless it is the gate or a wall cannot stand there.
+	ok_wall = g.walls.size() >= 50
+	for y in range(-7, 6):
+		for x in range(-12, 13):
+			if absi(x) != 12 and y not in [-7, 5] or (y == 5 and absi(x) <= 1): continue
+			var p := c + Vector2i(x, y)
+			if g.walls.has(p): continue
+			var why := "unreachable" if not World.reachable(g, p.x, p.y) else ("ornament" if Sim.decor_at(g, p) else ("old place" if World.wonder_at(g, p) else ("room" if World.room_at(g, p) else ("the mission board" if g.post == p else "MISSING"))))
+			print("no wall at %s: %s" % [Vector2i(x, y), why])
+			if why == "MISSING": ok_wall = false
+	print("long wall drag complete: ", ok_wall, "\nwalls %d floors %d ornaments %d" % [g.walls.size(), g.floors.size(), g.decor.size()])
+	await shot("21-painting")
+	main.hud.cancel_place()
+	main.set_speed(0)
+	await wait(25)
+	await shot("22-compound")
+	main.cam.zoom = Vector2(1.0, 1.0)
+	main.cam.position = Art.iso(Vector2(c) + Vector2(-3, 0))
+	await shot("23-close")
+
+## Roofs, talk, visitors, weather, and the lands beyond.
+func world() -> void:
+	var g: Dictionary = main.g
+	g.enemies = []
+	g.raiding = false
+	g.next_raid = g.time + 99999
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "dorm")[0]
+	var d: Dictionary = g.disciples[0]
+	var far: Array = g.disciples.slice(1)
+	for o: Dictionary in far: o.pos = Vector2(World.center(g)) + Vector2(3, 9)
+	d.pos = Vector2(r.x + 6, r.y + 6)
+	d.task = {}
+	main.cam.zoom = Vector2(1.6, 1.6)
+	main.cam.position = Art.iso(Vector2(r.x + 1, r.y + 1))
+	await wait(40)
+	await shot("30-roof-solid")
+	d.pos = Vector2(r.x - 1, r.y - 1)
+	await wait(40)
+	print("roof fades: ", main.valley._veil[r.id] > 0.9)
+	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "text": "Ask the mountain. It likes you."})
+	Guests.arrive(g, Guests.stranger(g, "reed"), "Envoy", {})
+	g.guests[-1].pos = Vector2(r.x + 5, r.y + 3)
+	await shot("31-roof-faded")
+	g.guests = []
+	main.hud._tab = "Life"
+	main.hud.open_disciple(d.id)
+	await shot("32-mind")
+	main.hud.close_sheet()
+	await press("World")
+	await shot("33-world")
+	var map: Control = main.hud.modal.find_children("*", "RegionMap", true, false)[0] if main.hud.modal.find_children("*", "RegionMap", true, false) else null
+	if map == null: map = _map(main.hud.modal)
+	var tap_site := func(s: Dictionary) -> void: await touch(map.get_global_transform_with_canvas() * (Vector2(s.x, s.y) * map._k()))
+	await tap_site.call(g.region.sites[1])
+	await shot("34-sect")
+	var near: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known and s.kind != "seat" and s.ready <= g.time)[0]
+	await tap_site.call(near)
+	for o: Dictionary in g.disciples:
+		if not Region.can_go(o) and main.hud._party.size() < 2: await press(o.name.get_slice(" ", 1))
+	await shot("35-party")
+	var c := find("Set out")
+	if c:
+		var sc: ScrollContainer = main.hud.modal.get_meta("info").get_parent()
+		sc.ensure_control_visible(c)
+		await wait(4)
+	await press("Set out")
+	print("party sent by touch: ", g.region.trips.size() > 0)
+	await shot("36-travelling")
+	var t: Dictionary = g.region.trips[0]
+	main.hud.close_modal()
+	Tales.begin(g, Tales.pool(g, near.kind, near), {"trip": t.id, "site": near.id, "sect": near.sect})
+	await wait(20)
+	await shot("37-tale")
+	await press(Events.view(g).options[0][0])
+	print("tale resolved by touch: ", g.event.is_empty())
+	while Sim.weather(g) != "rain": g.time += Data.DAY
+	main.valley.want_sight = true
+	main.cam.position = Art.iso(Vector2(g.wonders[0].x, g.wonders[0].y))
+	await wait(30)
+	await shot("38-rain-spring")
+	main.valley.want_sight = false
+	main.cam.zoom = Vector2(0.3, 0.3)
+	main.cam.position = Art.iso(Vector2(World.center(g)))
+	await wait(30)
+	var from := Time.get_ticks_usec()
+	for i in 20:
+		main.valley._slow = 0
+		main.valley.refresh(0.016, true)
+	print("full valley refresh %d ms, %d trees and stones" % [(Time.get_ticks_usec() - from) / 20000, g.nodes.size()])
+	await shot("39-far")
+	main.set_speed(3)
+	main.cam.zoom = Vector2(1.4, 1.4)
+	for i in 500:
+		await process_frame
+		if main.hud.modal and g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if main.hud.modal and g.event.is_empty(): main.hud.close_modal()
+		if main.valley._talk and i > 60: break
+	print("overheard: ", main.valley._talk)
+	if main.valley._talk and main.valley.figs.has("d%d" % main.valley._talk.keys()[0]): main.cam.position = main.valley.figs["d%d" % main.valley._talk.keys()[0]].position
+	main.set_speed(0)
+	await shot("40-talk")
+	main.hud._tab = "Work"
+	main.hud.open_disciple(g.disciples[0].id)
+	await shot("41-why")
+	main.hud.close_sheet()
+	root.size = Vector2i(1404, 648)
+	await wait(20)
+	main.hud._site = 1
+	main.hud.show_world()
+	await shot("42-world-wide")
+
+## Scrolls the sheet or dialog until something is in view, then taps it.
+func reach(text: String) -> void:
+	await wait(14)
+	var c := find(text)
+	if c == null:
+		printerr("NOT FOUND: ", text)
+		return
+	var up: Node = c.get_parent()
+	while up and not up is ScrollContainer: up = up.get_parent()
+	if up: (up as ScrollContainer).ensure_control_visible(c)
+	await wait(4)
+	if up and c.get_global_rect().end.y > main.hud.nav.global_position.y and main.hud.sheet.is_ancestor_of(c): printerr("UNDER THE BAR: ", text)
+	await touch(c.get_global_rect().get_center())
+
+func calm(g: Dictionary) -> void:
+	g.next_raid = g.time + 99999
+	g.next_thief = g.time + 99999
+	g.next_event = g.time + 99999
+	g.enemies = []
+	g.event = {}
+	g.goal = maxi(g.goal, 12)
+	for t: Dictionary in g.region.trips: g.disciples += t.party
+	g.region.trips = []
+	for d: Dictionary in g.disciples:
+		d.hp = Person.max_hp(d)
+		d.downed = false
+
+## Missions, talking, refusing, contest.
+func people() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.stock.spirit = 40
+	for m: Dictionary in g.board.duplicate(): Board.remove(g, m)
+	var d: Dictionary = g.disciples[1]
+	Board.post(g, Board.make(g, d.id, "spar", g.disciples[0].id, 1, 0))
+	await press("Missions")
+	await press("Write a mission")
+	await shot("60-compose")
+	await reach("Stand watch")
+	await reach("Pin it to the board")
+	print("pinned by touch: ", g.board.any(func(m: Dictionary) -> bool: return m.official and m.kind == "watch"))
+	await shot("61-board")
+	main.hud.close_sheet()
+	main.hud._tab = "Talk"
+	main.hud.open_disciple(d.id)
+	await reach("Praise")
+	await shot("62-talk")
+	await reach("Give a task")
+	await wait(4)
+	await reach(d.name)
+	await shot("63-ask")
+	d.loyal = 0.0
+	var tries := 0
+	while tries < 12 and not find("Let it go"):
+		tries += 1
+		if main.hud.modal: main.hud.close_modal()
+		main.hud.board._ask(d, false)
+		await wait(3)
+	print("refused at last: ", find("Let it go") != null)
+	await shot("64-refused")
+	await reach("Let it go")
+	d.loyal = 60.0
+	d.stage = maxi(d.stage, 5)
+	d.hp = Person.max_hp(d)
+	d.path = ""
+	d.rank = 1
+	main.hud._tab = "Qi"
+	main.hud.open_disciple(d.id)
+	await shot("65-fork")
+	await reach("The Sword Path")
+	print("path chosen by touch: ", d.path)
+	main.hud._tab = "Talk"
+	await wait(12)
+	await reach("Raise to core disciple")
+	print("promoted by touch: ", d.rank == 2)
+	d.born = g.time - 26 * Data.YEAR
+	var o: Dictionary = g.disciples[0]
+	o.born = d.born
+	Lives.wed(g, d, o, true)
+	Lives._child(g, d, o)
+	g.children[0].since = g.time - 7 * Data.DAY
+	d.demon = 44.0
+	main.hud._tab = "Life"
+	main.hud.open_disciple(d.id)
+	await shot("66-life")
+	main.hud.close_sheet()
+	g.cup.next = g.time + 1000
+	g.cup.who = -1
+	g.fair.kind = ""
+	main.hud._site = -1
+	await press("World")
+	await shot("67-news")
+	await reach("%s %d" % [Lives.short(d), Person.might(d)])
+	print("champion chosen by touch: ", g.cup.who == d.id)
+	main.hud.close_modal()
+	g.event = {}
+	g.cup.next = g.time
+	Cup.daily(g)
+	await wait(20)
+	await shot("68-bout")
+	var n := 0
+	while g.bout and not g.bout.result and n < 40:
+		n += 1
+		await press("Feint")
+	await shot("69-bout-over")
+	await press("Continue")
+	print("contest played by touch: ", g.bout.is_empty())
+	main.hud._new_sect(true)
+	await shot("70-new-sect")
+	main.hud._new_sect(true, 2)
+	await wait(2)
+
+## Posts, wages, halls, orders, prices, caravans.
+func money() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for res: String in g.stock: g.stock[res] = 120
+	for t: String in ["yard", "market", "library", "forge"]:
+		if Halls.has_room(g, t): continue
+		var p := Sim.suggest(g, t, "timber")
+		g.rooms.append({"id": g.next_id, "type": t, "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	for d: Dictionary in g.disciples:
+		d.job = {}
+		d.loyal = 95.0
+	g.market.orders = []
+	var d: Dictionary = g.disciples[0]
+	Halls.take_post(g, d, "alchemist")
+	Halls.take_post(g, g.disciples[1], "trader")
+	d.hall = "cauldron"
+	d.merit = {"cauldron": 9.0}
+	g.halls.cauldron.head = -1
+	while g.market.orders.size() < 3: Market._ask(g)
+	await press("Missions")
+	await press("Posts")
+	await shot("81-posts")
+	await reach("Gate guard")
+	await wait(12)
+	await shot("82-post")
+	var more: Control = null
+	for n: Node in _all(main.hud.modal): if n is Button and n.text == "+": more = n
+	for i in 9: await touch(more.get_global_rect().get_center())
+	print("pay set by touch: ", g.posts.guard.pay)
+	await wait(12)
+	var free: Array = g.disciples.filter(func(x: Dictionary) -> bool: return x.job.is_empty())
+	await reach(free[0].name)
+	await wait(6)
+	await shot("83-offer")
+	var tries := 0
+	while Halls.holders(g, "guard").is_empty() and tries < 9:
+		tries += 1
+		main.hud.halls._offer(free[0], "guard")
+		await wait(4)
+	await shot("84-signed")
+	print("someone signs: ", Halls.holders(g, "guard").size() == 1)
+	main.hud.close_modal()
+	await reach("Halls")
+	await shot("85-halls")
+	await reach("Medicine Hall 丹堂")
+	await wait(12)
+	await shot("86-hall")
+	await reach("Make head")
+	print("head made by touch: ", g.halls.cauldron.head >= 0)
+	main.hud.close_modal()
+	await reach("Orders")
+	await shot("87-orders")
+	await reach("Accept")
+	print("order accepted by touch: ", g.market.orders.any(func(o: Dictionary) -> bool: return o.taken))
+	g.disciples[1].job.ask = 7
+	main.hud._tab = "Work"
+	main.hud.open_disciple(g.disciples[1].id)
+	await wait(8)
+	await shot("88-work")
+	await reach("Agree to 7")
+	print("raise by touch: ", g.disciples[1].job.wage == 7)
+	g.wars.append({"a": "iron", "b": "kite", "until": g.time + 9999})
+	Market.daily(g)
+	Market.daily(g)
+	await press("Stores")
+	await reach("Market")
+	await shot("89-market")
+	await reach("Timber, 10 for %.1f" % Market.price(g, "wood"))
+	await wait(12)
+	await shot("90-good")
+	main.hud.close_modal()
+	await reach("The lender")
+	await wait(6)
+	await shot("91-books")
+	main.hud.close_sheet()
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0]
+	s.known = true
+	main.hud._site = s.id
+	main.hud._aim = "trade"
+	main.hud._party = [g.disciples[-1].id]
+	main.hud.show_world()
+	await wait(6)
+	await shot("92-caravan")
+	await reach("Set out")
+	print("caravan sent by touch: ", g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "trade" and t.cargo))
+	main.hud.close_modal()
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "market")[0]
+	main.cam.zoom = Vector2(1.7, 1.7)
+	main.cam.position = Art.iso(Vector2(r.x + 1.5, r.y + 1.5))
+	await wait(30)
+	await shot("93-market-street")
+
+## The gate, gatherings, the master's heart, and play without an end.
+func beyond() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for r: String in g.stock: g.stock[r] = 150
+	for i in 3:
+		var p := Sim.suggest(g, "dorm", "timber")
+		g.rooms.append({"id": g.next_id, "type": "dorm", "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	g.time = 25 * Data.DAY
+	Admission.daily(g)
+	await wait(20)
+	g.time += 9 * Data.HOUR
+	await wait(12)
+	print("the goal strip fits: ", main.hud.top.size.y < 240 and main.hud.alerts.position.y < 260)
+	await shot("A1-gate-alert")
+	await press("The gate is open")
+	await wait(12)
+	await shot("A2-gate")
+	var who: Dictionary = g.gate.people[0]
+	await reach(who.name)
+	await wait(8)
+	for t: String in Admission.TESTS: await reach(Admission.TESTS[t].name)
+	await wait(8)
+	await shot("A3-applicant")
+	var n: int = g.disciples.size()
+	await reach("Take them in")
+	print("admitted by touch: ", g.disciples.size() == n + 1)
+	main.hud.close_modal()
+	g.gate = {}
+	g.goal = 9
+	g.fame = 40
+	g.fair = {"at": g.time + 3 * Data.DAY, "kind": "pills", "host": "reed", "party": [], "ours": false, "last": ""}
+	main.hud._site = -1
+	await press("World")
+	await wait(8)
+	await shot("A4-invitation")
+	await reach("%s %d" % [Lives.short(g.disciples[0]), Fairs.skill(g.disciples[0], "alchemy")])
+	print("delegate chosen by touch: ", g.fair.party.size() == 1)
+	main.hud.close_modal()
+	main.set_speed(0)
+	Fairs._begin(g, "pills", "reed", -1, g.disciples[0].id)
+	await wait(20)
+	await shot("A5-fair")
+	await reach("Sit in on the talks")
+	await wait(20)
+	await shot("A6-fair-after")
+	print("gathering by touch: ", g.event.get("left", 0) == 1)
+	g.event = {}
+	main.hud.close_modal()
+	for s: String in ["reed", "kite"]: Master.meet(g, s)
+	g.me.hearts[0].bond = 85.0
+	g.me.hearts[0].state = "lover"
+	g.disciples[1].rank = 3
+	g.disciples[1].stage = 5
+	g.disciples[1].born = g.time - 30 * Data.YEAR
+	await press("Disciples")
+	await wait(6)
+	await shot("A7-disciples")
+	await reach(g.me.name)
+	await wait(6)
+	await shot("A8-you")
+	await reach("Heart")
+	await wait(6)
+	await reach(Master.them(g, g.me.hearts[0]).name)
+	await wait(10)
+	await shot("A9-heart")
+	var was: int = g.me.acted
+	await reach("Ask them to marry")
+	print("proposal by touch: ", g.me.acted != was, " ", g.me.hearts[0].state)
+	await wait(10)
+	await shot("B1-answer")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	Endless.begin(g)
+	Endless.daily(g)
+	g.goal = Goals.LIST.size()
+	Goals.step(g)
+	var d: Dictionary = g.disciples[0]
+	d.stage = 10
+	d.law = "tide"
+	d.path = "heart"
+	main.hud._tab = "Qi"
+	main.hud.open_disciple(d.id)
+	await wait(20)
+	await shot("B2-endless")
+	g.won = true
+	g.endless = false
+	g.erase("won_seen")
+	main.hud.close_sheet()
+	await wait(20)
+	await shot("B3-won")
+	await reach("Go on without an end")
+	print("endless by touch: ", g.endless)
+	main.hud.show_title(true)
+	await wait(6)
+	await press("Found a new sect")
+	await wait(6)
+	await reach("Endless")
+	await wait(6)
+	await shot("B4-new")
+
+func _all(n: Node) -> Array:
+	var out := [n]
+	for c in n.get_children(): out += _all(c)
+	return out
+
+## Gear, arts, crafts, land, beasts and the new rooms.
+func things() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for res: String in g.stock: g.stock[res] = 200
+	var d: Dictionary = g.disciples[0]
+	d.gear = {}
+	for x: Array in [["weapon", "sword", 3], ["armor", "robe", 1], ["beast", "crane", 2]]: Items.receive(g, d, Items.make(g, x[0], x[1], x[2]))
+	var secret := Items.make(g, "charm", "mirror", 4)
+	secret.hidden = true
+	d.bag = [secret]
+	g.vault = [Items.make(g, "weapon", "fan", 4), Items.make(g, "armor", "mail", 0), Items.make(g, "charm", "gourd", 2)]
+	Arts.shelve(g, Arts.invent(g, "heart", "fire", 4, d.name))
+	Arts.shelve(g, Arts.invent(g, "form", "water", 3, ""))
+	d.law = "ember"
+	Arts.learn(g, d, g.shelf[-2])
+	for i in g.disciples.size() - 1: Items.receive(g, g.disciples[i + 1], Items.make(g, "beast", ["tortoise", "wolf", "lynx", "boar"][i % 4], 1 + i % 3))
+	main.hud._tab = "Gear"
+	main.hud.open_disciple(d.id)
+	await shot("71-gear")
+	await reach("Something wrapped in cloth")
+	await shot("72-secret")
+	await reach("Leave it")
+	await reach(g.vault[0].name)
+	await reach("Give it to")
+	print("given by touch: ", d.gear.weapon.tier == 4)
+	await press("Stores")
+	await shot("73-goods")
+	await press("Pills")
+	await shot("74-pills")
+	await press("Armoury")
+	await shot("75-armoury")
+	await reach("Fine work")
+	print("fine work set by touch: ", g.smith.fine == 1)
+	await press("Arts")
+	await shot("76-arts")
+	main.hud.close_sheet()
+	var at := World.center(g) + Vector2i(-6, 7)
+	for t: String in ["infirmary", "forge", "loom", "treasury", "den", "stage"]:
+		var p := Sim.suggest(g, t, "timber")
+		g.rooms.append({"id": g.next_id, "type": t, "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+		var a := Studio.me.inside(g.rooms[-1])
+		at = p
+	var sheet := Control.new()
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var y := 4.0
+	var bg := ColorRect.new()
+	bg.color = Color("667f3a")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheet.add_child(bg)
+	for i in 6:
+		var pic := TextureRect.new()
+		pic.texture = Studio.me.inside(g.rooms[-6 + i])
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.position = Vector2(4 + i % 2 * 212, 4 + i / 2 * 290)
+		pic.scale = Vector2(0.95, 0.95) if g.rooms[-6 + i].type != "stage" else Vector2(0.8, 0.8)
+		sheet.add_child(pic)
+	main.hud.add_child(sheet)
+	await wait(30)
+	await shot("77-rooms")
+	sheet.queue_free()
+	for i in g.disciples.size():
+		g.disciples[i].pos = Vector2(g.post) + Vector2(-2 + i * 1.3, 2 + i % 2)
+		g.disciples[i].task = {}
+	main.cam.zoom = Vector2(1.8, 1.8)
+	main.cam.position = Art.iso(Vector2(g.post) + Vector2(1, 1))
+	g.fx.append({"pos": g.disciples[0].pos, "kind": "art", "text": "Crimson Phoenix Blade", "el": "fire", "power": "sweep"})
+	await wait(1)
+	await shot("78-board-beasts")
+	main.cam.zoom = Vector2(1.0, 1.0)
+	main.cam.position = Art.iso(Vector2(at))
+	await wait(20)
+	await shot("79-new-rooms")
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vein")[0]
+	s.known = true
+	s.visits = 1
+	s.owner = ""
+	main.hud._site = s.id
+	main.hud.show_world()
+	await wait(6)
+	await reach("Raise our banner")
+	print("claimed by touch: ", s.owner == "us")
+	s.threat = {"sect": "iron", "until": g.time + 900}
+	main.hud._aim = ""
+	main.hud._site_panel()
+	await shot("80-land")
+	main.hud.close_modal()
+	await wait(20)
+	await press("%s is threatened" % s.name)
+	print("alert opens the place: ", main.hud.modal != null and main.hud._site == s.id)
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	main.cam.zoom = Vector2(1.6, 1.6)
+	main.cam.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5))
+	for x: Dictionary in g.disciples: x.pos = Vector2(World.center(g)) + Vector2(12, -12)
+	await wait(30)
+	await touch(root.canvas_transform * Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)))
+	print("tapping the board opens it: ", main.hud._sheet_kind == "board")
+
+func _map(n: Node) -> Control:
+	for c in n.get_children():
+		if c is RegionMap: return c
+		var x := _map(c)
+		if x: return x
+	return null
+
+## The optional model, from choosing its file to words over people's heads. Needs VOICE_MODEL=/path/to/model.gguf.
+func voices(file: String) -> void:
+	Engine.max_fps = 30  # a phone draws with its own chip; here drawing would steal the model's processor time
+	var v: Voice = main.voice
+	var g: Dictionary = main.g
+	g.next_raid = g.time + 99999
+	main.hud.show_voices()
+	await shot("50-voices-off")
+	v.take_file("res://project.godot")
+	print("wrong file refused: ", v.state.begins_with("That is not"))
+	v.take_file(file)
+	var from := Time.get_ticks_msec()
+	while v.state in ["copying", "loading"]: await process_frame
+	print("voice %s after %d s, guard cleared: %s" % [v.state, (Time.get_ticks_msec() - from) / 1000, not v.config.get_value("voice", "loading", true)])
+	main.hud.close_modal()
+	main.cam.zoom = Vector2(1.5, 1.5)
+	var worst := 0.0
+	var seen := {}
+	from = Time.get_ticks_msec()
+	while (v.used < 1 or not seen.has("said")) and Time.get_ticks_msec() - from < 30000:
+		if main.hud.modal and g.event: Events.choose(g, 0)
+		if main.hud.modal: main.hud.close_modal()
+		var d: Dictionary = g.disciples[0]
+		var o: Dictionary = g.disciples[1]
+		for x: Dictionary in [d, o]:
+			x.food = 90.0
+			x.rest = 90.0
+		if d.task.get("kind", "") != "chat" and v._queue.is_empty() and v._job.is_empty():
+			o.task = {}
+			o.pos = d.pos + Vector2(5, 3)
+			Brain._start(g, d, "chat", Vector2i(o.pos), 26, {"with": o.id, "tries": 0})
+		main.set_speed(1)
+		main.cam.position = Art.iso(d.pos)
+		var t := Time.get_ticks_usec()
+		await process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
+		for id: int in main.valley._talk:
+			var said: String = main.valley._talk[id][0]
+			if said == "…" and not seen.has("wait"):
+				seen.wait = true
+				await shot("51-thinking")
+			if v.heard and v.heard[0].contains(said) and not seen.has("said"):
+				seen.said = true
+				await shot("52-said")
+	print("written %d, refused %d, last %d ms, longest frame %d ms, thinking shown %s, said %s" % [v.used, v.refused, v.last_ms, worst, seen.has("wait"), seen.has("said")])
+	main.set_speed(0)
+	main.hud.show_voices()
+	await shot("53-voices-on")
+	v._store("loading", true)
+	var again := Voice.new()
+	again.setup(v.config)
+	print("a load that never came back is not retried: ", not again.on and again.model == null)
+	v.remove_file()
+	print("file removed: ", not v.has_file(), ", off: ", not v.active())
+
+func shut() -> void:
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	await wait(8)
+
+## The morning desk, standing orders and explanations.
+func desk() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.hard = 2
+	g.disciples[0].rank = 0
+	Halls.take_post(g, g.disciples[1], "guard")
+	g.disciples[1].job.ask = 6
+	g.stock.spirit = 90
+	g.standing.report = "new"
+	g.next_raid = g.time + 9 * Data.HOUR
+	g.raid_warned = true
+	g.plan = "purse"
+	g.want = {"id": "drought", "from": g.time - 10, "until": g.time + 3 * Data.DAY}
+	g.report = {"at": 0, "keys": []}
+	Steward._lay(g)
+	print("report asks to be shown: ", g.report.show)
+	await wait(20)
+	await shot("C1-desk")
+	await reach("Agree")
+	print("raise settled by touch: ", g.disciples[1].job.ask == 0)
+	await reach("Standing orders")
+	await wait(8)
+	await shot("C2-orders")
+	await reach("Off")
+	print("order switched by touch: ", g.standing.values().count(true) == 1)
+	await shut()
+	g.enemies = []
+	g.raid_warned = false
+	g.next_raid = g.time + 9999
+	g.want = {}
+	g.standing.teach = true
+	g.lessons.erase("world")
+	g.lessons.at = -99999
+	g.goal = 4
+	await wait(12)
+	await shot("C3-lesson")
+	await press("Show me")
+	await wait(12)
+	await shot("C4-shown")
+	await shut()
+	g.standing.teach = false
+	main.hud.desk.lessons()
+	await wait(8)
+	await shot("C5-lessons")
+	await shut()
+	await shot("C6-calm")
+
+## An heir, a new master, returning people, and the second mountain.
+func seat() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.goal = 20
+	for r: String in g.stock: g.stock[r] = 150
+	while g.disciples.size() < 9: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		Admission.season(d, 5 - i / 3)
+		d.rank = 3 - i / 3
+		d.path = ["sword", "body", "heart"][i % 3]
+		d.job = {}
+		d.mission = -1
+		d.loyal = 95.0
+		d.declined = -99999
+		d.born = g.time - (26 + i) * Data.YEAR
+	g.me.born = g.time - 69 * Data.YEAR
+	main.hud.me.show()
+	await wait(8)
+	await shot("D1-me")
+	await reach("Nobody is named")
+	await wait(10)
+	await shot("D2-heirs")
+	await reach(Heir.candidates(g)[0].name)
+	await wait(10)
+	await shot("D3-heir")
+	for i in 20:
+		if g.me.heir >= 0: break
+		var c: Dictionary = Heir.candidates(g)[0]
+		c.declined = -99999
+		main.hud.me._heir_card(c)
+		await reach("Ask them")
+	print("heir named by touch: ", g.me.heir >= 0)
+	await wait(8)
+	await shot("D4-named")
+	await shut()
+	var was: String = g.me.name
+	Heir.succeed(g, "age")
+	await wait(16)
+	await shot("D5-seat")
+	await reach("Take the seat")
+	print("a new master: ", was != g.me.name, " ", g.event.is_empty())
+	await shut()
+	main.hud.me.show()
+	await wait(10)
+	await shot("D6-new-me")
+	await shut()
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+	s.owner = "us"
+	s.known = true
+	main.hud._site = s.id
+	main.hud.show_world()
+	await wait(8)
+	await reach("Found a daughter house here")
+	await wait(10)
+	await shot("D7-found")
+	for d: Dictionary in [Peak.heads(g)[0], g.disciples[-1], g.disciples[-2]]: await reach(Lives.short(d))
+	await wait(6)
+	await reach("Found the house")
+	await wait(12)
+	print("founded by touch: ", not g.peak.is_empty())
+	await shot("D8-house")
+	await reach("Send a cart" if find("Send a cart") else Peak.ACTS.cart[0])
+	await shut()
+	main.hud.show_world()
+	await wait(8)
+	await shot("D9-map")
+	await shut()
+	for t: String in ["foe", "friend", "caught"]:
+		var d: Dictionary = g.disciples[-1]
+		Saga.leave(g, d, "kite", "friend" if t == "friend" else "foe")
+		Person.remove(g, d, false)
+		g.event = {"id": "saga", "tale": t, "x": d.id, "recruit": g.exiles[-1].person}
+		await wait(14)
+		await shot("E-" + t)
+		g.event = {}
+		await shut()
+
+## Light and weather: the great moments on the map.
+func lights() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	main.cam.zoom = Vector2(1.2, 1.2)
+	var at := Vector2(World.center(g))
+	main.cam.position = Art.iso(at) - Vector2(0, 120)
+	for k: String in ["rise", "great", "broke", "strike", "ascend"]:
+		main.valley.burst(k, at, Look.EL.fire.lightened(0.3) if k == "great" else Color("ffe9a8"))
+		var e: Dictionary = main.valley.light.live[-1]
+		e.age = {"rise": 0.35, "great": 0.6, "broke": 0.35, "strike": 0.08, "ascend": 1.6}[k]
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/F-%s.png" % [out, k])
+		while main.valley.light.live: await process_frame
+	var d: Dictionary = g.disciples[0]
+	d.stage = 6
+	d.qi = 9999
+	main.valley.light.storm = {}
+	d.law = d.law if d.law else "tide"
+	var p := Sim.suggest(g, "altar", "timber")
+	g.rooms.append({"id": g.next_id, "type": "altar", "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	g.next_id += 1
+	g.trib = {}
+	Trib.start(g, d, false)
+	main.cam.position = Art.iso(d.pos) - Vector2(0, 100)
+	await wait(50)
+	await shot("F-trib")
+	main.hud.modal.visible = false
+	await shot("F-storm")
+	main.hud.modal.visible = true
+	await press("Endure")
+	print("the dialog steps aside for the strike: ", main.hud.modal == null, " and time stands still: ", g.trib.wave == 1)
+	var now: int = g.time
+	main.set_speed(2)
+	await create_timer(0.4).timeout
+	var still: bool = g.time == now
+	await create_timer(1.5).timeout
+	print("still ", still, ", dialog back: ", find("Strike 2 of 9") != null)
+
+## The two ladders, a page pulled all the way up, and a tree with someone behind it.
+func ranks() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	var d: Dictionary = g.disciples[0]
+	for i in 6: g.vault.append(Items.make(g, "weapon", ["sword", "spear", "fan"][i % 3], [4, 3, 2, 2, 1, 0][i], "", [2, 1, 3, 0, 2, 1][i]))
+	main.hud.open_disciple(d.id)
+	await wait(12)
+	await shot("N1-stage")
+	await press("See all the realms")
+	await shot("N2-realms")
+	main.hud.close_modal()
+	main.hud._tab = "Gear"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("N3-gear-tall")
+	main.hud.close_sheet()
+	main.hud.stores.show("Armoury")
+	await wait(8)
+	await shot("N4-armoury")
+	await press("How things are ranked")
+	await shot("N5-ranks")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	var tree := {}
+	for n: Dictionary in g.nodes:
+		if n.kind == "tree" and World.reachable(g, n.x - 1, n.y - 1) and (tree.is_empty() or Vector2(World.center(g)).distance_to(Vector2(n.x, n.y)) < Vector2(World.center(g)).distance_to(Vector2(tree.x, tree.y))): tree = n
+	d.pos = Vector2(tree.x - 1, tree.y - 1)
+	d.task = {}
+	main.cam.position = Art.iso(d.pos)
+	main.cam.zoom = Vector2(1.4, 1.4)
+	g.fx.append({"kind": "layer", "pos": d.pos, "who": d.id, "el": "water", "text": Cultivation.han(d)})
+	await wait(20)
+	await shot("N6-tree")

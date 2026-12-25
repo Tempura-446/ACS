@@ -1,0 +1,204 @@
+class_name Steward
+## Keeps the master's desk short: what needs a decision today, orders that stand until changed,
+## and a word of explanation the first time something new turns up.
+
+const HOUR := 6  ## when the morning report is laid on the table
+const STANDING := {
+	"raise": ["Agree to fair raises", "As long as the stores can cover the next payday"],
+	"rank": ["Raise those who have earned it", "Nobody waits for a rank they have reached"],
+	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
+	"champion": ["Send our strongest to the contest", "Whoever is fit when the entry closes"],
+	"land": ["Defend our land", "Two of our strongest go, if the odds are better than even"],
+}
+const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
+
+static func fresh() -> Dictionary:
+	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "keep": {}, "report": "new", "teach": true}
+
+# --- what needs a decision ---
+
+## Everything only the master can decide: {key, text, to, acts: [[label, key]]}.
+## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master.
+static func asks(g: Dictionary) -> Array:
+	var out := []
+	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
+	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
+	for d: Dictionary in g.disciples:
+		var n: String = d.name
+		if not d.law and d.qi >= 40:
+			var law := best_law(d)
+			add.call("law%d" % d.id, "%s needs a law" % n, d.id, [[Data.LAWS[law].name, "law"]])
+		elif Cultivation.can_break(d): add.call("break%d" % d.id, "%s can break through" % n, d.id)
+		elif d.stage >= 6 and Cultivation.grows(g, d) and Cultivation.is_full(d): add.call("trib%d" % d.id, "%s is ready for the tribulation" % n, d.id)
+		if d.despair >= 24 or d.get("packing", 0) >= 2: add.call("leave%d" % d.id, "%s may leave" % n, d.id, [["Sit with them", "comfort"]] if Lives.can_say(g, d, "comfort") else [])
+		if d.oath and d.oath.until - g.time < Data.DAY: add.call("oath%d" % d.id, "%s waits for your promise" % n, d.id)
+		if d.demon >= 75: add.call("demon%d" % d.id, "%s's inner demon stirs" % n, d.id, [["Sit with them", "comfort"]] if Lives.can_say(g, d, "comfort") else [])
+		if d.stage >= 4 and not d.path: add.call("fork%d" % d.id, "%s stands at a fork" % n, d.id)
+		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
+		if Lives.may_rise(d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
+	for s: Dictionary in g.region.sites:
+		if s.owner != "us" or not s.threat: continue
+		var party := defenders(g, s)
+		var out_there: bool = g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.aim == "hold" and t.stage == "out")
+		if not out_there: add.call("land%d" % s.id, "%s is threatened" % s.name, -2, [["Send %s, %d%%" % [Region.names(party), Region.odds(g, party, s, "hold")], "send"]] if party else [])
+	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
+		var top := champion(g)
+		add.call("cup%d" % g.cup.next, "Choose a champion", -2, [["Send %s" % Lives.short(top), "send"]] if top else [])
+	if g.fair.kind and not g.fair.ours and g.fair.party.is_empty() and not Fairs.problem(g, g.fair.kind, g.fair.host): add.call("fair%d" % g.fair.at, "An invitation: %s" % Fairs.LIST[g.fair.kind].name, -2)
+	var ready: Array = g.market.orders.filter(func(o: Dictionary) -> bool: return o.taken and Market.order_ready(g, o))
+	var open: Array = g.market.orders.filter(func(o: Dictionary) -> bool: return not o.taken)
+	if ready: add.call("ready%d" % ready[0].id, "A paid order is ready", -3, [["Hand it over for %d" % ready[0].fee, "give"]])
+	elif open: add.call("order%d" % open[0].id, "Someone wants to hire a hall", -3, [["%s, for %d" % [Market.order_text(open[0]), open[0].fee], "take"], ["Decline", "drop"]])
+	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: add.call("pay", "Not enough for payday", -4)
+	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
+	var lacking := Sim.unstaffed(g)
+	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
+	if g.stock.rice + g.stock.meals < g.disciples.size(): add.call("food", "Food is running out", -1)
+	if Events.beds(g) < Person.everyone(g).size() and g.goal > 0: add.call("beds", "Not enough beds", -1)
+	return out
+
+## Settles a matter straight from the desk. Returns false when it can no longer be done.
+static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
+	if not asks(g).any(func(x: Dictionary) -> bool: return x.key == a.key and x.acts.any(func(y: Array) -> bool: return y[1] == what)): return false
+	var kind: String = a.key.rstrip("0123456789")
+	var d := Person.find(g, a.to) if a.to >= 0 else {}
+	match kind:
+		"law": Cultivation.choose_law(g, d, best_law(d))
+		"leave", "demon": Lives.tell(g, d, "comfort")
+		"raise": Halls.answer_raise(g, d, what == "yes")
+		"rank": Lives.promote(g, d)
+		"cup": g.cup.who = champion(g).id
+		"land":
+			var s := Region.site(g, int(a.key.trim_prefix("land")))
+			return Region.send(g, defenders(g, s).map(func(x: Dictionary) -> int: return x.id), s.id, "hold")
+		"ready", "order":
+			for o: Dictionary in g.market.orders.duplicate():
+				if a.key != kind + str(o.id): continue
+				if what == "give": return Market.deliver(g, o)
+				if what == "take": Market.accept(g, o)
+				else: g.market.orders.erase(o)
+	return true
+
+static func best_law(d: Dictionary) -> String:
+	var best := "greenwood"
+	for l: String in Data.LAWS: if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+	return best
+
+static func _fit(g: Dictionary) -> Array:
+	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	return out
+
+static func champion(g: Dictionary) -> Dictionary:
+	var fit := _fit(g)
+	return fit[0] if fit else {}
+
+static func defenders(g: Dictionary, s: Dictionary) -> Array:
+	var party := _fit(g).filter(func(d: Dictionary) -> bool: return d.id != g.cup.who).slice(0, 2)
+	return party if party and Region.problem(g, party.map(func(d: Dictionary) -> int: return d.id), s, "hold") == "" else []
+
+# --- standing orders ---
+
+## How much of something is never sold, whoever asks.
+static func kept(g: Dictionary, res: String) -> int:
+	return int(g.standing.keep.get(res, 0))
+
+static func hourly(g: Dictionary) -> void:
+	var st: Dictionary = g.standing
+	if Region.open(g) or Halls.open(g):
+		for a: Dictionary in asks(g):
+			match a.key.rstrip("0123456789"):
+				"raise":
+					if st.raise and Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: settle(g, a, "yes")
+				"rank": if st.rank: settle(g, a, "yes")
+				"ready": if st.work: settle(g, a, "give")
+				"order":
+					if st.work and not (g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)): settle(g, a, "take")
+				"cup": if st.champion and Cup.days_left(g) <= 1: settle(g, a, "send")
+				"land":
+					var s := Region.site(g, int(a.key.trim_prefix("land")))
+					var party := defenders(g, s)
+					if st.land and party and g.disciples.size() > 3 and not g.enemies and Region.odds(g, party, s, "hold") > 50: settle(g, a, "send")
+	if int(g.time / Data.HOUR) % 24 == HOUR: _lay(g)
+
+static func a_raise(g: Dictionary, id: int) -> int:
+	var d := Person.find(g, id)
+	return d.job.ask - d.job.wage if d and d.job else 0
+
+# --- the morning report ---
+
+## What happened since yesterday's report, the worst of it first.
+static func news(g: Dictionary, since: int) -> Array:
+	var out: Array = g.log.filter(func(l: Dictionary) -> bool: return l.t > since and l.tone != "info")
+	var bad: Array = out.filter(func(l: Dictionary) -> bool: return l.tone == "bad")
+	var good: Array = out.filter(func(l: Dictionary) -> bool: return l.tone == "good")
+	var pick: Array = bad.slice(-3)
+	pick.append_array(good.slice(-(5 - pick.size())))
+	pick.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.n < b.n)
+	return pick
+
+static func _lay(g: Dictionary) -> void:
+	var was: Dictionary = g.report
+	var keys: Array = asks(g).map(func(a: Dictionary) -> String: return a.key)
+	var new_ones: Array = keys.filter(func(k: String) -> bool: return not was.get("keys", []).has(k))
+	var show: bool = g.goal >= 2 and (g.standing.report == "daily" or g.standing.report == "new" and new_ones.size() > 0)
+	g.report = {"at": g.time, "since": was.get("at", 0), "keys": keys, "show": show, "news": news(g, was.get("at", 0))}
+
+# --- explained once ---
+
+## id: [title, what it means, where to go]. In the order in which they would matter.
+const LESSONS := {
+	"law": ["Choosing a law", "A disciple who has gathered enough Qi needs a law to go further. Each law follows one element. Pick the one that matches their strongest root: the number beside the element is how well they will do.", "person"],
+	"raid": ["Something is coming", "Attackers are a day away. People fight if Guard is switched on in their Work tab, and ward towers shoot by themselves. Anyone below a third of their health falls back.", "people"],
+	"world": ["Beyond the pass", "World shows the lands around us and five other sects. Send up to three people to explore, and watch the odds. Gifts and trade make friends, and friends send fighters.", "world"],
+	"posts": ["Posts and wages", "Open a post, set the pay, and people decide for themselves whether to take it. Once they sign, they stay for the term. Payday comes every five days, and unpaid people walk.", "posts"],
+	"break": ["A breakthrough", "The way to Foundation can fail. Their page lists what helps and what hurts. Insight, a good meditation hall and a Foundation pill count most.", "person"],
+	"scout": ["They have a plan", "Clever enemies look for a weak spot before they come. The scouts tell us what they were looking at, and we have a day to do something about it.", ""],
+	"want": ["Hard times", "Two days' warning, then something runs short for a while. The Market tab buys what we lack, and standing orders can stop us selling it.", "market"],
+	"loyal": ["Loyalty", "Everyone keeps their own opinion of you. It falls when they are ignored, unpaid or passed over. Below 28 they start packing, and some go to other sects.", "person"],
+	"land": ["Holding land", "A place we hold sends its yield every day. Other sects will want it. When one marches on it we have three days to send defenders.", "world"],
+	"fork": ["A fork in the way", "From Foundation on, each person follows a path of their own. They will choose for themselves in three days if you do not advise them.", "person"],
+	"feud": ["A feud", "Two people here cannot stand each other. It ends in a reconciliation or a duel, and children remember what was done to their parents.", ""],
+	"trib": ["The tribulation", "Nine strikes of lightning. Guard costs Qi and halves a strike. Tempering hurts more and makes the core better. You may call them back while they stand.", "person"],
+	"heart": ["Your own heart", "You have met someone. Half a day of your time, once a day, goes to one person. Bonds cool when nobody tends them, and secrets come out.", "me"],
+	"heir": ["Who comes after you", "You grow old like everyone else. Name an heir while you are well, and the sect will be yours to go on leading, as them. Without one, people quarrel over the seat.", "me"],
+	"siege": ["A siege", "They come in waves and stay between them. Use the pauses: mending pills, sleep, repairs.", ""],
+	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
+	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
+}
+
+static func _due(g: Dictionary, id: String) -> bool:
+	match id:
+		"law": return g.disciples.any(func(d: Dictionary) -> bool: return not d.law and d.qi >= 40)
+		"raid": return g.raid_warned
+		"world": return Region.open(g)
+		"posts": return Halls.open(g)
+		"break": return g.disciples.any(func(d: Dictionary) -> bool: return Cultivation.can_break(d))
+		"scout": return g.plan != "" and g.raid_warned
+		"want": return not g.want.is_empty()
+		"loyal": return g.goal >= 4 and g.disciples.any(func(d: Dictionary) -> bool: return d.loyal < 40)
+		"land": return Region.held(g).size() > 0
+		"fork": return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 4 and not d.path)
+		"feud": return g.disciples.any(func(d: Dictionary) -> bool: return d.feud >= 0)
+		"trib": return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 6 and Cultivation.is_full(d))
+		"heart": return not g.me.hearts.is_empty()
+		"heir": return Heir.old(g)
+		"siege": return g.raid_warned and g.raid_kind == "siege"
+		"sky": return not g.sky.is_empty()
+		"peak": return Peak.problem(g) == ""
+	return false
+
+## The next thing worth explaining, or "". One at a time, and never two within six hours.
+static func lesson(g: Dictionary) -> String:
+	if not g.standing.teach or g.time - g.lessons.get("at", -9999) < 6 * Data.HOUR: return ""
+	for id: String in LESSONS: if not g.lessons.has(id) and _due(g, id): return id
+	return ""
+
+static func learned(g: Dictionary, id: String) -> void:
+	g.lessons[id] = true
+	g.lessons.at = g.time
+
+## A sect saved before lessons existed already knows what it has lived with.
+static func catch_up(g: Dictionary) -> void:
+	for id: String in ["law", "raid", "world", "posts", "break", "loyal", "land", "fork", "feud", "trib", "heart", "siege"]:
+		if g.goal >= 12 or _due(g, id): g.lessons[id] = true

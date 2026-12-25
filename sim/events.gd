@@ -1,0 +1,164 @@
+class_name Events
+## Story events. Every choice states its effect before it is taken.
+
+const IDS := ["wanderer", "merchant", "herbs", "quarrel", "rain", "tribute", "manuscript", "refugees", "comet"]
+
+static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
+	return Person.find(g, e.get(k, -1))
+
+static func beds(g: Dictionary) -> int:
+	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "dorm" and r.done).size() * 2 + Peak.here(g).size()
+
+static func step(g: Dictionary) -> void:
+	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
+	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
+	g.next_event = g.time + int(Rng.between(g, 1.8, 3.4) * Data.DAY)
+	var tales := Tales.pool(g, "home")
+	var needs_people: bool = Person.everyone(g).size() < 4 and _can(g, "wanderer")
+	if tales and not needs_people and Rng.chance(g, 0.62):
+		Tales.begin(g, tales, {})
+		return
+	var pool := IDS.filter(func(id: String) -> bool: return id != g.last_event and _can(g, id))
+	# An empty bed attracts people more often: a sect needs disciples.
+	if _can(g, "wanderer") and g.last_event != "wanderer" and g.disciples.size() < 5: pool += ["wanderer", "wanderer"]
+	var id: String = Rng.pick(g, pool)
+	if g.disciples.size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
+	g.last_event = id
+	var e := {"id": id, "who": Rng.pick(g, g.disciples).id}
+	if id == "wanderer": e.recruit = Person.create(g, Vector2(World.center(g)))
+	if id == "quarrel":
+		var others: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.id != e.who)
+		e.other = Rng.pick(g, others).id
+	g.event = e
+
+static func _can(g: Dictionary, id: String) -> bool:
+	match id:
+		"wanderer": return Person.everyone(g).size() < beds(g)
+		"quarrel": return g.disciples.size() > 1
+		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25 and not g.sects.iron.get("gen", 0)
+		"merchant": return g.goal >= 3
+		"manuscript", "comet": return g.goal >= 4
+	return true
+
+## {title, text, options: [[label, effect, enabled]]}
+static func view(g: Dictionary) -> Dictionary:
+	var e: Dictionary = g.event
+	if Tales.LIST.has(e.id): return Tales.view(g)
+	if e.id == "fair": return Fairs.view(g)
+	if e.id == "found": return Master.view(g)
+	if e.id == "saga": return Saga.view(g)
+	if e.id == "seat": return Heir.view(g)
+	var d := _who(g, e)
+	var n: String = d.get("name", "A disciple")
+	var s: Dictionary = g.stock
+	match e.id:
+		"wanderer":
+			var r: Dictionary = e.recruit
+			var best: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if r.roots[a] >= r.roots[b] else b)
+			return {"title": "A stranger at the gate", "text": "%s has walked nine days to find a teacher. %s and %s, with a %s root of %d." % [r.name, Data.TRAITS[r.traits[0]][0], Data.TRAITS[r.traits[1]][0].to_lower(), Data.EL_NAME[best].to_lower(), r.roots[best]],
+				"options": [["Take them in", "Gain a disciple", true], ["Send them on with rice", "Lose 3 rice, everyone's mood +4", s.rice >= 3], ["Turn them away", "Nothing changes", true]]}
+		"merchant": return {"title": "The jade peddler", "text": "A peddler with one ear and three donkeys unrolls a cloth of goods. The donkeys have opinions about the price.",
+			"options": [["Buy spirit stones", "Give 25 timber, gain 6 spirit stones", s.wood >= 25], ["Sell spirit stones", "Give 4 spirit stones, gain 14 herbs", s.spirit >= 4], ["Wave them on", "Nothing changes", true]]}
+		"herbs": return {"title": "Lights on the north face", "text": "%s saw blue flowers glowing on the cliff at dusk. The climb is bad and the wind is worse." % n,
+			"options": [["Let them climb", "65%: gain 12 herbs. 35%: they fall and lose half their health", true], ["Forbid it", "%s's mood -5" % n, true]]}
+		"quarrel":
+			var o := _who(g, e, "other")
+			return {"title": "Raised voices", "text": "%s and %s are arguing over whose turn it was to sweep the steps. It is not about the steps." % [n, o.get("name", "another")],
+				"options": [["Hear them both out", "Their bond +20", true], ["Side with %s" % n, "%s's mood +10, their bond -20" % n, true], ["Both sweep the steps", "Both moods -6, gain 6 stone", true]]}
+		"rain": return {"title": "Spirit rain", "text": "Warm rain falls from a clear sky, and every leaf hums.",
+			"options": [["Sit in the rain", "Every disciple gains 25 Qi", true], ["Put out every bucket", "Rice terraces and herb gardens ripen at once", true]]}
+		"tribute": return {"title": "A visitor from the Iron Lotus", "text": "An envoy in grey gauntlets admires your roofs, your stores and your lack of walls. A gift would keep the peace.",
+			"options": [["Pay", "Lose 5 spirit stones, Iron Lotus relations +10", s.spirit >= 5], ["Refuse politely", "Iron Lotus relations -12", true], ["Refuse at sword point", "Iron Lotus relations -25, everyone's mood +8", true]]}
+		"manuscript": return {"title": "Behind the loose brick", "text": "%s found a water-stained manuscript. Half of it is about soup. The other half is not." % n,
+			"options": [["Let %s study it" % n, "Insight +20", true], ["Read it aloud to everyone", "Everyone's insight +7", true]]}
+		"refugees": return {"title": "Smoke in the lowlands", "text": "Families fleeing a fire ask for food before the next pass.",
+			"options": [["Share what we have", "Lose 8 rice, everyone's mood +10", s.rice >= 8], ["We cannot spare it", "Everyone's mood -6", true]]}
+		"comet": return {"title": "A comet over the peak", "text": "%s has not slept. They say the comet drew a character in the sky and they can almost read it." % n,
+			"options": [["Let them chase it", "50%: insight +30. 50%: a heart demon takes root", true], ["Order them to bed", "Fully rested, mood -4", true]]}
+	return {"title": "", "text": "", "options": [["Continue", "", true]]}
+
+static func choose(g: Dictionary, i: int) -> void:
+	if g.event.is_empty(): return
+	if Tales.LIST.has(g.event.id):
+		Tales.choose(g, i)
+		return
+	if g.event.id == "fair":
+		Fairs.choose(g, i)
+		return
+	if g.event.id == "found":
+		Master.choose(g, i)
+		return
+	if g.event.id == "saga":
+		Saga.choose(g, i)
+		return
+	if g.event.id == "seat":
+		g.event = {}
+		return
+	var v := view(g)
+	if i < 0 or i >= v.options.size() or not v.options[i][2]: return
+	var e: Dictionary = g.event
+	var d := _who(g, e)
+	var s: Dictionary = g.stock
+	g.event = {}
+	var everyone := func(text: String, val: int) -> void:
+		for o: Dictionary in g.disciples: Person.feel(g, o, text, val, 3)
+	if d.is_empty() and e.id in ["herbs", "quarrel", "manuscript", "comet"]: return
+	match [e.id, i]:
+		["wanderer", 0]:
+			g.disciples.append(e.recruit)
+			Sim.say(g, "%s joins the sect." % e.recruit.name, "good", e.recruit.id)
+		["wanderer", 1]:
+			s.rice -= 3
+			everyone.call("We were kind", 4)
+		["merchant", 0]:
+			s.wood -= 25
+			s.spirit += 6
+		["merchant", 1]:
+			s.spirit -= 4
+			s.herbs += 14
+		["herbs", 0]:
+			if Rng.chance(g, 0.65):
+				s.herbs += 12
+				Sim.say(g, "%s came back with an armful of blue flowers: 12 herbs." % d.name, "good", d.id)
+			else:
+				d.hp *= 0.5
+				Sim.say(g, "%s fell from the north face and is badly hurt." % d.name, "bad", d.id)
+		["herbs", 1]: Person.feel(g, d, "Forbidden to climb", -5, 3)
+		["quarrel", 0]: Person.change_bond(g, d, _who(g, e, "other"), 20)
+		["quarrel", 1]:
+			Person.feel(g, d, "The master took my side", 10, 3)
+			Person.change_bond(g, d, _who(g, e, "other"), -20)
+		["quarrel", 2]:
+			s.stone += 6
+			Person.feel(g, d, "Swept the steps", -6, 2)
+			Person.feel(g, _who(g, e, "other"), "Swept the steps", -6, 2)
+		["rain", 0]:
+			for o: Dictionary in g.disciples.duplicate(): Cultivation.gain(g, o, 25)
+		["rain", 1]:
+			for r: Dictionary in g.rooms:
+				if r.done and r.type in ["field", "garden"]: r.growth = 1.0
+		["tribute", 0]:
+			s.spirit -= 5
+			Sects.change(g, "iron", 10, "We paid tribute")
+		["tribute", 1]: Sects.change(g, "iron", -12, "We refused tribute")
+		["tribute", 2]:
+			Sects.change(g, "iron", -25, "We drew steel on their envoy")
+			everyone.call("The master did not bow", 8)
+		["manuscript", 0]: d.insight = minf(100, d.insight + 20)
+		["manuscript", 1]:
+			for o: Dictionary in g.disciples: o.insight = minf(100, o.insight + 7)
+		["refugees", 0]:
+			s.rice -= 8
+			g.virtue = minf(100, g.virtue + 6)
+			everyone.call("We fed the hungry", 10)
+		["refugees", 1]:
+			g.virtue = maxf(-100, g.virtue - 4)
+			everyone.call("We turned them away", -6)
+		["comet", 0]:
+			if Rng.chance(g, 0.5):
+				d.insight = minf(100, d.insight + 30)
+				Sim.say(g, "%s read the comet's character. Insight +30." % d.name, "good", d.id)
+			else: Person.scar(g, d, "demon")
+		["comet", 1]:
+			d.rest = 100.0
+			Person.feel(g, d, "Sent to bed", -4, 2)
