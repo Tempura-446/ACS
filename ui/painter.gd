@@ -82,7 +82,7 @@ static func bust(ci: CanvasItem, d: Dictionary) -> void:
 	var hair: Color = t.hair
 	var c := robe(d)
 	var shade := skin.darkened(0.16).lerp(Color("c0604a"), 0.34)
-	var realm: int = Data.STAGES[d.stage].realm
+	var realm: int = mini(3, Data.STAGES[d.stage].realm)
 	_turn = 0.0
 	_backdrop(ci, c, realm)
 	ci.draw_set_transform(Vector2(-18, -8), 0, Vector2(1.14, 1.14))
@@ -339,7 +339,7 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var stride: float = {"walk0": 1.0, "walk1": -1.0}.get(pose, 0.0)
 	var t := map_traits(d)
 	var c := robe(d)
-	var realm: int = Data.STAGES[d.stage].realm
+	var realm: int = mini(3, Data.STAGES[d.stage].realm)
 	var o := Color("1a1416")
 	var trim: Color = c.darkened(0.5) if realm < 2 else Color("d3a857")
 	var up := Vector2(0, 11) if pose == "sit" else Vector2(0, -absf(stride) * 0.8)

@@ -12,13 +12,25 @@ func run(t: Object, seeds: Array) -> void:
 		var built := 0
 		var seen := 0
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
-		while g.time < 260 * Data.DAY and not g.won and not g.lost:
+		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else 260
+		if OS.has_environment("ENDLESS"): Endless.begin(g)
+		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
 			Sim.step(g)
-			for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
+			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
 				for k: String in tally: if l.text.contains(k): tally[k] += 1
 			seen = g.log_n
 			g.fx.clear()
-			if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			if g.event.get("id", "") == "fair":
+				var ways: Array = Events.view(g).options
+				var way: int = int(g.time / Data.DAY) % ways.size()
+				Events.choose(g, way if ways[way][2] else ways.size() - 1)
+			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			if g.gate and int(g.time) % 40 == 0:
+				var line: Array = g.gate.people.duplicate()
+				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
+				if line and g.disciples.size() < 12: Admission.admit(g, line[0].id)
+			if int(g.time) % (Data.DAY / 2) == 0: for h: Dictionary in g.me.hearts.duplicate(): for a: String in ["propose", "court", "gift", "walk"]: if Master.problem(g, h, a) == "": Master.act(g, h, a)
+			if g.fair.kind and not g.fair.party and g.disciples.size() > 4 and Fairs.problem(g, g.fair.kind, g.fair.host) == "": g.fair.party = g.disciples.slice(1, 3).map(func(d: Dictionary) -> int: return d.id)
 			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
 			if int(g.time) % 40 == 0: built = _manage(g, built)
@@ -34,6 +46,10 @@ func run(t: Object, seeds: Array) -> void:
 		print("  money %s wealth %s late %d halls %s" % [money, g.sects.values().map(func(x: Dictionary) -> int: return x.wealth), g.late, g.halls.values().map(func(x: Dictionary) -> int: return x.done)])
 		money = {}
 		print("  %s" % tally)
+		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
+		if g.endless:
+			t.ok(not g.lost, "seed %d lasts" % s)
+			continue
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
@@ -50,6 +66,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	if Cup.open(g) and g.cup.who < 0:
 		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
 		g.cup.who = top.id
+	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d): Endless.ascend(g, d)
 	for d: Dictionary in g.disciples:
 		if OS.has_environment("NEGLECT"): break
 		if Lives.may_rise(d): Lives.promote(g, d)

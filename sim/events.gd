@@ -44,6 +44,8 @@ static func _can(g: Dictionary, id: String) -> bool:
 static func view(g: Dictionary) -> Dictionary:
 	var e: Dictionary = g.event
 	if Tales.LIST.has(e.id): return Tales.view(g)
+	if e.id == "fair": return Fairs.view(g)
+	if e.id == "found": return Master.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -77,6 +79,12 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.is_empty(): return
 	if Tales.LIST.has(g.event.id):
 		Tales.choose(g, i)
+		return
+	if g.event.id == "fair":
+		Fairs.choose(g, i)
+		return
+	if g.event.id == "found":
+		Master.choose(g, i)
 		return
 	var v := view(g)
 	if i < 0 or i >= v.options.size() or not v.options[i][2]: return
@@ -133,8 +141,11 @@ static func choose(g: Dictionary, i: int) -> void:
 			for o: Dictionary in g.disciples: o.insight = minf(100, o.insight + 7)
 		["refugees", 0]:
 			s.rice -= 8
+			g.virtue = minf(100, g.virtue + 6)
 			everyone.call("We fed the hungry", 10)
-		["refugees", 1]: everyone.call("We turned them away", -6)
+		["refugees", 1]:
+			g.virtue = maxf(-100, g.virtue - 4)
+			everyone.call("We turned them away", -6)
 		["comet", 0]:
 			if Rng.chance(g, 0.5):
 				d.insight = minf(100, d.insight + 30)

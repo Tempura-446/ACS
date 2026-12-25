@@ -2,11 +2,11 @@ class_name Sects
 ## The five neighbouring sects: what they think of us, how strong they are, and what they do about it.
 
 const ALL := {
-	"iron": {"name": "Iron Lotus", "el": "metal", "base": -25, "start": -12, "leader": "Gan Tieshan", "look": 1221, "fighter": "Iron Lotus blade", "goods": {"spirit": 4}, "desc": "Conquerors in grey gauntlets. They respect strength and little else."},
-	"reed": {"name": "Reed Court", "el": "water", "base": 20, "start": 15, "leader": "Ye Lianqing", "look": 1144, "fighter": "Reed Court sword", "goods": {"herbs": 10}, "desc": "Healers and scribes on a lake. Slow to anger, slower to forget."},
-	"cinder": {"name": "Cinder Hall", "el": "fire", "base": 5, "start": 5, "leader": "Rong Baiyan", "look": 1326, "fighter": "Cinder Hall adept", "goods": {"spirit": 3, "herbs": 4}, "desc": "Pill makers who will sell to anyone, at a price."},
-	"moss": {"name": "Mossback Grotto", "el": "earth", "base": 10, "start": 0, "leader": "Grandfather Ku", "look": 1035, "fighter": "Mossback monk", "goods": {"stone": 22}, "desc": "Hermits who move once a year and mean it."},
-	"kite": {"name": "Kite Pavilion", "el": "wood", "base": -5, "start": -4, "leader": "Fei Qiuyue", "look": 1067, "fighter": "Kite Pavilion duellist", "goods": {"wood": 24}, "desc": "Duellists and pranksters. Your best teapot is not safe."},
+	"iron": {"name": "Iron Lotus", "side": -1, "el": "metal", "base": -25, "start": -12, "leader": "Gan Tieshan", "look": 1221, "fighter": "Iron Lotus blade", "goods": {"spirit": 4}, "desc": "Conquerors in grey gauntlets. They respect strength and little else."},
+	"reed": {"name": "Reed Court", "side": 1, "el": "water", "base": 20, "start": 15, "leader": "Ye Lianqing", "look": 1144, "fighter": "Reed Court sword", "goods": {"herbs": 10}, "desc": "Healers and scribes on a lake. Slow to anger, slower to forget."},
+	"cinder": {"name": "Cinder Hall", "side": -1, "el": "fire", "base": 5, "start": 5, "leader": "Rong Baiyan", "look": 1326, "fighter": "Cinder Hall adept", "goods": {"spirit": 3, "herbs": 4}, "desc": "Pill makers who will sell to anyone, at a price."},
+	"moss": {"name": "Mossback Grotto", "side": 1, "el": "earth", "base": 10, "start": 0, "leader": "Grandfather Ku", "look": 1035, "fighter": "Mossback monk", "goods": {"stone": 22}, "desc": "Hermits who move once a year and mean it."},
+	"kite": {"name": "Kite Pavilion", "side": 0, "el": "wood", "base": -5, "start": -4, "leader": "Fei Qiuyue", "look": 1067, "fighter": "Kite Pavilion duellist", "goods": {"wood": 24}, "desc": "Duellists and pranksters. Your best teapot is not safe."},
 }
 
 static func fresh(g: Dictionary) -> Dictionary:
@@ -104,7 +104,7 @@ static func daily(g: Dictionary) -> void:
 		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
-		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0)
+		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)
 		if st.pact and g.time >= st.caravan:
 			st.caravan = g.time + 4 * Data.DAY
 			var goods: Dictionary = ALL[id].goods

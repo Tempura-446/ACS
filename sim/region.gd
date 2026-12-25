@@ -117,8 +117,8 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		t.cargo = Market.cargo(g, s, party.size())
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
-	if own: Sim.say(g, "%s packed a bag and left for %s. Nobody told them to." % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart"}.get(aim, "")], "info")
+	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -182,6 +182,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"fair":
+			Fairs.hold(g, t, s)
+			return
 		"trade":
 			Market.sell_cargo(g, t, s)
 			return
@@ -267,6 +270,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1])
+	if t.aim not in ["fair", "trade"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 

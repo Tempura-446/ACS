@@ -84,6 +84,9 @@ func go(part: String) -> void:
 	elif part == "i":
 		await grow(20)
 		await money()
+	elif part == "j":
+		await grow(20)
+		await beyond()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -167,7 +170,7 @@ func late() -> void:
 	main.hud._tab = "Qi"
 	main.hud.open_disciple(d.id)
 	await shot("16-ready")
-	await press("Face the tribulation")
+	await reach("Face the tribulation")
 	await wait(20)
 	await press("Embrace")
 	await wait(40)
@@ -526,6 +529,106 @@ func money() -> void:
 	await wait(30)
 	await shot("93-market-street")
 
+## The gate, gatherings, the master's heart, and play without an end.
+func beyond() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for r: String in g.stock: g.stock[r] = 150
+	for i in 3:
+		var p := Sim.suggest(g, "dorm", "timber")
+		g.rooms.append({"id": g.next_id, "type": "dorm", "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	g.time = 25 * Data.DAY
+	Admission.daily(g)
+	await wait(20)
+	g.time += 9 * Data.HOUR
+	await wait(12)
+	print("the goal strip fits: ", main.hud.top.size.y < 240 and main.hud.alerts.position.y < 260)
+	await shot("A1-gate-alert")
+	await press("The gate is open")
+	await wait(12)
+	await shot("A2-gate")
+	var who: Dictionary = g.gate.people[0]
+	await reach(who.name)
+	await wait(8)
+	for t: String in Admission.TESTS: await reach(Admission.TESTS[t].name)
+	await wait(8)
+	await shot("A3-applicant")
+	var n: int = g.disciples.size()
+	await reach("Take them in")
+	print("admitted by touch: ", g.disciples.size() == n + 1)
+	main.hud.close_modal()
+	g.gate = {}
+	g.goal = 9
+	g.fame = 40
+	g.fair = {"at": g.time + 3 * Data.DAY, "kind": "pills", "host": "reed", "party": [], "ours": false, "last": ""}
+	main.hud._site = -1
+	await press("World")
+	await wait(8)
+	await shot("A4-invitation")
+	await reach("%s %d" % [Lives.short(g.disciples[0]), Fairs.skill(g.disciples[0], "alchemy")])
+	print("delegate chosen by touch: ", g.fair.party.size() == 1)
+	main.hud.close_modal()
+	main.set_speed(0)
+	Fairs._begin(g, "pills", "reed", -1, g.disciples[0].id)
+	await wait(20)
+	await shot("A5-fair")
+	await reach("Sit in on the talks")
+	await wait(20)
+	await shot("A6-fair-after")
+	print("gathering by touch: ", g.event.get("left", 0) == 1)
+	g.event = {}
+	main.hud.close_modal()
+	for s: String in ["reed", "kite"]: Master.meet(g, s)
+	g.me.hearts[0].bond = 85.0
+	g.me.hearts[0].state = "lover"
+	g.disciples[1].rank = 3
+	g.disciples[1].stage = 5
+	g.disciples[1].born = g.time - 30 * Data.YEAR
+	await press("Disciples")
+	await wait(6)
+	await shot("A7-disciples")
+	await reach(g.me.name)
+	await wait(6)
+	await shot("A8-you")
+	await reach(Master.them(g, g.me.hearts[0]).name)
+	await wait(10)
+	await shot("A9-heart")
+	var was: int = g.me.acted
+	await reach("Ask them to marry")
+	print("proposal by touch: ", g.me.acted != was, " ", g.me.hearts[0].state)
+	await wait(10)
+	await shot("B1-answer")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	Endless.begin(g)
+	Endless.daily(g)
+	g.goal = Goals.LIST.size()
+	Goals.step(g)
+	var d: Dictionary = g.disciples[0]
+	d.stage = 10
+	d.law = "tide"
+	d.path = "heart"
+	main.hud._tab = "Qi"
+	main.hud.open_disciple(d.id)
+	await wait(20)
+	await shot("B2-endless")
+	g.won = true
+	g.endless = false
+	g.erase("won_seen")
+	main.hud.close_sheet()
+	await wait(20)
+	await shot("B3-won")
+	await reach("Go on without an end")
+	print("endless by touch: ", g.endless)
+	main.hud.show_title(true)
+	await wait(6)
+	await press("Found a new sect")
+	await wait(6)
+	await reach("Endless")
+	await wait(6)
+	await shot("B4-new")
+
 func _all(n: Node) -> Array:
 	var out := [n]
 	for c in n.get_children(): out += _all(c)
@@ -623,6 +726,7 @@ func things() -> void:
 	await press("%s is threatened" % s.name)
 	print("alert opens the place: ", main.hud.modal != null and main.hud._site == s.id)
 	main.hud.close_modal()
+	main.hud.close_sheet()
 	main.cam.zoom = Vector2(1.6, 1.6)
 	main.cam.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5))
 	for x: Dictionary in g.disciples: x.pos = Vector2(World.center(g)) + Vector2(12, -12)

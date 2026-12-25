@@ -27,8 +27,10 @@ static func upgrade(g: Dictionary) -> void:
 		g.sects.iron.rel -= g.rivalry * 12
 		g.erase("rivalry")
 	if not g.has("region"): g.region = Region.fresh(g)
+	if not g.has("me"): g.me = Master.fresh(g)
 	for k: Array in [["hard", 1], ["vault", []], ["board", []], ["children", []], ["wars", []], ["bout", {}], ["band", {}], ["fame", 0], ["crafted", 0], ["written", 0], ["tasks_done", 0], ["next_thief", g.time + 9 * Data.DAY],
-		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}]]:
+		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}],
+		["gate", {}], ["fair", {"at": 0, "kind": "", "host": "", "party": [], "ours": false, "last": ""}], ["fairs", 0], ["virtue", 0.0], ["endless", false], ["age", {}], ["decree", {}], ["risen", 0]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -119,6 +121,10 @@ static func step(g: Dictionary) -> void:
 			Lives.daily(g)
 			Board.daily(g)
 			Cup.daily(g)
+			Endless.daily(g)
+			Fairs.daily(g)
+			Master.daily(g)
+			Admission.daily(g)
 			_beasts(g)
 		Goals.step(g)
 	Events.step(g)
@@ -293,7 +299,7 @@ static func alerts(g: Dictionary) -> Array:
 		var first: String = d.name
 		if not d.law and d.qi >= 40: out.append(["%s needs a law" % first, d.id])
 		elif Cultivation.can_break(d): out.append(["%s can break through" % first, d.id])
-		elif d.stage == 6 and Cultivation.is_full(d): out.append(["%s is ready for the tribulation" % first, d.id])
+		elif d.stage >= 6 and Cultivation.grows(g, d) and Cultivation.is_full(d): out.append(["%s is ready for the tribulation" % first, d.id])
 		if d.despair >= 24 or d.get("packing", 0) >= 2: out.append(["%s may leave" % first, d.id])
 		if d.oath and d.oath.until - g.time < Data.DAY: out.append(["%s waits for your promise" % first, d.id])
 		if d.demon >= 75: out.append(["%s's inner demon stirs" % first, d.id])
@@ -302,6 +308,8 @@ static func alerts(g: Dictionary) -> Array:
 		if Lives.may_rise(d): out.append(["%s has earned a rank" % first, d.id])
 	for s: Dictionary in g.region.sites: if s.owner == "us" and s.threat: out.append(["%s is threatened" % s.name, -2])
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0: out.append(["Choose a champion", -2])
+	if g.gate: out.push_front(["The gate is open: %d hopefuls" % g.gate.people.size(), -5])
+	if g.fair.kind and not g.fair.ours and g.fair.party.is_empty() and not Fairs.problem(g, g.fair.kind, g.fair.host): out.append(["An invitation: %s" % Fairs.LIST[g.fair.kind].name, -2])
 	if g.market.orders.any(func(o: Dictionary) -> bool: return o.taken and Market.order_ready(g, o)): out.append(["A paid order is ready", -3])
 	elif g.market.orders.any(func(o: Dictionary) -> bool: return not o.taken): out.append(["Someone wants to hire a hall", -3])
 	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: out.append(["Not enough for payday", -4])

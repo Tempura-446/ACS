@@ -316,7 +316,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17)
+	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0)
 
 static func size(g: Dictionary) -> int:
 	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.4][g.hard]), 1, 8)

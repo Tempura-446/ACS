@@ -208,6 +208,11 @@ func _tap(screen: Vector2) -> void:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
+	var spot := Vector2i((w / Art.T).floor())
+	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1 and not World.room_at(g, spot):
+		sfx.play("tap")
+		if hud._sheet_kind != "board": hud.board.show()
+		return
 	for up: float in [0.0, 30.0, 58.0]:
 		# the ground first, then walls and roofs standing in front of it
 		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
@@ -217,11 +222,6 @@ func _tap(screen: Vector2) -> void:
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
-	var spot := Vector2i((w / Art.T).floor())
-	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1:
-		sfx.play("tap")
-		if hud._sheet_kind != "board": hud.board.show()
-		return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")

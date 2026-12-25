@@ -15,7 +15,7 @@ static func altar(g: Dictionary) -> Dictionary:
 	return best
 
 static func ready(g: Dictionary, d: Dictionary) -> bool:
-	return d.stage == 6 and Cultivation.is_full(d) and not d.downed and not altar(g).is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty()
+	return d.stage >= 6 and Cultivation.grows(g, d) and Cultivation.is_full(d) and not d.downed and not altar(g).is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty()
 
 ## Damage reductions in percent, itemised.
 static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
@@ -39,10 +39,10 @@ static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
 	d.task = {}
 	var a := altar(g)
 	d.pos = Vector2(a.x + 1.5, a.y + 1.5).floor()
-	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "ward": ward, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
+	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "stage": d.stage, "ward": ward, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
 
 static func expected(t: Dictionary, stance: String) -> Array:
-	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper)
+	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.16 * (t.get("stage", 6) - 6))
 	if stance == "guard": v *= 0.5
 	if stance == "temper": v *= 1.6
 	return [roundi(v * 0.85), roundi(v * 1.15)]
@@ -67,6 +67,14 @@ static func strike(g: Dictionary, stance: String) -> void:
 	elif t.wave >= 9:
 		t.result = "core"
 		var pts: int = t.temper + int(t.hp / t.max_hp * 4)
+		if d.stage > 6:
+			d.stage += 1
+			d.qi = 0.0
+			d.hp = maxf(t.hp, 1)
+			g.fame += 10
+			t.last = "The clouds part. %s has reached %s." % [d.name, Data.STAGES[d.stage].name]
+			Sim.say(g, "%s survived another tribulation and reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
+			return
 		d.core = "Flawless" if pts >= 7 else ("Radiant" if pts >= 5 else ("Bright" if pts >= 2 else "Clouded"))
 		d.stage = 7
 		d.qi = 0.0

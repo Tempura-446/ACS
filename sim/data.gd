@@ -95,6 +95,7 @@ const PILLS := {
 }
 
 ## need = Qi to leave the stage. Leaving 3 is a realm breakthrough, leaving 6 is the tribulation.
+## Everything after the Golden Core is only walked in endless play, and every step of it is a tribulation.
 const STAGES := [
 	{"name": "Mortal", "realm": 0, "need": 100.0},
 	{"name": "Qi Gathering, early", "realm": 1, "need": 260.0},
@@ -103,7 +104,10 @@ const STAGES := [
 	{"name": "Foundation, early", "realm": 2, "need": 1000.0},
 	{"name": "Foundation, middle", "realm": 2, "need": 1400.0},
 	{"name": "Foundation, late", "realm": 2, "need": 1900.0},
-	{"name": "Golden Core", "realm": 3, "need": 999999.0},
+	{"name": "Golden Core", "realm": 3, "need": 2600.0},
+	{"name": "Nascent Soul", "realm": 4, "need": 3600.0},
+	{"name": "Soul Formation", "realm": 5, "need": 4800.0},
+	{"name": "Half Immortal", "realm": 6, "need": 999999.0},
 ]
 
 const JOBS := ["build", "farm", "cook", "gather", "alchemy", "study", "train", "meditate", "guard", "forge"]
@@ -199,7 +203,7 @@ const PATHS := {
 const RANKS := ["Outer disciple", "Inner disciple", "Core disciple", "Elder"]
 const RANK_STAGE := [0, 1, 4, 5]  ## the stage at which someone has earned each rank
 const YEAR := SEASON_DAYS * DAY  ## a season on the mountain counts as a year of a life
-const LIFESPAN := [75, 100, 170, 400]
+const LIFESPAN := [75, 100, 170, 400, 700, 1200, 99999]
 
 const HARD := [["Gentle", "Fewer, weaker enemies. Almost nobody dies."], ["True", "Raids test you, thieves come at night, and people can be lost."], ["Merciless", "Sieges come early and strike the weak. Not everyone will see spring."]]
 

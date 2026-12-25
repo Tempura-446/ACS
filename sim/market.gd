@@ -77,6 +77,7 @@ static func pull(g: Dictionary, k: String) -> Array:
 		if Sects.at_war(g, id): out.append(["The %s is too busy fighting to trade" % name, 1.25])
 		elif g.sects[id].wealth > 90: out.append(["The %s is selling hard" % name, 0.88])
 		elif g.sects[id].wealth < 20: out.append(["The %s has little left to sell" % name, 1.15])
+	if Endless.mod(g, k, 1.0) != 1.0: out.append([Endless.AGES[g.age.id].name, Endless.mod(g, k, 1.0)])
 	for n: Dictionary in g.market.news: if n.good == k: out.append([n.text, n.mult])
 	return out
 

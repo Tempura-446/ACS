@@ -30,6 +30,8 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if d.heart >= 0: out.append([g.arts[d.heart].name, Arts.effects(g.arts[d.heart]).qi])
 	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart]).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
 	if worn: out.append(["Gear and beast", int(worn)])
+	if g.risen: out.append(["Those who ascended", g.risen * 6])
+	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
 	if d.path == "crooked": out.append(["The Crooked Path", Data.PATHS.crooked.qi])
 	var teacher := Person.any(g, d.master)
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
@@ -53,13 +55,17 @@ static func need(d: Dictionary) -> float:
 	return Data.STAGES[d.stage].need
 
 static func is_full(d: Dictionary) -> bool:
-	return d.stage < 7 and d.qi >= need(d)
+	return d.stage < Endless.TOP and d.qi >= need(d)
+
+## Whether Qi still does anything for them.
+static func grows(g: Dictionary, d: Dictionary) -> bool:
+	return d.stage < (Endless.TOP if g.endless else 7)
 
 static func gain(g: Dictionary, d: Dictionary, qi: float) -> void:
-	if d.stage >= 7:
+	if not grows(g, d):
 		return
 	d.qi = minf(need(d), d.qi + qi)
-	if not is_full(d) or d.stage == 3 or d.stage == 6 or (d.stage == 0 and not d.law):
+	if not is_full(d) or d.stage == 3 or d.stage >= 6 or (d.stage == 0 and not d.law):
 		return
 	_advance(g, d)
 

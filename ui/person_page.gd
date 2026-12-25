@@ -149,6 +149,8 @@ func family(d: Dictionary) -> void:
 	for k: Array in [["partner", "Married to %s"], ["master", "Student of %s"], ["student", "Teaches %s"], ["feud", "In a feud with %s"]]:
 		var o := Person.any(g, d[k[0]])
 		if o: ties.append([k[1] % o.name, k[0] == "feud"])
+	if d.get("spouse", false): ties.append(["Married to you", false])
+	if d.get("mine", false): ties.append(["Your child", false])
 	for id: int in d.parents: if Person.any(g, id): ties.append(["Child of %s" % Person.any(g, id).name, false])
 	for o: Dictionary in Person.everyone(g): if d.id in o.parents: ties.append(["Parent of %s" % o.name, false])
 	for c: Dictionary in g.children: if d.id in c.parents: ties.append(["Parent of %s, who is %d" % [Lives.short(c), int((g.time - c.since) / float(Data.DAY))], false])

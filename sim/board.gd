@@ -119,7 +119,7 @@ static func reasons(g: Dictionary, d: Dictionary, m: Dictionary, ordered: bool) 
 		"craft": why.append(["I know the hammer" if d.skills.craft >= 4 else "I have never held a hammer", 14 if d.skills.craft >= 4 else -8])
 		"watch": if t.brave < 0.35: why.append(["The nights are very dark", -14])
 		"rest": why.append(["A day of rest?", 40])
-		"meditate": if Cultivation.is_full(d) or d.stage >= 7: why.append(["I am already full of Qi", -60])
+		"meditate": if Cultivation.is_full(d) or not Cultivation.grows(g, d): why.append(["I am already full of Qi", -60])
 		"teach", "spar", "company", "peace":
 			var o := Person.find(g, m.what)
 			if o:

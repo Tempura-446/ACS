@@ -53,7 +53,12 @@ static func met(g: Dictionary) -> bool:
 		19: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25
 	return false
 
+## What the sect is working towards: [name, how, gift], or [] when there is nothing left to ask.
+static func now(g: Dictionary) -> Array:
+	return LIST[g.goal] if g.goal < LIST.size() else Endless.goal(g)
+
 static func step(g: Dictionary) -> void:
+	if g.goal >= LIST.size(): Endless.step(g)
 	if g.goal >= LIST.size() or not met(g): return
 	var gift: Dictionary = LIST[g.goal][2]
 	for res: String in gift: g.stock[res] += gift[res]

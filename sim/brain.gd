@@ -73,7 +73,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 
 static func _body(g: Dictionary, d: Dictionary) -> void:
 	var realm := Person.realm(d)
-	var easier: float = [1.0, 0.85, 0.6, 0.3][realm]
+	var easier: float = [1.0, 0.85, 0.6, 0.3][mini(3, realm)]
 	var asleep: bool = d.task.get("kind", "") == "sleep" and d.task.path.is_empty()
 	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
 	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
@@ -216,7 +216,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 	var opts := []
 	var p: Dictionary = d.prio
-	if (p.meditate or asked) and d.stage < 7 and not Cultivation.is_full(d):
+	if (p.meditate or asked) and Cultivation.grows(g, d) and not Cultivation.is_full(d):
 		opts.append({"kind": "meditate", "prio": float(p.meditate)})
 	if p.study and d.insight < 100:
 		var r := _open(g, "library", d)

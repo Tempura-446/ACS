@@ -56,9 +56,19 @@ const LIST := {
 		"options": [{"label": "Defend {who} in front of everyone", "bond": 6, "mine": ["The master stood up for me", 10]}, {"label": "Find out who began it", "chance": 55, "win": {"mood": ["The liar apologised", 6], "loyal": 4}, "fail": {"mood": ["Everyone suspects everyone", -7]}}, {"label": "Ignore it", "bond": -12}]},
 	"oldmaster": {"at": "home", "goal": 8, "once": true, "guest": "Old cultivator", "title": "Too old to climb twice", "text": "A cultivator older than our tallest pine wants to leave something behind, and does not much mind to whom.",
 		"options": [{"label": "Ask for their art", "item": ["manual", 3], "mood": ["We buried a stranger with honours", -3]}, {"label": "Ask for their stories", "insight": 14}, {"label": "Ask them to stay for tea", "qi": 40, "loyal": 3}]},
+	"kneeling": {"at": "home", "goal": 4, "beds": true, "unsure": 0.45, "title": "Three days on the lowest step", "text": "{newcomer} has knelt at the gate for three days and refuses water. The guards say genius. The cook says stubborn.",
+		"options": [{"label": "Bring them in out of the weather", "recruit": true}, {"label": "Ask them why, and listen", "chance": 60, "win": {"recruit": true, "insight": 4}, "fail": {"mood": ["They left without a word", -3]}}, {"label": "Send them down with a blanket", "gain": {"rice": -2}, "mood": ["We were kind", 3]}]},
+	"unwanted": {"at": "home", "goal": 5, "beds": true, "sect": [-100, 100], "unsure": 0.5, "title": "Turned away twice", "text": "{newcomer} was refused by the {sect} last spring, for answering a question before it was asked. They would like to answer some of ours.",
+		"options": [{"label": "Take them in", "recruit": true, "rel": -4}, {"label": "Write to the {sect} first", "rel": 6}, {"label": "Once a year means once a year", "mood": ["Rules are rules", 1]}]},
+	"bought": {"at": "home", "goal": 6, "beds": true, "unsure": 0.12, "title": "A father with a heavy purse", "text": "A silk merchant wants a place on the mountain for {newcomer}, and has already put the money on the table. {newcomer} is looking at the ceiling.",
+		"options": [{"label": "Take both", "recruit": true, "gain": {"spirit": 14}, "loyal": -3}, {"label": "Take {newcomer}, return the purse", "recruit": true, "mood": ["The master cannot be bought", 6]}, {"label": "Neither", "mood": ["The master cannot be bought", 4]}]},
 	# --- called for by what happens between people ---
 	"courting": {"at": "called", "title": "Two cups, one tray", "text": "{who} and {other} have asked to see you together. They have rehearsed this. They have both forgotten the words.",
 		"options": [{"label": "Give your blessing", "wed": true}, {"label": "Ask them to wait a season", "pair": ["The master asked us to wait", -6]}, {"label": "Forbid it", "pair": ["The master forbade it", -14], "loyal2": -14}]},
+	"protege": {"at": "called", "unsure": 0.75, "title": "Not alone", "text": "{who} went away with an empty bag and came back with {newcomer}, who has eaten nothing but questions for four days. {who} would like to teach them.",
+		"options": [{"label": "Let {who} take them as a student", "recruit": true, "student": true, "loyal1": 10}, {"label": "Take them in, but choose their teacher later", "recruit": true, "loyal1": -4}, {"label": "We are not an inn", "loyal1": -12, "mine": ["The master sent my student away", -10]}]},
+	"stray": {"at": "called", "two": true, "title": "Two shadows on the drying floor", "text": "{who} is married, and not to {other}. Half the kitchen knows. The other half is pretending very hard.",
+		"options": [{"label": "Say nothing", "demon": 12, "pair": ["A secret everyone keeps", -4]}, {"label": "Tell {who} to choose", "chance": 50, "win": {"bond": -40, "mine": ["I went home", -4]}, "fail": {"part": true, "bond": 15}}, {"label": "It is a free world", "part": true, "bond": 10, "pair": ["Nobody stopped us", 8]}]},
 	"demon": {"at": "called", "title": "The voice under the voice", "text": "{who} has locked the door of the meditation hall. The one speaking inside sounds like them, and is not.",
 		"options": [{"label": "Break the door and sit beside them", "chance": "heart", "win": {"demon": -70, "learn": 14, "mine": ["The master came through the door", 10]}, "fail": {"demon": -30, "scar": "demon"}}, {"label": "Burn herbs until it sleeps", "gain": {"herbs": -10}, "demon": -45}, {"label": "Let {who} win this alone", "chance": "alone", "win": {"demon": -100, "learn": 30, "mine": ["I beat it myself", 14]}, "fail": {"scar": "meridian", "hurt": 60, "demon": -20}}]},
 	"feudduel": {"at": "called", "two": true, "title": "Dawn, behind the kitchen", "text": "{who} has sent {other} a formal letter. It is four words long, and one of them is \"dawn\".",
@@ -146,6 +156,7 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	if t.has("sect") and not e.get("sect", ""): e.sect = Rng.pick(g, sects_for(g, e.id))
 	if t.options.any(func(o: Dictionary) -> bool: return o.has("recruit")):
 		e.recruit = Person.create(g, Vector2(World.center(g)))
+		if Rng.chance(g, t.get("unsure", 0.0)) and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 		if t.options.any(func(o: Dictionary) -> bool: return str(o.get("recruit", "")) == "prodigy") and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 	if e.get("auto", false): _alone(g, e, who)
 	elif t.has("guest"): Guests.arrive(g, Guests.stranger(g, e.get("sect", "")), t.guest, e)
@@ -187,7 +198,7 @@ static func _find(g: Dictionary, id: int) -> Dictionary:
 
 static func _words(g: Dictionary, e: Dictionary, s: String) -> String:
 	var sect: String = e.get("sect", "")
-	return s.format({"who": _find(g, e.who).get("name", "Someone").get_slice(" ", 1), "other": _find(g, e.get("other", -1)).get("name", "another").get_slice(" ", 1),
+	return s.format({"newcomer": e.get("recruit", {}).get("name", "A stranger"), "who": _find(g, e.who).get("name", "Someone").get_slice(" ", 1), "other": _find(g, e.get("other", -1)).get("name", "another").get_slice(" ", 1),
 		"sect": Sects.ALL[sect].name if sect else "", "foe": Sects.ALL[e.foe].name if e.has("foe") else "", "leader": Sects.ALL[sect].leader if sect else "", "place": Region.site(g, e.get("site", -1)).get("name", "")})
 
 static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
@@ -261,6 +272,8 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("release"): out.append("they leave as a friend")
 	if o.has("reveal"): out.append("learn of %d places" % o.reveal)
 	if o.has("recruit"): out.append("gain a disciple")
+	if o.has("student"): out.append("%s teaches them" % who)
+	if o.has("part"): out.append("a marriage ends")
 	if o.has("raid"): out.append("they attack within a day")
 	if o.has("lose_day"): out.append("a day's delay")
 	return ", ".join(out)
@@ -349,6 +362,13 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 			trip.party.append(r)
 		else: g.disciples.append(r)
 		Sim.say(g, "%s joins the sect." % r.name, "good", r.id)
+	if o.has("student") and who:
+		var r: Dictionary = e.recruit
+		r.master = who.id
+		who.student = r.id
+		Person.change_bond(g, who, r, 40)
+		Mind.remember(g, r, "taught", "%s found me and brought me home" % Lives.short(who), 9, who.id)
+	if o.has("part") and who: Lives.part(g, who)
 	if o.has("raid"):
 		g.raid_kind = "rival"
 		g.raid_sect = e.sect

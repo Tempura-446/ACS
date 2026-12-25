@@ -731,7 +731,7 @@ func test_land() -> void:
 	for i in Data.DAY * 6:
 		Sim.step(g)
 		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
-	ok(s.owner == "us" or not d.hp == Person.max_hp(d), "and it is settled there")
+	ok(s.threat.is_empty(), "and it is settled there")
 	s.owner = "us"
 	s.threat = {"sect": "iron", "until": g.time - 1}
 	Region.daily(g)
@@ -846,7 +846,6 @@ func test_posts() -> void:
 		Halls.take_post(g, d, j)
 		ok(d.job.id == j and d.hall == Halls.JOBS[j].hall, "%s signs on" % j)
 		ok(Halls.problem(g, d, "cook") != "", "and is bound")
-		var before: float = d.purse
 		var kinds := {}
 		var worked := false
 		for i in Data.DAY * 5 - 6 * Data.HOUR + 2:
@@ -858,7 +857,7 @@ func test_posts() -> void:
 				worked = true
 				kinds[d.task.kind] = true
 		ok(worked, "%s works: %s" % [j, kinds.keys()])
-		ok(d.purse > before, "%s is paid: %.0f from %.0f" % [j, d.purse, before])
+		ok(g.market.last.get("Wages", 0.0) <= -2 and d.job.owed == 0, "%s is paid: %s" % [j, g.market.last.get("Wages", 0.0)])
 		ok(d.merit.get(d.hall, 0) >= 3, "%s earns merit: %s" % [j, d.merit])
 
 func test_signing() -> void:
@@ -1140,3 +1139,186 @@ func test_sect_wars() -> void:
 	for s: Dictionary in g.sects.values(): ok(s.power >= 15 and is_finite(s.power), "nobody vanishes")
 	Sects.change(g, "reed", -40, "test")
 	ok(g.sects.reed.grudge > 20, "injuries leave a grudge")
+
+func test_admission() -> void:
+	var g := rich()
+	for i in 4: put(g, "dorm")
+	g.time = 25 * Data.DAY
+	Admission.daily(g)
+	ok(g.gate.size() > 0 and g.gate.people.size() >= 4, "the gate opens on the first of spring")
+	ok(Sim.alerts(g)[0][1] == -5, "and says so")
+	var d: Dictionary = g.gate.people[0]
+	var n: int = g.gate.trials
+	ok(Admission.test(g, d.id, "stone") and not Admission.test(g, d.id, "stone") and g.gate.trials == n - 1, "a trial is spent once")
+	var had: int = g.disciples.size()
+	ok(Admission.admit(g, d.id) and g.disciples.size() == had + 1, "someone is taken in")
+	g.time += Data.DAY
+	Admission.daily(g)
+	ok(g.gate.is_empty(), "and the gate closes")
+	var gifts := {"prodigy": 0, "poor": 0}
+	for i in 200:
+		var a := Admission.applicant(g)
+		if a.traits.has("prodigy"): gifts.prodigy += 1
+		if a.roots[Admission.best_root(a)] < 55: gifts.poor += 1
+		ok(Lives.age(g, a) >= 18, "grown") if Lives.age(g, a) < 18 else null
+	ok(gifts.prodigy > 15 and gifts.prodigy < 80 and gifts.poor > 10, "gifts vary: %s" % gifts)
+	d.rank = 3
+	for i in 60:
+		if g.event: break
+		Admission.bring(g, [d], true)
+	ok(g.event.get("id", "") == "protege", "an elder brings someone home")
+	had = g.disciples.size()
+	Events.choose(g, 0)
+	ok(g.disciples.size() == had + 1 and d.student == g.disciples[-1].id and g.disciples[-1].master == d.id, "and teaches them")
+	for id: String in ["kneeling", "unwanted", "bought"]:
+		g.event = {}
+		Tales.begin(g, [id], {})
+		ok(not Events.view(g).text.contains("{") and Events.view(g).text.length() > 20, "%s reads well" % id)
+		had = g.disciples.size()
+		Events.choose(g, 0)
+		ok(g.disciples.size() == had + 1, "%s joins" % id)
+
+func test_fairs() -> void:
+	for kind: String in Fairs.LIST:
+		var g := rich()
+		for i in 6: put(g, "dorm")
+		g.wars = [{"a": "iron", "b": "kite", "until": g.time + 99 * Data.DAY}]
+		for r: String in g.stock: g.stock[r] = 200
+		for host: String in ["reed", ""]:
+			for a: String in Fairs.LIST[kind].acts:
+				ok(Fairs.ACTS.has(a), "%s is an act" % a)
+				for luck in 4:
+					Fairs._begin(g, kind, host, -1, g.disciples[0].id)
+					var v := Events.view(g)
+					ok(v.options.size() == Fairs.LIST[kind].acts.size() + 1 and v.options.all(func(o: Array) -> bool: return o[1] != ""), "%s offers things to do" % kind)
+					Events.choose(g, Fairs.choices(g).find(a))
+					if g.event.did: ok(g.event.said.length() > 20 and not g.event.said.contains("%"), "%s, %s: %s" % [kind, a, g.event.said])
+					Events.choose(g, Events.view(g).options.size() - 1)
+					ok(g.event.is_empty(), "and ends")
+	var g := rich()
+	g.goal = 9
+	g.fame = 30
+	g.fair = {"at": g.time + 3 * Data.DAY, "kind": "", "host": "", "party": [], "ours": false, "last": "white"}
+	g.event = {}
+	Fairs.daily(g)
+	ok(g.fair.kind != "" and g.fair.kind != "white", "an invitation comes")
+	g.fair.kind = "pills"
+	g.fair.host = "reed"
+	g.fair.party = [g.disciples[0].id]
+	g.time = g.fair.at
+	Fairs.daily(g)
+	ok(g.region.trips.size() == 1 and g.region.trips[0].aim == "fair", "the chosen leave for it")
+	g.region.trips[0].road = false
+	g.time = g.region.trips[0].at
+	Region.hourly(g)
+	ok(g.event.get("id", "") == "fair" and g.event.kind == "pills", "and arrive")
+	g.event = {}
+	g.region.trips = []
+	g.fair.kind = "exchange"
+	ok(Fairs.host(g), "we can hold one")
+	g.fair.at = g.time
+	Fairs.daily(g)
+	ok(g.event.get("id", "") == "fair" and g.guests.size() == 5, "and all five come")
+
+func test_master() -> void:
+	var g := rich()
+	for r: String in g.stock: g.stock[r] = 300
+	var d := Master.meet(g, "reed")
+	var h: Dictionary = g.me.hearts[0]
+	ok(Lives.age(g, d) >= 22 and h.state == "met", "someone is met")
+	var say := func(x: Dictionary, what: String) -> void:
+		g.me.acted = -99999
+		ok(Master.act(g, x, what) != "", "%s gets an answer" % what)
+	say.call(h, "gift")
+	ok(Master.problem(g, h, "walk") != "", "one evening at a time")
+	h.bond = 95.0
+	for i in 60:
+		if h.state == "lover": break
+		h.bond = 95.0
+		say.call(h, "court")
+	for i in 60:
+		if h.state == "married": break
+		h.bond = 95.0
+		say.call(h, "propose")
+	ok(h.state == "married" and g.disciples.has(d) and d.spouse and d.loyal >= 88, "and marries into the house")
+	ok(not Lives._drawn(g, d, g.disciples[0]), "and is not looking elsewhere")
+	h.since = -99 * Data.DAY
+	for i in 200:
+		if g.children: break
+		g.event = {}
+		h.bond = 95.0
+		Master.daily(g)
+	ok(g.children.size() == 1 and g.children[0].get("mine", false), "a child of the house")
+	g.children[0].since = g.time - Lives.GROWN * Data.DAY
+	Lives._children(g)
+	ok(g.disciples[-1].get("mine", false) and not Master.may_court(g, g.disciples[-1]), "grows up, and is family")
+	# an affair
+	var o := Master.meet(g, "kite")
+	var h2: Dictionary = g.me.hearts[-1]
+	for i in 90:
+		if h2.state == "lover": break
+		h2.bond = 95.0
+		say.call(h2, "court")
+	ok(h2.secret, "a second love is a secret")
+	h.open = false
+	for i in 200:
+		if g.event: break
+		h.bond = 80.0
+		h2.bond = 80.0
+		Master.daily(g)
+	ok(g.event.get("id", "") == "found" and Events.view(g).options.size() == 3, "until it is not")
+	var keep: Dictionary = g.duplicate(true)
+	for i in 3:
+		var k: Dictionary = keep.duplicate(true)
+		Events.choose(k, i)
+		ok(k.event.is_empty(), "every answer ends the talk")
+	Events.choose(g, 0)
+	ok(Master.heart(g, o.id).is_empty() and Master.heart(g, d.id).size() > 0, "ending it ends it")
+	for i in 200: Master.daily(g)
+	ok(not g.disciples.has(d) or not d.get("spouse", false), "a marriage left alone goes cold")
+	# disciples have affairs too
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	a.partner = b.id
+	b.partner = a.id
+	g.event = {}
+	Tales.begin(g, ["stray"], {"who": a.id, "other": g.disciples[2].id})
+	Events.choose(g, 2)
+	ok(a.partner == -1 and b.partner == -1, "marriages can end")
+
+func test_endless() -> void:
+	var g := rich()
+	var d: Dictionary = g.disciples[0]
+	d.stage = 7
+	d.law = "tide"
+	Cultivation.gain(g, d, 99999)
+	ok(d.qi == 0 and not Cultivation.grows(g, d), "the story ends at the Golden Core")
+	Endless.begin(g)
+	Cultivation.gain(g, d, 99999)
+	ok(Cultivation.is_full(d) and d.stage == 7, "endless play goes on")
+	if Trib.altar(g).is_empty(): put(g, "altar")
+	for i in 3:
+		Cultivation.gain(g, d, 99999)
+		d.hp = Person.max_hp(d)
+		ok(Trib.ready(g, d), "ready for the next storm")
+		Trib.start(g, d, false)
+		for k in 9:
+			g.trib.hp = 500
+			Trib.strike(g, "endure")
+		Trib.close(g)
+		ok(d.stage == 8 + i, "a realm higher: %s" % Data.STAGES[d.stage].name)
+	ok(Endless.may_ascend(d) and not Cultivation.grows(g, d), "the top")
+	Endless.ascend(g, d)
+	ok(g.risen == 1 and not g.disciples.has(d), "and beyond")
+	g.goal = Goals.LIST.size()
+	for i in 40:
+		Goals.step(g)
+		var now := Goals.now(g)
+		ok(now.size() == 3 and not now[1].contains("%"), "goal: %s" % [now])
+		g.decree.want = 0
+	for i in 12:
+		g.age.until = 0 if g.age else 0
+		if g.age.size() < 2: g.age = {}
+		Endless.daily(g)
+		ok(Endless.AGES.has(g.age.id), "an age")
+		Market.pull(g, "rice")

@@ -147,6 +147,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.path == "heart": v -= 0.2
 	if d.partner >= 0: v -= 0.08
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
+	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
 	if d.demon > 55 and g.pills.calm > 0:
 		g.pills.calm -= 1
 		d.demon -= 40
@@ -191,17 +192,43 @@ static func daily(g: Dictionary) -> void:
 
 ## Whether two people could fall for each other: a fixed spark, grown people, and no ties that forbid it.
 static func spark(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
+	return a.partner < 0 and b.partner < 0 and _drawn(g, a, b)
+
+static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if absi(hash(mini(a.look, b.look) * 7919 + maxi(a.look, b.look) * 13)) % 100 >= 45: return false
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
-	if a.partner >= 0 or b.partner >= 0 or a.master == b.id or b.master == a.id: return false
+	if a.master == b.id or b.master == a.id: return false
+	for x: Dictionary in [a, b]: if x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
 	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
 
 static func _love(g: Dictionary, d: Dictionary) -> void:
-	if d.partner >= 0 or g.event: return
+	if g.event: return
+	if d.partner >= 0:
+		_stray(g, d)
+		return
 	for o: Dictionary in g.disciples:
 		if o.id <= d.id or d.bonds.get(o.id, 0.0) < 55 or not spark(g, d, o) or not Rng.chance(g, 0.3): continue
 		Tales.begin(g, ["courting"], {"who": d.id, "other": o.id})
 		return
+
+## A marriage gone cold, and someone else who is not.
+static func _stray(g: Dictionary, d: Dictionary) -> void:
+	if d.bonds.get(d.partner, 0.0) > 45 or not Rng.chance(g, 0.12): return
+	for o: Dictionary in g.disciples:
+		if o.id in [d.id, d.partner] or o.partner == d.id or d.bonds.get(o.id, 0.0) < 50 or not _drawn(g, d, o): continue
+		Tales.begin(g, ["stray"], {"who": d.id, "other": o.id})
+		return
+
+static func part(g: Dictionary, d: Dictionary) -> void:
+	var o := Person.any(g, d.partner)
+	d.partner = -1
+	if o.is_empty(): return
+	o.partner = -1
+	Person.feel(g, o, "My marriage is over", -20, 7)
+	o.demon = minf(90, o.demon + 15)
+	Person.change_bond(g, d, o, -45)
+	Mind.remember(g, o, "slight", "%s left me for someone else" % short(d), -10, d.id)
+	Sim.say(g, "%s and %s are no longer married." % [d.name, o.name], "bad", d.id)
 
 static func wed(g: Dictionary, a: Dictionary, b: Dictionary, blessed: bool) -> void:
 	a.partner = b.id
@@ -240,21 +267,28 @@ static func _children(g: Dictionary) -> void:
 				Mind.remember(g, p, "pride", "%s put on the robe today" % short(c), 9, c.id)
 
 static func _child(g: Dictionary, a: Dictionary, b: Dictionary) -> void:
-	var c := Person.create(g, a.pos)
-	c.name = "%s %s" % [(a if Rng.chance(g, 0.5) else b).name.get_slice(" ", 0), short(c)]
+	var c := born(g, a, b)
 	c.parents = [a.id, b.id]
-	c.since = g.time
-	c.purse = 0.0
-	c.loyal = 65.0
-	c.mem = []
-	# Roots run in families, and sometimes a little deeper each time.
-	for e: String in Data.ELS: c.roots[e] = clampi(int(maxf(a.roots[e], b.roots[e]) * 0.7 + Rng.i(g, 0, 32)), 5, 99)
-	if Person.realm(a) + Person.realm(b) >= 4 and not c.traits.has("prodigy") and Rng.chance(g, 0.3): c.traits.append("prodigy")
-	g.children.append(c)
 	for p: Dictionary in [a, b]:
 		Mind.remember(g, p, "child", "%s was born on this mountain" % short(c), 10)
 		Person.feel(g, p, "A child in the house", 14, 8)
 	Sim.say(g, "%s and %s have a child: %s. Children of the mountain grow a year in a day." % [short(a), short(b), c.name], "good", a.id)
+
+## Roots run in families, and the children of cultivators start ahead: the higher the parents stand, the further.
+static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
+	var c := Person.create(g, a.pos)
+	c.name = "%s %s" % [(a if Rng.chance(g, 0.5) else b).name.get_slice(" ", 0), short(c)]
+	c.since = g.time
+	c.purse = 0.0
+	c.loyal = 65.0
+	c.mem = []
+	var realms := Person.realm(a) + Person.realm(b)
+	for e: String in Data.ELS: c.roots[e] = clampi(int(maxf(a.roots[e], b.roots[e]) * 0.7 + Rng.i(g, 0, 28) + realms * 2), 5, 99)
+	for k: String in c.skills: c.skills[k] += a.skills[k] * 0.15 + b.get("skills", a.skills)[k] * 0.15
+	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
+	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
+	g.children.append(c)
+	return c
 
 # --- teachers ---
 
@@ -321,7 +355,7 @@ static func _leave(g: Dictionary, d: Dictionary) -> void:
 	if d.job and not d.job.owed:
 		d.erase("packing")
 		return
-	if d.loyal >= 28 or g.disciples.size() < 3 or d.partner >= 0 and Rng.chance(g, 0.5):
+	if d.loyal >= 28 or g.disciples.size() < 3 or d.get("spouse", false) or d.partner >= 0 and Rng.chance(g, 0.5):
 		d.erase("packing")
 		return
 	if not d.get("packing", 0):

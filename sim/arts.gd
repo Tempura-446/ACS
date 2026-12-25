@@ -115,7 +115,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 static func may_write(g: Dictionary, d: Dictionary) -> bool:
 	if d.muse: return true
 	if d.stage < (1 if d.traits.has("prodigy") else 4) or not d.law: return false
-	return d.insight >= 30 and g.time - d.mused > 9 * Data.DAY
+	return d.insight >= 30 and g.time - d.mused > (9 + 5 * d.get("wrote", 0)) * Data.DAY
 
 static func tier_guess(d: Dictionary) -> float:
 	return -0.5 + d.insight / 34.0 + maxi(0, d.stage - 3) * 0.32 + (0.7 if d.traits.has("prodigy") else 0.0) + (0.3 if d.path == "heart" else 0.0)

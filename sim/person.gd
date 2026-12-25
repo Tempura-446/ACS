@@ -32,6 +32,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	}
 	d.merge(Lives.fresh(g))
 	Halls.fresh(d)
+	d.made = g.time
 	g.next_id += 1
 	set_focus(d, "balanced")
 	Mind.remember(g, d, "home", "The day I found this mountain", 5)

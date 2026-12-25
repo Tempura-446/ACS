@@ -106,7 +106,7 @@ static func reasons(g: Dictionary, d: Dictionary, job: String, asked: bool) -> A
 	if d.purse < 4: why.append(["I could use the money", 12])
 	elif d.purse > 25: why.append(["I have money enough", -12])
 	if d.focus == "cultivate": why.append(["You told me to cultivate", -26])
-	elif d.stage == 6: why.append(["I am close to the end of the road", -14])
+	elif d.stage >= 6: why.append(["I am close to the end of the road", -14])
 	if d.rank >= 2 and def.pay <= 3: why.append(["This is beneath my rank", -18 if d.traits.has("proud") else -8])
 	if g.late > 0: why.append(["I hear the wages come late", -10 * mini(3, g.late)])
 	why.append(["I trust you" if d.loyal >= 50 else "Why should I, for this sect?", roundi((d.loyal - 50) * 0.35)])
@@ -244,7 +244,7 @@ static func duty(g: Dictionary, d: Dictionary) -> Dictionary:
 	if not on_shift(d, Brain.hour(g)) or d.job.today >= SHIFT: return {}
 	var out := task(g, d)
 	if out.is_empty(): return {}
-	out.prio = 6.0
+	out.prio = 10.0  # they signed for it: little else wins during a shift
 	out.note = "it is my post"
 	out.extra.for_job = true
 	return out
