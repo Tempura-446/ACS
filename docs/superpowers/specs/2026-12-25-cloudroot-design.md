@@ -1,4 +1,4 @@
-# Cloudroot: first playable version
+# Cloudroot: design
 
 **Intent.** An original cultivation sect sim for Android, inspired by the colony-sim / xianxia genre, better than
 its peers where players complain: micromanagement, opaque systems, poor tutorials, awkward phone play.
@@ -56,3 +56,19 @@ In the spirit of mid-1990s Chinese role-playing games; every picture is original
 ## Free building
 Floors, carpet, walls and ornaments are drawn by dragging, with an optional mirror axis through the valley's centre.
 Floors quicken walking, walls slow everyone, ornaments lend their element to rooms within 3 tiles. Unlocked by the first goal.
+
+## Lives of their own (0.5)
+- **Missions:** the master asks one person, who may refuse and says why, or pins a paper anyone may take. Everyone else pins papers too.
+- **Belongings and arts:** five tiers for gear, forms (功法) and heart methods (心法). Pieces are forged, bought, found or won;
+  finders may keep them, and say so or not. Prodigies and the highly cultivated write new arts. (`sim/items.gd`, `sim/arts.gd`)
+- **Halls and posts:** seven halls. A post has a wage and a term of ten days; it can be refused, but once signed it binds,
+  and during a shift it outweighs nearly everything else. Payday every five days. (`sim/halls.gd`)
+- **Economy:** prices move with supply, season, news and what each sect makes; outside orders, caravans, stalls, a lender. (`sim/market.gd`)
+- **Admission:** one general day a year, 25 days apart, with few trials for many hopefuls. Between those days people beg to be let in,
+  and elders bring back someone to teach, usually a prodigy. Stats are drawn at random. (`sim/admission.gd`)
+- **Gatherings:** seven kinds. Some are for righteous sects, some for wicked ones, some for both, and some for a craft. The sect's
+  name for good or ill decides who invites it. (`sim/fairs.gd`)
+- **The master's heart:** meet, write, court, marry, part, or keep a secret that may come out. Adults only, and told without detail.
+  Children take after their parents' roots and are usually better than strangers. (`sim/master.gd`, `sim/lives.gd`)
+- **Endless:** chosen at the start or after winning. Four realms past the Golden Core, an age of the world each year that changes
+  the rules, goals that never run out, and ascension, which leaves a lasting gift. (`sim/endless.gd`)

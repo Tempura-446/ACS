@@ -1,7 +1,8 @@
 # Cloudroot
 
 An offline cultivation sect sim for Android, made with Godot 4.8. "Cloudroot" is a working title.
-Raise disciples from Qi Gathering to the Golden Core, shape the valley by feng shui, and survive the tribulation.
+Raise disciples from Qi Gathering to the Golden Core, shape the valley by feng shui, and survive the tribulation,
+or play endless mode, where the realms go on and the world changes age every year.
 All art and sound is made by code in this repository.
 
 ## Install on a phone
@@ -15,12 +16,15 @@ with Android 7 or newer. It asks for no permissions and never goes online. New b
     godot --headless -s tests/run.gd                  # rule tests
     godot --headless -s tests/run.gd -- part 0 4      # every fourth test; run parts 0 to 3 side by side
     godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
-    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to e)
+    ENDLESS=240 godot --headless -s tests/run.gd -- bot 1   # the same without an end; also HARD=0..2, NEGLECT=1, NOWAGES=1
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to j)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
 
 `sim/` holds the rules and knows nothing about the screen: `mind.gd` is how disciples think, `sects.gd` and `region.gd`
-the world outside, `tales.gd` the stories. `ui/` draws and takes touches.
+the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts and wages, `market.gd` prices and orders,
+`items.gd` and `arts.gd` gear and methods, `lives.gd` loyalty, marriage and children, `admission.gd` the yearly gate,
+`fairs.gd` gatherings, `master.gd` your own heart, `endless.gd` play without an end. `ui/` draws and takes touches.
 `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
