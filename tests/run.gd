@@ -33,6 +33,28 @@ func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
 				return r
 	return {}
 
+func test_voice() -> void:
+	ok(Voice.clean("The rain found my boots again.\nThen stop leaving them by the door.", "Lin", "Tao").size() == 2, "good lines pass")
+	for bad: String in ["One line only.", "The rain is here.\nThe rain is here.", "Lin knows that the raiders are near.\nThen we wait for them.", "The roof is dry today.\nTao nods and says we should go.", "It is late, go to bed.\nThat  is odd, go.", "I have swept that stair four times and the snow has won four times.\nThen go to bed now."]:
+		ok(Voice.clean(bad, "Lin", "Tao").is_empty(), "refused: %s" % bad.replace("\n", " / "))
+	var g := game()
+	var talks := 0
+	for i in Data.DAY * 5:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0)
+		for x: Dictionary in g.fx:
+			if x.kind != "say": continue
+			ok(x.has("with") and x.has("second") and (x.second or x.reply != ""), "a spoken line names the listener and the answer")
+		g.fx.clear()
+		for d: Dictionary in g.disciples:
+			if d.task.get("kind", "") not in Mind.SOCIAL or d.task.get("met", false): continue
+			ok(d.task.has("topic"), "the topic is known on the way")
+			var b := Voice.brief(g, d, Person.find(g, d.task.with), d.task)
+			ok(b.count("\n") == 2 and not b.contains("{"), "brief is complete: %s" % b)
+			talks += 1
+	ok(talks > 2, "people set out to talk")
+	for k: String in Mind.LINES: ok(Voice.GIST.has(k), "a gist for %s" % k)
+
 func test_world() -> void:
 	for s in 25:
 		var g := game(s)

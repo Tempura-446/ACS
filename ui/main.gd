@@ -11,6 +11,7 @@ var valley := Valley.new()
 var hud := Hud.new()
 var cam := Camera2D.new()
 var sfx := Sound.new()
+var voice := Voice.new()
 var playing := false
 var _touch := {}
 var _moved := 0.0
@@ -30,6 +31,9 @@ func _ready() -> void:
 	sfx.effects = config.get_value("sound", "effects", true)
 	add_child(sfx)
 	add_child(Studio.new())
+	add_child(voice)
+	voice.spoke.connect(valley.speak)
+	valley.voice = voice
 	add_child(valley)
 	add_child(cam)
 	hud.main = self
@@ -41,6 +45,7 @@ func _ready() -> void:
 		hud.toast("Attackers have entered the valley", "bad"))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	_fit()
+	voice.setup(config)
 	_open(SaveGame.load_game())
 	hud.show_title(not g.is_empty())
 	if g.is_empty(): _open(Sim.new_game(int(Time.get_unix_time_from_system()) % 100000, "Cloudroot"))
@@ -54,6 +59,7 @@ func _fit() -> void:
 func _open(game: Dictionary) -> void:
 	if game.is_empty(): return
 	g = game
+	voice.forget()
 	valley.show_game(g)
 	hud.g = g
 	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
@@ -95,6 +101,7 @@ func _process(dt: float) -> void:
 		if _save_in <= 0:
 			_save_in = 20
 			save()
+	voice.tick(g, dt, running)
 	valley.refresh(dt, running)
 	if _touch.is_empty():
 		cam.position += _glide * dt

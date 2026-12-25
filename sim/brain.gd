@@ -36,6 +36,7 @@ static func _open(g: Dictionary, type: String, d: Dictionary) -> Array:
 static func _start(g: Dictionary, d: Dictionary, kind: String, to: Vector2i, left: float, extra := {}) -> void:
 	d.task = {"kind": kind, "pos": to, "left": left, "path": World.path(g, d.pos, to), "room": -1}
 	d.task.merge(extra, true)
+	if kind in Mind.SOCIAL: Mind.plan_talk(g, d, d.task)
 
 ## A standing place in the room, chosen so companions do not overlap.
 static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:

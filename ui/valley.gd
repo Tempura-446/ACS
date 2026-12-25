@@ -24,7 +24,8 @@ var _trees := {}  ## node id to figure; checked a few at a time, since a valley 
 var _tree_i := 0
 var _tree_n := -1
 var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
-var _talk := {}  ## what each person is saying: [text, age]
+var voice: Voice
+var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
 var _chunks: Array[Node2D] = []
 var _wet := Node2D.new()
 var _open := {}  ## how far each room has opened, 0 to 1
@@ -281,7 +282,7 @@ func refresh(dt: float, moving: bool) -> void:
 	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b.age < 0.25)
 	for id: int in _talk.keys():
 		_talk[id][1] += dt
-		if _talk[id][1] > 3.6: _talk.erase(id)
+		if _talk[id][1] > _talk[id][2]: _talk.erase(id)
 	_wet.queue_redraw()
 	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
 	(ground.material as ShaderMaterial).set_shader_parameter("sight", sight)
@@ -371,6 +372,8 @@ func _anyone_behind(area: Rect2) -> bool:
 				if area.grow(0.25).has_point(p + Vector2(k, k)): return true
 	return false
 
+func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
+
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
 	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight"}.get(d.task.kind, "stand")
@@ -401,7 +404,8 @@ func sky() -> Color:
 
 func _effect(x: Dictionary) -> void:
 	match x.kind:
-		"say": _talk[x.who] = [x.text, 0.0]
+		"say":
+			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
 		"bolt":
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
@@ -509,7 +513,7 @@ func _draw_over() -> void:
 	for w: Dictionary in g.wonders:
 		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
 	for id: int in _talk:
-		if figs.has("d%d" % id): _bubble(figs["d%d" % id].position - Vector2(0, 66), _talk[id][0], clampf((3.6 - _talk[id][1]) * 3, 0, 1))
+		if figs.has("d%d" % id): _bubble(figs["d%d" % id].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
 	for b in _bolts:
 		var pts := PackedVector2Array([b.a])
 		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))

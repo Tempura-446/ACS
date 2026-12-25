@@ -25,3 +25,9 @@ the world outside, `tales.gd` the stories. `ui/` draws and takes touches.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
 `android-test.keystore` is public and only for personal test builds. A store release needs its own private key.
+
+## Voices (optional)
+In the game, open Chronicle, then Voices, and choose a `.gguf` model file. The engine is the NobodyWho plugin
+(EUPL-1.2, https://github.com/nobodywho-ooo/nobodywho), fetched by `tools/get-voice.sh` because it is too big for git.
+
+    godot --headless -s tests/voice.gd -- /path/to/model.gguf 10      # hear what a model makes of real conversations

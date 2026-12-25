@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${ANDROID_HOME:?set ANDROID_HOME to an Android SDK with build-tools and platform-tools}"
 JAVA="${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")}"
+tools/get-voice.sh
 mkdir -p build "$HOME/.config/godot"
 touch build/.gdignore
 CONF="$HOME/.config/godot/editor_settings-4.8.tres"

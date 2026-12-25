@@ -6,7 +6,7 @@ var ok_wall := false
 
 func _initialize() -> void:
 	out = OS.get_cmdline_user_args()[0]
-	create_timer(55).timeout.connect(func() -> void:
+	create_timer(110 if OS.get_cmdline_user_args().has("f") else 55).timeout.connect(func() -> void:
 		printerr("TIMED OUT")
 		quit(1))
 	go(OS.get_cmdline_user_args()[1])
@@ -72,6 +72,9 @@ func go(part: String) -> void:
 		await grow(24)
 		await sheets()
 	elif part == "d": await compound()
+	elif part == "f":
+		await grow(12)
+		await voices(OS.get_environment("VOICE_MODEL"))
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -311,3 +314,58 @@ func _map(n: Node) -> Control:
 		var x := _map(c)
 		if x: return x
 	return null
+
+## The optional model, from choosing its file to words over people's heads. Needs VOICE_MODEL=/path/to/model.gguf.
+func voices(file: String) -> void:
+	Engine.max_fps = 30  # a phone draws with its own chip; here drawing would steal the model's processor time
+	var v: Voice = main.voice
+	var g: Dictionary = main.g
+	g.next_raid = g.time + 99999
+	main.hud.show_voices()
+	await shot("50-voices-off")
+	v.take_file("res://project.godot")
+	print("wrong file refused: ", v.state.begins_with("That is not"))
+	v.take_file(file)
+	var from := Time.get_ticks_msec()
+	while v.state in ["copying", "loading"]: await process_frame
+	print("voice %s after %d s, guard cleared: %s" % [v.state, (Time.get_ticks_msec() - from) / 1000, not v.config.get_value("voice", "loading", true)])
+	main.hud.close_modal()
+	main.cam.zoom = Vector2(1.5, 1.5)
+	var worst := 0.0
+	var seen := {}
+	from = Time.get_ticks_msec()
+	while (v.used < 1 or not seen.has("said")) and Time.get_ticks_msec() - from < 30000:
+		if main.hud.modal and g.event: Events.choose(g, 0)
+		if main.hud.modal: main.hud.close_modal()
+		var d: Dictionary = g.disciples[0]
+		var o: Dictionary = g.disciples[1]
+		for x: Dictionary in [d, o]:
+			x.food = 90.0
+			x.rest = 90.0
+		if d.task.get("kind", "") != "chat" and v._queue.is_empty() and v._job.is_empty():
+			o.task = {}
+			o.pos = d.pos + Vector2(5, 3)
+			Brain._start(g, d, "chat", Vector2i(o.pos), 26, {"with": o.id, "tries": 0})
+		main.set_speed(1)
+		main.cam.position = Art.iso(d.pos)
+		var t := Time.get_ticks_usec()
+		await process_frame
+		worst = maxf(worst, (Time.get_ticks_usec() - t) / 1000.0)
+		for id: int in main.valley._talk:
+			var said: String = main.valley._talk[id][0]
+			if said == "…" and not seen.has("wait"):
+				seen.wait = true
+				await shot("51-thinking")
+			if v.heard and v.heard[0].contains(said) and not seen.has("said"):
+				seen.said = true
+				await shot("52-said")
+	print("written %d, refused %d, last %d ms, longest frame %d ms, thinking shown %s, said %s" % [v.used, v.refused, v.last_ms, worst, seen.has("wait"), seen.has("said")])
+	main.set_speed(0)
+	main.hud.show_voices()
+	await shot("53-voices-on")
+	v._store("loading", true)
+	var again := Voice.new()
+	again.setup(v.config)
+	print("a load that never came back is not retried: ", not again.on and again.model == null)
+	v.remove_file()
+	print("file removed: ", not v.has_file(), ", off: ", not v.active())

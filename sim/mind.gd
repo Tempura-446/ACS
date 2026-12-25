@@ -148,7 +148,7 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 
 static func _free(o: Dictionary) -> bool:
 	if o.downed or o.food < 25 or o.rest < 15: return false
-	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest"]
+	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest", "meditate", "build"]
 
 ## Multiplies an option by everything that speaks for or against it, and keeps the reasons.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
@@ -165,6 +165,11 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	elif k in ["meditate", "study"]:
 		if h < 8: why.append(["mornings are clear", 1.15])
 	elif h >= 18 and k not in ["tend", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
+	if k == "chat":
+		var quiet: float = (g.time - d.get("talked", 0)) / float(Data.DAY)
+		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
+		elif quiet < 0.15: why.append(["we have only just talked", 0.3])
+		if d.pos.distance_to(Vector2(o.pos)) < 6: why.append(["they are right here", 1.6])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
 	if d.last.has(k) and k not in ["build", "tend"]: why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
@@ -209,8 +214,18 @@ static func pick(g: Dictionary, d: Dictionary, opts: Array) -> Dictionary:
 
 # --- being together ---
 
-static func _say(g: Dictionary, d: Dictionary, text: String) -> void:
-	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "text": text})
+static func _say(g: Dictionary, d: Dictionary, o: Dictionary, text: String, second: bool, reply := "") -> void:
+	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "with": o.id, "text": text, "second": second, "reply": reply})
+
+## What they will talk about is settled when they set out, so the words can be found on the way.
+static func plan_talk(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
+	var o := Person.find(g, t.with)
+	if o.is_empty(): return
+	var topic := _topic(g, d, o, t)
+	t.topic = topic.id
+	t.about = topic.get("about", -1)
+	t.x = topic.get("name", "")
+	t.m = topic.get("mem", "")
 
 ## One step of talking, sparring or teaching. The one who started it leads; the other goes along.
 static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
@@ -221,30 +236,33 @@ static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	if not t.get("met", false):
 		if d.pos.distance_to(o.pos) > 2.3:
 			t.tries += 1
-			if t.tries > 3: t.left = 0
+			if t.tries > 12: t.left = 0
 			else: t.path = World.path(g, d.pos, Vector2i(o.pos.round()))
 			return
 		if not _free(o):
-			t.left = 0
+			# Wait politely for a moment, unless they are asleep or in trouble.
+			t.left -= 1
+			if o.downed or o.task.get("kind", "") in ["sleep", "fight", "flee"]: t.left = 0
 			return
+		t.left = maxf(t.left, 26)
+		d.talked = g.time
+		o.talked = g.time
 		t.met = true
 		t.lead = true
 		o.task = {"kind": t.kind, "with": d.id, "met": true, "lead": false, "pos": Vector2i(o.pos.round()), "left": t.left + 6, "path": [], "room": -1}
-		var topic := _topic(g, d, o, t)
-		t.topic = topic.id
-		t.about = topic.get("about", -1)
-		var pair: Array = Rng.pick(g, LINES[topic.id])
+		if not t.has("x"): plan_talk(g, d, t)
+		var pair: Array = Rng.pick(g, LINES[t.topic])
 		var fill := func(s: String, by: Dictionary, to: Dictionary) -> String:
-			return s.format({"o": to.name.get_slice(" ", 1), "s": by.name.get_slice(" ", 1), "x": topic.get("name", ""), "m": topic.get("mem", "")})
-		_say(g, d, fill.call(pair[0], d, o))
+			return s.format({"o": to.name.get_slice(" ", 1), "s": by.name.get_slice(" ", 1), "x": t.x, "m": t.m})
 		t.reply = fill.call(pair[1], o, d)
+		_say(g, d, o, fill.call(pair[0], d, o), false, t.reply)
 	t.left -= 1
 	if not t.lead: return
 	if o.task.get("with", -1) != d.id:
 		t.left = 0
 		return
 	if t.reply and t.left <= 12:
-		_say(g, o, t.reply)
+		_say(g, o, d, t.reply, true)
 		t.reply = ""
 	if t.left > 0: return
 	_after(g, d, o, t)

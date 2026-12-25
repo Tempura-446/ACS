@@ -37,7 +37,13 @@ Single-player, offline, no ads, no energy timers.
 
 ## Why the minds are not a language model
 Decisions must be instant for a dozen people, identical after loading, explainable, and free of battery cost, so they are
-scored by rules. A small on-device model could later word the conversations; it would never decide anything.
+scored by rules.
+
+An optional model words the conversations (`ui/voice.gd`, off until the player chooses a .gguf file). It gets who, true
+facts and a gist, writes two lines while people walk towards each other, and is replaced by the written lines when it is
+slow or talks nonsense. It cannot touch the simulation. Tried on real briefs: Llama 3.2 3B follows the gist and is the one
+to recommend; Qwen3.5 2B is lighter but re-reads its prompt every time; Qwen3.5 0.8B, Qwen3 1.7B and Gemma 3 1B were not
+good enough.
 
 ## Look
 In the spirit of mid-1990s Chinese role-playing games; every picture is original and painted by code.

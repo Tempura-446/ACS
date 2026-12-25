@@ -695,6 +695,7 @@ func show_log() -> void:
 			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
 				main.sfx.effects = not main.sfx.effects
 				main.save_settings()),
+			btn("Voices", show_voices),
 			btn("Save and leave", func() -> void:
 				main.save()
 				close_sheet()
@@ -707,6 +708,39 @@ func show_log() -> void:
 			if on != day: body.add_child(section("Day %d" % on))
 			day = on
 			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+
+## The optional language model that words conversations.
+func show_voices() -> void:
+	close_sheet()
+	var v: Voice = main.voice
+	var box := _modal("Voices", "A language model on your phone can word what disciples say to each other. It never decides anything, and nothing leaves the phone.", true)
+	modal.set_meta("voices", true)
+	if not v.changed.is_connected(_voices_changed): v.changed.connect(_voices_changed)
+	if not Voice.supported():
+		box.add_child(lab("This build was made without the model engine.", 17, Look.tone("bad")))
+	else:
+		var said: String = {"": "Off. The written lines are used.", "copying": "Copying the model...", "loading": "Waking the model...", "ready": "Ready."}.get(v.state, v.state)
+		var status := lab(said, 18, Look.GOLD, true)
+		box.add_child(status)
+		if v.state == "copying":
+			var tick := Timer.new()
+			tick.wait_time = 0.3
+			tick.autostart = true
+			tick.timeout.connect(func() -> void: status.text = "Copying the model, %d%%" % int(v.share * 100))
+			box.add_child(tick)
+		elif v.state != "loading":
+			if v.has_file():
+				box.add_child(btn("Turn off" if v.on else "Turn on", func() -> void: v.switch(not v.on), not v.on))
+				box.add_child(btn("Remove the model", v.remove_file))
+			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Llama 3.2 3B Instruct at Q4_K_M writes best and needs 2 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
+			box.add_child(btn("Choose another file" if v.has_file() else "Choose the file", v.choose_file, not v.has_file()))
+		if v.used + v.refused > 0:
+			box.add_child(lab("Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds." % [v.used, v.refused, v.last_ms / 1000.0], 16, Look.MUTED))
+		for h: String in v.heard.slice(0, 3): box.add_child(lab(h, 16))
+	box.add_child(btn("Close", close_modal))
+
+func _voices_changed() -> void:
+	if modal and modal.has_meta("voices"): show_voices()
 
 # --- the world beyond ---
 
