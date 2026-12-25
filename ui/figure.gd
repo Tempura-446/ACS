@@ -6,6 +6,7 @@ var draw_fn: Callable
 var key: Variant
 var target := Vector2.ZERO
 var bob := 0.0
+var away := false  ## walking up the screen, so seen from behind
 
 static func make(fn: Callable) -> Figure:
 	var f := Figure.new()

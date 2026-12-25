@@ -1,0 +1,418 @@
+class_name House
+## Buildings in a slanted view. x runs down-right, y runs down-left, z is up; 32 units to a tile.
+## South in the rules is +y, so doors face the lower left of the screen.
+
+const O := Color("20130f")
+const ROOF := {"wood": Color("4a7f52"), "fire": Color("a2452f"), "earth": Color("b8893c"), "metal": Color("66758c"), "water": Color("2f6592")}
+const BODY := {"timber": Color("c79a62"), "brick": Color("b0634a"), "stone": Color("b3ad9c"), "bronze": Color("d8b46c"), "jade": Color("a9c9ae")}
+const POST := Color("7a2c1e")
+const TALL := 46.0
+
+static func p3(x: float, y: float, z := 0.0) -> Vector2:
+	return Vector2(x - y, (x + y) / 2 - z)
+
+static func quad(ci: CanvasItem, a: Vector2, b: Vector2, c: Vector2, d: Vector2, col: Color, line := true) -> void:
+	ci.draw_colored_polygon(PackedVector2Array([a, b, c, d]), col)
+	if line: ci.draw_polyline(PackedVector2Array([a, b, c, d, a]), O, 0.9)
+
+## A block with a lit top, a lit south face and a shaded east face.
+static func box(ci: CanvasItem, x: float, y: float, z: float, w: float, d: float, h: float, col: Color, line := true) -> void:
+	quad(ci, p3(x, y + d, z), p3(x + w, y + d, z), p3(x + w, y + d, z + h), p3(x, y + d, z + h), col, line)
+	quad(ci, p3(x + w, y + d, z), p3(x + w, y, z), p3(x + w, y, z + h), p3(x + w, y + d, z + h), col.darkened(0.32), line)
+	quad(ci, p3(x, y, z + h), p3(x + w, y, z + h), p3(x + w, y + d, z + h), p3(x, y + d, z + h), col.lightened(0.2), line)
+
+static func rod(ci: CanvasItem, a: Vector3, b: Vector3, col: Color, w: float) -> void:
+	ci.draw_line(p3(a.x, a.y, a.z), p3(b.x, b.y, b.z), O, w + 1.6)
+	ci.draw_line(p3(a.x, a.y, a.z), p3(b.x, b.y, b.z), col, w)
+
+static func disc(ci: CanvasItem, x: float, y: float, z: float, r: float, col: Color) -> void:
+	var pts := PackedVector2Array()
+	for i in 28: pts.append(p3(x + cos(i * TAU / 28) * r, y + sin(i * TAU / 28) * r, z))
+	ci.draw_colored_polygon(pts, col)
+
+static func ring(ci: CanvasItem, x: float, y: float, z: float, r: float, col: Color, w: float) -> void:
+	var pts := PackedVector2Array()
+	for i in 29: pts.append(p3(x + cos(i * TAU / 28) * r, y + sin(i * TAU / 28) * r, z))
+	ci.draw_polyline(pts, col, w)
+
+# --- roofs ---
+
+static func _slope(ci: CanvasItem, eave: Callable, top_a: Vector2, top_b: Vector2, n: int, col: Color) -> void:
+	for i in n:
+		var u0 := i / float(n)
+		var u1 := (i + 1) / float(n)
+		var a: Vector2 = eave.call(u0)
+		var b: Vector2 = eave.call(u1)
+		var ta := top_a.lerp(top_b, u0)
+		var tb := top_a.lerp(top_b, u1)
+		var rows := 9
+		for k in rows:
+			# tiles sag towards the eave, as real roofs do
+			var v0 := k / float(rows)
+			var v1 := (k + 1) / float(rows)
+			var sag := func(e: Vector2, t: Vector2, v: float) -> Vector2: return e.lerp(t, v) + Vector2(0, sin(PI * v) * 4.5)
+			var tone := col.darkened(0.2 * (1 - v0) + (0.1 if k % 2 else 0.0))
+			var face := PackedVector2Array([sag.call(a, ta, v0), sag.call(b, tb, v0), sag.call(b, tb, v1) + Vector2(0, -0.4)])
+			if ta != tb or k < rows - 1: face.append(sag.call(a, ta, v1) + Vector2(0, -0.4))
+			ci.draw_colored_polygon(face, tone)
+		var rib := PackedVector2Array()
+		for k in 9: rib.append(b.lerp(tb, k / 8.0) + Vector2(0, sin(PI * k / 8.0) * 4.5))
+		ci.draw_polyline(rib, col.darkened(0.5), 1.3)
+		for k in rib.size(): rib[k] += Vector2(-1.3, -0.3)
+		ci.draw_polyline(rib, col.lightened(0.28), 1.1)
+	for i in n:
+		var e: Vector2 = eave.call((i + 0.5) / n)
+		ci.draw_line(e + Vector2(0, 0.4), e + Vector2(0, 3), col.darkened(0.55), 2.4)
+		ci.draw_circle(e + Vector2(0, 1), 1.3, col.lightened(0.35))
+
+static func roof(ci: CanvasItem, x: float, y: float, w: float, d: float, z: float, rise: float, col: Color, over := 9.0) -> void:
+	var x0 := x - over
+	var x1 := x + w + over
+	var y0 := y - over
+	var y1 := y + d + over
+	var inset := minf(w, d) * 0.5 * (0.72 if w > 60 else 1.0)
+	var ra := Vector2(x + inset, y + d / 2)
+	var rb := Vector2(x + w - inset, y + d / 2)
+	var lift := func(u: float) -> float: return 7.0 * pow(absf(2 * u - 1), 3.0) * (0.6 if w < 60 else 1.0)
+	var top_a := p3(ra.x, ra.y, z + rise)
+	var top_b := p3(rb.x, rb.y, z + rise)
+	var east := func(u: float) -> Vector2: return p3(x1, lerpf(y0, y1, u), z + lift.call(u))
+	var south := func(u: float) -> Vector2: return p3(lerpf(x0, x1, u), y1, z + lift.call(u))
+	# dark underside
+	var under := [south.call(0.0), south.call(0.5) + Vector2(0, 4), south.call(1.0), east.call(0.5) + Vector2(0, 4), east.call(0.0), top_b]
+	if top_a != top_b: under.append(top_a)
+	ci.draw_colored_polygon(PackedVector2Array(under), O)
+	_slope(ci, east, top_b, top_b, maxi(4, int(d / 9)), col.darkened(0.3))
+	_slope(ci, south, top_a, top_b, maxi(4, int(w / 9)), col)
+	var thick := 3.6 if w > 60 else 2.2
+	for hip: Array in [[south.call(1.0), top_b], [south.call(0.0), top_a], [east.call(0.0), top_b]]:
+		var mid: Vector2 = (hip[0] as Vector2).lerp(hip[1], 0.45) + Vector2(0, 4)
+		var line := PackedVector2Array([hip[0] + Vector2(0, -3), mid, hip[1]])
+		ci.draw_polyline(line, O, thick + 1.6)
+		ci.draw_polyline(line, col.darkened(0.35), thick)
+		for k in line.size(): line[k] += Vector2(-0.6, -1)
+		ci.draw_polyline(line, col.lightened(0.3), 1.0)
+	if ra.distance_to(rb) > 2:
+		var a := top_a + Vector2(-2, -1)
+		var b := top_b + Vector2(2, 1)
+		ci.draw_line(a, b, O, 8)
+		ci.draw_line(a, b, col.darkened(0.4), 6)
+		ci.draw_line(a + Vector2(0, -2), b + Vector2(0, -2), col.lightened(0.35), 1.8)
+		for e: Array in [[a, -1.0], [b, 1.0]]:
+			ci.draw_polyline(PackedVector2Array([e[0], e[0] + Vector2(e[1] * 3, -5), e[0] + Vector2(e[1] * 1, -10)]), O, 5)
+			ci.draw_polyline(PackedVector2Array([e[0], e[0] + Vector2(e[1] * 3, -5), e[0] + Vector2(e[1] * 1, -9)]), Color("d9ae58"), 2.6)
+	else:
+		ci.draw_circle(top_a + Vector2(0, -3), 4, O)
+		ci.draw_circle(top_a + Vector2(0, -3), 2.8, Color("e3b85c"))
+
+# --- wall faces ---
+
+## Draws on an upright face: `at` maps (along, up) to the screen.
+static func _panel(ci: CanvasItem, at: Callable, wide: float, tall: float, mat: String, shade: float) -> void:
+	var body := (BODY[mat] as Color).darkened(shade)
+	var q := func(a: float, b: float, c: float, d: float, col: Color, line := false) -> void: quad(ci, at.call(a, b), at.call(c, b), at.call(c, d), at.call(a, d), col, line)
+	q.call(0, 0, wide, tall, body, true)
+	match mat:
+		"timber": for i in range(4, int(wide), 5): ci.draw_line(at.call(i, 0), at.call(i, tall), body.darkened(0.25), 0.8)
+		"brick", "stone":
+			var step := 5 if mat == "brick" else 8
+			for k in range(step, int(tall), step):
+				ci.draw_line(at.call(0, k), at.call(wide, k), body.darkened(0.26), 0.8)
+				for i in range((k / step % 2) * step, int(wide), step * 2): ci.draw_line(at.call(i, k - step), at.call(i, k), body.darkened(0.26), 0.8)
+	q.call(0, 0, wide, 7, Color("8c8576").darkened(shade))
+	q.call(0, tall - 6, wide, tall, POST.lightened(0.08).darkened(shade))
+	ci.draw_line(at.call(0, tall - 3), at.call(wide, tall - 3), Color("d9a94e").darkened(shade), 1.2)
+
+static func _post(ci: CanvasItem, at: Callable, x: float, tall: float, shade: float) -> void:
+	quad(ci, at.call(x - 2.4, 0), at.call(x + 2.4, 0), at.call(x + 2.4, tall), at.call(x - 2.4, tall), POST.darkened(shade))
+	ci.draw_line(at.call(x - 1, 3), at.call(x - 1, tall - 2), POST.lightened(0.3).darkened(shade), 1)
+
+static func _window(ci: CanvasItem, at: Callable, x: float, shade: float) -> void:
+	quad(ci, at.call(x - 9, 15), at.call(x + 9, 15), at.call(x + 9, 35), at.call(x - 9, 35), Color("5a2618").darkened(shade))
+	quad(ci, at.call(x - 7, 17), at.call(x + 7, 17), at.call(x + 7, 33), at.call(x - 7, 33), Color("f0dca4").darkened(shade), false)
+	for k: float in [-3.5, 0, 3.5]: ci.draw_line(at.call(x + k, 17), at.call(x + k, 33), Color("6b3020").darkened(shade), 1.1)
+	for k: float in [22, 28]: ci.draw_line(at.call(x - 7, k), at.call(x + 7, k), Color("6b3020").darkened(shade), 1.1)
+
+static func _door(ci: CanvasItem, at: Callable, x: float) -> void:
+	quad(ci, at.call(x - 14, 0), at.call(x + 14, 0), at.call(x + 14, 37), at.call(x - 14, 37), Color("4a1c12"))
+	for s: float in [-1.0, 1.0]:
+		quad(ci, at.call(x + s * 0.8, 1), at.call(x + s * 12, 1), at.call(x + s * 12, 34), at.call(x + s * 0.8, 34), Color("a03222"))
+		quad(ci, at.call(x + s * 3, 18), at.call(x + s * 10, 18), at.call(x + s * 10, 31), at.call(x + s * 3, 31), Color("e9cf92"), false)
+		ci.draw_line(at.call(x + s * 6.5, 18), at.call(x + s * 6.5, 31), Color("6b2418"), 1.2)
+		ci.draw_line(at.call(x + s * 3, 24.5), at.call(x + s * 10, 24.5), Color("6b2418"), 1.2)
+		ci.draw_circle(at.call(x + s * 2.6, 13), 1.2, Color("f0c45c"))
+
+## The whole outside of a room, seen when nobody is in it.
+static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: float, d: float) -> void:
+	if type == "tower":
+		_tower(ci, w, d, ROOF[el])
+		return
+	var i := 4.0
+	box(ci, 0, 0, 0, w, d, 4, Color("9b9484"))
+	var south := func(a: float, z: float) -> Vector2: return p3(i + a, d - i, 4 + z)
+	var east := func(a: float, z: float) -> Vector2: return p3(w - i, d - i - a, 4 + z)
+	_panel(ci, east, d - i * 2, TALL - 4, mat, 0.3)
+	_panel(ci, south, w - i * 2, TALL - 4, mat, 0.0)
+	var n := int(w / 32)
+	for k in n:
+		var x := (k + 0.5) * (w - i * 2) / n
+		if k == n / 2: _door(ci, south, x)
+		else: _window(ci, south, x, 0.0)
+	var m := int(d / 32)
+	for k in m: _window(ci, east, (k + 0.5) * (d - i * 2) / m, 0.28)
+	for k in n + 1: _post(ci, south, clampf(k * (w - i * 2) / n, 2, w - i * 2 - 2), TALL - 4, 0.0)
+	for k in m + 1: _post(ci, east, clampf(k * (d - i * 2) / m, 2, d - i * 2 - 2), TALL - 4, 0.28)
+	# shade thrown by the eaves
+	for k in 4:
+		for f: Array in [[south, w], [east, d]]: quad(ci, f[0].call(0, TALL - 9 - k * 2), f[0].call(f[1] - i * 2, TALL - 9 - k * 2), f[0].call(f[1] - i * 2, TALL - 4), f[0].call(0, TALL - 4), Color(0.08, 0.02, 0.04, 0.14), false)
+	var c := w / 2
+	box(ci, c - 13, d, 0, 26, 5, 2, Color("aaa392"))
+	roof(ci, 0, 0, w, d, TALL + 1, d * 0.25 + 17, ROOF[el])
+	if type in ["kitchen", "alchemy"]:
+		box(ci, w * 0.68, d * 0.2, TALL + 16, 9, 9, 22, Color("8f6a52"))
+		box(ci, w * 0.68 - 1.5, d * 0.2 - 1.5, TALL + 38, 12, 12, 3, Color("6d4a3a"))
+	# a name board over the door
+	var sign: Vector2 = south.call(w / 2 - i, TALL - 9)
+	Art.poly(ci, [sign + Vector2(-9, -9), sign + Vector2(9, 0), sign + Vector2(9, 8), sign + Vector2(-9, -1)], Color("2b3d5c"), Color("e3b85c"), 1.4)
+
+static func _tower(ci: CanvasItem, w: float, d: float, col: Color) -> void:
+	box(ci, 2, 2, 0, w - 4, d - 4, 6, Color("9b9484"))
+	box(ci, 11, 11, 6, w - 22, d - 22, 44, Color("a9a596"))
+	for k in range(12, 50, 7):
+		ci.draw_line(p3(11, d - 11, k), p3(w - 11, d - 11, k), Color("7c7869"), 0.9)
+		ci.draw_line(p3(w - 11, d - 11, k), p3(w - 11, 11, k), Color("5a564b"), 0.9)
+	var face := func(a: float, z: float) -> Vector2: return p3(11 + a, d - 11, z)
+	quad(ci, face.call(14, 6), face.call(28, 6), face.call(28, 28), face.call(14, 28), Color("4a1c12"))
+	roof(ci, 11, 11, w - 22, d - 22, 48, 12, col, 9)
+	box(ci, 19, 19, 56, w - 38, d - 38, 20, POST)
+	quad(ci, p3(22, d - 19, 60), p3(w - 22, d - 19, 60), p3(w - 22, d - 19, 72), p3(22, d - 19, 72), Color("c9fff0"))
+	quad(ci, p3(w - 19, d - 22, 60), p3(w - 19, 22, 60), p3(w - 19, 22, 72), p3(w - 19, d - 22, 72), Color("7fd9d0"))
+	roof(ci, 19, 19, w - 38, d - 38, 76, 24, col, 8)
+	ci.draw_circle(p3(w / 2, d / 2, 108), 6, O)
+	ci.draw_circle(p3(w / 2, d / 2, 108), 4.6, Color("6fe0d6"))
+	ci.draw_circle(p3(w / 2, d / 2, 108) + Vector2(-1.4, -1.6), 1.7, Color.WHITE)
+
+static func pagoda(ci: CanvasItem) -> void:
+	box(ci, -17, -17, 0, 34, 34, 5, Color("9b9484"))
+	var z := 5.0
+	for i in 4:
+		var s := 22.0 - i * 3.6
+		var h := 13.0 - i
+		box(ci, -s / 2, -s / 2, z, s, s, h, Color("d9c08a"))
+		for f in 2:
+			var at := func(a: float, k: float) -> Vector2: return p3(a - s / 2, s / 2, z + k) if f == 0 else p3(s / 2, s / 2 - a, z + k)
+			quad(ci, at.call(s * 0.34, 1), at.call(s * 0.66, 1), at.call(s * 0.66, h - 3), at.call(s * 0.34, h - 3), Color("7a2c1e").darkened(f * 0.3), false)
+			for a: float in [1, s - 1]: ci.draw_line(at.call(a, 0), at.call(a, h), POST.darkened(f * 0.3), 1.8)
+		roof(ci, -s / 2, -s / 2, s, s, z + h, 9 if i < 3 else 15, Color("3f7f74"), 6)
+		z += h + 6
+	ci.draw_line(Vector2(0, -z - 8), Vector2(0, -z - 17), O, 3.4)
+	ci.draw_line(Vector2(0, -z - 8), Vector2(0, -z - 16), Color("f0c45c"), 1.8)
+
+# --- cutaway ---
+
+## One tile of wall round an open room, centred on the middle of its edge. side: n, w, s, e.
+static func segment(ci: CanvasItem, side: String, mat: String) -> void:
+	match side:
+		"n":
+			var at := func(a: float, z: float) -> Vector2: return p3(a - 16, 0, z)
+			_panel(ci, at, 32, TALL, mat, 0.02)
+			_post(ci, at, 0.5, TALL, 0.0)
+			box(ci, -16, -4, TALL, 32, 4, 3, POST.lightened(0.12))
+		"w":
+			var at := func(a: float, z: float) -> Vector2: return p3(0, 16 - a, z)
+			_panel(ci, at, 32, TALL, mat, 0.24)
+			_post(ci, at, 31.5, TALL, 0.24)
+			box(ci, -4, -16, TALL, 4, 32, 3, POST.lightened(0.12))
+		"s": box(ci, -16, -4, 0, 32, 4, 8, (BODY[mat] as Color).darkened(0.12))
+		"e": box(ci, -4, -16, 0, 4, 32, 8, (BODY[mat] as Color).darkened(0.12))
+
+## A piece of the outer wall. `mask` bits say which neighbours it joins: 1 north, 2 west, 4 south, 8 east.
+static func rampart(ci: CanvasItem, mask: int) -> void:
+	var white := Color("d9cfb6")
+	var tile := Color("5d6f80")
+	var part := func(x: float, y: float, w: float, d: float) -> void:
+		box(ci, x, y, 0, w, d, 30, white)
+		quad(ci, p3(x, y + d, 0), p3(x + w, y + d, 0), p3(x + w, y + d, 7), p3(x, y + d, 7), Color("8c8576"), false)
+		quad(ci, p3(x + w, y + d, 0), p3(x + w, y, 0), p3(x + w, y, 7), p3(x + w, y + d, 7), Color("5f594e"), false)
+	var cap := func(x: float, y: float, w: float, d: float, along_x: bool) -> void:
+		box(ci, x, y, 30, w, d, 5, tile, false)
+		if along_x:
+			for k in range(0, int(w), 4):
+				ci.draw_line(p3(x + k, y + d, 30), p3(x + k, y + d, 35), tile.darkened(0.5), 1.1)
+				ci.draw_line(p3(x + k, y + d, 35), p3(x + k, y, 35), tile.darkened(0.25), 1.0)
+			ci.draw_line(p3(x, y + d / 2, 38), p3(x + w, y + d / 2, 38), O, 4.6)
+			ci.draw_line(p3(x, y + d / 2, 38), p3(x + w, y + d / 2, 38), tile.lightened(0.25), 2.8)
+		else:
+			for k in range(0, int(d), 4):
+				ci.draw_line(p3(x + w, y + k, 30), p3(x + w, y + k, 35), tile.darkened(0.6), 1.1)
+				ci.draw_line(p3(x + w, y + k, 35), p3(x, y + k, 35), tile.darkened(0.25), 1.0)
+			ci.draw_line(p3(x + w / 2, y, 38), p3(x + w / 2, y + d, 38), O, 4.6)
+			ci.draw_line(p3(x + w / 2, y, 38), p3(x + w / 2, y + d, 38), tile.lightened(0.15), 2.8)
+	if mask == 5:
+		part.call(-4, -16, 8, 32)
+		cap.call(-7, -16, 14, 32, false)
+		return
+	if mask == 10:
+		part.call(-16, -4, 32, 8)
+		cap.call(-16, -7, 32, 14, true)
+		return
+	if mask & 1:
+		part.call(-4, -16, 8, 13)
+		cap.call(-7, -16, 14, 13, false)
+	if mask & 2:
+		part.call(-16, -4, 13, 8)
+		cap.call(-16, -7, 13, 14, true)
+	box(ci, -6, -6, 0, 12, 12, 33, white.darkened(0.06))
+	roof(ci, -6, -6, 12, 12, 34, 9, tile, 4)
+	if mask & 4:
+		part.call(-4, 3, 8, 13)
+		cap.call(-7, 3, 14, 13, false)
+	if mask & 8:
+		part.call(3, -4, 13, 8)
+		cap.call(3, -7, 13, 14, true)
+
+# --- floors ---
+
+const PAVE := {"slate": Color("7b8296"), "jade": Color("3f8a80"), "jadeway": Color("3f8a80"), "sand": Color("cbb98c"), "carpet": Color("9c2620"),
+	"timber": Color("98683c"), "brick": Color("a45a42"), "stone": Color("8f8b7e"), "bronze": Color("a78445")}
+
+static func paving(ci: CanvasItem, kind: String) -> void:
+	var c: Color = PAVE[kind]
+	var sq := func(x: float, y: float, w: float, d: float, col: Color) -> void:
+		var x1 := minf(x + w, 16.4)
+		var y1 := minf(y + d, 16.4)
+		x = maxf(x, -16.4)
+		y = maxf(y, -16.4)
+		if x1 > x and y1 > y: quad(ci, p3(x, y), p3(x1, y), p3(x1, y1), p3(x, y1), col, false)
+	sq.call(-18, -18, 36, 36, c.darkened(0.32))
+	match kind:
+		"timber":
+			for k in 4:
+				sq.call(-18, -16 + k * 8 + 0.6, 36, 7.0, c.lightened((k * 7 % 4) * 0.05))
+				var x := -16.0 + k * 11 % 32
+				ci.draw_line(p3(x, -16 + k * 8), p3(x, -8 + k * 8), c.darkened(0.45), 1.1)
+		"brick":
+			for y in 4:
+				for x in 2: sq.call(-16 + x * 16 + (y % 2) * 8 - 8 + 0.6, -16 + y * 8 + 0.6, 14.8, 6.8, c.lightened(((x + y) % 2) * 0.08))
+				sq.call(16 + (y % 2) * 8 - 8 + 0.6, -16 + y * 8 + 0.6, 14.8, 6.8, c.lightened((y % 2) * 0.08))
+		"carpet":
+			sq.call(-18, -18, 36, 36, c)
+			for k in range(-16, 16, 4): ci.draw_line(p3(-17, k), p3(17, k), c.lightened(0.09), 1)
+			quad(ci, p3(0, -10), p3(10, 0), p3(0, 10), p3(-10, 0), Color("d29a3f"), false)
+			quad(ci, p3(0, -7), p3(7, 0), p3(0, 7), p3(-7, 0), c.darkened(0.15), false)
+			disc(ci, 0, 0, 0, 3, Color("e6bd62"))
+		"jade", "jadeway", "bronze":
+			sq.call(-15.2, -15.2, 30.4, 30.4, c)
+			ring(ci, 0, 0, 0, 11, c.lightened(0.28), 1.6)
+			ring(ci, 0, 0, 0, 6, c.darkened(0.25), 1.4)
+			for q: Vector2 in [Vector2(-13, -13), Vector2(13, -13), Vector2(13, 13), Vector2(-13, 13)]: disc(ci, q.x, q.y, 0, 2, c.lightened(0.3))
+			ci.draw_line(p3(-15, 15), p3(-15, -15), c.lightened(0.35), 1)
+		_:
+			for y in 2:
+				for x in 2:
+					sq.call(-16 + x * 16 + 0.6, -16 + y * 16 + 0.6, 14.8, 14.8, c.lightened(((x * 3 + y * 5) % 3) * 0.05))
+					ci.draw_line(p3(-15 + x * 16, -15 + y * 16), p3(-1 + x * 16, -15 + y * 16), c.lightened(0.26), 1)
+					ci.draw_line(p3(-12 + x * 16, -6 + y * 16), p3(-7 + x * 16, -9 + y * 16), c.darkened(0.16), 0.9)
+
+## What lies inside a room's footprint, drawn from its top corner.
+static func inside(ci: CanvasItem, r: Dictionary) -> void:
+	var def: Dictionary = Data.ROOMS[r.type]
+	var w: float = def.w * 32.0
+	var d: float = def.h * 32.0
+	var wood := Color("7d4d2c")
+	if not r.done:
+		quad(ci, p3(1, 1), p3(w - 1, 1), p3(w - 1, d - 1), p3(1, d - 1), Color("97713f"))
+		for k in range(8, int(w), 12): ci.draw_line(p3(k, 3), p3(k, d - 3), Color("7d5a31"), 1.2)
+		var c := (BODY[r.mat] as Color)
+		for q: Array in [[Vector2(4, 4), Vector2(w - 4, 4)], [Vector2(4, 4), Vector2(4, d - 4)], [Vector2(w - 4, 4), Vector2(w - 4, d - 4)], [Vector2(4, d - 4), Vector2(w - 4, d - 4)]]:
+			rod(ci, Vector3(q[0].x, q[0].y, 0), Vector3(q[0].x, q[0].y, 34), c.darkened(0.15), 3.4)
+			rod(ci, Vector3(q[1].x, q[1].y, 0), Vector3(q[1].x, q[1].y, 34), c.darkened(0.15), 3.4)
+			rod(ci, Vector3(q[0].x, q[0].y, 32), Vector3(q[1].x, q[1].y, 32), c, 3)
+		box(ci, w * 0.4, d * 0.4, 0, 22, 10, 6, wood)
+		box(ci, w * 0.4 + 3, d * 0.4 + 1, 6, 18, 8, 5, wood.lightened(0.12))
+		return
+	if r.type in ["field", "garden"]:
+		_plot(ci, r, w, d)
+		return
+	for y in def.h:
+		for x in def.w:
+			ci.draw_set_transform(p3(x * 32 + 16, y * 32 + 16), 0, Vector2.ONE)
+			paving(ci, r.mat)
+	ci.draw_set_transform(Vector2.ZERO)
+	match r.type:
+		"dorm":
+			for x: float in [7, w - 35]:
+				box(ci, x, 8, 0, 28, 50, 8, wood)
+				box(ci, x + 2, 24, 8, 24, 33, 4, Color("3a6a9c") if x < 20 else Color("b04a38"))
+				box(ci, x + 4, 11, 8, 20, 10, 5, Color("efe6cd"))
+			box(ci, w / 2 - 6, 6, 0, 12, 12, 13, wood.lightened(0.1))
+			ci.draw_circle(p3(w / 2, 12, 18), 3.4, Color("ffcf6a"))
+		"kitchen":
+			box(ci, w - 42, 6, 0, 36, 22, 16, Color("a89f8c"))
+			disc(ci, w - 24, 17, 17, 10, Color("2a2623"))
+			disc(ci, w - 24, 17, 18, 7.5, Color("f1e8cd"))
+			quad(ci, p3(w - 31, 28, 2), p3(w - 17, 28, 2), p3(w - 17, 28, 10), p3(w - 31, 28, 10), Color("f58f2e"))
+			box(ci, 8, 8, 0, 34, 16, 13, wood)
+			for k in 3: disc(ci, 15 + k * 10, 16, 14, 3.6, [Color("d8583a"), Color("77a84a"), Color("efe3c0")][k])
+		"hall":
+			for q: Array in [[38.0, 2.4], [28.0, 1.6], [15.0, 2.0]]: ring(ci, w / 2, d / 2, 0, q[0], Color("f0c45c"), q[1])
+			for k in 8: ci.draw_line(p3(w / 2 + cos(k * TAU / 8) * 28, d / 2 + sin(k * TAU / 8) * 28), p3(w / 2 + cos(k * TAU / 8) * 38, d / 2 + sin(k * TAU / 8) * 38), Color("f0c45c"), 1.6)
+			for q: Vector2 in [Vector2(22, 48), Vector2(74, 48)]:
+				disc(ci, q.x, q.y, 0, 10, O)
+				disc(ci, q.x, q.y, 3, 9, Color("c2452f"))
+				disc(ci, q.x, q.y, 4, 5, Color("e0774a"))
+			box(ci, w / 2 - 16, 6, 0, 32, 10, 12, wood)
+			box(ci, w / 2 - 4, 8, 12, 8, 6, 6, Color("b99142"))
+		"alchemy":
+			disc(ci, w / 2, d / 2, 0, 26, Color(0.1, 0.03, 0.02, 0.35))
+			for a: float in [0.6, 2.2, 3.8]: rod(ci, Vector3(w / 2 + cos(a) * 13, d / 2 + sin(a) * 13, 0), Vector3(w / 2 + cos(a) * 11, d / 2 + sin(a) * 11, 12), Color("8a6a30"), 4)
+			var m := p3(w / 2, d / 2, 19)
+			Art.oval(ci, m, Vector2(21, 15), O)
+			Art.oval(ci, m, Vector2(19.6, 13.6), Color("9c7a3a"))
+			Art.oval(ci, m + Vector2(-5, -1), Vector2(10, 9), Color("cda257"))
+			Art.oval(ci, m + Vector2(0, -9), Vector2(16, 6.6), O)
+			Art.oval(ci, m + Vector2(0, -9), Vector2(14, 5.2), Color("f2882c"))
+			Art.oval(ci, m + Vector2(0, -9), Vector2(8, 2.8), Color("ffe58c"))
+			box(ci, 7, 7, 0, 26, 12, 26, wood)
+			for k in 6: ci.draw_circle(p3(11 + (k % 3) * 8, 19, 7 + k / 3 * 11), 2.4, [Color("77a84a"), Color("d8583a"), Color("e8d9a8")][k % 3])
+		"library":
+			for x: float in [7, w - 37]:
+				box(ci, x, 6, 0, 30, 11, 36, wood)
+				for k in 12: box(ci, x + 3 + (k % 4) * 6.4, 16.4, 4 + k / 4 * 11, 4.6, 0.8, 8, [Color("e9dcb4"), Color("3f6f94"), Color("a8452f"), Color("d3b064")][(k * 5 + int(x)) % 4], false)
+			box(ci, w / 2 - 20, d / 2, 0, 40, 18, 12, wood.lightened(0.1))
+			box(ci, w / 2 - 9, d / 2 + 4, 12, 18, 9, 1.4, Color("f3ead0"), false)
+			ci.draw_circle(p3(w / 2 + 14, d / 2 + 7, 17), 3, Color("ffcf6a"))
+		"yard":
+			ring(ci, w / 2, d / 2 + 8, 0, 30, Color("d9c99a"), 2.4)
+			for x: float in [26, w - 26]:
+				rod(ci, Vector3(x, 24, 0), Vector3(x, 24, 34), wood, 5)
+				rod(ci, Vector3(x - 11, 24, 24), Vector3(x + 11, 24, 24), wood, 3.6)
+				ci.draw_circle(p3(x, 24, 38), 6, O)
+				ci.draw_circle(p3(x, 24, 38), 5, Color("d9bd7c"))
+			box(ci, w / 2 - 18, 6, 0, 36, 6, 10, wood)
+			for k in 5: rod(ci, Vector3(w / 2 - 14 + k * 7, 9, 8), Vector3(w / 2 - 12 + k * 7, 7, 34), Color("dfe6e8") if k % 2 else Color("9c3426"), 1.6)
+		"altar":
+			for k in 3: box(ci, 12 + k * 13, 12 + k * 13, k * 4, w - 24 - k * 26, d - 24 - k * 26, 4, Color("9aa0a0").lightened(k * 0.07))
+			disc(ci, w / 2, d / 2, 12.5, 20, Color("22405e"))
+			ring(ci, w / 2, d / 2, 12.5, 20, Color("f0c45c"), 2)
+			disc(ci, w / 2, d / 2, 12.5, 8, Color("d0432c"))
+			for q: Vector2 in [Vector2(9, 9), Vector2(w - 9, 9), Vector2(9, d - 9), Vector2(w - 9, d - 9)]:
+				box(ci, q.x - 5, q.y - 5, 0, 10, 10, 34, Color("a98a4c"))
+				ci.draw_circle(p3(q.x, q.y, 40), 5.4, O)
+				ci.draw_circle(p3(q.x, q.y, 40), 4.2, Color("8ff0ea"))
+
+static func _plot(ci: CanvasItem, r: Dictionary, w: float, d: float) -> void:
+	var field: bool = r.type == "field"
+	quad(ci, p3(0, 0), p3(w, 0), p3(w, d), p3(0, d), (BODY[r.mat] as Color).darkened(0.4))
+	quad(ci, p3(5, 5), p3(w - 5, 5), p3(w - 5, d - 5), p3(5, d - 5), Color("4f7580") if field else Color("5d3f26"), false)
+	for y in range(12, int(d - 4), 13):
+		if field: ci.draw_line(p3(6, y + 6), p3(w - 6, y + 6), Color("8c7a45"), 2.2)
+		else: ci.draw_line(p3(6, y + 5), p3(w - 6, y + 5), Color("40291a"), 2)
+		if r.growth < 0: continue
+		var tall: float = 4 + r.growth * 13
+		var c := Color("5e9a3c").lerp(Color("e0b74a") if field else Color("4fa39a"), r.growth * r.growth)
+		for x in range(11, int(w - 5), 10):
+			var b := p3(x, y)
+			for k: float in [-3, 0, 3]:
+				ci.draw_line(b, b + Vector2(k, -tall + absf(k)), c.darkened(0.3 if k > 0 else 0.0), 1.7)
+			if not field and r.growth > 0.7: ci.draw_circle(b + Vector2(0, -tall), 2.4, Color("bfeaff"))

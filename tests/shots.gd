@@ -83,7 +83,7 @@ func early() -> void:
 	await press("Dormitory")
 	await shot("05-place")
 	var gh: Dictionary = main.valley.ghost.duplicate()
-	var at: Vector2 = root.canvas_transform * ((Vector2(gh.x, gh.y) + Vector2(1.5, 1.5)) * 32)
+	var at: Vector2 = root.canvas_transform * (Art.iso(Vector2(gh.x, gh.y) + Vector2(1.5, 1.5)))
 	await touch(at, at + Vector2(-90, 60))
 	print("ghost dragged: ", gh.x != main.valley.ghost.x or gh.y != main.valley.ghost.y)
 	await press("Find a spot")
@@ -101,7 +101,7 @@ func grow(days: int) -> void:
 		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
 	main.hud._seen_log = main.g.log_n
 	main.set_speed(0)
-	main.cam.position = (Vector2(World.center(main.g)) + Vector2(0.5, 2)) * 32
+	main.cam.position = Art.iso(Vector2(World.center(main.g)) + Vector2(0.5, 0.5))
 	await wait(20)
 
 func sheets() -> void:
@@ -176,14 +176,14 @@ func compound() -> void:
 		if Sim.build(g, spec[0], spec[1], c.x + spec[2], c.y + spec[3]): g.rooms[-1].merge({"done": true, "progress": 1.0, "growth": 0.8}, true)
 	main.mirror = true
 	main.hud.start_paint("wall")
-	main.cam.zoom = Vector2(0.52, 0.52)
-	main.cam.position = (Vector2(c) + Vector2(0.5, 3)) * 32
+	main.cam.zoom = Vector2(0.3, 0.3)
+	main.cam.position = Art.iso(Vector2(c) + Vector2(3, 5))
 	await wait(4)
 	var drag := func(tool: String, a: Vector2i, b: Vector2i) -> void:
 		main.hud.start_paint(tool)
 		await wait(2)
 		var m: Transform2D = root.canvas_transform
-		await touch(m * ((Vector2(c + a) + Vector2(0.5, 0.5)) * 32), m * ((Vector2(c + b) + Vector2(0.5, 0.5)) * 32))
+		await touch(m * (Art.iso(Vector2(c + a) + Vector2(0.5, 0.5))), m * (Art.iso(Vector2(c + b) + Vector2(0.5, 0.5))))
 	await drag.call("wall", Vector2i(-12, -7), Vector2i(12, 5))
 	await drag.call("erase", Vector2i(-1, 5), Vector2i(1, 5))
 	await drag.call("slate", Vector2i(-11, -6), Vector2i(11, 4))
@@ -198,6 +198,6 @@ func compound() -> void:
 	main.set_speed(0)
 	await wait(25)
 	await shot("22-compound")
-	main.cam.zoom = Vector2(1.3, 1.3)
-	main.cam.position = (Vector2(c) + Vector2(-4, 0)) * 32
+	main.cam.zoom = Vector2(1.0, 1.0)
+	main.cam.position = Art.iso(Vector2(c) + Vector2(-3, 0))
 	await shot("23-close")

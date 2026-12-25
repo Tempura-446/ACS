@@ -56,8 +56,8 @@ func _open(game: Dictionary) -> void:
 	g = game
 	valley.show_game(g)
 	hud.g = g
-	cam.position = (Vector2(World.center(g)) + Vector2(0.5, 1.5)) * Art.T
-	cam.zoom = Vector2(1.25, 1.25)
+	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
+	cam.zoom = Vector2(1.1, 1.1)
 
 func begin(sect: String) -> void:
 	_open(Sim.new_game(randi() % 1000000, sect))
@@ -100,11 +100,15 @@ func _process(dt: float) -> void:
 		cam.position += _glide * dt
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))
 	var edge: float = World.SIZE * Art.T
-	cam.position = cam.position.clamp(Vector2.ZERO, Vector2(edge, edge))
+	cam.position = Art.ISO * (Art.ISO.affine_inverse() * cam.position).clamp(Vector2.ZERO, Vector2(edge, edge))
 	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * valley.shake * 8
 
-func world_at(screen: Vector2) -> Vector2:
+## A touch in slanted world units, and the same point on the flat ground (32 to a tile).
+func canvas_at(screen: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * screen
+
+func world_at(screen: Vector2) -> Vector2:
+	return Art.ISO.affine_inverse() * canvas_at(screen)
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -130,7 +134,7 @@ func _input(e: InputEvent) -> void:
 			if tool:
 				if _touch.is_empty(): _lay()
 				return
-			if _touch.is_empty() and _moved < 14 and Time.get_ticks_msec() - _down_at < 500: _tap(world_at(e.position))
+			if _touch.is_empty() and _moved < 14 and Time.get_ticks_msec() - _down_at < 500: _tap(e.position)
 	elif e is InputEventScreenDrag and _touch.has(e.index):
 		var old := _touch.duplicate()
 		_touch[e.index] = e.position
@@ -154,8 +158,8 @@ func _input(e: InputEvent) -> void:
 		if e.button_index == MOUSE_BUTTON_WHEEL_DOWN: _zoom(1 / 1.1, e.position)
 
 func _zoom(k: float, at: Vector2) -> void:
-	var before := world_at(at)
-	var z := clampf(cam.zoom.x * k, 0.3, 3.0)
+	var before := canvas_at(at)
+	var z := clampf(cam.zoom.x * k, 0.25, 3.0)
 	cam.zoom = Vector2(z, z)
 	var centre := get_viewport().get_visible_rect().size / 2
 	cam.position = before - (at - centre) / z
@@ -180,32 +184,38 @@ func _ghost_to(w: Vector2) -> void:
 	valley.ghost.y = clampi(p.y, 0, g.h - int(s.y))
 	hud.ghost_moved()
 
-func _tap(w: Vector2) -> void:
+func _tap(screen: Vector2) -> void:
+	var w := world_at(screen)
+	var c := canvas_at(screen)
 	if valley.ghost:
 		_ghost_to(w)
 		return
-	var best := 26.0
+	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
-		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 20)
-		if at.distance_to(w) < best:
-			best = at.distance_to(w)
+		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 28)
+		if at.distance_to(c) < best:
+			best = at.distance_to(c)
 			who = d.id
 	if who >= 0:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
-	for r: Dictionary in g.rooms:
-		if World.room_rect(r).has_point(Vector2i((w / Art.T).floor())):
-			sfx.play("tap")
-			hud.open_room(r.id)
-			return
+	for up: float in [0.0, 30.0, 58.0]:
+		# the ground first, then walls and roofs standing in front of it
+		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+		for r: Dictionary in g.rooms:
+			if up > 0 and r.type in ["field", "garden", "yard", "altar"]: continue
+			if World.room_rect(r).has_point(tile):
+				sfx.play("tap")
+				hud.open_room(r.id)
+				return
 	hud.close_sheet()
 
 func focus_on(pos: Vector2) -> void:
 	# Keep the subject above the bottom sheet (or beside it in landscape).
 	var view := get_viewport().get_visible_rect().size / cam.zoom.x
-	cam.position = (pos + Vector2(0.5, 0.5)) * Art.T + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * 0.24))
+	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * 0.19))
 
 func _notification(what: int) -> void:
 	match what:

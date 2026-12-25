@@ -136,11 +136,9 @@ func _ready() -> void:
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.hide()
 	place.hide()
-	var up := Look.box(Look.LACQUER, 0, 12)
-	up.border_color = Look.GOLD
-	up.border_width_top = 2
+	var up := Look.board(Look.LACQUER, 14)
 	for p: PanelContainer in [sheet, place]: p.add_theme_stylebox_override("panel", up)
-	nav.add_theme_stylebox_override("panel", Look.box(Look.INK, 0, 4))
+	nav.add_theme_stylebox_override("panel", Look.box(Look.INK, 0, 4, Look.LINE, 1))
 	root.resized.connect(_layout)
 	place.minimum_size_changed.connect(func() -> void: _place_layout.call_deferred())
 
@@ -434,7 +432,7 @@ func _toggle(kind: String) -> bool:
 ## A tappable panel holding arbitrary content.
 func _card(content: Control, cb: Callable) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Look.RAISED, 6, 10))
+	p.add_theme_stylebox_override("panel", Look.box(Look.RAISED, 6, 10, Look.LINE, 1))
 	var b := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
@@ -807,16 +805,14 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	if closable: modal.set_meta("closable", true)
 	var shade := ColorRect.new()
-	shade.color = Color(0.02, 0.09, 0.13, 0.62)
+	shade.color = Color(0.05, 0.02, 0.02, 0.6)
 	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.add_child(shade)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.add_child(c)
 	var p := PanelContainer.new()
-	var st := Look.box(Look.LACQUER, 6, 18, Look.GOLD, 0)
-	st.border_width_top = 3
-	st.border_width_bottom = 3
+	var st := Look.board(Look.LACQUER, 20)
 	p.add_theme_stylebox_override("panel", st)
 	c.add_child(p)
 	var scroll := ScrollContainer.new()
@@ -925,7 +921,7 @@ func show_title(can_continue: bool) -> void:
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var wash := TextureRect.new()
 	var gr := Gradient.new()
-	gr.colors = [Color(0.86, 0.93, 0.9, 0.92), Color(0.75, 0.87, 0.85, 0.35), Color(Look.INK, 0.9)]
+	gr.colors = [Color(0.1, 0.04, 0.04, 0.9), Color(0.1, 0.04, 0.04, 0.25), Color(Look.INK, 0.9)]
 	gr.offsets = [0.0, 0.5, 1.0]
 	var gt := GradientTexture2D.new()
 	gt.gradient = gr
@@ -940,8 +936,8 @@ func show_title(can_continue: bool) -> void:
 	m.add_theme_constant_override("margin_top", 28 if wide else 110)
 	modal.add_child(m)
 	var name := title("Cloudroot", 68)
-	name.add_theme_color_override("font_color", Color("0f3d4f"))
-	var sub := lab("Raise a sect on a mountain that does not want one.", 21, Color("1b4b59"), true)
+	name.add_theme_color_override("font_color", Look.GOLD)
+	var sub := lab("Raise a sect on a mountain that does not want one.", 21, Look.TEXT, true)
 	var gap := Control.new()
 	gap.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var v := col([name, sub, gap], 4)

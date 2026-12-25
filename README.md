@@ -19,6 +19,7 @@ with Android 7 or newer. It asks for no permissions and never goes online. New b
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
 
 `sim/` holds the rules and knows nothing about the screen. `ui/` draws and takes touches.
-`ui/painter.gd` paints people, `ui/studio.gd` turns them into textures, `tools/bake.gd` paints everything else.
+`ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
+`ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
 `android-test.keystore` is public and only for personal test builds. A store release needs its own private key.
