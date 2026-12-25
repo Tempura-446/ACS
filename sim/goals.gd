@@ -60,6 +60,7 @@ static func step(g: Dictionary) -> void:
 	Sim.say(g, "Goal reached: %s.%s" % [LIST[g.goal][0], " Gift: %s." % Sim.cost_text(gift) if gift else ""], "good")
 	g.goal += 1
 	if g.goal == 3: Sim.say(g, "The mist on the pass has thinned. Open World to send parties out and deal with other sects.", "good")
+	if g.goal == 4: Sim.say(g, "Halls are open. Offer posts and wages in Missions, and watch prices in Stores.", "good")
 	if g.goal == 7: g.next_raid = mini(g.next_raid, g.time + 2 * Data.DAY)
 
 static func unlocked(g: Dictionary, type: String) -> bool:

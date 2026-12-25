@@ -190,10 +190,14 @@ static func _drop(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	Arts.tally(g, d)
 
 ## Sells something from the stores to a passing buyer.
+## What a passing dealer gives for a piece today.
+static func sale(g: Dictionary, it: Dictionary) -> int:
+	return maxi(1, roundi(Market.gear_price(g, it) * 0.55))
+
 static func sell(g: Dictionary, it: Dictionary) -> void:
 	if not g.vault.has(it): return
 	g.vault.erase(it)
-	g.stock.spirit += maxi(1, value(it) / 2)
+	Market.earn(g, "Gear sold", sale(g, it))
 
 ## Someone is gone. Loans go back; the rest passes to those they loved, or to the sect.
 static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
@@ -224,9 +228,14 @@ static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
 
 ## The next piece to make: a slot kept below its target whose materials are in stock.
 static func next_craft(g: Dictionary) -> String:
-	for slot: String in Data.CRAFT:
-		if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return it.slot == slot).size() and Sim.can_afford(g, craft_cost(g, slot)): return slot
+	for slot: String in Data.CRAFT: if wanted(g, slot): return slot
 	return ""
+
+## Whether a new piece is called for: the racks are short, or an outsider's order is not yet met.
+static func wanted(g: Dictionary, slot: String) -> bool:
+	if not Sim.can_afford(g, craft_cost(g, slot)): return false
+	if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return it.slot == slot).size(): return true
+	return g.market.orders.any(func(o: Dictionary) -> bool: return o.taken and o.kind == "gear" and o.what == slot and not Market.order_ready(g, o))
 
 static func craft_cost(g: Dictionary, slot: String) -> Dictionary:
 	var cost: Dictionary = Data.CRAFT[slot].cost.duplicate()
@@ -236,7 +245,7 @@ static func craft_cost(g: Dictionary, slot: String) -> Dictionary:
 
 ## Chance in percent of each tier, for this maker and this care.
 static func craft_odds(d: Dictionary, fine: int) -> Array:
-	var mid: float = d.skills.craft * 0.13 + fine * 0.95 + d.stage * 0.08 + (0.6 if d.path == "cauldron" else 0.0) - 0.35
+	var mid: float = d.skills.craft * 0.13 + fine * 0.95 + d.stage * 0.08 + (0.6 if d.path == "cauldron" else 0.0) + Halls.grade(d, "anvil") * 0.2 - 0.35
 	var out := []
 	var sum := 0.0
 	for t in 5:

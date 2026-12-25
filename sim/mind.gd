@@ -33,6 +33,8 @@ const LINES := {
 	"beast": [["{m} stole a fish again.", "Yours is the one who opened the door."], ["{m} likes you. That is rare.", "Is that why it is chewing my sleeve?"]],
 	"restless": [["Do you ever count the steps to the gate?", "No. And you should stop."], ["They feed people better, over the ridge.", "Say that where the master can hear it."]],
 	"war": [["They are burning each other's gatehouses now.", "As long as it is not ours."]],
+	"post": [["Four days to payday.", "You said that yesterday, and it was five."], ["What are they paying you?", "Enough to buy cakes. Not enough to share them."], ["My hands smell of the job even in my sleep.", "So does the room, {o}. Trust me."]],
+	"prices": [["Have you seen what they want for rice?", "Then eat slower."], ["My cousin sold a cart of timber and bought a goat.", "The goat was the better bargain."]],
 	"master": [["The master promised me something.", "Then write down the date."], ["Did you see the master look at me?", "They were looking at the roof."]],
 	"teach": [["Breathe lower. Lower. There.", "Oh. Oh, I see."], ["Do not push the Qi. Invite it.", "It is a very shy guest."]],
 	"spar": [["Mind your left side.", "Mind your own!"], ["Again.", "You are enjoying this."]],
@@ -183,7 +185,8 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	var k: String = o.kind
 	var fun: bool = k in LEISURE
 	var h := Brain.hour(g)
-	if o.extra.has("for_mission"):
+	if o.extra.has("for_job"): pass
+	elif o.extra.has("for_mission"):
 		if d.get("spur", 0) > g.time: why.append(["the master is watching", 1.4])
 	elif k == "depart": why.append(["the road is calling", 1.0])
 	elif k == "write": why.append(["the words will not leave me alone", 1.5])
@@ -194,7 +197,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if g.raid_warned: why.append(["trouble is coming", 0.6])
 	elif k in ["meditate", "study"]:
 		if h < 8: why.append(["mornings are clear", 1.15])
-	elif h >= 18 and k not in ["tend", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
+	elif h >= 18 and not o.extra.has("for_job") and k not in ["tend", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
 	if k == "chat":
 		var quiet: float = (g.time - d.get("talked", 0)) / float(Data.DAY)
 		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
@@ -202,7 +205,8 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if d.pos.distance_to(Vector2(o.pos)) < 6: why.append(["they are right here", 1.6])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
-	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
+	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
+	if d.hall and k in Halls.HALLS[d.hall].verbs and k not in LEISURE: why.append(["it is my hall's work", 1.3])
 	if k == "train" and g.raid_warned: why.append(["raiders are close", 1.6])
 	if k == "alchemy" or k == "train":
 		var skill := "alchemy" if k == "alchemy" else "combat"
@@ -312,6 +316,8 @@ static func _topic(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 	if d.food < 45: pool.append({"id": "hungry"})
 	if o.id == d.partner or (Lives.spark(g, d, o) and d.bonds.get(o.id, 0.0) > 35): for _i in 3: pool.append({"id": "love"})
 	if o.id == d.partner and g.children.any(func(c: Dictionary) -> bool: return d.id in c.parents): pool.append({"id": "child"})
+	if d.job: for _i in 2: pool.append({"id": "post"})
+	if g.goal >= 4 and absf(g.market.now.rice - 1.0) > 0.2: pool.append({"id": "prices"})
 	if d.mission >= 0: pool.append({"id": "mission"})
 	if d.muse: pool.append({"id": "art"})
 	if d.oath or d.mem.any(func(m: Dictionary) -> bool: return m.kind == "master"): pool.append({"id": "master"})

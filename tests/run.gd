@@ -826,6 +826,215 @@ func test_forgotten() -> void:
 	Person.remove(g, g.disciples[0], false)
 	ok(g.event.is_empty(), "nobody is asked about someone who has gone")
 
+## Every post: someone signs, does the work, and is paid on payday.
+func test_posts() -> void:
+	for j: String in Halls.JOBS:
+		var g := rich(3)
+		g.goal = 9
+		for t: String in ["kitchen", "field", "dorm"]: near(g, t)
+		if Halls.JOBS[j].room not in ["", "kitchen", "field"]: near(g, Halls.JOBS[j].room)
+		for res: String in ["wood", "stone", "herbs"]: g.stock[res] = 20
+		g.stock.meals = 2
+		g.stock.ore = 9
+		g.stock.hide = 9
+		g.orders.heal = 9
+		g.smith.weapon = 6
+		g.smith.armor = 6
+		var d := grown(g, 0, 3)
+		d.traits = ["diligent"]
+		d.focus = "balanced"
+		Halls.take_post(g, d, j)
+		ok(d.job.id == j and d.hall == Halls.JOBS[j].hall, "%s signs on" % j)
+		ok(Halls.problem(g, d, "cook") != "", "and is bound")
+		var before: float = d.purse
+		var kinds := {}
+		var worked := false
+		for i in Data.DAY * 5 - 6 * Data.HOUR + 2:
+			g.next_event = g.time + 9999
+			g.disciples[1].hp = 30.0
+			Sim.step(g)
+			if g.event: _answer(g)
+			if d.task.has("for_job"):
+				worked = true
+				kinds[d.task.kind] = true
+		ok(worked, "%s works: %s" % [j, kinds.keys()])
+		ok(d.purse > before, "%s is paid: %.0f from %.0f" % [j, d.purse, before])
+		ok(d.merit.get(d.hall, 0) >= 3, "%s earns merit: %s" % [j, d.merit])
+
+func test_signing() -> void:
+	var g := rich()
+	g.goal = 9
+	for t: String in ["alchemy", "yard", "forge"]: near(g, t)
+	var d: Dictionary = g.disciples[0]
+	d.traits = []
+	d.hall = "cauldron"
+	d.skills.alchemy = 8.0
+	var own := Halls.odds(g, d, "alchemist")
+	d.hall = "blade"
+	ok(own > Halls.odds(g, d, "alchemist") + 20, "their own hall's work appeals more")
+	d.hall = "cauldron"
+	g.posts.alchemist.pay = 1
+	var low := Halls.odds(g, d, "alchemist")
+	g.posts.alchemist.pay = 14
+	ok(Halls.odds(g, d, "alchemist") > low + 30, "and so does pay")
+	var yes := 0
+	for i in 60:
+		d.job = {}
+		if Halls.offer(g, d, "alchemist").yes: yes += 1
+	ok(yes > 30, "a good offer is usually taken: %d" % yes)
+	g.posts.guard.pay = 1
+	d.loyal = 5.0
+	yes = 0
+	for i in 60:
+		d.job = {}
+		if Halls.offer(g, d, "guard").yes: yes += 1
+	ok(yes < 20, "a bad one is usually refused: %d" % yes)
+	# Open posts fill by themselves.
+	for x: Dictionary in g.disciples:
+		x.job = {}
+		x.loyal = 80.0
+	g.posts.gatherer = {"seats": 1, "pay": 9}
+	for i in 12: Halls.daily(g)
+	ok(Halls.holders(g, "gatherer").size() == 1, "one seat, one holder")
+	# Bound: no leaving in the night, no wandering off, unless the pay stops.
+	var w: Dictionary = Halls.holders(g, "gatherer")[0]
+	w.loyal = 5.0
+	w.packing = 9
+	for i in 20: Lives._leave(g, w)
+	ok(g.disciples.has(w) and Region.dream(g, w).is_empty(), "a signature holds")
+	g.stock.spirit = 0
+	w.job.owed = 0
+	w.job.have = 5.0
+	w.job.days = 5
+	Halls._payday(g)
+	ok(w.job.owed > 0 and g.late == 1, "an empty chest is remembered")
+	w.job.have = 5.0
+	w.job.days = 5
+	Halls._payday(g)
+	ok(w.job.is_empty(), "and twice is enough")
+
+func test_terms() -> void:
+	var g := rich()
+	g.goal = 9
+	var d: Dictionary = g.disciples[0]
+	d.traits = ["diligent"]
+	g.posts.builder.pay = 2
+	Halls.take_post(g, d, "builder")
+	d.job.until = g.time
+	d.job.days = 5
+	d.job.have = 5.0
+	Halls._payday(g)
+	ok(d.job.ask > 2, "underpaid people ask for more: %d" % d.job.ask)
+	ok(Sim.alerts(g).any(func(a: Array) -> bool: return a[0].contains("raise")), "and the player hears of it")
+	Halls.answer_raise(g, d, true)
+	ok(d.job.wage > 2 and d.job.ask == 0 and Halls.days_left(g, d) == 10, "a raise buys another term")
+	d.job.ask = 9
+	Halls.answer_raise(g, d, false)
+	ok(d.job.is_empty(), "a refusal frees them")
+	d.merit = {"works": 9.0}
+	d.hall = "works"
+	Halls.set_head(g, "works", d)
+	ok(g.halls.works.head == d.id, "a journeyman can lead")
+	Halls.join(g, d, "hearth")
+	ok(g.halls.works.head == -1, "and stops when they leave the hall")
+
+func test_prices() -> void:
+	var g := rich()
+	g.goal = 9
+	var v := {}
+	for i in 400:
+		g.time += Data.DAY
+		Market.daily(g)
+		for k: String in g.market.now: v[k] = [minf(v.get(k, [9, 0])[0], g.market.now[k]), maxf(v.get(k, [9, 0])[1], g.market.now[k])]
+	for k: String in v: ok(v[k][0] >= 0.3 and v[k][1] < 3.5 and v[k][1] / v[k][0] > 1.4, "%s moves but does not run away: %.2f to %.2f" % [k, v[k][0], v[k][1]])
+	g = rich()
+	ok(Market.living(g) == 1.0, "life costs what it costs")
+	g.market.now.rice = 2.0
+	ok(Halls.fair(g, g.disciples[0], "cook") > 3, "dear rice means dear cooks")
+	# Buying and selling the same cart is never free money.
+	for skill: Dictionary in [{}, g.disciples[0]]:
+		var s: float = g.stock.spirit + g.market.small
+		for i in 10:
+			g.market.deal.wood = {"sell": 50, "buy": 0}
+			g.stock.wood = 200
+			Market.trade(g, skill)
+			g.market.deal.wood = {"sell": 0, "buy": 900}
+			Market.trade(g, skill)
+		ok(g.stock.spirit + g.market.small < s, "no money from nothing: %.1f" % (g.stock.spirit + g.market.small - s))
+	var p := Market.price(g, "stone")
+	g.market.deal.wood = {"sell": 0, "buy": 0}
+	g.market.deal.stone = {"sell": 50, "buy": 0}
+	for i in 5: Market.trade(g, {})
+	ok(Market.price(g, "stone") < p * 0.8, "flooding the market sinks the price")
+	ok(g.stock.stone == 150, "five lots went")
+
+func test_paid_orders() -> void:
+	var g := rich()
+	g.goal = 9
+	for t: String in ["alchemy", "forge", "loom", "yard", "library", "kitchen"]: near(g, t)
+	var d: Dictionary = g.disciples[0]
+	var seen := {}
+	for j: String in ["alchemist", "smith", "guard", "scribe", "cook", "gatherer"]:
+		d.job = {}
+		Halls.take_post(g, d, j)
+		for i in 200:
+			g.market.orders = []
+			Market._ask(g)
+			if g.market.orders.is_empty(): continue
+			var o: Dictionary = g.market.orders[0]
+			seen[o.kind] = true
+			ok(o.fee > 0 and Market.order_text(o) != "", "%s: %s" % [j, Market.order_text(o)])
+			ok(not Market.deliver(g, o), "nothing is delivered before it is accepted")
+			Market.accept(g, o)
+			if o.kind == "pill":
+				g.pills[o.what] = 0
+				ok(Sim.next_order(g) != "", "the furnace knows")
+				g.pills[o.what] = o.n
+			if o.kind == "gear": g.vault = [Items.make(g, o.what, Data.GEAR[o.what].keys()[0], 4)]
+			if o.kind == "hours": Market.hours(g, o.hall, o.n)
+			var before: float = g.stock.spirit + g.market.small
+			ok(Market.deliver(g, o) and g.stock.spirit + g.market.small > before + 0.9, "and paid for")
+			break
+	ok(seen.size() == 4, "all kinds of orders come: %s" % [seen.keys()])
+
+func test_caravan() -> void:
+	var g := rich()
+	g.goal = 9
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0]
+	s.known = true
+	g.next_event = 999999
+	var cart := Market.cargo(g, s, 1)
+	ok(cart.size() > 0 and Market.worth(g, s, cart, [g.disciples[0]]) > 3, "a cart is worth the walk: %s" % cart)
+	var wood: float = g.stock.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0)
+	ok(Region.send(g, [g.disciples[0].id], s.id, "trade"), "it sets out")
+	ok(g.stock.values().reduce(func(a: float, b: float) -> float: return a + b, 0.0) < wood, "with goods from the stores")
+	for i in Data.DAY * 6:
+		Sim.step(g)
+		if g.event: _answer(g)
+	ok(g.region.trips.is_empty() and (g.market.book.get("Caravans", 0) > 0 or g.market.last.get("Caravans", 0) > 0), "and comes home with money: %s %s" % [g.market.book, g.market.last])
+
+func test_loan_and_books() -> void:
+	var g := rich()
+	g.goal = 9
+	g.stock.spirit = 0
+	g.market.opened = 0
+	ok(Market.borrow(g) and g.stock.spirit == 30 and not Market.borrow(g), "one loan")
+	g.stock.spirit += 4
+	ok(Market.rest(g) == 4, "unnamed money shows up in the books")
+	g.stock.spirit = 5
+	g.vault = [Items.make(g, "weapon", "sword", 3)]
+	g.fame = 20
+	g.time += 16 * Data.DAY
+	Market.daily(g)
+	ok(g.market.loan.is_empty() and g.vault.is_empty() and g.stock.spirit == 0 and g.fame <= 10, "the lender collects")
+	g.stock.spirit = 0
+	var d: Dictionary = g.disciples[0]
+	d.purse = 20.0
+	d.gear = {}
+	g.vault = [Items.make(g, "weapon", "sword", 1)]
+	Market.shop(g, d)
+	ok(d.gear.has("weapon") and g.stock.spirit > 0 and d.purse < 20, "wages come back over the counter")
+
 func test_called_tales() -> void:
 	for id: String in Tales.LIST:
 		var t: Dictionary = Tales.LIST[id]

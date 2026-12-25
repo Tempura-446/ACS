@@ -28,7 +28,7 @@ static func upgrade(g: Dictionary) -> void:
 		g.erase("rivalry")
 	if not g.has("region"): g.region = Region.fresh(g)
 	for k: Array in [["hard", 1], ["vault", []], ["board", []], ["children", []], ["wars", []], ["bout", {}], ["band", {}], ["fame", 0], ["crafted", 0], ["written", 0], ["tasks_done", 0], ["next_thief", g.time + 9 * Data.DAY],
-		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}]]:
+		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -36,9 +36,11 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.orders.has(p): g.orders[p] = 0
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
+	Halls.setup(g)
+	Market.setup(g)
 	for id: String in g.sects: for k: Array in [["grudge", 0.0], ["ties", {}]]: if not g.sects[id].has(k[0]): g.sects[id][k[0]] = k[1]
 	for s: Dictionary in g.region.sites: for k: Array in [["owner", ""], ["threat", {}]]: if not s.has(k[0]): s[k[0]] = k[1]
-	for t: Dictionary in g.region.trips: for k: Array in [["finds", []], ["aim", "journey"], ["own", false], ["well", true]]: if not t.has(k[0]): t[k[0]] = k[1]
+	for t: Dictionary in g.region.trips: for k: Array in [["finds", []], ["aim", "journey"], ["own", false], ["well", true], ["cargo", {}], ["taking", 0.0]]: if not t.has(k[0]): t[k[0]] = k[1]
 	for e: Dictionary in g.enemies: for k: Array in [["aim", "people"], ["loot", {}], ["item", {}]]: if not e.has(k[0]): e[k[0]] = k[1]
 	if g.enemies and not g.band: g.band = {"kind": g.raid_kind, "seen": true, "next": 0, "waves": 0}
 	# Five goals were added before the tribulation in 0.5.
@@ -57,6 +59,7 @@ static func upgrade(g: Dictionary) -> void:
 			# Those who were here before ranks existed have already earned theirs.
 			for i in 4: if d.stage >= Data.RANK_STAGE[i]: d.rank = i
 			d.fork = 0
+		Halls.fresh(d)
 		if not d.skills.has("craft"): d.skills.craft = Rng.between(g, 0, 4)
 		if not d.prio.has("forge"): d.prio.forge = Data.FOCI[d.focus].prio[-1] if Data.FOCI.has(d.focus) else 1
 		if d.get("relic", ""): d.gear.charm = Items.make(g, "charm", d.relic, 2)
@@ -109,6 +112,8 @@ static func step(g: Dictionary) -> void:
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
 		if int(g.time) % Data.DAY == 0:
+			Market.daily(g)
+			Halls.daily(g)
 			Sects.daily(g)
 			Region.daily(g)
 			Lives.daily(g)
@@ -136,6 +141,7 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	Person.check_ambition(g, d)
 	Mind.hourly(g, d)
 	Lives.hourly(g, d)
+	Halls.hourly(g, d)
 	if d.get("spur", 0) and d.spur < g.time: d.erase("spur")
 	d.despair = d.despair + 1 if d.mood < 12 else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)
@@ -277,7 +283,7 @@ static func demolish(g: Dictionary, id: int) -> void:
 ## The next pill to refine: an order below its target whose ingredients are in stock.
 static func next_order(g: Dictionary) -> String:
 	for p: String in ["thunder", "foundation", "heal", "calm", "qi", "vigor", "renewal", "clarity"]:
-		if g.pills[p] < g.orders[p] and can_afford(g, Data.PILLS[p].cost): return p
+		if g.pills[p] < g.orders[p] + Market.promised(g, p) and can_afford(g, Data.PILLS[p].cost): return p
 	return ""
 
 ## Things only the player can decide, for the alert chips: [text, disciple id].
@@ -292,9 +298,13 @@ static func alerts(g: Dictionary) -> Array:
 		if d.oath and d.oath.until - g.time < Data.DAY: out.append(["%s waits for your promise" % first, d.id])
 		if d.demon >= 75: out.append(["%s's inner demon stirs" % first, d.id])
 		if d.stage >= 4 and not d.path: out.append(["%s stands at a fork" % first, d.id])
+		if d.job.get("ask", 0): out.append(["%s asks for a raise" % first, d.id])
 		if Lives.may_rise(d): out.append(["%s has earned a rank" % first, d.id])
 	for s: Dictionary in g.region.sites: if s.owner == "us" and s.threat: out.append(["%s is threatened" % s.name, -2])
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0: out.append(["Choose a champion", -2])
+	if g.market.orders.any(func(o: Dictionary) -> bool: return o.taken and Market.order_ready(g, o)): out.append(["A paid order is ready", -3])
+	elif g.market.orders.any(func(o: Dictionary) -> bool: return not o.taken): out.append(["Someone wants to hire a hall", -3])
+	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: out.append(["Not enough for payday", -4])
 	var lacking := unstaffed(g)
 	if lacking: out.append(["Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1])
 	if g.stock.rice + g.stock.meals < g.disciples.size(): out.append(["Food is running out", -1])

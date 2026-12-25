@@ -23,6 +23,7 @@ const GIST := {
 	"past": ["{a} brings up the memory. {b} remembers it differently."], "grief": ["{a} misses someone who died. {b} comforts them simply."],
 	"warning": ["{a} warns that raiders are coming. {b} is calm."], "mend": ["{a} apologises badly. {b} forgives."],
 	"cheer": ["{a} tries to cheer up {b}. {b} gives in a little."], "cold": ["{a} is cold to {b}. {b} answers back."],
+	"post": ["{a} talks about their paid job and when wages come. {b} is dry about it.", "{a} is tired from work. {b} teases them."], "prices": ["{a} complains that rice costs too much. {b} jokes about it."],
 	"journey": ["{a} speaks of the road beyond the valley. {b} wants to hear more."],
 	"love": ["{a} is shy and fond. {b} teases and is fond too.", "{a} asks {b} to walk together. {b} agrees at once."], "student": ["{a} corrects {b}'s practice. {b} takes it with good humour."],
 	"mission": ["{a} took a paper from the mission board. {b} jokes about the pay."], "art": ["{a} is inventing a new cultivation art. {b} is curious."],
@@ -187,7 +188,7 @@ static func brief(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) ->
 				facts.append("%s remembers: %s" % [a, m.text])
 				break
 	elif t.topic in ["small", "hungry"]:
-		var job: String = {"farm": "working the field", "gather": "carrying wood and stone", "build": "building", "cook": "cooking", "study": "reading", "train": "training", "meditate": "meditating", "alchemy": "minding the furnace", "forge": "at the forge", "forage": "looking for herbs in the hills", "watch": "on night watch", "write": "writing a new art"}.get(o.last[-1] if o.last else "", "")
+		var job: String = {"farm": "working the field", "gather": "carrying wood and stone", "build": "building", "cook": "cooking", "study": "reading", "train": "training", "meditate": "meditating", "alchemy": "minding the furnace", "forge": "at the forge", "forage": "looking for herbs in the hills", "watch": "on night watch", "write": "writing a new art", "copy": "copying texts", "hunt": "hunting in the hills", "trade": "selling at the market stall", "letters": "writing letters", "treat": "looking after the wounded"}.get(o.last[-1] if o.last else "", "")
 		if job: facts.append("%s has been %s" % [b, job])
 		facts.append("supper was rice")
 	var gist: String = GIST[t.topic][absi(hash([d.id, o.id, g.time])) % GIST[t.topic].size()]

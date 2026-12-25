@@ -81,6 +81,9 @@ func go(part: String) -> void:
 	elif part == "h":
 		await grow(20)
 		await things()
+	elif part == "i":
+		await grow(20)
+		await money()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -428,6 +431,105 @@ func people() -> void:
 	await shot("70-new-sect")
 	main.hud._new_sect(true, 2)
 	await wait(2)
+
+## Posts, wages, halls, orders, prices, caravans.
+func money() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for res: String in g.stock: g.stock[res] = 120
+	for t: String in ["yard", "market", "library", "forge"]:
+		if Halls.has_room(g, t): continue
+		var p := Sim.suggest(g, t, "timber")
+		g.rooms.append({"id": g.next_id, "type": t, "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	for d: Dictionary in g.disciples:
+		d.job = {}
+		d.loyal = 95.0
+	g.market.orders = []
+	var d: Dictionary = g.disciples[0]
+	Halls.take_post(g, d, "alchemist")
+	Halls.take_post(g, g.disciples[1], "trader")
+	d.hall = "cauldron"
+	d.merit = {"cauldron": 9.0}
+	g.halls.cauldron.head = -1
+	while g.market.orders.size() < 3: Market._ask(g)
+	await press("Missions")
+	await press("Posts")
+	await shot("81-posts")
+	await reach("Gate guard")
+	await wait(12)
+	await shot("82-post")
+	var more: Control = null
+	for n: Node in _all(main.hud.modal): if n is Button and n.text == "+": more = n
+	for i in 9: await touch(more.get_global_rect().get_center())
+	print("pay set by touch: ", g.posts.guard.pay)
+	await wait(12)
+	var free: Array = g.disciples.filter(func(x: Dictionary) -> bool: return x.job.is_empty())
+	await reach(free[0].name)
+	await wait(6)
+	await shot("83-offer")
+	var tries := 0
+	while Halls.holders(g, "guard").is_empty() and tries < 9:
+		tries += 1
+		main.hud.halls._offer(free[0], "guard")
+		await wait(4)
+	await shot("84-signed")
+	print("someone signs: ", Halls.holders(g, "guard").size() == 1)
+	main.hud.close_modal()
+	await reach("Halls")
+	await shot("85-halls")
+	await reach("Medicine Hall 丹堂")
+	await wait(12)
+	await shot("86-hall")
+	await reach("Make head")
+	print("head made by touch: ", g.halls.cauldron.head == d.id)
+	main.hud.close_modal()
+	await reach("Orders")
+	await shot("87-orders")
+	await reach("Accept")
+	print("order accepted by touch: ", g.market.orders.any(func(o: Dictionary) -> bool: return o.taken))
+	g.disciples[1].job.ask = 7
+	main.hud._tab = "Work"
+	main.hud.open_disciple(g.disciples[1].id)
+	await wait(8)
+	await shot("88-work")
+	await reach("Agree to 7")
+	print("raise by touch: ", g.disciples[1].job.wage == 7)
+	g.wars.append({"a": "iron", "b": "kite", "until": g.time + 9999})
+	Market.daily(g)
+	Market.daily(g)
+	await press("Stores")
+	await reach("Market")
+	await shot("89-market")
+	await reach("Timber, 10 for %.1f" % Market.price(g, "wood"))
+	await wait(12)
+	await shot("90-good")
+	main.hud.close_modal()
+	await reach("The lender")
+	await wait(6)
+	await shot("91-books")
+	main.hud.close_sheet()
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0]
+	s.known = true
+	main.hud._site = s.id
+	main.hud._aim = "trade"
+	main.hud._party = [g.disciples[-1].id]
+	main.hud.show_world()
+	await wait(6)
+	await shot("92-caravan")
+	await reach("Set out")
+	print("caravan sent by touch: ", g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "trade" and t.cargo))
+	main.hud.close_modal()
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "market")[0]
+	main.cam.zoom = Vector2(1.7, 1.7)
+	main.cam.position = Art.iso(Vector2(r.x + 1.5, r.y + 1.5))
+	await wait(30)
+	await shot("93-market-street")
+
+func _all(n: Node) -> Array:
+	var out := [n]
+	for c in n.get_children(): out += _all(c)
+	return out
 
 ## Gear, arts, crafts, land, beasts and the new rooms.
 func things() -> void:

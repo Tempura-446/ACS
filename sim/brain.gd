@@ -8,6 +8,7 @@ const DOING := {
 	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
+	"copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -68,6 +69,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 		d.task = {}
 		_choose(g, d)
 	if walk(g, d): _work(g, d)
+	Halls.clock(g, d)
 
 static func _body(g: Dictionary, d: Dictionary) -> void:
 	var realm := Person.realm(d)
@@ -117,7 +119,9 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		_start(g, d, "eat", to, 12, {"room": k[0].id if k else -1})
 		return
 	var h := hour(g)
-	if d.rest < 12 or (d.rest < 75 and (h >= 22 or h < 5)):
+	var dark: bool = h >= 22 or h < 5
+	if Halls.works_nights(d): dark = h >= 4 and h < 13
+	if d.rest < 12 or (d.rest < 75 and dark):
 		var beds := _open(g, "dorm", d)
 		if beds:
 			beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
@@ -135,6 +139,9 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	if paper:
 		var duty := Board.task(g, d, paper)
 		if duty: opts.append(duty)
+	if d.job:
+		var post := Halls.duty(g, d)
+		if post: opts.append(post)
 	for o: Dictionary in opts: Mind.weigh(g, d, o)
 	var chore := _best_chore(g, d)
 	if chore: opts.append(chore)
@@ -293,8 +300,33 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if t.left <= 0:
 				g.stock.herbs += 3
 				Board.did(g, d, "gather", "herbs", 3)
+		"hunt":
+			t.left -= speed
+			Person.learn(d, "combat", 0.008)
+			if t.left <= 0:
+				g.stock.hide += 1
+				if Rng.chance(g, 0.4): g.stock.meals += 2
+				if Rng.chance(g, 0.04): d.hp = maxf(5, d.hp - 18)
+		"copy":
+			t.left -= 1
+			d.insight = minf(100, d.insight + 0.025)
+			if t.left <= 0: Market.earn(g, "Copies sold", 0.45 * (1 + 0.25 * Halls.grade(d, "scripture")))
+		"trade":
+			t.left -= 1
+			if t.left <= 0 and not Market.trade(g, d): Market.earn(g, "Stall rents", 0.4)
+		"letters":
+			t.left -= 1
+			if t.left <= 0:
+				var cold: Array = g.sects.keys().filter(func(id: String) -> bool: return g.sects[id].rel > -60 and g.sects[id].rel < 70)
+				if cold: g.sects[Rng.pick(g, cold)].rel += 0.6 + 0.3 * Halls.grade(d, "road")
+		"treat":
+			t.left -= 1
+			var o := Person.find(g, t.with)
+			if o.is_empty() or o.hp >= Person.max_hp(o): t.left = 0
+			elif d.pos.distance_to(o.pos) < 3.5: o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.alchemy * 0.05))
 		"watch":
 			t.left -= 1
+			if d.job: Person.learn(d, "combat", 0.006)
 			if t.left <= 0: Board.did(g, d, "watch", "", 2)
 		"write":
 			t.left -= 1
@@ -418,4 +450,4 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	Person.learn(d, "alchemy", 0.8)
 
 static func pill_chance(d: Dictionary, pill: String) -> int:
-	return clampi(int((85 if d.path == "cauldron" else 75) + (d.skills.alchemy - Data.PILLS[pill].diff) * 5), 25, 98)
+	return clampi(int((85 if d.path == "cauldron" else 75) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5), 25, 98)

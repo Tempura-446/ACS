@@ -9,9 +9,16 @@ var draft := {"kind": "gather", "what": "wood", "n": 20, "pay": 2, "item": {}}
 var who := -1  ## the person being asked, or -1 when writing for the board
 const PICK := {"res": "What", "pill": "Which pill", "slot": "What to make", "person": "Who", "site": "Where"}
 
-func show() -> void:
-	if h._toggle("board"): return
-	h._open_sheet("board", "Missions", func() -> String: return str([g.board.map(func(m: Dictionary) -> Array: return [m.id, m.taken, m.have]), g.rules, int(g.time / Data.DAY)]), func() -> void:
+var tab := "Missions"
+
+func show(at := "") -> void:
+	if at: tab = at
+	elif h._toggle("board"): return
+	h._open_sheet("board", "Missions", func() -> String: return str([g.board.map(func(m: Dictionary) -> Array: return [m.id, m.taken, m.have]), g.rules, int(g.time / Data.DAY), tab, h.halls.sig()]), func() -> void:
+		h.body.add_child(h.tabs(["Missions", "Posts", "Halls", "Orders"], tab, func(t: String) -> void: tab = t))
+		if tab != "Missions":
+			{"Posts": h.halls.posts, "Halls": h.halls.halls, "Orders": h.halls.orders}[tab].call()
+			return
 		var b := h.btn("Write a mission", func() -> void: compose(-1), true)
 		h.body.add_child(b)
 		if g.board.is_empty(): h.body.add_child(h.lab("The board is bare. Papers you write go up here, and disciples pin their own, paid from their own purses.", 17, Look.MUTED))
@@ -19,7 +26,7 @@ func show() -> void:
 		mine.sort_custom(func(a: Dictionary, b2: Dictionary) -> bool: return int(a.official) > int(b2.official))
 		for m: Dictionary in mine: h.body.add_child(_paper(m))
 		h.body.add_child(h.section("House rules"))
-		for r: Array in [["roam", "Free roads", "Disciples may leave on journeys of their own"], ["elders", "Elders' seal", "Core disciples and elders may post missions paid from the stores"], ["borrow", "Open armoury", "Those without gear may borrow what is in the stores"]]:
+		for r: Array in [["roam", "Free roads", "Disciples may leave on journeys of their own"], ["elders", "Elders' seal", "Core disciples and elders may post missions paid from the stores"], ["borrow", "Open armoury", "Those without gear may borrow what is in the stores"], ["shop", "Sect shop", "Disciples may buy gear from the stores with their wages"]]:
 			h.body.add_child(h.row([h.col([h.lab(r[1], 17, Look.TEXT, true), h.lab(r[2], 16, Look.MUTED)], 0), h.chip("On" if g.rules[r[0]] else "Off", g.rules[r[0]], func() -> void: g.rules[r[0]] = not g.rules[r[0]])])))
 
 func _paper(m: Dictionary) -> Control:
@@ -132,7 +139,7 @@ func _compose_body() -> void:
 			if Board.post(g, _paper_now()):
 				h.main.sfx.play("good")
 				h.close_sheet()
-				show(), true)
+				show("Missions"), true)
 		pin.disabled = poor
 		body.add_child(pin)
 		body.add_child(h.lab("Whoever likes the work and the pay will take it. Or ask one of them now:", 16, Look.MUTED))

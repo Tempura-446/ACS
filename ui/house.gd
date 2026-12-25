@@ -438,6 +438,24 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				rod(ci, Vector3(0, d - 2, z), Vector3(w / 2 - 16, d - 2, z), wood.lightened(0.1), 1.8)
 				rod(ci, Vector3(w / 2 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.1), 1.8)
 				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.1), 1.8)
+		"market":
+			quad(ci, p3(4, 4), p3(w - 4, 4), p3(w - 4, d - 4), p3(4, d - 4), Color("c9b083"), false)
+			for k in 40: ci.draw_circle(p3(8 + (k * 41) % int(w - 16), 8 + (k * 29) % int(d - 16)), 1.3, Color("ab9067"))
+			# Three stalls under striped awnings, a lantern line above them.
+			for k in 3:
+				var x := 8.0 + k * (w - 16) / 3
+				var c: Color = [Color("a8322a"), Color("2f6592"), Color("b8893c")][k]
+				box(ci, x, 14, 0, 28, 14, 12, wood.lightened(0.1))
+				for i in 4: ci.draw_circle(p3(x + 5 + i * 6, 21, 14), 2.7, [Color("e8893c"), Color("d8583a"), Color("9ab552"), Color("e9dcb4")][(i + k) % 4])
+				for px: float in [x, x + 28]: rod(ci, Vector3(px, 28, 0), Vector3(px, 28, 27), wood, 2.2)
+				for i in 5: quad(ci, p3(x - 2 + i * 6.4, 8, 36), p3(x + 4.4 + i * 6.4, 8, 36), p3(x + 4.4 + i * 6.4, 32, 26), p3(x - 2 + i * 6.4, 32, 26), c if i % 2 == 0 else Color("f0e4c4"), i in [0, 4])
+			box(ci, 12, d - 24, 0, 16, 14, 11, Color("8f6238"))
+			box(ci, 32, d - 20, 0, 12, 12, 8, Color("a9764a"))
+			disc(ci, w - 24, d - 18, 0, 8, Color("d9c08a"))
+			disc(ci, w - 24, d - 18, 5, 6, Color("efe2bb"))
+			for x: float in [4, w - 4]: rod(ci, Vector3(x, d - 5, 0), Vector3(x, d - 5, 40), wood, 2.4)
+			ci.draw_line(p3(4, d - 5, 39), p3(w - 4, d - 5, 39), O, 1.2)
+			for k in 5: ci.draw_circle(p3(18 + k * (w - 36) / 4, d - 5, 34), 3.6, Color("d0432c"))
 		"stage":
 			box(ci, 14, 14, 0, w - 28, d - 28, 8, Color("8f6238"))
 			quad(ci, p3(18, 18, 8.4), p3(w - 18, 18, 8.4), p3(w - 18, d - 18, 8.4), p3(18, d - 18, 8.4), Color("a8322a"))

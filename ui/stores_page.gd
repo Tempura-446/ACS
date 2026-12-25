@@ -10,17 +10,13 @@ var tab := "Goods"
 func show(at := "") -> void:
 	if at: tab = at
 	elif h._toggle("stores"): return
-	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide)]), _body)
+	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
 
 func _body() -> void:
-	var tabs := h.row([])
-	for t: String in ["Goods", "Pills", "Armoury", "Arts"]:
-		var b := h.chip(t, tab == t, func() -> void: tab = t)
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tabs.add_child(b)
-	h.body.add_child(tabs)
+	h.body.add_child(h.tabs(["Goods", "Market", "Pills", "Armoury", "Arts"], tab, func(t: String) -> void: tab = t))
 	match tab:
 		"Goods": _goods()
+		"Market": h.halls.market()
 		"Pills": _pills()
 		"Armoury": _armoury()
 		"Arts": _arts()
@@ -82,7 +78,7 @@ func _item(it: Dictionary) -> void:
 			Items.give(g, d, it)
 			h.main.sfx.play("good")
 			h.close_modal()))
-	v.add_child(h.btn("Sell it for %d spirit stones" % maxi(1, Items.value(it) / 2), func() -> void:
+	v.add_child(h.btn("Sell it for %d spirit stones" % Items.sale(g, it), func() -> void:
 		Items.sell(g, it)
 		h.close_modal()))
 	v.add_child(h.btn("Keep it", h.close_modal))

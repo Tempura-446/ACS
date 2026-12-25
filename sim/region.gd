@@ -81,6 +81,10 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 	if aim == "journey" and s.ready > g.time: return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
 	if aim == "hold" and not s.threat: return "Nobody threatens it now"
 	if aim == "rescue" and stranded(g, s.id).is_empty(): return "Nobody is lost there"
+	if aim == "trade":
+		if not Market.takes_trade(g, s): return "Nobody there will trade with us"
+		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
+		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out"): return "A party is already on its way"
 	for id: int in ids:
@@ -107,10 +111,14 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + hours(s) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.4), "aim": aim, "own": own, "well": true})
+	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + hours(s) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.4), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	if aim == "trade":
+		var t: Dictionary = g.region.trips[-1]
+		t.cargo = Market.cargo(g, s, party.size())
+		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, "%s packed a bag and left for %s. Nobody told them to." % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home"}.get(aim, "")], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -174,6 +182,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"trade":
+			Market.sell_cargo(g, t, s)
+			return
 		"hold", "seize":
 			var won := Rng.chance(g, chance / 100.0)
 			var foe: String = s.threat.sect if t.aim == "hold" and s.threat else s.owner
@@ -242,6 +253,9 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		for o: Dictionary in t.party:
 			if o.id > d.id: Person.change_bond(g, d, o, 10)
 	var purse := {}
+	# A cart that never arrived comes home full.
+	for res: String in t.cargo: g.stock[res] += t.cargo[res]
+	if t.taking: Market.earn(g, "Caravans", t.taking)
 	for res: String in t.loot:
 		# On their own journeys people keep the stones and share the rest.
 		if t.own and res == "spirit": for d: Dictionary in t.party: d.purse += t.loot[res] / float(t.party.size())
@@ -266,14 +280,14 @@ static func reveal(g: Dictionary, n: int) -> int:
 
 ## Where someone would go by themselves, and with whom. {} when they would rather not.
 static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
-	if not open(g) or g.enemies or g.raid_warned or can_go(d) or d.mission >= 0: return {}
+	if not open(g) or g.enemies or g.raid_warned or can_go(d) or d.mission >= 0 or d.job: return {}
 	if g.time - d.roamed < 5 * Data.DAY or d.stage < 1 or d.food < 35 or d.rest < 30: return {}
 	var away: int = g.region.trips.reduce(func(n: int, t: Dictionary) -> int: return n + t.party.size(), 0)
 	if g.disciples.size() < 4 or away >= 1 + (g.disciples.size() + away) / 3: return {}
 	var t := Mind.temper(d)
 	var with := {}
 	for o: Dictionary in g.disciples:
-		if o.id == d.id or can_go(o) or o.mission >= 0 or o.stage < 1 or not Mind._free(o): continue
+		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
 		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
 		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
 	var party := [d]
@@ -331,7 +345,9 @@ static func _taken(g: Dictionary, s: Dictionary) -> void:
 static func daily(g: Dictionary) -> void:
 	for s: Dictionary in g.region.sites:
 		if s.owner != "us": continue
-		for res: String in LAND[s.kind]: g.stock[res] += LAND[s.kind][res]
+		for res: String in LAND[s.kind]:
+			if res == "spirit": Market.earn(g, "Land", LAND[s.kind][res])
+			else: g.stock[res] += LAND[s.kind][res]
 		if s.kind == "shrine": for d: Dictionary in g.disciples: d.insight = minf(100, d.insight + 0.6)
 		if s.threat and g.time >= s.threat.until and not g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.aim == "hold" and t.stage == "out"): _taken(g, s)
 	if g.goal < 6: return

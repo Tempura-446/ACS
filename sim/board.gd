@@ -62,7 +62,7 @@ static func pay_text(m: Dictionary) -> String:
 static func post(g: Dictionary, m: Dictionary) -> bool:
 	if m.official:
 		if g.stock.spirit < m.pay: return false
-		g.stock.spirit -= m.pay
+		if m.pay: Market.spend(g, "Mission rewards", m.pay)
 	else:
 		var p := Person.find(g, m.by)
 		if p.is_empty() or p.purse < m.pay: return false
@@ -73,7 +73,7 @@ static func post(g: Dictionary, m: Dictionary) -> bool:
 
 static func _refund(g: Dictionary, m: Dictionary) -> void:
 	var p := Person.any(g, m.by)
-	if m.official or p.is_empty(): g.stock.spirit += m.pay
+	if m.official or p.is_empty(): Market.spend(g, "Mission rewards", -m.pay)
 	else: p.purse += m.pay
 	if m.item: g.vault.append(m.item)
 
@@ -109,6 +109,11 @@ static func reasons(g: Dictionary, d: Dictionary, m: Dictionary, ordered: bool) 
 	if d.rank >= 2 and k in ["gather", "watch"]: why.append(["This is beneath my rank", -22 if d.traits.has("proud") else -10])
 	if d.wish and not d.wish.done and Mind._wished(d, KINDS[k].verb, m.what if KINDS[k].ask == "person" else -1): why.append(["I wanted to do it today anyway", 25])
 	if not d.ambition_done and Mind.AMBITION_JOB[d.ambition] == KINDS[k].verb: why.append(["It is what I came here for", 14])
+	var mine: Array = Halls.HALLS[d.hall].verbs if d.hall else []
+	var verb: String = {"brew": "alchemy", "craft": "forge"}.get(k, KINDS[k].verb)
+	if verb in mine: why.append(["It is my hall's kind of work", 14])
+	elif d.hall and Halls.HALLS.values().any(func(h: Dictionary) -> bool: return verb in h.verbs): why.append(["There is a hall for that, and it is not mine", -6])
+	if d.job: why.append(["I have a post to keep", -20 if KINDS[k].has("risk") else -8])
 	match k:
 		"brew": why.append(["I know the furnace" if d.skills.alchemy >= 4 else "I burn soup", 14 if d.skills.alchemy >= 4 else -12])
 		"craft": why.append(["I know the hammer" if d.skills.craft >= 4 else "I have never held a hammer", 14 if d.skills.craft >= 4 else -8])

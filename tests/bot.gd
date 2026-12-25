@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	for s: int in seeds:
@@ -30,6 +30,9 @@ func run(t: Object, seeds: Array) -> void:
 			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
 		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)
 		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d trips=%d told=%d %s sects=%s stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.region.done, g.told.size(), _life(g), g.sects.values().map(func(s: Dictionary) -> int: return int(s.rel)), g.stock, g.pills, Time.get_ticks_msec() - start])
+		for k: String in money: money[k] = snappedf(money[k], 0.1)
+		print("  money %s wealth %s late %d halls %s" % [money, g.sects.values().map(func(x: Dictionary) -> int: return x.wealth), g.late, g.halls.values().map(func(x: Dictionary) -> int: return x.done)])
+		money = {}
 		print("  %s" % tally)
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
 		for d: Dictionary in g.disciples:
@@ -56,6 +59,7 @@ func _manage(g: Dictionary, built: int) -> int:
 			if Items.better(d, it):
 				Items.give(g, d, it)
 				break
+	_economy(g)
 	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
 	for s: Dictionary in g.region.sites:
 		if s.threat and s.owner == "us":
@@ -91,6 +95,30 @@ func _manage(g: Dictionary, built: int) -> int:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
+
+## Posts for about half the sect, paid what people ask, as long as the chest can bear it.
+func _economy(g: Dictionary) -> void:
+	if not Halls.open(g) or OS.has_environment("NOWAGES"): return
+	var room: int = g.disciples.size() / 2 + 1
+	for j: String in ["farmer", "alchemist", "guard", "gatherer", "smith", "trader", "nightwatch", "healer", "scribe", "cook"]:
+		var want: bool = Halls.has_room(g, Halls.JOBS[j].room) and room > 0 and g.stock.spirit * 1.2 > Halls.bill(g)
+		if want: room -= 1
+		g.posts[j].seats = 1 if want else 0
+		g.posts[j].pay = roundi(Halls.JOBS[j].pay * Market.living(g)) + 1
+	for d: Dictionary in g.disciples:
+		if d.job.get("ask", 0): Halls.answer_raise(g, d, d.job.ask <= Halls.JOBS[d.job.id].pay + 4)
+	for h: String in g.halls:
+		if g.halls[h].head >= 0: continue
+		for d: Dictionary in Halls.members(g, h): if Halls.head_problem(g, h, d) == "": Halls.set_head(g, h, d)
+	for o: Dictionary in g.market.orders.duplicate():
+		if not o.taken: Market.accept(g, o)
+		else: Market.deliver(g, o)
+	for k: String in ["wood", "stone"]: g.market.deal[k] = {"sell": 90, "buy": 20}
+	g.market.deal.rice.sell = 80
+	g.market.deal.herbs.sell = 60
+	for k: String in g.market.last: money[k] = money.get(k, 0.0) + (g.market.last[k] if g.time % (5 * Data.DAY) < 40 else 0.0)
+
+var money := {}
 
 func _life(g: Dictionary) -> String:
 	var all := Person.everyone(g)

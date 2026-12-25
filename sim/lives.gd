@@ -317,6 +317,10 @@ static func _years(g: Dictionary, d: Dictionary) -> bool:
 
 ## Those with no loyalty left do not always say goodbye.
 static func _leave(g: Dictionary, d: Dictionary) -> void:
+	# A signature holds people through a bad week, though not through empty pay packets.
+	if d.job and not d.job.owed:
+		d.erase("packing")
+		return
 	if d.loyal >= 28 or g.disciples.size() < 3 or d.partner >= 0 and Rng.chance(g, 0.5):
 		d.erase("packing")
 		return

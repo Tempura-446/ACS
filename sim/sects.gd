@@ -103,7 +103,8 @@ static func daily(g: Dictionary) -> void:
 		var st: Dictionary = g.sects[id]
 		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
-		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard]
+		# Blades cost money: a rich sect grows, a poor one stands still.
+		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0)
 		if st.pact and g.time >= st.caravan:
 			st.caravan = g.time + 4 * Data.DAY
 			var goods: Dictionary = ALL[id].goods
@@ -114,7 +115,7 @@ static func daily(g: Dictionary) -> void:
 	if g.event: return
 	# A hungry sect looks for people who are unhappy where they are.
 	if g.goal >= 6 and Rng.chance(g, 0.12):
-		var sad: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1)
+		var sad: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1 and d.job.is_empty())
 		if sad: Tales.begin(g, ["poach"], {"who": Rng.pick(g, sad).id, "sect": Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))})
 
 ## The five have quarrels, wars and friendships of their own.

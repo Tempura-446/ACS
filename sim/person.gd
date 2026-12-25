@@ -31,6 +31,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"mem": [], "wish": {}, "last": [], "why": "",
 	}
 	d.merge(Lives.fresh(g))
+	Halls.fresh(d)
 	g.next_id += 1
 	set_focus(d, "balanced")
 	Mind.remember(g, d, "home", "The day I found this mountain", 5)
@@ -100,6 +101,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.traits.has("dreamer"): v *= 0.85
 	if d.mood < 25: v *= 0.7
 	if d.get("spur", 0) > 0: v *= 1.2
+	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
 	return v * (1.0 + sum(d, "work"))
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:

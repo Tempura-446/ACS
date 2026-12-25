@@ -34,6 +34,7 @@ const ROOMS := {
 	"alchemy": {"name": "Alchemy room", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"spirit": 2}, "cap": 1, "unlock": 5, "desc": "Refines herbs into pills. Set how many to keep in Stores."},
 	"yard": {"name": "Training yard", "w": 4, "h": 3, "el": "metal", "units": 14, "extra": {}, "cap": 3, "unlock": 6, "desc": "Disciples practise fighting here."},
 	"tower": {"name": "Ward tower", "w": 2, "h": 2, "el": "metal", "units": 16, "extra": {"spirit": 3}, "cap": 0, "unlock": 6, "desc": "Strikes enemies within seven tiles by itself."},
+	"market": {"name": "Market street", "w": 4, "h": 3, "el": "earth", "units": 14, "extra": {"spirit": 2}, "cap": 3, "unlock": 5, "desc": "Stalls by the gate. Traders and envoys work here, and disciples spend their wages."},
 	"library": {"name": "Scripture pavilion", "w": 3, "h": 3, "el": "water", "units": 18, "extra": {}, "cap": 2, "unlock": 8, "desc": "Study builds insight, which steadies breakthroughs."},
 	"infirmary": {"name": "Healing house", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"herbs": 4}, "cap": 2, "unlock": 6, "desc": "The struck down recover three times as fast, wherever they lie."},
 	"forge": {"name": "Forge", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"ore": 2}, "cap": 1, "unlock": 7, "desc": "Turns ore into weapons. Set orders in Stores."},
@@ -44,7 +45,7 @@ const ROOMS := {
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()
