@@ -109,6 +109,9 @@ func go(part: String) -> void:
 	elif part == "q":
 		await grow(20)
 		await selves()
+	elif part == "r":
+		await grow(20)
+		await ring()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -1279,3 +1282,79 @@ func selves() -> void:
 	main.hud.me.applicant(a)
 	await wait(14)
 	await shot("Q6-gate")
+
+## Elements in a fight: the desk, the ring, the valley, a place on the map and the contest.
+func ring() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		d.law = ["tide", "blade", "ember", "greenwood"][i % 4]
+		d.downed = false
+		d.hp = Person.max_hp(d)
+		d.prio.guard = 3
+		d.pos = Vector2(World.center(g)) + Vector2(i % 3, i / 3)
+	Arts.shelve(g, Arts.invent(g, "form", "water", 2, "", "strike"))
+	g.disciples[0].forms = {g.shelf[-1]: 60.0}
+	g.vault.append(Items.make(g, "weapon", "sword", 2, "", 2, "water"))
+	g.raid_kind = "rival"
+	g.raid_sect = "cinder"
+	g.plan = "purse"
+	g.raid_warned = true
+	g.next_raid = g.time + 9 * Data.HOUR
+	main.hud.desk.show()
+	await wait(14)
+	await shot("T1-desk")
+	main.hud._tab = "Self"
+	main.hud.open_disciple(g.disciples[0].id)
+	main.hud._tab = "Self"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(10)
+	seek("Strikes with")
+	await wait(6)
+	await shot("T1b-self")
+	Ladder.ring(main.hud, "fire")
+	await wait(12)
+	await shot("T2-ring")
+	main.hud.close_modal()
+	main.hud.stats.compare(g.disciples[0], g.disciples[1])
+	await wait(8)
+	var cs: ScrollContainer = main.hud.modal.get_meta("body").get_parent()
+	cs.scroll_vertical = 330
+	await wait(4)
+	await shot("T3-compare")
+	main.hud.close_modal()
+	g.bout = {"who": g.disciples[0].id, "round": 0, "result": "", "foes": [{"sect": "cinder", "name": "Ziyan, the Unbeaten", "look": 12, "might": 30.0}]}
+	Cup._open(g)
+	main.hud._show_bout()
+	await wait(12)
+	await shot("T4-bout")
+	g.bout = {}
+	main.hud.close_modal()
+	main.hud.show_world()
+	main.hud._site = g.region.sites.filter(func(s: Dictionary) -> bool: return s.sect == "cinder")[0].id
+	main.hud._party = [g.disciples[0].id]
+	main.hud._site_panel()
+	await wait(12)
+	await shot("T5-place")
+	seek("They are fire")
+	await wait(6)
+	await shot("T5b-place")
+	await shut()
+	g.next_raid = g.time
+	Combat.step(g)
+	for e: Dictionary in g.enemies: e.pos = Vector2(World.center(g)) + Vector2(3, g.enemies.find(e))
+	g.fx = [{"pos": Vector2(World.center(g)) + Vector2(2, 1), "kind": "raid"}]
+	main.speed = 1
+	await wait(40)
+	await shot("T6-fight")
+	await wait(25)
+	await shot("T7-fight")
+
+## Scrolls until something that begins with these words can be seen.
+func seek(words: String) -> void:
+	for c: Node in main.hud.find_children("*", "Control", true, false):
+		if not (c is Label or c is Button) or not c.is_visible_in_tree() or not c.text.begins_with(words): continue
+		var up: Node = c
+		while up and not up is ScrollContainer: up = up.get_parent()
+		if up: up.ensure_control_visible(c)

@@ -183,14 +183,14 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 	Person.learn(d, "arts", 0.4)
 	g.fx.append({"pos": d.pos, "kind": "art", "text": a.name, "el": a.el, "power": a.power})
 	match a.power:
-		"strike": Combat._hit_enemy(g, foe, Person.attack(d) * p, d)
+		"strike": Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"bolt":
 			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt"})
-			Combat._hit_enemy(g, foe, Person.attack(d) * p, d)
+			Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"sweep", "roar":
 			for e: Dictionary in g.enemies.duplicate():
 				if e.pos.distance_to(d.pos) > 3.2: continue
-				if a.power == "sweep": Combat._hit_enemy(g, e, Person.attack(d) * p, d)
+				if a.power == "sweep": Combat._hit_enemy(g, e, Person.attack(d) * p, d, a.el)
 				else: e.cool += int(16 * p)
 		"ward": d.ward = Person.max_hp(d) * p
 		"step": d.slip = p

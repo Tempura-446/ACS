@@ -289,7 +289,7 @@ static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 		var v: float = 25 + d.insight * 0.35 + d.mood * 0.2 + (12 if d.traits.has("serene") else 0) + (12 if d.path == "heart" else 0)
 		return clampi(roundi(v + (d.loyal * 0.25 if o.chance == "heart" else -8.0)), 8, 92)
 	if o.chance == "loyal": return clampi(roundi(d.loyal * 1.1 + 18), 8, 92)
-	return clampi(roundi(50 + (Person.might(_find(g, e.who)) - g.sects[e.sect].power * 0.3) * 1.6), 10, 90)
+	return clampi(roundi(50 + (Person.might(_find(g, e.who)) - g.sects[e.sect].power * 0.3) * 1.6) + Elements.odds([_find(g, e.who)], Sects.ALL[e.sect].el, 12), 10, 90)
 
 static func view(g: Dictionary) -> Dictionary:
 	var e: Dictionary = g.event

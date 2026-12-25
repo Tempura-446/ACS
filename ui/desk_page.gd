@@ -10,7 +10,7 @@ var tab := "Today"
 func show() -> void:
 	g.report.show = false
 	tab = "Today"
-	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.want, g.plan, g.raid_warned, g.report.get("at", 0)]), _body)
+	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0)]), _body)
 
 func _body() -> void:
 	h.body.add_child(h.tabs(["Today", "Standing orders"], tab, func(t: String) -> void: tab = t))
@@ -20,6 +20,7 @@ func _body() -> void:
 func _today() -> void:
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.PLANS[g.plan].sign + " " + Combat.PLANS[g.plan].tip, 16)], 0))
+	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.asks(g)
@@ -37,6 +38,18 @@ func _today() -> void:
 	if g.report.get("news", []):
 		h.body.add_child(h.section("Since yesterday"))
 		for l: Dictionary in g.report.news: h.body.add_child(h.lab(l.text, 16, Look.tone(l.tone)))
+
+## Who is coming, in elements: who should meet them, who should not, and what in the stores would help.
+func _coming(el: String) -> void:
+	var words := h.col([h.lab("%s attackers" % Data.EL_NAME[el], 19, Look.EL[el], true), h.lab(Elements.text(el), 16)], 0)
+	h.body.add_child(h._card(h.row([words, h.lab(Elements.HAN[el], 34, Look.EL[el], true, false)], 10), func() -> void: Ladder.ring(h, el)))
+	var well: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Elements.standing(d, el) > 0.01)
+	var ill: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Elements.standing(d, el) < -0.01)
+	for x: Array in [[well, "Well matched: %s", "good"], [ill, "Badly matched: %s", "bad"]]:
+		if x[0]: h.body.add_child(h.lab(x[1] % ", ".join(x[0].map(func(d: Dictionary) -> String: return Lives.short(d))), 16, Look.tone(x[2])))
+	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor"] and Items.element(it) == Elements.answer(el))
+	aid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
+	for it: Dictionary in aid.slice(0, 2): h.body.add_child(h.btn("%s in the stores would help" % it.name, func() -> void: h.stores._item(it)))
 
 func _orders() -> void:
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")

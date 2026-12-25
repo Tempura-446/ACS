@@ -33,7 +33,7 @@ const ROOMS := {
 	"garden": {"name": "Herb garden", "w": 3, "h": 3, "el": "wood", "units": 10, "extra": {}, "cap": 1, "unlock": 5, "desc": "Grows spirit herbs for pills."},
 	"alchemy": {"name": "Alchemy room", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"spirit": 2}, "cap": 1, "unlock": 5, "desc": "Refines herbs into pills. Set how many to keep in Stores."},
 	"yard": {"name": "Training yard", "w": 4, "h": 3, "el": "metal", "units": 14, "extra": {}, "cap": 3, "unlock": 6, "desc": "Disciples practise fighting here."},
-	"tower": {"name": "Ward tower", "w": 2, "h": 2, "el": "metal", "units": 16, "extra": {"spirit": 3}, "cap": 0, "unlock": 6, "desc": "Strikes enemies within seven tiles by itself."},
+	"tower": {"name": "Ward tower", "w": 2, "h": 2, "el": "metal", "units": 16, "extra": {"spirit": 3}, "cap": 0, "unlock": 6, "desc": "Strikes enemies within seven tiles by itself, with the element it is built of."},
 	"market": {"name": "Market street", "w": 4, "h": 3, "el": "earth", "units": 14, "extra": {"spirit": 2}, "cap": 3, "unlock": 5, "desc": "Stalls by the gate. Traders and envoys work here, and disciples spend their wages."},
 	"library": {"name": "Scripture pavilion", "w": 3, "h": 3, "el": "water", "units": 18, "extra": {}, "cap": 2, "unlock": 8, "desc": "Study builds insight, which steadies breakthroughs."},
 	"infirmary": {"name": "Healing house", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"herbs": 4}, "cap": 2, "unlock": 6, "desc": "The struck down recover three times as fast, wherever they lie."},

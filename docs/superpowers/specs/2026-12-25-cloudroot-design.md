@@ -103,3 +103,10 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - **Family book.** `g.kin` keeps a face, parents and marriages for everyone tied to someone. Strangers who leave without ties are dropped. (`sim/kin.gd`)
 - **Callings.** Thirteen posts whose work is moods, records, omens, order, lessons and maps. The annals are made from the chronicle: three lines that mattered most since the last chapter. They speed up study by up to a fifth. (`sim/callings.gd`)
 - **Ties and life story.** The page reads bonds, kin and memories that already exist. A person's story keeps the forty chronicle lines about them that were good or bad.
+
+## Elements in a fight (0.8)
+
+- `sim/elements.gd` holds the ring. `edge(blow, body)` is 1.3, 0.8 or 1. Blows carry an element through `Combat._hit_enemy` and `Combat._hurt`; no element means no change, so older raids and thieves are plain.
+- A person strikes with their weapon's element and guards with their armour's, and falls back on their law. Forms carry their own.
+- Beasts are chosen when the scouts report (`g.raid_beast`), so the report is true.
+- `Elements.odds` turns matchups into at most 20 points on the road and 12 to 14 in duels and the contest. Always shown.

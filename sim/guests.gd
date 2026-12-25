@@ -28,6 +28,7 @@ static func call_allies(g: Dictionary) -> void:
 		for u: Dictionary in g.guests.slice(-2):
 			u.stage = "fight"
 			u.power = 6 + g.sects[id].power * 0.08
+			u.el = Sects.ALL[id].el
 		Sim.say(g, "The %s sends two fighters to our side." % Sects.ALL[id].name, "good")
 	if g.peak and g.peak.lean == "watch":
 		for i in 2: arrive(g, stranger(g, ""), g.peak.name, {})
@@ -72,7 +73,7 @@ static func _fight(g: Dictionary, u: Dictionary) -> void:
 		u.path = []
 		if u.cool <= 0:
 			u.cool = 12
-			Combat._hit_enemy(g, foe, u.power * Rng.between(g, 0.8, 1.2), {})
+			Combat._hit_enemy(g, foe, u.power * Rng.between(g, 0.8, 1.2), {}, u.get("el", ""))
 		return
 	if u.path.is_empty() or int(g.time + u.id) % 12 == 0: u.path = World.path(g, u.pos, Vector2i(foe.pos.round()))
 	if u.path:

@@ -28,3 +28,14 @@ static func things(h: Hud) -> void:
 	v.add_child(h.lab("Gear and arts also have a grade inside their tier: low 下品, middle 中品, high 上品, peerless 极品. A peerless piece is about a third stronger than a low one, but a higher tier always beats a lower one.", 17))
 	v.add_child(h.lab("Skilled hands and costly work make better grades. Beasts rise an order in the Beast garden.", 16, Look.MUTED))
 	v.add_child(h.btn("Close", h.close_modal))
+
+## Which element beats which. el marks one of them.
+static func ring(h: Hud, el := "") -> void:
+	var v := h._modal("The five elements 五行", "", true)
+	v.add_child(ElementRing.make(el))
+	for e: String in Data.ELS:
+		var on: bool = el == "" or el == e or Data.CONTROLS[e] == el
+		v.add_child(h.lab(Elements.WHY[e] + ".", 17, Look.EL[e] if on else Look.MUTED, on))
+	v.add_child(h.lab("A blow of the stronger element does 30% more. A blow of the weaker one does 20% less.", 16))
+	v.add_child(h.lab("Weapons and arts decide the blow. Armour decides the body. Without them, a person has the element of their law. Ward towers strike with the element they are built of.", 16, Look.MUTED))
+	v.add_child(h.btn("Close", h.close_modal))

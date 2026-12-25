@@ -2492,3 +2492,61 @@ func test_elements() -> void:
 	var heart: Dictionary = g.arts[Arts.invent(g, "heart", "fire", 2, "", "", 1)]
 	ok(Arts.effects(heart, 100.0, d).qi > Arts.effects(heart).qi, "a heart method runs deeper")
 	ok(Items.fit_text(d, "fire").contains("50%") and Items.fit_text(o, "fire") == "", "and people can read it")
+
+func test_ring() -> void:
+	for a: String in Data.ELS:
+		eq(Data.ELS.filter(func(b: String) -> bool: return Elements.beats(a, b)).size(), 1, a + " beats one")
+		ok(Elements.beats(Elements.answer(a), a) and not Elements.beats(a, a) and Elements.edge("", a) == 1.0 and Elements.edge(a, "") == 1.0, a + " is fair")
+		ok(Elements.WHY[a].to_lower() == ("%s %s %s" % [a, Elements.WHY[a].get_slice(" ", 1), Data.CONTROLS[a]]), Elements.WHY[a])
+		ok(Elements.text(a).contains(Data.EL_NAME[Elements.answer(a)]), "and can be read")
+	var g := game(14)
+	var d: Dictionary = g.disciples[0]
+	d.law = "tide"
+	d.gear = {}
+	eq([Elements.strikes(d), Elements.guards(d)], ["water", "water"], "bare hands have the element of the law")
+	ok(is_equal_approx(Elements.standing(d, "fire"), 0.5) and is_equal_approx(Elements.standing(d, "earth"), -0.5) and Elements.standing(d, "wood") == 0.0, "water, fire, earth, wood")
+	d.gear.weapon = Items.make(g, "weapon", "sword", 2, "", 1, "metal")
+	eq([Elements.strikes(d), Elements.guards(d)], ["metal", "water"], "a weapon decides the blow")
+	d.gear.weapon = Items.make(g, "weapon", "sword", 0)
+	eq(Elements.strikes(d), "water", "plain iron adds nothing")
+	var foe := {"id": 1, "kind": "Ash wolf", "el": "fire", "pos": Vector2.ZERO, "hp": 100.0, "max_hp": 100.0, "human": false}
+	g.enemies = [foe]
+	Combat._hit_enemy(g, foe, 10, d, "water")
+	ok(is_equal_approx(foe.hp, 87.0), "water does 30% more to fire")
+	Combat._hit_enemy(g, foe, 10, d, "metal")
+	ok(is_equal_approx(foe.hp, 79.0), "metal does 20% less")
+	Combat._hit_enemy(g, foe, 10, d)
+	ok(is_equal_approx(foe.hp, 69.0), "and a plain blow is a plain blow")
+	foe.erase("el")
+	Combat._hit_enemy(g, foe, 10, d, "water")
+	ok(is_equal_approx(foe.hp, 59.0), "a raid from an older save has no element")
+	g.enemies = []
+	for i in 12:
+		g.raid_kind = "beast"
+		Combat.scout(g)
+		var said := Elements.raid(g)
+		Combat._spawn(g, "beast")
+		ok(said in Data.ELS and g.enemies.all(func(e: Dictionary) -> bool: return e.el == said), "the scouts were right")
+		g.enemies = []
+	for id: String in g.sects:
+		g.raid_kind = "rival"
+		g.raid_sect = id
+		Combat._spawn(g, "rival")
+		ok(g.enemies.all(func(e: Dictionary) -> bool: return e.el == Sects.ALL[id].el), id + " fights in its own element")
+		g.enemies = []
+	Combat._spawn(g, "thief")
+	ok(g.enemies.all(func(e: Dictionary) -> bool: return e.el == ""), "thieves have none")
+	g.enemies = []
+	g.raiding = false
+	for n: String in Elements.LAIRS: ok(g.region.sites.any(func(s: Dictionary) -> bool: return s.name == n), n + " is on the map")
+	var hall: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.name == "Ash Wolf Hollow")[0]
+	d.gear = {}
+	d.stage = 3
+	d.law = "tide"
+	var wet := Region.odds(g, [d], hall)
+	d.law = "blade"
+	eq([Elements.odds([d], "fire"), Elements.odds([d], "water"), Elements.odds([], "fire")], [-20, 0, 0], "worth to a party")
+	d.law = "tide"
+	eq(Elements.odds([d], "fire"), 20, "the right person is worth twenty points")
+	hall.name = "Nowhere"
+	ok(wet >= Region.odds(g, [d], hall), "and it shows in the odds")

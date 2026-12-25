@@ -38,6 +38,7 @@ static func sign_text(g: Dictionary) -> String:
 ## A day before a raid by people, they settle on a plan. Beasts and the gentle world have none.
 static func scout(g: Dictionary) -> void:
 	g.plan = ""
+	if g.raid_kind == "beast": g.raid_beast = Rng.pick(g, Elements.BEASTS.keys())
 	var sent: bool = g.treasures.get("grab", 0) == g.next_raid and g.raid_kind != "beast"
 	if g.raid_kind == "beast" or (g.hard == 0 or g.raids < 2 or g.hard == 1 and not Rng.chance(g, 0.55)) and not sent: return
 	if Relics.home(g, "wake"):
@@ -108,9 +109,9 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	var foe := {}
 	var best := 1e9
 	for e: Dictionary in g.enemies:
-		# Finish the wounded first, and help whoever is being mobbed.
+		# Finish the wounded first, help whoever is being mobbed, and go for those our element beats.
 		var dist: float = d.pos.distance_to(e.pos)
-		var worth: float = dist - (1.0 - e.hp / e.max_hp) * 2.5
+		var worth: float = dist - (1.0 - e.hp / e.max_hp) * 2.5 - Elements.standing(d, e.get("el", "")) * 4
 		if worth < best:
 			best = worth
 			foe = e
@@ -133,7 +134,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
 			var clean := Rng.chance(g, Stats.crit(d) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
-			_hit_enemy(g, foe, blow * (Stats.CRIT if clean else 1.0), d)
+			_hit_enemy(g, foe, blow * (Stats.CRIT if clean else 1.0), d, Elements.strikes(d))
 			Person.learn(d, "combat", 0.05)
 	else:
 		# Meet attackers near home rather than chasing them across the valley.
@@ -159,11 +160,13 @@ static func _thunder(g: Dictionary, d: Dictionary) -> void:
 	d.storm = 0
 	var e: Dictionary = Rng.pick(g, g.enemies)
 	g.fx.append({"pos": d.pos, "to": e.pos, "kind": "bolt"})
-	_hit_enemy(g, e, Person.attack(d) * (0.5 + 0.35 * age), d)
+	_hit_enemy(g, e, Person.attack(d) * (0.5 + 0.35 * age), d, "wood")
 
-static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary) -> void:
+static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "") -> void:
+	var k := Elements.edge(el, e.get("el", ""))
+	dmg *= k
 	e.hp -= dmg
-	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit"})
+	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	if e.hp > 0 or not g.enemies.has(e): return
 	g.enemies.erase(e)
 	if e.get("exile", -1) >= 0: Saga.down(g, e.exile)
@@ -224,7 +227,7 @@ static func step(g: Dictionary) -> void:
 			if e.pos.distance_to(c) <= 7:
 				r.cool = 14
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
-				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {})
+				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Data.MATS[r.mat].el)
 				break
 	if g.enemies.is_empty(): return
 	if g.time >= g.raid_ends:
@@ -300,6 +303,8 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 		var dist: float = e.pos.distance_to(d.pos)
 		# Some hunt the weakest they can see instead of the nearest.
 		if e.aim == "weak" and dist < 16: dist = dist * 0.3 + d.hp / 12.0
+		# On Merciless, people also go for whoever their element beats.
+		elif g.hard == 2 and e.human: dist += Elements.standing(d, e.get("el", "")) * 4
 		if dist < best:
 			best = dist
 			foe = d
@@ -333,8 +338,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				e.drawn = true
 				blow *= 2.5
 			if e.get("power", "") == "stagger": foe.cool += 8
-			_hurt(g, foe, blow)
-			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe)
+			_hurt(g, foe, blow, e.get("el", ""))
+			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
 	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = World.path(g, e.pos, to)
@@ -434,7 +439,9 @@ static func _rob(g: Dictionary) -> void:
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.")
 
-static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
+static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
+	var k := Elements.edge(el, Elements.guards(d))
+	raw *= k
 	if g.disciples.any(func(o: Dictionary) -> bool: return not o.downed and Relics.has(o, "gate") and o.pos.distance_to(d.pos) < 5.5): raw *= 0.6
 	if d.slip > 0 and Rng.chance(g, d.slip):
 		d.slip = maxf(0, d.slip - 0.25)
@@ -452,7 +459,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 		d.ward -= held
 		dmg -= held
 	d.hp -= dmg
-	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt"})
+	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1})
 	if d.hp > 0: return
 	if Relics.beast_age(d, "bird") >= 3 and not d.get("lifted", false):
 		d.lifted = true
@@ -497,7 +504,9 @@ static func _spawn(g: Dictionary, what: String) -> void:
 			if Vector2(p).distance_to(c) > 14: break
 	if at == Vector2i.ZERO: at = World.center(g)
 	var human: bool = what != "beast"
-	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else Rng.pick(g, ["Ash wolf", "Stone boar", "Mist lynx"]))
+	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else (g.raid_beast if g.raid_beast else Rng.pick(g, Elements.BEASTS.keys())))
+	g.raid_beast = ""
+	var el: String = "" if what == "thief" else (Sects.ALL[g.raid_sect].el if human else Elements.BEASTS[kind])
 	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3], "Thief": [0.8, 0.7]}.get(kind, [1.15, 1.15]) as Array
 	var n := size(g)
 	if what == "thief": n = 1 + int(day / 25.0)
@@ -511,7 +520,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var other := _across(g, at) if plan == "flank" else at
 	for i in n:
 		var hp: float = (26 + day * 2.3) * k[0] * [0.75, 1.0, 1.25][g.hard]
-		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(other if i % 2 else at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.21) * k[1] * [0.7, 1.05, 1.3][g.hard], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
+		g.enemies.append({"id": g.next_id, "kind": kind, "el": el, "pos": Vector2(other if i % 2 else at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.21) * k[1] * [0.7, 1.05, 1.3][g.hard], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
 		g.next_id += 1
 	if human and what != "thief":
 		_head(g, at, n)
@@ -544,5 +553,6 @@ static func _head(g: Dictionary, at: Vector2i, n: int) -> void:
 	var e: Dictionary = g.enemies[-1]
 	e.merge({"exile": x.id, "name": d.name, "aim": "people", "hp": maxf(e.hp * 1.5, Person.max_hp(d) * 1.6)}, true)
 	e.max_hp = e.hp
+	if Elements.own(d): e.el = Elements.own(d)
 	e.atk = maxf(e.atk * 1.2, Person.attack(d) * 0.8)
 	Sim.say(g, "%s is walking in front of them, and does not look away." % d.name, "bad")

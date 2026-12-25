@@ -54,13 +54,17 @@ static func foe(g: Dictionary) -> Dictionary:
 ## Chance in percent to take the exchange if the stances are even.
 static func even(g: Dictionary) -> int:
 	var d := Person.any(g, g.bout.who)
-	return clampi(roundi(50 + (Person.might(d) / foe(g).might - 1) * 40), 10, 88)
+	return clampi(roundi(50 + (Person.might(d) / foe(g).might - 1) * 40) + Elements.odds([d], Sects.ALL[foe(g).sect].el, 14), 10, 88)
 
 static func best_art(g: Dictionary) -> Dictionary:
 	var best := {}
 	for id: int in Person.any(g, g.bout.who).get("forms", {}):
-		if best.is_empty() or Items.rank(g.arts[id]) > Items.rank(best): best = g.arts[id]
+		if best.is_empty() or art_worth(g, g.arts[id]) > art_worth(g, best): best = g.arts[id]
 	return best
+
+## What an art adds to one exchange in percent. The right element against this opponent is worth more than a tier.
+static func art_worth(g: Dictionary, a: Dictionary) -> int:
+	return 25 + a.tier * 8 + roundi((Elements.edge(a.el, Sects.ALL[foe(g).sect].el) - 1) * 40)
 
 ## One exchange. First to three wins the bout.
 static func act(g: Dictionary, stance: String) -> void:
@@ -75,7 +79,7 @@ static func act(g: Dictionary, stance: String) -> void:
 	if stance == "art":
 		if not b.art or best_art(g).is_empty(): return
 		b.art = false
-		c += 25 + best_art(g).tier * 8
+		c += art_worth(g, best_art(g))
 		said = "%s fills the stage. " % best_art(g).name
 	elif STANCES[stance][1] == b.will:
 		c += 28

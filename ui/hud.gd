@@ -1039,6 +1039,10 @@ func _site_panel() -> void:
 	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	if s.known and _aim != "trade":
 		into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
+		var el := Elements.site(s, _aim)
+		if el:
+			var n := Elements.odds(party, el)
+			into.add_child(lab(Elements.text(el) + ("" if party.is_empty() else (" This party: %+d%%, already counted." % n if n else " Nothing in it for this party.")), 16, Look.EL[el]))
 	elif not s.known: into.add_child(lab("Danger unknown.", 16))
 	if _aim == "trade":
 		var likes := Market.tastes(s)
@@ -1424,13 +1428,16 @@ func _show_bout() -> void:
 			pips.add_child(c)
 		return col([Portrait.make(p, 104), lab(name, 17, Look.TEXT, true), lab(note, 16, Look.MUTED), pips], 4)
 	v.add_child(row([side.call(d, d.name, "Strength %d" % Person.might(d), b.us), side.call(foe_look, f.name, "%s. Strength %d" % [Sects.ALL[f.sect].name, f.might], b.them)], 12))
+	var el: String = Sects.ALL[f.sect].el
+	var luck := Elements.odds([d], el, 14)
+	v.add_child(lab(Elements.text(el) + (" For us: %+d%%." % luck if luck else ""), 16, Look.EL[el]))
 	v.add_child(lab(b.tell, 18, Look.GOLD, true))
 	v.add_child(lab("Usually true, not always. Even stances give us %d%%; the right one adds 28, the wrong one takes 28." % Cup.even(g), 16, Look.MUTED))
 	for s: String in Cup.STANCES:
 		var beats: String = Cup.STANCES[Cup.STANCES[s][1]][0].to_lower()
 		v.add_child(_card(row([lab(Cup.STANCES[s][0], 19, Look.TEXT, true), lab("Beats %s" % beats, 16, Look.MUTED, false, false)]), func() -> void: _bout_act(s)))
 	var art := Cup.best_art(g)
-	if art and b.art: v.add_child(_card(row([lab(art.name, 19, Look.TIER[art.tier], true), lab("+%d%%, once a bout" % (25 + art.tier * 8), 16, Look.GOLD, true, false)]), func() -> void: _bout_act("art")))
+	if art and b.art: v.add_child(_card(row([lab(art.name, 19, Look.TIER[art.tier], true), lab("+%d%%, once a bout" % Cup.art_worth(g, art), 16, Look.GOLD, true, false)]), func() -> void: _bout_act("art")))
 
 func _bout_act(s: String) -> void:
 	var was: int = g.bout.us

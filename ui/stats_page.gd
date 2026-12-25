@@ -112,6 +112,7 @@ func _numbers(d: Dictionary) -> void:
 		c.custom_minimum_size = Vector2(100, 58)
 		grid.add_child(_touchable(c, func() -> void: _tell(x[0], x[2], [])))
 	h.body.add_child(grid)
+	h.body.add_child(h.btn(Elements.person_text(d), func() -> void: Ladder.ring(h, Elements.strikes(d))))
 
 func _seals(d: Dictionary) -> void:
 	var pulls := Stats.pulls(g, d)
@@ -206,6 +207,7 @@ func compare(a: Dictionary, b: Dictionary) -> void:
 	v.add_child(h.section("In a fight"))
 	for x: Array in [["Attack", Person.attack(a), Person.attack(b), 80.0], ["Armour", Person.armor(a) * 100, Person.armor(b) * 100, 60.0], ["Health", Person.max_hp(a), Person.max_hp(b), 400.0], ["Dodge", Stats.dodge(a), Stats.dodge(b), 35.0], ["Critical", Stats.crit(a), Stats.crit(b), 40.0]]:
 		v.add_child(Versus.make(x[0], x[1], x[2], maxf(maxf(x[1], x[2]), x[3] * 0.5)))
+	for x: Array in [[a, Look.GOLD], [b, WebChart.COOL]]: v.add_child(h.lab("%s: %s." % [Lives.short(x[0]), Elements.person_text(x[0]).to_lower()], 16, x[1]))
 	v.add_child(h.section("Battle skills"))
 	for k: String in Stats.BATTLE: v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
 	v.add_child(h.section("Lifestyle skills"))
