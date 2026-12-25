@@ -108,3 +108,52 @@ func test_edge_inputs_and_next_look() -> void:
 		var nxt := Portraits.next_look(cur)
 		ok(Portraits.pick({"look": nxt}).id != Portraits.pick({"look": cur}).id, "next_look %d -> %d changes portrait id" % [cur, nxt])
 		cur = nxt
+
+func test_studio_bust_is_highres_painterly() -> void:
+	var st := Studio.new()
+	var tex := st.picture({"look": 1221, "law": "blade", "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, "bust")
+	ok(tex != null, "Studio.picture bust returns non-null texture")
+	if tex != null:
+		eq(tex.get_size(), Vector2(320, 400), "Studio.picture bust returns 320x400 painterly texture directly")
+	st.free()
+
+func test_portrait_overlay_params() -> void:
+	var mortal := Portrait.overlay_params({"look": 10, "law": "", "stage": 0, "mood": 60, "scars": []})
+	eq(mortal.el_strength, 0.0, "mortal has 0 elemental strength")
+	eq(mortal.realm_tier, 0, "mortal realm tier 0")
+	eq(mortal.mood_desat, 0.0, "normal mood has 0 desat")
+	eq(mortal.scarred, false, "unscarred mortal")
+
+	var found := Portrait.overlay_params({"look": 10, "law": "greenwood", "stage": 4, "mood": 15, "scars": ["limp"]})
+	ok(found.el_strength > 0.0, "foundation wood has positive elemental tint")
+	eq(found.realm_tier, 2, "stage 4 is Foundation tier 2")
+	ok(found.mood_desat > 0.0, "low mood triggers desat")
+	eq(found.scarred, true, "scarred disciple sets scarred=true")
+
+	var core := Portrait.overlay_params({"look": 10, "law": "ember", "stage": 7, "mood": 85, "scars": []})
+	eq(core.realm_tier, 3, "stage 7 is Golden Core tier 3")
+	ok(core.realm_glow > 0.4, "Golden Core has strong realm glow")
+	ok(core.mood_warmth > 0.0, "high mood sets warmth")
+
+	for s: int in [Data.STAGES.size() - 1, 999]:
+		var endless := Portrait.overlay_params({"look": 10, "law": "tide", "stage": s, "mood": 60})
+		eq(endless.realm_tier, 4, "endless stage %d clamps cleanly to tier 4" % s)
+		ok(endless.realm_glow > 0.7, "endless stage %d has celestial glow" % s)
+
+	var empty := Portrait.overlay_params({})
+	eq(empty.realm_tier, 0, "minimal empty dict defaults safely")
+
+func test_portrait_widget_sizes() -> void:
+	var d := {"look": 1144, "law": "tide", "stage": 7, "mood": 80, "scars": ["burn"], "focus": "balanced"}
+	for px: float in [40.0, 56.0, 92.0, 128.0]:
+		var p := Portrait.make(d, px)
+		eq(p.custom_minimum_size, Vector2(px, px * 1.25), "Portrait.make(%s) keeps 4:5 size" % px)
+		p.sync_portrait()
+		var rect: TextureRect = p.get_node_or_null("Art") as TextureRect
+		ok(rect != null, "Portrait(%s) creates Art TextureRect child" % px)
+		if rect != null:
+			eq(rect.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "Portrait(%s) uses linear mipmaps" % px)
+			ok(rect.material is ShaderMaterial, "Portrait(%s) attaches portrait ShaderMaterial" % px)
+			ok(rect.texture != null and rect.texture.get_size() == Vector2(320, 400), "Portrait(%s) displays 320x400 texture" % px)
+		p.free()
+

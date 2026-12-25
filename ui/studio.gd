@@ -11,10 +11,10 @@ func _enter_tree() -> void:
 static func look_key(d: Dictionary) -> String:
 	return "%d/%s/%d/%d/%s/%s" % [d.look, d.law, Data.STAGES[d.stage].realm, int(d.mood / 30), d.scars.size() > 0, d.focus == "guard"]
 
-## `kind` is "bust" (128x160) or a pose from Painter.body (96x80, feet on 48,72).
+## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
 func picture(d: Dictionary, kind: String) -> Texture2D:
+	if kind == "bust": return Portraits.texture(Portraits.pick(d))
 	var who := d.duplicate(true)
-	if kind == "bust": return paint("bust" + look_key(d), Vector2i(128, 160), Vector2.ZERO, 0.5, func(ci: CanvasItem) -> void: Painter.bust(ci, who), false)
 	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind))
 
 const PAD := Vector2(12, 112)  ## room left of and above a building's top corner
