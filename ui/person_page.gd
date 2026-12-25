@@ -44,13 +44,13 @@ func talk(d: Dictionary) -> void:
 # --- belongings ---
 
 func item_card(it: Dictionary, note: String, cb: Callable) -> Control:
-	var head := h.row([h.lab(it.name, 18, Look.TIER[it.tier], true), h.lab(Items.tier_name(it.tier), 16, Look.TIER[it.tier], true, false)])
-	var foot := h.row([h.lab(Items.describe(g, it), 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
+	var head := h.row([h.lab(it.name, 18, Look.TIER[it.tier], true), h.lab(Items.stamp(it), 17, Look.TIER[it.tier], true, false)])
+	var foot := h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
 	return h._card(h.col([head, foot], 0), cb)
 
 func art_card(a: Dictionary, note: String, cb: Callable) -> Control:
-	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true), h.lab(Items.tier_name(a.tier), 16, Look.TIER[a.tier], true, false)]),
-		h.lab(Arts.describe(a) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
+	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true), h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
+		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
@@ -68,14 +68,14 @@ func gear(d: Dictionary) -> void:
 	var spare: Array = g.vault.duplicate()
 	if spare:
 		body.add_child(h.section("Give from the stores"))
-		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tier > b.tier)
+		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it)))
 	body.add_child(h.section("Heart method 心法"))
 	if d.heart >= 0: body.add_child(art_card(g.arts[d.heart], "", func() -> void: pass))
 	else: body.add_child(h.lab("None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.", 16, Look.MUTED))
 	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
 	for id: int in d.forms:
-		body.add_child(art_card(g.arts[id], "Mastery %d%%" % d.forms[id], func() -> void: pass))
+		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: pass))
 		body.add_child(h.bar(func() -> float: return d.forms.get(id, 0.0) / 100.0, Look.TIER[g.arts[id].tier], 6))
 	if d.forms.is_empty(): body.add_child(h.lab("They pick one up when they train.", 16, Look.MUTED))
 	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))
@@ -92,8 +92,8 @@ func gear(d: Dictionary) -> void:
 
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})
-	var v := h._modal(it.name, "%s. %s." % [Items.tier_name(it.tier), Items.describe(g, it)], true)
-	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Data.TIERS[now.tier][0].to_lower()], 16, Look.MUTED))
+	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
 		h.main.sfx.play("good")
@@ -103,7 +103,7 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 
 func own_dialog(d: Dictionary, it: Dictionary) -> void:
 	var secret: bool = it.hidden
-	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.tier_name(it.tier), Items.describe(g, it)], true)
+	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
 	if it.loan:
 		v.add_child(h.btn("Take it back", func() -> void:
 			Items.take_off(g, d, it.slot)

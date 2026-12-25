@@ -12,7 +12,7 @@ const MALACHITE := Color("4d8a4a")
 const CINNABAR := Color("dd4a30")
 const EL := {"wood": Color("5fb878"), "fire": Color("e2693f"), "earth": Color("cda055"), "metal": Color("d5dce0"), "water": Color("4f94d4")}
 
-## One colour for each tier, Plain to Heaven.
+## One colour for each tier, lowest to highest.
 const TIER := [Color("d8cbb4"), Color("f0d060"), Color("86c5f2"), Color("cfa2f5"), Color("ff9a6c")]
 
 static func tone(t: String) -> Color:

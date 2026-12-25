@@ -1,7 +1,7 @@
 # Cloudroot
 
 An offline cultivation sect sim for Android, made with Godot 4.8. "Cloudroot" is a working title.
-Raise disciples from Qi Gathering to the Golden Core, shape the valley by feng shui, and survive the tribulation,
+Raise disciples from Qi Refining to the Golden Core, shape the valley by feng shui, and survive the tribulation,
 or play endless mode, where the realms go on and the world changes age every year.
 All art and sound is made by code in this repository.
 

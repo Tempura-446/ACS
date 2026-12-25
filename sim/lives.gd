@@ -369,7 +369,7 @@ static func _leave(g: Dictionary, d: Dictionary) -> void:
 
 static func betray(g: Dictionary, d: Dictionary, sect: String) -> void:
 	var took := ""
-	g.vault.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tier > b.tier)
+	g.vault.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	if g.vault and Rng.chance(g, 0.6): took = g.vault.pop_front().name
 	var coins := mini(int(g.stock.spirit), 6)
 	g.stock.spirit -= coins

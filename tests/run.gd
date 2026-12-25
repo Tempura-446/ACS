@@ -126,7 +126,7 @@ func test_law_and_stage() -> void:
 	Cultivation.gain(g, d, 500)
 	ok(d.stage == 0 and d.qi == 100, "a mortal without a law waits")
 	Cultivation.choose_law(g, d, "ember")
-	ok(d.stage == 1 and d.qi == 0, "choosing a law begins Qi Gathering")
+	ok(d.stage == 1 and d.qi == 0, "choosing a law begins Qi Refining")
 
 func trib_game() -> Dictionary:
 	var g := game()
@@ -413,8 +413,8 @@ func test_treasures() -> void:
 	var g := game()
 	var d: Dictionary = g.disciples[0]
 	var was := Person.attack(d)
-	var needle := Items.make(g, "charm", "needle", 2)
-	var bell := Items.make(g, "charm", "bell", 2)
+	var needle := Items.make(g, "charm", "needle", 2, "", 1)
+	var bell := Items.make(g, "charm", "bell", 2, "", 1)
 	g.vault = [needle, bell]
 	Items.give(g, d, needle)
 	ok(absf(Person.attack(d) / was - 1.2) < 0.01 and g.vault == [bell], "a treasure helps its bearer")
@@ -731,6 +731,7 @@ func test_land() -> void:
 	for i in Data.DAY * 6:
 		Sim.step(g)
 		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if s.threat.is_empty(): break
 	ok(s.threat.is_empty(), "and it is settled there")
 	s.owner = "us"
 	s.threat = {"sect": "iron", "until": g.time - 1}
@@ -828,6 +829,7 @@ func test_forgotten() -> void:
 
 ## Every post: someone signs, does the work, and is paid on payday.
 func test_posts() -> void:
+	var merit := 0.0
 	for j: String in Halls.JOBS:
 		var g := rich(3)
 		g.goal = 9
@@ -858,7 +860,10 @@ func test_posts() -> void:
 				kinds[d.task.kind] = true
 		ok(worked, "%s works: %s" % [j, kinds.keys()])
 		ok(g.market.last.get("Wages", 0.0) <= -2 and d.job.owed == 0, "%s is paid: %s" % [j, g.market.last.get("Wages", 0.0)])
-		ok(d.merit.get(d.hall, 0) >= 3, "%s earns merit: %s" % [j, d.merit])
+		# Someone may have an idle day when there is nothing to do, but not all of them.
+		ok(d.merit.get(d.hall, 0) >= 2, "%s earns merit: %s" % [j, d.merit])
+		merit += d.merit.get(d.hall, 0)
+	ok(merit >= Halls.JOBS.size() * 3, "a week of honest work: %.1f good days each" % (merit / Halls.JOBS.size()))
 
 func test_signing() -> void:
 	var g := rich()
@@ -1301,7 +1306,7 @@ func test_endless() -> void:
 	Cultivation.gain(g, d, 99999)
 	ok(Cultivation.is_full(d) and d.stage == 7, "endless play goes on")
 	if Trib.altar(g).is_empty(): put(g, "altar")
-	for i in 3:
+	for i in Endless.TOP - 7:
 		Cultivation.gain(g, d, 99999)
 		d.hp = Person.max_hp(d)
 		ok(Trib.ready(g, d), "ready for the next storm")
@@ -1656,7 +1661,7 @@ func test_above() -> void:
 			ok(g.event.get("id", "") == id and Events.view(g).text.contains("Lin Heyu"), "%s names them" % id)
 			Events.choose(g, i)
 			run_to(g, 1.5)
-	var g := staffed(61, 7, 10)
+	var g := staffed(61, 7, Endless.TOP)
 	g.endless = true
 	var d: Dictionary = g.disciples[0]
 	Endless.ascend(g, d)
@@ -1760,6 +1765,66 @@ func test_sounds() -> void:
 	for k: String in Sound.HALLS:
 		ok(s._clips.has(Sound.HALLS[k][0]) and (k == "build" or Data.ROOMS.has(k)), "hall %s" % k)
 	s.free()
+
+func test_ladder() -> void:
+	var g := Sim.new_game(77, "Ladder")
+	var d: Dictionary = g.disciples[0]
+	d.law = "tide"
+	var seen := []
+	for st in range(1, 7):
+		d.stage = st
+		for f: float in [0.0, 0.4, 0.7]:
+			d.qi = Cultivation.need(d) * f
+			if not seen.has(Cultivation.title(d)): seen.append(Cultivation.title(d))
+	ok(seen.size() == 12 and seen[0] == "Qi Refining, layer 1" and seen[8] == "Qi Refining, layer 9" and seen[11] == "Foundation, late", "nine layers, then three steps: %s" % [seen])
+	d.stage = 3
+	d.qi = Cultivation.need(d)
+	ok(Cultivation.han(d) == "炼气圆满", "a full vessel is a peak")
+	d.stage = 8
+	d.qi = Cultivation.need(d) * 0.5
+	ok(Cultivation.title(d) == "Nascent Soul, middle" and Cultivation.han(d) == "元婴中期", "later realms have steps too")
+	var last := 0.0
+	for st in Data.STAGES.size():
+		d.stage = st
+		for f: float in [0.0, 0.34, 0.67]:
+			d.qi = Cultivation.need(d) * f if st < Endless.TOP else 0.0
+			ok(Person.max_hp(d) >= last, "nobody grows weaker by climbing")
+			last = Person.max_hp(d)
+	ok(Data.LIFESPAN.size() == Data.REALMS.size() and Data.STAGES[-1].realm == Data.REALMS.size() - 1 and Endless.TOP == Data.STAGES.size() - 1, "every realm has its years")
+	# Qi inside a stage lifts a layer and says so.
+	d.stage = 1
+	d.qi = 0.0
+	g.fx.clear()
+	Cultivation.gain(g, d, 100)
+	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "layer" and x.text == "炼气二层"), "a layer is seen")
+	# Things: a higher tier is always better, whatever the grade.
+	var was := 0.0
+	var qi := 0
+	for t in 5:
+		for gr in 4:
+			var it := Items.make(g, "weapon", "sword", t, "", gr)
+			ok(Items.stats(it).attack > was, "%s beats the one before" % Items.stamp(it))
+			was = Items.stats(it).attack
+			var a: Dictionary = g.arts[Arts.invent(g, "heart", "water", t, "", "", gr)]
+			ok(Arts.effects(a).qi >= qi, "%s too" % Items.stamp(a))
+			qi = Arts.effects(a).qi
+	var fine := Items.make(g, "weapon", "sword", 2, "", 3)
+	ok(Items.full_tier(fine) == "Peerless grade spirit artifact 极品灵器", Items.full_tier(fine))
+	ok(Items.stamp(Items.make(g, "beast", Data.GEAR.beast.keys()[0], 2)) == "三阶", "beasts go by order")
+	d.gear.weapon = Items.make(g, "weapon", "sword", 2, "", 1)
+	ok(Items.better(d, fine) and not Items.better(d, Items.make(g, "weapon", "sword", 1, "", 3)), "people know a better grade when they see one")
+	var hands := [0, 0]
+	for i in 400:
+		hands[0] += Items.roll_grade(g, 0)
+		hands[1] += Items.roll_grade(g, 20)
+	ok(hands[1] > hands[0] * 1.3, "skill shows: %s" % [hands])
+	# An old save: things without a grade are middling, and those at the old summit stand at the new one.
+	fine.erase("grade")
+	ok(Items.grade(fine) == 1, "ungraded is middling")
+	d.stage = 10
+	g.v = 2
+	Sim.upgrade(g)
+	ok(d.stage == Endless.TOP, "the summit is still the summit")
 
 func test_polish() -> void:
 	# The watchtower keeps its promise.

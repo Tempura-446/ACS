@@ -229,7 +229,7 @@ static func view(g: Dictionary) -> Dictionary:
 	var p: Dictionary = x.get("person", {})
 	var n: String = Lives.short(p) if p else ""
 	var top: String = Lives.short(_strongest(g))
-	var realm: String = Data.STAGES[p.stage].name if p else ""
+	var realm: String = Cultivation.title(p) if p else ""
 	match e.tale:
 		"foe":
 			var f := Lives.short(_friend(g, x))

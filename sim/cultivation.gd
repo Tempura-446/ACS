@@ -30,6 +30,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if d.heart >= 0: out.append([g.arts[d.heart].name, Arts.effects(g.arts[d.heart]).qi])
 	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart]).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
 	if worn: out.append(["Gear and beast", int(worn)])
+	if d.core and Data.CORES[d.core][2]: out.append(["%s core" % d.core, Data.CORES[d.core][2]])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
 	if Hardship.mod(g, "qi", 0): out.append([Hardship.LIST[g.want.id].name, int(Hardship.mod(g, "qi", 0))])
@@ -52,6 +53,32 @@ static func qi_rate(g: Dictionary, d: Dictionary, room: Dictionary) -> float:
 		s += r[1]
 	return BASE * maxf(0.2, 1.0 + s / 100.0)
 
+## How far inside a stage: 0, 1 or 2 thirds of the Qi it takes, 3 when full.
+static func step(d: Dictionary) -> int:
+	return clampi(int(d.get("qi", 0.0) / Data.STAGES[d.stage].need * 3.0), 0, 3)
+
+## The stage with the thirds counted in, for how strong a body is. Every layer is worth something.
+static func level(d: Dictionary) -> float:
+	return d.stage + (mini(2, step(d)) * 0.3 if d.stage else 0.0)
+
+static func _place(d: Dictionary) -> Array:
+	var realm: Array = Data.REALMS[Data.STAGES[d.stage].realm]
+	var s := step(d)
+	if d.stage == 0 or d.stage >= Endless.TOP: return [realm[0], realm[1]]
+	if d.stage <= 3:
+		if d.stage == 3 and s == 3: return [realm[0] + ", peak", realm[1] + "圆满"]
+		var layer: int = d.stage * 3 - 2 + mini(2, s)
+		return ["%s, layer %d" % [realm[0], layer], realm[1] + "一二三四五六七八九"[layer - 1] + "层"]
+	var i: int = s if d.stage >= 7 else (3 if d.stage == 6 and s == 3 else d.stage - 4)
+	return ["%s, %s" % [realm[0], Data.STEPS[i][0]], realm[1] + Data.STEPS[i][1]]
+
+## "Qi Refining, layer 5", "Golden Core, late".
+static func title(d: Dictionary) -> String:
+	return _place(d)[0]
+
+static func han(d: Dictionary) -> String:
+	return _place(d)[1]
+
 static func need(d: Dictionary) -> float:
 	return Data.STAGES[d.stage].need
 
@@ -65,7 +92,9 @@ static func grows(g: Dictionary, d: Dictionary) -> bool:
 static func gain(g: Dictionary, d: Dictionary, qi: float) -> void:
 	if not grows(g, d):
 		return
+	var was := step(d)
 	d.qi = minf(need(d), d.qi + qi)
+	if d.stage and step(d) in [1, 2] and step(d) > was: g.fx.append({"kind": "layer", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "text": han(d)})
 	if not is_full(d) or d.stage == 3 or d.stage >= 6 or (d.stage == 0 and not d.law):
 		return
 	_advance(g, d)
@@ -76,7 +105,7 @@ static func _advance(g: Dictionary, d: Dictionary) -> void:
 	d.hp = Person.max_hp(d)
 	g.fx.append({"kind": "rise", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "big": d.stage in [4, 7]})
 	Person.feel(g, d, "A step along the Way", 8, 3)
-	Sim.say(g, "%s reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
+	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good", d.id)
 	Person.check_ambition(g, d)
 
 static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
@@ -139,7 +168,7 @@ static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
 		_advance(g, d)
 		return true
 	d.qi *= 0.6
-	d.hp = maxf(5.0, d.hp * 0.4)
+	d.hp = clampf(d.hp * 0.4, 5.0, Person.max_hp(d))
 	d.insight = minf(100, d.insight + 12)
 	g.fx.append({"kind": "broke", "pos": d.pos, "who": d.id})
 	Person.feel(g, d, "A failed breakthrough", -15, 5)

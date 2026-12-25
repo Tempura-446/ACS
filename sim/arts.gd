@@ -22,11 +22,11 @@ static func fresh(g: Dictionary) -> void:
 		g.arts[id].name = a[2]
 		g.shelf.append(id)
 
-static func invent(g: Dictionary, type: String, el: String, tier: int, author: String, power := "") -> int:
+static func invent(g: Dictionary, type: String, el: String, tier: int, author: String, power := "", grade := -1) -> int:
 	var id: int = g.next_id
 	g.next_id += 1
 	tier = clampi(tier, 0, 4)
-	var a := {"id": id, "type": type, "el": el, "tier": tier, "author": author, "secret": false, "power": "", "gift": ""}
+	var a := {"id": id, "type": type, "el": el, "tier": tier, "grade": grade if grade >= 0 else Items.roll_grade(g), "author": author, "secret": false, "power": "", "gift": ""}
 	if type == "form": a.power = power if power else Rng.pick(g, Data.POWERS.keys())
 	else: a.gift = Rng.pick(g, ["insight", "health", "attack", "mood", "work", "armor"])
 	for _i in 30:
@@ -39,16 +39,20 @@ static func type_name(a: Dictionary) -> String:
 	return "Heart method 心法" if a.type == "heart" else "Form 功法"
 
 static func power(a: Dictionary, mastery := 100.0) -> int:
-	var k: float = Data.TIER_MULT[a.tier] * (0.55 + mastery / 220.0)
+	var k: float = Items.mult(a) * (0.55 + mastery / 220.0)
 	return roundi({"strike": 170 + 50 * k, "sweep": 70 + 40 * k, "bolt": 90 + 45 * k, "ward": 9 + 8 * k, "mend": 8 + 7 * k, "step": minf(85, 30 + 14 * k), "roar": 60 + 45 * k}[a.power])
 
 static func effects(a: Dictionary, mastery := 100.0) -> Dictionary:
 	if a.type == "heart":
-		var m: float = Data.TIER_MULT[a.tier]
-		var out := {"qi": HEART_QI[a.tier]}
+		var m: float = Items.mult(a)
+		var out := {"qi": roundi(HEART_QI[a.tier] * Data.GRADE_MULT[a.get("grade", 1)])}
 		out[a.gift] = {"insight": 0.06, "health": 0.04, "attack": 0.04, "mood": 1.5, "work": 0.04, "armor": 0.015}[a.gift] * m
 		return out
-	return {"attack": 0.03 * Data.TIER_MULT[a.tier] * mastery / 100.0}
+	return {"attack": 0.03 * Items.mult(a) * mastery / 100.0}
+
+## How well a form is known, in the words the manuals use.
+static func depth(mastery: float) -> String:
+	return "Perfected 圆满" if mastery >= 100 else ("Great success 大成" if mastery >= 66 else ("Small success 小成" if mastery >= 33 else "Beginner 入门"))
 
 static func describe(a: Dictionary) -> String:
 	var s := Items.stat_text(effects(a))
@@ -64,14 +68,14 @@ static func suits(d: Dictionary, a: Dictionary) -> bool:
 
 static func wants(g: Dictionary, d: Dictionary, id: int) -> bool:
 	var a: Dictionary = g.arts[id]
-	if a.type == "heart": return suits(d, a) and (d.heart < 0 or g.arts[d.heart].tier < a.tier)
+	if a.type == "heart": return suits(d, a) and (d.heart < 0 or Items.rank(g.arts[d.heart]) < Items.rank(a))
 	if d.forms.has(id): return false
-	return d.forms.size() < room_for(d) or _weakest(g, d).tier < a.tier
+	return d.forms.size() < room_for(d) or Items.rank(_weakest(g, d)) < Items.rank(a)
 
 static func _weakest(g: Dictionary, d: Dictionary) -> Dictionary:
 	var low := {}
 	for id: int in d.forms:
-		if low.is_empty() or g.arts[id].tier < low.tier: low = g.arts[id]
+		if low.is_empty() or Items.rank(g.arts[id]) < Items.rank(low): low = g.arts[id]
 	return low
 
 static func learn(g: Dictionary, d: Dictionary, id: int) -> bool:
@@ -91,7 +95,7 @@ static func shelve(g: Dictionary, id: int) -> void:
 static func practise(g: Dictionary, d: Dictionary, heart: bool, by: float) -> void:
 	var best := {}
 	for id: int in g.shelf:
-		if (g.arts[id].type == "heart") == heart and wants(g, d, id) and (best.is_empty() or g.arts[id].tier > best.tier): best = g.arts[id]
+		if (g.arts[id].type == "heart") == heart and wants(g, d, id) and (best.is_empty() or Items.rank(g.arts[id]) > Items.rank(best)): best = g.arts[id]
 	if best and learn(g, d, best.id): Sim.say(g, "%s has begun to learn %s." % [d.name, best.name], "info", d.id)
 	if heart: return
 	for id: int in d.forms:
@@ -139,7 +143,7 @@ static func muse(g: Dictionary, d: Dictionary, power_: float) -> void:
 	Person.feel(g, d, "Something new under heaven", 14, 5)
 	if d.loyal + (15 if d.traits.has("warm") else 0) - (15 if d.traits.has("proud") else 0) >= 45:
 		shelve(g, id)
-		Sim.say(g, "%s has written a new %s: %s, %s tier. A copy lies on our shelves." % [d.name, "heart method" if a.type == "heart" else "form", a.name, Data.TIERS[tier][0]], "good", d.id)
+		Sim.say(g, "%s has written a new %s: %s, %s. A copy lies on our shelves." % [d.name, "heart method" if a.type == "heart" else "form", a.name, Items.tier_text(a)], "good", d.id)
 	else:
 		a.secret = true
 		Sim.say(g, "%s has written something new, and is not saying what." % d.name, "info", d.id)
@@ -164,7 +168,7 @@ static func ask_share(g: Dictionary, d: Dictionary, id: int) -> bool:
 static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) -> void:
 	if d.forms.is_empty(): return
 	d.charge = d.get("charge", 0) + 1
-	if d.charge < 70 - Person.realm(d) * 8 or dist > 6: return
+	if d.charge < 70 - mini(6, Person.realm(d)) * 8 or dist > 6: return
 	var id: int = Rng.pick(g, d.forms.keys())
 	var a: Dictionary = g.arts[id]
 	if dist > 2.4 and a.power in ["strike", "sweep", "roar"]: return

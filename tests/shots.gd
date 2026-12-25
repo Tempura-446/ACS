@@ -96,6 +96,9 @@ func go(part: String) -> void:
 	elif part == "m":
 		await grow(20)
 		await lights()
+	elif part == "n":
+		await grow(24)
+		await ranks()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -980,3 +983,40 @@ func lights() -> void:
 	var still: bool = g.time == now
 	await create_timer(1.5).timeout
 	print("still ", still, ", dialog back: ", find("Strike 2 of 9") != null)
+
+## The two ladders, a page pulled all the way up, and a tree with someone behind it.
+func ranks() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	var d: Dictionary = g.disciples[0]
+	for i in 6: g.vault.append(Items.make(g, "weapon", ["sword", "spear", "fan"][i % 3], [4, 3, 2, 2, 1, 0][i], "", [2, 1, 3, 0, 2, 1][i]))
+	main.hud.open_disciple(d.id)
+	await wait(12)
+	await shot("N1-stage")
+	await press("See all the realms")
+	await shot("N2-realms")
+	main.hud.close_modal()
+	main.hud._tab = "Gear"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("N3-gear-tall")
+	main.hud.close_sheet()
+	main.hud.stores.show("Armoury")
+	await wait(8)
+	await shot("N4-armoury")
+	await press("How things are ranked")
+	await shot("N5-ranks")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	var tree := {}
+	for n: Dictionary in g.nodes:
+		if n.kind == "tree" and World.reachable(g, n.x - 1, n.y - 1) and (tree.is_empty() or Vector2(World.center(g)).distance_to(Vector2(n.x, n.y)) < Vector2(World.center(g)).distance_to(Vector2(tree.x, tree.y))): tree = n
+	d.pos = Vector2(tree.x - 1, tree.y - 1)
+	d.task = {}
+	main.cam.position = Art.iso(d.pos)
+	main.cam.zoom = Vector2(1.4, 1.4)
+	g.fx.append({"kind": "layer", "pos": d.pos, "who": d.id, "el": "water", "text": Cultivation.han(d)})
+	await wait(20)
+	await shot("N6-tree")

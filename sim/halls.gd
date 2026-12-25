@@ -24,7 +24,7 @@ const JOBS := {
 	"nightwatch": {"name": "Night watch", "hall": "blade", "room": "yard", "skill": "combat", "pay": 5, "night": true, "desc": "Sleeps by day. Thieves hate them"},
 	"hunter": {"name": "Hunter", "hall": "blade", "room": "yard", "skill": "combat", "pay": 4, "desc": "Brings back hides and meat"},
 	"scribe": {"name": "Scribe", "hall": "scripture", "room": "library", "skill": "", "pay": 3, "desc": "Copies texts that outsiders pay for, and learns from them"},
-	"lecturer": {"name": "Lecturer", "hall": "scripture", "room": "library", "skill": "", "pay": 5, "stage": 2, "desc": "Teaches those below them. Needs Qi Gathering, middle"},
+	"lecturer": {"name": "Lecturer", "hall": "scripture", "room": "library", "skill": "", "pay": 5, "stage": 2, "desc": "Teaches those below them. Needs Qi Refining, middle"},
 	"cook": {"name": "Cook", "hall": "hearth", "room": "kitchen", "skill": "labor", "pay": 3, "desc": "Keeps a warm pot for everyone"},
 	"farmer": {"name": "Farmer", "hall": "hearth", "room": "field", "skill": "labor", "pay": 3, "desc": "Rice first, then everything else that grows"},
 	"builder": {"name": "Builder", "hall": "works", "room": "", "skill": "labor", "pay": 4, "desc": "Raises roofs, and carries timber when none are wanted"},

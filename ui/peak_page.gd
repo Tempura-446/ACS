@@ -72,7 +72,7 @@ func _house() -> void:
 		h.body.add_child(c)
 	h.body.add_child(h.section("Who lives there"))
 	for d: Dictionary in p.people:
-		h.body.add_child(h.row([Portrait.make(d, 48), h.col([h.lab(d.name + (", head of the house" if d.id == p.head else ""), 17, Look.TEXT, true), h.lab("%s, %s" % [Data.RANKS[d.rank], Data.STAGES[d.stage].name], 16, Look.MUTED)], 0), h.btn("Call home", func() -> void: Peak.recall(g, d))], 10))
+		h.body.add_child(h.row([Portrait.make(d, 48), h.col([h.lab(d.name + (", head of the house" if d.id == p.head else ""), 17, Look.TEXT, true), h.lab("%s, %s" % [Data.RANKS[d.rank], Cultivation.title(d)], 16, Look.MUTED)], 0), h.btn("Call home", func() -> void: Peak.recall(g, d))], 10))
 	var free: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Peak.may_go(d))
 	if free and p.people.size() < Peak.MOST and g.disciples.size() > 3:
 		h.body.add_child(h.section("Send someone"))

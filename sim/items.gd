@@ -2,11 +2,11 @@ class_name Items
 ## Things people can own: weapons, armour, treasures, spirit beasts and manuals.
 ## The sect's own things lie in g.vault. Whatever someone finds, buys or is given is theirs, in d.gear (worn) or d.bag.
 
-static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := "") -> Dictionary:
+static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := "", grade := -1) -> Dictionary:
 	var def: Dictionary = Data.GEAR[slot][kind]
 	if slot == "charm": tier = maxi(2, tier)
 	tier = clampi(tier, 0, 4)
-	var it := {"id": g.next_id, "slot": slot, "kind": kind, "tier": tier, "maker": maker, "loan": false, "hidden": false}
+	var it := {"id": g.next_id, "slot": slot, "kind": kind, "tier": tier, "grade": 1 if slot == "beast" else (grade if grade >= 0 else roll_grade(g)), "maker": maker, "loan": false, "hidden": false}
 	g.next_id += 1
 	match slot:
 		"charm": it.name = def.name
@@ -17,14 +17,14 @@ static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := 
 static func manual(g: Dictionary, art: int) -> Dictionary:
 	var a: Dictionary = g.arts[art]
 	g.next_id += 1
-	return {"id": g.next_id - 1, "slot": "manual", "kind": a.type, "art": art, "tier": a.tier, "name": a.name, "maker": a.author, "loan": false, "hidden": false}
+	return {"id": g.next_id - 1, "slot": "manual", "kind": a.type, "art": art, "tier": a.tier, "grade": a.get("grade", 1), "name": a.name, "maker": a.author, "loan": false, "hidden": false}
 
 static func stats(it: Dictionary) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
 	var def: Dictionary = Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
-		if def.has(k): out[k] = def[k] * Data.TIER_MULT[it.tier]
+		if def.has(k): out[k] = def[k] * mult(it)
 	return out
 
 static func describe(g: Dictionary, it: Dictionary) -> String:
@@ -39,11 +39,44 @@ static func stat_text(st: Dictionary) -> String:
 		if n: out.append(Data.STAT[k] % n)
 	return ". ".join(out)
 
-static func tier_name(t: int) -> String:
-	return "%s %s" % [Data.TIERS[t][0], Data.TIERS[t][1]]
+static func grade(it: Dictionary) -> int:
+	return it.get("grade", 1)
+
+## Where something stands among all others: its tier first, then its grade.
+static func rank(it: Dictionary) -> int:
+	return it.tier * 4 + grade(it)
+
+static func mult(it: Dictionary) -> float:
+	return Data.TIER_MULT[it.tier] * Data.GRADE_MULT[grade(it)]
+
+## Low and middle grades are common. skill (0 to 20) is the hand of whoever made it.
+static func roll_grade(g: Dictionary, skill := 6.0) -> int:
+	var v := Rng.between(g, 0, 100) + skill * 1.5 - 9
+	return 0 if v < 32 else (1 if v < 72 else (2 if v < 94 else 3))
+
+## Its place on the ladder in words: "high grade spirit artifact", "Profound tier, low grade", "third order".
+static func tier_text(it: Dictionary) -> String:
+	if it.get("slot", "") == "beast": return Data.BEAST_TIERS[it.tier][0].to_lower()
+	if is_art(it): return "%s tier, %s grade" % [Data.ART_TIERS[it.tier][0], Data.GRADES[grade(it)][0]]
+	return "%s grade %s" % [Data.GRADES[grade(it)][0], Data.GEAR_TIERS[it.tier][0].to_lower()]
+
+## The same as a stamp: 上品灵器, 玄阶下品, 三阶.
+static func stamp(it: Dictionary) -> String:
+	if it.get("slot", "") == "beast": return Data.BEAST_TIERS[it.tier][1]
+	if is_art(it): return Data.ART_TIERS[it.tier][1] + Data.GRADES[grade(it)][1]
+	return Data.GRADES[grade(it)][1] + Data.GEAR_TIERS[it.tier][1]
+
+static func is_art(it: Dictionary) -> bool:
+	return it.get("slot", "manual") == "manual"
+
+static func full_tier(it: Dictionary) -> String:
+	return "%s %s" % [cap(tier_text(it)), stamp(it)]
+
+static func cap(s: String) -> String:
+	return s[0].to_upper() + s.substr(1)
 
 static func value(it: Dictionary) -> int:
-	return Data.TIER_VALUE[it.tier]
+	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)]))
 
 ## Something a place might hold. Harder places hold better things.
 static func find(g: Dictionary, s: Dictionary) -> Dictionary:
@@ -60,7 +93,7 @@ static func all_of(d: Dictionary) -> Array:
 # --- wearing ---
 
 static func better(d: Dictionary, it: Dictionary) -> bool:
-	return it.slot != "manual" and (not d.gear.has(it.slot) or d.gear[it.slot].tier < it.tier)
+	return it.slot != "manual" and (not d.gear.has(it.slot) or rank(d.gear[it.slot]) < rank(it))
 
 static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	if it.slot == "manual": return
@@ -104,7 +137,7 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 	for slot: String in ["weapon", "armor"]:
 		var best := {}
 		for it: Dictionary in g.vault:
-			if it.slot == slot and better(d, it) and (best.is_empty() or it.tier > best.tier): best = it
+			if it.slot == slot and better(d, it) and (best.is_empty() or rank(it) > rank(best)): best = it
 		# Leave the finest pieces for the master to hand out.
 		if best.is_empty() or best.tier > d.rank + 1: continue
 		g.vault.erase(best)
@@ -116,7 +149,7 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 ## Someone comes home with something nobody told them to hand over. What they do with it is up to them.
 static func decide(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	var first: String = d.name.get_slice(" ", 1)
-	var what := "%s (%s)" % [it.name, Data.TIERS[it.tier][0]]
+	var what := "%s (%s)" % [it.name, tier_text(it)]
 	var useful: bool = better(d, it) or (it.slot == "manual" and Arts.wants(g, d, it.art))
 	var share: float = d.loyal / 100.0 + Mind.temper(d).social * 0.3 - 0.15
 	if useful:
@@ -266,11 +299,11 @@ static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
 		if roll <= 0:
 			tier = t
 			break
-	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name)
+	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3))
 	Person.learn(d, "craft", 1.0)
 	d.made = d.get("made", 0) + 1
 	g.crafted += 1
-	Sim.say(g, "%s finished %s, %s tier." % [d.name, it.name, Data.TIERS[tier][0]], "good" if tier >= 2 else "info", d.id)
+	Sim.say(g, "%s finished %s, a %s." % [d.name, it.name, tier_text(it)], "good" if tier >= 2 else "info", d.id)
 	if tier >= 3:
 		g.fame += tier
 		Mind.remember(g, d, "pride", "I made %s with these hands" % it.name, 8)

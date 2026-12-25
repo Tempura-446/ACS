@@ -42,7 +42,7 @@ static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
 	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "stage": d.stage, "ward": ward, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
 
 static func expected(t: Dictionary, stance: String) -> Array:
-	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.16 * (t.get("stage", 6) - 6))
+	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.12 * (t.get("stage", 6) - 6))
 	if stance == "guard": v *= 0.5
 	if stance == "temper": v *= 1.6
 	return [roundi(v * 0.85), roundi(v * 1.15)]
@@ -79,7 +79,7 @@ static func strike(g: Dictionary, stance: String) -> void:
 		d.stage = 7
 		d.qi = 0.0
 		d.hp = maxf(t.hp, 1)
-		t.last = "The clouds part. A %s golden core turns in %s's dantian." % [d.core.to_lower(), d.name]
+		t.last = "The clouds part. A %s golden core of the %s turns in %s's dantian." % [d.core.to_lower(), Data.CORES[d.core][0], d.name]
 		Sim.say(g, "%s survived the tribulation and formed a %s golden core." % [d.name, d.core.to_lower()], "good", d.id)
 		g.won = true
 		for o: Dictionary in g.disciples: Person.feel(g, o, "Our sect has a Golden Core", 15, 10)

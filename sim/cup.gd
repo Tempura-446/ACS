@@ -59,7 +59,7 @@ static func even(g: Dictionary) -> int:
 static func best_art(g: Dictionary) -> Dictionary:
 	var best := {}
 	for id: int in Person.any(g, g.bout.who).get("forms", {}):
-		if best.is_empty() or g.arts[id].tier > best.tier: best = g.arts[id]
+		if best.is_empty() or Items.rank(g.arts[id]) > Items.rank(best): best = g.arts[id]
 	return best
 
 ## One exchange. First to three wins the bout.

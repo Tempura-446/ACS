@@ -1,7 +1,7 @@
 class_name Endless
 ## Play without an ending: realms beyond the Golden Core, ages that change the world, and goals that never run out.
 
-const TOP := 10  ## the last stage. From there the only way is up
+const TOP := 13  ## the last stage. From there the only way is up
 const AGES := {
 	"rising": {"name": "Age of Rising Qi", "desc": "Everyone gathers Qi 20% faster, beasts included: attacks are 10% larger.", "qi": 20, "raid": 1.1},
 	"iron": {"name": "Age of Iron", "desc": "Attacks are 30% larger. Weapons and armour sell for much more.", "raid": 1.3, "arms": 1.6},

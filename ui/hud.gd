@@ -572,7 +572,7 @@ func show_people() -> void:
 		for d: Dictionary in g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
 			var c := col([
 				row([lab(d.name, 19, Look.TEXT, true), lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
-				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Data.RANKS[d.rank], Data.STAGES[d.stage].name, Brain.describe(d, g)]),
+				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
 		for t: Dictionary in g.region.trips:
@@ -603,7 +603,7 @@ func _person_body(d: Dictionary) -> void:
 			_rebuild(_sheet_sig.call()))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
-	var what: String = Data.STAGES[d.stage].name + (", %s core" % d.core.to_lower() if d.core else "")
+	var what: String = Cultivation.title(d) + " " + Cultivation.han(d) + (", %s core %s" % [d.core.to_lower(), Data.CORES[d.core][1]] if d.core else "")
 	body.add_child(row([Portrait.make(d, 92), col([
 		lab(what, 19, Look.GOLD, true),
 		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else ""), 16, Look.TEXT),
@@ -622,6 +622,7 @@ func _tab_qi(d: Dictionary) -> void:
 	if Cultivation.grows(g, d):
 		body.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "Qi %d of %d" % [d.qi, Cultivation.need(d)]))
 		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
+	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
 	if not d.law:
 		body.add_child(section("Choose a law"))
 		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi.", 16, Look.MUTED))

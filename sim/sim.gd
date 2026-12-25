@@ -52,6 +52,8 @@ static func upgrade(g: Dictionary) -> void:
 	if g.enemies and not g.band: g.band = {"kind": g.raid_kind, "seen": true, "next": 0, "waves": 0}
 	# Five goals were added before the tribulation in 0.5.
 	if g.v < 2 and g.goal >= 11: g.goal += 5
+	# Three more realms were put below the last one in 0.6.1.
+	if g.v < 3: for d: Dictionary in Person.everyone(g): if d.stage == 10: d.stage = Endless.TOP
 	g.v = Data.SAVE_VERSION
 	for k: Array in [["guests", []], ["told", {}], ["raid_sect", ""], ["raiding", not g.enemies.is_empty()]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
@@ -159,7 +161,7 @@ static func _beasts(g: Dictionary) -> void:
 		b.grown = 0
 		b.tier += 1
 		Arts.tally(g, d)
-		say(g, "%s has grown: %s tier now." % [b.name, Data.TIERS[b.tier][0]], "good", d.id)
+		say(g, "%s has grown into a spirit beast of the %s." % [b.name, Items.tier_text(b)], "good", d.id)
 
 static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.until > g.time)

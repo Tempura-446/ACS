@@ -50,7 +50,7 @@ func _hearts() -> void:
 	var kids: Array = (g.children + Person.everyone(g)).filter(func(c: Dictionary) -> bool: return c.get("mine", false))
 	if kids:
 		h.body.add_child(h.section("Your children"))
-		for c: Dictionary in kids: h.body.add_child(h.lab("%s%s" % [c.name, ", %d years old" % int((g.time - c.since) / float(Data.DAY)) if c.has("since") else ", grown, %s" % Data.STAGES[c.stage].name], 17))
+		for c: Dictionary in kids: h.body.add_child(h.lab("%s%s" % [c.name, ", %d years old" % int((g.time - c.since) / float(Data.DAY)) if c.has("since") else ", grown, %s" % Cultivation.title(c)], 17))
 
 ## Who sat here before, who went up, who went away, and who is still growing.
 func _memory() -> void:
@@ -72,7 +72,7 @@ func person(x: Dictionary) -> void:
 	var d := Master.them(g, x)
 	if d.is_empty(): return
 	var v := h._modal(d.name, "", true)
-	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %d" % [Data.STAGES[d.stage].name, Lives.age(g, d)], 17, Look.GOLD, true), h.lab("%s. %s" % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[d.traits[1]][0]], 16), h.lab(Master.pull_text(g, x) + ".", 16, Look.MUTED), h.lab("Bond %d" % x.bond, 16, Look.MUTED), h.bar(func() -> float: return x.bond / 100.0, Look.CINNABAR, 10)], 4)], 12))
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %d" % [Cultivation.title(d), Lives.age(g, d)], 17, Look.GOLD, true), h.lab("%s. %s" % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[d.traits[1]][0]], 16), h.lab(Master.pull_text(g, x) + ".", 16, Look.MUTED), h.lab("Bond %d" % x.bond, 16, Look.MUTED), h.bar(func() -> float: return x.bond / 100.0, Look.CINNABAR, 10)], 4)], 12))
 	if said.has(d.id): v.add_child(h.lab("\u201c%s\u201d" % said[d.id], 19, Look.GOLD))
 	for a: String in Master.ACTS:
 		if a == "court" and x.state != "met" or a == "propose" and x.state != "lover" or a == "letter" and x.state == "married" or a == "part" and x.state == "met": continue
@@ -124,7 +124,7 @@ func heir() -> void:
 func _heir_card(d: Dictionary) -> void:
 	var no := Heir.problem(g, d)
 	var v := h._modal(d.name, "", true)
-	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %s, %d years old" % [Data.RANKS[d.rank], Data.STAGES[d.stage].name, Lives.age(g, d)], 17, Look.GOLD, true), h.lab(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][0], 17, Look.TEXT, true), h.lab("For everyone, as long as they sit there: %s" % Items.stat_text(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][1]).to_lower(), 16)], 4)], 12))
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %s, %d years old" % [Data.RANKS[d.rank], Cultivation.title(d), Lives.age(g, d)], 17, Look.GOLD, true), h.lab(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][0], 17, Look.TEXT, true), h.lab("For everyone, as long as they sit there: %s" % Items.stat_text(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][1]).to_lower(), 16)], 4)], 12))
 	v.add_child(h.section("What the others think: %d" % Heir.standing(g, d)))
 	v.add_child(h.reasons(Heir.reasons(g, d)))
 	var b := h.btn("Ask them: %d%% to say yes" % Heir.odds(d) if not no else no, func() -> void:
@@ -149,7 +149,7 @@ func gate() -> void:
 		var best := Admission.best_root(d)
 		var root: String = "%s root %d" % [Data.EL_NAME[best], d.roots[best]] if "stone" in known else "Says their %s root is strong" % Data.EL_NAME[best].to_lower()
 		var kind: String = ("A prodigy. " if d.traits.has("prodigy") else "") + ", ".join(d.traits.filter(func(t: String) -> bool: return t != "prodigy").map(func(t: String) -> String: return Data.TRAITS[t][0])) if "steps" in known else ""
-		v.add_child(h._card(h.row([Portrait.make(d, 60), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab("%d years old, %s" % [Lives.age(g, d), Data.STAGES[d.stage].name], 16, Look.MUTED), h.lab(root, 16, Look.EL[best])] + ([h.lab(kind, 16, Look.GOLD if d.traits.has("prodigy") else Look.TEXT)] if kind else []), 0)], 10), func() -> void: applicant(d)))
+		v.add_child(h._card(h.row([Portrait.make(d, 60), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab("%d years old, %s" % [Lives.age(g, d), Cultivation.title(d)], 16, Look.MUTED), h.lab(root, 16, Look.EL[best])] + ([h.lab(kind, 16, Look.GOLD if d.traits.has("prodigy") else Look.TEXT)] if kind else []), 0)], 10), func() -> void: applicant(d)))
 	if g.gate.people.is_empty(): v.add_child(h.lab("The steps are empty.", 17))
 	v.add_child(h.btn("Close", h.close_modal))
 
@@ -159,7 +159,7 @@ func applicant(d: Dictionary) -> void:
 		return
 	var known: Array = g.gate.seen.get(d.id, [])
 	var v := h._modal(d.name, "", true)
-	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%d years old" % Lives.age(g, d), 17, Look.GOLD, true), h.lab(Data.STAGES[d.stage].name, 16), h.lab("%d %s left today" % [g.gate.trials, "trial" if g.gate.trials == 1 else "trials"], 16, Look.MUTED)], 4)], 12))
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%d years old" % Lives.age(g, d), 17, Look.GOLD, true), h.lab(Cultivation.title(d), 16), h.lab("%d %s left today" % [g.gate.trials, "trial" if g.gate.trials == 1 else "trials"], 16, Look.MUTED)], 4)], 12))
 	for t: String in Admission.TESTS:
 		if t in known:
 			match t:

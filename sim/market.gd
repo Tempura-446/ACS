@@ -269,7 +269,7 @@ static func _ask(g: Dictionary) -> void:
 static func order_text(o: Dictionary) -> String:
 	match o.kind:
 		"pill": return "%d %ss" % [o.n, Data.PILLS[o.what].name.to_lower()]
-		"gear": return "A %s of %s tier or better" % ["weapon" if o.what == "weapon" else "suit of armour", Data.TIERS[o.n][0]]
+		"gear": return "A %s, %s or better" % ["weapon" if o.what == "weapon" else "suit of armour", Data.GEAR_TIERS[o.n][0].to_lower()]
 		"res": return "%d %s" % [o.n, Data.RES_NAME[o.what].to_lower()]
 	return "%d hours of %s" % [o.n, "guards on their road" if o.hall == "blade" else "copying"]
 
@@ -283,7 +283,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 ## The plainest piece that will do.
 static func _piece(g: Dictionary, o: Dictionary) -> Dictionary:
 	var best := {}
-	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and (best.is_empty() or it.tier < best.tier): best = it
+	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
 	return best
 
 static func accept(g: Dictionary, o: Dictionary) -> void:
@@ -343,7 +343,7 @@ static func _collect(g: Dictionary) -> void:
 	var owe: int = g.market.loan.owe - int(g.stock.spirit)
 	spend(g, "Loan repaid", int(g.stock.spirit))
 	var took := []
-	g.vault.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tier > b.tier)
+	g.vault.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	while owe > 0 and g.vault:
 		var it: Dictionary = g.vault.pop_front()
 		owe -= gear_price(g, it)

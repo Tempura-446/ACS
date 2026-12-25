@@ -145,7 +145,7 @@ static func note(g: Dictionary, what: String) -> String:
 		"swear": return "We are seen as more upright. Relations +10 with the upright, -6 with the crooked"
 		"peace": return "%d%%: a war ends, and both sides owe us" % chance(g, what) if able(g, what) else "Nobody is at war"
 		"page": return "%d spirit stones: a strong art, and a stronger inner demon for the one who copies it" % price(g, what)
-		"lots": return "%d spirit stones: one sealed box, any tier" % price(g, what)
+		"lots": return "%d spirit stones: one sealed box, anything from a mortal tool to an immortal one" % price(g, what)
 		"sell": return "Every spare pill, a third above the market price"
 	return ""
 
@@ -256,7 +256,7 @@ static func _do(g: Dictionary, what: String) -> String:
 			var slot: String = Rng.pick(g, ["weapon", "armor", "charm"])
 			var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), [0, 1, 1, 2, 2, 2, 3, 3, 4][Rng.i(g, 0, 8)])
 			Tales._found(g, it, trip, d)
-			return "The lid came off with a sound like a sigh. Inside: %s, %s tier." % [it.name, Data.TIERS[it.tier][0]]
+			return "The lid came off with a sound like a sigh. Inside: %s, a %s." % [it.name, Items.tier_text(it)]
 		"sell":
 			var got := 0.0
 			for p: String in g.pills:

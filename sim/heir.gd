@@ -39,7 +39,7 @@ static func reasons(g: Dictionary, d: Dictionary) -> Array:
 	var all := Person.everyone(g).filter(func(o: Dictionary) -> bool: return o.id != d.id)
 	var liked := 0.0
 	for o: Dictionary in all: liked += o.bonds.get(d.id, 0.0)
-	var why := [[Data.RANKS[d.rank], d.rank * 6], [Data.STAGES[d.stage].name, d.stage * 2], ["How the others feel about them", clampi(roundi(liked / maxf(1, all.size()) * 0.5), -25, 25)], ["Loyalty", roundi((d.loyal - 50) * 0.2)]]
+	var why := [[Data.RANKS[d.rank], d.rank * 6], [Cultivation.title(d), d.stage * 2], ["How the others feel about them", clampi(roundi(liked / maxf(1, all.size()) * 0.5), -25, 25)], ["Loyalty", roundi((d.loyal - 50) * 0.2)]]
 	if d.get("mine", false): why.append(["Your own child", 12])
 	if d.path == "crooked": why.append(["The Crooked Path", -15])
 	var late := Lives.age(g, d) - 48

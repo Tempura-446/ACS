@@ -297,7 +297,7 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("hurt"): out.append("%s lose%s %d%% health" % ["the party" if e.has("trip") else ("both" if LIST[e.id].get("two", false) else who), "" if LIST[e.id].get("two", false) else "s", o.hurt])
 	if o.has("scar"): out.append("%s gains a %s" % [who, Data.SCARS[o.scar][0].to_lower()])
 	if o.has("relic"): out.append("find a treasure")
-	if o.has("item"): out.append("%s %s, %s tier" % ["find a" if e.has("trip") else "gain a", {"weapon": "weapon", "armor": "suit of armour", "manual": "manual", "charm": "treasure"}[o.item[0]], Data.TIERS[o.item[1]][0]])
+	if o.has("item"): out.append("%s %s, %s" % ["find a" if e.has("trip") else "gain a", {"weapon": "weapon", "armor": "suit of armour", "manual": "manual", "charm": "treasure"}[o.item[0]], ("%s tier" % Data.ART_TIERS[o.item[1]][0] if o.item[0] == "manual" else Data.GEAR_TIERS[maxi(2, o.item[1]) if o.item[0] == "charm" else o.item[1]][0].to_lower())])
 	if o.has("beast"): out.append("%s gains a spirit beast" % who)
 	if o.has("loyal"): out.append("everyone's loyalty %+d" % o.loyal)
 	if o.has("loyal1"): out.append("%s's loyalty %+d" % [who, o.loyal1])
@@ -435,7 +435,7 @@ static func _found(g: Dictionary, it: Dictionary, trip: Dictionary, who: Diction
 	if trip and who: trip.finds.append([who.id, it])
 	elif it.slot == "manual":
 		Arts.shelve(g, it.art)
-		Sim.say(g, "A manual for our shelves: %s, %s tier." % [it.name, Data.TIERS[it.tier][0]], "good")
+		Sim.say(g, "A manual for our shelves: %s, %s." % [it.name, Items.tier_text(it)], "good")
 	else:
 		g.vault.append(it)
-		Sim.say(g, "In the stores now: %s, %s tier." % [it.name, Data.TIERS[it.tier][0]], "good")
+		Sim.say(g, "In the stores now: %s, %s." % [it.name, Items.tier_text(it)], "good")

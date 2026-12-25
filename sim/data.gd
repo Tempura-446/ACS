@@ -4,7 +4,7 @@ class_name Data
 const HOUR := 20
 const DAY := 24 * HOUR
 const SEASON_DAYS := 5
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
 
 const ELS := ["wood", "fire", "earth", "metal", "water"]
 const GENERATES := {"wood": "fire", "fire": "earth", "earth": "metal", "metal": "water", "water": "wood"}
@@ -40,7 +40,7 @@ const ROOMS := {
 	"forge": {"name": "Forge", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"ore": 2}, "cap": 1, "unlock": 7, "desc": "Turns ore into weapons. Set orders in Stores."},
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
-	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts grow stronger here, a tier every nine days."},
+	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts grow stronger here, one order every nine days."},
 	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
@@ -70,7 +70,7 @@ const TRAITS := {
 	"serene": ["Serene", "Calmer mood. Breakthroughs 6% more likely."],
 	"hardy": ["Hardy", "20% more health."],
 	"curious": ["Curious", "Gains insight 30% faster."],
-	"prodigy": ["Prodigy", "Gathers Qi 20% faster, and can write arts of their own from Qi Gathering on."],
+	"prodigy": ["Prodigy", "Gathers Qi 20% faster, and can write arts of their own from Qi Refining on."],
 }
 const RARE_TRAITS := ["prodigy"]  ## never given out by the ordinary roll
 
@@ -82,7 +82,7 @@ const AMBITIONS := {
 	"scholar": ["Know the Way", "Reach 60 insight"],
 }
 
-## tier: how rare the recipe is, see TIERS.
+## tier: how rare the recipe is, see PILL_TIERS.
 const PILLS := {
 	"qi": {"name": "Qi gathering pill", "tier": 0, "cost": {"herbs": 3}, "work": 60, "diff": 0, "desc": "Taken before meditating, once a day at most: 30 Qi at once."},
 	"heal": {"name": "Mending pill", "tier": 0, "cost": {"herbs": 4}, "work": 60, "diff": 1, "desc": "Taken when badly hurt: restores 60 health."},
@@ -94,21 +94,41 @@ const PILLS := {
 	"renewal": {"name": "Bone renewal pill", "tier": 3, "cost": {"herbs": 14, "spirit": 5}, "work": 160, "diff": 6, "desc": "Taken by the scarred: one lasting scar heals."},
 }
 
+## The great realms, as every manual names them.
+const REALMS := [
+	["Mortal", "凡人", "Flesh, breath and rice. The first trickle of Qi is the hardest."],
+	["Qi Refining", "炼气", "Nine layers. Qi is drawn in and refined until the body can hold no more."],
+	["Foundation", "筑基", "Qi turns to liquid and the body is laid anew. The breakthrough can fail. Everyone chooses a path here."],
+	["Golden Core", "金丹", "Nine strikes of heaven, and a core that turns by itself. Its grade is set by how the strikes were taken."],
+	["Nascent Soul", "元婴", "The core opens. Something small and bright sits inside it, and has your face."],
+	["Spirit Transformation", "化神", "The soul leaves the body and comes back when it likes."],
+	["Void Refining", "炼虚", "The empty places between things turn out not to be empty."],
+	["Body Integration", "合体", "Soul and body are one again, and neither can be cut from the other."],
+	["Great Vehicle", "大乘", "Nothing under heaven is a match. Only heaven is left."],
+	["Crossing Tribulation", "渡劫", "One foot is already through the sky."],
+]
 ## need = Qi to leave the stage. Leaving 3 is a realm breakthrough, leaving 6 is the tribulation.
+## Within a stage people climb in thirds: three layers each in Qi Refining, then early, middle and late.
 ## Everything after the Golden Core is only walked in endless play, and every step of it is a tribulation.
 const STAGES := [
 	{"name": "Mortal", "realm": 0, "need": 100.0},
-	{"name": "Qi Gathering, early", "realm": 1, "need": 260.0},
-	{"name": "Qi Gathering, middle", "realm": 1, "need": 420.0},
-	{"name": "Qi Gathering, late", "realm": 1, "need": 700.0},
+	{"name": "Qi Refining, layer 1", "realm": 1, "need": 260.0},
+	{"name": "Qi Refining, layer 4", "realm": 1, "need": 420.0},
+	{"name": "Qi Refining, layer 7", "realm": 1, "need": 700.0},
 	{"name": "Foundation, early", "realm": 2, "need": 1000.0},
 	{"name": "Foundation, middle", "realm": 2, "need": 1400.0},
 	{"name": "Foundation, late", "realm": 2, "need": 1900.0},
 	{"name": "Golden Core", "realm": 3, "need": 2600.0},
-	{"name": "Nascent Soul", "realm": 4, "need": 3600.0},
-	{"name": "Soul Formation", "realm": 5, "need": 4800.0},
-	{"name": "Half Immortal", "realm": 6, "need": 999999.0},
+	{"name": "Nascent Soul", "realm": 4, "need": 3400.0},
+	{"name": "Spirit Transformation", "realm": 5, "need": 4200.0},
+	{"name": "Void Refining", "realm": 6, "need": 5000.0},
+	{"name": "Body Integration", "realm": 7, "need": 5800.0},
+	{"name": "Great Vehicle", "realm": 8, "need": 6600.0},
+	{"name": "Crossing Tribulation", "realm": 9, "need": 999999.0},
 ]
+const STEPS := [["early", "初期"], ["middle", "中期"], ["late", "后期"], ["peak", "圆满"]]
+## Golden cores, best to worst: the classic grade, and what it adds to gathering Qi from then on.
+const CORES := {"Flawless": ["first grade", "一品", 24], "Radiant": ["third grade", "三品", 16], "Bright": ["sixth grade", "六品", 8], "Clouded": ["ninth grade", "九品", 0]}
 
 const JOBS := ["build", "farm", "cook", "gather", "alchemy", "study", "train", "meditate", "guard", "forge"]
 const JOB_NAME := {"build": "Build", "farm": "Farm", "cook": "Cook", "gather": "Gather", "alchemy": "Refine pills", "study": "Study", "train": "Train", "meditate": "Meditate", "guard": "Fight raiders", "forge": "Forge and sew"}
@@ -154,11 +174,17 @@ const WONDERS := {
 }
 
 ## One ladder for everything worth owning or learning.
-const TIERS := [["Plain", "凡"], ["Yellow", "黄"], ["Profound", "玄"], ["Earth", "地"], ["Heaven", "天"]]
+const GEAR_TIERS := [["Mortal tool", "凡器", "Mortal"], ["Magic artifact", "法器", "Magic"], ["Spirit artifact", "灵器", "Spirit"], ["Dharma treasure", "法宝", "Dharma"], ["Immortal artifact", "仙器", "Immortal"]]
+const ART_TIERS := [["Mortal", "凡阶"], ["Yellow", "黄阶"], ["Profound", "玄阶"], ["Earth", "地阶"], ["Heaven", "天阶"]]
+const BEAST_TIERS := [["First order", "一阶"], ["Second order", "二阶"], ["Third order", "三阶"], ["Fourth order", "四阶"], ["Fifth order", "五阶"]]
+const PILL_TIERS := [["First rank", "一品"], ["Second rank", "二品"], ["Third rank", "三品"], ["Fourth rank", "四品"]]
+## Every piece of gear and every art also has a grade inside its tier.
+const GRADES := [["low", "下品"], ["middle", "中品"], ["high", "上品"], ["peerless", "极品"]]
+const GRADE_MULT := [0.9, 1.0, 1.1, 1.22]  ## kept close, so the poorest piece of one tier still beats the finest of the tier below
 const TIER_MULT := [1.0, 1.5, 2.1, 2.9, 4.0]
 const TIER_VALUE := [2, 5, 11, 24, 50]  ## in spirit stones
 
-## What can be worn, one of each slot. Numbers are for a Plain piece; a charm is never found below Profound.
+## What can be worn, one of each slot. Numbers are for a mortal tool of middle grade; a charm is never less than a spirit artifact.
 const SLOTS := {"weapon": "Weapon", "armor": "Armour", "charm": "Treasure", "beast": "Spirit beast"}
 const GEAR := {
 	"weapon": {
@@ -203,7 +229,7 @@ const PATHS := {
 const RANKS := ["Outer disciple", "Inner disciple", "Core disciple", "Elder"]
 const RANK_STAGE := [0, 1, 4, 5]  ## the stage at which someone has earned each rank
 const YEAR := SEASON_DAYS * DAY  ## a season on the mountain counts as a year of a life
-const LIFESPAN := [75, 100, 170, 400, 700, 1200, 99999]
+const LIFESPAN := [80, 120, 200, 500, 1000, 2000, 3000, 5000, 9000, 99999]
 
 const HARD := [["Gentle", "Fewer, weaker enemies. Almost nobody dies."], ["True", "Raids test you, thieves come at night, and people can be lost."], ["Merciless", "Raiders look for your weak spot, rice goes bad, and winter kills. You can lose."]]
 

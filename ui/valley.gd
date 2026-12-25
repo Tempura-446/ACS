@@ -490,6 +490,7 @@ func _effect(x: Dictionary) -> void:
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
 		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
+		"layer": _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": Look.EL[x.el].lightened(0.35), "age": 0.0, "size": 19})
 		"broke", "ascend": burst(x.kind, x.pos)
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)

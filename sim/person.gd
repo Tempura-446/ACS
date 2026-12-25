@@ -80,13 +80,13 @@ static func realm(d: Dictionary) -> int:
 	return Data.STAGES[d.stage].realm
 
 static func max_hp(d: Dictionary) -> float:
-	var v: float = 60.0 + d.stage * 20.0
+	var v: float = 60.0 + Cultivation.level(d) * 20.0
 	if d.traits.has("hardy"): v *= 1.2
 	if d.law == "mountain": v *= 1.2
 	return v * (1.0 + sum(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
-	var v: float = 4.0 + d.skills.combat * 0.9 + d.stage * 3.0
+	var v: float = 4.0 + d.skills.combat * 0.9 + Cultivation.level(d) * 3.0
 	if d.traits.has("reckless"): v *= 1.2
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
