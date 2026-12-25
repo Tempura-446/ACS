@@ -93,14 +93,55 @@ def make_contact_sheet(
     return out
 
 
+def split_grid_2x2(
+    src: Path,
+    dsts: list[Path],
+    size: tuple[int, int] = (320, 400),
+    quality: int = 88,
+    inset: float = 0.025,
+) -> list[Path]:
+    src = Path(src)
+    if len(dsts) != 4:
+        raise ValueError("split_grid_2x2 expects exactly 4 destination paths")
+    written: list[Path] = []
+    with Image.open(src) as raw:
+        rgb = raw.convert("RGB")
+        w, h = rgb.size
+        hw, hh = w // 2, h // 2
+        gx, gy = int(round(hw * inset)), int(round(hh * inset))
+        boxes = [
+            (gx, gy, hw - gx, hh - gy),
+            (hw + gx, gy, w - gx, hh - gy),
+            (gx, hh + gy, hw - gx, h - gy),
+            (hw + gx, hh + gy, w - gx, h - gy),
+        ]
+        for box, dst in zip(boxes, dsts):
+            dst = Path(dst)
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            cell = rgb.crop(box)
+            cell = _crop_to_aspect(cell, size[0], size[1])
+            cell = cell.resize(size, Image.Resampling.LANCZOS)
+            cell = _apply_lacquer_vignette(cell)
+            cell.save(dst, "WEBP", quality=quality, method=6)
+            written.append(dst)
+    return written
+
+
 def main(argv: list[str]) -> int:
     if len(argv) < 4:
-        print("Usage: process_portraits.py process <src> <dst> | sheet <out> <dir_or_files...>", file=sys.stderr)
+        print("Usage: process_portraits.py process <src> <dst> | split2x2 <src> <d0> <d1> <d2> <d3> | sheet <out> <dir_or_files...>", file=sys.stderr)
         return 2
     cmd = argv[1]
     if cmd == "process":
         w, h = process_portrait(Path(argv[2]), Path(argv[3]))
         print(f"OK {argv[3]} ({w}x{h})")
+        return 0
+    if cmd == "split2x2":
+        if len(argv) != 7:
+            print("Usage: process_portraits.py split2x2 <src> <d0> <d1> <d2> <d3>", file=sys.stderr)
+            return 2
+        written = split_grid_2x2(Path(argv[2]), [Path(p) for p in argv[3:7]])
+        print("OK " + ", ".join(str(p) for p in written))
         return 0
     if cmd == "sheet":
         out = Path(argv[2])
