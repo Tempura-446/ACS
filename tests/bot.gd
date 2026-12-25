@@ -134,7 +134,7 @@ func _house(g: Dictionary) -> void:
 func _economy(g: Dictionary) -> void:
 	if not Halls.open(g) or OS.has_environment("NOWAGES"): return
 	var room: int = g.disciples.size() / 2 + 1
-	for j: String in ["farmer", "alchemist", "guard", "gatherer", "smith", "trader", "nightwatch", "healer", "scribe", "cook"]:
+	for j: String in ["farmer", "alchemist", "guard", "gatherer", "smith", "trader", "nightwatch", "healer", "chronicler", "cook", "musician", "diviner", "storyteller", "charmwright", "arbiter", "tutor", "beastkeeper", "mapmaker", "scribe"]:
 		var want: bool = Halls.has_room(g, Halls.JOBS[j].room) and room > 0 and g.stock.spirit * 1.2 > Halls.bill(g)
 		if want: room -= 1
 		g.posts[j].seats = 1 if want else 0

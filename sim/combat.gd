@@ -123,7 +123,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		d.task.path = []
 		if d.cool <= 0:
 			d.cool = 10
-			var blow := Person.attack(d) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0)
+			var blow := Person.attack(d) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0) * (1.08 if g.foretold and g.raiding and g.band.get("kind", "") != "thief" else 1.0)
 			if Relics.spares(g, d, foe):
 				_lets_go(g, d, foe)
 				return
@@ -131,7 +131,9 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 				d.drawn = true
 				blow *= 5
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
-			_hit_enemy(g, foe, blow, d)
+			var clean := Rng.chance(g, Stats.crit(d) / 100.0)
+			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
+			_hit_enemy(g, foe, blow * (Stats.CRIT if clean else 1.0), d)
 			Person.learn(d, "combat", 0.05)
 	else:
 		# Meet attackers near home rather than chasing them across the valley.
@@ -203,6 +205,7 @@ static func step(g: Dictionary) -> void:
 			_spawn(g, g.raid_kind)
 			Guests.call_allies(g)
 			_brace(g)
+			Callings.brace(g)
 		elif g.time >= g.next_thief and Brain.hour(g) >= 23:
 			g.next_thief = g.time + int(Rng.between(g, 7, 12) * Data.DAY / [0.6, 1.0, 1.5][g.hard])
 			if g.goal >= 6 and g.next_raid - g.time > Data.DAY / 2 and not Relics.on(g, "banner"):
@@ -267,6 +270,7 @@ static func _won(g: Dictionary) -> void:
 
 static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
+	g.foretold = false
 	g.plan = ""
 	Saga.scattered(g)
 	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Data.DAY)
@@ -434,7 +438,12 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 		d.slip = maxf(0, d.slip - 0.25)
 		g.fx.append({"pos": d.pos, "text": "miss", "kind": "hit"})
 		return
+	if Rng.chance(g, Stats.dodge(d) / 100.0):
+		g.fx.append({"pos": d.pos, "text": "dodge", "kind": "hit"})
+		Person.learn(d, "step", 0.4)
+		return
 	var dmg := raw * (1.0 - Person.armor(d))
+	Person.learn(d, "guard", 0.15)
 	if d.ward > 0:
 		var held := minf(d.ward, dmg)
 		d.ward -= held
@@ -450,7 +459,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 	d.hp = 0.0
 	d.downed = true
 	d.task = {}
-	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0))) and not Relics.on(g, "seed") and not Relics.saves(g, d):
+	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
 		g.band.dead = g.band.get("dead", 0) + 1
 		Sim.say(g, "%s was killed defending the sect." % d.name, "bad")

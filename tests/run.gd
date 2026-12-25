@@ -22,6 +22,8 @@ func _init() -> void:
 	print("%d checks, %d failed" % [count, failed])
 	quit(1 if failed else 0)
 
+func eq(a: Variant, b: Variant, what: String) -> void: ok(a == b, "%s (%s, not %s)" % [what, a, b])
+
 func game(s := 7) -> Dictionary: return Sim.new_game(s, "Test")
 
 func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
@@ -2234,3 +2236,156 @@ func test_dawn() -> void:
 		if g.trib: Trib.withdraw(g)
 		Trib.close(g)
 	ok(n >= 2 and n <= 8, "%d revelations in sixty days" % n)
+
+func test_stats() -> void:
+	var g := game(5)
+	var d: Dictionary = g.disciples[0]
+	for k: String in Stats.SKILLS: ok(d.skills.has(k) and d.flair.has(k), "has skill " + k)
+	for k: String in Stats.BATTLE: ok(Stats.SKILLS.has(k) and k not in Stats.life(), k + " is a battle skill")
+	eq(Stats.life().size() + Stats.BATTLE.size(), Stats.SKILLS.size(), "every skill is in one of the two sections")
+	for j: String in Halls.JOBS: ok(not Halls.JOBS[j].skill or Stats.SKILLS.has(Halls.JOBS[j].skill), j + " asks for a real skill")
+	for t: String in Stats.TRAIT: ok(Data.TRAITS.has(t), t + " is a trait")
+	for k: String in Stats.OBSESS: ok(Stats.obsess_text(k) != "", k + " does something")
+	# Ten is the middle for most people.
+	var total := 0
+	for i in 200: total += Stats.of({"look": i, "id": i, "six": _six(i), "stage": 0}, "bone")
+	ok(absi(total / 200 - 10) <= 1, "ten is ordinary")
+	# Every attribute moves what it says it moves.
+	d.traits = []
+	var at := func(k: String, v: int, what: Callable) -> float:
+		d.six[k] = v
+		var out: float = what.call()
+		d.six[k] = 10
+		return out
+	for x: Array in [["bone", func() -> float: return Person.max_hp(d)], ["bone", func() -> float: return Person.armor(d)], ["bone", func() -> float: return float(Lives.lifespan(d))], ["wit", func() -> float: return Person.sum(d, "insight")],
+		["sense", func() -> float: return Stats.dodge(d)], ["sense", func() -> float: return float(Brain.pill_chance(d, "qi"))], ["luck", func() -> float: return Stats.crit(d)], ["will", func() -> float: return float(Cultivation.odds(g, d, false).chance)]]:
+		ok(at.call(x[0], 17, x[1]) > at.call(x[0], 4, x[1]), "%s matters" % x[0])
+	# So does every skill that feeds a number.
+	for x: Array in [["guard", func() -> float: return Person.armor(d)], ["step", func() -> float: return Stats.dodge(d)], ["step", func() -> float: return Brain.pace(d)], ["qisense", func() -> float: return Person.attack(d)], ["lore", func() -> float: return Person.sum(d, "insight")], ["combat", func() -> float: return Stats.crit(d)]]:
+		d.skills[x[0]] = 0.0
+		var low: float = x[1].call()
+		d.skills[x[0]] = 12.0
+		ok(x[1].call() > low, "%s matters" % x[0])
+	# Talent and practice.
+	d.skills.farm = 0.0
+	d.flair.farm = 0
+	Person.learn(d, "farm", 1.0)
+	var plain: float = d.skills.farm
+	d.skills.farm = 0.0
+	d.flair.farm = 3
+	Person.learn(d, "farm", 1.0)
+	ok(d.skills.farm > plain * 2, "talent more than doubles it")
+	for i in 1000: Stats.grow(d, "bone", 1.0)
+	eq(Stats.practised(d, "bone"), Stats.PRACTICE, "practice has an end")
+	var sum := 0
+	for p: Array in Stats.parts(d, "bone"): sum += p[1]
+	eq(sum, Stats.of(d, "bone"), "the reasons add up")
+
+func _six(i: int) -> Dictionary:
+	var d := {"look": i * 37 % 9999, "id": i, "skills": {}}
+	Stats.fresh(d)
+	return d.six
+
+func test_obsession() -> void:
+	var g := game(6)
+	var d: Dictionary = g.disciples[0]
+	d.demon = 20.0
+	Stats.daily(g)
+	eq(d.obsess, "", "a quiet demon has no shape")
+	d.demon = 60.0
+	d.feud = g.disciples[1].id
+	d.traits = ["reckless"]
+	for i in 3: d.bonds[g.disciples[1].id] = -80.0
+	Stats.daily(g)
+	ok(d.obsess != "", "a strong one takes a shape")
+	var was: String = d.obsess
+	d.demon = 30.0
+	Stats.daily(g)
+	eq(d.obsess, was, "and keeps it")
+	d.demon = 10.0
+	Stats.daily(g)
+	eq(d.obsess, "", "until it is talked down")
+	d.obsess = "anger"
+	var hot := Person.attack(d)
+	d.obsess = "fear"
+	ok(hot > Person.attack(d), "anger hits harder than fear")
+
+func test_old_stats() -> void:
+	var g := game(7)
+	var skills := {"labor": 9.0, "alchemy": 3.0, "combat": 7.0, "craft": 1.0}
+	var known: Array = g.disciples + [Lives.born(g, g.disciples[0], g.disciples[1])]
+	for d: Dictionary in known:
+		for k: String in ["six", "flair", "grown", "obsess"]: d.erase(k)
+		d.skills = skills.duplicate()
+	g.sky.append({"name": "Someone", "look": 3, "law": "ember", "loyal": 50.0, "person": known[0].duplicate(true), "at": 0})
+	Sim.upgrade(g)
+	for d: Dictionary in known + [g.sky[-1].person]:
+		ok(not d.skills.has("labor") and d.skills.size() == Stats.SKILLS.size(), "labour is split up")
+		for k: String in ["farm", "cook", "build", "gather", "mine"]: ok(absf(d.skills[k] - 9) < 1.6, "%s keeps what labour learned" % k)
+		for k: String in ["guard", "step"]: ok(absf(d.skills[k] - 7) < 1.6, "%s keeps what fighting learned" % k)
+		eq(d.six.size(), 6, "six attributes")
+	for i in Data.DAY: Sim.step(g)
+
+func test_callings() -> void:
+	var g := game(8)
+	for type: String in ["library", "kitchen", "den", "yard"]: put(g, type)
+	while g.disciples.size() < 5: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var d: Dictionary = g.disciples[0]
+	for k: String in d.skills: d.skills[k] = 12.0
+	for k: String in Callings.KINDS:
+		ok(Stats.SKILLS.has(Callings.KINDS[k].skill) and Stats.SIX.has(Callings.KINDS[k].hone), k + " uses real skills")
+		ok(Brain.describe(d.merged({"task": {"kind": k, "path": [], "with": -1}}, true), g) != "", k + " can be described")
+	var beast := Items.make(g, "beast", Data.GEAR.beast.keys()[0], 0)
+	Items.wear(g, g.disciples[1], beast)
+	Person.change_bond(g, g.disciples[1], g.disciples[2], -50)
+	Lives.born(g, g.disciples[3], g.disciples[4]).parents = [g.disciples[3].id, g.disciples[4].id]
+	for j: String in ["storyteller", "chronicler", "diviner", "musician", "beastkeeper", "charmwright", "arbiter", "tutor", "mapmaker"]:
+		ok(not Callings.task(g, d, j).is_empty(), j + " finds something to do")
+	var finish := func(kind: String, extra := {}) -> void: Callings.work(g, d, {"kind": kind, "left": 1}.merged(extra))
+	var before: Dictionary = g.children[0].skills.duplicate()
+	finish.call("record")
+	eq(g.annals.size(), 1, "a chapter is written")
+	ok(g.annals[0].text != "" and Callings.learned(g) > 1.0, "and it is worth reading")
+	finish.call("record")
+	eq(g.annals.size(), 1, "nothing new, nothing written")
+	finish.call("tell")
+	ok(g.disciples[1].moodlets.any(func(m: Dictionary) -> bool: return m.text.begins_with("Heard")), "people heard the story")
+	g.disciples[1].demon = 30.0
+	finish.call("play")
+	ok(g.disciples[1].demon < 30, "music quiets a demon")
+	finish.call("groom")
+	ok(beast.get("grown", 0.0) > 0, "the beast grows")
+	finish.call("settle", {"with": g.disciples[1].id, "other": g.disciples[2].id})
+	ok(g.disciples[1].bonds[g.disciples[2].id] > -50, "the quarrel cools")
+	finish.call("tutor")
+	ok(before != g.children[0].skills, "children learn")
+	var known: int = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size()
+	for i in 40: finish.call("chart")
+	ok(g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size() > known, "the map fills in")
+	for i in 40: finish.call("divine")
+	ok(g.foretold, "the raid is foretold")
+	for i in 40:
+		g.stock.wood = 5
+		finish.call("inscribe")
+	eq(g.charms, Callings.CHARMS, "charms stop at the limit")
+	Callings.brace(g)
+	ok(d.ward > 0 and g.charms < Callings.CHARMS, "charms are burnt before a raid")
+	Combat._schedule(g)
+	ok(not g.foretold, "the next raid is unknown again")
+	for j: String in Halls.JOBS: Callings.note(g, j)
+	for i in 2 * Data.DAY: Sim.step(g)
+
+func test_ties() -> void:
+	var g := game(9)
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	Person.change_bond(g, d, o, 60)
+	d.partner = o.id
+	o.partner = d.id
+	var kid := Lives.born(g, d, o)
+	kid.parents = [d.id, o.id]
+	var all := TiesPage.all(g, d)
+	eq(all.size(), 3, "everyone is on the page")
+	eq(all[0].kind, "love", "a spouse stands nearest")
+	ok(all.any(func(t: Dictionary) -> bool: return t.words == "Child"), "children are family")
+	ok(d.story.any(func(s: Dictionary) -> bool: return "close friends" in s.text), "a friendship is part of a life")

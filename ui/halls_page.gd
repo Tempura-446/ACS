@@ -7,7 +7,7 @@ var g: Dictionary:
 	get: return h.g
 
 func sig() -> Array:
-	return [g.posts, g.goal, Halls.payday_in(g), int(g.stock.spirit), g.late, g.rooms.size(), Person.everyone(g).map(func(d: Dictionary) -> Array: return [d.id, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), int(d.merit.get(d.hall, 0))]),
+	return [g.posts, g.goal, g.charms, g.chapters, g.foretold, Halls.payday_in(g), int(g.stock.spirit), g.late, g.rooms.size(), Person.everyone(g).map(func(d: Dictionary) -> Array: return [d.id, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), int(d.merit.get(d.hall, 0))]),
 		g.halls.values().map(func(x: Dictionary) -> int: return x.head), g.market.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken, int(o.have), Market.order_ready(g, o)])]
 
 func _locked() -> bool:
@@ -38,7 +38,7 @@ func posts() -> void:
 		var state := "%d of %d filled" % [who.size(), seats] if seats else ("No new seats" if who else "Closed")
 		var c := h.col([h.row([h.lab(def.name, 18, Look.TEXT, true), h.lab(state, 16, Look.GOLD if seats > who.size() else Look.MUTED, true, false)]),
 			h.lab(", ".join(who.map(func(d: Dictionary) -> String: return Lives.short(d))) if who else def.desc, 16, Look.MUTED),
-			h.row([h.lab("Pays %d a payday" % g.posts[j].pay, 16)])], 0)
+			h.row([h.lab("Pays %d a payday" % g.posts[j].pay, 16)])] + ([h.lab(Callings.note(g, j) + ".", 16, Look.GOLD)] if who and Callings.note(g, j) else []), 0)
 		h.body.add_child(h._card(c, func() -> void: post_dialog(j)))
 	var shut: Array = Halls.JOBS.keys().filter(func(j: String) -> bool: return not open_jobs().has(j))
 	if shut:
@@ -50,6 +50,7 @@ func post_dialog(j: String) -> void:
 	var def: Dictionary = Halls.JOBS[j]
 	var p: Dictionary = g.posts[j]
 	var v := h._modal(def.name, "%s." % def.desc, true)
+	if Callings.note(g, j): v.add_child(h.lab(Callings.note(g, j) + ".", 16, Look.GOLD))
 	v.add_child(h._stepper("", "Seats", "", p, "seats", 1, 6))
 	v.add_child(h._stepper("spirit", "Pay each payday", "", p, "pay", 1, 30))
 	var who := Halls.holders(g, j)

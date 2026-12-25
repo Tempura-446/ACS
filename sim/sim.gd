@@ -20,6 +20,12 @@ static func new_game(seed_: int, sect: String, hard := 1) -> Dictionary:
 	Sim.say(g, "Three disciples climb out of the mist and call this place home.", "info")
 	return g
 
+## People the sect knows who are not in it now: at the gate, courted, gone elsewhere, or above. Children too.
+static func _elsewhere(g: Dictionary) -> Array:
+	var out: Array = g.children.duplicate()
+	for x: Dictionary in g.exiles + g.sky + g.me.hearts: out.append(x.get("person", {}))
+	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
+
 ## Gives a sect saved by an older version whatever has been added since.
 static func upgrade(g: Dictionary) -> void:
 	if not g.has("sects"): g.sects = Sects.fresh(g)
@@ -31,9 +37,10 @@ static func upgrade(g: Dictionary) -> void:
 	for k: Array in [["hard", 1], ["vault", []], ["board", []], ["children", []], ["wars", []], ["bout", {}], ["band", {}], ["fame", 0], ["crafted", 0], ["written", 0], ["tasks_done", 0], ["next_thief", g.time + 9 * Data.DAY],
 		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}],
 		["gate", {}], ["fair", {"at": 0, "kind": "", "host": "", "party": [], "ours": false, "last": ""}], ["fairs", 0], ["virtue", 0.0], ["endless", false], ["age", {}], ["decree", {}], ["risen", 0],
-		["standing", {}], ["report", {}], ["want", {}], ["last_want", ""], ["next_want", g.time + (8 + absi(int(g.seed)) % 6) * Data.DAY], ["plan", ""], ["omen", 1.0], ["exiles", []], ["vows", []], ["line", []], ["sky", []], ["next_sky", 0], ["next_leave", maxi(g.time + 5 * Data.DAY, 22 * Data.DAY)], ["peak", {}], ["hints", {}], ["returned", 0], ["tide", 0.0], ["next_plea", 0], ["next_dawn", g.time + 5 * Data.DAY], ["dawns", 0], ["housed", not g.get("peak", {}).is_empty()]]:
+		["standing", {}], ["report", {}], ["want", {}], ["last_want", ""], ["next_want", g.time + (8 + absi(int(g.seed)) % 6) * Data.DAY], ["plan", ""], ["omen", 1.0], ["exiles", []], ["vows", []], ["line", []], ["sky", []], ["next_sky", 0], ["next_leave", maxi(g.time + 5 * Data.DAY, 22 * Data.DAY)], ["peak", {}], ["hints", {}], ["returned", 0], ["tide", 0.0], ["next_plea", 0], ["annals", []], ["chapters", 0], ["charms", 0], ["foretold", false], ["next_dawn", g.time + 5 * Data.DAY], ["dawns", 0], ["housed", not g.get("peak", {}).is_empty()]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("treasures"): Relics.setup(g)
+	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
 		if not g.pills.has(p): g.pills[p] = 0
@@ -70,6 +77,7 @@ static func upgrade(g: Dictionary) -> void:
 			for i in 4: if d.stage >= Data.RANK_STAGE[i]: d.rank = i
 			d.fork = 0
 		Halls.fresh(d)
+		Stats.fresh(d)
 		if not d.skills.has("craft"): d.skills.craft = Rng.between(g, 0, 4)
 		if not d.prio.has("forge"): d.prio.forge = Data.FOCI[d.focus].prio[-1] if Data.FOCI.has(d.focus) else 1
 		if d.get("relic", ""): d.gear.charm = Items.make(g, "charm", d.relic, 2)
@@ -107,6 +115,12 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1
 	g.log.append({"n": g.log_n, "t": g.time, "text": plain(text), "tone": tone, "who": who})
 	if g.log.size() > 150: g.log.pop_front()
+	# What mattered to someone stays with them longer than the chronicle keeps it.
+	if who < 0 or tone == "info": return
+	var d := Person.any(g, who)
+	if d.is_empty() or d.story.any(func(s: Dictionary) -> bool: return s.text == g.log[-1].text): return
+	d.story.append({"t": g.time, "text": g.log[-1].text, "tone": tone})
+	if d.story.size() > 40: d.story.remove_at(1)
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
@@ -151,6 +165,7 @@ static func step(g: Dictionary) -> void:
 			Peak.daily(g)
 			Relics.daily(g)
 			Dawn.daily(g)
+			Stats.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)

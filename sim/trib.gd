@@ -27,6 +27,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if d.traits.has("serene"): out.append(["Serene", 5])
 	if d.path == "body": out.append(["The Mountain Body", 10])
 	if d.gear.has("armor") and d.gear.armor.tier: out.append([d.gear.armor.name, d.gear.armor.tier * 2])
+	if roundi(Stats.edge(d, "will") * 0.8): out.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
 	if d.traits.has("skyfriend"): out.append(["Friend of thunder", 20])
 	if Relics.has(d, "eel"): out.append(["Lightning knows this skin", 25])
 	if d.get("clear_sky", false): out.append(["The sky knows their name", 35])

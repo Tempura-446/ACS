@@ -39,6 +39,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
+	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
 	if d.traits.has("proud"): out.append(["Proud", 10])
 	if d.traits.has("prodigy"): out.append(["Prodigy", 20])
@@ -148,6 +149,7 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	if demons: why.append(["Heart demon", -8 * demons])
 	if d.demon >= 20: why.append(["Inner demon %d" % d.demon, -int(d.demon * 0.2)])
 	if d.partner >= 0: why.append(["Someone keeps watch at the door", 3])
+	why.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
 	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
 	var t := 0
 	for w: Array in why: t += w[1]

@@ -345,7 +345,10 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 	var on: String = o.name.get_slice(" ", 1)
 	match t.kind:
 		"chat":
-			var v := Person.click(d, o) * 9.0 - 1.5
+			var v: float = Person.click(d, o) * 9.0 - 1.9 + d.skills.talk * 0.2 + 0.1 * (Stats.edge(d, "grace") + Stats.edge(o, "grace"))
+			for x: Dictionary in [d, o]:
+				Person.learn(x, "talk", 0.5)
+				Stats.grow(x, "grace", 0.07)
 			for x: Dictionary in [d, o]:
 				if x.traits.has("warm"): v += 2
 				if x.traits.has("proud"): v -= 1.5
@@ -388,7 +391,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 		"spar":
 			var staged: bool = g.rooms.any(func(r: Dictionary) -> bool: return r.type == "stage" and r.done)
 			for x: Dictionary in [d, o]:
-				Person.learn(x, "combat", 1.4 if staged else 0.7)
+				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o

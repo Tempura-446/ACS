@@ -211,7 +211,7 @@ static func worth(g: Dictionary, s: Dictionary, cart: Dictionary, party: Array) 
 	for k: String in cart:
 		for i in int(cart[k] / GOODS[k].lot): v += price(g, k) * t.get(k, 1.0) * pow(0.88, i)
 	var tongue := 0.0
-	for d: Dictionary in party: tongue = maxf(tongue, 0.05 * Halls.grade(d, "road") + (0.08 if d.hall == "road" else 0.0) + Mind.temper(d).social * 0.1)
+	for d: Dictionary in party: tongue = maxf(tongue, 0.05 * Halls.grade(d, "road") + (0.08 if d.hall == "road" else 0.0) + Mind.temper(d).social * 0.1 + 0.008 * Stats.edge(d, "grace") + 0.006 * d.skills.talk)
 	return v * (0.95 + tongue)
 
 ## A party reaches the place it was sent to trade with.

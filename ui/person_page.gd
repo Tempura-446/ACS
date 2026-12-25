@@ -161,16 +161,6 @@ func family(d: Dictionary) -> void:
 	var body := h.body
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
 	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
-	var ties := []
-	for k: Array in [["partner", "Married to %s"], ["master", "Student of %s"], ["student", "Teaches %s"], ["feud", "In a feud with %s"]]:
-		var o := Person.any(g, d[k[0]])
-		if o: ties.append([k[1] % o.name, k[0] == "feud"])
-	if d.get("spouse", false): ties.append(["Married to you", false])
-	if d.get("mine", false): ties.append(["Your child", false])
-	for id: int in d.parents: if Person.any(g, id): ties.append(["Child of %s" % Person.any(g, id).name, false])
-	for o: Dictionary in Person.everyone(g): if d.id in o.parents: ties.append(["Parent of %s" % o.name, false])
-	for c: Dictionary in g.children: if d.id in c.parents: ties.append(["Parent of %s, who is %d" % [Lives.short(c), int((g.time - c.since) / float(Data.DAY))], false])
-	for t: Array in ties: body.add_child(h.lab(t[0], 17, Look.tone("bad") if t[1] else Look.TEXT))
 	if d.demon >= 10:
 		body.add_child(h.row([h.lab("Inner demon", 17, Look.tone("bad")), h.bar(func() -> float: return d.demon / 100.0, Look.CINNABAR, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.demon)))]))
 		body.add_child(h.lab("At 100 it speaks aloud. Comfort, a Still heart pill and good company quiet it.", 16, Look.MUTED))

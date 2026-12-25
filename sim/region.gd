@@ -72,6 +72,7 @@ static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
+	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
 	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
 
 static func can_go(d: Dictionary) -> String:
@@ -217,6 +218,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 			Sects.change(g, foe, -14 if t.aim == "seize" else -5, "Blood at %s" % s.name)
 			return
 	s.visits += 1
+	for d: Dictionary in t.party: Stats.grow(d, "luck", 0.25)
 	s.ready = g.time + REST * Data.DAY
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)

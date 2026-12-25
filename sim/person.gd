@@ -32,6 +32,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	}
 	d.merge(Lives.fresh(g))
 	Halls.fresh(d)
+	Stats.fresh(d)
 	d.made = g.time
 	g.next_id += 1
 	set_focus(d, "balanced")
@@ -70,7 +71,7 @@ static func any(g: Dictionary, id: int) -> Dictionary:
 
 ## What gear, arts and path add, kept up to date by Arts.tally.
 static func sum(d: Dictionary, key: String) -> float:
-	return d.sum.get(key, 0.0)
+	return d.sum.get(key, 0.0) + Stats.adds(d, key)
 
 ## One number for how much of a match someone is in a fight.
 static func might(d: Dictionary) -> float:
@@ -93,10 +94,10 @@ static func attack(d: Dictionary) -> float:
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
 	if d.get("tiger", false): v *= 1.25
-	return v * (1.0 + sum(d, "attack"))
+	return v * (1.0 + sum(d, "attack") + d.skills.qisense * 0.005 + (d.skills.beast * 0.01 if d.gear.has("beast") else 0.0))
 
 static func armor(d: Dictionary) -> float:
-	return minf(0.6, d.stage * 0.05 + d.skills.combat * 0.01 + sum(d, "armor") + (0.08 if d.traits.has("adamant") else 0.0))
+	return clampf(d.stage * 0.05 + d.skills.guard * 0.01 + sum(d, "armor") + (0.08 if d.traits.has("adamant") else 0.0), 0.0, 0.6)
 
 static func work_speed(d: Dictionary, skill: String) -> float:
 	var v: float = 0.7 + d.skills[skill] * 0.05
@@ -109,7 +110,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	return v * (1.0 + sum(d, "work"))
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
-	d.skills[skill] = minf(20.0, d.skills[skill] + xp / (1.0 + d.skills[skill] * 0.6))
+	d.skills[skill] = minf(20.0, d.skills[skill] + xp * (1.0 + 0.4 * d.flair[skill]) * maxf(0.5, 1.0 + 0.04 * Stats.edge(d, "wit")) / (1.0 + d.skills[skill] * 0.6))
 
 static func feel(g: Dictionary, d: Dictionary, text: String, val: int, days: float) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.text != text)
@@ -178,6 +179,7 @@ static func mingle(g: Dictionary) -> void:
 				continue
 			var v := click(a, b) * 0.8 - 0.2
 			for t: Dictionary in [a, b]:
+				v += 0.02 * Stats.edge(t, "grace")
 				if t.traits.has("warm"): v += 0.35
 				if t.traits.has("proud"): v -= 0.3
 			_bond(g, a, b, v)

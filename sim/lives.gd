@@ -146,6 +146,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.traits.has("serene"): v -= 0.15
 	if d.path == "heart": v -= 0.2
 	if d.traits.has("stillwater"): v -= 1.0
+	v -= 0.012 * Stats.edge(d, "will")
 	if d.partner >= 0: v -= 0.08
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
 	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
@@ -286,6 +287,9 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	var realms := Person.realm(a) + Person.realm(b)
 	for e: String in Data.ELS: c.roots[e] = clampi(int(maxf(a.roots[e], b.roots[e]) * 0.7 + Rng.i(g, 0, 28) + realms * 2), 5, 99)
 	for k: String in c.skills: c.skills[k] += a.skills[k] * 0.15 + b.get("skills", a.skills)[k] * 0.15
+	# Attributes and talent come down from both sides, with a little of their own.
+	for k: String in Stats.SIX: c.six[k] = clampi(roundi((a.six[k] + b.get("six", a.six)[k]) * 0.35 + c.six[k] * 0.3 + realms * 0.5), 1, 18)
+	for k: String in Stats.SKILLS: c.flair[k] = maxi(c.flair[k], maxi(a.flair[k], b.get("flair", a.flair)[k]) - 1)
 	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
 	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
 	g.children.append(c)
@@ -342,7 +346,7 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 
 ## How long someone may expect to live.
 static func lifespan(d: Dictionary) -> int:
-	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0))
+	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")))
 
 static func _years(g: Dictionary, d: Dictionary) -> bool:
 	var left: int = lifespan(d) - age(g, d)

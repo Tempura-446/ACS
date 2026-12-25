@@ -37,6 +37,8 @@ var _sheet_kind := ""
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
+var stats := StatsPage.new()
+var ties := TiesPage.new()
 var stores := StoresPage.new()
 var halls := HallsPage.new()
 var me := MasterPage.new()
@@ -160,7 +162,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -599,11 +601,19 @@ func open_disciple(id: int) -> void:
 
 func _person_body(d: Dictionary) -> void:
 	var tabs := row([], 4)
-	for t: String in ["Qi", "Work", "Talk", "Gear", "Life"]:
+	for t: String in ["Self", "Qi", "Work", "Ties", "Talk", "Gear", "Life"]:
 		var b := chip(t, _tab == t, func() -> void:
 			_tab = t
-			_rebuild(_sheet_sig.call()))
+			_rebuild(_sheet_sig.call())
+			var up: Node = body
+			while up and not up is ScrollContainer: up = up.get_parent()
+			if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		for s: String in ["normal", "hover", "pressed"]:
+			var tight: StyleBox = b.get_theme_stylebox(s).duplicate()
+			tight.content_margin_left = 4
+			tight.content_margin_right = 4
+			b.add_theme_stylebox_override(s, tight)
 		tabs.add_child(b)
 	var what: String = Cultivation.title(d) + " " + Cultivation.han(d) + (", %s core %s" % [d.core.to_lower(), Data.CORES[d.core][1]] if d.core else "")
 	body.add_child(row([Portrait.make(d, 92), col([
@@ -613,9 +623,11 @@ func _person_body(d: Dictionary) -> void:
 		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)])], 4)], 12))
 	body.add_child(tabs)
 	match _tab:
+		"Self": stats.show(d)
 		"Qi": _tab_qi(d)
 		"Work": _tab_work(d)
 		"Talk": person.talk(d)
+		"Ties": ties.show(d)
 		"Gear": person.gear(d)
 		"Life": _tab_life(d)
 
@@ -719,10 +731,6 @@ func _tab_work(d: Dictionary) -> void:
 				b.add_theme_stylebox_override(s, sb)
 			r.add_child(b)
 		body.add_child(r)
-	body.add_child(section("Skills"))
-	for s: Array in [["labor", "Labour"], ["alchemy", "Alchemy"], ["combat", "Combat"], ["craft", "Forge and loom"]]:
-		var name := lab(s[1], 16, Look.MUTED)
-		body.add_child(row([name, bar(func() -> float: return d.skills[s[0]] / 20.0), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.skills[s[0]])))]))
 
 func _tab_life(d: Dictionary) -> void:
 	for n: Array in [["Food", "food", Look.EL.earth], ["Rest", "rest", Look.EL.water], ["Mood", "mood", Look.MALACHITE]]:
@@ -733,11 +741,6 @@ func _tab_life(d: Dictionary) -> void:
 	person.family(d)
 	body.add_child(section("Mood is moving towards %d" % Person.mood_target(d)))
 	body.add_child(reasons(Person.mood_reasons(d)))
-	body.add_child(section("Nature"))
-	body.add_child(lab(Mind.temper_text(d), 16, Look.MUTED))
-	for t: String in d.traits:
-		if t in Data.TRAITS.keys().slice(Data.BORN): body.add_child(col([lab(Data.TRAITS[t][0], 18, Look.GOLD, true), lab(Data.TRAITS[t][1] + " A gift of sudden revelation.", 16)], 0))
-		else: body.add_child(lab("%s. %s" % Data.TRAITS[t], 16))
 	body.add_child(section("Remembers"))
 	for m: Dictionary in Mind.strongest(g, d, 6):
 		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
@@ -746,14 +749,7 @@ func _tab_life(d: Dictionary) -> void:
 	if d.scars:
 		body.add_child(section("Scars"))
 		for s: String in d.scars: body.add_child(lab("%s. %s" % Data.SCARS[s], 16, Look.tone("bad")))
-	body.add_child(section("Roots"))
-	for e: String in Data.ELS:
-		body.add_child(row([lab(Data.EL_NAME[e], 16, Look.EL[e]), bar(func() -> float: return d.roots[e] / 100.0, Look.EL[e]), lab(str(d.roots[e]), 16, Look.TEXT, true, false)]))
-	body.add_child(section("Bonds"))
-	for o: Dictionary in g.disciples:
-		if o.id == d.id: continue
-		var v: float = d.bonds.get(o.id, 0.0)
-		body.add_child(row([lab(o.name, 16), lab("%s %+d" % ["Close friend" if v >= 40 else ("Rival" if v <= -30 else "Acquaintance"), v], 16, Look.signed_color(v), true, false)]))
+	ties.story(d)
 
 func open_room(id: int) -> void:
 	var r := Brain.room(g, id)
@@ -809,6 +805,7 @@ func show_log() -> void:
 			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
 				main.sfx.effects = not main.sfx.effects
 				main.save_settings()),
+			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
 			btn("How things work", desk.lessons),
 			btn("Save and leave", func() -> void:

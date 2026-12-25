@@ -98,6 +98,7 @@ static func practise(g: Dictionary, d: Dictionary, heart: bool, by: float) -> vo
 		if (g.arts[id].type == "heart") == heart and wants(g, d, id) and (best.is_empty() or Items.rank(g.arts[id]) > Items.rank(best)): best = g.arts[id]
 	if best and learn(g, d, best.id): Sim.say(g, "%s has begun to learn %s." % [d.name, best.name], "info", d.id)
 	if heart: return
+	Person.learn(d, "arts", 0.5)
 	for id: int in d.forms:
 		d.forms[id] = minf(100, d.forms[id] + by / Data.TIER_MULT[g.arts[id].tier])
 	tally(g, d)
@@ -174,7 +175,8 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 	if dist > 2.4 and a.power in ["strike", "sweep", "roar"]: return
 	d.charge = 0
 	d.forms[id] = minf(100, d.forms[id] + 2.0)
-	var p := power(a, d.forms[id]) / 100.0
+	var p: float = power(a, d.forms[id]) / 100.0 * (0.94 + d.skills.arts * 0.02)
+	Person.learn(d, "arts", 0.4)
 	g.fx.append({"pos": d.pos, "kind": "art", "text": a.name, "el": a.el, "power": a.power})
 	match a.power:
 		"strike": Combat._hit_enemy(g, foe, Person.attack(d) * p, d)

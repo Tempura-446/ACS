@@ -34,8 +34,9 @@ static func ready(g: Dictionary, d: Dictionary) -> bool:
 ## How near someone is to it: a full mind, a curious one, a heavy loss, a narrow escape.
 static func pull(g: Dictionary, d: Dictionary) -> float:
 	var v: float = 0.3 + d.insight / 50.0 + (0.5 if d.traits.has("curious") else 0.0) + (0.5 if d.traits.has("prodigy") else 0.0) + (0.3 if d.traits.has("dreamer") else 0.0) + (0.4 if d.path == "heart" else 0.0)
+	v += 0.05 * Stats.edge(d, "luck")
 	if d.mem.any(func(m: Dictionary) -> bool: return m.kind in ["loss", "danger"] and g.time - m.t < 8 * Data.DAY): v += 0.8
-	return v
+	return maxf(0.05, v)
 
 static func hourly(g: Dictionary) -> void:
 	if g.goal < 5 or g.time < g.next_dawn or Saga._busy(g) or g.raid_warned: return
@@ -81,7 +82,7 @@ static func _gift(g: Dictionary, d: Dictionary) -> String:
 
 static func _boon(g: Dictionary, d: Dictionary) -> String:
 	if d.scars.size() or d.demon >= 45: return "cleanse"
-	return Rng.pick(g, ["root", "skill", "insight"])
+	return Rng.pick(g, ["root", "skill", "insight", "six"])
 
 static func _skill(d: Dictionary) -> String:
 	return d.skills.keys().reduce(func(a: String, b: String) -> String: return a if d.skills[a] >= d.skills[b] else b)
@@ -90,7 +91,8 @@ static func boon_text(d: Dictionary, boon: String) -> Array:
 	match boon:
 		"cleanse": return ["Let them set everything down", "All scars heal, and no inner demon is left"]
 		"root": return ["Let it run down into the roots", "%s root +25, every other root +8" % Data.EL_NAME[Data.LAWS[d.law].el]]
-		"skill": return ["Let it settle in the hands", "%s +5" % {"labor": "Labour", "alchemy": "Alchemy", "combat": "Combat", "craft": "Craft"}[_skill(d)]]
+		"six": return ["Let it remake them", "All six attributes +2"]
+		"skill": return ["Let it settle in the hands", "%s +5" % Stats.SKILLS[_skill(d)].name]
 	return ["Let them see all of it", "Insight +45"]
 
 static func can_leap(g: Dictionary, d: Dictionary) -> bool:
@@ -173,6 +175,9 @@ static func _bless(d: Dictionary, boon: String) -> String:
 		"root":
 			for el: String in d.roots: d.roots[el] = mini(100, d.roots[el] + (25 if el == Data.LAWS[d.law].el else 8))
 			return "deeper roots"
+		"six":
+			for k: String in d.six: d.six[k] += 2
+			return "remade, from the bones out"
 		"skill":
 			var s := _skill(d)
 			d.skills[s] = minf(20, d.skills[s] + 5)

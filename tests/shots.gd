@@ -106,6 +106,9 @@ func go(part: String) -> void:
 	elif part == "p":
 		await grow(20)
 		await dawns()
+	elif part == "q":
+		await grow(20)
+		await selves()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -1156,3 +1159,77 @@ func dawns() -> void:
 	await wait(12)
 	await shot("P3-life")
 	print("gift kept: ", d.traits)
+
+## One person on one page, and a stranger at the gate.
+func selves() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	var d: Dictionary = g.disciples[0]
+	d.traits = ["prodigy", "warm", "farsight"]
+	d.skills.merge({"combat": 13.0, "arts": 9.0, "guard": 11.0, "step": 6.0, "qisense": 15.0, "talk": 7.0, "alchemy": 12.0}, true)
+	d.flair.merge({"combat": 2, "qisense": 3, "alchemy": 1, "cook": 1}, true)
+	d.demon = 62.0
+	d.feud = g.disciples[1].id
+	Stats.daily(g)
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Self"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	main.hud.toasts.visible = false
+	await shot("Q1-self")
+	for i in 2:
+		var up: Node = main.hud.body
+		while not up is ScrollContainer: up = up.get_parent()
+		up.scroll_vertical += 520
+		await wait(4)
+		await shot("Q%d-self" % (i + 2))
+	for i in range(1, 4): Person.change_bond(g, d, g.disciples[i % g.disciples.size()], [0, -60, 75, 30][i]) if g.disciples[i % g.disciples.size()].id != d.id else null
+	if g.disciples.size() > 2:
+		d.partner = g.disciples[2].id
+		g.disciples[2].partner = d.id
+	var top: Node = main.hud.body
+	while not top is ScrollContainer: top = top.get_parent()
+	top.scroll_vertical = 0
+	await wait(3)
+	await press("Ties")
+	await wait(12)
+	await shot("Q7-ties")
+	main.hud.ties.person(d, TiesPage.all(g, d)[0])
+	await wait(12)
+	await shot("Q8-pair")
+	main.hud.close_modal()
+	main.hud._tab = "Life"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("Q9-life")
+	main.hud._tab = "Self"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(6)
+	main.hud.stats._six(d, "sense")
+	await wait(12)
+	await shot("Q4-sense")
+	main.hud.close_modal()
+	await wait(8)
+	main.hud.stats._skill(d, "qisense")
+	await wait(12)
+	await shot("Q5-skill")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	for i in 3:
+		Callings._record(g, d, 9.0)
+		Sim.say(g, ["%s and the Mist lynx looked at each other for a long time. The lynx left." % d.name, "The roof of the kitchen was killed by snow."][i % 2], "good", d.id)
+	g.posts.chronicler.seats = 1
+	main.hud._open_sheet("posts", "Posts", func() -> String: return "", main.hud.halls.posts)
+	await wait(12)
+	await shot("Q11-posts")
+	main.hud.ties.annals()
+	await wait(12)
+	await shot("Q10-annals")
+	main.hud.close_sheet()
+	g.gate = {"people": range(6).map(func(_i: int) -> Dictionary: return Admission.applicant(g)), "seen": {}, "trials": 4, "taken": 0, "until": g.time + Data.DAY}
+	var a: Dictionary = g.gate.people[0]
+	Admission.test(g, a.id, "bout")
+	main.hud.me.applicant(a)
+	await wait(14)
+	await shot("Q6-gate")

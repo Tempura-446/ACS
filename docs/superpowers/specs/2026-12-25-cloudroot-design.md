@@ -93,3 +93,10 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - **Mythical treasures** appear only in endless play from day 90, two per world at most. They work only for the keeper their spirit chose, while its trust is 30 or more. Each makes strikes 12% harder and raids 7% larger, cools relations, and can bring a siege.
 - **Legendary beasts** choose a person and grow by days spent together. They cannot be given, sold or stolen.
 - **Sudden revelation.** About once every nine to sixteen days for the sect and four weeks for a person. Insight, curiosity, loss and danger bring it closer. Three sure choices and one gamble. Its ten gifts are never rolled at birth. (`sim/dawn.gd`)
+
+## People, measured (0.7)
+- **Attributes.** Six, ordinary at ten, worked out from the person's looks and id so that old saves get the same ones every time. Traits, realms, practice (at most five) and revelations add to them. Effects are small and centred on ten, so an average sect is as strong as before. (`sim/stats.gd`)
+- **Skills.** Five for battle and twelve for daily life. Every one feeds a number or a chance in the rules. Talent of zero to three stars makes learning up to 2.2 times as fast. `labor` from old saves is split over five skills.
+- **Obsessions.** Nature and memories decide which of eight an inner demon becomes at 40. It holds until the demon is under 25.
+- **Callings.** Nine posts whose work is moods, records, omens, order, lessons and maps. The annals are made from the chronicle: three lines that mattered most since the last chapter. They speed up study by up to a fifth. (`sim/callings.gd`)
+- **Ties and life story.** The page reads bonds, kin and memories that already exist. A person's story keeps the forty chronicle lines about them that were good or bad.
