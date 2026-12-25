@@ -286,9 +286,10 @@ func refresh(dt: float, moving: bool) -> void:
 		var id := "e%d" % e.id
 		seen[id] = true
 		var fresh := not figs.has(id)
+		var sprite_name := Art.foe_sprite(e)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
-			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
-		f.show_as(e.kind)
+			Art.sprite(ci, ci.key))
+		f.show_as(sprite_name)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
 		if not seen.has(id) and (full or id[0] not in ["o", "w"]):

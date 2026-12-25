@@ -9,13 +9,15 @@ func _enter_tree() -> void:
 	me = self
 
 static func look_key(d: Dictionary) -> String:
-	return "%d/%s/%d/%d/%s/%s" % [d.look, d.law, Data.STAGES[d.stage].realm, int(d.mood / 30), d.scars.size() > 0, d.focus == "guard"]
+	var st_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
+	var scars: Variant = d.get("scars", [])
+	return "%d/%s/%d/%d/%s/%s" % [int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
 
 ## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
 func picture(d: Dictionary, kind: String) -> Texture2D:
 	if kind == "bust": return Portraits.texture(Portraits.pick(d))
 	var who := d.duplicate(true)
-	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind))
+	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
 const PAD := Vector2(12, 112)  ## room left of and above a building's top corner
 
@@ -35,12 +37,12 @@ func outside(r: Dictionary) -> Texture2D:
 	var el := FengShui.element(r.type, r.mat)
 	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0))
 
-func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true) -> Texture2D:
+func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]
 	if _pictures.size() > 400: _pictures.clear()
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
 	_pictures[key] = tex
-	var v := Pixel.rig(px, origin, scale, fn, edge)
+	var v := Pixel.rig(px, origin, scale, fn, edge, dither, levels)
 	add_child(v)
 	_develop(v, tex)
 	return tex

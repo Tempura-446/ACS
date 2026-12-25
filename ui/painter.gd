@@ -321,16 +321,24 @@ static func _crown(ci: CanvasItem, realm: int, hair: Color, c: Color, t: Diction
 
 # --- figure on the map, feet on the origin, about 48 tall ---
 
-const MAP_SKIN := [Color("f6dcc3"), Color("ecc6a2"), Color("d3a077"), Color("a8734e")]
-const MAP_HAIR := [Color("17161d"), Color("2a1f22"), Color("4a2f26"), Color("c9ccd0"), Color("1c2430")]
-
-## The same person in the simpler hair the small figures use: 1 is tied up, the others hang loose.
+## Syncs the valley figure's hair, skin, style, beard, and accent ribbon directly from its painted portrait.
 static func map_traits(d: Dictionary) -> Dictionary:
-	var t := traits(d)
-	t.skin = MAP_SKIN[int(d.look) % 4]
-	t.hair = MAP_HAIR[(int(d.look) / 4) % 5]
-	t.style = [1, 1, 2, 1, 0, 4][t.style]
-	return t
+	var p := Portraits.pick(d)
+	return {
+		"skin": p.skin,
+		"hair": p.hair,
+		"style": int(p.style),
+		"soft": bool(p.soft),
+		"beard": bool(p.beard),
+		"ribbon": p.ribbon,
+		"mark": (int(d.get("look", 0)) / 13) % 5,
+	}
+
+static func _el_tint(d: Dictionary) -> Color:
+	var law: String = str(d.get("law", ""))
+	if Data.LAWS.has(law):
+		return Look.EL[Data.LAWS[law].el]
+	return Color("dbe4ea")
 
 ## Poses: stand, sit, fight, walk0, walk1. Add "back_" to stand or walk to see them from behind.
 static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
@@ -339,19 +347,39 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var stride: float = {"walk0": 1.0, "walk1": -1.0}.get(pose, 0.0)
 	var t := map_traits(d)
 	var c := robe(d)
-	var realm: int = mini(3, Data.STAGES[d.stage].realm)
+	var el_col := _el_tint(d)
+	var stage_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
+	var full_realm: int = int(Data.STAGES[stage_i].realm)
+	var realm: int = mini(3, full_realm)
 	var o := Color("1a1416")
-	var trim: Color = c.darkened(0.5) if realm < 2 else Color("d3a857")
+	var trim: Color = c.darkened(0.45) if realm < 2 else Color("d8ae58")
+	var rib: Color = t.ribbon
 	var up := Vector2(0, 11) if pose == "sit" else Vector2(0, -absf(stride) * 0.8)
 	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
-	var gown := c.darkened(0.22) if realm < 1 else c.lerp(Color("ded6c2"), 0.62)
+	var gown := c.darkened(0.22) if realm < 1 else c.lerp(Color("ece4d2"), 0.66)
 	if back: gown = c.darkened(0.06)
 	var hair: Color = t.hair
-	var mane := [Vector2(-1, -43), Vector2(-5, -38), Vector2(-5.8, -30), Vector2(-7.4 - absf(stride), -21), Vector2(-6 - absf(stride), -16), Vector2(-3.6, -19), Vector2(-1.4, -15.6), Vector2(1.4, -20), Vector2(4, -31), Vector2(3.6, -39)]
+	var style: int = t.style
+	var mane := [Vector2(-1, -43), Vector2(-5.4, -38), Vector2(-6.4, -29), Vector2(-8.0 - absf(stride), -19), Vector2(-6.4 - absf(stride), -14), Vector2(-3.6, -18), Vector2(-1.0, -14.6), Vector2(2.2, -19), Vector2(5.2, -30), Vector2(4.2, -39)]
+
+	# High-realm celestial cues behind the figure: Golden Core hovering spirit-sword, Nascent Soul+ floating silk ribbon
+	if full_realm >= 4:
+		var sash_col := Color("f8d97c").lerp(el_col, 0.35)
+		brush(ci, m.call([Vector2(-14, -18), Vector2(-16, -34), Vector2(-6, -46), Vector2(6, -46), Vector2(16, -34), Vector2(14, -18)]), Color(sash_col, 0.72), 2.2)
+		stroke(ci, m.call([Vector2(-13, -20), Vector2(-15, -34), Vector2(-5, -45), Vector2(5, -45), Vector2(15, -34), Vector2(13, -20)]), Color(1.0, 0.96, 0.82, 0.7), 0.7)
+	if full_realm >= 3 and pose != "fight":
+		# Floating spirit sword hovering diagonally behind shoulder
+		var sw_glow := Color(el_col.lightened(0.35), 0.45)
+		ci.draw_line(Vector2(-11, -18) + up, Vector2(13, -44) + up, sw_glow, 4.4, true)
+		Art.poly(ci, m.call([Vector2(-9.5, -20), Vector2(-8.2, -18.8), Vector2(12.2, -41.4), Vector2(14.0, -45.0), Vector2(10.6, -42.6)]), el_col.lerp(Color("f4fbff"), 0.65), o, 0.5)
+		ci.draw_line(Vector2(-10.8, -21.2) + up, Vector2(-7.0, -17.6) + up, Look.GOLD, 1.4, true)
+		ci.draw_line(Vector2(-9.2, -19.2) + up, Vector2(-12.2, -16.0) + up, Color("6c2820"), 1.5, true)
 
 	if not back:
-		for r: Array in [[Vector2(-2, -24), Vector2(-8, -20), Vector2(-9.4, -12), Vector2(-14, -7)], [Vector2(-2, -24), Vector2(-7, -18), Vector2(-7.6, -10), Vector2(-10.5, -4)]]: brush(ci, m.call(r), trim.lightened(0.18), 1.8)
-		if t.style != 1: shape(ci, m.call(mane), hair, o, 0.6)
+		# Flowing trailing sash ribbons behind waist
+		for r: Array in [[Vector2(-2, -24), Vector2(-8.5, -19.5), Vector2(-10.5, -11), Vector2(-15.5, -6)], [Vector2(-2, -24), Vector2(-7.2, -17.5), Vector2(-8.0, -9.5), Vector2(-11.2, -3.5)]]:
+			brush(ci, m.call(r), rib.lerp(trim, 0.35), 1.9)
+		_hair_behind_front(ci, t, style, hair, rib, o, stride, up, mane)
 
 	if pose == "sit":
 		_lap(ci, c, gown, trim, o)
@@ -362,64 +390,112 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 			var y := s * stride * 1.7
 			shape(ci, [Vector2(x - 1.6, -4 + y), Vector2(x - 1.7, 0.2 + y), Vector2(x + 1, 0.7 + y), Vector2(x + 2.9, 0.2 + y), Vector2(x + 1.5, -4 + y)], Color("2a2226"), o, 0.4)
 			ci.draw_line(Vector2(x - 1.6, 0.5 + y), Vector2(x + 2.7, 0.5 + y), Color("d8d0bd"), 0.6, true)
-		shape(ci, [Vector2(-3, -20), Vector2(-5.2 - wide, -3.4), Vector2(-2, -1.8), Vector2(0, -2.6), Vector2(2, -1.8), Vector2(5.2 + wide, -3.4), Vector2(3, -20)], gown, o, 0.5)
-		for x: float in [-1.5, 0.2, 1.7]: brush(ci, [Vector2(x * 0.5, -18), Vector2(x, -10), Vector2(x * 1.5, -3)], gown.darkened(0.3), 0.8)
+		shape(ci, [Vector2(-3.2, -20), Vector2(-5.8 - wide, -3.2), Vector2(-2, -1.6), Vector2(0, -2.4), Vector2(2, -1.6), Vector2(5.8 + wide, -3.2), Vector2(3.2, -20)], gown, o, 0.5)
+		for x: float in [-1.6, 0.2, 1.8]: brush(ci, [Vector2(x * 0.5, -18), Vector2(x, -10), Vector2(x * 1.5, -3)], gown.darkened(0.28), 0.8)
 		for s: float in [-1.0, 1.0]:
 			var w := s * wide + stride * 1.6
 			var lift := maxf(0, -s * stride) * 1.6
-			var side := [Vector2(s * (-0.4 if back else 0.6), -21), Vector2(s * 3.9, -21), Vector2(s * 5.6 + w * 0.5, -13), Vector2(s * 9 + w, -3.4 - lift), Vector2(s * 7.4 + w, -1.6 - lift), Vector2(s * 5 + w, -2.4 - lift), Vector2(s * (0.6 if back else 3.4) + w * 0.6, -1.2 - lift), Vector2(s * (0.2 if back else 1.6), -11)]
+			var side := [Vector2(s * (-0.4 if back else 0.6), -21), Vector2(s * 4.1, -21), Vector2(s * 6.0 + w * 0.5, -13), Vector2(s * 9.5 + w, -3.2 - lift), Vector2(s * 7.8 + w, -1.4 - lift), Vector2(s * 5.2 + w, -2.2 - lift), Vector2(s * (0.6 if back else 3.4) + w * 0.6, -1.1 - lift), Vector2(s * (0.2 if back else 1.6), -11)]
 			shape(ci, side, c if s < 0 else c.darkened(0.14), o, 0.7)
-			brush(ci, [Vector2(s * 3, -19), Vector2(s * 4.6 + w * 0.4, -11), Vector2(s * 6.4 + w, -3 - lift)], c.darkened(0.42), 1.1)
-			brush(ci, [Vector2(s * 3.8, -19), Vector2(s * 5.6 + w * 0.5, -11), Vector2(s * 7.8 + w, -4 - lift)], c.lightened(0.3), 0.8)
-			stroke(ci, [Vector2(s * 3.3 + w * 0.6, -1.9 - lift), Vector2(s * 5 + w, -3.1 - lift), Vector2(s * 7.4 + w, -2.3 - lift), Vector2(s * 8.8 + w, -4 - lift)], trim, 1.2)
+			brush(ci, [Vector2(s * 3.1, -19), Vector2(s * 4.8 + w * 0.4, -11), Vector2(s * 6.6 + w, -3 - lift)], c.darkened(0.4), 1.1)
+			brush(ci, [Vector2(s * 3.9, -19), Vector2(s * 5.9 + w * 0.5, -11), Vector2(s * 8.1 + w, -4 - lift)], c.lightened(0.28), 0.8)
+			stroke(ci, [Vector2(s * 3.3 + w * 0.6, -1.8 - lift), Vector2(s * 5.2 + w, -2.9 - lift), Vector2(s * 7.8 + w, -2.1 - lift), Vector2(s * 9.2 + w, -3.8 - lift)], trim, 1.2)
 
-	shape(ci, m.call([Vector2(-2.6, -32.6), Vector2(-5.4, -31), Vector2(-5.6, -27), Vector2(-4, -21), Vector2(4, -21), Vector2(5.6, -27), Vector2(5.4, -31), Vector2(2.6, -32.6)]), c, o, 0.7)
+	# Upper torso with Sword & Fairy layered crossover collar (交领)
+	shape(ci, m.call([Vector2(-2.6, -32.6), Vector2(-5.5, -31), Vector2(-5.6, -27), Vector2(-4.1, -21), Vector2(4.1, -21), Vector2(5.6, -27), Vector2(5.5, -31), Vector2(2.6, -32.6)]), c, o, 0.7)
 	if not back:
-		Art.poly(ci, m.call([Vector2(-2.5, -33), Vector2(2.5, -33), Vector2(0.2, -25.6)]), Color("f1ebdc"))
+		Art.poly(ci, m.call([Vector2(-2.6, -33), Vector2(2.6, -33), Vector2(0.2, -25.2)]), Color("f4efe0"))
 		Art.poly(ci, m.call([Vector2(-1.2, -33), Vector2(1.2, -33), Vector2(0, -30.2)]), (t.skin as Color).darkened(0.1))
-		ci.draw_line(Vector2(2.7, -32.6) + up, Vector2(-0.8, -25) + up, trim, 1.3, true)
-		ci.draw_line(Vector2(-2.7, -32.6) + up, Vector2(2.6, -22.4) + up, trim, 1.6, true)
-	shape(ci, m.call([Vector2(-4.1, -23), Vector2(4.1, -23), Vector2(4.3, -20), Vector2(-4.3, -20)]), trim, o, 0.5)
-	ci.draw_line(Vector2(-4, -22.2) + up, Vector2(4, -22.2) + up, trim.lightened(0.35), 0.6, true)
+		ci.draw_line(Vector2(2.8, -32.6) + up, Vector2(-0.8, -24.8) + up, trim, 1.3, true)
+		ci.draw_line(Vector2(-2.8, -32.6) + up, Vector2(2.6, -22.2) + up, trim, 1.6, true)
+	# Layered waist sash + jade pendant
+	shape(ci, m.call([Vector2(-4.3, -23.2), Vector2(4.3, -23.2), Vector2(4.5, -19.8), Vector2(-4.5, -19.8)]), trim, o, 0.5)
+	ci.draw_line(Vector2(-4.1, -22.2) + up, Vector2(4.1, -22.2) + up, trim.lightened(0.35), 0.65, true)
 	if back:
-		for s: float in [-1.0, 1.0]: brush(ci, m.call([Vector2(0, -21), Vector2(s * 1.6, -15), Vector2(s * 1.2 + stride, -8)]), trim.lightened(0.2), 1.5)
+		for s: float in [-1.0, 1.0]: brush(ci, m.call([Vector2(0, -21), Vector2(s * 1.8, -14.5), Vector2(s * 1.4 + stride, -7.2)]), rib.lerp(trim, 0.3), 1.6)
 	elif pose != "sit":
-		brush(ci, m.call([Vector2(0.4, -20), Vector2(1.2 + stride, -14), Vector2(0.2 + stride, -8)]), trim.lightened(0.22), 1.4)
-		ci.draw_circle(Vector2(-3.5 + stride, -15.4) + up, 1.2, Color("8fd9bd"), true, -1, true)
-		ci.draw_line(Vector2(-3.5 + stride, -14.2) + up, Vector2(-3.8 + stride, -11) + up, Color("c8453a"), 1.0, true)
+		brush(ci, m.call([Vector2(0.4, -20), Vector2(1.4 + stride, -13.5), Vector2(0.4 + stride, -7.2)]), rib.lerp(trim, 0.35), 1.5)
+		ci.draw_circle(Vector2(-3.5 + stride, -15.4) + up, 1.25, Color("8fd9bd"), true, -1, true)
+		ci.draw_line(Vector2(-3.5 + stride, -14.2) + up, Vector2(-3.8 + stride, -10.8) + up, Color("c8453a"), 1.0, true)
 
-	if pose == "fight": _arms_fight(ci, c, trim, o, t.skin)
+	if pose == "fight": _arms_fight(ci, c, trim, o, t.skin, el_col)
 	elif stride != 0 or back: _arms_swing(ci, c, trim, o, t.skin, up, stride)
 	else: _arms_calm(ci, c, trim, o, t.skin, up, pose == "sit")
-	if d.get("focus", "") == "guard" and pose != "fight":
+	if str(d.get("focus", "")) == "guard" and pose != "fight":
 		if back:
 			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, o, 3.2, true)
-			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, Color("7a3326"), 2, true)
+			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, c.darkened(0.4), 2.0, true)
 		ci.draw_line(Vector2(6.8, -31.6) + up, Vector2(9.2, -34.9) + up, Look.GOLD, 1.7, true)
-		ci.draw_line(Vector2(8, -29.9) + up, Vector2(5.4, -31.8) + up, Look.GOLD, 1.0, true)
-	if back: _head_back(ci, t, c, realm, up, mane)
+		ci.draw_line(Vector2(8, -29.9) + up, Vector2(5.4, -31.8) + up, el_col.lerp(Look.GOLD, 0.5), 1.1, true)
+	if back: _head_back(ci, t, c, realm, up, stride, mane)
 	else: _head(ci, d, t, c, realm, up, pose == "sit")
+
+## Back-layer hair drawn behind the shoulders on front-facing poses for all 6 styles.
+static func _hair_behind_front(ci: CanvasItem, t: Dictionary, style: int, hair: Color, rib: Color, o: Color, stride: float, up: Vector2, mane: Array) -> void:
+	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
+	match style:
+		0:
+			# High martial ponytail + fluttering headband ribbons
+			shape(ci, m.call([Vector2(1.5, -45), Vector2(6.5, -41), Vector2(9.6 + absf(stride), -30), Vector2(7.6 + absf(stride), -23), Vector2(4.2, -29), Vector2(2.6, -38)]), hair, o, 0.6)
+			brush(ci, m.call([Vector2(3.8, -42), Vector2(9.5, -38), Vector2(12.2 + absf(stride), -31)]), rib, 1.6)
+			brush(ci, m.call([Vector2(3.6, -41), Vector2(8.0, -35), Vector2(10.0 + absf(stride), -27)]), rib.darkened(0.15), 1.3)
+		2, 4:
+			# Long cascading hair behind shoulders
+			shape(ci, m.call(mane), hair, o, 0.6)
+			if style == 4:
+				brush(ci, m.call([Vector2(4.5, -39), Vector2(7.8, -31), Vector2(9.0, -23)]), rib, 1.3)
+		3:
+			# Twin buns trailing silk ribbons behind ears
+			for s: float in [-1.0, 1.0]:
+				brush(ci, m.call([Vector2(s * 5.2, -41), Vector2(s * 7.8, -33), Vector2(s * 8.4, -24)]), rib, 1.4)
+		5:
+			# Swept side-tail / braid draped over shoulder
+			shape(ci, m.call([Vector2(2.8, -40), Vector2(6.6, -34), Vector2(7.4 + stride * 0.6, -24), Vector2(5.2 + stride * 0.6, -18), Vector2(2.8, -24), Vector2(2.2, -34)]), hair, o, 0.6)
+			brush(ci, m.call([Vector2(5.4, -36), Vector2(8.6, -30), Vector2(9.6, -24)]), rib, 1.3)
 
 static func _arms_swing(ci: CanvasItem, c: Color, trim: Color, o: Color, skin: Color, up: Vector2, stride: float) -> void:
 	for s: float in [-1.0, 1.0]:
 		var fwd := s * stride * 2.2
 		var f := func(x: float, y: float) -> Vector2: return Vector2(s * x + fwd * 0.4, y - absf(fwd) * 0.3) + up
 		Art.oval(ci, f.call(7.4, -12.6), Vector2(1.5, 1.6), skin)
-		_sleeve(ci, [f.call(4, -31.6), f.call(6.6, -28.8), f.call(8.6, -21), f.call(10.4, -13.4), f.call(6.4, -12.4), f.call(4.6, -19), f.call(4.4, -25)], [f.call(10.2, -13.8), f.call(8.2, -12.6), f.call(6.4, -12.8)], c.lightened(0.06) if s < 0 else c.darkened(0.12), trim, o)
+		_sleeve(ci, [f.call(4, -31.6), f.call(6.8, -28.8), f.call(9.0, -21), f.call(10.8, -13.2), f.call(6.4, -12.2), f.call(4.6, -19), f.call(4.4, -25)], [f.call(10.6, -13.6), f.call(8.4, -12.4), f.call(6.4, -12.6)], c.lightened(0.06) if s < 0 else c.darkened(0.12), trim, o)
 		brush(ci, [f.call(5.8, -27), f.call(6.8, -20), f.call(8, -14.4)], c.darkened(0.38), 1.0)
 
-static func _head_back(ci: CanvasItem, t: Dictionary, c: Color, realm: int, up: Vector2, mane: Array) -> void:
+static func _head_back(ci: CanvasItem, t: Dictionary, c: Color, realm: int, up: Vector2, stride: float, _mane: Array) -> void:
 	var o := Color("1a1416")
 	var hair: Color = t.hair
+	var rib: Color = t.ribbon
+	var style: int = t.style
 	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
 	for s: float in [-1.0, 1.0]: Art.oval(ci, Vector2(s * 4.1, -37) + up, Vector2(0.8, 1.2), t.skin)
-	if t.style == 1: Art.poly(ci, m.call([Vector2(-1.6, -35), Vector2(1.6, -35), Vector2(1.8, -31.6), Vector2(-1.8, -31.6)]), (t.skin as Color).darkened(0.12))
+	if style in [0, 1, 3]: Art.poly(ci, m.call([Vector2(-1.6, -35), Vector2(1.6, -35), Vector2(1.8, -31.6), Vector2(-1.8, -31.6)]), (t.skin as Color).darkened(0.12))
 	shape(ci, m.call([Vector2(-3.4, -34.6), Vector2(-4.7, -39), Vector2(-3.1, -43.6), Vector2(0, -44.8), Vector2(3.1, -43.6), Vector2(4.7, -39), Vector2(3.4, -34.6), Vector2(0, -33.4)]), hair, o, 0.6)
-	if t.style != 1:
-		shape(ci, m.call([Vector2(-3.6, -40), Vector2(-4.4, -33), Vector2(-4.2, -25), Vector2(-3, -17), Vector2(0, -14.6), Vector2(3, -17), Vector2(4.2, -25), Vector2(4.4, -33), Vector2(3.6, -40)]), hair, o, 0.6)
-		ci.draw_line(Vector2(-3.4, -28) + up, Vector2(3.4, -28) + up, c.lightened(0.3), 1.2, true)
+	match style:
+		0:
+			# High ponytail + headband ribbon tails
+			ci.draw_line(Vector2(-4.4, -40.2) + up, Vector2(4.4, -40.2) + up, rib, 1.6, true)
+			shape(ci, m.call([Vector2(-1.8, -45), Vector2(1.8, -45), Vector2(3.4 + stride, -32), Vector2(1.0 + stride, -23), Vector2(-1.8 + stride, -25), Vector2(-2.6, -35)]), hair, o, 0.6)
+			brush(ci, m.call([Vector2(0, -41), Vector2(4.2, -35), Vector2(6.5 + stride, -26)]), rib, 1.4)
+			brush(ci, m.call([Vector2(0, -41), Vector2(-3.2, -34), Vector2(-4.5 + stride, -25)]), rib.darkened(0.14), 1.3)
+		2, 4:
+			# Full cascading long back hair
+			shape(ci, m.call([Vector2(-3.8, -40), Vector2(-4.8, -32), Vector2(-4.6 + stride * 0.5, -24), Vector2(-3.2 + stride * 0.6, -15.5), Vector2(0 + stride * 0.5, -13.6), Vector2(3.2 + stride * 0.6, -15.5), Vector2(4.6 + stride * 0.5, -24), Vector2(4.8, -32), Vector2(3.8, -40)]), hair, o, 0.6)
+			ci.draw_line(Vector2(-3.4, -29) + up, Vector2(3.4, -29) + up, rib if style == 4 else c.lightened(0.3), 1.2, true)
+			if style == 4:
+				ci.draw_circle(Vector2(3.2, -40.5) + up, 1.5, rib.lightened(0.25))
+		3:
+			# Twin buns on back view
+			for s: float in [-1.0, 1.0]:
+				Art.oval(ci, Vector2(s * 4.3, -44.2) + up, Vector2(2.3, 2.2), o)
+				Art.oval(ci, Vector2(s * 4.3, -44.2) + up, Vector2(1.8, 1.7), hair)
+				brush(ci, m.call([Vector2(s * 4.5, -42.2), Vector2(s * 6.2, -34), Vector2(s * 5.8 + stride * 0.5, -26)]), rib, 1.3)
+		5:
+			# Swept side-braid / tail on back view
+			shape(ci, m.call([Vector2(-2.2, -38), Vector2(3.6, -38), Vector2(5.4, -30), Vector2(4.8 + stride * 0.5, -19), Vector2(2.0 + stride * 0.5, -16), Vector2(0.4, -25)]), hair, o, 0.6)
+			ci.draw_circle(Vector2(4.0, -37.5) + up, 1.4, rib)
 	for x: float in [-2, 0.6]: stroke(ci, m.call([Vector2(x * 0.5, -43.4), Vector2(x * 1.3, -39), Vector2(x * 1.4, -33)]), hair.lightened(0.3), 0.8)
-	_topknot(ci, hair, c, realm, up)
+	if style != 3:
+		_topknot(ci, hair, c, realm, up)
 
 static func _lap(ci: CanvasItem, c: Color, gown: Color, trim: Color, o: Color) -> void:
 	shape(ci, [Vector2(-4, -11), Vector2(-9, -7), Vector2(-14, -2.4), Vector2(-11, 0.6), Vector2(-4, 0), Vector2(0, 1.2), Vector2(4, 0), Vector2(11, 0.6), Vector2(14, -2.4), Vector2(9, -7), Vector2(4, -11)], c, o, 0.8)
@@ -439,10 +515,10 @@ static func _arms_calm(ci: CanvasItem, c: Color, trim: Color, o: Color, skin: Co
 		var col := c.lightened(0.06) if s < 0 else c.darkened(0.14)
 		var reach := 1.6 if not seated else 0.4
 		var f := func(x: float, y: float) -> Vector2: return Vector2(s * x, y) + up
-		_sleeve(ci, [f.call(4, -31.6), f.call(6.6, -28.6), f.call(8.2, -22), f.call(9, -14.6), f.call(7, -11.6), f.call(4.6, -14), f.call(reach, -19), f.call(1.8, -21), f.call(4.2, -23.4)], [f.call(8.4, -13.4), f.call(6.8, -12.2), f.call(4.7, -14.6), f.call(reach + 0.2, -18.8)], col, trim, o)
+		_sleeve(ci, [f.call(4, -31.6), f.call(6.8, -28.6), f.call(8.6, -21.8), f.call(9.4, -14.2), f.call(7.2, -11.2), f.call(4.6, -13.8), f.call(reach, -19), f.call(1.8, -21), f.call(4.2, -23.4)], [f.call(8.8, -13.0), f.call(7.0, -11.8), f.call(4.7, -14.4), f.call(reach + 0.2, -18.8)], col, trim, o)
 		brush(ci, [f.call(5.8, -27), f.call(6.4, -21), f.call(6.8, -14.6)], col.darkened(0.34), 0.9)
 		brush(ci, [f.call(5, -24), f.call(4.8, -20), f.call(5.6, -15.4)], col.darkened(0.28), 0.6)
-		brush(ci, [f.call(5.6, -30), f.call(7.4, -24), f.call(8.4, -17)], col.lightened(0.26), 0.5)
+		brush(ci, [f.call(5.6, -30), f.call(7.6, -24), f.call(8.6, -17)], col.lightened(0.26), 0.5)
 	if seated:
 		Art.oval(ci, Vector2(0, -18.2) + up, Vector2(2.6, 1.2), skin)
 		stroke(ci, [Vector2(-1.4, -18.7) + up, Vector2(0, -19.6) + up, Vector2(1.4, -18.7) + up], skin.darkened(0.35), 0.4)
@@ -450,22 +526,26 @@ static func _arms_calm(ci: CanvasItem, c: Color, trim: Color, o: Color, skin: Co
 		Art.oval(ci, Vector2(0, -19.6) + up, Vector2(2.1, 1.5), skin.darkened(0.3))
 		Art.oval(ci, Vector2(0, -19.7) + up, Vector2(1.8, 1.2), skin)
 
-static func _arms_fight(ci: CanvasItem, c: Color, trim: Color, o: Color, skin: Color) -> void:
-	_sleeve(ci, [Vector2(-4, -31.6), Vector2(-7.6, -30), Vector2(-13, -27), Vector2(-14.6, -20), Vector2(-11.4, -19.6), Vector2(-9, -24), Vector2(-4.4, -25)], [Vector2(-13.2, -26.4), Vector2(-14.2, -22), Vector2(-13.6, -20)], c.lightened(0.06), trim, o)
-	Art.oval(ci, Vector2(-14.4, -26.4), Vector2(1.4, 1.2), skin)
-	# blade first, then the sword arm over the hilt
-	Art.poly(ci, [Vector2(13.4, -29.4), Vector2(15.2, -28.4), Vector2(27, -46), Vector2(28.4, -49.6), Vector2(25.4, -47)], Color("e8f1f2"), o, 0.5)
-	ci.draw_line(Vector2(14.6, -29.4), Vector2(26.6, -47), Color("9fb4bb"), 0.6, true)
-	ci.draw_line(Vector2(12.4, -30.6), Vector2(16.4, -27.4), Look.GOLD, 1.4, true)
+static func _arms_fight(ci: CanvasItem, c: Color, trim: Color, o: Color, skin: Color, el_col := Color("e8f1f2")) -> void:
+	_sleeve(ci, [Vector2(-4, -31.6), Vector2(-7.8, -30), Vector2(-13.4, -27), Vector2(-15, -19.6), Vector2(-11.4, -19.4), Vector2(-9, -24), Vector2(-4.4, -25)], [Vector2(-13.4, -26.4), Vector2(-14.4, -21.8), Vector2(-13.6, -19.8)], c.lightened(0.06), trim, o)
+	Art.oval(ci, Vector2(-14.6, -26.4), Vector2(1.4, 1.2), skin)
+	# Elemental qi sheen + sword blade, then sword arm over the hilt
+	var blade_col := el_col.lerp(Color("f0f6f8"), 0.62)
+	ci.draw_line(Vector2(14.5, -29.4), Vector2(27.6, -48.2), Color(el_col.lightened(0.3), 0.45), 3.6, true)
+	Art.poly(ci, [Vector2(13.4, -29.4), Vector2(15.2, -28.4), Vector2(27, -46), Vector2(28.4, -49.6), Vector2(25.4, -47)], blade_col, o, 0.5)
+	ci.draw_line(Vector2(14.6, -29.4), Vector2(26.6, -47), el_col.darkened(0.1), 0.7, true)
+	ci.draw_line(Vector2(12.4, -30.6), Vector2(16.4, -27.4), Look.GOLD, 1.5, true)
 	ci.draw_line(Vector2(14, -29), Vector2(11.4, -25.4), Color("5b2520"), 1.5, true)
 	brush(ci, [Vector2(11.4, -25), Vector2(9.6, -21), Vector2(11, -17)], Color("c8453a"), 1.2)
 	_sleeve(ci, [Vector2(4, -31.6), Vector2(8, -31), Vector2(12.4, -29), Vector2(12, -24), Vector2(12.4, -17.6), Vector2(8.4, -19), Vector2(4.4, -25)], [Vector2(12.6, -28), Vector2(12, -23), Vector2(12, -18.4)], c.darkened(0.1), trim, o)
 	Art.oval(ci, Vector2(12.8, -27.2), Vector2(1.5, 1.4), skin)
 
-static func _head(ci: CanvasItem, d: Dictionary, t: Dictionary, c: Color, realm: int, up: Vector2, eyes_shut: bool) -> void:
+static func _head(ci: CanvasItem, _d: Dictionary, t: Dictionary, c: Color, realm: int, up: Vector2, eyes_shut: bool) -> void:
 	var o := Color("1a1416")
 	var skin: Color = t.skin
 	var hair: Color = t.hair
+	var rib: Color = t.ribbon
+	var style: int = t.style
 	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
 	Art.poly(ci, m.call([Vector2(-1.3, -34), Vector2(1.3, -34), Vector2(1.5, -31.6), Vector2(0, -30.6), Vector2(-1.5, -31.6)]), skin.darkened(0.2))
 	for s: float in [-1.0, 1.0]: Art.oval(ci, Vector2(s * 3.9, -37) + up, Vector2(0.7, 1.1), skin.darkened(0.14))
@@ -481,16 +561,36 @@ static func _head(ci: CanvasItem, d: Dictionary, t: Dictionary, c: Color, realm:
 		stroke(ci, m.call([Vector2(s * 0.8, -38.7), Vector2(s * 1.8, -39.1), Vector2(s * 2.9, -38.6)]), hair if hair.v < 0.6 else hair.darkened(0.4), 0.45)
 	ci.draw_line(Vector2(0.2, -36.6) + up, Vector2(0.35, -35.5) + up, skin.darkened(0.32), 0.35, true)
 	stroke(ci, m.call([Vector2(-0.8, -34.5), Vector2(0, -34.35), Vector2(0.8, -34.5)]), Color("a5443c"), 0.5)
-	if t.beard: brush(ci, m.call([Vector2(0, -33.8), Vector2(0.2, -31), Vector2(0, -28.6)]), hair, 1.2)
-	if t.mark == 0: ci.draw_circle(Vector2(0, -39.6) + up, 0.42, Color("c23b30"), true, -1, true)
-	var part: float = [0.0, 0.0, 1.9, -0.8, -1.8][t.style]
-	var low: float = [-41.2, -41.8, -40.8, -40.2, -41.4][t.style]
+	if t.beard:
+		shape(ci, m.call([Vector2(-1.8, -34.2), Vector2(0, -33.6), Vector2(1.8, -34.2), Vector2(1.4, -29.2), Vector2(0, -26.8), Vector2(-1.4, -29.2)]), hair, o, 0.35)
+		stroke(ci, m.call([Vector2(-1.6, -34.8), Vector2(0, -35.2), Vector2(1.6, -34.8)]), hair.darkened(0.15), 0.7)
+	if t.mark == 0 and style != 0: ci.draw_circle(Vector2(0, -39.6) + up, 0.42, Color("c23b30"), true, -1, true)
+	var part: float = [0.0, 0.0, 1.9, 0.0, -0.9, -1.9][clampi(style, 0, 5)]
+	var low: float = [-41.2, -41.8, -40.8, -40.2, -40.8, -41.2][clampi(style, 0, 5)]
 	shape(ci, m.call([Vector2(-4.3, -36), Vector2(-4.7, -40), Vector2(-3.1, -43.6), Vector2(0, -44.8), Vector2(3.1, -43.6), Vector2(4.7, -40), Vector2(4.3, -36), Vector2(3.4, -39.6), Vector2(part, low), Vector2(-3.4, -39.6)]), hair, o, 0.5)
-	if t.style != 1:
+	# Side locks framing the face
+	if style in [2, 3, 4, 5]:
 		for s: float in [-1.0, 1.0]:
-			brush(ci, m.call([Vector2(s * 4, -39), Vector2(s * 4.5, -34), Vector2(s * 3.9, -29), Vector2(s * 4.4, -25.6)]), hair, 1.3)
+			brush(ci, m.call([Vector2(s * 4.0, -39), Vector2(s * 4.6, -33.5), Vector2(s * 4.0, -28.2), Vector2(s * 4.5, -24.5)]), hair, 1.35)
 	for x: float in [-2.6, -1, 1, 2.6]: stroke(ci, m.call([Vector2(x * 0.3, -44.4), Vector2(x, -43), Vector2(x * 1.25, -41.2)]), Color(hair.lightened(0.28), 0.75), 0.35)
-	_topknot(ci, hair, c, realm, up)
+	# Style-specific front ornaments (0 headband, 3 twin buns, 4 floral pin, else topknot/crown)
+	match style:
+		0:
+			ci.draw_line(Vector2(-4.4, -40.4) + up, Vector2(4.4, -40.4) + up, o, 2.0, true)
+			ci.draw_line(Vector2(-4.3, -40.4) + up, Vector2(4.3, -40.4) + up, rib, 1.3, true)
+			_topknot(ci, hair, c, realm, up)
+		3:
+			for s: float in [-1.0, 1.0]:
+				Art.oval(ci, Vector2(s * 4.2, -44.0) + up, Vector2(2.3, 2.2), o)
+				Art.oval(ci, Vector2(s * 4.2, -44.0) + up, Vector2(1.8, 1.7), hair)
+				ci.draw_line(Vector2(s * 3.0, -42.5) + up, Vector2(s * 5.2, -42.5) + up, rib, 1.1, true)
+		4:
+			_topknot(ci, hair, c, realm, up)
+			ci.draw_circle(Vector2(3.8, -41.6) + up, 1.7, o)
+			ci.draw_circle(Vector2(3.8, -41.6) + up, 1.3, rib.lightened(0.25))
+			ci.draw_circle(Vector2(3.8, -41.6) + up, 0.5, Look.GOLD)
+		_:
+			_topknot(ci, hair, c, realm, up)
 
 static func _topknot(ci: CanvasItem, hair: Color, c: Color, realm: int, up: Vector2) -> void:
 	var o := Color("1a1416")
@@ -509,18 +609,73 @@ static func _topknot(ci: CanvasItem, hair: Color, c: Color, realm: int, up: Vect
 
 static func enemy(ci: CanvasItem, kind: String) -> void:
 	var o := Color("15110f")
-	if kind == "blade":
-		body(ci, {"look": 126, "law": "", "stage": 0, "mood": 20, "scars": []})
-		var iron := Color("4a4452")
-		shape(ci, [Vector2(-4, -32), Vector2(-7, -22), Vector2(-10, -3), Vector2(0, -1.4), Vector2(10, -3), Vector2(7, -22), Vector2(4, -32)], iron, o, 0.9)
-		for x: float in [-5, 0, 5]: brush(ci, [Vector2(x * 0.5, -24), Vector2(x * 0.9, -13), Vector2(x * 1.2, -3)], iron.darkened(0.4), 1.4)
-		for s: float in [-1.0, 1.0]: shape(ci, [Vector2(s * 3, -32), Vector2(s * 9, -31), Vector2(s * 9.4, -26), Vector2(s * 4, -27)], Color("85808a"), o, 0.8)
-		ci.draw_line(Vector2(-5, -21), Vector2(5, -21), Look.CINNABAR, 2.4, true)
-		shape(ci, [Vector2(-4.4, -37), Vector2(4.4, -37), Vector2(3, -32), Vector2(-3, -32)], Color("7d2620"), o, 0.6)
-		shape(ci, [Vector2(-8, -41), Vector2(0, -48), Vector2(8, -41), Vector2(0, -42.4)], Color("6d5a38"), o, 0.8)
-		Art.poly(ci, [Vector2(9, -18), Vector2(11, -18.6), Vector2(20, -40), Vector2(17, -37)], Color("e4ecee"), o, 0.7)
-		ci.draw_line(Vector2(8, -14), Vector2(10.6, -20), Color("6b2a22"), 2.4, true)
-		return
+	match kind:
+		"blade":
+			# Iron Lotus blade (Metal): slate-iron armor, bamboo hat, red veil, steel sabre
+			body(ci, {"look": 1221, "law": "blade", "stage": 4, "mood": 20, "scars": []})
+			var iron := Color("464a56")
+			shape(ci, [Vector2(-4, -32), Vector2(-7, -22), Vector2(-10, -3), Vector2(0, -1.4), Vector2(10, -3), Vector2(7, -22), Vector2(4, -32)], iron, o, 0.9)
+			for x: float in [-5, 0, 5]: brush(ci, [Vector2(x * 0.5, -24), Vector2(x * 0.9, -13), Vector2(x * 1.2, -3)], iron.darkened(0.4), 1.4)
+			for s: float in [-1.0, 1.0]: shape(ci, [Vector2(s * 3, -32), Vector2(s * 9.5, -31), Vector2(s * 9.8, -25.6), Vector2(s * 4, -27)], Color("8c929e"), o, 0.8)
+			ci.draw_line(Vector2(-5, -21), Vector2(5, -21), Look.CINNABAR, 2.4, true)
+			shape(ci, [Vector2(-4.4, -37), Vector2(4.4, -37), Vector2(3, -32), Vector2(-3, -32)], Color("7d2620"), o, 0.6)
+			shape(ci, [Vector2(-8.6, -41), Vector2(0, -48.5), Vector2(8.6, -41), Vector2(0, -42.4)], Color("6d5a38"), o, 0.8)
+			Art.poly(ci, [Vector2(9, -18), Vector2(11, -18.6), Vector2(21, -41), Vector2(17.5, -37.5)], Color("e4ecee"), o, 0.7)
+			ci.draw_line(Vector2(8, -14), Vector2(10.6, -20), Color("6b2a22"), 2.4, true)
+			return
+		"reed_sword":
+			# Reed Court sword (Water): pale azure & ivory lakeside scholar-swordsman with spirit sword
+			body(ci, {"look": 1144, "law": "tide", "stage": 4, "mood": 60, "scars": []}, "fight")
+			var mist := Color("3b76a8")
+			shape(ci, [Vector2(-4.4, -32), Vector2(-8, -22), Vector2(-9.6, -4), Vector2(0, -2.2), Vector2(9.6, -4), Vector2(8, -22), Vector2(4.4, -32)], Color("dce8f2"), o, 0.8)
+			Art.poly(ci, [Vector2(-4, -32), Vector2(4, -32), Vector2(1, -21), Vector2(-1, -21)], mist, o, 0.5)
+			for s: float in [-1.0, 1.0]:
+				shape(ci, [Vector2(s * 3.5, -31), Vector2(s * 9.0, -27), Vector2(s * 10.6, -15), Vector2(s * 6.0, -14), Vector2(s * 4.5, -22)], mist if s < 0 else mist.darkened(0.18), o, 0.7)
+			ci.draw_line(Vector2(-4.8, -21), Vector2(4.8, -21), Color("88c9ea"), 2.2, true)
+			# Azure-glinted longsword
+			Art.poly(ci, [Vector2(11, -24), Vector2(12.6, -23), Vector2(24, -44), Vector2(21.8, -42)], Color("b8ecff"), o, 0.6)
+			ci.draw_line(Vector2(9.6, -25.4), Vector2(13.6, -22.0), Color("dfe6ea"), 1.6, true)
+			return
+		"cinder_adept":
+			# Cinder Hall adept (Fire): crimson-charcoal alchemist fighter with flame-edged sabre
+			body(ci, {"look": 1326, "law": "ember", "stage": 4, "mood": 30, "scars": []})
+			var coal := Color("2e1e20")
+			var crim := Color("b63324")
+			shape(ci, [Vector2(-4.2, -32), Vector2(-7.8, -21), Vector2(-10.4, -3), Vector2(0, -1.6), Vector2(10.4, -3), Vector2(7.8, -21), Vector2(4.2, -32)], coal, o, 0.85)
+			Art.poly(ci, [Vector2(-4.4, -32), Vector2(0, -20), Vector2(4.4, -32), Vector2(6.5, -23), Vector2(0, -13), Vector2(-6.5, -23)], crim, o, 0.6)
+			ci.draw_line(Vector2(-5.2, -21), Vector2(5.2, -21), Look.GOLD, 2.2, true)
+			# Flame-wreathed curved blade
+			ci.draw_line(Vector2(10, -20), Vector2(22, -40), Color(1.0, 0.55, 0.2, 0.55), 4.2, true)
+			Art.poly(ci, [Vector2(9.6, -19.5), Vector2(11.6, -20), Vector2(22.4, -40.5), Vector2(18.6, -37)], Color("ffaa4a"), o, 0.6)
+			ci.draw_line(Vector2(8.5, -16), Vector2(11.2, -21.5), Look.GOLD, 2.0, true)
+			return
+		"moss_monk":
+			# Mossback monk (Earth): ochre & moss-olive mountain monk with prayer beads and heavy staff
+			body(ci, {"look": 1035, "law": "mountain", "stage": 4, "mood": 50, "scars": []})
+			var ochre := Color("b4863c")
+			var moss := Color("4e6b3d")
+			shape(ci, [Vector2(-4.5, -32), Vector2(-8.2, -21), Vector2(-10.6, -3), Vector2(0, -1.4), Vector2(10.6, -3), Vector2(8.2, -21), Vector2(4.5, -32)], ochre, o, 0.85)
+			shape(ci, [Vector2(-4.6, -32), Vector2(2.2, -32), Vector2(6.5, -17), Vector2(-6.2, -11), Vector2(-7.8, -22)], moss, o, 0.7)
+			for i in 7:
+				var a := PI * (0.15 + i * 0.115)
+				ci.draw_circle(Vector2(cos(a) * 4.4, -30.5 + sin(a) * 4.6), 1.0, Color("4a2a18"))
+			# Heavy iron-shod staff
+			ci.draw_line(Vector2(10.5, 0.5), Vector2(15.5, -45), o, 3.6, true)
+			ci.draw_line(Vector2(10.5, 0.5), Vector2(15.5, -45), Color("6e4a2b"), 2.1, true)
+			ci.draw_circle(Vector2(15.5, -45.5), 2.5, Look.GOLD)
+			return
+		"kite_duelist":
+			# Kite Pavilion duelist (Wood): agile emerald & cream vest, fluttering ribbons, slender green sword
+			body(ci, {"look": 1067, "law": "greenwood", "stage": 4, "mood": 70, "scars": []}, "fight")
+			var jade := Color("3e8254")
+			shape(ci, [Vector2(-4, -32), Vector2(-7, -21), Vector2(-9.2, -4), Vector2(0, -2.5), Vector2(9.2, -4), Vector2(7, -21), Vector2(4, -32)], Color("efe8d6"), o, 0.8)
+			shape(ci, [Vector2(-4.5, -32), Vector2(-6.8, -21), Vector2(-5.4, -10), Vector2(5.4, -10), Vector2(6.8, -21), Vector2(4.5, -32)], jade, o, 0.7)
+			ci.draw_line(Vector2(-4.8, -21), Vector2(4.8, -21), Look.GOLD, 2.0, true)
+			brush(ci, [Vector2(-3.5, -21), Vector2(-11, -15), Vector2(-16, -9)], Color("7ad896"), 1.8)
+			brush(ci, [Vector2(-3.5, -41), Vector2(-11, -37), Vector2(-15, -30)], Look.GOLD, 1.5)
+			Art.poly(ci, [Vector2(11, -24), Vector2(12.4, -23.2), Vector2(24.5, -45.5), Vector2(22.2, -43)], Color("c6f4d2"), o, 0.6)
+			ci.draw_line(Vector2(9.8, -25.4), Vector2(13.6, -22.2), Look.GOLD, 1.6, true)
+			return
 	var c: Color = {"wolf": Color("6c6b72"), "boar": Color("6f543e"), "lynx": Color("a9b9b6")}[kind]
 	var dark := c.darkened(0.4)
 	var bulk := 3.4 if kind == "boar" else 0.0

@@ -157,3 +157,33 @@ func test_portrait_widget_sizes() -> void:
 			ok(rect.texture != null and rect.texture.get_size() == Vector2(320, 400), "Portrait(%s) displays 320x400 texture" % px)
 		p.free()
 
+func test_map_traits_sync_with_portrait() -> void:
+	var looks := [1221, 1035, 1144, 1326, 1067]
+	for i in 20:
+		looks.append(i * 491 + 17)
+	for l: int in looks:
+		var d := {"look": l, "law": "greenwood", "stage": 4, "mood": 60, "scars": [], "focus": "balanced"}
+		var p := Portraits.pick(d)
+		var mt := Painter.map_traits(d)
+		eq(mt.skin, p.skin, "look %d map_traits skin matches portrait" % l)
+		eq(mt.hair, p.hair, "look %d map_traits hair matches portrait" % l)
+		eq(mt.style, p.style, "look %d map_traits style matches portrait" % l)
+		eq(mt.soft, p.soft, "look %d map_traits soft matches portrait" % l)
+		eq(mt.beard, p.beard, "look %d map_traits beard matches portrait" % l)
+		eq(mt.ribbon, p.ribbon, "look %d map_traits ribbon matches portrait" % l)
+
+func test_raider_sprites_and_translation_safety() -> void:
+	for s: String in ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]:
+		ok(Art.SPRITES.has(s), "Art.SPRITES contains %s" % s)
+	eq(Art.foe_sprite({"kind": "Iron Lotus blade", "human": true, "el": "metal"}), "blade", "Iron Lotus blade -> blade")
+	eq(Art.foe_sprite({"kind": "Reed Court sword", "human": true, "el": "water"}), "reed_sword", "Reed Court sword -> reed_sword")
+	eq(Art.foe_sprite({"kind": "Cinder Hall adept", "human": true, "el": "fire"}), "cinder_adept", "Cinder Hall adept -> cinder_adept")
+	eq(Art.foe_sprite({"kind": "Mossback monk", "human": true, "el": "earth"}), "moss_monk", "Mossback monk -> moss_monk")
+	eq(Art.foe_sprite({"kind": "Kite Pavilion duellist", "human": true, "el": "wood"}), "kite_duelist", "Kite Pavilion duellist -> kite_duelist")
+	eq(Art.foe_sprite({"kind": "青云剑修", "human": true, "el": "water"}), "reed_sword", "Chinese human water raider -> reed_sword")
+	eq(Art.foe_sprite({"kind": "Ninth Court sword", "human": true, "el": "fire"}), "cinder_adept", "Endless risen fire raider -> cinder_adept")
+	eq(Art.foe_sprite({"kind": "Ash wolf", "human": false, "el": "metal"}), "wolf", "Ash wolf -> wolf")
+	var unk := Art.foe_sprite({"kind": "未知妖兽", "human": false, "el": ""})
+	ok(Art.SPRITES.has(unk), "unknown enemy falls back to valid sprite (%s)" % unk)
+
+
