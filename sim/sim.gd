@@ -37,7 +37,7 @@ static func upgrade(g: Dictionary) -> void:
 	for k: Array in [["hard", 1], ["vault", []], ["board", []], ["children", []], ["wars", []], ["bout", {}], ["band", {}], ["fame", 0], ["crafted", 0], ["written", 0], ["tasks_done", 0], ["next_thief", g.time + 9 * Data.DAY],
 		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}],
 		["gate", {}], ["fair", {"at": 0, "kind": "", "host": "", "party": [], "ours": false, "last": ""}], ["fairs", 0], ["virtue", 0.0], ["endless", false], ["age", {}], ["decree", {}], ["risen", 0],
-		["standing", {}], ["report", {}], ["want", {}], ["last_want", ""], ["next_want", g.time + (8 + absi(int(g.seed)) % 6) * Data.DAY], ["plan", ""], ["omen", 1.0], ["exiles", []], ["vows", []], ["line", []], ["sky", []], ["next_sky", 0], ["next_leave", maxi(g.time + 5 * Data.DAY, 22 * Data.DAY)], ["peak", {}], ["hints", {}], ["returned", 0], ["tide", 0.0], ["next_plea", 0], ["annals", []], ["chapters", 0], ["charms", 0], ["foretold", false], ["array", 0.0], ["raid_beast", ""], ["battle", Battle.fresh()], ["kin", {}], ["next_dawn", g.time + 5 * Data.DAY], ["dawns", 0], ["housed", not g.get("peak", {}).is_empty()], ["feud", {}], ["away", {}]]:
+		["standing", {}], ["report", {}], ["want", {}], ["last_want", ""], ["next_want", g.time + (8 + absi(int(g.seed)) % 6) * Data.DAY], ["plan", ""], ["omen", 1.0], ["exiles", []], ["vows", []], ["line", []], ["sky", []], ["next_sky", 0], ["next_leave", maxi(g.time + 5 * Data.DAY, 22 * Data.DAY)], ["peak", {}], ["hints", {}], ["returned", 0], ["tide", 0.0], ["next_plea", 0], ["annals", []], ["chapters", 0], ["charms", 0], ["foretold", false], ["array", 0.0], ["raid_beast", ""], ["battle", Battle.fresh()], ["kin", {}], ["next_dawn", g.time + 5 * Data.DAY], ["dawns", 0], ["housed", not g.get("peak", {}).is_empty()], ["feud", {}], ["away", {}], ["realm", {}], ["next_realm", maxi(g.time + 3 * Data.DAY, 11 * Data.DAY)], ["realms", 0], ["seeds", 0]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("treasures"): Relics.setup(g)
 	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
@@ -102,6 +102,7 @@ static func _post(g: Dictionary) -> Vector2i:
 
 ## The day's weather, settled by the date alone.
 static func weather(g: Dictionary) -> String:
+	if Realm.fighting(g): return "clear"
 	var roll := absi(hash(int(g.seed) * 7919 + int(g.time / Data.DAY))) % 100
 	var s: String = Cultivation.season(g)[0]
 	if s == "Winter": return "snow" if roll < 45 else "clear"
@@ -147,6 +148,7 @@ static func step(g: Dictionary) -> void:
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
 		War.hourly(g)
+		Realm.hourly(g)
 		Relics.hourly(g)
 		Dawn.hourly(g)
 		if int(g.time) % Data.DAY == 0:
@@ -154,6 +156,7 @@ static func step(g: Dictionary) -> void:
 			Halls.daily(g)
 			Sects.daily(g)
 			War.daily(g)
+			Realm.daily(g)
 			Region.daily(g)
 			Lives.daily(g)
 			Board.daily(g)
@@ -228,7 +231,7 @@ static func cost_text(cost: Dictionary) -> String:
 
 ## "" when the room can be placed, otherwise what stops it.
 static func build_problem(g: Dictionary, type: String, mat: String, x: int, y: int) -> String:
-	if War.on(g): return "Not on their mountain"
+	if War.on(g): return "Not in there" if Realm.fighting(g) else "Not on their mountain"
 	if not Goals.unlocked(g, type): return "Not learned yet"
 	var p := World.place_problem(g, type, x, y)
 	if p: return p

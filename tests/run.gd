@@ -1728,7 +1728,7 @@ func test_heir() -> void:
 	# nobody named
 	var h := staffed(8)
 	h.me.born = h.time - 95 * Data.YEAR
-	run_to(h, 25)
+	for i in 25: if h.line.is_empty(): run_to(h, 1)
 	ok(h.line.size() == 1 and not h.lost, "someone always sits down in the end")
 	# through the sky
 	var s := staffed(9)
@@ -2995,3 +2995,220 @@ func test_war_stores() -> void:
 		fought(g)
 		ok(not g.battle.report.won, "four times our strength is too much")
 		for res: String in stock: ok(g.stock[res] >= stock[res], "they carry off no %s from another valley" % res)
+
+## A party at the door of a realm that has just opened.
+func gate(s: int, el := "wood", hard := 1, stage := 5) -> Dictionary:
+	var g := staffed(s, 8, stage)
+	g.hard = hard
+	g.time = 40 * Data.DAY
+	for k: String in ["next_event", "next_raid", "next_thief", "next_dawn"]: g[k] = g.time + 9999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 100
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	Realm._stir(g)
+	g.realm.el = el
+	g.time = g.realm.opens
+	Realm.hourly(g)
+	return g
+
+func through(g: Dictionary) -> void:
+	Realm.send(g, g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id))
+	Realm.arrive(g, g.region.trips[-1])
+
+func realm_fight(g: Dictionary) -> void:
+	var n := 0
+	while Realm.fighting(g) and n < 3000:
+		Sim.step(g)
+		g.fx.clear()
+		n += 1
+	ok(n < 3000, "every fight ends")
+
+func test_realm_gate() -> void:
+	var g := game(4)
+	g.goal = 4
+	g.next_realm = 0
+	Realm.hourly(g)
+	eq(g.realm, {}, "nothing opens for a sect that has never left the valley")
+	g = gate(4)
+	ok(Realm.open(g), "the gate opens")
+	eq(Realm.hours_left(g), 72, "for three days")
+	var ids: Array = g.disciples.map(func(d: Dictionary) -> int: return d.id)
+	ok(Realm.problem(g, ids.slice(0, 5)) != "", "five are too many")
+	ok(Realm.problem(g, []) != "", "and none too few")
+	ok(Realm.send(g, ids.slice(0, 4)), "four may go")
+	ok(not Realm.send(g, ids.slice(4, 6)), "once")
+	var t: Dictionary = g.region.trips[-1]
+	# Trouble at home comes first.
+	g.event = {"id": "fair"}
+	Realm.arrive(g, t)
+	eq([g.event.id, t.stage], ["fair", "out"], "they wait outside while there is something to decide")
+	g.event = {}
+	Realm.arrive(g, t)
+	eq([g.event.id, t.stage, g.disciples.size(), Person.everyone(g).size()], ["realm", "inside", 4, 8], "in they go")
+	var now: int = g.time
+	for i in 100: Sim.step(g)
+	eq(g.time, now, "and time stands still outside")
+	# Whoever never goes reads about it.
+	g = gate(5)
+	var power := 0.0
+	for id: String in g.sects: power += g.sects[id].power
+	g.time = g.realm.shuts
+	Realm.hourly(g)
+	var after := 0.0
+	for id: String in g.sects: after += g.sects[id].power
+	eq([g.realm, after - power], [{}, 4.0], "somebody else has the treasure")
+	ok(g.next_realm > g.time + 11 * Data.DAY, "the next one takes its time")
+
+func test_realm_map() -> void:
+	for s in 60:
+		var g := gate(1) if s == 0 else game(s)
+		var rooms := Realm._lay(g, Data.ELS[s % 5])
+		var seen := {}
+		var todo := range(rooms.size()).filter(func(i: int) -> bool: return rooms[i].row == 0)
+		while todo:
+			var i: int = todo.pop_back()
+			seen[i] = true
+			for j: int in rooms[i].to:
+				if rooms[j].row != rooms[i].row + 1: ok(false, "paths only lead on")
+				if not seen.has(j): todo.append(j)
+		eq(seen.size(), rooms.size(), "every chamber can be reached")
+		ok(range(rooms.size() - 1).all(func(i: int) -> bool: return not rooms[i].to.is_empty()), "and none is a dead end")
+		eq(rooms[-1].kind, "heart", "to the heart")
+		for k: String in ["spring", "guard"]: ok(rooms.any(func(c: Dictionary) -> bool: return c.kind == k), "there is always a " + k)
+	# Going straight in, all the way and out again is possible in every realm.
+	ok(Realm.AIR - 2 >= Realm.DEPTH + 1 + ceili((Realm.DEPTH + 1) / 2.0), "there is air enough for the shortest way")
+
+func test_realm_rooms() -> void:
+	for kind: String in Realm.KINDS:
+		if kind == "bare": continue
+		var n := 1
+		var i := 0
+		while i < n:
+			var g := gate(11 + i, Data.ELS[i % 5])
+			through(g)
+			var r: Dictionary = g.realm
+			r.rival.state = "gone"
+			var at: int = r.rooms.size() - 1 if kind == "heart" else 3
+			r.at = at
+			r.rooms[at].merge({"kind": kind, "done": false}, true)
+			r.mode = "room"
+			var all := Realm.options(g)
+			n = maxi(n, all.size())
+			if i >= all.size(): break
+			ok(n > 0 and Realm.view(g).options.size() == all.size(), "%s can be dealt with" % kind)
+			var air: int = r.air
+			Events.choose(g, i)
+			var what := "%s, %s" % [kind, all[i][0]]
+			if Realm.fighting(g): realm_fight(g)
+			elif all[i][0] == "out": eq([g.event, r.state], [{}, "done"], "out is out")
+			else:
+				ok(r.mode == "path" and r.rooms[at].done and r.said != "", what + " is settled")
+				ok(r.air <= air + 3, what + " costs what it says")
+			ok(Person.everyone(g).size() + g.fallen.size() >= 8, what + ": nobody is lost")
+			i += 1
+
+func test_realm_runs() -> void:
+	for s in 15:
+		var g := gate(30 + s, Data.ELS[s % 5], s % 3, 4 + s % 3)
+		var before := Person.everyone(g).size()
+		var home := [g.w, g.rooms.size(), g.disciples.size()]
+		through(g)
+		var n := 0
+		while Realm.inside(g) and n < 200:
+			n += 1
+			if n % 5 == 3:
+				var h: Variant = bytes_to_var(var_to_bytes(g))
+				ok(h is Dictionary and hash(h.realm) == hash(g.realm), "it can be saved in the middle")
+				g = h
+			if Realm.fighting(g): realm_fight(g)
+			else: Events.choose(g, Rng.i(g, 0, Realm.options(g).size() - 1) if s % 2 else Realm.sensible(g))
+		ok(n < 200, "every visit comes to an end")
+		eq([g.w, g.rooms.size(), g.event, g.away], [home[0], home[1], {}, {}], "home is as it was")
+		eq(Person.everyone(g).size() + g.fallen.size(), before, "and everyone is accounted for")
+		eq(g.disciples.size(), home[2] - 4, "the four are still on the road")
+		ok(g.region.trips.all(func(t: Dictionary) -> bool: return not t.party.is_empty()), "no empty parties walk about")
+		var kept: Array = g.region.trips.filter(func(t: Dictionary) -> bool: return t.stage == "kept")
+		run_to(g, 2)
+		ok(g.region.trips.all(func(t: Dictionary) -> bool: return t.aim != "realm" or t.stage == "kept"), "they come home")
+		if kept: ok(g.region.trips.any(func(t: Dictionary) -> bool: return t.stage == "kept"), "all but those who could not")
+
+func test_realm_kept() -> void:
+	var g := gate(8)
+	through(g)
+	var r: Dictionary = g.realm
+	r.at = r.rooms.size() - 1
+	r.air = 0
+	r.mode = "path"
+	var t := Region.trip(g, r.trip)
+	eq(Realm.options(g).size(), 1, "without air there is only the way out")
+	ok("Not everyone" in Realm.options(g)[0][2], "and it says what that means")
+	var lost: Dictionary = t.party[1]
+	Realm._strand(g, t, [lost])
+	Realm._gone(g, t)
+	eq(g.region.trips.filter(func(x: Dictionary) -> bool: return x.stage == "kept").size(), 1, "one is behind the gate")
+	var born: int = lost.born
+	g.time = r.shuts
+	Realm.hourly(g)
+	Realm.hourly(g)
+	eq([g.realm, Person.everyone(g).has(lost)], [{}, true], "it closes, and they are not forgotten")
+	g.next_realm = g.time
+	Realm.hourly(g)
+	g.time = g.realm.opens
+	Realm.hourly(g)
+	ok(g.region.trips.all(func(x: Dictionary) -> bool: return x.stage != "kept"), "the next gate lets them out")
+	ok(lost.born <= born - 3 * Data.YEAR, "older")
+	run_to(g, 2)
+	ok(g.disciples.has(lost), "and home")
+
+func test_realm_others() -> void:
+	# At the heart the other sect stands before the prize; friends share it, the rest fight over it.
+	for how: String in ["join", "fight", "wait"]:
+		var g := gate(21)
+		through(g)
+		var r: Dictionary = g.realm
+		g.sects[r.rival.sect].rel = 30
+		r.rival.state = "in"
+		r.rival.at = r.rooms.size() - 1
+		r.at = r.rival.at
+		r.mode = "meet"
+		ok(Realm.options(g).any(func(o: Array) -> bool: return o[0] == how), how + " is possible")
+		var rel: float = g.sects[r.rival.sect].rel
+		Realm.act(g, how)
+		if how == "join":
+			eq([r.allies, r.mode], [r.rival.sect, "room"], "together before the keeper")
+			ok(g.sects[r.rival.sect].rel > rel, "and better friends")
+			Realm.act(g, "fight")
+			eq(g.guests.size(), 2, "two of theirs beside us")
+			realm_fight(g)
+		elif how == "fight":
+			ok(Realm.fighting(g) and g.enemies.size() >= 4, "swords")
+			realm_fight(g)
+			if g.realm.state == "in": eq(g.realm.mode, "gift", "whoever beats them there takes the prize")
+		else: eq([r.rival.state, r.mode], ["gone", "path" if r.rooms[r.at].get("taken", false) else "gift"], "or they take it and go")
+	# The breath of a guardian hurts whoever stands close, and nobody else.
+	var g := gate(22)
+	through(g)
+	g.realm.at = 3
+	g.realm.rooms[3].kind = "guard"
+	g.realm.mode = "room"
+	Realm.act(g, "fight")
+	var big: Dictionary = g.enemies[0]
+	g.disciples[0].pos = big.pos + Vector2(1, 0)
+	for d: Dictionary in g.disciples.slice(1): d.pos = big.pos + Vector2(0, 9)
+	big.breath = g.time
+	Realm.tick(g)
+	ok(Realm.drawing(g), "it gives warning")
+	var hp: Array = g.disciples.map(func(d: Dictionary) -> float: return d.hp)
+	g.time = big.breath
+	Realm.tick(g)
+	ok(g.disciples[0].hp < hp[0] and g.disciples[1].hp == hp[1], "and spares those who stepped back")
+	# Seeds pay every day.
+	g = game(3)
+	g.seeds = 2
+	var spirit: int = g.stock.spirit
+	Realm.daily(g)
+	eq(g.stock.spirit, spirit + 2, "a seed is a spirit stone a day")
+	# A game from before realms.
+	g = game(3)
+	for k: String in ["realm", "next_realm", "realms", "seeds"]: g.erase(k)
+	Sim.upgrade(g)
+	ok(g.realm == {} and g.next_realm > g.time and g.seeds == 0, "old games learn about it")

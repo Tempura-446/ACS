@@ -44,7 +44,7 @@ func _gui_input(e: InputEvent) -> void:
 	if got >= 0: chosen.emit(got)
 
 func _process(_dt: float) -> void:
-	if g and g.region.trips: queue_redraw()
+	if g and (g.region.trips or g.realm): queue_redraw()
 
 func _draw() -> void:
 	if g.is_empty(): return
@@ -58,6 +58,8 @@ func _draw() -> void:
 		var at := Vector2(s.x, s.y)
 		if Relics.here(g, s.id):
 			for i in 3: draw_arc(at, 17 + i * 5, 0, TAU, 28, Color(Look.LEGEND, 0.9 - i * 0.28), 2.4)
+		if g.realm and g.realm.site == s.id:
+			for i in 4: draw_arc(at, 15 + fposmod(i * 6 + Time.get_ticks_msec() / 90.0, 24), 0, TAU, 28, Color(Look.EL[g.realm.el].lightened(0.3), 0.75 if g.realm.state != "near" else 0.35), 2)
 		if s.id == picked: draw_arc(at, 20, 0, TAU, 28, Look.GOLD, 3)
 		draw_texture(_site_picture(s.kind if s.known else "mist"), at - Vector2(22, 30))
 		if s.known and s.owner:
@@ -78,6 +80,7 @@ func _draw() -> void:
 	for t: Dictionary in g.region.trips:
 		var s := Region.site(g, t.site)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0, 1)
+		if t.stage == "kept": continue
 		if t.stage == "back": u = 1 - u
 		var at := Region.HOME.lerp(Vector2(s.x, s.y), u)
 		draw_circle(at, 7, Look.INK)

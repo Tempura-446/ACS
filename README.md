@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.10.0`)
+## Latest Release (`v0.11.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.10.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.10.0/Cloudroot-0.10.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.10.0/Cloudroot-0.10.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.11.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.11.0/Cloudroot-0.11.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.11.0/Cloudroot-0.11.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.11.0, secret realms 秘境**: Every couple of weeks a gate opens for three days. Lead up to four people through a map of chambers, past sealed doors, guardians and a rival sect, to the one treasure at the heart, and get out before the air is gone.
 - **v0.10.0, 简体中文**: The whole game in simplified Chinese, written in the language of xianxia novels.
 - **v0.10.0, sect wars**: Lead up to six people against another sect's mountain, by the gate, over the wall or up the goat path. Their captain guesses the way you will come and remembers the last one. Win and name your terms; lose and they may hold your people.
 - **v0.9.0, command your battles**: Formations that beat each other, orders during the fight, and enemy captains with a small trained network behind them who answer your moves and remember how you fight. The game now also finds and installs its own updates.

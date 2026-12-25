@@ -28,7 +28,7 @@ const SPRITES := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "
 	"tuft0", "tuft1", "tuft2", "tuft3", "reed", "pagoda", "blossom", "lion",
 	"brazier", "basin", "wolf", "boar", "lynx", "blade", "shadow", "spring", "stele", "elder", "shrine", "post", "crane", "tortoise"]
 const FLOORS := ["slate", "jade", "sand", "carpet", "timber", "brick", "stone", "bronze"]
-const FOE := {"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx", "Iron Lotus blade": "blade"}
+const FOE := {"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx", "Iron Lotus blade": "blade", "Sword shade": "blade", "Star lynx": "lynx"}
 const CELL := Vector2i(96, 128)
 const FOOT := Vector2(48, 112)  ## where a sprite stands inside its cell
 const COLS := 10

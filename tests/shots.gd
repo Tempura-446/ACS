@@ -115,6 +115,9 @@ func go(part: String) -> void:
 		await ring()
 	elif part == "s":
 		await grow(20)
+	elif part == "u":
+		await grow(20)
+		await realms()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -1537,5 +1540,94 @@ func campaign() -> void:
 		await shot("X-" + id)
 		War.retreat(g)
 		g.battle.unseen = false
+		await wait(8)
+		calm(g)
+
+## A secret realm, from the signs in the air to the way home.
+func realms() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.hard = 1
+	g.time = maxi(g.time, 30 * Data.DAY + 10 * Data.HOUR)
+	while g.disciples.size() < 8: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		d.stage = maxi(d.stage, 4)
+		if not d.law: d.law = "ember"
+		d.hp = Person.max_hp(d)
+	for el: String in Data.ELS:
+		g.realm = {}
+		Realm._stir(g)
+		g.realm.el = el
+		if el == "wood":
+			main.hud._site = -1
+			main.hud.show_world()
+			await wait(20)
+			await shot("U1-signs")
+			main.hud.close_modal()
+		g.realm.opens = g.time
+		Realm.hourly(g)
+		var ids: Array = g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id)
+		if el == "wood":
+			main.hud._site = g.realm.site
+			main.hud.show_world()
+			await wait(20)
+			await shot("U2-open")
+			main.hud.realm.show()
+			main.hud.realm._who = ids
+			await wait(20)
+			await shot("U3-party")
+			shut()
+		Realm.send(g, ids)
+		Realm.arrive(g, g.region.trips[-1])
+		await wait(24)
+		await shot("U4-gate-" + el)
+		var r: Dictionary = g.realm
+		if el != "wood": r.rival.state = "gone"
+		var way: Array = Realm.ways(g)
+		if el == "wood":
+			# Through the first door with a finger on the map.
+			var map: Control = main.hud.modal.find_children("*", "RealmMap", true, false)[0]
+			await touch(map.get_global_transform_with_canvas() * (map.at(way[0]) * map.scale_to))
+			await wait(20)
+			print("chamber entered by touch: ", r.at == way[0])
+			await shot("U5-chamber")
+		r.at = r.rooms.size() - 1 if el in ["fire", "water"] else 4
+		r.rooms[r.at].kind = "heart" if el in ["fire", "water"] else "guard"
+		r.rooms[r.at].el = el
+		r.mode = "room"
+		r.air = 4
+		main.hud.realm.inside()
+		await wait(20)
+		await shot("U6-room-" + el)
+		main.hud.realm._do("fight")
+		g.battle.auto = false
+		await wait(10)
+		main.speed = 0
+		main.cam.zoom = Vector2(0.8, 0.8)
+		main._follow = -1.0
+		main.cam.position = Art.iso(Vector2(13.5, 13.5))
+		await wait(16)
+		await shot("U7-ground-" + el)
+		main.cam.zoom = Vector2(1.1, 1.1)
+		main._follow = 2.1
+		for i in 200:
+			if Realm.drawing(g): break
+			Sim.step(g)
+		main.speed = 1
+		await wait(20)
+		main.speed = 0
+		await shot("U8-fight-" + el)
+		for e: Dictionary in g.enemies: e.hp = 1.0
+		for i in 900: if Realm.fighting(g): Sim.step(g)
+		await wait(30)
+		await shot("U9-after-" + el)
+		if g.event and r.mode == "gift":
+			Events.choose(g, 0)
+			main.hud.realm.inside()
+			await wait(12)
+			await shot("UA-gift-" + el)
+		if g.event: Realm.act(g, "out")
+		g.event = {}
+		main.hud.close_modal()
 		await wait(8)
 		calm(g)

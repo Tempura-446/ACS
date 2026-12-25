@@ -43,7 +43,7 @@ static func text(g: Dictionary, m: Dictionary) -> String:
 			return t % who if m.kind == "peace" else (t % [m.n, who] if m.n > 1 else {"teach": "Give %s a lesson", "company": "Sit a while with %s", "spar": "Spar with %s"}[m.kind] % who)
 		"site":
 			var s := Region.site(g, m.what)
-			if m.kind == "hold": return t % [s.name, Sects.ALL[s.threat.sect].name if s.threat else "road"]
+			if m.kind == "hold": return t % [s.name, Sects.ALL[s.threat.sect].name] if s.threat else "Hold %s against all comers" % s.name
 			if m.kind == "rescue": return t % [m.note, s.name]
 			return t % (s.name if s.known else "a place lost in mist")
 	return t % m.n if "%d" in t else t

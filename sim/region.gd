@@ -16,7 +16,7 @@ const KIND := {
 	"ruin": ["Ruin", "Old halls, old traps. Treasure and scripture.", 1.15], "lair": ["Beast lair", "Dangerous. Herbs, spirit stones and glory.", 1.3],
 	"vale": ["Wild valley", "Rare herbs, if nothing has eaten them.", 0.75], "vein": ["Spirit vein", "Spirit stones in the rock.", 0.95],
 	"village": ["Village", "People, trade and gossip. Sometimes a new disciple.", 0.5], "shrine": ["Shrine", "Quiet places that give insight.", 0.7],
-	"rift": ["Secret realm", "The most dangerous places, and the best treasures.", 1.7], "seat": ["Sect seat", "Walk in as guests, or as something else.", 1.4],
+	"rift": ["Thin place", "The air is worn through here. Dangerous, with the best finds, and now and then a secret realm opens.", 1.7], "seat": ["Sect seat", "Walk in as guests, or as something else.", 1.4],
 }
 const REST := 9  ## days before a place is worth visiting again
 const PARTY := 3
@@ -148,7 +148,8 @@ static func recall(g: Dictionary, id: int) -> void:
 
 static func hourly(g: Dictionary) -> void:
 	for t: Dictionary in g.region.trips.duplicate():
-		if not g.region.trips.has(t): continue
+		# Behind the gate of a secret realm the hours of the valley do not pass.
+		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
 		for d: Dictionary in t.party:
 			d.hp = minf(Person.max_hp(d), d.hp + 0.4)
 			Lives.hourly(g, d)
@@ -171,6 +172,7 @@ static func hourly(g: Dictionary) -> void:
 			return
 		if g.time >= t.at:
 			if t.aim == "war": War.arrive(g, t)
+			elif t.aim == "realm": Realm.arrive(g, t)
 			else: _arrive(g, t, s)
 			return
 
@@ -300,7 +302,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
-	if t.aim not in ["fair", "trade", "war"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
