@@ -191,4 +191,34 @@ func test_raider_sprites_and_translation_safety() -> void:
 	var unk := Art.foe_sprite({"kind": "未知妖兽", "human": false, "el": ""})
 	ok(Art.SPRITES.has(unk), "unknown enemy falls back to valid sprite (%s)" % unk)
 
+func test_portrait_shader_preserves_modulate() -> void:
+	var sh: Shader = load("res://ui/portrait.gdshader")
+	ok(sh != null, "portrait.gdshader loads")
+	if sh != null:
+		ok(sh.code.contains("v_mod"), "portrait.gdshader captures vertex COLOR in v_mod")
+		ok(sh.code.contains("* v_mod"), "portrait.gdshader multiplies output COLOR by v_mod so modulate/self_modulate work")
+
+func test_portrait_imports_generate_mipmaps() -> void:
+	var dir := DirAccess.open("res://art/portraits")
+	ok(dir != null, "art/portraits directory opens")
+	var checked := 0
+	if dir != null:
+		dir.list_dir_begin()
+		var f := dir.get_next()
+		while f != "":
+			if f.ends_with(".webp.import"):
+				var txt := FileAccess.get_file_as_string("res://art/portraits/" + f)
+				ok(txt.contains("mipmaps/generate=true"), "%s enables mipmaps/generate=true" % f)
+				checked += 1
+			f = dir.get_next()
+		dir.list_dir_end()
+	ok(checked >= 13, "verified mipmap import settings on %d portraits" % checked)
+
+func test_painter_robe_safe_on_unknown_law() -> void:
+	eq(Painter.robe({}), Color("8f9a92"), "Painter.robe({}) returns mortal grey")
+	eq(Painter.robe({"law": "unknown"}), Color("8f9a92"), "Painter.robe unknown law falls back safely")
+	var k := Studio.look_key({"look": -42, "law": "unknown", "stage": 999})
+	ok(k != "", "Studio.look_key handles minimal/unknown/out-of-range dict cleanly")
+
+
 

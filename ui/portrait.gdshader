@@ -8,6 +8,12 @@ uniform float mood_warmth = 0.0;
 uniform float realm_glow = 0.0;
 uniform vec3 realm_color = vec3(0.96, 0.80, 0.42);
 
+varying vec4 v_mod;
+
+void vertex() {
+	v_mod = COLOR;
+}
+
 void fragment() {
 	vec4 tex = texture(TEXTURE, UV);
 	vec3 col = tex.rgb;
@@ -39,5 +45,5 @@ void fragment() {
 		col = mix(col, col * vec3(1.03, 1.01, 0.97), mood_warmth);
 	}
 
-	COLOR = vec4(clamp(col, 0.0, 1.0), tex.a);
+	COLOR = vec4(clamp(col, 0.0, 1.0), tex.a) * v_mod;
 }

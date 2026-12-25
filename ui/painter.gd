@@ -71,8 +71,9 @@ static func lock(ci: CanvasItem, a: Vector2, b: Vector2, w: float, bend: float, 
 		brush(ci, [at.call(0.34, 0.1), at.call(0.44, 0.12), at.call(0.53, 0.1)], shine(hair).lerp(hair, 0.35), w * 0.25)
 
 static func robe(d: Dictionary) -> Color:
-	if not d.get("law", ""): return Color("8f9a92")
-	return {"wood": Color("3c7d5c"), "fire": Color("a23c30"), "earth": Color("a77b3a"), "metal": Color("7d8798"), "water": Color("2f6699")}[Data.LAWS[d.law].el]
+	var law: String = str(d.get("law", ""))
+	if not Data.LAWS.has(law): return Color("8f9a92")
+	return {"wood": Color("3c7d5c"), "fire": Color("a23c30"), "earth": Color("a77b3a"), "metal": Color("7d8798"), "water": Color("2f6699")}[Data.LAWS[law].el]
 
 # --- portrait, 256 x 320 ---
 
