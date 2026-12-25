@@ -44,6 +44,10 @@ func _ready() -> void:
 		sfx.play("bad")
 		hud.toast("Attackers have entered the valley", "bad"))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
+	valley.burst_at.connect(func(k: String) -> void:
+		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0]}[k]
+		sfx.play(s[0], s[1], s[2])
+		if k == "ascend": sfx.play("rise", 0.7, -8.0))
 	_fit()
 	voice.setup(config)
 	_open(SaveGame.load_game())
@@ -103,6 +107,7 @@ func _process(dt: float) -> void:
 			save()
 	voice.tick(g, dt, running)
 	valley.refresh(dt, running)
+	if playing: sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt)
 	if _touch.is_empty():
 		cam.position += _glide * dt
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))

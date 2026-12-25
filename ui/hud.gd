@@ -33,6 +33,8 @@ var person := PersonPage.new()
 var stores := StoresPage.new()
 var halls := HallsPage.new()
 var me := MasterPage.new()
+var desk := DeskPage.new()
+var peak := PeakPage.new()
 
 # --- small builders ---
 
@@ -151,7 +153,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -346,6 +348,10 @@ func _process(dt: float) -> void:
 	elif g.bout: _show_bout()
 	elif g.event: _show_event()
 	elif g.won and not g.has("won_seen"): _show_won()
+	elif g.enemies.is_empty() and not place.visible and main.tool == "":
+		var id := Steward.lesson(g)
+		if id: desk.teach(id)
+		elif g.report.get("show", false) and not sheet.visible: desk.show()
 
 func _refresh_alerts() -> void:
 	var list := Sim.alerts(g) if place.visible == false else []
@@ -356,24 +362,9 @@ func _refresh_alerts() -> void:
 		alerts.remove_child(c)
 		c.queue_free()
 	alerts.add_theme_constant_override("separation", 6)
-	for a: Array in list.slice(0, 3):
-		var b := btn(a[0], func() -> void:
-			if a[1] >= 0:
-				if a[0].contains("promise") or a[0].contains("rank") or a[0].contains("leave"): _tab = "Talk"
-				elif a[0].contains("raise"): _tab = "Work"
-				elif a[0].contains("fork") or a[0].contains("law") or a[0].contains("ready") or a[0].contains("break"): _tab = "Qi"
-				elif a[0].contains("demon"): _tab = "Life"
-				open_disciple(a[1])
-			elif a[1] == -2:
-				_site = -1
-				for s: Dictionary in g.region.sites: if a[0].begins_with(s.name): _site = s.id
-				show_world()
-			elif a[1] == -3: board.show("Orders")
-			elif a[1] == -4: board.show("Posts")
-			elif a[1] == -5: me.gate()
-			elif a[0].begins_with("Nobody"): show_people()
-			elif a[0].begins_with("Not enough"): show_build()
-			else: stores.show("Goods"))
+	if list.size() > 3: list = list.slice(0, 2) + [["%d more on your desk" % (list.size() - 2), -7]]
+	for a: Array in list:
+		var b := btn(a[0], func() -> void: follow(a[0], a[1]))
 		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		b.custom_minimum_size.y = 44
 		b.add_theme_font_size_override("font_size", 17)
@@ -381,6 +372,27 @@ func _refresh_alerts() -> void:
 		alerts.add_child(b)
 	alerts.reset_size()
 	_layout()
+
+## Goes to the place where a matter can be settled.
+func follow(text: String, to: int) -> void:
+	if to >= 0:
+		if text.contains("promise") or text.contains("rank") or text.contains("leave"): _tab = "Talk"
+		elif text.contains("raise"): _tab = "Work"
+		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break"): _tab = "Qi"
+		elif text.contains("demon"): _tab = "Life"
+		open_disciple(to)
+	elif to == -2:
+		_site = -1
+		for s: Dictionary in g.region.sites: if text.begins_with(s.name): _site = s.id
+		show_world()
+	elif to == -3: board.show("Orders")
+	elif to == -4: board.show("Posts")
+	elif to == -5: me.gate()
+	elif to == -6: me.heir()
+	elif to == -7: desk.show()
+	elif text.begins_with("Nobody"): show_people()
+	elif text.begins_with("Not enough"): show_build()
+	else: stores.show("Goods")
 
 func toast(text: String, tone := "info") -> void:
 	if toasts.get_child_count() >= 2:
@@ -748,6 +760,7 @@ func show_log() -> void:
 				main.sfx.effects = not main.sfx.effects
 				main.save_settings()),
 			btn("Voices", show_voices),
+			btn("How things work", desk.lessons),
 			btn("Save and leave", func() -> void:
 				main.save()
 				close_sheet()
@@ -901,6 +914,10 @@ func _land(into: VBoxContainer, s: Dictionary) -> void:
 	if s.owner == "us":
 		into.add_child(lab("Our banner flies here. " + gives, 16, Look.tone("good")))
 		if s.threat: into.add_child(lab("The %s arrives in %d hours." % [Sects.ALL[s.threat.sect].name, maxi(0, ceili((s.threat.until - g.time) / float(Data.HOUR)))], 17, Look.tone("bad"), true))
+		if g.peak and g.peak.site == s.id: into.add_child(btn("Visit %s" % g.peak.name, peak.show, true))
+		elif g.peak.is_empty() and Peak.problem(g) == "": into.add_child(btn("Found a daughter house here", func() -> void:
+			peak.draft.site = s.id
+			peak.show(), true))
 		into.add_child(btn("Give it up" + (" to the %s, relations +6" % Sects.ALL[s.threat.sect].name if s.threat else ""), func() -> void:
 			Region.give_up(g, s)
 			_site_panel()))
@@ -1151,9 +1168,11 @@ func _show_event() -> void:
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)
-	var face: Dictionary = g.event.get("recruit", {})
+	var face: Dictionary = g.event.get("face", g.event.get("recruit", {}))
 	if g.event.get("sect", ""): face = Sects.leader(g.event.sect)
-	elif not face and Tales.LIST.has(g.event.id): face = Tales._find(g, g.event.who)
+	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
+	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
 		var p := Portrait.make(face, 128)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -1195,7 +1214,7 @@ func _show_trib() -> void:
 			if not can: return
 			Trib.strike(g, s)
 			main.save()
-			_flash()
+			main.valley.burst("strike", d.pos)
 			_show_trib())
 		if not can: card.modulate.a = 0.5
 		v.add_child(card)
@@ -1203,18 +1222,6 @@ func _show_trib() -> void:
 		Trib.withdraw(g)
 		main.save()
 		_show_trib()))
-
-func _flash() -> void:
-	main.sfx.play("thunder", randf_range(0.8, 1.1), -3)
-	main.valley.shake = 1.0
-	var f := ColorRect.new()
-	f.color = Color(0.85, 0.93, 1.0, 0.75)
-	f.set_anchors_preset(Control.PRESET_FULL_RECT)
-	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(f)
-	var tw := f.create_tween()
-	tw.tween_property(f, "color:a", 0.0, 0.45)
-	tw.tween_callback(f.queue_free)
 
 func _show_won() -> void:
 	g.won_seen = true

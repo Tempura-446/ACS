@@ -42,8 +42,11 @@ var _glow_tex: GradientTexture2D
 var shake := 0.0
 signal raid_at(pos: Vector2)
 signal sound(clip: String)
+signal burst_at(kind: String)
 
 var _mist: ColorRect
+var light := Effects.new()
+var _gloom := 0.0  ## how dark a tribulation has made the day
 
 func _init() -> void:
 	var noise := FastNoiseLite.new()
@@ -95,6 +98,7 @@ func _ready() -> void:
 	_wet.draw.connect(_draw_weather)
 	add_child(_wet)
 	add_child(tint)
+	add_child(light)
 
 func show_game(game: Dictionary) -> void:
 	g = game
@@ -110,6 +114,8 @@ func show_game(game: Dictionary) -> void:
 	_floats.clear()
 	_rings.clear()
 	_bolts.clear()
+	light.live.clear()
+	light.storm = {}
 	selected = -1
 	ghost = {}
 	var m := ShaderMaterial.new()
@@ -297,6 +303,12 @@ func refresh(dt: float, moving: bool) -> void:
 	_wet.queue_redraw()
 	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
 	(ground.material as ShaderMaterial).set_shader_parameter("sight", sight)
+	_gloom = move_toward(_gloom, float(not g.trib.is_empty()), dt * 1.5)
+	if g.trib and not g.trib.result:
+		var who := Person.find(g, g.trib.who)
+		if who: light.storm = {"pos": Art.iso(who.pos + Vector2(0.5, 0.5)), "wave": g.trib.wave}
+	else: light.storm = {}
+	light.tick(dt)
 	tint.color = sky()
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
@@ -446,13 +458,16 @@ func sky() -> Color:
 	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
 	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
 	if Cultivation.season(g)[0] == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
-	return c
+	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
+	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
 
 func _effect(x: Dictionary) -> void:
 	match x.kind:
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
+		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
+		"broke", "ascend": burst(x.kind, x.pos)
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)
 			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": col, "age": 0.0, "size": 19})
@@ -462,6 +477,12 @@ func _effect(x: Dictionary) -> void:
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
 			sound.emit("tap")
 		_: _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2), "age": 0.0})
+
+## Light at a place on the map, with the sound and the shaking that belong to it.
+func burst(kind: String, at: Vector2, color := Color("ffe9a8")) -> void:
+	light.add(kind, Art.iso(at + Vector2(0.5, 0.5)), color)
+	shake = maxf(shake, {"great": 0.6, "strike": 1.0, "ascend": 0.8, "broke": 0.35}.get(kind, 0.0))
+	burst_at.emit(kind)
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:
 	_floats.append({"pos": Art.iso(pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": text, "color": color, "age": 0.0})
@@ -558,7 +579,9 @@ func _draw_over() -> void:
 		_label(p + Vector2(0, 18), d.name.get_slice(" ", 1), 14, Look.TEXT)
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:
-		if figs.has("e%d" % e.id): _bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
+		if figs.has("e%d" % e.id): 
+			_bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
+			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
 	for u: Dictionary in g.guests:
 		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
 	for w: Dictionary in g.wonders:

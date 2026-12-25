@@ -5,7 +5,7 @@ class_name Tales
 ## Effects: gain {res: n}, pill {id: n}, mood [text, n] for everyone, mine [text, n], insight / qi for those present,
 ## learn (one person), hurt %, bond, rel, power, scar, relic, item [slot, tier], beast tier, reveal, recruit, raid, lose_day,
 ## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
-## storm (a great beast), house (closeness of the daughter house), partways (it leaves us: 1 kindly, -1 not),
+## depart (goes into the world for some years), storm (a great beast), house (closeness of the daughter house), partways (it leaves us: 1 kindly, -1 not),
 ## wed, duel, betray, release, and chance: %, "party", "one", "heart", "alone" or "loyal", with win and fail.
 ## Tales marked "called" never come by chance: something in the rules begins them.
 
@@ -74,6 +74,8 @@ const LIST := {
 		"options": [{"label": "Break the door and sit beside them", "chance": "heart", "win": {"demon": -70, "learn": 14, "mine": ["The master came through the door", 10]}, "fail": {"demon": -30, "scar": "demon"}}, {"label": "Burn herbs until it sleeps", "gain": {"herbs": -10}, "demon": -45}, {"label": "Let {who} win this alone", "chance": "alone", "win": {"demon": -100, "learn": 30, "mine": ["I beat it myself", 14]}, "fail": {"scar": "meridian", "hurt": 60, "demon": -20}}]},
 	"feudduel": {"at": "called", "two": true, "title": "Dawn, behind the kitchen", "text": "{who} has sent {other} a formal letter. It is four words long, and one of them is \"dawn\".",
 		"options": [{"label": "Let them settle it", "duel": "blood"}, {"label": "Wooden swords, and you hold the towel", "duel": "wood", "bond": 26}, {"label": "Stand between them", "chance": 50, "win": {"bond": 50}, "fail": {"loyal2": -8, "bond": -8}}]},
+	"wander": {"at": "called", "sect": [-100, 59], "title": "Shoes by the door", "text": "{who} has mended their travelling shoes three times this week. They would like to see what is on the other side of the pass, for a few years, and have been practising how to say it.",
+		"options": [{"label": "Bless the road and pack them lunch", "gain": {"rice": -4}, "depart": 1}, {"label": "Give them stones for the way", "gain": {"spirit": -6}, "depart": 1, "loyal": 2}, {"label": "Tell them to stay", "chance": "loyal", "win": {"loyal1": -6, "mine": ["The master said no", -9]}, "fail": {"betray": true}}]},
 	"ashes": {"at": "called", "title": "What was left over", "text": "{newcomer} is the last of the {was}, as far as anyone knows. They have the great bell's clapper in a sack, and will not say why.",
 		"options": [{"label": "Give them a bed and a hook for the sack", "recruit": true, "mood": ["We took in the last of them", 4]}, {"label": "Buy the clapper and wish them well", "gain": {"spirit": -3, "ore": 9}}, {"label": "Ask what their masters knew", "insight": 7}]},
 	"skyletter": {"at": "called", "title": "A letter folded out of cloud", "text": "It came down the chimney and did not burn. {above} writes that the food is dull, the company is worse, and that there is a parcel.",
@@ -295,6 +297,7 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("duel"): out.append("the loser is badly hurt, and there is an end to it" if o.duel == "blood" else "the loser is bruised")
 	if o.has("betray"): out.append("they leave in the night, and not with empty hands")
 	if o.has("release"): out.append("they leave as a friend")
+	if o.has("depart"): out.append("%s leaves, and will come back changed" % who)
 	if o.has("reveal"): out.append("learn of %d places" % o.reveal)
 	if o.has("recruit"): out.append("gain a disciple")
 	if o.has("student"): out.append("%s teaches them" % who)
@@ -380,6 +383,10 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 	if o.has("release") and who:
 		Sim.say(g, "%s left for the %s, and bowed at the gate." % [who.name, Sects.ALL[e.sect].name], "info")
 		Saga.leave(g, who, e.sect, "friend")
+		Person.remove(g, who, false)
+	if o.has("depart") and who:
+		Saga.leave(g, who, "", "friend" if Rng.chance(g, 0.75) else "foe")
+		Sim.say(g, "%s went down the steps two at a time, and waved from the pass." % who.name, "info")
 		Person.remove(g, who, false)
 	if o.has("reveal"):
 		var n := Region.reveal(g, o.reveal)

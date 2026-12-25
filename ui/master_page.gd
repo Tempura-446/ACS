@@ -9,15 +9,20 @@ var said := {}
 
 func show() -> void:
 	if h._toggle("me"): return
-	h._open_sheet("me", g.me.name, func() -> String: return str([g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.disciples.size(), int(g.stock.spirit)]), _body)
+	h._open_sheet("me", g.me.name, func() -> String: return str([g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
 
 func _body() -> void:
 	h.body.add_child(h.row([Portrait.make(Master.face(g), 92), h.col([
 		h.lab("Master of %s" % g.sect, 19, Look.GOLD, true),
 		h.lab("Fame %d. %s, in the eyes of the world." % [g.fame, Fairs.name_text(g)], 16),
+		h.lab("%d years old%s" % [Heir.age(g), ". The stairs are steep this year" if Heir.old(g) else ""], 16, Look.tone("bad") if Heir.old(g) else Look.MUTED),
 		h.lab("Admission day in %d days" % Admission.days_left(g) if g.gate.is_empty() else "The gate is open today", 16, Look.MUTED)] + ([h.lab("%s, %d days left" % [Endless.AGES[g.age.id].name, ceili((g.age.until - g.time) / float(Data.DAY))], 16, Look.MUTED)] if g.age else []), 4)], 12))
 	if g.gate: h.body.add_child(h.btn("Go to the gate", gate, true))
 	if g.age: h.body.add_child(h.lab(Endless.AGES[g.age.id].desc, 16, Look.MUTED))
+	h.body.add_child(h.flow([h.btn("On your desk", h.desk.show), h.btn(g.peak.get("name", "A second mountain"), h.peak.show)] if Peak.problem(g) == "" or g.peak or g.endless or g.goal >= 18 else [h.btn("On your desk", h.desk.show)]))
+	h.body.add_child(h.section("Who comes after you"))
+	var next := Heir.named(g)
+	h.body.add_child(h._card(h.row(([Portrait.make(next, 60)] if next else []) + [h.col([h.lab(next.name if next else "Nobody is named", 18, Look.TEXT, true), h.lab("%s. %d%% would follow them gladly" % [Data.RANKS[next.rank], Heir.standing(g, next)] if next else "You have about %d years" % maxi(0, Heir.years_left(g)), 16, Look.MUTED)], 2)], 10), heir))
 	h.body.add_child(h.section("Your heart"))
 	h.body.add_child(h.lab("You have time for one person every half day. Bonds cool when nobody tends them, and a secret does not keep for ever.", 16, Look.MUTED))
 	if g.me.hearts.is_empty(): h.body.add_child(h.lab("Nobody yet. You meet people by sharing a table at gatherings.", 17))
@@ -32,6 +37,15 @@ func _body() -> void:
 		h.body.add_child(h.section("Someone closer to home"))
 		h.body.add_child(h.lab("Core disciples and elders are your equals in everything but the seat. They are free to say no.", 16, Look.MUTED))
 		h.body.add_child(h.flow(free.map(func(d: Dictionary) -> Button: return h.btn(d.name, func() -> void: Master.notice(g, d)))))
+	if g.line:
+		h.body.add_child(h.section("Those who sat here before"))
+		for x: Dictionary in g.line: h.body.add_child(h.row([Portrait.make({"look": x.look, "law": x.law, "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 48), h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("Day %d to day %d. %s" % [int(x.from / Data.DAY) + 1, int(x.to / Data.DAY) + 1, {"age": "Died at %d, in their own bed" % x.age, "aside": "Grows chrysanthemums now", "sky": "Stepped off the altar and did not come down"}[x.how]], 16, Look.MUTED)], 0)], 10))
+	if g.sky:
+		h.body.add_child(h.section("Those above"))
+		h.body.add_child(h.lab(", ".join(g.sky.map(func(x: Dictionary) -> String: return x.name)), 17))
+	if g.exiles:
+		h.body.add_child(h.section("Those who left"))
+		for x: Dictionary in g.exiles: h.body.add_child(h.lab("%s, %s" % [x.person.name, "on the road, and on good terms" if x.mood == "friend" else ("with the %s" % Sects.ALL[x.sect].name if x.sect else "last seen walking fast")], 17, Look.TEXT if x.mood == "friend" else Look.tone("bad")))
 	var kids: Array = (g.children + Person.everyone(g)).filter(func(c: Dictionary) -> bool: return c.get("mine", false))
 	if kids:
 		h.body.add_child(h.section("Your children"))
@@ -60,6 +74,50 @@ func person(x: Dictionary) -> void:
 		v.add_child(c)
 	if x.state != "married": v.add_child(h.reasons(Master.odds(g, x, "propose" if x.state == "lover" else "court").why))
 	v.add_child(h.btn("Close", h.close_modal))
+
+# --- who comes after ---
+
+var _heir_said := ""
+
+func heir() -> void:
+	var v := h._modal("Who comes after you", "You go on leading the sect as whoever you name. The better the others think of them, the smoother it goes. They may say no.", true)
+	if _heir_said: v.add_child(h.lab("\u201c%s\u201d" % _heir_said, 19, Look.GOLD))
+	_heir_said = ""
+	var list := Heir.candidates(g)
+	if list.is_empty(): v.add_child(h.lab("Nobody yet. Core disciples, elders and your own grown children can be named.", 17, Look.MUTED))
+	for d: Dictionary in list.slice(0, 8):
+		var no := Heir.problem(g, d)
+		var c := h._card(h.row([Portrait.make(d, 60), h.col([h.row([h.lab(d.name, 18, Look.TEXT, true), h.lab("Standing %d" % Heir.standing(g, d), 16, Look.GOLD, true, false)]), h.lab("%s, %d. %s" % [Data.RANKS[d.rank], Lives.age(g, d), no if no else "%d%% to say yes" % Heir.odds(d)], 16, Look.MUTED)], 2)], 10), func() -> void: _heir_card(d))
+		v.add_child(c)
+	if Heir.named(g):
+		var aside := Heir.aside_problem(g)
+		var b := h.btn("Step aside now" if not aside else aside, func() -> void: h._confirm("Step aside?", "%s takes the seat today. You go on as them." % Heir.named(g).name, "Step aside", func() -> void: Heir.succeed(g, "aside")))
+		b.disabled = aside != ""
+		v.add_child(b)
+		if g.endless:
+			var sky := Heir.sky_problem(g)
+			var c := h.btn("Leave through the sky" if not sky else "To leave through the sky: " + sky.to_lower(), func() -> void: h._confirm("Leave through the sky?", "You go the way the others went. %s takes the seat, and everyone gathers Qi 6%% faster, for good." % Heir.named(g).name, "Go", func() -> void:
+				Heir.succeed(g, "sky")
+				h.main.valley.burst("ascend", Vector2(World.center(g)))))
+			c.disabled = sky != ""
+			c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			v.add_child(c)
+	v.add_child(h.btn("Close", h.close_modal))
+
+func _heir_card(d: Dictionary) -> void:
+	var no := Heir.problem(g, d)
+	var v := h._modal(d.name, "", true)
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %s, %d years old" % [Data.RANKS[d.rank], Data.STAGES[d.stage].name, Lives.age(g, d)], 17, Look.GOLD, true), h.lab(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][0], 17, Look.TEXT, true), h.lab("For everyone, as long as they sit there: %s" % Items.stat_text(Heir.GIFTS[d.path if Heir.GIFTS.has(d.path) else ""][1]).to_lower(), 16)], 4)], 12))
+	v.add_child(h.section("What the others think: %d" % Heir.standing(g, d)))
+	v.add_child(h.reasons(Heir.reasons(g, d)))
+	var b := h.btn("Ask them: %d%% to say yes" % Heir.odds(d) if not no else no, func() -> void:
+		_heir_said = Heir.ask(g, d)
+		h.main.sfx.play("good" if g.me.heir == d.id else "bad")
+		h.main.save()
+		heir(), true)
+	b.disabled = no != ""
+	v.add_child(b)
+	v.add_child(h.btn("Back", heir))
 
 # --- the gate ---
 

@@ -29,6 +29,14 @@ static func call_allies(g: Dictionary) -> void:
 			u.stage = "fight"
 			u.power = 6 + g.sects[id].power * 0.08
 		Sim.say(g, "The %s sends two fighters to our side." % Sects.ALL[id].name, "good")
+	if g.peak and g.peak.lean == "watch":
+		for i in 2: arrive(g, stranger(g, ""), g.peak.name, {})
+		var best: Array = g.peak.people.map(func(d: Dictionary) -> float: return Person.attack(d))
+		best.sort()
+		for u: Dictionary in g.guests.slice(-2):
+			u.stage = "fight"
+			u.power = maxf(6, best[-1] * 0.7)
+		Sim.say(g, "Two fighters come running from %s." % g.peak.name, "good")
 
 static func step(g: Dictionary) -> void:
 	for u: Dictionary in g.guests.duplicate():

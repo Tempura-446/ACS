@@ -11,7 +11,7 @@ func run(t: Object, seeds: Array) -> void:
 		var marks := {}
 		var built := 0
 		var seen := 0
-		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
+		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else 260
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
 		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
@@ -66,7 +66,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	if Cup.open(g) and g.cup.who < 0:
 		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
 		g.cup.who = top.id
-	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d): Endless.ascend(g, d)
+	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d) and g.disciples.size() > 3: Endless.ascend(g, d)
 	for d: Dictionary in g.disciples:
 		if OS.has_environment("NEGLECT"): break
 		if Lives.may_rise(d): Lives.promote(g, d)
@@ -77,6 +77,7 @@ func _manage(g: Dictionary, built: int) -> int:
 				Items.give(g, d, it)
 				break
 	_economy(g)
+	_house(g)
 	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
 	for s: Dictionary in g.region.sites:
 		if s.threat and s.owner == "us":
@@ -112,6 +113,15 @@ func _manage(g: Dictionary, built: int) -> int:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
+
+## An heir in good time, and a daughter house once there are people to spare.
+func _house(g: Dictionary) -> void:
+	if g.me.heir < 0 and Heir.years_left(g) <= 6: for d: Dictionary in Heir.candidates(g): if Heir.problem(g, d) == "" and g.me.heir < 0: Heir.ask(g, d)
+	if Heir.sky_problem(g) == "" and Heir.years_left(g) < 10: Heir.succeed(g, "sky")
+	if Peak.problem(g) == "" and g.disciples.size() >= 10:
+		var go: Array = Peak.heads(g).slice(0, 1) + g.disciples.filter(func(d: Dictionary) -> bool: return d.rank < 2 and Peak.may_go(d)).slice(0, 2)
+		Peak.found(g, Peak.sites(g)[0].id, go.map(func(d: Dictionary) -> int: return d.id), Peak.LEANS.keys()[int(g.time) / 7 % 4])
+	if g.peak: for a: String in ["letter", "cart"]: if g.peak.bond < 75 and int(g.time / Data.DAY) % 3 == 0: Peak.act(g, a)
 
 ## Posts for about half the sect, paid what people ask, as long as the chest can bear it.
 func _economy(g: Dictionary) -> void:

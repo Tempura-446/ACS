@@ -63,6 +63,7 @@ func _draw() -> void:
 			draw_line(flag, flag + Vector2(0, 20), Look.INK, 2.4)
 			draw_rect(Rect2(flag, Vector2(13, 9)), Look.INK)
 			draw_rect(Rect2(flag + Vector2(1, 1), Vector2(11, 7)), Look.GOLD if s.owner == "us" else Look.EL[Sects.ALL[s.owner].el])
+		if g.peak and g.peak.site == s.id: _label(font, at + Vector2(0, 38), g.peak.name, Look.GOLD)
 		if s.threat and s.owner == "us": draw_arc(at, 23, 0, TAU, 28, Look.CINNABAR, 3)
 		if s.kind == "seat":
 			var st: Dictionary = g.sects[s.sect]

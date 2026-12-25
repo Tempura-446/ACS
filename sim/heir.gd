@@ -1,7 +1,7 @@
 class_name Heir
 ## The master grows old. Whoever is named goes on leading as the new master, and the sect goes on with them.
 
-const LIFE := 72  ## years a master may count on, before fame and good living add to them
+const LIFE := 72  ## years a master may count on. The seat wears people out, whatever their realm; a great name helps
 const AGAIN := 5  ## days before someone who said no can be asked again
 const GIFTS := {
 	"sword": ["The Sword's Seat", {"attack": 0.08}], "body": ["The Mountain's Seat", {"health": 0.1}], "cauldron": ["The Maker's Seat", {"work": 0.1}],
@@ -42,6 +42,8 @@ static func reasons(g: Dictionary, d: Dictionary) -> Array:
 	var why := [[Data.RANKS[d.rank], d.rank * 6], [Data.STAGES[d.stage].name, d.stage * 2], ["How the others feel about them", clampi(roundi(liked / maxf(1, all.size()) * 0.5), -25, 25)], ["Loyalty", roundi((d.loyal - 50) * 0.2)]]
 	if d.get("mine", false): why.append(["Your own child", 12])
 	if d.path == "crooked": why.append(["The Crooked Path", -15])
+	var late := Lives.age(g, d) - 48
+	if late > 0: why.append(["%d years old already" % Lives.age(g, d), -mini(30, late)])
 	var above: int = all.filter(func(o: Dictionary) -> bool: return o.rank > d.rank).size()
 	if above: why.append(["Others stand higher", -6 * above])
 	return why.filter(func(w: Array) -> bool: return w[1] != 0)

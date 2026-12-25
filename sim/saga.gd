@@ -88,6 +88,11 @@ static func daily(g: Dictionary) -> void:
 		return
 	if _letters(g): return
 	_vows(g)
+	if g.event or g.exiles.size() >= 2 or g.disciples.size() < 5 or g.time < g.next_leave or not Rng.chance(g, 0.08): return
+	var restless: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 6 and d.job.is_empty() and d.partner < 0 and d.mission < 0 and not d.get("spouse", false) and d.id != g.me.heir and (Mind.temper(d).curious > 0.55 or d.traits.has("proud")))
+	if restless.is_empty(): return
+	g.next_leave = g.time + Rng.i(g, 15, 26) * Data.DAY
+	Tales.begin(g, ["wander"], {"who": Rng.pick(g, restless).id})
 
 static func _busy(g: Dictionary) -> bool:
 	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty()
