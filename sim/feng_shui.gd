@@ -1,0 +1,77 @@
+class_name FengShui
+## Every point of a room's score comes with a reason the player can read.
+
+static func element(type: String, mat: String) -> String:
+	var el: String = Data.ROOMS[type].el
+	return el if el else Data.MATS[mat].el
+
+## `r` needs type, mat, x, y, and id when the room already exists.
+static func score(g: Dictionary, r: Dictionary) -> Dictionary:
+	var d: Dictionary = Data.ROOMS[r.type]
+	var el := element(r.type, r.mat)
+	var mat: String = Data.MATS[r.mat].el
+	var why := []
+	if d.el:
+		var m: String = Data.EL_NAME[mat]
+		var e: String = Data.EL_NAME[el]
+		if Data.GENERATES[mat] == el:
+			why.append(["%s material feeds %s" % [m, e], 20])
+		elif mat == el:
+			why.append(["%s material matches the room" % m, 14])
+		elif Data.CONTROLS[mat] == el:
+			why.append(["%s material stifles %s" % [m, e], -20])
+		elif Data.GENERATES[el] == mat:
+			why.append(["%s material drains %s" % [m, e], -6])
+
+	var q := 0.0
+	for j in range(r.y, r.y + d.h):
+		for i in range(r.x, r.x + d.w):
+			if i >= 0 and j >= 0 and i < g.w and j < g.h:
+				q += g.vein[j * g.w + i]
+	var ley := roundi(q / (d.w * d.h) * 35)
+	if ley:
+		why.append(["Ley line beneath", ley])
+	if _has(g, r, r.y - 4, r.y - 1, World.ROCK):
+		why.append(["Mountain at its back (north)", 10])
+	if _has(g, r, r.y + d.h, r.y + d.h + 3, World.WATER):
+		why.append(["Water at its front (south)", 10])
+	if _has(g, r, r.y - 4, r.y - 1, World.WATER):
+		why.append(["Water at its back (north)", -6])
+
+	var near := 0
+	var mine := Rect2i(r.x, r.y, d.w, d.h).grow(3)
+	for o: Dictionary in g.rooms:
+		if o.id == r.get("id", -1) or not mine.intersects(World.room_rect(o)):
+			continue
+		var oe := element(o.type, o.mat)
+		var v := 8 if Data.GENERATES[oe] == el else (-9 if Data.CONTROLS[oe] == el else 0)
+		var limited := clampi(near + v, -24, 24)
+		if limited != near:
+			why.append([("Fed by the %s nearby" if v > 0 else "Stifled by the %s nearby") % Data.ROOMS[o.type].name.to_lower(), limited - near])
+		near = limited
+	var total := 0
+	for w: Array in why:
+		total += w[1]
+	return {"score": total, "why": why}
+
+static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> bool:
+	for j in range(maxi(0, y0), mini(g.h - 1, y1) + 1):
+		for i in range(maxi(0, r.x), mini(g.w, r.x + Data.ROOMS[r.type].w)):
+			if g.terrain[j * g.w + i] == kind:
+				return true
+	return false
+
+static func power(g: Dictionary, r: Dictionary) -> float:
+	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8)
+
+static func grade(s: int) -> String:
+	if s >= 50: return "Blessed"
+	if s >= 25: return "Auspicious"
+	if s >= 5: return "Fair"
+	return "Plain" if s >= -5 else "Ill-omened"
+
+## Percent bonus a hall of one element gives a law of another.
+static func harmony(room_el: String, law_el: String) -> int:
+	if Data.GENERATES[room_el] == law_el: return 30
+	if room_el == law_el: return 20
+	return -25 if Data.CONTROLS[room_el] == law_el else 0

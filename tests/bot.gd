@@ -1,0 +1,76 @@
+class_name Bot
+extends RefCounted
+## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
+
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "field", "library", "hall", "dorm", "tower", "altar", "field"]
+
+func run(t: Object, seeds: Array) -> void:
+	for s: int in seeds:
+		var g := Sim.new_game(s * 1001, "Bot")
+		var start := Time.get_ticks_msec()
+		var marks := {}
+		var built := 0
+		while g.time < 260 * Data.DAY and not g.won and not g.lost:
+			Sim.step(g)
+			g.fx.clear()
+			if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
+			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
+			if int(g.time) % 40 == 0: built = _manage(g, built)
+			if g.trib: _tribulation(g)
+		if OS.has_environment("LOG"):
+			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
+		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)
+		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.stock, g.pills, Time.get_ticks_msec() - start])
+		t.ok(g.won, "seed %d reaches Golden Core" % s)
+		for d: Dictionary in g.disciples:
+			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
+		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
+
+func _manage(g: Dictionary, built: int) -> int:
+	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):
+		var type: String = PLAN[built]
+		if type == "altar": g.targets.spirit = 30
+		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
+		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
+	g.orders = {"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0}
+	var star := {}
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		if star.is_empty() or d.stage * 10000 + d.qi > star.stage * 10000 + star.qi: star = d
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		var want: String = "cultivate" if d == star and g.goal >= 4 else (["labor", "alchemy", "guard", "balanced"][(i - int(i > g.disciples.find(star))) % 4] if g.goal >= 4 else "balanced")
+		if d.focus != want: Person.set_focus(d, want)
+		if not d.law:
+			var best := "greenwood"
+			for l: String in Data.LAWS:
+				if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+			Cultivation.choose_law(g, d, best)
+		if Cultivation.can_break(d) and Cultivation.odds(g, d, g.pills.foundation > 0).chance >= 60: Cultivation.attempt(g, d, true)
+		if Trib.ready(g, d) and d.hp >= Person.max_hp(d) * 0.95:
+			Trib.start(g, d, true)
+			break
+	return built
+
+func _best(g: Dictionary, type: String) -> Dictionary:
+	var best := {}
+	var top := -999.0
+	var c := World.center(g)
+	for mat: String in Data.MATS:
+		if not Sim.can_afford(g, Sim.room_cost(type, mat)): continue
+		for y in range(c.y - 10, c.y + 10):
+			for x in range(c.x - 10, c.x + 10):
+				if World.place_problem(g, type, x, y): continue
+				var spot := {"type": type, "mat": mat, "x": x, "y": y}
+				var s: float = FengShui.score(g, spot).score - Vector2(x - c.x, y - c.y).length() * 2
+				if s > top:
+					top = s
+					best = spot
+	return best
+
+func _tribulation(g: Dictionary) -> void:
+	while g.trib and not g.trib.result:
+		Trib.strike(g, "guard" if g.trib.wave >= 4 else "endure")
+	if g.trib.result == "dead": print("  a tribulation death")
+	Trib.close(g)

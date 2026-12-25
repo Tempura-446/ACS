@@ -1,0 +1,127 @@
+class_name Cultivation
+
+const BASE := 0.2  ## Qi per step before bonuses
+
+static func season(g: Dictionary) -> Array:
+	return Data.SEASONS[int(g.time / (Data.DAY * Data.SEASON_DAYS)) % 5]
+
+## Itemised percentage bonuses; `room` is {} when meditating outdoors.
+static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
+	var out := []
+	var law: String = d.law
+	if law:
+		var el: String = Data.LAWS[law].el
+		out.append(["%s root %d" % [Data.EL_NAME[el], d.roots[el]], int(d.roots[el] * 0.7)])
+		if season(g)[1] == el:
+			out.append(["%s favours %s" % [season(g)[0], Data.EL_NAME[el]], 15])
+	if room.is_empty():
+		out.append(["Meditating outdoors", -40])
+	else:
+		var s: int = FengShui.score(g, room).score
+		if s: out.append(["Hall feng shui", s])
+		if law:
+			var h := FengShui.harmony(FengShui.element(room.type, room.mat), Data.LAWS[law].el)
+			if h: out.append(["Hall element and law", h])
+		for o: Dictionary in g.disciples:
+			if o.id != d.id and o.task.get("room", -1) == room.id:
+				var b: float = d.bonds.get(o.id, 0.0)
+				if b >= 40: out.append(["Beside a friend", 12])
+				elif b <= -30: out.append(["Beside a rival", -12])
+	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
+	if d.traits.has("proud"): out.append(["Proud", 10])
+	if d.mood >= 70: out.append(["High spirits", 10])
+	elif d.mood < 30: out.append(["Low spirits", -20])
+	var c: int = d.scars.count("meridian")
+	if c: out.append(["Cracked meridian", -10 * c])
+	return out
+
+static func qi_rate(g: Dictionary, d: Dictionary, room: Dictionary) -> float:
+	var s := 0.0
+	for r: Array in qi_reasons(g, d, room):
+		s += r[1]
+	return BASE * maxf(0.2, 1.0 + s / 100.0)
+
+static func need(d: Dictionary) -> float:
+	return Data.STAGES[d.stage].need
+
+static func is_full(d: Dictionary) -> bool:
+	return d.stage < 7 and d.qi >= need(d)
+
+static func gain(g: Dictionary, d: Dictionary, qi: float) -> void:
+	if d.stage >= 7:
+		return
+	d.qi = minf(need(d), d.qi + qi)
+	if not is_full(d) or d.stage == 3 or d.stage == 6 or (d.stage == 0 and not d.law):
+		return
+	_advance(g, d)
+
+static func _advance(g: Dictionary, d: Dictionary) -> void:
+	d.stage += 1
+	d.qi = 0.0
+	d.hp = Person.max_hp(d)
+	Person.feel(g, d, "A step along the Way", 8, 3)
+	Sim.say(g, "%s reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
+	Person.check_ambition(g, d)
+
+static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
+	if d.law == law:
+		return
+	if d.law:
+		d.qi *= 0.5
+	d.law = law
+	d.task = {}
+	d.hp = minf(d.hp, Person.max_hp(d))
+	gain(g, d, 0)
+
+static func best_hall(g: Dictionary) -> int:
+	var best := -1000
+	for r: Dictionary in g.rooms:
+		if r.type == "hall" and r.done:
+			best = maxi(best, FengShui.score(g, r).score)
+	return best
+
+## Itemised odds of the Foundation breakthrough, in percent points.
+static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
+	var why := [["Base chance", 35]]
+	if d.insight >= 1: why.append(["Insight %d" % d.insight, int(d.insight * 0.3)])
+	if d.law:
+		var el: String = Data.LAWS[d.law].el
+		why.append(["%s root %d" % [Data.EL_NAME[el], d.roots[el]], int((d.roots[el] - 30) * 0.2)])
+		if season(g)[1] == el: why.append(["%s favours the law" % season(g)[0], 6])
+	var hall := best_hall(g)
+	if hall > -1000: why.append(["Best meditation hall", clampi(int(hall * 0.25), -10, 15)])
+	else: why.append(["No meditation hall", -10])
+	if use_pill: why.append(["Foundation pill", 20])
+	why.append(["Mood %d" % d.mood, clampi(int((d.mood - 50) * 0.2), -10, 10)])
+	if d.hp < Person.max_hp(d) * 0.8: why.append(["Wounded", -12])
+	if d.traits.has("serene"): why.append(["Serene", 6])
+	if d.traits.has("reckless"): why.append(["Reckless", -5])
+	var demons: int = d.scars.count("demon")
+	if demons: why.append(["Heart demon", -8 * demons])
+	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
+	var t := 0
+	for w: Array in why: t += w[1]
+	return {"chance": clampi(t, 5, 95), "why": why}
+
+static func can_break(d: Dictionary) -> bool:
+	return d.stage == 3 and is_full(d) and not d.downed
+
+static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
+	if not can_break(d):
+		return false
+	use_pill = use_pill and g.pills.foundation > 0
+	var c: int = odds(g, d, use_pill).chance
+	if use_pill:
+		g.pills.foundation -= 1
+	d.task = {}
+	if Rng.chance(g, c / 100.0):
+		d.insight *= 0.5
+		_advance(g, d)
+		return true
+	d.qi *= 0.6
+	d.hp = maxf(5.0, d.hp * 0.4)
+	d.insight = minf(100, d.insight + 12)
+	Person.feel(g, d, "A failed breakthrough", -15, 5)
+	Sim.say(g, "%s failed to break through and lost much of their Qi. The lesson gave 12 insight." % d.name, "bad", d.id)
+	Person.scar(g, d, Rng.pick(g, ["meridian", "demon"]))
+	return false

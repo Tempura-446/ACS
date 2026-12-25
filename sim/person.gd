@@ -1,0 +1,171 @@
+class_name Person
+## A disciple's creation, body, mood and bonds.
+
+static func create(g: Dictionary, at: Vector2) -> Dictionary:
+	var name := ""
+	for _i in 60:
+		name = "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)]
+		if not g.disciples.any(func(o: Dictionary) -> bool: return o.name == name) and not g.fallen.has(name):
+			break
+	var traits := []
+	while traits.size() < 2:
+		var t: String = Rng.pick(g, Data.TRAITS.keys())
+		if not traits.has(t):
+			traits.append(t)
+	var roots := {}
+	for e: String in Data.ELS:
+		roots[e] = Rng.i(g, 5, 45)
+	roots[Rng.pick(g, Data.ELS)] = Rng.i(g, 60, 95)
+	var d := {
+		"id": g.next_id, "name": name, "look": Rng.i(g, 0, 9999), "traits": traits, "roots": roots,
+		"ambition": Rng.pick(g, Data.AMBITIONS.keys()), "ambition_done": false,
+		"pos": at, "hp": 60.0, "food": Rng.between(g, 70, 95), "rest": Rng.between(g, 75, 100), "mood": 60.0, "moodlets": [],
+		"stage": 0, "qi": 0.0, "law": "", "insight": 0.0, "scars": [],
+		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4)},
+		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
+		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
+	}
+	g.next_id += 1
+	set_focus(d, "balanced")
+	d.hp = max_hp(d)
+	return d
+
+static func set_focus(d: Dictionary, focus: String) -> void:
+	d.focus = focus
+	for i in Data.JOBS.size():
+		d.prio[Data.JOBS[i]] = Data.FOCI[focus].prio[i]
+	d.task = {}
+
+static func set_prio(d: Dictionary, job: String, v: int) -> void:
+	d.prio[job] = v
+	d.focus = "custom"
+
+static func find(g: Dictionary, id: int) -> Dictionary:
+	for d: Dictionary in g.disciples:
+		if d.id == id:
+			return d
+	return {}
+
+static func realm(d: Dictionary) -> int:
+	return Data.STAGES[d.stage].realm
+
+static func max_hp(d: Dictionary) -> float:
+	var v: float = 60.0 + d.stage * 20.0
+	if d.traits.has("hardy"): v *= 1.2
+	if d.law == "mountain": v *= 1.2
+	return v * pow(0.9, d.scars.count("limp"))
+
+static func attack(d: Dictionary) -> float:
+	var v: float = 4.0 + d.skills.combat * 0.9 + d.stage * 3.0
+	if d.traits.has("reckless"): v *= 1.2
+	if d.law == "blade": v *= 1.35
+	if d.law == "ember": v *= 1.1
+	return v
+
+static func armor(d: Dictionary) -> float:
+	return minf(0.5, d.stage * 0.05 + d.skills.combat * 0.01)
+
+static func work_speed(d: Dictionary, skill: String) -> float:
+	var v: float = 0.7 + d.skills[skill] * 0.05
+	if d.traits.has("diligent"): v *= 1.25
+	if d.traits.has("dreamer"): v *= 0.85
+	if d.mood < 25: v *= 0.7
+	return v
+
+static func learn(d: Dictionary, skill: String, xp: float) -> void:
+	d.skills[skill] = minf(20.0, d.skills[skill] + xp / (1.0 + d.skills[skill] * 0.6))
+
+static func feel(g: Dictionary, d: Dictionary, text: String, val: int, days: float) -> void:
+	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.text != text)
+	d.moodlets.append({"text": text, "val": val, "until": g.time + int(days * Data.DAY)})
+
+static func friends(d: Dictionary) -> int:
+	return d.bonds.values().filter(func(v: float) -> bool: return v >= 40).size()
+
+static func rivals(d: Dictionary) -> int:
+	return d.bonds.values().filter(func(v: float) -> bool: return v <= -30).size()
+
+## What the mood is drifting towards, itemised.
+static func mood_reasons(d: Dictionary) -> Array:
+	var out := [["Everyday life", 50]]
+	if d.traits.has("serene"): out.append(["Serene", 10])
+	var f := friends(d)
+	if f: out.append(["Close friends", mini(15, f * 6)])
+	var r := rivals(d)
+	if r: out.append(["Rivals", maxi(-15, r * -5)])
+	if d.food < 20: out.append(["Hungry", -20])
+	if d.rest < 15: out.append(["Exhausted", -12])
+	if d.hp < max_hp(d) * 0.5: out.append(["In pain", -10])
+	var demons: int = d.scars.count("demon")
+	if demons: out.append(["Heart demon", -8 * demons])
+	if d.ambition_done: out.append(["Ambition fulfilled", 12])
+	for m: Dictionary in d.moodlets:
+		out.append([m.text, m.val])
+	return out
+
+static func mood_target(d: Dictionary) -> float:
+	var s := 0.0
+	for r: Array in mood_reasons(d):
+		s += r[1]
+	return clampf(s, 0, 100)
+
+static func check_ambition(g: Dictionary, d: Dictionary) -> void:
+	if d.ambition_done:
+		return
+	var ok := false
+	match d.ambition:
+		"ascend": ok = realm(d) >= 2
+		"alchemist": ok = d.brewed >= 8
+		"slayer": ok = d.kills >= 5
+		"friend": ok = friends(d) >= 2
+		"scholar": ok = d.insight >= 60
+	if ok:
+		d.ambition_done = true
+		d.insight = minf(100, d.insight + 20)
+		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "good", d.id)
+
+## Called once an hour: people who share a place grow closer, or don't.
+static func mingle(g: Dictionary) -> void:
+	var n: int = g.disciples.size()
+	for i in n:
+		for j in range(i + 1, n):
+			var a: Dictionary = g.disciples[i]
+			var b: Dictionary = g.disciples[j]
+			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
+				continue
+			var click := float(hash(mini(a.look, b.look) * 10007 + maxi(a.look, b.look)) % 100) / 100.0
+			var v := click * 1.1 - 0.25
+			for t: Dictionary in [a, b]:
+				if t.traits.has("warm"): v += 0.35
+				if t.traits.has("proud"): v -= 0.3
+			_bond(g, a, b, v)
+
+static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
+	var old: float = a.bonds.get(b.id, 0.0)
+	var now := clampf(old + v, -100, 100)
+	a.bonds[b.id] = now
+	b.bonds[a.id] = now
+	if old < 40 and now >= 40:
+		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good", a.id)
+	elif old > -30 and now <= -30:
+		Sim.say(g, "%s and %s have become rivals." % [a.name, b.name], "bad", a.id)
+
+static func change_bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
+	_bond(g, a, b, v)
+
+static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
+	d.scars.append(id)
+	d.hp = minf(d.hp, max_hp(d))
+	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
+
+static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	g.disciples.erase(d)
+	for o: Dictionary in g.disciples:
+		var b: float = o.bonds.get(d.id, 0.0)
+		o.bonds.erase(d.id)
+		if died:
+			feel(g, o, "Mourning %s" % d.name, -22 if b >= 40 else -8, 6)
+	if died:
+		g.fallen.append(d.name)
+	if g.disciples.is_empty():
+		g.lost = true
