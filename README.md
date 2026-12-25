@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.9.0`)
+## Latest Release (`v0.10.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.9.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.9.0/Cloudroot-0.9.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.9.0/Cloudroot-0.9.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.10.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.10.0/Cloudroot-0.10.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.10.0/Cloudroot-0.10.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.10.0, sect wars**: Lead up to six people against another sect's mountain, by the gate, over the wall or up the goat path. Their captain guesses the way you will come and remembers the last one. Win and name your terms; lose and they may hold your people.
 - **v0.9.0, command your battles**: Formations that beat each other, orders during the fight, and enemy captains with a small trained network behind them who answer your moves and remember how you fight. The game now also finds and installs its own updates.
 - **v0.8.0, the five elements**: Elements beat each other in every fight. Scouts name what is coming, Today shows who should meet it, towers strike with what they are built of, and the right weapon or art matters in raids, on the road and on the contest stage.
 - **v0.7.0, treasures and 顿悟**: Twelve legendary treasures, three legendary beasts and five mythical treasures with spirits of their own, each the only one in the world and each with a real power. Follow rumours, win them from rivals, and keep them from being taken. Sudden revelations give people gifts for life or a leap in cultivation. Every person has six attributes, seventeen skills, an obsession waiting for them and a page of ties, titles to earn and a family tree. Gear and arts carry an element, and help people strong in it more. Thirteen new posts include a chronicler who writes the annals.
@@ -40,7 +41,7 @@ Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releas
     godot --headless -s tests/run.gd -- part 0 4      # every fourth test; run parts 0 to 3 side by side
     godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
     ENDLESS=240 godot --headless -s tests/run.gd -- bot 1   # the same without an end; also HARD=0..2, NEGLECT=1, NOWAGES=1
-    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to s)
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to t)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
     python3 tools/han-font.py FULL_FONT.woff2         # after using new Chinese characters
@@ -52,7 +53,7 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `steward.gd` the morning desk, standing orders and explanations, `hardship.gd` hard seasons, `heir.gd` who comes after you,
 `saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain,
 `relics.gd` the things there is only one of, `dawn.gd` sudden revelations, `stats.gd` attributes, skills and obsessions,
-`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
+`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
 `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 

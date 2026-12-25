@@ -78,6 +78,7 @@ static func alarm(g: Dictionary) -> bool:
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
+	if War.on(g): return d.hp >= Person.max_hp(d) * lerpf(0.28, 0.1, Mind.temper(d).brave)
 	# Brave people fight on when the timid have already fallen back.
 	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * lerpf(0.34, 0.12, Mind.temper(d).brave): return false
 	return not d.traits.has("timid") or d.prio.guard >= 3
@@ -91,7 +92,7 @@ static func falls_back(g: Dictionary, d: Dictionary) -> bool:
 	if not fleeing or d.task.path.is_empty() or int(g.time) % 20 == d.id % 20:
 		var best := World.center(g)
 		var top := -1e9
-		var spots: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y))
+		var spots: Array = [Vector2i((g.away.camp as Vector2).round())] if War.on(g) else g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y))
 		for i in 8: spots.append(Vector2i((d.pos + Vector2.from_angle(i * TAU / 8) * 8).round()))
 		for i: int in spots.size():
 			var p: Vector2i = spots[i]
@@ -151,7 +152,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		# Meet attackers near home rather than chasing them across the valley.
 		var to := Vector2i(foe.pos.round())
 		if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10:
-			d.task.path = World.path(g, d.pos, to) if foe.pos.distance_to(Vector2(World.center(g))) < 13 or Battle.on(g) and g.battle.order in ["charge", "captain"] else World.path(g, d.pos, World.center(g))
+			d.task.path = World.path(g, d.pos, to) if War.on(g) or foe.pos.distance_to(Vector2(World.center(g))) < 13 or Battle.on(g) and g.battle.order in ["charge", "captain"] else World.path(g, d.pos, World.center(g))
 		Brain.walk(g, d)
 	d.cool -= 1
 
@@ -287,6 +288,8 @@ static func _won(g: Dictionary) -> void:
 	if g.raid_kind in ["rival", "siege"]:
 		g.sects[g.raid_sect].power = maxf(20, g.sects[g.raid_sect].power - (4 if g.band.get("fled", false) else 8))
 		Sects.change(g, g.raid_sect, 8, "We beat their raiders")
+		g.sects[g.raid_sect].struck = g.time
+		War.tally(g, g.raid_sect, 1)
 	_schedule(g)
 
 static func _schedule(g: Dictionary) -> void:
@@ -299,9 +302,13 @@ static func _schedule(g: Dictionary) -> void:
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
 	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, [0.5, 0.7, 0.75][g.hard]) else "beast"
+	# A sect at war with us has other things on its mind than waiting.
+	if g.feud and g.raid_sect != g.feud.sect and Rng.chance(g, 0.65):
+		g.raid_sect = g.feud.sect
+		g.raid_kind = "rival"
 	# Sects that are not our friends come to see what we are worth, without waiting to hate us.
 	if not g.raid_sect and g.hard and g.time > 14 * Data.DAY and Rng.chance(g, 0.4):
-		var near: Array = g.sects.keys().filter(func(id: String) -> bool: return g.sects[id].rel < 12)
+		var near: Array = g.sects.keys().filter(func(id: String) -> bool: return g.sects[id].rel < 12 and not War.quiet(g, id))
 		if near:
 			g.raid_sect = Rng.pick(g, near)
 			g.raid_kind = "rival"
@@ -313,6 +320,9 @@ static func _leave(g: Dictionary, text: String) -> void:
 		Relics.stolen(g, e.get("item", {}), g.band.get("kind", ""))
 	Battle.over(g, false)
 	g.enemies = []
+	if g.raid_kind in ["rival", "siege"] and g.band.get("kind", "") != "thief":
+		g.sects[g.raid_sect].struck = g.time
+		War.tally(g, g.raid_sect, -1)
 	_over(g)
 	if g.band.get("kind", "") == "thief": g.raiding = false
 	else: _schedule(g)
@@ -341,6 +351,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if foe.is_empty() and g.band.get("kind", "") != "thief":
 		_rob(g)
 		return
+	if War.on(g) and War.waits(g, e, foe): return
 	e.cool -= 1
 	if foe and Battle.on(g) and Battle.rests(g, e):
 		var from: Vector2 = e.pos - foe.pos
@@ -473,6 +484,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 			e.erase("goal")
 
 static func _rob(g: Dictionary) -> void:
+	if War.on(g): return
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.")
 
@@ -510,7 +522,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
 		g.band.dead = g.band.get("dead", 0) + 1
-		Sim.say(g, "%s was killed defending the sect." % d.name, "bad")
+		Sim.say(g, ("%s was killed on their mountain." if War.on(g) else "%s was killed defending the sect.") % d.name, "bad")
 		Person.remove(g, d, true)
 	else:
 		Sim.say(g, "%s has been struck down." % d.name, "bad", d.id)

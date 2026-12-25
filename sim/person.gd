@@ -58,7 +58,7 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
-	var out: Array = g.disciples.duplicate()
+	var out: Array = g.disciples + g.get("away", {}).get("disciples", [])
 	for t: Dictionary in g.region.trips: out.append_array(t.party)
 	return out + Peak.here(g)
 

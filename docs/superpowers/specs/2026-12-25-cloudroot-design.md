@@ -120,6 +120,15 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - `Battle.muster` sizes a sect's raid by our fighters on Normal and Merciless, limited by that sect's power. The plan page says so.
 - A language model was considered for the captain and rejected: too slow for a decision every few seconds, and weaker at this than a network trained for it.
 
+## Sect wars (0.10)
+
+- A war is `g.feud`: one at a time, with a score. Two ahead and they ask for terms, two behind and they want to be paid. It goes cold by itself after 25 days. After a peace, 12 days are quiet.
+- A battle on another mountain swaps the ground. The keys in `War.HOME` are set aside in `g.away`, the enemy mountain takes their place, and home comes back exactly as it was, time included. So the same fighting, orders, captain, camera and save work in both places, and the valley waits while they fight, though not while they walk.
+- What they carry belongs to both places: the stores are not set aside, so nothing in a battle away may touch them.
+- The captain picks which way to watch from the sect's character and how we came before, by weighted chance. The scouts' report can be wrong and says how sure it is.
+- Their numbers come from the strength of the sect plus a share of ours (the friends they call in), so that a war stays a question late in the game. `War.balance` compares a party with that; arts, treasures, criticals and dodging count.
+- Balance is measured on sects that bots really built, not on made-up ones, which were far too weak for their numbers. At an even forecast a player who only charges should lose more often than not on Normal, one who picks an unwatched way and answers orders should mostly win, and Merciless should punish a watched way.
+
 ## Updates (0.9)
 
 - `ui/updater.gd` asks the GitHub releases address, at most once a day by itself. It accepts only an APK from this repository's releases with a published SHA-256, checks the file against it, and hands it to Android's installer. Android accepts it only if it is signed with the same key.

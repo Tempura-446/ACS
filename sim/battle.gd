@@ -104,7 +104,7 @@ static func problem(g: Dictionary, form: String) -> String:
 	return ""
 
 static func station(g: Dictionary, d: Dictionary) -> String:
-	return g.battle.stations.get(d.id, "")
+	return "" if War.on(g) else g.battle.stations.get(d.id, "")
 
 ## Another sect counts our fighters from the ridge before it marches, and sends enough for a real fight if it can:
 ## more people first, then better ones. A sect we have beaten often has fewer to send. Returns [how many, how much better].
@@ -189,7 +189,7 @@ static func tick(g: Dictionary) -> void:
 	if foe and head: _command(g, foe, head, ours)
 	# Nobody left who will fight them: the field is theirs, and so are the stores.
 	b.empty = 0 if ours else b.get("empty", 0) + 1
-	if b.empty > 25 and g.hard and foe and not foe.get("won", false):
+	if b.empty > 25 and not War.on(g) and g.hard and foe and not foe.get("won", false):
 		foe.won = true
 		_mark(g, "Nobody was left to stand in their way")
 		Sim.say(g, "Nobody stands in their way. They walk to our stores.", "bad")
@@ -212,6 +212,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	# Nobody sensible dies for a store house.
 	if g.hard and not foe.fled and left < g.battle.strength * 0.28 and g.enemies.size() > 1:
 		foe.fled = true
+		if War.on(g): return
 		for e: Dictionary in g.enemies:
 			e.aim = "away"
 			e.erase("goal")
@@ -230,6 +231,9 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	for i: int in g.enemies.size():
 		var e: Dictionary = g.enemies[i]
 		if e.aim == "away" or e.get("captain", false): continue
+		if War.on(g):
+			e.sally = order == "lure" and i % 2 == 1
+			continue
 		if not e.has("plain"): e.plain = e.aim
 		var turned := "stores" if order == "lure" and i % 2 else ("people" if order in ["brace", "screen", "press", "hunt"] else e.plain as String)
 		if turned != e.aim:
@@ -382,11 +386,12 @@ static func act(g: Dictionary) -> bool:
 static func post(g: Dictionary, d: Dictionary) -> Variant:
 	if not on(g): return null
 	var b: Dictionary = g.battle
-	var c := Vector2(World.center(g))
+	var c: Vector2 = g.away.stand if War.on(g) else Vector2(World.center(g))
 	if b.order == "protect":
 		var w := Person.find(g, b.ward)
 		if w and w.id != d.id: return w.pos
 	if b.order == "back":
+		if War.on(g): return g.away.camp
 		var t: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
 		return Vector2(t[0].x, t[0].y + 2) if t else c
 	if b.order == "charge": return null
@@ -394,7 +399,7 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 		for type: String in ["treasury", "kitchen"]: for r: Dictionary in g.rooms: if r.type == type and r.done: return Vector2(r.x, r.y + 1)
 		return c
 	if b.order == "hold" or station(g, d) == "gate" and b.order == "free":
-		return c + (_middle(g.enemies) - c).limit_length(5)
+		return c if War.on(g) else c + (_middle(g.enemies) - c).limit_length(5)
 	return null
 
 ## How far from their place they will go for an enemy.

@@ -50,6 +50,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "dawn": return Dawn.view(g)
+	if e.id == "war": return War.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -98,6 +99,9 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)
+		return
+	if g.event.id == "war":
+		War.choose(g, i)
 		return
 	if g.event.id == "seat":
 		g.event = {}
