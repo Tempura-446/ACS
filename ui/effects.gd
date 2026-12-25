@@ -49,7 +49,8 @@ func _draw() -> void:
 		match e.kind:
 			"rise":
 				_rings(e, u, 1, 46)
-				_motes(e, u, 14, 80)
+				_column(e.pos, 16 * _bell(u, 0.2), 150, Color(e.color, 0.45 * (1 - u)))
+				_motes(e, u, 18, 100)
 			"great":
 				_column(e.pos, 34 * _bell(u, 0.18), 620, Color(e.color, 0.55 * (1 - u)))
 				_column(e.pos, 12 * _bell(u, 0.18), 700, Color(1, 1, 1, 0.6 * (1 - u)))
@@ -130,7 +131,7 @@ func _bolt(e: Dictionary, u: float) -> void:
 
 ## Clouds turning above the altar. Each strike tightens them.
 func _storm() -> void:
-	var c: Vector2 = storm.pos - Vector2(0, 330)
+	var c: Vector2 = storm.pos - Vector2(0, 250)
 	var wave: int = storm.wave
 	for i in 60:
 		var h := absi(hash(i * 77))
@@ -140,4 +141,4 @@ func _storm() -> void:
 		var lit := 0.12 + 0.1 * sin(_t * 3 + i) + (0.22 if h % 7 == int(_t * 5) % 7 else 0.0)
 		_blob(p, 32 + h % 22, Color(0.42, 0.4, 0.85, lit))
 	_blob(c, 46 + sin(_t * 6) * 6, Color(0.75, 0.8, 1, 0.5 + wave * 0.05))
-	_column(storm.pos, 16 + sin(_t * 4) * 4, 330, Color(0.5, 0.55, 1, 0.16))
+	_column(storm.pos, 16 + sin(_t * 4) * 4, 250, Color(0.5, 0.55, 1, 0.16))

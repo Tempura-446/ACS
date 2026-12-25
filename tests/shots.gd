@@ -6,7 +6,7 @@ var ok_wall := false
 
 func _initialize() -> void:
 	out = OS.get_cmdline_user_args()[0]
-	create_timer(110 if OS.get_cmdline_user_args().has("f") else 55).timeout.connect(func() -> void:
+	create_timer(110 if OS.get_cmdline_user_args().has("f") else 70).timeout.connect(func() -> void:
 		printerr("TIMED OUT")
 		quit(1))
 	go(OS.get_cmdline_user_args()[1])
@@ -87,6 +87,15 @@ func go(part: String) -> void:
 	elif part == "j":
 		await grow(20)
 		await beyond()
+	elif part == "k":
+		await grow(20)
+		await desk()
+	elif part == "l":
+		await grow(20)
+		await seat()
+	elif part == "m":
+		await grow(20)
+		await lights()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -121,6 +130,9 @@ func grow(days: int) -> void:
 		if main.g.event: Events.choose(main.g, 0 if Events.view(main.g).options[0][2] else Events.view(main.g).options.size() - 1)
 		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
 	main.hud._seen_log = main.g.log_n
+	main.g.standing.teach = false
+	main.g.standing.report = "never"
+	main.g.report = {}
 	main.set_speed(0)
 	main.cam.position = Art.iso(Vector2(World.center(main.g)) + Vector2(0.5, 0.5))
 	await wait(20)
@@ -796,3 +808,175 @@ func voices(file: String) -> void:
 	print("a load that never came back is not retried: ", not again.on and again.model == null)
 	v.remove_file()
 	print("file removed: ", not v.has_file(), ", off: ", not v.active())
+
+func shut() -> void:
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	await wait(8)
+
+## The morning desk, standing orders and explanations.
+func desk() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.hard = 2
+	g.disciples[0].rank = 0
+	Halls.take_post(g, g.disciples[1], "guard")
+	g.disciples[1].job.ask = 6
+	g.stock.spirit = 90
+	g.standing.report = "new"
+	g.next_raid = g.time + 9 * Data.HOUR
+	g.raid_warned = true
+	g.plan = "purse"
+	g.want = {"id": "drought", "from": g.time - 10, "until": g.time + 3 * Data.DAY}
+	g.report = {"at": 0, "keys": []}
+	Steward._lay(g)
+	print("report asks to be shown: ", g.report.show)
+	await wait(20)
+	await shot("C1-desk")
+	await reach("Agree")
+	print("raise settled by touch: ", g.disciples[1].job.ask == 0)
+	await reach("Standing orders")
+	await wait(8)
+	await shot("C2-orders")
+	await reach("Off")
+	print("order switched by touch: ", g.standing.values().count(true) == 1)
+	await shut()
+	g.enemies = []
+	g.raid_warned = false
+	g.next_raid = g.time + 9999
+	g.want = {}
+	g.standing.teach = true
+	g.lessons.erase("world")
+	g.lessons.at = -99999
+	g.goal = 4
+	await wait(12)
+	await shot("C3-lesson")
+	await press("Show me")
+	await wait(12)
+	await shot("C4-shown")
+	await shut()
+	g.standing.teach = false
+	main.hud.desk.lessons()
+	await wait(8)
+	await shot("C5-lessons")
+	await shut()
+	await shot("C6-calm")
+
+## An heir, a new master, returning people, and the second mountain.
+func seat() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.goal = 20
+	for r: String in g.stock: g.stock[r] = 150
+	while g.disciples.size() < 9: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		Admission.season(d, 5 - i / 3)
+		d.rank = 3 - i / 3
+		d.path = ["sword", "body", "heart"][i % 3]
+		d.job = {}
+		d.mission = -1
+		d.loyal = 95.0
+		d.declined = -99999
+		d.born = g.time - (26 + i) * Data.YEAR
+	g.me.born = g.time - 69 * Data.YEAR
+	main.hud.me.show()
+	await wait(8)
+	await shot("D1-me")
+	await reach("Nobody is named")
+	await wait(10)
+	await shot("D2-heirs")
+	await reach(Heir.candidates(g)[0].name)
+	await wait(10)
+	await shot("D3-heir")
+	for i in 20:
+		if g.me.heir >= 0: break
+		var c: Dictionary = Heir.candidates(g)[0]
+		c.declined = -99999
+		main.hud.me._heir_card(c)
+		await reach("Ask them")
+	print("heir named by touch: ", g.me.heir >= 0)
+	await wait(8)
+	await shot("D4-named")
+	await shut()
+	var was: String = g.me.name
+	Heir.succeed(g, "age")
+	await wait(16)
+	await shot("D5-seat")
+	await reach("Take the seat")
+	print("a new master: ", was != g.me.name, " ", g.event.is_empty())
+	await shut()
+	main.hud.me.show()
+	await wait(10)
+	await shot("D6-new-me")
+	await shut()
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+	s.owner = "us"
+	s.known = true
+	main.hud._site = s.id
+	main.hud.show_world()
+	await wait(8)
+	await reach("Found a daughter house here")
+	await wait(10)
+	await shot("D7-found")
+	for d: Dictionary in [Peak.heads(g)[0], g.disciples[-1], g.disciples[-2]]: await reach(Lives.short(d))
+	await wait(6)
+	await reach("Found the house")
+	await wait(12)
+	print("founded by touch: ", not g.peak.is_empty())
+	await shot("D8-house")
+	await reach("Send a cart" if find("Send a cart") else Peak.ACTS.cart[0])
+	await shut()
+	main.hud.show_world()
+	await wait(8)
+	await shot("D9-map")
+	await shut()
+	for t: String in ["foe", "friend", "caught"]:
+		var d: Dictionary = g.disciples[-1]
+		Saga.leave(g, d, "kite", "friend" if t == "friend" else "foe")
+		Person.remove(g, d, false)
+		g.event = {"id": "saga", "tale": t, "x": d.id, "recruit": g.exiles[-1].person}
+		await wait(14)
+		await shot("E-" + t)
+		g.event = {}
+		await shut()
+
+## Light and weather: the great moments on the map.
+func lights() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	main.cam.zoom = Vector2(1.2, 1.2)
+	var at := Vector2(World.center(g))
+	main.cam.position = Art.iso(at) - Vector2(0, 120)
+	for k: String in ["rise", "great", "broke", "strike", "ascend"]:
+		main.valley.burst(k, at, Look.EL.fire.lightened(0.3) if k == "great" else Color("ffe9a8"))
+		var e: Dictionary = main.valley.light.live[-1]
+		e.age = {"rise": 0.35, "great": 0.6, "broke": 0.35, "strike": 0.08, "ascend": 1.6}[k]
+		await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("%s/F-%s.png" % [out, k])
+		while main.valley.light.live: await process_frame
+	var d: Dictionary = g.disciples[0]
+	d.stage = 6
+	d.qi = 9999
+	main.valley.light.storm = {}
+	d.law = d.law if d.law else "tide"
+	var p := Sim.suggest(g, "altar", "timber")
+	g.rooms.append({"id": g.next_id, "type": "altar", "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	g.next_id += 1
+	g.trib = {}
+	Trib.start(g, d, false)
+	main.cam.position = Art.iso(d.pos) - Vector2(0, 100)
+	await wait(50)
+	await shot("F-trib")
+	main.hud.modal.visible = false
+	await shot("F-storm")
+	main.hud.modal.visible = true
+	await press("Endure")
+	print("the dialog steps aside for the strike: ", main.hud.modal == null, " and time stands still: ", g.trib.wave == 1)
+	var now: int = g.time
+	main.set_speed(2)
+	await create_timer(0.4).timeout
+	var still: bool = g.time == now
+	await create_timer(1.5).timeout
+	print("still ", still, ", dialog back: ", find("Strike 2 of 9") != null)

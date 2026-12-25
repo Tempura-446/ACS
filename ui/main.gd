@@ -94,7 +94,7 @@ func save_settings() -> void:
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
-	var running := playing and speed > 0 and not hud.modal and valley.ghost.is_empty() and tool == ""
+	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
 	if running:
 		_debt = minf(_debt + dt * 10 * SPEEDS[speed], 12)
 		while _debt >= 1:

@@ -1726,3 +1726,36 @@ func test_peak() -> void:
 	t.owner = "iron"
 	Peak.daily(h)
 	ok(h.peak.is_empty() and h.disciples.size() == 10, "everyone walks home")
+
+## Nobody can listen here, so the sounds are measured.
+func test_sounds() -> void:
+	var s := Sound.new()
+	s._clips = s.clips()
+	ok(s.ready_now(), "sounds are made")
+	for name: String in s._clips:
+		var w: AudioStreamWAV = s._clips[name]
+		var n := w.data.size() / 2
+		var top := 0
+		var full := 0
+		var sum := 0.0
+		for i in n:
+			var v := absi(w.data.decode_s16(i * 2))
+			top = maxi(top, v)
+			full += int(v >= 31990)
+			sum += v
+		ok(top > 3000 and sum / n > 60, "%s is heard: peak %d mean %d" % [name, top, sum / n])
+		ok(full < n / 200, "%s does not clip: %d of %d" % [name, full, n])
+		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED: ok(absi(w.data.decode_s16(n * 2 - 2)) < 1300, "%s ends quietly: %d" % [name, w.data.decode_s16(n * 2 - 2)])
+		else: ok(absi(w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)) < 9000, "%s has no seam: %d" % [name, w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)])
+	for m: Dictionary in Sound.MODES.values() + [Sound.BATTLE]:
+		for i in 30:
+			var last := 0.0
+			for n: Array in s.phrase(m):
+				ok(n[0] >= last and s._clips.has(n[1]) and n[2] > 0.2 and n[2] < 5.0, "a note that can be played: %s" % [n])
+				if n[1] != "drum":
+					var semi: float = 12 * log(n[2] * 196.0 / m.root) / log(2)
+					ok(m.steps.any(func(x: int) -> bool: return absf(fposmod(semi - x + 0.5, 12) - 0.5) < 0.01), "in the scale: %s" % semi)
+				last = n[0]
+	for k: String in Sound.HALLS:
+		ok(s._clips.has(Sound.HALLS[k][0]) and (k == "build" or Data.ROOMS.has(k)), "hall %s" % k)
+	s.free()

@@ -8,6 +8,7 @@ var main: Node
 var g: Dictionary
 var wide := false
 var modal: Control
+var _hold := 0.0  ## seconds in which no dialog opens, so that what just happened can be seen
 var root := Control.new()
 var top := VBoxContainer.new()
 var alerts := VBoxContainer.new()
@@ -323,6 +324,7 @@ func toggle_sight() -> void:
 func _process(dt: float) -> void:
 	if g.is_empty() or not main.playing: return
 	_tick -= dt
+	_hold = maxf(0, _hold - dt)
 	if _tick > 0: return
 	_tick = 0.15
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
@@ -342,7 +344,7 @@ func _process(dt: float) -> void:
 	for line: Dictionary in g.log:
 		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
 	_seen_log = g.log_n
-	if modal: return
+	if modal or _hold > 0: return
 	if g.lost: _show_lost()
 	elif g.trib: _show_trib()
 	elif g.bout: _show_bout()
@@ -1214,8 +1216,13 @@ func _show_trib() -> void:
 			if not can: return
 			Trib.strike(g, s)
 			main.save()
+			close_modal()
+			_hold = 1.0
+			main.cam.position = Art.iso(d.pos) - Vector2(0, 90)
 			main.valley.burst("strike", d.pos)
-			_show_trib())
+			if g.trib.result == "core":
+				_hold = 2.4
+				main.valley.burst("great", d.pos))
 		if not can: card.modulate.a = 0.5
 		v.add_child(card)
 	v.add_child(btn("Call them back: lose half their Qi, gain a scar", func() -> void:

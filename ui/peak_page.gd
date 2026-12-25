@@ -45,7 +45,8 @@ func _found() -> void:
 		if Peak.found(g, draft.site, draft.who, draft.lean):
 			draft.who = []
 			h.main.sfx.play("rise")
-			h.main.save(), true)
+			h.main.save()
+			show(), true)
 	b.disabled = no != ""
 	h.body.add_child(b)
 

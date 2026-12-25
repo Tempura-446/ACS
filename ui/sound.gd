@@ -139,9 +139,13 @@ func phrase(m: Dictionary) -> Array:
 # --- making the sounds ---
 
 func _make() -> void:
+	var c := clips()
+	(func() -> void: _clips = c).call_deferred()
+
+func clips() -> Dictionary:
 	var r := RandomNumberGenerator.new()
 	r.seed = 5
-	var c := {
+	return {
 		"pluck": _pluck(r, 196.0, 3.0), "tap": _tone(720.0, 0.07, 60.0), "hit": _tone(260.0, 0.12, 34.0), "good": _pluck(r, 523.0, 1.6), "bad": _pluck(r, 98.0, 1.6), "thunder": _thunder(r),
 		"flute": _flute(r), "bell": _partials(196.0, 2.8, [[1.0, 1.0, 1.6], [2.0, 0.5, 2.4], [3.0, 0.35, 4.0], [4.2, 0.2, 7.0]]), "bowl": _partials(174.6, 4.0, [[1.0, 1.0, 0.9], [1.006, 0.7, 0.9], [2.71, 0.3, 2.0]]),
 		"gong": _partials(65.4, 4.5, [[1.0, 1.0, 0.8], [1.48, 0.6, 1.1], [2.13, 0.5, 1.4], [2.95, 0.35, 2.2], [4.4, 0.2, 3.4]]),
@@ -150,7 +154,6 @@ func _make() -> void:
 		"bubble": _bubble(r), "sizzle": _hiss(r, 0.9, 0.75, 3.0), "page": _hiss(r, 0.28, 0.5, 12.0), "splash": _hiss(r, 0.4, 0.25, 9.0),
 		"rise": _rise(), "rain": _loop(r, 0.55, 0.0), "wind": _loop(r, 0.045, 0.7),
 	}
-	(func() -> void: _clips = c).call_deferred()
 
 func _wav(v: PackedFloat32Array) -> AudioStreamWAV:
 	var b := PackedByteArray()
