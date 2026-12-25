@@ -49,7 +49,7 @@ func _armoury() -> void:
 		for s: String in Data.CRAFT:
 			h.body.add_child(h._stepper("", Data.CRAFT[s].name, "have %d" % g.vault.filter(func(it: Dictionary) -> bool: return it.slot == s).size(), g.smith, s, 1, 6))
 			var cost := h.cost_row(Items.craft_cost(g, s))
-			if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == Data.CRAFT[s].room and r.done): cost.add_child(h.lab("Build a %s first" % Data.ROOMS[Data.CRAFT[s].room].name.to_lower(), 16, Look.tone("bad"), false, false))
+			if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == Data.CRAFT[s].room and r.done): cost.add_child(h.lab("Build %s first" % Data.a_room(Data.CRAFT[s].room), 16, Look.tone("bad"), false, false))
 			h.body.add_child(cost)
 		var care := []
 		for i in Data.FINE.size(): care.append(h.chip(Data.FINE[i][0], g.smith.fine == i, func() -> void: g.smith.fine = i))

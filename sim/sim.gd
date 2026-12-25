@@ -162,7 +162,7 @@ static func pay(g: Dictionary, cost: Dictionary) -> void:
 
 static func cost_text(cost: Dictionary) -> String:
 	var parts := []
-	for res: String in cost: parts.append("%d %s" % [cost[res], Data.RES_NAME[res].to_lower()])
+	for res: String in cost: parts.append("%d %s" % [cost[res], "spirit stone" if res == "spirit" and cost[res] == 1 else Data.RES_NAME[res].to_lower()])
 	return ", ".join(parts)
 
 ## "" when the room can be placed, otherwise what stops it.

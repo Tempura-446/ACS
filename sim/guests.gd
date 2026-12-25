@@ -43,8 +43,9 @@ static func step(g: Dictionary) -> void:
 		match u.stage:
 			"in":
 				if g.event or g.trib or g.bout: continue
-				g.event = u.event
 				_leave(g, u)
+				# Whoever they came to see may have gone while they were on the stairs.
+				if [u.event.get("who", -1), u.event.get("other", -1)].all(func(id: int) -> bool: return id < 0 or not Person.any(g, id).is_empty()): g.event = u.event
 			"out": g.guests.erase(u)
 
 static func _leave(g: Dictionary, u: Dictionary) -> void:

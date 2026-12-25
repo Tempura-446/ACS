@@ -15,6 +15,7 @@ func _ready() -> void:
 	seed(5)
 	_clips.pluck = _pluck(196.0, 3.0)
 	_clips.tap = _tone(720.0, 0.07, 60.0)
+	_clips.hit = _tone(260.0, 0.12, 34.0)
 	_clips.good = _pluck(523.0, 1.6)
 	_clips.bad = _pluck(98.0, 1.6)
 	_clips.thunder = _thunder()

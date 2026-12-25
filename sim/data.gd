@@ -46,6 +46,10 @@ const ROOMS := {
 
 const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage"]  ## rooms without walls or a roof
 
+static func a_room(type: String) -> String:
+	var n: String = ROOMS[type].name.to_lower()
+	return ("an " if n[0] in ["a", "e", "i", "o"] else "a ") + n
+
 const LAWS := {
 	"greenwood": {"name": "Greenwood Breathing", "el": "wood", "desc": "Wounds close twice as fast."},
 	"ember": {"name": "Ember Heart Scripture", "el": "fire", "desc": "Refines pills 50% faster, hits 10% harder."},

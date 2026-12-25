@@ -198,6 +198,9 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	g.disciples.erase(d)
+	# A question about someone who is no longer here does not need an answer.
+	if g.event and d.id in [g.event.get("who", -1), g.event.get("other", -1)]: g.event = {}
+	if g.bout and g.bout.who == d.id: g.bout = {}
 	var paper := Board.find(g, d.mission)
 	if paper:
 		paper.taken = -1

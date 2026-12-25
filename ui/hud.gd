@@ -383,7 +383,11 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 	inset.add_theme_constant_override("margin_right", 14)
 	inset.add_child(body)
 	scroll.add_child(inset)
-	sheet.add_child(col([row([title(name, 24), x]), scroll], 4))
+	# One line only: a heading that wraps for a moment would leave the sheet too tall for good.
+	var head := title(name, 24)
+	head.autowrap_mode = TextServer.AUTOWRAP_OFF
+	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	sheet.add_child(col([row([head, x]), scroll], 4))
 	_sheet_sig = sig
 	_sheet_fn = fn
 	sheet.show()
@@ -1048,7 +1052,7 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	p.add_child(scroll)
-	var v := col([title(head), lab(text, 18)], 12)
+	var v := col([title(head)] + ([lab(text, 18)] if text else []), 12)
 	scroll.add_child(v)
 	modal.set_meta("body", v)
 	add_child(modal)

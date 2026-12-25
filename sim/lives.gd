@@ -29,7 +29,8 @@ static func age(g: Dictionary, d: Dictionary) -> int:
 	return int((g.time - d.born) / float(Data.YEAR))
 
 ## Loyalty moves for a reason, and the last few reasons are kept for the player to read.
-static func loyalty(_g: Dictionary, d: Dictionary, v: float, note: String) -> void:
+static func loyalty(g: Dictionary, d: Dictionary, v: float, note: String) -> void:
+	if v > 0 and (note.contains("master") or note.contains("Raised")): d.heard = g.time
 	d.loyal = clampf(d.loyal + v, 0, 100)
 	if note:
 		d.notes.push_front([note, roundi(v)])
@@ -42,6 +43,10 @@ static func loyal_text(d: Dictionary) -> String:
 
 static func can_say(g: Dictionary, d: Dictionary, what: String) -> bool:
 	return g.time - d.told.get(what, -999999) >= WORDS[what].gap * Data.DAY
+
+## How far loyalty has sunk because the master has not spoken to someone, given them anything or raised them in days.
+static func neglect(g: Dictionary, d: Dictionary) -> float:
+	return clampf((g.time - d.get("heard", g.time)) / float(Data.DAY) - 4, 0, 20) * (2.0 if d.traits.has("proud") else 1.6)
 
 ## Speaks to a disciple. Returns what they answer; the numbers follow from who they are.
 static func tell(g: Dictionary, d: Dictionary, what: String) -> String:
@@ -167,7 +172,9 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 static func daily(g: Dictionary) -> void:
 	for d: Dictionary in g.disciples.duplicate():
 		if not g.disciples.has(d): continue
-		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0), 5, 85), 1.4)
+		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0) - neglect(g, d), 5, 85), 1.4)
+		if not d.has("heard"): d.heard = g.time
+		if neglect(g, d) >= 8 and d.notes.all(func(n: Array) -> bool: return n[0] != "The master has forgotten me"): loyalty(g, d, -3, "The master has forgotten me")
 		if may_rise(d):
 			d.passed = d.get("passed", 0) + 1
 			if d.passed == 4: loyalty(g, d, -5, "Nobody has noticed my rank")
@@ -310,7 +317,7 @@ static func _years(g: Dictionary, d: Dictionary) -> bool:
 
 ## Those with no loyalty left do not always say goodbye.
 static func _leave(g: Dictionary, d: Dictionary) -> void:
-	if d.loyal >= 20 or g.disciples.size() < 3 or d.partner >= 0 and Rng.chance(g, 0.5):
+	if d.loyal >= 28 or g.disciples.size() < 3 or d.partner >= 0 and Rng.chance(g, 0.5):
 		d.erase("packing")
 		return
 	if not d.get("packing", 0):

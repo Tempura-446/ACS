@@ -75,6 +75,12 @@ func go(part: String) -> void:
 	elif part == "f":
 		await grow(12)
 		await voices(OS.get_environment("VOICE_MODEL"))
+	elif part == "g":
+		await grow(20)
+		await people()
+	elif part == "h":
+		await grow(20)
+		await things()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -102,6 +108,9 @@ func grow(days: int) -> void:
 	var built := 0
 	while main.g.time < days * Data.DAY + 9 * Data.HOUR:
 		Sim.step(main.g)
+		while main.g.bout:
+			Cup.act(main.g, "wait")
+			Cup.close(main.g)
 		main.g.fx.clear()
 		if main.g.event: Events.choose(main.g, 0 if Events.view(main.g).options[0][2] else Events.view(main.g).options.size() - 1)
 		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
@@ -112,10 +121,12 @@ func grow(days: int) -> void:
 
 func sheets() -> void:
 	await shot("06-sect")
+	await press("Build")
 	await press("Qi sight")
+	main.hud.close_sheet()
 	await wait(30)
 	await shot("07-sight")
-	await press("Qi sight")
+	main.valley.want_sight = false
 	await press("Disciples")
 	await shot("08-people")
 	main.hud.open_disciple(main.g.disciples[1].id)
@@ -307,6 +318,215 @@ func world() -> void:
 	main.hud._site = 1
 	main.hud.show_world()
 	await shot("42-world-wide")
+
+## Scrolls the sheet or dialog until something is in view, then taps it.
+func reach(text: String) -> void:
+	await wait(14)
+	var c := find(text)
+	if c == null:
+		printerr("NOT FOUND: ", text)
+		return
+	var up: Node = c.get_parent()
+	while up and not up is ScrollContainer: up = up.get_parent()
+	if up: (up as ScrollContainer).ensure_control_visible(c)
+	await wait(4)
+	if up and c.get_global_rect().end.y > main.hud.nav.global_position.y and main.hud.sheet.is_ancestor_of(c): printerr("UNDER THE BAR: ", text)
+	await touch(c.get_global_rect().get_center())
+
+func calm(g: Dictionary) -> void:
+	g.next_raid = g.time + 99999
+	g.next_thief = g.time + 99999
+	g.next_event = g.time + 99999
+	g.enemies = []
+	g.event = {}
+	g.goal = maxi(g.goal, 12)
+	for t: Dictionary in g.region.trips: g.disciples += t.party
+	g.region.trips = []
+	for d: Dictionary in g.disciples:
+		d.hp = Person.max_hp(d)
+		d.downed = false
+
+## Missions, talking, refusing, contest.
+func people() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.stock.spirit = 40
+	for m: Dictionary in g.board.duplicate(): Board.remove(g, m)
+	var d: Dictionary = g.disciples[1]
+	Board.post(g, Board.make(g, d.id, "spar", g.disciples[0].id, 1, 0))
+	await press("Missions")
+	await press("Write a mission")
+	await shot("60-compose")
+	await reach("Stand watch")
+	await reach("Pin it to the board")
+	print("pinned by touch: ", g.board.any(func(m: Dictionary) -> bool: return m.official and m.kind == "watch"))
+	await shot("61-board")
+	main.hud.close_sheet()
+	main.hud._tab = "Talk"
+	main.hud.open_disciple(d.id)
+	await reach("Praise")
+	await shot("62-talk")
+	await reach("Give a task")
+	await wait(4)
+	await reach(d.name)
+	await shot("63-ask")
+	d.loyal = 0.0
+	var tries := 0
+	while tries < 12 and not find("Let it go"):
+		tries += 1
+		if main.hud.modal: main.hud.close_modal()
+		main.hud.board._ask(d, false)
+		await wait(3)
+	print("refused at last: ", find("Let it go") != null)
+	await shot("64-refused")
+	await reach("Let it go")
+	d.loyal = 60.0
+	d.stage = maxi(d.stage, 5)
+	d.hp = Person.max_hp(d)
+	d.path = ""
+	d.rank = 1
+	main.hud._tab = "Qi"
+	main.hud.open_disciple(d.id)
+	await shot("65-fork")
+	await reach("The Sword Path")
+	print("path chosen by touch: ", d.path)
+	main.hud._tab = "Talk"
+	await wait(12)
+	await reach("Raise to core disciple")
+	print("promoted by touch: ", d.rank == 2)
+	d.born = g.time - 26 * Data.YEAR
+	var o: Dictionary = g.disciples[0]
+	o.born = d.born
+	Lives.wed(g, d, o, true)
+	Lives._child(g, d, o)
+	g.children[0].since = g.time - 7 * Data.DAY
+	d.demon = 44.0
+	main.hud._tab = "Life"
+	main.hud.open_disciple(d.id)
+	await shot("66-life")
+	main.hud.close_sheet()
+	g.cup.next = g.time + 1000
+	main.hud._site = -1
+	await press("World")
+	await shot("67-news")
+	await reach("%s %d" % [Lives.short(d), Person.might(d)])
+	print("champion chosen by touch: ", g.cup.who == d.id)
+	main.hud.close_modal()
+	g.event = {}
+	g.cup.next = g.time
+	Cup.daily(g)
+	await wait(20)
+	await shot("68-bout")
+	var n := 0
+	while g.bout and not g.bout.result and n < 40:
+		n += 1
+		await press("Feint")
+	await shot("69-bout-over")
+	await press("Continue")
+	print("contest played by touch: ", g.bout.is_empty())
+	main.hud._new_sect(true)
+	await shot("70-new-sect")
+	main.hud._new_sect(true, 2)
+	await wait(2)
+
+## Gear, arts, crafts, land, beasts and the new rooms.
+func things() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	for res: String in g.stock: g.stock[res] = 200
+	var d: Dictionary = g.disciples[0]
+	d.gear = {}
+	for x: Array in [["weapon", "sword", 3], ["armor", "robe", 1], ["beast", "crane", 2]]: Items.receive(g, d, Items.make(g, x[0], x[1], x[2]))
+	var secret := Items.make(g, "charm", "mirror", 4)
+	secret.hidden = true
+	d.bag = [secret]
+	g.vault = [Items.make(g, "weapon", "fan", 4), Items.make(g, "armor", "mail", 0), Items.make(g, "charm", "gourd", 2)]
+	Arts.shelve(g, Arts.invent(g, "heart", "fire", 4, d.name))
+	Arts.shelve(g, Arts.invent(g, "form", "water", 3, ""))
+	d.law = "ember"
+	Arts.learn(g, d, g.shelf[-2])
+	for i in g.disciples.size() - 1: Items.receive(g, g.disciples[i + 1], Items.make(g, "beast", ["tortoise", "wolf", "lynx", "boar"][i % 4], 1 + i % 3))
+	main.hud._tab = "Gear"
+	main.hud.open_disciple(d.id)
+	await shot("71-gear")
+	await reach("Something wrapped in cloth")
+	await shot("72-secret")
+	await reach("Leave it")
+	await reach(g.vault[0].name)
+	await reach("Give it to")
+	print("given by touch: ", d.gear.weapon.tier == 4)
+	await press("Stores")
+	await shot("73-goods")
+	await press("Pills")
+	await shot("74-pills")
+	await press("Armoury")
+	await shot("75-armoury")
+	await reach("Fine work")
+	print("fine work set by touch: ", g.smith.fine == 1)
+	await press("Arts")
+	await shot("76-arts")
+	main.hud.close_sheet()
+	var at := World.center(g) + Vector2i(-6, 7)
+	for t: String in ["infirmary", "forge", "loom", "treasury", "den", "stage"]:
+		var p := Sim.suggest(g, t, "timber")
+		g.rooms.append({"id": g.next_id, "type": t, "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+		var a := Studio.me.inside(g.rooms[-1])
+		at = p
+	var sheet := Control.new()
+	sheet.set_anchors_preset(Control.PRESET_FULL_RECT)
+	var y := 4.0
+	var bg := ColorRect.new()
+	bg.color = Color("667f3a")
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sheet.add_child(bg)
+	for i in 6:
+		var pic := TextureRect.new()
+		pic.texture = Studio.me.inside(g.rooms[-6 + i])
+		pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pic.position = Vector2(4 + i % 2 * 212, 4 + i / 2 * 290)
+		pic.scale = Vector2(0.95, 0.95) if g.rooms[-6 + i].type != "stage" else Vector2(0.8, 0.8)
+		sheet.add_child(pic)
+	main.hud.add_child(sheet)
+	await wait(30)
+	await shot("77-rooms")
+	sheet.queue_free()
+	for i in g.disciples.size():
+		g.disciples[i].pos = Vector2(g.post) + Vector2(-2 + i * 1.3, 2 + i % 2)
+		g.disciples[i].task = {}
+	main.cam.zoom = Vector2(1.8, 1.8)
+	main.cam.position = Art.iso(Vector2(g.post) + Vector2(1, 1))
+	g.fx.append({"pos": g.disciples[0].pos, "kind": "art", "text": "Crimson Phoenix Blade", "el": "fire", "power": "sweep"})
+	await wait(1)
+	await shot("78-board-beasts")
+	main.cam.zoom = Vector2(1.0, 1.0)
+	main.cam.position = Art.iso(Vector2(at))
+	await wait(20)
+	await shot("79-new-rooms")
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vein")[0]
+	s.known = true
+	s.visits = 1
+	s.owner = ""
+	main.hud._site = s.id
+	main.hud.show_world()
+	await wait(6)
+	await reach("Raise our banner")
+	print("claimed by touch: ", s.owner == "us")
+	s.threat = {"sect": "iron", "until": g.time + 900}
+	main.hud._aim = ""
+	main.hud._site_panel()
+	await shot("80-land")
+	main.hud.close_modal()
+	await wait(20)
+	await press("%s is threatened" % s.name)
+	print("alert opens the place: ", main.hud.modal != null and main.hud._site == s.id)
+	main.hud.close_modal()
+	main.cam.zoom = Vector2(1.6, 1.6)
+	main.cam.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5))
+	for x: Dictionary in g.disciples: x.pos = Vector2(World.center(g)) + Vector2(12, -12)
+	await wait(30)
+	await touch(root.canvas_transform * Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)))
+	print("tapping the board opens it: ", main.hud._sheet_kind == "board")
 
 func _map(n: Node) -> Control:
 	for c in n.get_children():

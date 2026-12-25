@@ -146,10 +146,13 @@ static func problem(g: Dictionary, d: Dictionary, m: Dictionary) -> String:
 	if spec.ask == "person" and (m.what == d.id or Person.find(g, m.what).is_empty()): return "Not with themselves" if m.what == d.id else "They are not here"
 	var need: String = {"brew": "alchemy", "craft": "", "study": "library", "train": "yard"}.get(m.kind, "")
 	if m.kind == "craft": need = Data.CRAFT[m.what].room
-	if need and not g.rooms.any(func(r: Dictionary) -> bool: return r.type == need and r.done): return "Needs a %s" % Data.ROOMS[need].name.to_lower()
+	if need and not g.rooms.any(func(r: Dictionary) -> bool: return r.type == need and r.done): return "Needs %s" % Data.a_room(need)
 	if m.kind == "study" and d.insight >= 100: return "There is nothing left to read"
 	if spec.has("risk"): return Region.problem(g, [d.id], Region.site(g, m.what), spec.verb)
 	return ""
+
+static func _because(s: String) -> String:
+	return "" if not s else " " + s + ("" if s[-1] in ["?", "!", "."] else ".")
 
 ## The master asks one person. Returns {yes, line, why}.
 static func order(g: Dictionary, d: Dictionary, m: Dictionary, insist := false) -> Dictionary:
@@ -164,10 +167,10 @@ static func order(g: Dictionary, d: Dictionary, m: Dictionary, insist := false) 
 		m.order = true
 		_take(g, d, m)
 		var good: Array = why.filter(func(w: Array) -> bool: return w[1] > 0 and w[0] != "You are the master")
-		return {"yes": true, "line": Rng.pick(g, ["Yes, master.", "It will be done.", "I am already walking."]) + (" %s." % good[0][0] if good else ""), "why": why}
+		return {"yes": true, "line": Rng.pick(g, ["Yes, master.", "It will be done.", "I am already walking."]) + _because(good[0][0] if good else ""), "why": why}
 	d.refused += 1
 	var bad: Array = why.filter(func(w: Array) -> bool: return w[1] < 0)
-	return {"yes": false, "line": Rng.pick(g, ["No, master.", "Ask someone else.", "Forgive me. Not this."]) + (" %s." % bad[-1][0] if bad else " Not today."), "why": why}
+	return {"yes": false, "line": Rng.pick(g, ["No, master.", "Ask someone else.", "Forgive me. Not this."]) + _because(bad[-1][0] if bad else "Not today"), "why": why}
 
 static func _take(g: Dictionary, d: Dictionary, m: Dictionary) -> void:
 	m.taken = d.id

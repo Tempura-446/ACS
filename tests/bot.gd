@@ -48,6 +48,7 @@ func _manage(g: Dictionary, built: int) -> int:
 		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
 		g.cup.who = top.id
 	for d: Dictionary in g.disciples:
+		if OS.has_environment("NEGLECT"): break
 		if Lives.may_rise(d): Lives.promote(g, d)
 		if Lives.can_say(g, d, "praise") and d.loyal < 60: Lives.tell(g, d, "praise")
 	for it: Dictionary in g.vault.duplicate():

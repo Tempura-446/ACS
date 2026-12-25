@@ -284,6 +284,20 @@ func test_old_saves_gain_the_new_world() -> void:
 		if h.event: Events.choose(h, 0 if Events.view(h).options[0][2] else Events.view(h).options.size() - 1)
 	ok(h.time > g.time + Data.DAY * 2, "and plays on")
 
+## A sect really saved by 0.4.0, day 40, just before its tribulation.
+func test_a_real_old_save() -> void:
+	var g := SaveGame.load_game("res://tests/v0.4.save")
+	ok(g.v == Data.SAVE_VERSION and g.goal < Goals.LIST.size(), "it opens, at \"%s\"" % Goals.LIST[g.goal][0])
+	ok(not g.has("relics") and g.vault.any(func(it: Dictionary) -> bool: return it.kind == "bell"), "its treasures are in the armoury")
+	ok(g.disciples[0].gear.charm.kind == "needle", "and worn by whoever wore them")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.has("loyal") and not Lives.may_rise(d)), "ranks are what they have earned")
+	for i in Data.DAY * 6:
+		Sim.step(g)
+		if g.event: _answer(g)
+		if g.bout: g.bout = {}
+		g.trib = {}
+	ok(g.time > 45 * Data.DAY and not g.lost, "and plays on")
+
 func test_every_tale() -> void:
 	for id: String in Tales.LIST:
 		var t: Dictionary = Tales.LIST[id]
@@ -790,6 +804,27 @@ func test_lives() -> void:
 	g.disciples.append(Person.create(g, a.pos))
 	for i in 60: if g.disciples.has(c): Lives._leave(g, c)
 	ok(not g.disciples.has(c), "nobody stays without a reason")
+
+func test_forgotten() -> void:
+	var g := rich()
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	for d: Dictionary in [a, b]:
+		d.loyal = 60.0
+		d.mood = 70.0
+		d.heard = g.time
+		d.traits = []
+	for i in 24:
+		g.time += Data.DAY
+		if not g.disciples.has(b): break
+		Lives.tell(g, a, "praise")
+		Lives.daily(g)
+	ok(a.loyal > 38, "those the master speaks to stay loyal: %d" % a.loyal)
+	ok(b.loyal < 32 and Lives.neglect(g, b) > 20, "those forgotten do not: %d" % b.loyal)
+	g = rich()
+	g.event = {"id": "poach", "who": g.disciples[0].id, "sect": "iron"}
+	Person.remove(g, g.disciples[0], false)
+	ok(g.event.is_empty(), "nobody is asked about someone who has gone")
 
 func test_called_tales() -> void:
 	for id: String in Tales.LIST:

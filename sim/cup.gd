@@ -23,7 +23,7 @@ static func daily(g: Dictionary) -> void:
 	g.cup.who = -1
 	if d.is_empty() or Region.can_go(d):
 		g.fame = maxi(0, g.fame - 3)
-		Sim.say(g, "The Contest of Five Peaks was held without us. People noticed.", "bad")
+		Sim.say(g, "The Contest of Five Peaks was held without us. People noticed." if d.is_empty() else "%s was not fit to climb the stage. The Contest of Five Peaks was held without us." % d.name, "bad")
 		return
 	d.task = {}
 	g.bout = {"who": d.id, "round": 0, "result": "", "foes": []}

@@ -32,6 +32,7 @@ static func _read(path: String) -> Dictionary:
 	if not v is Dictionary: return {}
 	for k: String in KEYS:
 		if not v.has(k): return {}
-	if v.v != Data.SAVE_VERSION: return {}
+	# Older sects are brought up to date; one from a newer game is left alone.
+	if not v.v is int or v.v < 1 or v.v > Data.SAVE_VERSION: return {}
 	Sim.upgrade(v)
 	return v
