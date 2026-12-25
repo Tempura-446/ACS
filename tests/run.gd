@@ -1287,8 +1287,12 @@ func test_master() -> void:
 	ok(a.partner == -1 and b.partner == -1, "marriages can end")
 
 func test_endless() -> void:
+	ok(Sim.plain("in 1 days, 21 days") == "in 1 day, 21 days", "one day is a day")
 	var g := rich()
 	var d: Dictionary = g.disciples[0]
+	g.trib = {"who": d.id}
+	ok(Region.problem(g, [d.id], g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0]) != "", "nobody travels out of their own storm")
+	g.trib = {}
 	d.stage = 7
 	d.law = "tide"
 	Cultivation.gain(g, d, 99999)

@@ -88,9 +88,13 @@ static func weather(g: Dictionary) -> String:
 	if s == "Winter": return "snow" if roll < 45 else "clear"
 	return "rain" if roll < (32 if s == "Spring" else 18) else "clear"
 
+## One day is a day, however the sentence was put together.
+static func plain(text: String) -> String:
+	return text.replace(" 1 days", " 1 day").replace(" 1 trials", " 1 trial").replace(" 1 hopefuls", " 1 hopeful")
+
 static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1
-	g.log.append({"n": g.log_n, "t": g.time, "text": text, "tone": tone, "who": who})
+	g.log.append({"n": g.log_n, "t": g.time, "text": plain(text), "tone": tone, "who": who})
 	if g.log.size() > 150: g.log.pop_front()
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.

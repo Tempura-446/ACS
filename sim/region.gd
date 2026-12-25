@@ -78,6 +78,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 	if ids.size() > PARTY: return "Three at most"
 	if ids.size() >= g.disciples.size(): return "Someone must stay home"
 	if g.enemies: return "The valley is under attack"
+	if g.trib and ids.has(g.trib.who): return "They are standing under the storm"
 	if aim == "journey" and s.ready > g.time: return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
 	if aim == "hold" and not s.threat: return "Nobody threatens it now"
 	if aim == "rescue" and stranded(g, s.id).is_empty(): return "Nobody is lost there"

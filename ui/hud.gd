@@ -38,7 +38,7 @@ var me := MasterPage.new()
 
 func lab(text: String, size := 18, color := Look.TEXT, bold := false, wrap := true) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.text = Sim.plain(text)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
 	if bold: l.add_theme_font_override("font", BOLD)
@@ -55,7 +55,7 @@ func title(text: String, size := 26) -> Label:
 
 func btn(text: String, cb: Callable, primary := false) -> Button:
 	var b := Button.new()
-	b.text = text
+	b.text = Sim.plain(text)
 	b.custom_minimum_size.y = 48
 	b.add_theme_font_override("font", BOLD)
 	b.pressed.connect(func() -> void:
@@ -1133,8 +1133,9 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	scroll.add_child(v)
 	modal.set_meta("body", v)
 	add_child(modal)
+	var page := modal
 	var fit := func() -> void:
-		scroll.custom_minimum_size = Vector2(minf(384, modal.size.x - 60), minf(v.get_combined_minimum_size().y, modal.size.y - 80))
+		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
 	v.minimum_size_changed.connect(fit)
 	modal.resized.connect(fit)
 	fit.call_deferred()

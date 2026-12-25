@@ -221,7 +221,7 @@ func compound() -> void:
 			if absi(x) != 12 and y not in [-7, 5] or (y == 5 and absi(x) <= 1): continue
 			var p := c + Vector2i(x, y)
 			if g.walls.has(p): continue
-			var why := "unreachable" if not World.reachable(g, p.x, p.y) else ("ornament" if Sim.decor_at(g, p) else ("old place" if World.wonder_at(g, p) else ("room" if World.room_at(g, p) else "MISSING")))
+			var why := "unreachable" if not World.reachable(g, p.x, p.y) else ("ornament" if Sim.decor_at(g, p) else ("old place" if World.wonder_at(g, p) else ("room" if World.room_at(g, p) else ("the mission board" if g.post == p else "MISSING"))))
 			print("no wall at %s: %s" % [Vector2i(x, y), why])
 			if why == "MISSING": ok_wall = false
 	print("long wall drag complete: ", ok_wall, "\nwalls %d floors %d ornaments %d" % [g.walls.size(), g.floors.size(), g.decor.size()])
@@ -412,6 +412,7 @@ func people() -> void:
 	await shot("66-life")
 	main.hud.close_sheet()
 	g.cup.next = g.time + 1000
+	g.fair.kind = ""
 	main.hud._site = -1
 	await press("World")
 	await shot("67-news")
