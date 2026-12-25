@@ -104,6 +104,22 @@ const SCARS := {
 const NAME_A := ["Lin", "Shen", "Mo", "Qiu", "Yan", "Bai", "Luo", "Tan", "Wei", "Xun", "Gao", "Hua", "Jiang", "Ruan", "Song", "Zhu"]
 const NAME_B := ["Heyu", "Anzhi", "Wuchen", "Suyin", "Tingfeng", "Yunxi", "Kesong", "Ruolan", "Zhiyao", "Haoran", "Minglu", "Qingshi", "Daoxin", "Xueyi", "Feiyan", "Chengwan", "Lanzhi", "Jingxu"]
 
+## Laid by dragging. `per` tiles cost one unit of `res`.
+const FLOORS := {
+	"slate": {"name": "Slate", "res": "stone", "per": 4},
+	"jade": {"name": "Jade tile", "res": "stone", "per": 3},
+	"sand": {"name": "Pale stone", "res": "stone", "per": 4},
+	"carpet": {"name": "Red carpet", "res": "wood", "per": 3},
+}
+const WALL_PER := 2  ## wall tiles per stone
+const DECOR := {
+	"pagoda": {"name": "Pagoda", "el": "metal", "cost": {"stone": 20, "spirit": 5}},
+	"blossom": {"name": "Blossom tree", "el": "wood", "cost": {"wood": 8, "spirit": 2}},
+	"lion": {"name": "Stone lion", "el": "earth", "cost": {"stone": 12}},
+	"brazier": {"name": "Brazier", "el": "fire", "cost": {"wood": 6, "stone": 4}},
+	"basin": {"name": "Lotus basin", "el": "water", "cost": {"stone": 8, "spirit": 1}},
+}
+
 const NODES := {
 	"tree": {"name": "Tree", "res": "wood", "yield": 6, "work": 30, "regrow": 12},
 	"boulder": {"name": "Boulder", "res": "stone", "yield": 5, "work": 36, "regrow": 14},

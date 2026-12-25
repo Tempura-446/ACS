@@ -39,11 +39,11 @@ static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:
 	var spots := [Vector2i(0, 1), Vector2i(def.w - 1, 1), Vector2i(def.w / 2, def.h - 1), Vector2i(def.w / 2, 0)]
 	return Vector2i(r.x, r.y) + spots[n % 4]
 
-static func walk(d: Dictionary) -> bool:
+static func walk(g: Dictionary, d: Dictionary) -> bool:
 	var path: Array = d.task.path
 	if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, SPEED * (1.0 + Person.realm(d) * 0.12))
+	d.pos = d.pos.move_toward(to, SPEED * (1.0 + Person.realm(d) * 0.12) * World.pace(g, d.pos))
 	if d.pos.distance_to(to) < 0.01: path.pop_front()
 	return path.is_empty()
 
@@ -58,7 +58,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 	elif d.task.kind not in ["eat", "sleep"] and (d.food < 15 or d.rest < 8) and int(g.time) % 40 == 0:
 		d.task = {}
 		_choose(g, d)
-	if walk(d): _work(g, d)
+	if walk(g, d): _work(g, d)
 
 static func _body(g: Dictionary, d: Dictionary) -> void:
 	var realm := Person.realm(d)

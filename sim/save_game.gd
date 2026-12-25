@@ -2,7 +2,7 @@ class_name SaveGame
 ## One autosave plus the previous one. A file that cannot be read is set aside, never deleted.
 
 const PATH := "user://sect.save"
-const KEYS := ["v", "rng", "time", "terrain", "vein", "disciples", "rooms", "stock", "goal", "trib", "event"]
+const KEYS := ["v", "rng", "time", "terrain", "vein", "disciples", "rooms", "stock", "goal", "trib", "event", "floors", "walls", "decor", "log_n"]
 
 static func store(g: Dictionary, path := PATH) -> bool:
 	var tmp := path + ".tmp"

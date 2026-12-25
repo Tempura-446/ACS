@@ -4,11 +4,11 @@ class_name World
 const GRASS := 0
 const WATER := 1
 const ROCK := 2
-const SIZE := 44
+const SIZE := 60
 
 static var _astar: AStarGrid2D
 static var _reach: PackedByteArray
-static var _for: int = -1
+static var _for := ""
 
 static func at(g: Dictionary, x: int, y: int) -> int:
 	return ROCK if x < 0 or y < 0 or x >= g.w or y >= g.h else g.terrain[y * g.w + x]
@@ -36,14 +36,14 @@ static func generate(g: Dictionary) -> void:
 				t = ROCK
 			elif wet.get_noise_2d(x, y) + n2.get_noise_2d(y, x) * 0.2 > (0.28 if y > c else 0.38):
 				t = WATER
-			terrain.append(GRASS if d < 6.5 else t)
+			terrain.append(GRASS if Vector2((x - c) / 1.15, y - c).length() < 11.5 + n2.get_noise_2d(x * 2, y * 2) * 3 else t)
 	# A crag to the north and a pond to the south, so first rooms can already use them.
 	var side := -1 if Rng.chance(g, 0.5) else 1
-	_blob(terrain, c + Rng.i(g, -3, 3), c + 8.5, 2.6, WATER)
-	_blob(terrain, c + side * Rng.i(g, 1, 4), c - 8, 2.4, ROCK)
+	_blob(terrain, c + Rng.i(g, -3, 3), c + 11.5, 3.2, WATER)
+	_blob(terrain, c + side * Rng.i(g, 2, 6), c - 11, 2.8, ROCK)
 	g.terrain = terrain
 	_veins(g, c)
-	_for = -1
+	_for = ""
 	_scatter(g, c)
 
 static func _noise(g: Dictionary, freq: float) -> FastNoiseLite:
@@ -62,7 +62,7 @@ static func _blob(t: PackedByteArray, cx: float, cy: float, r: float, kind: int)
 
 static func _veins(g: Dictionary, c: float) -> void:
 	var pts: Array[Vector2] = []
-	for k in 3:
+	for k in 4:
 		var a := Rng.between(g, 0, TAU)
 		var p := Vector2(c + Rng.between(g, -4, 4), c + Rng.between(g, -4, 4))
 		if k > 0:
@@ -86,12 +86,13 @@ static func _scatter(g: Dictionary, c: float) -> void:
 	var used := {}
 	for y in SIZE:
 		for x in SIZE:
-			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 4:
+			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 5:
 				continue
+			var d := Vector2(x - c, y - c).length()
 			var r := Rng.f(g)
 			var by_rock := at(g, x - 1, y) == ROCK or at(g, x + 1, y) == ROCK or at(g, x, y - 1) == ROCK
 			var kind := ""
-			if r < (0.32 if grove.get_noise_2d(x, y) > 0.12 else 0.05):
+			if r < ((0.55 if grove.get_noise_2d(x, y) > 0.02 else 0.12) * clampf(d * 0.09 - 0.35, 0.12, 1)):
 				kind = "tree"
 			elif by_rock and r > 0.74:
 				kind = "crystal" if r > 0.965 else "boulder"
@@ -101,7 +102,7 @@ static func _scatter(g: Dictionary, c: float) -> void:
 				_add_node(g, kind, x, y)
 				used[Vector2i(x, y)] = true
 	# Every valley starts with enough to build from.
-	for want: Array in [["tree", 30], ["boulder", 14], ["crystal", 6]]:
+	for want: Array in [["tree", 60], ["boulder", 24], ["crystal", 9]]:
 		var have: int = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == want[0]).size()
 		var tries := 0
 		while have < want[1] and tries < 5000:
@@ -119,7 +120,7 @@ static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 
 ## Walkability depends only on terrain (rooms are open pavilions), so one grid serves the whole game.
 static func _prepare(g: Dictionary) -> void:
-	var key: int = hash(g.terrain)
+	var key := "%d/%d" % [hash(g.terrain), g.get("edit_n", 0)]
 	if _for == key:
 		return
 	_for = key
@@ -132,6 +133,9 @@ static func _prepare(g: Dictionary) -> void:
 	for i: int in g.terrain.size():
 		if g.terrain[i] != GRASS:
 			_astar.set_point_solid(Vector2i(i % g.w, i / g.w))
+	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
+	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
+	for p: Vector2i in g.get("floors", {}): _astar.set_point_weight_scale(p, 0.7)
 	var queue: Array[Vector2i] = [center(g)]
 	_reach[center(g).y * g.w + center(g).x] = 1
 	var k := 0
@@ -173,8 +177,19 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int) -> String
 	for r: Dictionary in g.rooms:
 		if rect.intersects(room_rect(r)):
 			return "Overlaps the %s" % Data.ROOMS[r.type].name.to_lower()
+	for o: Dictionary in g.get("decor", []):
+		if rect.has_point(Vector2i(o.x, o.y)):
+			return "Overlaps the %s" % Data.DECOR[o.kind].name.to_lower()
 	return ""
+
+static func room_at(g: Dictionary, p: Vector2i) -> bool:
+	return g.rooms.any(func(r: Dictionary) -> bool: return room_rect(r).has_point(p))
 
 static func room_rect(r: Dictionary) -> Rect2i:
 	var d: Dictionary = Data.ROOMS[r.type]
 	return Rect2i(r.x, r.y, d.w, d.h)
+
+static func pace(g: Dictionary, pos: Vector2) -> float:
+	var p := Vector2i(pos.round())
+	if g.walls.has(p): return 0.25
+	return 1.35 if g.floors.has(p) else 1.0

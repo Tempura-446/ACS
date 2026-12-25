@@ -40,7 +40,7 @@ func test_world() -> void:
 		ok(World.place_problem(g, "altar", c.x - 2, c.y - 2) == "", "centre buildable, seed %d" % s)
 		var land := 0
 		for i in g.w * g.h: land += int(World.reachable(g, i % g.w, i / g.w))
-		ok(land > 600, "enough walkable land, seed %d: %d" % [s, land])
+		ok(land > 1300, "enough walkable land, seed %d: %d" % [s, land])
 
 func test_placement_rejects_unreachable() -> void:
 	var g := game()
@@ -215,3 +215,31 @@ func test_unstaffed_job_is_reported() -> void:
 	ok(Sim.alerts(g).any(func(a: Array) -> bool: return a[0] == "Nobody is set to refine pills"), "warns when no one refines")
 	Person.set_focus(g.disciples[0], "alchemy")
 	ok(Sim.unstaffed(g) == "", "and stops when someone does")
+
+func test_free_building() -> void:
+	var g := game()
+	var c := World.center(g)
+	g.stock.stone = 100
+	var ring := Sim.plan(g, "wall", c - Vector2i(3, 3), c + Vector2i(3, 3), false)
+	ok(ring.size() == 24, "a dragged wall is a ring: %d" % ring.size())
+	ok(Sim.paint(g, "wall", ring) and g.stock.stone == 88, "walls cost one stone per two tiles")
+	var way := World.path(g, Vector2(c), c + Vector2i(5, 0))
+	ok(way.size() > 0, "a sealed ring never traps anyone")
+	ok(Sim.paint(g, "erase", [c + Vector2i(0, 3)] as Array[Vector2i]), "a gate can be opened")
+	way = World.path(g, Vector2(c), c + Vector2i(5, 0))
+	ok(not way.any(func(p: Vector2i) -> bool: return g.walls.has(p)), "people walk round to the gate")
+	var both := Sim.plan(g, "slate", c + Vector2i(1, 0), c + Vector2i(2, 0), true)
+	ok(both.has(c + Vector2i(-2, 0)) and both.size() == 4, "mirror copies across the axis")
+	g.stock.stone = 0
+	ok(not Sim.paint(g, "slate", both) and g.floors.is_empty(), "nothing is laid without materials")
+
+func test_ornaments_shape_feng_shui() -> void:
+	var g := game()
+	var c := World.center(g)
+	var spot := {"type": "alchemy", "mat": "stone", "x": c.x, "y": c.y}
+	var before: int = FengShui.score(g, spot).score
+	g.decor.append({"kind": "blossom", "x": c.x - 1, "y": c.y})
+	ok(FengShui.score(g, spot).score == before + 5, "wood feeds a fire room")
+	g.decor.append({"kind": "basin", "x": c.x - 1, "y": c.y + 1})
+	ok(FengShui.score(g, spot).score == before - 1, "water stifles it")
+	ok(World.place_problem(g, "dorm", c.x - 2, c.y - 1) == "Overlaps the blossom tree", "rooms cannot cover ornaments")

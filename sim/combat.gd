@@ -24,7 +24,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		var to := Vector2i(foe.pos.round())
 		if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10:
 			d.task.path = World.path(g, d.pos, to) if foe.pos.distance_to(Vector2(World.center(g))) < 13 else World.path(g, d.pos, World.center(g))
-		Brain.walk(d)
+		Brain.walk(g, d)
 	d.cool -= 1
 
 static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary) -> void:
@@ -97,7 +97,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.path.is_empty() or int(g.time + e.id) % 12 == 0:
 		e.path = World.path(g, e.pos, Vector2i(foe.pos.round()))
 	if e.path:
-		e.pos = e.pos.move_toward(Vector2(e.path[0]), 0.15)
+		e.pos = e.pos.move_toward(Vector2(e.path[0]), 0.15 * World.pace(g, e.pos))
 		if e.pos.distance_to(Vector2(e.path[0])) < 0.01: e.path.pop_front()
 
 static func _rob(g: Dictionary) -> void:

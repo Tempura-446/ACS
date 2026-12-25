@@ -415,6 +415,7 @@ func back() -> bool:
 func show_build() -> void:
 	if _toggle("build"): return
 	_open_sheet("build", "Build", func() -> String: return str(g.goal), func() -> void:
+		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 		for type: String in Data.ROOMS:
 			var def: Dictionary = Data.ROOMS[type]
 			if not Goals.unlocked(g, type): continue
@@ -705,8 +706,48 @@ func start_place(type: String) -> void:
 	main.focus_on(Vector2(main.valley.ghost.x + d.w / 2.0, main.valley.ghost.y + d.h / 2.0))
 	ghost_moved()
 
+## Free building: pick a tool, then drag on the valley.
+func start_paint(tool: String) -> void:
+	close_sheet()
+	main.valley.ghost = {}
+	main.tool = tool
+	place.show()
+	nav.hide()
+	for c in place.get_children():
+		place.remove_child(c)
+		c.queue_free()
+	var picks := []
+	var names := {"wall": "Wall", "erase": "Remove"}
+	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
+	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
+	for t: String in Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys() + ["erase"]:
+		var b := chip(names[t], t == tool, func() -> void: start_paint(t))
+		b.add_theme_font_size_override("font_size", 16)
+		picks.append(b)
+	_note = lab("", 16, Look.MUTED)
+	var done := btn("Done", cancel_place, true)
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	place.add_child(col([title("Shape the grounds", 22), flow(picks), _note, row([chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
+		main.mirror = not main.mirror
+		start_paint(main.tool)), done])], 8))
+	paint_note()
+	_layout()
+var _note: Label
+
+func paint_note() -> void:
+	if not is_instance_valid(_note): return
+	var n: int = main.valley.paint_plan.size()
+	var hint := "Drag to draw. Two fingers move the view."
+	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
+	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
+	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
+	var cost := Sim.plan_cost(main.tool, maxi(1, n))
+	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
+
 func cancel_place() -> void:
 	main.valley.ghost = {}
+	main.tool = ""
+	main.valley.paint_plan.clear()
 	place.hide()
 	nav.show()
 

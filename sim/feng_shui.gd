@@ -49,6 +49,15 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 		if limited != near:
 			why.append([("Fed by the %s nearby" if v > 0 else "Stifled by the %s nearby") % Data.ROOMS[o.type].name.to_lower(), limited - near])
 		near = limited
+	var charm := 0
+	for o: Dictionary in g.decor:
+		if not mine.has_point(Vector2i(o.x, o.y)): continue
+		var oe: String = Data.DECOR[o.kind].el
+		var v := 5 if Data.GENERATES[oe] == el else (-6 if Data.CONTROLS[oe] == el else 1)
+		var limited := clampi(charm + v, -18, 18)
+		if limited != charm:
+			why.append(["%s nearby" % Data.DECOR[o.kind].name, limited - charm])
+		charm = limited
 	var total := 0
 	for w: Array in why:
 		total += w[1]

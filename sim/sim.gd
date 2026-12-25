@@ -4,7 +4,7 @@ class_name Sim
 static func new_game(seed_: int, sect: String) -> Dictionary:
 	var g := {
 		"v": Data.SAVE_VERSION, "seed": seed_, "rng": seed_ & 0xffffffff, "time": 6 * Data.HOUR, "sect": sect, "next_id": 1,
-		"rooms": [], "disciples": [], "enemies": [], "fallen": [], "log": [], "log_n": 0, "fx": [],
+		"rooms": [], "floors": {}, "walls": {}, "decor": [], "edit_n": 0, "disciples": [], "enemies": [], "fallen": [], "log": [], "log_n": 0, "fx": [],
 		"stock": {"wood": 60, "stone": 45, "rice": 24, "meals": 9, "herbs": 4, "spirit": 5},
 		"targets": {"wood": 60, "stone": 60, "spirit": 25},
 		"pills": {"qi": 0, "heal": 0, "foundation": 0, "thunder": 0}, "orders": {"qi": 1, "heal": 1, "foundation": 0, "thunder": 0},
@@ -95,8 +95,77 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 	var rect := World.room_rect(r)
 	for n: Dictionary in g.nodes.duplicate():
 		if rect.has_point(Vector2i(n.x, n.y)):
-			if n.regrow <= g.time: g.stock[Data.NODES[n.kind].res] += Data.NODES[n.kind].yield
-			g.nodes.erase(n)
+			_clear_node(g, n)
+	for p: Vector2i in g.floors.keys() + g.walls.keys():
+		if rect.has_point(p):
+			g.floors.erase(p)
+			g.walls.erase(p)
+			g.edit_n += 1
+	return true
+
+static func _clear_node(g: Dictionary, n: Dictionary) -> void:
+	if n.regrow <= g.time: g.stock[Data.NODES[n.kind].res] += 2
+	g.nodes.erase(n)
+
+# --- free building: floors, walls, ornaments ---
+
+## Tiles a drag from a to b would change. Tools: a floor kind, "wall", an ornament kind, or "erase".
+static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
+	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
+	if Data.DECOR.has(tool): rect = Rect2i(b, Vector2i.ZERO)
+	var out: Array[Vector2i] = []
+	var seen := {}
+	var axis := World.center(g).x * 2
+	for y in range(rect.position.y, rect.end.y + 1):
+		for x in range(rect.position.x, rect.end.x + 1):
+			if tool == "wall" and x > rect.position.x and x < rect.end.x and y > rect.position.y and y < rect.end.y: continue
+			for p: Vector2i in ([Vector2i(x, y), Vector2i(axis - x, y)] if mirror else [Vector2i(x, y)]):
+				if not seen.has(p) and _paintable(g, tool, p): out.append(p)
+				seen[p] = true
+	return out
+
+static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
+	for o: Dictionary in g.decor:
+		if o.x == p.x and o.y == p.y: return o
+	return {}
+
+static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
+	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty()
+	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
+	if tool == "wall": return not g.walls.has(p)
+	if Data.DECOR.has(tool): return not g.walls.has(p)
+	return g.floors.get(p, "") != tool and not g.walls.has(p)
+
+static func plan_cost(tool: String, n: int) -> Dictionary:
+	if n == 0 or tool == "erase": return {}
+	if tool == "wall": return {"stone": ceili(n / float(Data.WALL_PER))}
+	if Data.FLOORS.has(tool): return {Data.FLOORS[tool].res: ceili(n / float(Data.FLOORS[tool].per))}
+	var cost: Dictionary = Data.DECOR[tool].cost.duplicate()
+	for res: String in cost: cost[res] *= n
+	return cost
+
+static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
+	var cost := plan_cost(tool, tiles.size())
+	if tiles.is_empty() or not can_afford(g, cost): return false
+	pay(g, cost)
+	var hit := {}
+	for p in tiles: hit[p] = true
+	if tool != "erase":
+		for n: Dictionary in g.nodes.duplicate():
+			if hit.has(Vector2i(n.x, n.y)): _clear_node(g, n)
+	for p in tiles:
+		match tool:
+			"erase":
+				g.floors.erase(p)
+				g.walls.erase(p)
+				g.decor.erase(decor_at(g, p))
+			"wall":
+				g.floors.erase(p)
+				g.walls[p] = true
+			_:
+				if Data.DECOR.has(tool): g.decor.append({"kind": tool, "x": p.x, "y": p.y})
+				else: g.floors[p] = tool
+	g.edit_n += 1
 	return true
 
 static func refund(r: Dictionary) -> Dictionary:

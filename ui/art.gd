@@ -6,7 +6,6 @@ const OUT := Color("12303a")
 const SKIN := [Color("f2d3b3"), Color("e3b78f"), Color("c99468"), Color("a87650")]
 const HAIR := [Color("1d1b22"), Color("33262a"), Color("54382b"), Color("8d9196")]
 const MAT := {"timber": Color("9c6b43"), "brick": Color("b05a42"), "stone": Color("8f9a93"), "bronze": Color("a98a4c"), "jade": Color("6fb79c")}
-const ROOF := {"wood": Color("2f7f63"), "fire": Color("a8442f"), "earth": Color("a9823f"), "metal": Color("66798a"), "water": Color("2b6398")}
 
 static func oval(ci: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
 	var pts := PackedVector2Array()
@@ -72,30 +71,55 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 	oval(ci, Vector2(13, -15), Vector2(1.3, 1.3), Look.CINNABAR)
 	if kind == "Stone boar": ci.draw_line(Vector2(15, -11), Vector2(19, -16), Color("f3efe0"), 1.8)
 
-static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool) -> void:
-	var k := float(seed_ * 37 % 100) / 100.0
-	oval(ci, Vector2(0, 1), Vector2(11, 4), Color(0, 0.08, 0.1, 0.28))
+## Names of the atlas cells, in order. Each cell is 64x64 units at 3 pixels per unit, standing on (32, 54).
+const CELLS := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "stump",
+	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",
+	"tuft0", "tuft1", "tuft2", "tuft3", "reed", "pagoda", "blossom", "lion",
+	"brazier", "basin", "fl_slate", "fl_jadeway", "fl_sand", "fl_carpet", "fl_timber", "fl_brick",
+	"fl_stone", "fl_bronze", "fl_jade"]
+const ATLAS_PATH := "res://art/atlas.png"
+static var _atlas: Texture2D
+static var _index := {}
+
+static func atlas() -> Texture2D:
+	if _atlas == null:
+		_atlas = load(ATLAS_PATH)
+		for i in CELLS.size(): _index[CELLS[i]] = Vector2(i % 8, i / 8) * 192.0
+	return _atlas
+
+static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO, k := 1.0, tint := Color.WHITE) -> void:
+	var tex := atlas()
+	ci.draw_texture_rect_region(tex, Rect2(at - Vector2(32, 54) * k, Vector2(64, 64) * k), Rect2(_index[name], Vector2(192, 192)), tint)
+
+## One 32-unit floor tile with its top-left corner at `at`.
+static func tile(ci: CanvasItem, name: String, at: Vector2) -> void:
+	var tex := atlas()
+	ci.draw_texture_rect_region(tex, Rect2(at, Vector2(T, T)), Rect2(_index[name] + Vector2(48, 48), Vector2(96, 96)))
+
+static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, lush: bool) -> void:
+	var h := hash(seed_ * 7 + 3)
+	var k := 0.85 + (h % 40) / 100.0
 	match kind:
 		"tree":
-			if not grown:
-				oval(ci, Vector2(0, -2), Vector2(4, 3), Color("6d5138"))
-				oval(ci, Vector2(0, -3), Vector2(3, 2), Color("b08a5c"))
-				return
-			ci.draw_line(Vector2(0, 0), Vector2(2 - k * 4, -16), Color("4d3b30"), 3.4)
-			var base := Color("1f6f63").lerp(Color("2c5f86"), k)
-			for b: Array in [[-7, -17, 9], [7, -19, 9], [0, -26, 10.5]]:
-				var c := Vector2(b[0] + k * 2, b[1])
-				oval(ci, c, Vector2(b[2] + 1.0, b[2] * 0.72 + 1.0), Color("c9a75a", 0.85))
-				oval(ci, c, Vector2(b[2], b[2] * 0.72), base)
-				oval(ci, c + Vector2(-1.5, -2), Vector2(b[2] * 0.62, b[2] * 0.36), base.lightened(0.2))
-		"boulder":
-			var h := 14.0 if grown else 4.0
-			poly(ci, [Vector2(-10, 0), Vector2(-7, -h * 0.75), Vector2(-1, -h), Vector2(6, -h * 0.8), Vector2(11, 0)], Color("6d8a8a"), Color("c9a75a", 0.8), 1.0)
-			if grown: poly(ci, [Vector2(-7, -10), Vector2(-1, -14), Vector2(1, -5), Vector2(-4, 0)], Color("93aeaa"))
-		"crystal":
-			for p: Array in [[-5, 9], [1, 18], [6, 11]]:
-				var h: float = p[1] if grown else 3.0
-				poly(ci, [Vector2(p[0] - 3, 0), Vector2(p[0] - 3, -h * 0.7), Vector2(p[0], -h), Vector2(p[0] + 3, -h * 0.7), Vector2(p[0] + 3, 0)], Color("7fd8d2"), Color("e8fbf4"), 0.9)
+			if not grown: sprite(ci, "stump")
+			elif lush: sprite(ci, "pale", Vector2.ZERO, k)
+			else: sprite(ci, ["pine0", "pine1", "pine2", "oak0", "pine0", "oak1", "autumn", "pine1"][h / 41 % 8], Vector2.ZERO, k)
+		"boulder": sprite(ci, ["boulder0", "boulder1"][h % 2] if grown else "rubble")
+		"crystal": sprite(ci, "crystal" if grown else "shard")
+
+const CAP := {"wood": Color("5f7d4a"), "fire": Color("9a4038"), "earth": Color("94795a"), "metal": Color("8a7a9c"), "water": Color("4c7a94")}
+
+## A wall seen from above and slightly south: lit cap, dark outline, face below when `face` > 0.
+static func wall(ci: CanvasItem, r: Rect2, cap: Color, face := 0.0) -> void:
+	if face > 0:
+		ci.draw_rect(Rect2(r.position + Vector2(0, r.size.y), Vector2(r.size.x, face)), cap.darkened(0.58))
+		for x in range(int(r.position.x) + 8, int(r.end.x), 16): ci.draw_rect(Rect2(x, r.end.y + 1, 1.5, face - 2), cap.darkened(0.72))
+		ci.draw_rect(Rect2(r.position.x, r.end.y + face - 1.5, r.size.x, 1.5), Color("17110d"))
+	ci.draw_rect(r, Color("1d1622"))
+	var i := r.grow(-1.2)
+	ci.draw_rect(i, cap)
+	if r.size.x > r.size.y: ci.draw_rect(Rect2(i.position, Vector2(i.size.x, 1.8)), cap.lightened(0.38))
+	else: ci.draw_rect(Rect2(i.position, Vector2(1.8, i.size.y)), cap.lightened(0.38))
 
 ## Draws a room with its top-left tile corner on the origin.
 static func room(ci: CanvasItem, r: Dictionary, ghost := false) -> void:
@@ -103,49 +127,39 @@ static func room(ci: CanvasItem, r: Dictionary, ghost := false) -> void:
 	var w: float = def.w * T
 	var h: float = def.h * T
 	var mat: Color = MAT[r.mat]
-	var el := FengShui.element(r.type, r.mat)
-	var open: bool = r.type in ["field", "garden", "yard", "altar", "tower"]
+	var cap: Color = CAP[FengShui.element(r.type, r.mat)]
 	if not r.done and not ghost:
-		ci.draw_rect(Rect2(3, 3, w - 6, h - 6), Color("b99a63", 0.45))
-		for i in int(def.w) + 1: ci.draw_line(Vector2(i * T, 4), Vector2(i * T, h - 4), Color(mat, 0.7), 2)
-		for p: Vector2 in [Vector2(5, 5), Vector2(w - 5, 5), Vector2(5, h - 5), Vector2(w - 5, h - 5)]: ci.draw_line(p, p - Vector2(0, 14), mat, 4)
+		ci.draw_rect(Rect2(3, 3, w - 6, h - 6), Color("8a6a3c", 0.55))
+		for i in range(1, int(def.w)): ci.draw_line(Vector2(i * T, 4), Vector2(i * T, h - 4), Color(mat, 0.7), 2)
+		for i in range(1, int(def.h)): ci.draw_line(Vector2(4, i * T), Vector2(w - 4, i * T), Color(mat, 0.4), 1.5)
+		for p: Vector2 in [Vector2(5, 6), Vector2(w - 5, 6), Vector2(5, h - 5), Vector2(w - 5, h - 5)]: ci.draw_line(p, p - Vector2(0, 12), mat, 4)
 		return
 	if r.type in ["field", "garden"]:
 		_plot(ci, r, w, h)
 		return
-	ci.draw_rect(Rect2(2, 6, w - 4, h - 2), Color(0, 0.08, 0.1, 0.3))
-	ci.draw_rect(Rect2(1, 1, w - 2, h - 2), mat.darkened(0.45))
-	ci.draw_rect(Rect2(3, 3, w - 6, h - 9), mat.lightened(0.12))
-	var rows := int(h / 11)
-	for i in range(1, rows):
-		var y := 3 + i * (h - 9) / rows
-		ci.draw_line(Vector2(3, y), Vector2(w - 3, y), mat.darkened(0.12), 1)
-		if r.mat != "timber":
-			for x in range(int(8 + (i % 2) * 11), int(w - 4), 22): ci.draw_line(Vector2(x, y), Vector2(x, y + (h - 9) / rows), mat.darkened(0.12), 1)
+	for y in def.h:
+		for x in def.w: tile(ci, "fl_" + r.mat, Vector2(x, y) * T)
+	if r.type in ["yard", "altar", "tower"]:
+		ci.draw_rect(Rect2(1, 1, w - 2, h - 2), Color("1d1622"), false, 2)
+		ci.draw_rect(Rect2(3, 3, w - 6, h - 6), cap, false, 3)
+		_furniture(ci, r.type, w, h)
+		return
+	for i in 4: ci.draw_rect(Rect2(6, 16, w - 12, 3 + i * 3), Color(0, 0, 0, 0.09))
 	_furniture(ci, r.type, w, h)
-	if not open: _roof(ci, w, ROOF[el])
-	for p: Vector2 in [Vector2(5, h - 5), Vector2(w - 5, h - 5)]:
-		ci.draw_line(p, p - Vector2(0, 15), Color("7d2f26") if not open else mat.darkened(0.4), 5)
-		oval(ci, p - Vector2(0, 16), Vector2(3.4, 2.4), Look.GOLD)
-
-static func _roof(ci: CanvasItem, w: float, col: Color) -> void:
-	var top := []
-	for i in 13:
-		var u := i / 12.0
-		top.append(Vector2(lerpf(-2, w + 2, u) * 1.0, 12 - pow(absf(u - 0.5) * 2, 3) * 6))
-	var pts := [Vector2(w - 12, -16), Vector2(12, -16)]
-	pts.append_array(top)
-	poly(ci, pts, col, OUT, 1.4)
-	for i in range(1, int(w / 9)):
-		var u := i / (w / 9)
-		ci.draw_line(Vector2(lerpf(14, w - 14, u), -15), Vector2(lerpf(2, w - 2, u), 11 - pow(absf(u - 0.5) * 2, 3) * 6), col.darkened(0.22), 1.4)
-	ci.draw_line(Vector2(9, -16.5), Vector2(w - 9, -16.5), Look.GOLD, 3)
-	ci.draw_polyline(PackedVector2Array(top), Look.GOLD, 1.6, true)
+	wall(ci, Rect2(0, -3, w, 8), cap, 12)
+	wall(ci, Rect2(0, 4, 7, h - 4), cap)
+	wall(ci, Rect2(w - 7, 4, 7, h - 4), cap)
+	var door := 26.0
+	wall(ci, Rect2(0, h - 8, (w - door) / 2, 8), cap)
+	wall(ci, Rect2((w + door) / 2, h - 8, (w - door) / 2, 8), cap)
+	for x: float in [(w - door) / 2, (w + door) / 2]:
+		ci.draw_rect(Rect2(x - 3, h - 11, 6, 12), Color("1d1622"))
+		ci.draw_rect(Rect2(x - 2, h - 10, 4, 9), Color("c0903f"))
 
 static func _plot(ci: CanvasItem, r: Dictionary, w: float, h: float) -> void:
 	var field: bool = r.type == "field"
 	ci.draw_rect(Rect2(1, 1, w - 2, h - 2), (MAT[r.mat] as Color).darkened(0.25))
-	ci.draw_rect(Rect2(4, 4, w - 8, h - 8), Color("3b7f93") if field else Color("6a4f3a"))
+	ci.draw_rect(Rect2(4, 4, w - 8, h - 8), Color("3f6470") if field else Color("4a3522"))
 	var g: float = r.growth
 	for y in range(12, int(h - 3), 13):
 		if field: ci.draw_line(Vector2(4, y + 5), Vector2(w - 4, y + 5), Color("9b8456"), 2)
@@ -211,25 +225,3 @@ static func _furniture(ci: CanvasItem, type: String, w: float, h: float) -> void
 			for p: Vector2 in [Vector2(8, 8), Vector2(w - 8, 8)]:
 				ci.draw_line(p + Vector2(0, 8), p - Vector2(0, 20), Color("a98a4c"), 5)
 				ci.draw_circle(p - Vector2(0, 22), 4, Color("8ff0ea"))
-
-## A mineral-pigment peak: ochre foot, malachite flank, azurite crown, gold edge.
-static func peak(ci: CanvasItem, k: int) -> void:
-	var r := func(n: int) -> float: return float(hash(k * 31 + n) % 100) / 100.0
-	var w: float = 21 + r.call(1) * 13
-	var h: float = 34 + r.call(2) * 34
-	var lean: float = (r.call(3) - 0.5) * 12
-	var left := [Vector2(-w, 4), Vector2(-w * 0.72, -h * 0.34), Vector2(-w * 0.42, -h * 0.58), Vector2(-w * 0.2 + lean, -h * 0.93)]
-	var right := [Vector2(lean + w * 0.12, -h), Vector2(w * 0.38, -h * 0.66), Vector2(w * 0.68, -h * 0.3), Vector2(w, 4)]
-	var pts := PackedVector2Array(left + right)
-	var cols := PackedColorArray()
-	var crown := Color("1f5a93").lerp(Color("2a7f86"), r.call(4))
-	for p in pts:
-		var u := clampf(-p.y / h, 0, 1)
-		cols.append(Color("b39a62").lerp(Color("37876a"), smoothstep(0.0, 0.4, u)).lerp(crown, smoothstep(0.5, 0.95, u)))
-	ci.draw_polygon(pts, cols)
-	poly(ci, [right[0], right[1], right[2], right[3], Vector2(w * 0.3, 4), Vector2(lean * 0.6 + w * 0.05, -h * 0.5)], Color(0.03, 0.16, 0.24, 0.32))
-	pts.append(pts[0])
-	ci.draw_polyline(pts.slice(0, 8), Color("dcb866"), 1.5, true)
-	for i in 2:
-		var x := -w * 0.35 + i * w * 0.32
-		ci.draw_polyline([Vector2(x, 0), Vector2(x + 3, -h * 0.28), Vector2(x + 1 + lean * 0.4, -h * (0.5 + i * 0.12))], Color("dcb866", 0.55), 1.0, true)

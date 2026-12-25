@@ -18,6 +18,10 @@ var _down_at := 0
 var _drag_ghost := false
 var _glide := Vector2.ZERO
 var config := ConfigFile.new()
+var tool := ""  ## what a finger lays down in free building; "" when not painting
+var mirror := false
+var _painting := false  ## a second finger cancels the stroke
+var _paint_from := Vector2i.ZERO
 
 func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
@@ -79,7 +83,7 @@ func save_settings() -> void:
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
-	var running := playing and speed > 0 and not hud.modal and valley.ghost.is_empty()
+	var running := playing and speed > 0 and not hud.modal and valley.ghost.is_empty() and tool == ""
 	if running:
 		_debt = minf(_debt + dt * 10 * SPEEDS[speed], 12)
 		while _debt >= 1:
@@ -112,9 +116,19 @@ func _input(e: InputEvent) -> void:
 				_down_at = Time.get_ticks_msec()
 				var t := world_at(e.position) / Art.T
 				_drag_ghost = not valley.ghost.is_empty() and Rect2(World.room_rect(valley.ghost)).grow(0.8).has_point(t)
-			else: _moved = 99
+				_painting = tool != ""
+				if tool:
+					_paint_from = Vector2i(t.floor())
+					_plan(_paint_from)
+			else:
+				_moved = 99
+				_painting = false
+				valley.paint_plan.clear()
 		elif _touch.has(e.index):
 			_touch.erase(e.index)
+			if tool:
+				if _touch.is_empty(): _lay()
+				return
 			if _touch.is_empty() and _moved < 14 and Time.get_ticks_msec() - _down_at < 500: _tap(world_at(e.position))
 	elif e is InputEventScreenDrag and _touch.has(e.index):
 		var old := _touch.duplicate()
@@ -127,6 +141,8 @@ func _input(e: InputEvent) -> void:
 			var mid: Vector2 = (_touch[k[0]] + _touch[k[1]]) / 2
 			_zoom(now / maxf(1, was), mid)
 			cam.position -= e.relative / 2 / cam.zoom.x
+		elif tool:
+			if _painting: _plan(Vector2i((world_at(e.position) / Art.T).floor()))
 		elif _drag_ghost:
 			_ghost_to(world_at(e.position))
 		elif _moved > 8:
@@ -138,10 +154,23 @@ func _input(e: InputEvent) -> void:
 
 func _zoom(k: float, at: Vector2) -> void:
 	var before := world_at(at)
-	var z := clampf(cam.zoom.x * k, 0.55, 3.0)
+	var z := clampf(cam.zoom.x * k, 0.3, 3.0)
 	cam.zoom = Vector2(z, z)
 	var centre := get_viewport().get_visible_rect().size / 2
 	cam.position = before - (at - centre) / z
+
+func _plan(to: Vector2i) -> void:
+	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
+	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
+	hud.paint_note()
+
+func _lay() -> void:
+	if valley.paint_plan:
+		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
+		else: hud.toast("Not enough materials for that many tiles", "bad")
+	valley.paint_plan.clear()
+	valley._slow = 0
+	hud.paint_note()
 
 func _ghost_to(w: Vector2) -> void:
 	var s := Vector2(World.room_rect(valley.ghost).size)
