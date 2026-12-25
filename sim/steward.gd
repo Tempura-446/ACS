@@ -180,6 +180,7 @@ const LESSONS := {
 	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
 	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
+	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
 	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -209,6 +210,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
 		"realm": return Realm.open(g)
+		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")
 	return false
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.

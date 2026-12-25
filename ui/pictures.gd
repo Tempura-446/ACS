@@ -27,6 +27,9 @@ static func slots() -> Dictionary:
 	for n: String in SITES: out["sites/" + n] = Vector2i(44, 44)
 	for n: String in Realm.LIST: out["realms/" + n] = Vector2i(RealmMap.SIZE)
 	for n: String in Realm.KINDS.keys() + ["gate", "dark"]: out["chambers/" + n] = Vector2i(44, 44)
+	for n: String in ["pill", "forge"]: out["furnace/" + n] = Vector2i(176, 184)
+	for n: String in Furnace.FLAMES: out["flames/" + n] = Vector2i(32, 32)
+	for n: String in Furnace.SIMPLES.keys() + Data.ELS.map(func(e: String) -> String: return "core_" + e) + ["star"]: out["simples/" + n] = Vector2i(32, 32)
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

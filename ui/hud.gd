@@ -49,6 +49,7 @@ var battle := BattlePage.new()
 var updates := UpdatePage.new()
 var war := WarPage.new()
 var realm := RealmPage.new()
+var furnace := FurnacePage.new()
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
@@ -169,7 +170,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -771,6 +772,9 @@ func _tab_life(d: Dictionary) -> void:
 		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
 	body.add_child(section("Ambition: %s" % Data.AMBITIONS[d.ambition][0].to_lower()))
 	body.add_child(lab("Fulfilled. Mood is lifted for good." if d.ambition_done else "%s. Fulfilling it gives 20 insight and a lasting better mood." % Data.AMBITIONS[d.ambition][1], 16, Look.MUTED))
+	if d.get("toxin", 0.0) >= 1:
+		body.add_child(section("Pill poison %d" % d.toxin))
+		body.add_child(lab("Every pill leaves a little behind. It slows Qi, and above 65 it makes people ill. It fades by itself, and they leave everyday pills alone above 40.", 16, Look.MUTED))
 	if d.scars:
 		body.add_child(section("Scars"))
 		for s: String in d.scars: body.add_child(lab("%s. %s" % Data.SCARS[s], 16, Look.tone("bad")))
@@ -797,6 +801,8 @@ func open_room(id: int) -> void:
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
+		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
 		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
@@ -1273,6 +1279,9 @@ func _confirm(head: String, text: String, yes: String, cb: Callable, no := "Keep
 func _show_event() -> void:
 	if g.event.id == "realm":
 		realm.inside()
+		return
+	if g.event.id == "work":
+		furnace.fire()
 		return
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)

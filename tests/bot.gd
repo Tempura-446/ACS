@@ -27,6 +27,7 @@ func run(t: Object, seeds: Array) -> void:
 				var way: int = int(g.time / Data.DAY) % ways.size()
 				Events.choose(g, way if ways[way][2] else ways.size() - 1)
 			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
+			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
 			if g.gate and int(g.time) % 40 == 0:
@@ -54,6 +55,7 @@ func run(t: Object, seeds: Array) -> void:
 		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
+		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -116,6 +118,8 @@ func _manage(g: Dictionary, built: int) -> int:
 		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
 	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
 	_wage(g)
+	_fires(g)
+	if Furnace.lit(g): return built
 	if Realm.open(g) and g.disciples.size() >= 4 and g.next_raid - g.time > 1.2 * Data.DAY:
 		var best: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
 		best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
@@ -219,3 +223,17 @@ func _read(g: Dictionary, seen: int) -> void:
 		Zh.of(d.name)
 		Zh.of(Brain.describe(d))
 		for m: Dictionary in d.mem: Zh.of(m.text)
+
+## Works the fires the way a player might: new pairs first, cores into blades, and pills to whoever had least.
+static func _fires(g: Dictionary) -> void:
+	if g.event or g.enemies: return
+	if g.peddler and g.stock.spirit > 40: Furnace.buy(g)
+	for e: Dictionary in g.elixirs.duplicate():
+		var line: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) < 30)
+		if line: Furnace.give(g, line.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Furnace.resist(a, e.kind) <= Furnace.resist(b, e.kind) else b), e)
+	var hands := Furnace.masters(g)
+	if hands.is_empty(): return
+	var have: Array = Furnace.SIMPLES.keys().filter(func(k: String) -> bool: return g.simples.get(k, 0) > 0)
+	if have.size() >= 2 and g.stock.herbs > 14 and Furnace.light(g, {"kind": "try", "what": "", "mix": have.slice(0, 2), "who": hands[0].id}): return
+	for el: String in Data.ELS:
+		if g.cores.get(el, 0) and g.stock.spirit > 20 and Furnace.light(g, {"kind": "gear", "what": "weapon", "shape": "sword", "mix": [], "core": el, "star": mini(3, g.star), "who": Furnace.masters(g, true)[0].id}): return

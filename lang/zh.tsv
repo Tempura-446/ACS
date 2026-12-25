@@ -4830,3 +4830,215 @@ Behind the closed gate at %s	困于闭门之后，%s
 %s: behind the gate at %s, %d hours left	①：困于②界门之后
 Their captain is down. Their line comes apart.	对方首领倒下。敌阵随之大乱。
 Hold %s against all comers	守住%s，来者皆拒
+Greenthread	青丝藤
+Old Man Root	千年参
+Ember Lotus	赤焰莲
+Suncrow Berry	金乌果
+Yellow Essence	黄精
+Stone Marrow	石髓
+Silver Frond	银叶草
+Swordheart Grass	剑心草
+Frost Orchid	寒霜兰
+Moon Dew	月华露
+Marrow-washing pill	洗髓丹
+Long Spring pill	长春丹
+Iron Bone pill	铁骨丹
+Opened Window pill	启慧丹
+Gathered Mind pill	凝神丹
+Unfading Face pill	驻颜丹
+Forget-sorrow pill	忘忧丹
+Clear Vein pill	清毒丹
+Sea of Qi pill	聚元丹
+Asking the Way pill	悟道丹
+Black slag	丹渣
+%d years younger	年轻 %d 岁
+Bad memories fade, inner demon -%d	往事渐忘，心魔 -%d
+Pill poison -%d	丹毒 -%d
+Pill poison +%d	丹毒 +%d
+Pill poison %d	丹毒 %d
+Pill poison	丹毒
+%d%% of a stage of Qi at once	立得当前境界所需灵气的 %d%%
+Good for nothing	百无一用
+Charcoal and bellows	凡火
+Green Hollow Flame	青木灵焰
+Noon Crow Flame	金乌真火
+The Patient Coal	厚土炭心
+White Edge Flame	庚金白焰
+The Cold Lamp	幽冥冷火
+An honest fire	寻常炭火，老实本分
+The work ripens a fifth faster	火候成熟快两成
+Heat follows your hand: the fire hardly leans by itself	火随心动，几乎不会自行起落
+The work forgives a third more error	火候容差多三成
+Gear from the forge comes out most of a tier better	所炼之器，品阶高出大半阶
+Half the dross, and no pill poison in what it makes	杂质减半，所成之丹不含丹毒
+Vent it	开启风门
+Bank the fire	压低炉火
+Hold it	稳住火候
+Feed it	添柴加火
+Fan it	鼓动风箱
+%s has black lips this morning. That is pill poison, and only time or a Clear Vein pill helps.	%s今晨唇色发黑，乃丹毒发作，唯有静养，或服清毒丹可解。
+A herb seller has put a basket down at the gate: %s.	山门外来了一位采药人，放下药篓：%s。
+Rare herbs	灵药
+It smells of rain on bare rock: something in the marrow	气如雨落青石，当与根骨有关
+It smells of a year long gone	气息如旧年光景
+The body will feel this one	此丹当应于肉身
+The heart will feel this one	此丹当应于心境
+The Qi will feel this one	此丹当应于灵气
+The mind will feel this one	此丹当应于神思
+It smells of plum blossom	隐有梅香
+It smells of nothing at all, which is a bad sign	毫无气味，恐非吉兆
+Nobody has tried this	此方无人试过
+lightning-marked	丹纹加身
+%s spent the night in the bath house, and the water had to be changed four times. %s root %d, now %d.	%s在汤池中泡了一夜，换了四回水。%s灵根由 %d 升至 %d。
+%s looks %d years younger, and is asked for proof at the gate.	%s看上去年轻了 %d 岁，进山门时竟被拦下盘问。
+%s is young already. It tasted of peaches.	%s本就年少，只尝到一股桃子味。
+%s: %s +%d.	%s：%s +%d。
+%s waited all evening for something to happen.	%s等了一整晚，什么也没有发生。
+Forgot something heavy	放下了一桩沉重心事
+%s woke up humming, and cannot say what the matter was.	%s醒来时哼着小曲，已想不起先前为何烦忧。
+%s was sick twice, and feels wonderful.	%s吐了两回，如今通体舒泰。
+The windows of %s's room rattled until morning.	%s房中窗棂震响，直至天明。
+%s stared at a teacup for two hours and then said: oh.	%s对着茶盏枯坐一个时辰，忽道：原来如此。
+The master gave me %s	掌门赐我%s
+The stones are still hot. %d hours more	炉石尚热，还需 %d 个时辰
+The valley is under attack	山门正遭攻打
+Choose who tends the fire	请选定掌火之人
+Choose two herbs at least	至少选两味灵药
+Three herbs at most	至多三味灵药
+No such core in the stores	库中无此妖丹
+Not enough star iron	星铁不足
+Not enough in the stores	库存不足
+The fire takes. The lid settles.	炉火已燃，炉盖落定。
+It will run %.1f hotter	火势将自升 %.1f
+It will run %.1f cooler	火势将自降 %.1f
+It will keep to its place	火势将稳而不动
+The flame licks upward. It means to run hot	火舌上卷，势将转旺
+The flame draws in. It means to sink	火苗内敛，势将转弱
+The flame stands straight	火苗笔直，不偏不倚
+And wash your face	再去洗把脸
+Let it strike	任天雷劈落
+%d%%: the pill keeps the mark of the lightning. Otherwise it is lost, and %s is hurt	%d%%：丹成雷纹。否则丹毁，%s受伤
+Throw a coat over the furnace	以法衣遮住丹炉
+The storm passes. The pill is a grade lower	雷云自散，丹药降一品
+Heat %s	火候 %s
+Let the fire do what it means to	任火势自行
+Open the lid	开炉
+Leave it to %s	交给%s
+They see it through by themselves	由其自行炼成
+Nothing has formed yet	尚未成形
+As it is now: %s	此刻开炉：%s
+Something new	未名之方
+The lid hums, low and even.	炉盖低鸣，平稳悠长。
+A thread of scent, then another.	丹香一缕，又是一缕。
+Exactly so. Nobody dares to speak.	恰到好处，众人屏息。
+Too hot. The lid jumps on its seat.	火候过旺，炉盖跳动不止。
+Too hot. Something in there has begun to blacken.	火候过旺，炉中已有焦痕。
+Too cool. It sulks.	火候不足，炉中毫无动静。
+Too cool. The scent goes flat.	火候不足，丹香转淡。
+It blew up	炸炉了
+The furnace went up through the roof, and most of it came down again. %s has no eyebrows.	丹炉冲破屋顶，又大半落了回来。%s的眉毛没了。
+The blank split from end to end with a scream. %s dropped the tongs just in time.	器胚一声尖啸，从头裂到尾。%s及时撒开了铁钳。
+The fire got away from %s. Nothing is left of the work.	%s控火失手，前功尽弃。
+Cinders, and a smell. The fire was never where it was wanted.	只余焦渣与一股怪味，火候始终不对。
+It looks like a blade that somebody described over a wall. Back into the scrap.	形似兵刃，却像隔墙听人说着打的，只得回炉。
+%s opened the lid on nothing worth keeping.	%s开炉一看，一无所成。
+The lid lifts by itself. Over the roof, out of a clear sky, clouds are coiling. Heaven has smelled it, and does not approve.	炉盖自行浮起。晴空之中，屋顶上方劫云盘聚。天道已闻丹香，不容此物。
+One stroke, white from end to end. When they could see again, there was a line on the pill like a river on a map.	一道天雷，通体雪白。待众人能睁眼时，丹上已多了一道纹路，如图中江河。
+One stroke, and the furnace was empty and very clean. %s will hear bells for a week.	一道天雷过后，丹炉空空如也，干干净净。%s耳中要嗡鸣七日。
+Pill lightning took what %s had made.	丹劫落下，毁去了%s所炼之丹。
+The storm grumbled round the roof twice, and lost interest.	雷云绕着屋顶闷响两声，便意兴阑珊地散了。
+%s, %d of them, %s.	%s，得 %d 枚，%s。
+%s, %d of them, %s. %s.	%s，得 %d 枚，%s。%s。
+Black slag. These two will never agree, and now we know it.	一炉丹渣。此二味药性相冲，如今方知。
+I found a pill nobody had written down	我炼出了古籍未载之丹
+%s found a new recipe: %s.	%s悟得新丹方：%s。
+I made %s with these hands	%s乃我亲手所铸
+%s worked the fire by hand: %s	%s亲自掌火：%s
+%s went back into the fire.	%s已回炉熔去。
+%s beast core	%s属妖丹
+%s %s burns in our furnace now, and in no other.	①如今燃于我宗炉中，天下再无第二处。
+Carry the fire home	收取异火
+It fitted into a lantern, in the end, once it had looked everyone in the eye.	它将众人逐一打量过后，终于肯钻进灯笼里。
+the fire	异火
+Sleeves, hats and one boot full of herbs, and at the very back %s.	袖子、帽子和一只靴子都装满了灵草，最深处还有%s。
+14 herbs, and a rare one	灵草 14，另有灵药一味
+ Its core is still warm.	其妖丹尚温。
+Its core is still warm.	其妖丹尚温。
+In the bottom of the sack: %s.	行囊底下另有：%s。
+star iron	星铁
+Star iron	星铁
+%s found %s among the weeds.	%s在杂草间寻得%s。
+The pill furnace	丹炉
+The forge	炼器炉
+Alchemists fill the orders in Stores by themselves. Working the fire by hand makes more pills and better ones, twice a day, and it is the only way to find new recipes.	库房中的丹单，丹师自会炼制。亲自掌火则丹多而品高，一日可开炉两次，新丹方也唯有如此方能悟得。
+A pill we know	已知丹方
+Something of our own	自创丹方
+The elements of the first two herbs decide what comes out. A third only lends its strength. Two of one element wash the marrow; the rest is for us to find.	前两味灵药的五行决定所成之丹，第三味只添药力。两味同属可炼洗髓之丹，其余须自行摸索。
+In the pot, %d of 3	炉中药材 %d/3
+Only common herbs so far. Rare ones make the work ripen faster.	眼下只有寻常灵草。添入灵药，丹成更快。
+None yet. They turn up while foraging and in herb gardens, in vales and secret realms, and now and then at the gate.	尚无。采药、药圃、灵谷与秘境中皆可得，偶尔也有采药人上门。
+Great strength	药力雄浑
+Mild	药性温和
+Wants a cold fire	喜寒火
+Wants a cool fire	喜文火
+Easy about the fire	不拘火候
+Wants a warm fire	喜温火
+Wants a fierce fire	喜武火
+A herb seller at the gate	山门外的采药人
+%s, %d left	%s，余 %d
+Buy one for %d spirit stones	以 %d 灵石买一味
+Smiths fill the orders in Stores by themselves. By hand you choose the shape, set a beast's core in it, and melt old gear down for star iron.	库房中的器单，炼器师自会打造。亲自掌火则可自定器形、嵌入妖丹，并熔旧器以取星铁。
+A sword	剑
+A spear	枪
+A hammer	锤
+A fan	扇
+A flute	笛
+A robe	法袍
+A mail	鳞甲
+A cloak	披风
+%s as a magic artifact of middle grade.	中品法器：%s。
+Beast core	妖丹
+None yet. Beasts that attack us, lairs and the guardians of secret realms leave them behind.	尚无。来犯妖兽、兽巢与秘境守护者身上皆可得。
+Set in it	已选
+%s, and more in better gear	%s，器品越高，效力越强
+Each piece lifts the work half a tier	每块提升半阶
+With an honest fire this should become a %s.	若火候平稳，当成%s。
+Melt down	熔炼旧器
+Nothing in the stores to melt.	库中无可熔之器。
+Melt	熔炼
+Melt it	熔了它
+Melt %s?	熔掉%s？
+It becomes %s.	可得%s。
+%s and %d star iron	%s与 %d 块星铁
+%s, and the core comes out whole	%s，妖丹完好取回
+%s and %d star iron, and the core comes out whole	%s与 %d 块星铁，妖丹完好取回
+A %s beast core is set in it.	其中嵌有%s属妖丹。
+Set a %s beast core in it	嵌入%s属妖丹
+Melt it down	回炉熔炼
+Pills of our own	自创丹药
+Pill poison +%d. It slows Qi and fades by itself over some days.	丹毒 +%d。丹毒会拖慢修炼，数日后自行消散。
+had %d already, works %d%% as well	已服 %d 枚，药效仅余 %d%%
+Never had one	未曾服过
+The recipe book, %d of 15	丹方录 %d/15
+Empty pages. Every pair of elements makes something, and in every valley something else.	尚是白纸。五行两两相配，各成一丹，且各处山门所得皆不相同。
+What shall we call it?	此丹当以何为名？
+Write it in the book	载入丹方录
+Who tends the fire	掌火之人
+%s sniffs at it. %s.	%s凑近一闻：%s。
+Light the fire	点火开炉
+Which fire	所用之火
+Lit	燃用中
+There are said to be five fires older than people. One burns at the heart of each secret realm.	相传世间有五种异火，早于人世。每处秘境深处，各燃其一。
+Breath %d of %d	第 %d/%d 息
+Ripeness	火候成色
+Strain on the lid	炉压
+Bring the needle into the green band. The arrow shows where the fire goes by itself.	将指针引入绿色区间。箭头所示，乃火势自行的去向。
+Work the furnace by hand	亲自开炉炼丹
+Work the forge by hand	亲自开炉炼器
+have %d, best %s	现有 %d，最佳%s
+Every pill leaves a little behind. It slows Qi, and above 65 it makes people ill. It fades by itself, and they leave everyday pills alone above 40.	凡丹皆有余毒。丹毒拖慢修炼，过 65 则致病。丹毒会自行消散，过 40 时弟子便不再服用寻常丹药。
+Working the fire	亲掌炉火
+In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.	在库房的丹药一栏，可亲自开炉。让火候留在所需之处，成熟时便开炉。两味灵药相合，或可成古籍未载之丹。
+Bank it	压低炉火
+An iron fan	铁扇
+A jade flute	玉笛

@@ -22,7 +22,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	var a := altar(g)
 	var out := []
 	if a: out.append(["Thunder altar", clampi(10 + int(FengShui.score(g, a).score * 0.3), 0, 30)])
-	if pill: out.append(["Thunder-ward pill", 20])
+	if pill: out.append(["Thunder-ward pill", roundi(20 * Furnace.FINER[Furnace.best(g, "thunder")])])
 	if d.law == "mountain": out.append(["Still Mountain Canon", 8])
 	if d.traits.has("serene"): out.append(["Serene", 5])
 	if d.path == "body": out.append(["The Mountain Body", 10])
@@ -40,7 +40,7 @@ static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
 	pill = pill and g.pills.thunder > 0
 	var ward := 0
 	for w: Array in wards(g, d, pill): ward += w[1]
-	if pill: g.pills.thunder -= 1
+	if pill: Furnace.swallow(g, d, "thunder")
 	ward = mini(ward, 85)
 	d.erase("clear_sky")
 	d.task = {}
