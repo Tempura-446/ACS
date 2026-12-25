@@ -16,7 +16,7 @@ func _body() -> void:
 	else: _found()
 
 func _found() -> void:
-	h.body.add_child(h.lab("A daughter house on land we hold. It has its own head, sends its yield home, and takes people off our beds. Left alone too long, it becomes somebody else.", 16, Look.MUTED))
+	h.hint("second", "A daughter house on land we hold. It has its own head, sends its yield home, and takes people off our beds. Left alone too long, it becomes somebody else.")
 	h.body.add_child(h.cost_row(Peak.COST))
 	var sites := Peak.sites(g)
 	if sites:
@@ -36,7 +36,7 @@ func _found() -> void:
 			elif draft.who.is_empty() and d.rank < 2: h.toast("The first one leads, and must be a core disciple or elder", "bad")
 			elif draft.who.size() < 5: draft.who.append(d.id)))
 	h.body.add_child(h.flow(chips))
-	h.body.add_child(h.lab("People at a post or on a mission are not free to go.", 16, Look.MUTED))
+	h.hint("free", "People at a post or on a mission are not free to go.")
 	var no := Peak.problem(g)
 	if not no and draft.who.size() < 2: no = "Choose at least two people"
 	if not no and Person.find(g, draft.who[0]).rank < 2: no = "The head must be a core disciple or elder"
@@ -51,13 +51,14 @@ func _found() -> void:
 	h.body.add_child(b)
 
 func _leans(dict: Dictionary) -> void:
-	for k: String in Peak.LEANS:
-		h.body.add_child(h.row([h.col([h.lab(Peak.LEANS[k][0], 17, Look.TEXT, true), h.lab(Peak.LEANS[k][1], 16, Look.MUTED)], 0), h.chip("Chosen" if dict.lean == k else "Choose", dict.lean == k, func() -> void: dict.lean = k)]))
+	h.body.add_child(h.flow(Peak.LEANS.keys().map(func(k: String) -> Button: return h.chip(Peak.LEANS[k][0], dict.lean == k, func() -> void: dict.lean = k))))
+	h.body.add_child(h.lab(Peak.LEANS[dict.lean][1], 16))
 
 func _house() -> void:
 	var p: Dictionary = g.peak
 	var head := Person.any(g, p.head)
 	var out := Peak.yields(g)
+	h.body.add_child(PeakView.make(g))
 	h.body.add_child(h.row([Portrait.make(head, 84), h.col([h.lab("At %s, under %s" % [Region.site(g, p.site).name, head.name], 18, Look.GOLD, true),
 		h.lab(Peak.bond_text(g) + ".", 16), h.bar(func() -> float: return p.bond / 100.0, Look.CINNABAR if p.bond < 25 else Look.MALACHITE, 10),
 		h.lab("Every day: %s" % Sim.cost_text(out) if out else Peak.LEANS[p.lean][1], 16, Look.MUTED)], 4)], 12))

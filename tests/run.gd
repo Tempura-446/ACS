@@ -1692,14 +1692,15 @@ func test_peak() -> void:
 	Peak.daily(g)
 	ok(g.stock.rice == rice + 6, "rice comes home")
 	ok(Peak.act(g, "letter") and not Peak.act(g, "letter"), "one letter at a time")
-	for id: String in ["peakasks", "peakproud", "peakquarrel"]:
+	for id: String in Tales.LIST.keys().filter(func(x: String) -> bool: return x.begins_with("peak") and x != "peaksplit"):
 		for i in 3:
 			g.event = {}
 			Tales.begin(g, [id], {"who": g.peak.head})
-			ok(not Events.view(g).title.contains("{") and Events.view(g).title.contains(g.peak.name) or id == "peakquarrel", "%s" % Events.view(g).title)
+			ok(not str(Events.view(g)).contains("{who}") and (Events.view(g).title + Events.view(g).text).contains(g.peak.name), "%s" % Events.view(g).title)
 			Events.choose(g, i)
 	ok(SaveGame.store(g, "user://peak.save") and SaveGame.load_game("user://peak.save").peak.people.size() == 3, "it is saved")
-	ok(Peak.recall(g, g.peak.people[1]) and g.disciples.size() == 8, "someone comes home")
+	var before: int = g.disciples.size()
+	ok(Peak.recall(g, g.peak.people[1]) and g.disciples.size() == before + 1, "someone comes home")
 	ok(Peak.send(g, g.disciples[0]), "someone else goes")
 	g.stock.rice = 900
 	g.stock.meals = 900
@@ -1759,3 +1760,44 @@ func test_sounds() -> void:
 	for k: String in Sound.HALLS:
 		ok(s._clips.has(Sound.HALLS[k][0]) and (k == "build" or Data.ROOMS.has(k)), "hall %s" % k)
 	s.free()
+
+func test_polish() -> void:
+	# The watchtower keeps its promise.
+	var g := staffed(80, 10)
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+	s.owner = "us"
+	s.known = true
+	for r: String in Peak.COST: g.stock[r] = 200
+	g.goal = 22
+	ok(not Goals.met(g), "a daughter house is asked for")
+	Peak.found(g, s.id, g.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), "watch")
+	ok(Goals.met(g), "and counts")
+	g.guests = []
+	Guests.call_allies(g)
+	ok(g.guests.size() == 2 and g.guests.all(func(u: Dictionary) -> bool: return u.stage == "fight" and u.title == g.peak.name), "two come running")
+	# Six letters pass before one comes round again.
+	var said := []
+	for i in 9:
+		g.event = {}
+		g.peak.bond = 80.0
+		g.peak.next = g.time
+		Peak.daily(g)
+		ok(g.event.id not in said.slice(-6), "a new letter: %s" % g.event.id)
+		said.append(g.event.id)
+	g.goal = 20
+	g.me.heir = -1
+	g.line = []
+	ok(not Goals.met(g), "an heir is asked for")
+	g.me.heir = g.disciples[0].id
+	ok(Goals.met(g), "and named")
+	g.goal = 21
+	ok(not Goals.met(g), "nobody has come back yet")
+	Saga.leave(g, g.disciples[1], "", "friend")
+	g.exiles[0].at = g.time
+	g.event = {}
+	Saga.daily(g)
+	ok(g.event.get("tale", "") == "friend" and Goals.met(g), "now they have")
+	# Someone who finished every goal in 0.6.0 gets the new ones.
+	var old := SaveGame.load_game("res://tests/v0.5.save")
+	old.goal = 21
+	ok(Goals.now(old).size() == 3 and old.hints == {}, "an old sect has something to do again")

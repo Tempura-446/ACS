@@ -41,6 +41,7 @@ static func found(g: Dictionary, site: int, ids: Array, lean: String) -> bool:
 	g.peak = {"site": site, "name": Rng.pick(g, NAMES) % g.sect, "head": people[0].id, "people": [], "lean": lean, "bond": 75.0, "since": g.time, "wrote": -9999, "next": g.time + Rng.i(g, 6, 10) * Data.DAY, "grow": g.time + 8 * Data.DAY}
 	for d: Dictionary in people: _go(g, d)
 	g.fame += 10
+	g.housed = true
 	Lives.loyalty(g, people[0], 15, "The master gave me a mountain")
 	Sim.say(g, "%s stands at %s. %s has gone to lead it, with %d others." % [g.peak.name, s.name, people[0].name, people.size() - 1], "good")
 	return true
@@ -149,7 +150,9 @@ static func daily(g: Dictionary) -> void:
 		Sim.say(g, "%s has taken in someone new: %s." % [p.name, d.name], "good")
 	if g.time < p.next or Saga._busy(g): return
 	p.next = g.time + Rng.i(g, 7, 12) * Data.DAY
-	Tales.begin(g, ["peaksplit"] if p.bond < 22 else ["peakasks", "peakproud", "peakquarrel"], {"who": p.head, "sect": Sects.weakest(g)})
+	Tales.begin(g, ["peaksplit"] if p.bond < 22 else ["peakasks", "peakproud", "peakquarrel", "peakwell", "peakguest", "peakharvest", "peakghost", "peakcook", "peaksuitor"].filter(func(x: String) -> bool: return not g.peak.get("said", []).has(x)), {"who": p.head, "sect": Sects.weakest(g)})
+	# Six letters pass before one comes round again.
+	p.said = (p.get("said", []) + [g.last_event]).slice(-6)
 
 ## They take their own name, and a place among the five.
 static func part(g: Dictionary, kindly: bool) -> void:

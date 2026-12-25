@@ -84,7 +84,7 @@ func _item(it: Dictionary) -> void:
 	v.add_child(h.btn("Keep it", h.close_modal))
 
 func _arts() -> void:
-	h.body.add_child(h.lab("Anyone here may learn these. Heart methods 心法 deepen a law while meditating; forms 功法 are used in fights and grow with training.", 16, Look.MUTED))
+	h.hint("arts", "Anyone here may learn these. Heart methods 心法 deepen a law while meditating; forms 功法 are used in fights and grow with training.")
 	var all: Array = g.shelf.map(func(id: int) -> Dictionary: return g.arts[id])
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.tier > b.tier)
 	for a: Dictionary in all:
@@ -92,4 +92,4 @@ func _arts() -> void:
 		h.body.add_child(h.person.art_card(a, "Known by %s" % ", ".join(who) if who else "Nobody knows it yet", func() -> void: pass))
 	var poets: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.muse.is_empty())
 	for d: Dictionary in poets: h.body.add_child(h.lab("%s is writing something new, %d%% done." % [d.name, d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
-	h.body.add_child(h.lab("Prodigies from Qi Gathering, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.", 16, Look.MUTED))
+	h.hint("prodigy", "Prodigies from Qi Gathering, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.")

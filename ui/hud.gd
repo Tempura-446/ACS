@@ -26,6 +26,11 @@ var _tick := 0.0
 var _tab := "Qi"
 var _mat := "timber"
 var _goal_open := true
+var _tall := false  ## sheets reach up to the top bar
+var _help := false  ## show every hint again
+var _hinted := false
+var _covered := false  ## a sheet lies over the lower half of the map
+var _ask: Button
 var _seen_log := 0
 var _use_pill := true
 var _sheet_kind := ""
@@ -195,10 +200,11 @@ func _layout() -> void:
 		sheet.position = Vector2(s.x - side - r, t)
 		sheet.size.y = s.y - 64 - b - t
 	else:
-		sheet.position = Vector2(0, s.y * 0.46)
-		sheet.size.y = s.y * 0.54 - 64 - b
+		var from := t + (top.get_child(0) as Control).get_combined_minimum_size().y if _tall and top.get_child_count() else s.y * 0.46
+		sheet.position = Vector2(0, from)
+		sheet.size.y = s.y - 64 - b - from
 	alerts.position = Vector2(l + 8, top.position.y + top.get_combined_minimum_size().y + 6)
-	toasts.position = Vector2(l + 8, alerts.position.y + alerts.get_combined_minimum_size().y + 6)
+	toasts.position = Vector2(l + 8, alerts.position.y + (alerts.get_combined_minimum_size().y + 6 if alerts.visible else 0.0))
 	toasts.size.x = top.size.x - 16
 	_place_layout()
 
@@ -263,10 +269,11 @@ func _build_top() -> void:
 	goal.add_theme_stylebox_override("normal", Look.box(Color(Look.RAISED, 0.94), 0, 10))
 	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
 	goal.pressed.connect(func() -> void:
-		_goal_open = not _goal_open
+		if _covered: close_sheet()
+		else: _goal_open = not _goal_open
 		_build_top())
 	var c := col([lab(aim_[0], 18, Look.GOLD, true)], 0)
-	if _goal_open: c.add_child(lab(aim_[1], 16))
+	if _goal_open and not _covered: c.add_child(lab(aim_[1], 16))
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -333,6 +340,10 @@ func _process(dt: float) -> void:
 		if x[0].get(x[1]) != v: x[0].set(x[1], v)
 	var held := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 	if not held:
+		if _covered != (sheet.visible and not wide):
+			_covered = not _covered
+			alerts.visible = not _covered
+			_build_top()
 		if sheet.visible and _sheet_sig.is_valid():
 			var s: String = _sheet_sig.call()
 			if s != _sig: _rebuild(s)
@@ -427,6 +438,27 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 	var ic := Icon.make("close", 22)
 	ic.position = Vector2(13, 11)
 	x.add_child(ic)
+	var clear := Look.box(Color.TRANSPARENT, 4, 0)
+	_ask = btn("?", func() -> void:
+		_help = not _help
+		_rebuild(_sig))
+	_ask.add_theme_stylebox_override("normal", clear)
+	_ask.custom_minimum_size = Vector2(44, 44)
+	_ask.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_ask.tooltip_text = "Explain this page"
+	var grow := Button.new()
+	grow.custom_minimum_size = Vector2(44, 44)
+	grow.add_theme_stylebox_override("normal", clear)
+	grow.tooltip_text = "Taller or shorter"
+	var way := Icon.make("down" if _tall else "up", 22)
+	way.position = Vector2(11, 11)
+	grow.add_child(way)
+	grow.pressed.connect(func() -> void:
+		_tall = not _tall
+		way.kind = "down" if _tall else "up"
+		way.queue_redraw()
+		main.sfx.play("tap")
+		_layout())
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -441,7 +473,7 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 	var head := title(name, 24)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sheet.add_child(col([row([head, x]), scroll], 4))
+	sheet.add_child(col([row([head, _ask] + ([] if wide else [grow]) + [x], 0), scroll], 4))
 	_sheet_sig = sig
 	_sheet_fn = fn
 	sheet.show()
@@ -453,7 +485,9 @@ func _rebuild(s: String) -> void:
 	for c in body.get_children():
 		body.remove_child(c)
 		c.queue_free()
+	_hinted = false
 	_sheet_fn.call()
+	_ask.visible = _hinted
 	_pass_drag(body)
 
 ## Lets a finger that lands on a button still scroll the list.
@@ -462,6 +496,12 @@ func _pass_drag(n: Node) -> void:
 		if c is Button: c.mouse_filter = Control.MOUSE_FILTER_PASS
 		elif c is Control and c.mouse_filter == Control.MOUSE_FILTER_STOP and not c is LineEdit: c.mouse_filter = Control.MOUSE_FILTER_PASS
 		_pass_drag(c)
+
+## Words that explain a page. They stay for two days after they are first seen, then wait behind the question mark.
+func hint(key: String, text: String) -> void:
+	_hinted = true
+	if not g.hints.has(key): g.hints[key] = g.time
+	if _help or g.time - g.hints[key] < 2 * Data.DAY: body.add_child(lab(text, 16, Look.MUTED))
 
 func close_sheet() -> void:
 	sheet.hide()
@@ -524,13 +564,16 @@ func _ignore(n: Node) -> void:
 
 func show_people() -> void:
 	if _toggle("people"): return
-	_open_sheet("people", "Disciples", func() -> String: return str(g.gate.size()) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
-		for d: Dictionary in g.disciples:
+		var asks := {}
+		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		# Whoever is waiting for an answer stands in front.
+		for d: Dictionary in g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
 			var c := col([
 				row([lab(d.name, 19, Look.TEXT, true), lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Data.RANKS[d.rank], Data.STAGES[d.stage].name, Brain.describe(d, g)]),
-				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)], 2)
+				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:

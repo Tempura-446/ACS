@@ -212,7 +212,7 @@ static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
 	g.plan = ""
 	Saga.scattered(g)
-	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * Data.DAY)
+	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * Data.DAY)
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
 	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, 0.5) else "beast"
@@ -345,7 +345,9 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 	d.hp = 0.0
 	d.downed = true
 	d.task = {}
-	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2)):
+	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0))):
+		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
+		g.band.dead = g.band.get("dead", 0) + 1
 		Sim.say(g, "%s was killed defending the sect." % d.name, "bad")
 		Person.remove(g, d, true)
 	else:

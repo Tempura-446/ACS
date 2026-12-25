@@ -23,6 +23,8 @@ var figs := {}
 var _trees := {}  ## node id to figure; checked a few at a time, since a valley has nearly two thousand
 var _tree_i := 0
 var _tree_n := -1
+var _wood := {}  ## cell to node, for whatever can stand in front of a person
+var _shy := {}  ## node id to how far it has faded
 var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
 var voice: Voice
 var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
@@ -109,6 +111,8 @@ func show_game(game: Dictionary) -> void:
 	_tree_n = -1
 	_open = {}
 	_veil = {}
+	_wood = {}
+	_shy = {}
 	_talk = {}
 	_mist.size = Vector2(g.w + 20, g.h + 20) * T
 	_floats.clear()
@@ -242,7 +246,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
-	_forest()
+	_forest(dt)
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
@@ -349,13 +353,15 @@ func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 	var pose := "stand" if f.position.distance_to(before) < 0.25 else "walk%d" % (int(f.bob) % 2)
 	f.show_as([Studio.look_key(c), "back_" + pose if f.away else pose, mini(18, int((g.time - c.since) / float(Data.DAY)))])
 
-func _forest() -> void:
+func _forest(dt: float) -> void:
 	var count: int = g.nodes.size()
 	if count != _tree_n:
 		_tree_n = count
+		_wood = {}
 		var alive := {}
 		for n: Dictionary in g.nodes:
 			alive[n.id] = true
+			if n.kind == "tree": _wood[Vector2i(n.x, n.y)] = n
 			if not _trees.has(n.id): _tree(n)
 		for id: int in _trees.keys():
 			if alive.has(id): continue
@@ -364,6 +370,23 @@ func _forest() -> void:
 	for k in mini(60, count):
 		_tree_i = (_tree_i + 1) % count
 		_tree(g.nodes[_tree_i])
+	_part(dt)
+
+## Trees grow thin while someone stands behind them, as roofs do.
+func _part(dt: float) -> void:
+	var hide := {}
+	for list: Array in [g.disciples, g.enemies, g.guests]:
+		for d: Dictionary in list:
+			var at := Vector2i((d.pos as Vector2).round())
+			for k: Vector2i in [Vector2i(1, 1), Vector2i(2, 2), Vector2i(2, 1), Vector2i(1, 2), Vector2i(3, 3)]:
+				var n: Dictionary = _wood.get(at + k, {})
+				if n and n.regrow <= g.time and _trees.has(n.id):
+					hide[n.id] = true
+					if not _shy.has(n.id): _shy[n.id] = 0.0
+	for id: int in _shy.keys():
+		_shy[id] = move_toward(_shy[id], float(hide.has(id)), dt * 4)
+		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
+		if _shy[id] <= 0: _shy.erase(id)
 
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)

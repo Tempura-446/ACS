@@ -22,6 +22,9 @@ const LIST := [
 	["Beyond the mist", "Open World and bring three parties home from journeys.", {"spirit": 8}],
 	["A voice among the sects", "Swear an alliance with another sect. Gifts and visits warm them to you.", {"spirit": 12}],
 	["No more tribute", "Settle things with the Iron Lotus: win their friendship, or break their strength to 25.", {"spirit": 20}],
+	["Who comes after", "Name an heir. Tap your own portrait in Disciples, then the card about who comes after you.", {"spirit": 10}],
+	["The gate swings both ways", "Meet someone again who once left the mountain. The restless go; let them, and wait.", {"rice": 30}],
+	["Two lamps in the dark", "Found a daughter house on land we hold. Open that place in World.", {"wood": 40, "stone": 40}],
 	["The sixth peak", "Win the whole contest, or hold four places beyond the valley.", {"spirit": 30}],
 ]
 
@@ -49,7 +52,10 @@ static func met(g: Dictionary) -> bool:
 		16: return g.won
 		17: return g.region.done >= 3
 		18: return g.sects.values().any(func(s: Dictionary) -> bool: return s.ally)
-		20: return g.cup.titles > 0 or Region.held(g).size() >= 4
+		20: return g.me.heir >= 0 or g.line.size() > 0
+		21: return g.returned > 0
+		22: return g.housed
+		23: return g.cup.titles > 0 or Region.held(g).size() >= 4
 		19: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25 or g.sects.iron.get("gen", 0) > 0
 	return false
 

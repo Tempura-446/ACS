@@ -84,6 +84,7 @@ static func daily(g: Dictionary) -> void:
 			_lead(g, x)
 			return
 		x.times += 1
+		g.returned += 1
 		g.event = {"id": "saga", "tale": "friend" if x.mood == "friend" else "foe", "x": x.id, "recruit": x.person}
 		return
 	if _letters(g): return
@@ -125,6 +126,7 @@ static func _caught(g: Dictionary) -> bool:
 	if _busy(g): return false
 	for x: Dictionary in g.exiles:
 		if x.state != "caught": continue
+		g.returned += 1
 		g.event = {"id": "saga", "tale": "caught", "x": x.id, "recruit": x.person}
 		return true
 	return false

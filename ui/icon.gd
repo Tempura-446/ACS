@@ -19,6 +19,8 @@ func _draw() -> void:
 	draw_set_transform((size - Vector2(24, 24) * s) / 2, 0, Vector2(s, s))
 	var c := color
 	match kind:
+		"up": draw_polyline([Vector2(5, 15), Vector2(12, 8), Vector2(19, 15)], c, 2.6)
+		"down": draw_polyline([Vector2(5, 9), Vector2(12, 16), Vector2(19, 9)], c, 2.6)
 		"wood":
 			for p: Vector2 in [Vector2(7, 16), Vector2(17, 16), Vector2(12, 8)]:
 				draw_circle(p, 5, Color("a06d43"))

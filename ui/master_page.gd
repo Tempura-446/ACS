@@ -9,9 +9,18 @@ var said := {}
 
 func show() -> void:
 	if h._toggle("me"): return
-	h._open_sheet("me", g.me.name, func() -> String: return str([g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
+	h._open_sheet("me", g.me.name, func() -> String: return str([tab, g.fallen.size(), g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
+
+var tab := "You"
 
 func _body() -> void:
+	h.body.add_child(h.tabs(["You", "Heart", "Memory"], tab, func(t: String) -> void: tab = t))
+	match tab:
+		"Heart": _hearts()
+		"Memory": _memory()
+		_: _you()
+
+func _you() -> void:
 	h.body.add_child(h.row([Portrait.make(Master.face(g), 92), h.col([
 		h.lab("Master of %s" % g.sect, 19, Look.GOLD, true),
 		h.lab("Fame %d. %s, in the eyes of the world." % [g.fame, Fairs.name_text(g)], 16),
@@ -23,8 +32,9 @@ func _body() -> void:
 	h.body.add_child(h.section("Who comes after you"))
 	var next := Heir.named(g)
 	h.body.add_child(h._card(h.row(([Portrait.make(next, 60)] if next else []) + [h.col([h.lab(next.name if next else "Nobody is named", 18, Look.TEXT, true), h.lab("%s. %d%% would follow them gladly" % [Data.RANKS[next.rank], Heir.standing(g, next)] if next else "You have about %d years" % maxi(0, Heir.years_left(g)), 16, Look.MUTED)], 2)], 10), heir))
-	h.body.add_child(h.section("Your heart"))
-	h.body.add_child(h.lab("You have time for one person every half day. Bonds cool when nobody tends them, and a secret does not keep for ever.", 16, Look.MUTED))
+
+func _hearts() -> void:
+	h.hint("hearts", "You have time for one person every half day. Bonds cool when nobody tends them, and a secret does not keep for ever.")
 	if g.me.hearts.is_empty(): h.body.add_child(h.lab("Nobody yet. You meet people by sharing a table at gatherings.", 17))
 	for x: Dictionary in g.me.hearts:
 		var d := Master.them(g, x)
@@ -35,8 +45,16 @@ func _body() -> void:
 	var free: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Master.may_court(g, d))
 	if free:
 		h.body.add_child(h.section("Someone closer to home"))
-		h.body.add_child(h.lab("Core disciples and elders are your equals in everything but the seat. They are free to say no.", 16, Look.MUTED))
+		h.hint("closer", "Core disciples and elders are your equals in everything but the seat. They are free to say no.")
 		h.body.add_child(h.flow(free.map(func(d: Dictionary) -> Button: return h.btn(d.name, func() -> void: Master.notice(g, d)))))
+	var kids: Array = (g.children + Person.everyone(g)).filter(func(c: Dictionary) -> bool: return c.get("mine", false))
+	if kids:
+		h.body.add_child(h.section("Your children"))
+		for c: Dictionary in kids: h.body.add_child(h.lab("%s%s" % [c.name, ", %d years old" % int((g.time - c.since) / float(Data.DAY)) if c.has("since") else ", grown, %s" % Data.STAGES[c.stage].name], 17))
+
+## Who sat here before, who went up, who went away, and who is still growing.
+func _memory() -> void:
+	if not g.line and not g.sky and not g.exiles and not g.fallen: h.body.add_child(h.lab("Nothing yet. The mountain is young.", 17, Look.MUTED))
 	if g.line:
 		h.body.add_child(h.section("Those who sat here before"))
 		for x: Dictionary in g.line: h.body.add_child(h.row([Portrait.make({"look": x.look, "law": x.law, "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 48), h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("Day %d to day %d. %s" % [int(x.from / Data.DAY) + 1, int(x.to / Data.DAY) + 1, {"age": "Died at %d, in their own bed" % x.age, "aside": "Grows chrysanthemums now", "sky": "Stepped off the altar and did not come down"}[x.how]], 16, Look.MUTED)], 0)], 10))
@@ -46,10 +64,9 @@ func _body() -> void:
 	if g.exiles:
 		h.body.add_child(h.section("Those who left"))
 		for x: Dictionary in g.exiles: h.body.add_child(h.lab("%s, %s" % [x.person.name, "on the road, and on good terms" if x.mood == "friend" else ("with the %s" % Sects.ALL[x.sect].name if x.sect else "last seen walking fast")], 17, Look.TEXT if x.mood == "friend" else Look.tone("bad")))
-	var kids: Array = (g.children + Person.everyone(g)).filter(func(c: Dictionary) -> bool: return c.get("mine", false))
-	if kids:
-		h.body.add_child(h.section("Your children"))
-		for c: Dictionary in kids: h.body.add_child(h.lab("%s%s" % [c.name, ", %d years old" % int((g.time - c.since) / float(Data.DAY)) if c.has("since") else ", grown, %s" % Data.STAGES[c.stage].name], 17))
+	if g.fallen:
+		h.body.add_child(h.section("Those we buried"))
+		h.body.add_child(h.lab(", ".join(g.fallen), 17))
 
 func person(x: Dictionary) -> void:
 	var d := Master.them(g, x)

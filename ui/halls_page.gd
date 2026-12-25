@@ -26,7 +26,7 @@ func posts() -> void:
 	var left := Halls.payday_in(g)
 	h.body.add_child(h.section("Payday %s: %d due, %d in the chest" % ["tomorrow" if left == 1 else "in %d days" % left, bill, g.stock.spirit]))
 	if bill > g.stock.spirit: h.body.add_child(h.lab("There is not enough. Unpaid people lose loyalty, and may walk away after a second empty payday.", 16, Look.tone("bad")))
-	h.body.add_child(h.lab("Open a seat and set its pay per payday. People weigh it and sign for %d days, or do not. Living costs are %d%% of usual, and wages people expect move with them." % [Halls.TERM, roundi(Market.living(g) * 100)], 16, Look.MUTED))
+	h.hint("posts", "Open a seat and set its pay per payday. People weigh it and sign for %d days, or do not. Living costs are %d%% of usual, and wages people expect move with them." % [Halls.TERM, roundi(Market.living(g) * 100)])
 	var now := ""
 	for j: String in open_jobs():
 		var def: Dictionary = Halls.JOBS[j]
@@ -94,7 +94,7 @@ func _offer(d: Dictionary, j: String) -> void:
 
 func halls() -> void:
 	if _locked(): return
-	h.body.add_child(h.lab("People lean towards a hall by nature and join it. They take its posts more gladly, and rise from apprentice to master in it.", 16, Look.MUTED))
+	h.hint("halls", "People lean towards a hall by nature and join it. They take its posts more gladly, and rise from apprentice to master in it.")
 	for id: String in Halls.HALLS:
 		var def: Dictionary = Halls.HALLS[id]
 		var who := Halls.members(g, id)
@@ -135,7 +135,7 @@ func hall_dialog(id: String) -> void:
 
 func orders() -> void:
 	if _locked(): return
-	h.body.add_child(h.lab("Villages and sects hire halls that have people at work. Filling an order pays wages and spreads our name. Breaking a promise does the opposite.", 16, Look.MUTED))
+	h.hint("orders", "Villages and sects hire halls that have people at work. Filling an order pays wages and spreads our name. Breaking a promise does the opposite.")
 	if g.market.orders.is_empty(): h.body.add_child(h.lab("Nobody is asking for anything today.", 17))
 	for o: Dictionary in g.market.orders:
 		var ready := Market.order_ready(g, o)

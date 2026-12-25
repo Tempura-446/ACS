@@ -39,11 +39,11 @@ func _today() -> void:
 		for l: Dictionary in g.report.news: h.body.add_child(h.lab(l.text, 16, Look.tone(l.tone)))
 
 func _orders() -> void:
-	h.body.add_child(h.lab("What is switched on here happens by itself, and never reaches your desk.", 16, Look.MUTED))
+	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
 	for k: String in Steward.STANDING:
 		h.body.add_child(h.row([h.col([h.lab(Steward.STANDING[k][0], 17, Look.TEXT, true), h.lab(Steward.STANDING[k][1], 16, Look.MUTED)], 0), h.chip("On" if g.standing[k] else "Off", g.standing[k], func() -> void: g.standing[k] = not g.standing[k])]))
 	h.body.add_child(h.section("Never sell below"))
-	h.body.add_child(h.lab("Holds for the market, for carts and for paid orders.", 16, Look.MUTED))
+	h.hint("keep", "Holds for the market, for carts and for paid orders.")
 	for res: String in Market.GOODS:
 		if not g.standing.keep.has(res): g.standing.keep[res] = 0
 		h.body.add_child(h._stepper(res, Data.RES_NAME[res], "", g.standing.keep, res, 10, 300))
