@@ -165,7 +165,7 @@ func applicant(d: Dictionary) -> void:
 			match t:
 				"stone": v.add_child(h.flow(Data.ELS.map(func(e: String) -> Label: return h.lab("%s %d" % [Data.EL_NAME[e], d.roots[e]], 17, Look.EL[e], true, false))))
 				"steps": for x: String in d.traits: v.add_child(h.lab("%s. %s" % [Data.TRAITS[x][0], Data.TRAITS[x][1]], 16, Look.GOLD if x == "prodigy" else Look.TEXT))
-				"bout": v.add_child(h.lab("Labour %d, alchemy %d, combat %d, craft %d. Wants to: %s." % [d.skills.labor, d.skills.alchemy, d.skills.combat, d.skills.craft, Data.AMBITIONS[d.ambition][0].to_lower()], 16))
+				"bout": h.stats.brief(v, d)
 			continue
 		var c := h._card(h.col([h.lab(Admission.TESTS[t].name, 18, Look.TEXT, true), h.lab(Admission.TESTS[t].desc, 16, Look.MUTED)], 0), func() -> void:
 			if Admission.test(g, d.id, t):

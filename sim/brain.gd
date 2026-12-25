@@ -14,7 +14,7 @@ const DOING := {
 static func describe(d: Dictionary, g := {}) -> String:
 	if d.downed: return "Down, recovering"
 	if d.task.is_empty(): return "Thinking"
-	var doing: String = DOING[d.task.kind]
+	var doing: String = DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
 	if "%s" in doing: doing = doing % (Person.find(g, d.task.with).get("name", "a friend").get_slice(" ", 1) if g else "a friend")
 	if d.task.kind == "visit": doing = "Visiting %s" % Data.WONDERS[d.task.wonder].name.to_lower()
@@ -47,11 +47,14 @@ static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:
 	var spots := [Vector2i(0, 1), Vector2i(def.w - 1, 1), Vector2i(def.w / 2, def.h - 1), Vector2i(def.w / 2, 0)]
 	return Vector2i(r.x, r.y) + spots[n % 4]
 
+static func pace(d: Dictionary) -> float:
+	return SPEED * (1.0 + Person.realm(d) * 0.12 + d.skills.step * 0.01)
+
 static func walk(g: Dictionary, d: Dictionary) -> bool:
 	var path: Array = d.task.path
 	if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, SPEED * (1.0 + Person.realm(d) * 0.12) * World.pace(g, d.pos))
+	d.pos = d.pos.move_toward(to, pace(d) * World.pace(g, d.pos))
 	if d.pos.distance_to(to) < 0.01: path.pop_front()
 	return path.is_empty()
 
@@ -241,6 +244,9 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 			o.extra = {"room": hall.id if hall else -1}
 	return opts
 
+## Which attribute a kind of day slowly shapes.
+const HONES := {"train": "bone", "build": "bone", "gather": "bone", "farm": "bone", "study": "wit", "write": "wit", "copy": "wit", "watch": "sense", "alchemy": "sense", "forge": "sense", "meditate": "will"}
+
 static func _work(g: Dictionary, d: Dictionary) -> void:
 	var t: Dictionary = d.task
 	if t.is_empty(): return
@@ -248,11 +254,13 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	if t.room >= 0 and r.is_empty():
 		d.task = {}
 		return
-	var speed := Person.work_speed(d, "labor")
+	var hand := "mine" if t.kind == "gather" and g.nodes.any(func(n: Dictionary) -> bool: return n.id == t.node and n.kind != "tree") else "gather"
+	var speed := Person.work_speed(d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
+	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"build":
 			r.progress += speed / (Data.ROOMS[r.type].units * 10.0)
-			Person.learn(d, "labor", 0.004)
+			Person.learn(d, "build", 0.006)
 			if r.progress >= 1 and not r.done:
 				r.progress = 1.0
 				r.done = true
@@ -261,28 +269,31 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= 1
 		"farm":
 			t.left -= speed
-			Person.learn(d, "labor", 0.004)
+			Person.learn(d, "farm", 0.006)
 			if t.left <= 0:
 				if r.growth >= 1:
-					if r.type == "field": g.stock.rice += 14
+					if r.type == "field": g.stock.rice += 14 + (4 if Rng.chance(g, d.skills.farm * 0.025) else 0)
 					else: g.stock.herbs += 7
 					r.growth = -1.0
 				else:
 					r.growth = 0.0
 		"cook":
 			t.left -= speed * FengShui.power(g, r)
+			Person.learn(d, "cook", 0.006)
 			if t.left <= 0 and g.stock.rice >= 3:
 				g.stock.rice -= 3
-				g.stock.meals += 4
+				Titles.did(d, "cook")
+				g.stock.meals += 4 + int(Rng.chance(g, d.skills.cook * 0.03))
 		"gather":
 			t.left -= speed
-			Person.learn(d, "labor", 0.004)
+			Person.learn(d, hand, 0.006)
 			if t.left <= 0:
 				for n: Dictionary in g.nodes:
 					if n.id == t.node and n.regrow <= g.time:
 						var def: Dictionary = Data.NODES[n.kind]
 						g.stock[def.res] += maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0)))
 						Board.did(g, d, "gather", def.res, def.yield)
+						if hand == "mine" and Rng.chance(g, d.skills.mine * 0.025): g.stock[def.res] += 1
 						if def.has("ore"):
 							g.stock.ore += def.ore
 							Board.did(g, d, "gather", "ore", def.ore)
@@ -297,12 +308,14 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if t.left <= 0: _finish_craft(g, d, t)
 		"forage":
 			t.left -= speed
+			Person.learn(d, "gather", 0.004)
 			if t.left <= 0:
 				g.stock.herbs += 3
 				Board.did(g, d, "gather", "herbs", 3)
 		"hunt":
 			t.left -= speed
 			Person.learn(d, "combat", 0.008)
+			Person.learn(d, "beast", 0.004)
 			if t.left <= 0:
 				g.stock.hide += 1
 				if Rng.chance(g, 0.4): g.stock.meals += 2
@@ -310,7 +323,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"copy":
 			t.left -= 1
 			d.insight = minf(100, d.insight + 0.025)
-			if t.left <= 0: Market.earn(g, "Copies sold", 0.45 * (1 + 0.25 * Halls.grade(d, "scripture")))
+			Person.learn(d, "lore", 0.004)
+			if t.left <= 0: Market.earn(g, "Copies sold", 0.45 * (1 + 0.25 * Halls.grade(d, "scripture") + 0.02 * d.skills.lore))
 		"trade":
 			t.left -= 1
 			if t.left <= 0 and not Market.trade(g, d): Market.earn(g, "Stall rents", 0.4)
@@ -323,10 +337,13 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= 1
 			var o := Person.find(g, t.with)
 			if o.is_empty() or o.hp >= Person.max_hp(o): t.left = 0
-			elif d.pos.distance_to(o.pos) < 3.5: o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.alchemy * 0.05))
+			elif d.pos.distance_to(o.pos) < 3.5:
+				o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.heal * 0.08))
+				Person.learn(d, "heal", 0.02)
 		"watch":
 			t.left -= 1
 			if d.job: Person.learn(d, "combat", 0.006)
+			Person.learn(d, "step", 0.006)
 			if t.left <= 0: Board.did(g, d, "watch", "", 2)
 		"write":
 			t.left -= 1
@@ -352,11 +369,14 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 					d.clear_day = today
 					d.insight += 6
 				Arts.practise(g, d, true, 0)
-			d.insight = minf(100, d.insight + 0.07 * FengShui.power(g, r) * (1.4 if d.law == "tide" else 1.0) * (1.3 if d.traits.has("curious") else 1.0) * (1.0 + Person.sum(d, "insight")))
+			d.insight = minf(100, d.insight + 0.07 * FengShui.power(g, r) * (1.4 if d.law == "tide" else 1.0) * (1.3 if d.traits.has("curious") else 1.0) * (1.0 + Person.sum(d, "insight")) * Callings.learned(g))
+			Person.learn(d, "lore", 0.012)
 			if t.left <= 0: Person.check_ambition(g, d)
 		"train":
 			t.left -= 1
 			Person.learn(d, "combat", (0.04 if d.path == "sword" else 0.02) * FengShui.power(g, r))
+			Person.learn(d, "guard", 0.015)
+			Person.learn(d, "step", 0.008)
 			if t.left <= 0: Arts.practise(g, d, false, 9.0)
 		"meditate":
 			if not t.has("begun"):
@@ -369,6 +389,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= 1
 			if not t.has("rate") or int(t.left) % 10 == 0: t.rate = Cultivation.qi_rate(g, d, r)
 			Cultivation.gain(g, d, t.rate)
+			Person.learn(d, "qisense", 0.005)
 			if Cultivation.is_full(d): t.left = 0
 		"chat", "spar", "teach": Mind.together(g, d, t)
 		"tend":
@@ -408,7 +429,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				else: Person.feel(g, d, "Slept on the ground", -10, 1)
 				t.left = 0
 		_:
-			t.left -= 1
+			if Callings.KINDS.has(t.kind): Callings.work(g, d, t)
+			else: t.left -= 1
 	if t.left <= 0 and d.task == t:
 		if t.kind in ["meditate", "alchemy", "train", "study"]: Mind.fulfil(g, d, t.kind)
 		if t.kind in ["meditate", "train", "study"]: Board.did(g, d, t.kind, "", 3.5)
@@ -437,9 +459,10 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	var def: Dictionary = Data.PILLS[pill]
 	if not Sim.can_afford(g, def.cost): return
 	Sim.pay(g, def.cost)
-	if Rng.chance(g, pill_chance(d, pill) / 100.0):
+	var slow := Relics.on(g, "cauldron")
+	if slow or Rng.chance(g, pill_chance(d, pill) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
-		var two := Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
+		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
 		g.pills[pill] += 2 if two else 1
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
@@ -450,4 +473,4 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	Person.learn(d, "alchemy", 0.8)
 
 static func pill_chance(d: Dictionary, pill: String) -> int:
-	return clampi(int((85 if d.path == "cauldron" else 75) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5), 25, 98)
+	return clampi(int((85 if d.path == "cauldron" else 75) + (20 if d.traits.has("emberear") else 0) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5 + Stats.edge(d, "sense") * 0.8), 25, 98)

@@ -58,6 +58,10 @@ static func danger(g: Dictionary, s: Dictionary, aim := "journey") -> int:
 static func hours(s: Dictionary) -> int:
 	return maxi(5, roundi(Vector2(s.x, s.y).distance_to(HOME) * 0.16))
 
+## How long the way is for these people.
+static func road(s: Dictionary, party: Array) -> int:
+	return maxi(3, hours(s) / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else hours(s)
+
 static func might(party: Array) -> float:
 	var v := 0.0
 	for d: Dictionary in party: v += Person.might(d)
@@ -65,7 +69,11 @@ static func might(party: Array) -> float:
 
 ## Chance in percent that a party handles whatever the place throws at it.
 static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
-	return clampi(roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+	var more := 0
+	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
+	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
+	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
+	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
@@ -79,7 +87,10 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 	if ids.size() >= g.disciples.size(): return "Someone must stay home"
 	if g.enemies: return "The valley is under attack"
 	if g.trib and ids.has(g.trib.who): return "They are standing under the storm"
-	if aim == "journey" and s.ready > g.time: return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
+	var trail := Relics.here(g, s.id)
+	if aim == "journey" and trail:
+		if Relics.entry(g, trail).get("rest", 0) > g.time: return "Let it settle for %d hours" % ceili((Relics.entry(g, trail).rest - g.time) / float(Data.HOUR))
+	elif aim == "journey" and s.ready > g.time: return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
 	if aim == "hold" and not s.threat: return "Nobody threatens it now"
 	if aim == "rescue" and stranded(g, s.id).is_empty(): return "Nobody is lost there"
 	if aim == "trade":
@@ -112,7 +123,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + hours(s) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
 	if aim == "trade":
 		var t: Dictionary = g.region.trips[-1]
 		t.cargo = Market.cargo(g, s, party.size())
@@ -167,7 +178,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + hours(s) * Data.HOUR
+	t.at = g.time + road(s, t.party) * Data.HOUR
 	var lost := stranded(g, s.id)
 	if lost:
 		g.region.trips.erase(lost)
@@ -207,13 +218,16 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 			Sects.change(g, foe, -14 if t.aim == "seize" else -5, "Blood at %s" % s.name)
 			return
 	s.visits += 1
+	for d: Dictionary in t.party: Stats.grow(d, "luck", 0.25)
 	s.ready = g.time + REST * Data.DAY
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
+	if Relics.arrive(g, t, s): return
+	if t.own and Dawn.road(g, t.party[0], s): return
 	_story(g, t, s, s.kind)
 	# Going alone to a place that is too much for you can end there.
-	if t.own and not t.well and Rng.chance(g, 0.35 + g.hard * 0.1):
+	if t.own and not t.well and not Relics.has(t.party[0], "shadow") and Rng.chance(g, 0.35 + g.hard * 0.1):
 		t.stage = "lost"
 		t.at = g.time + 5 * Data.DAY
 		Sim.say(g, "Word from a woodcutter: %s is trapped at %s, and will not last a week." % [names(t.party), s.name], "bad")
@@ -227,7 +241,8 @@ static func _lost(g: Dictionary, t: Dictionary) -> void:
 	var s := site(g, t.site)
 	if g.region.trips.any(func(o: Dictionary) -> bool: return o.site == t.site and o.stage == "out"): return
 	for d: Dictionary in t.party.duplicate():
-		if Rng.chance(g, 0.3 + 0.15 * g.hard):
+		if Rng.chance(g, 0.3 + 0.15 * g.hard) and not Relics.saves(g, d):
+			d.fell_at = s.id
 			Sim.say(g, "%s never came home from %s." % [d.name, s.name], "bad")
 			t.party.erase(d)
 			Person.remove(g, d, true)
@@ -248,6 +263,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	var at := Guests.edge(g)
 	var s := site(g, t.site)
 	for d: Dictionary in t.party:
+		Titles.did(d, "road")
 		d.pos = at
 		d.food = maxf(d.food, 45)
 		d.rest = maxf(d.rest, 40)
@@ -270,7 +286,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	for f: Array in t.finds:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
-		Items.decide(g, d, f[1])
+		Items.decide(g, d, f[1], t.own)
 	if t.aim not in ["fair", "trade"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)

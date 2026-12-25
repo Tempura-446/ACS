@@ -126,6 +126,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	var kind: Array = Rng.pick(g, TEMPERS)
 	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2]}
+	if g.has("treasures"): Relics.spoils(g, id, by)
 	st.gen = st.get("gen", 0) + 1
 	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0}, true)
 	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)
@@ -188,6 +189,7 @@ static func _wars(g: Dictionary) -> void:
 		_tie(g, w.a, w.b, 25)
 		var lands := Region.held(g, low)
 		if lands: lands[0].owner = top
+		if Rng.chance(g, 0.4): Relics.spoils(g, low, top)
 		# Nobody rebuilds from nothing.
 		if g.sects[low].power <= 24 and g.time > 50 * Data.DAY and g.goal >= 19 and not g.sects[low].ally and not g.raiding:
 			fall(g, low, top)

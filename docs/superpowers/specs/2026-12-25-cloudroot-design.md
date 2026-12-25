@@ -85,3 +85,21 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - **The seat passes on.** Masters age. The player goes on as the heir, whose path gives everyone a gift.
 - **The world turns.** Sects fall and others rise on the same peak. The ascended send help and trouble. A second mountain is a managed house with its own head, not a second map; left alone, it becomes a sect of its own.
 - **Sound and light.** Music by season and danger, work heard near the camera, and light for breakthroughs, strikes and ascents. Map figures are unchanged.
+
+## Only one of each (0.7)
+- **Treasures.** `g.treasures.list` says where each one is: unheard, rumour, prize, sect, ours, lost or gone. The thing itself is an ordinary item with `unique` set, so gear code needs no second system. A daily audit keeps the list and the shelves in step; anything nobody has becomes lost, and is talked about again later. (`sim/relics.gd`)
+- **Powers over numbers.** A legendary treasure is a little stronger than the best forged gear. What sets it apart is one rule it breaks. The hooks sit where the rule lives: fights, tribulations, journeys, theft.
+- **Ways to get one:** a trail of two stops, the Contest, a purchase, a wager, a rival's champion beaten here, or a smith's one masterpiece. Ways to lose one: raiders who come for it, a traitor, a debt, a lost duel, a death on the road.
+- **Mythical treasures** appear only in endless play from day 90, two per world at most. They work only for the keeper their spirit chose, while its trust is 30 or more. Each makes strikes 12% harder and raids 7% larger, cools relations, and can bring a siege.
+- **Legendary beasts** choose a person and grow by days spent together. They cannot be given, sold or stolen.
+- **Sudden revelation.** About once every nine to sixteen days for the sect and four weeks for a person. Insight, curiosity, loss and danger bring it closer. Three sure choices and one gamble. Its ten gifts are never rolled at birth. (`sim/dawn.gd`)
+
+## People, measured (0.7)
+- **Attributes.** Six, ordinary at ten, worked out from the person's looks and id so that old saves get the same ones every time. Traits, realms, practice (at most five) and revelations add to them. Effects are small and centred on ten, so an average sect is as strong as before. (`sim/stats.gd`)
+- **Skills.** Five for battle and twelve for daily life. Every one feeds a number or a chance in the rules. Talent of zero to three stars makes learning up to 2.2 times as fast. `labor` from old saves is split over five skills.
+- **Obsessions.** Nature and memories decide which of eight an inner demon becomes at 40. It holds until the demon is under 25.
+- **Elements.** `Items.element` and `Items.fit`: a root of 30 or less gives nothing extra, 100 gives 50%. Applies to gear, forms and heart methods, and to what people choose to wear and learn.
+- **Titles.** Deeds are counted on the person; one new title a day at most, worn one at a time. (`sim/titles.gd`)
+- **Family book.** `g.kin` keeps a face, parents and marriages for everyone tied to someone. Strangers who leave without ties are dropped. (`sim/kin.gd`)
+- **Callings.** Thirteen posts whose work is moods, records, omens, order, lessons and maps. The annals are made from the chronicle: three lines that mattered most since the last chapter. They speed up study by up to a fifth. (`sim/callings.gd`)
+- **Ties and life story.** The page reads bonds, kin and memories that already exist. A person's story keeps the forty chronicle lines about them that were good or bad.

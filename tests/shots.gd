@@ -100,6 +100,15 @@ func go(part: String) -> void:
 	elif part == "n":
 		await grow(24)
 		await ranks()
+	elif part == "o":
+		await grow(20)
+		await relics()
+	elif part == "p":
+		await grow(20)
+		await dawns()
+	elif part == "q":
+		await grow(20)
+		await selves()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -1043,3 +1052,230 @@ func ranks() -> void:
 	var ran := (Time.get_ticks_msec() - at) / 1000.0
 	print("a day now takes %d seconds" % roundi(Data.DAY / ((g.time - from) / ran)))
 	main.set_speed(0)
+
+## Every painting on one board, then the page, the stories, a trail and a spirit.
+func relics() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	g.goal = maxi(g.goal, 9)
+	var board := GridContainer.new()
+	board.columns = 4
+	var back := ColorRect.new()
+	back.color = Look.INK
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.z_index = 90
+	main.hud.root.add_child(back)
+	back.add_child(board)
+	for id: String in Relics.LEGEND.keys() + Relics.MYTH.keys(): board.add_child(RelicArt.make(g, id, 104))
+	for f: Array in [["dragon", 0], ["dragon", 4], ["fox", 0], ["fox", 4], ["bird", 0], ["bird", 4]]:
+		var t := TextureRect.new()
+		t.texture = RelicArt.walker(f[0], f[1])
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		board.add_child(t)
+	await wait(20)
+	await shot("O1-paintings")
+	back.queue_free()
+	var d: Dictionary = g.disciples[0]
+	for id: String in ["snowless", "ninetail", "blankbook"]: Relics.win(g, id, "Found by %s at the Old Reed Shrine" % d.name)
+	Items.wear(g, d, Relics.piece(g, "snowless"))
+	Items.wear(g, d, Relics.piece(g, "ninetail"))
+	Relics.entry(g, "ninetail").grown = 27.0
+	d.gear.beast.tier = 3
+	g.vault.append(Relics.piece(g, "blankbook"))
+	Relics.daily(g)
+	await wait(20)
+	await shot("O2-wakes")
+	if g.event.get("id", "") == "relic": Events.choose(g, 0)
+	main.hud.close_modal()
+	Relics.rumour(g, "lastgate")
+	await wait(20)
+	await shot("O3-rumour")
+	await press("Mark it on the map")
+	main.hud.treasure.show()
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("O4-page")
+	main.hud.treasure.open("blankbook")
+	await wait(12)
+	await press("Sit down and talk")
+	await wait(12)
+	await shot("O5-spirit")
+	main.hud.treasure.open(Relics.with(g, "sect")[0])
+	await wait(12)
+	await shot("O6-theirs")
+	main.hud.treasure.open("lastgate")
+	await wait(12)
+	await press("Show it on the map")
+	await wait(12)
+	await shot("O7-map")
+	main.hud.close_modal()
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Gear"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("O8-gear")
+	main.hud.close_sheet()
+	main.hud._tall = false
+	d.pos = Vector2(World.center(g))
+	d.task = {}
+	Items.wear(g, g.disciples[1], Relics.piece(g, "dragonling"))
+	Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
+	for i in 3:
+		g.disciples[i].pos = Vector2(World.center(g)) + Vector2(i * 2 - 2, 2 - i * 2)
+		g.disciples[i].task = {}
+		g.disciples[i].gear.beast.tier = 3
+	main.cam.position = Art.iso(d.pos)
+	main.cam.zoom = Vector2(1.5, 1.5)
+	await wait(40)
+	await shot("O9-walk")
+
+## The world opens for a moment.
+func dawns() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	var d: Dictionary = g.disciples[0]
+	d.stage = maxi(d.stage, 3)
+	d.law = d.law if d.law else "tide"
+	d.pos = Vector2(World.center(g))
+	main.cam.position = Art.iso(d.pos) - Vector2(0, 60)
+	g.event = Dawn.begin(g, d, Rng.pick(g, Dawn.SCENES.train).format({"n": Lives.short(d)}))
+	await wait(20)
+	await shot("P1-dawn")
+	await press("Let it stay with them")
+	await wait(2)
+	g.fx.append({"kind": "dawn", "pos": d.pos, "who": d.id, "el": "fire"})
+	await wait(2)
+	for e: Dictionary in main.valley.light.live: e.age = 1.5
+	main.hud.toasts.visible = false
+	await wait(1)
+	await shot("P2-light")
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Life"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("P3-life")
+	print("gift kept: ", d.traits)
+
+## One person on one page, and a stranger at the gate.
+func selves() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	var d: Dictionary = g.disciples[0]
+	d.traits = ["prodigy", "warm", "farsight"]
+	d.skills.merge({"combat": 13.0, "arts": 9.0, "guard": 11.0, "step": 6.0, "qisense": 15.0, "talk": 7.0, "alchemy": 12.0}, true)
+	d.flair.merge({"combat": 2, "qisense": 3, "alchemy": 1, "cook": 1}, true)
+	d.demon = 62.0
+	d.kills = 14
+	Titles.did(d, "record")
+	Titles.daily(g)
+	d.feud = g.disciples[1].id
+	Stats.daily(g)
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Self"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	main.hud.toasts.visible = false
+	await shot("Q1-self")
+	for i in 2:
+		var up: Node = main.hud.body
+		while not up is ScrollContainer: up = up.get_parent()
+		up.scroll_vertical += 520
+		await wait(4)
+		await shot("Q%d-self" % (i + 2))
+	for i in range(1, 4): Person.change_bond(g, d, g.disciples[i % g.disciples.size()], [0, -60, 75, 30][i]) if g.disciples[i % g.disciples.size()].id != d.id else null
+	if g.disciples.size() > 2:
+		d.partner = g.disciples[2].id
+		g.disciples[2].partner = d.id
+	var top: Node = main.hud.body
+	while not top is ScrollContainer: top = top.get_parent()
+	top.scroll_vertical = 0
+	await wait(3)
+	await press("Ties")
+	await wait(12)
+	await shot("Q7-ties")
+	main.hud.ties.person(d, TiesPage.all(g, d)[0])
+	await wait(12)
+	await shot("Q8-pair")
+	main.hud.close_modal()
+	main.hud._tab = "Life"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("Q9-life")
+	main.hud._tab = "Self"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(6)
+	main.hud.stats._six(d, "sense")
+	await wait(12)
+	await shot("Q4-sense")
+	main.hud.close_modal()
+	await wait(8)
+	main.hud.stats._skill(d, "qisense")
+	await wait(12)
+	await shot("Q5-skill")
+	main.hud.close_modal()
+	main.hud.close_sheet()
+	for i in 3:
+		Callings._record(g, d, 9.0)
+		Sim.say(g, ["%s and the Mist lynx looked at each other for a long time. The lynx left." % d.name, "The roof of the kitchen was killed by snow."][i % 2], "good", d.id)
+	d.roots.water = 88
+	Items.receive(g, d, Items.make(g, "weapon", "sword", 3, "", 2, "water"))
+	g.vault.append(Items.make(g, "armor", "robe", 2, "", 1, "water"))
+	g.vault.append(Items.make(g, "armor", "mail", 2, "", 1, "fire"))
+	Arts.tally(g, d)
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Gear"
+	main.hud._tall = true
+	await wait(14)
+	await shot("S1-gear")
+	main.hud.stores._item(g.vault[-2])
+	await wait(12)
+	await shot("S2-give")
+	main.hud.close_modal()
+	main.hud._tab = "Self"
+	main.hud.stats.compare(d, g.disciples[2])
+	await wait(12)
+	await shot("R1-compare")
+	var cs: ScrollContainer = main.hud.modal.get_meta("body").get_parent()
+	cs.scroll_vertical = 700
+	await wait(4)
+	await shot("R1b-compare")
+	main.hud.stats.titles(d)
+	await wait(12)
+	await shot("R2-titles")
+	if g.children:
+		var kid: Dictionary = g.children[0]
+		var ma := Person.any(g, kid.parents[0])
+		ma.parents = [d.id] if ma.id != d.id else [g.disciples[1].id, g.disciples[2].id]
+		Lives.born(g, ma, d).parents = kid.parents
+		Kin.daily(g)
+		main.hud.ties.tree(ma.id)
+		await wait(12)
+		await shot("R3-tree")
+	main.hud.stats.ask_order("wit", func(_k: String) -> void: pass)
+	await wait(12)
+	await shot("R4-sort")
+	main.hud.close_modal()
+	main.hud._sort = "s_combat"
+	main.hud.close_sheet()
+	main.hud.show_people()
+	await wait(12)
+	await shot("R5-people")
+	g.posts.chronicler.seats = 1
+	main.hud._open_sheet("posts", "Posts", func() -> String: return "", main.hud.halls.posts)
+	await wait(12)
+	await shot("Q11-posts")
+	main.hud.ties.annals()
+	await wait(12)
+	await shot("Q10-annals")
+	main.hud.close_sheet()
+	g.gate = {"people": range(6).map(func(_i: int) -> Dictionary: return Admission.applicant(g)), "seen": {}, "trials": 4, "taken": 0, "until": g.time + Data.DAY}
+	var a: Dictionary = g.gate.people[0]
+	Admission.test(g, a.id, "bout")
+	main.hud.me.applicant(a)
+	await wait(14)
+	await shot("Q6-gate")

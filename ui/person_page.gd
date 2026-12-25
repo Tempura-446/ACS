@@ -8,7 +8,7 @@ var g: Dictionary:
 var said := {}  ## person id to the last thing they answered
 
 func sig(d: Dictionary) -> Array:
-	return [int(d.loyal), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
+	return [int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
 
 # --- talking ---
 
@@ -43,14 +43,33 @@ func talk(d: Dictionary) -> void:
 
 # --- belongings ---
 
-func item_card(it: Dictionary, note: String, cb: Callable) -> Control:
-	var head := h.row([h.lab(it.name, 18, Look.TIER[it.tier], true), h.lab(Items.stamp(it), 17, Look.TIER[it.tier], true, false)])
-	var foot := h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
-	return h._card(h.col([head, foot], 0), cb)
+## The element something carries, in its own colour. Nothing for plain goods.
+func el_tag(el: String) -> Array:
+	return [h.lab(Items.element_text(el), 16, Look.EL.get(el, Look.TEXT), true, false)] if el else []
 
-func art_card(a: Dictionary, note: String, cb: Callable) -> Control:
-	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true), h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
-		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
+func fit_line(d: Dictionary, el: String) -> Array:
+	var s := Items.fit_text(d, el) if d else ""
+	return [h.lab(s, 16, Look.EL.get(el, Look.TEXT), true)] if s else []
+
+func item_card(it: Dictionary, note: String, cb: Callable, d := {}) -> Control:
+	var el := Items.element(it) if it.slot != "manual" else g.arts[it.art].el as String
+	var head := h.row([h.lab(it.name, 18, Look.item(it), true)] + el_tag(el) + [h.lab(Items.stamp(it), 17, Look.item(it), true, false)])
+	var foot: Control = h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it, d)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
+	if it.get("unique", ""):
+		foot = h.col([h.lab(Relics.power_text(it) + ".", 16, Look.TEXT), h.row([h.lab(Items.stat_text(Items.stats(it, d)) + ".", 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])], 0)
+		return h._card(h.row([RelicArt.make(g, it.unique, 64), h.col([head, foot] + fit_line(d, el), 0)], 10), cb)
+	return h._card(h.col([head, foot] + fit_line(d, el), 0), cb)
+
+## A button to the story of a thing there is only one of.
+func tale_button(v: VBoxContainer, it: Dictionary) -> void:
+	if not it.get("unique", ""): return
+	v.add_child(h.btn("Its story", func() -> void: h.treasure.open(it.unique)))
+	var who := Person.any(g, Relics.entry(g, it.unique).get("spirit", {}).get("who", -1)) if it.myth else {}
+	if who: v.add_child(h.lab("Its spirit chose %s. With anyone else, its power sleeps." % who.name, 16, Look.GOLD))
+
+func art_card(a: Dictionary, note: String, cb: Callable, d := {}) -> Control:
+	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true)] + el_tag(a.el) + [h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
+		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a, d) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + fit_line(d, a.el) + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
@@ -58,24 +77,24 @@ func gear(d: Dictionary) -> void:
 	for slot: String in Data.SLOTS:
 		if d.gear.has(slot):
 			var it: Dictionary = d.gear[slot]
-			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it)))
+			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it), d))
 		else: body.add_child(h.lab("%s: none" % Data.SLOTS[slot], 16, Look.MUTED))
 	if d.bag:
 		body.add_child(h.section("Keeps"))
 		for it: Dictionary in d.bag:
 			if it.hidden: body.add_child(h._card(h.lab("Something wrapped in cloth. They would rather not say.", 17), func() -> void: own_dialog(d, it)))
-			else: body.add_child(item_card(it, "For sale, %d" % it.price if it.has("price") else "Theirs", func() -> void: own_dialog(d, it)))
+			else: body.add_child(item_card(it, "For sale, %d" % it.price if it.has("price") else "Theirs", func() -> void: own_dialog(d, it), d))
 	var spare: Array = g.vault.duplicate()
 	if spare:
 		body.add_child(h.section("Give from the stores"))
-		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
-		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it)))
+		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
+		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it), d))
 	body.add_child(h.section("Heart method 心法"))
-	if d.heart >= 0: body.add_child(art_card(g.arts[d.heart], "", func() -> void: pass))
+	if d.heart >= 0: body.add_child(art_card(g.arts[d.heart], "", func() -> void: pass, d))
 	else: body.add_child(h.lab("None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.", 16, Look.MUTED))
 	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
 	for id: int in d.forms:
-		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: pass))
+		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: pass, d))
 		body.add_child(h.bar(func() -> float: return d.forms.get(id, 0.0) / 100.0, Look.TIER[g.arts[id].tier], 6))
 	if d.forms.is_empty(): body.add_child(h.lab("They pick one up when they train.", 16, Look.MUTED))
 	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))
@@ -83,7 +102,7 @@ func gear(d: Dictionary) -> void:
 		body.add_child(h.section("On our shelves for them"))
 		for id: int in want: body.add_child(art_card(g.arts[id], "Teach it", func() -> void:
 			Arts.learn(g, d, id)
-			h.main.sfx.play("good")))
+			h.main.sfx.play("good"), d))
 	if d.muse: body.add_child(h.lab("They are writing a new %s, %d%% done." % ["heart method" if d.muse.type == "heart" else "form", d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
 	for a: Dictionary in Arts.secrets(g, d):
 		body.add_child(h._card(h.col([h.lab("An art they have not shown anyone", 18, Look.TIER[a.tier], true), h.lab("Ask them to share it, %d%% likely" % Arts.share_odds(d), 16, Look.MUTED)], 0), func() -> void:
@@ -92,7 +111,9 @@ func gear(d: Dictionary) -> void:
 
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})
-	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
+	for l: Control in fit_line(d, Items.element(it) if it.slot != "manual" else g.arts[it.art].el): v.add_child(l)
+	tale_button(v, it)
 	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
@@ -103,7 +124,12 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 
 func own_dialog(d: Dictionary, it: Dictionary) -> void:
 	var secret: bool = it.hidden
-	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
+	if not secret: tale_button(v, it)
+	if Relics.bound(it):
+		v.add_child(h.lab("Nobody owns it, and it cannot be asked for. It chose %s." % Lives.short(d), 16, Look.MUTED))
+		v.add_child(h.btn("Leave them be", h.close_modal))
+		return
 	if it.loan:
 		v.add_child(h.btn("Take it back", func() -> void:
 			Items.take_off(g, d, it.slot)
@@ -144,17 +170,7 @@ func fork(d: Dictionary) -> void:
 func family(d: Dictionary) -> void:
 	var body := h.body
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
-	body.add_child(h.lab("Most live to about %d in this realm." % Data.LIFESPAN[Person.realm(d)], 16, Look.MUTED))
-	var ties := []
-	for k: Array in [["partner", "Married to %s"], ["master", "Student of %s"], ["student", "Teaches %s"], ["feud", "In a feud with %s"]]:
-		var o := Person.any(g, d[k[0]])
-		if o: ties.append([k[1] % o.name, k[0] == "feud"])
-	if d.get("spouse", false): ties.append(["Married to you", false])
-	if d.get("mine", false): ties.append(["Your child", false])
-	for id: int in d.parents: if Person.any(g, id): ties.append(["Child of %s" % Person.any(g, id).name, false])
-	for o: Dictionary in Person.everyone(g): if d.id in o.parents: ties.append(["Parent of %s" % o.name, false])
-	for c: Dictionary in g.children: if d.id in c.parents: ties.append(["Parent of %s, who is %d" % [Lives.short(c), int((g.time - c.since) / float(Data.DAY))], false])
-	for t: Array in ties: body.add_child(h.lab(t[0], 17, Look.tone("bad") if t[1] else Look.TEXT))
+	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
 	if d.demon >= 10:
 		body.add_child(h.row([h.lab("Inner demon", 17, Look.tone("bad")), h.bar(func() -> float: return d.demon / 100.0, Look.CINNABAR, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.demon)))]))
 		body.add_child(h.lab("At 100 it speaks aloud. Comfort, a Still heart pill and good company quiet it.", 16, Look.MUTED))

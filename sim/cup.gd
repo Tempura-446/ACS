@@ -101,8 +101,11 @@ static func _champion(g: Dictionary, d: Dictionary) -> void:
 	var b: Dictionary = g.bout
 	b.result = "won"
 	g.cup.titles += 1
+	Titles.did(d, "cup")
 	g.fame += 20
-	var it := Items.make(g, "weapon", Rng.pick(g, Data.GEAR.weapon.keys()), 3)
+	var rare := Relics.prize(g)
+	if rare: Relics.win(g, rare, "Won at the Contest of Five Peaks by %s" % d.name)
+	var it := Relics.piece(g, rare) if rare else Items.make(g, "weapon", Rng.pick(g, Data.GEAR.weapon.keys()), 3)
 	Items.receive(g, d, it)
 	g.stock.spirit += 12
 	b.last = "The five peaks bow. The prize is %s, and 12 spirit stones for the sect." % it.name

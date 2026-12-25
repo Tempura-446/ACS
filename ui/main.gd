@@ -49,9 +49,9 @@ func _ready() -> void:
 		hud.toast("Attackers have entered the valley", "bad"))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	valley.burst_at.connect(func(k: String) -> void:
-		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0]}[k]
+		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0], "dawn": ["gong", 1.7, -9.0]}[k]
 		sfx.play(s[0], s[1], s[2])
-		if k == "ascend": sfx.play("rise", 0.7, -8.0))
+		if k in ["ascend", "dawn"]: sfx.play("rise", 0.7, -8.0))
 	_fit()
 	voice.setup(config)
 	_open(SaveGame.load_game())

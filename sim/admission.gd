@@ -5,7 +5,7 @@ const YEAR := 25  ## days from spring to spring
 const TESTS := {
 	"stone": {"name": "The root stone", "desc": "Shows every root exactly"},
 	"steps": {"name": "The thousand steps", "desc": "Shows their nature, and whether they are a prodigy"},
-	"bout": {"name": "A trial of hands", "desc": "Shows their skills and what they want from life"},
+	"bout": {"name": "A trial of hands", "desc": "Shows their attributes, their best skills and what they want from life"},
 }
 
 static func days_left(g: Dictionary) -> int:
@@ -21,7 +21,9 @@ static func applicant(g: Dictionary) -> Dictionary:
 	for e: String in d.roots: d.roots[e] = clampi(roundi(d.roots[e] * k), 3, 99)
 	if Rng.chance(g, 0.12) and not d.traits.has("prodigy"): d.traits.append("prodigy")
 	for s: String in d.skills: d.skills[s] = Rng.between(g, 0, 3)
-	d.skills[Rng.pick(g, d.skills.keys())] = Rng.between(g, 3, 9)
+	var known: String = Rng.pick(g, d.skills.keys())
+	d.skills[known] = Rng.between(g, 3, 9)
+	d.flair[known] = maxi(1, d.flair[known])
 	if Rng.chance(g, 0.15): season(d, 1)
 	d.purse = float(Rng.i(g, 0, 9))
 	d.hp = Person.max_hp(d)

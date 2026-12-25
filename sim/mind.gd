@@ -30,6 +30,8 @@ const LINES := {
 	"demon": [["Do you ever hear yourself, but from behind?", "Sit down. Tell me when it started."], ["I have not slept. It talks when I sleep.", "Then I will talk louder."]],
 	"child": [["They ate a talisman today.", "Which kind?"], ["They have your stubborn chin.", "And your terrible singing."]],
 	"age": [["My knees knew it would rain.", "Your knees say that every day."], ["I remember when that pine was shorter than me.", "And did you complain then, too?"]],
+	"relic": [["They let me hold {m} once. Once.", "I know. You have told the soup about it."], ["Do you ever feel that {m} is listening?", "Only since you started talking to it."], ["Four sects want {m}. I only want my tea.", "Then keep it out of the tea room."]],
+	"dawn": [["It was all so simple. I had it. I had all of it.", "You were standing in a bucket."], ["Have you ever understood a tree?", "Sit down. I will make you something hot."], ["I can still see it when I close my eyes.", "Then stop closing them on the stairs."]],
 	"beast": [["{m} stole a fish again.", "Yours is the one who opened the door."], ["{m} likes you. That is rare.", "Is that why it is chewing my sleeve?"]],
 	"restless": [["Do you ever count the steps to the gate?", "No. And you should stop."], ["They feed people better, over the ridge.", "Say that where the master can hear it."]],
 	"war": [["They are burning each other's gatehouses now.", "As long as it is not ours."]],
@@ -322,6 +324,8 @@ static func _topic(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 	if d.muse: pool.append({"id": "art"})
 	if d.oath or d.mem.any(func(m: Dictionary) -> bool: return m.kind == "master"): pool.append({"id": "master"})
 	if d.bag.any(func(it: Dictionary) -> bool: return it.hidden): for _i in 2: pool.append({"id": "treasure"})
+	if g.time - d.get("dawned", -99999) < 5 * Data.DAY: for _i in 2: pool.append({"id": "dawn"})
+	for it: Dictionary in d.gear.values() + o.gear.values(): if it.get("unique", "") and it.slot != "beast": pool.append({"id": "relic", "mem": it.name})
 	if d.gear.has("beast"): pool.append({"id": "beast", "mem": d.gear.beast.name.get_slice(" the ", 0)})
 	if d.loyal < 28 and feeling(g, d, o) > 0: for _i in 2: pool.append({"id": "restless"})
 	if Lives.age(g, d) > 55: pool.append({"id": "age"})
@@ -341,7 +345,10 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 	var on: String = o.name.get_slice(" ", 1)
 	match t.kind:
 		"chat":
-			var v := Person.click(d, o) * 9.0 - 1.5
+			var v: float = Person.click(d, o) * 9.0 - 1.9 + d.skills.talk * 0.2 + 0.1 * (Stats.edge(d, "grace") + Stats.edge(o, "grace"))
+			for x: Dictionary in [d, o]:
+				Person.learn(x, "talk", 0.5)
+				Stats.grow(x, "grace", 0.07)
 			for x: Dictionary in [d, o]:
 				if x.traits.has("warm"): v += 2
 				if x.traits.has("proud"): v -= 1.5
@@ -384,7 +391,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 		"spar":
 			var staged: bool = g.rooms.any(func(r: Dictionary) -> bool: return r.type == "stage" and r.done)
 			for x: Dictionary in [d, o]:
-				Person.learn(x, "combat", 1.4 if staged else 0.7)
+				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o

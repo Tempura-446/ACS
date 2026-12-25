@@ -21,6 +21,9 @@ static func things(h: Hud) -> void:
 		var all := []
 		for i in (4 if part[0] == "Pills" else 5): all.append(h.lab("%s %s" % [part[1][i][0], part[1][i][1]], 17, Look.TIER[i], true, false))
 		v.add_child(h.flow(all))
+	v.add_child(h.section("Above all tiers"))
+	v.add_child(h.flow([h.lab("Legendary treasure 传世灵宝", 17, Look.LEGEND, true, false), h.lab("Mythical treasure 先天至宝", 17, Look.MYTH, true, false)]))
+	v.add_child(h.lab("There is only one of each. A legendary treasure does something nothing else can. A mythical one changes a whole mountain, and decides for itself who may hold it.", 16, Look.MUTED))
 	v.add_child(h.section("Grades"))
 	v.add_child(h.lab("Gear and arts also have a grade inside their tier: low 下品, middle 中品, high 上品, peerless 极品. A peerless piece is about a third stronger than a low one, but a higher tier always beats a lower one.", 17))
 	v.add_child(h.lab("Skilled hands and costly work make better grades. Beasts rise an order in the Beast garden.", 16, Look.MUTED))

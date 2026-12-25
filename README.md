@@ -9,18 +9,19 @@ No account, no ads, no permissions, never online. Made with Godot 4.8; all art a
 
 ---
 
-## Latest Release (`v0.6.2`)
+## Latest Release (`v0.7.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.6.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.6.2/Cloudroot-0.6.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.6.2/Cloudroot-0.6.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.7.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.7.0/Cloudroot-0.7.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.7.0/Cloudroot-0.7.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.7.0, treasures and 顿悟**: Twelve legendary treasures, three legendary beasts and five mythical treasures with spirits of their own, each the only one in the world and each with a real power. Follow rumours, win them from rivals, and keep them from being taken. Sudden revelations give people gifts for life or a leap in cultivation. Every person has six attributes, seventeen skills, an obsession waiting for them and a page of ties, titles to earn and a family tree. Gear and arts carry an element, and help people strong in it more. Thirteen new posts include a chronicler who writes the annals.
 - **v0.6.2, longer days**: A day now lasts two minutes at normal speed instead of 48 seconds. Chronicle has a setting for short, long or very long days.
 - **v0.6.1, the ladder and the polish**: Realms now follow the classic xianxia order: nine layers of Qi Refining, then Foundation, Golden Core, Nascent Soul, Spirit Transformation, Void Refining, Body Integration, Great Vehicle and Crossing Tribulation, with early, middle, late and peak steps. Gear runs from mortal tools (凡器) to immortal artifacts (仙器) and arts from Mortal to Heaven (凡黄玄地天), each in four grades. Pills have ranks and beasts have orders. Trees fade in front of people, pages can be pulled taller, help steps back once read, the second mountain has a painted view, travel has 18 new stories, and Merciless is hard without being random.
 - **v0.6.0, the desk and the heir**: A morning desk with standing orders, hard seasons, an heir who can take your seat, people who leave and come back, letters from the ascended, a second mountain, and lightning, shaking and sound.
@@ -37,7 +38,7 @@ Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releas
     godot --headless -s tests/run.gd -- part 0 4      # every fourth test; run parts 0 to 3 side by side
     godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
     ENDLESS=240 godot --headless -s tests/run.gd -- bot 1   # the same without an end; also HARD=0..2, NEGLECT=1, NOWAGES=1
-    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to n)
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to q)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
     python3 tools/han-font.py FULL_FONT.woff2         # after using new Chinese characters
@@ -47,7 +48,9 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `items.gd` and `arts.gd` gear and methods, `lives.gd` loyalty, marriage and children, `admission.gd` the yearly gate,
 `fairs.gd` gatherings, `master.gd` your own heart, `endless.gd` play without an end,
 `steward.gd` the morning desk, standing orders and explanations, `hardship.gd` hard seasons, `heir.gd` who comes after you,
-`saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain. `ui/` draws and takes touches.
+`saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain,
+`relics.gd` the things there is only one of, `dawn.gd` sudden revelations, `stats.gd` attributes, skills and obsessions,
+`titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
 `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 

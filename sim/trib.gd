@@ -27,6 +27,11 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if d.traits.has("serene"): out.append(["Serene", 5])
 	if d.path == "body": out.append(["The Mountain Body", 10])
 	if d.gear.has("armor") and d.gear.armor.tier: out.append([d.gear.armor.name, d.gear.armor.tier * 2])
+	if roundi(Stats.edge(d, "will") * 0.8): out.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
+	if d.traits.has("skyfriend"): out.append(["Friend of thunder", 20])
+	if Relics.has(d, "eel"): out.append(["Lightning knows this skin", 25])
+	if d.get("clear_sky", false): out.append(["The sky knows their name", 35])
+	if Relics.weight(g): out.append(["Heaven counts our treasures", -12 * Relics.weight(g)])
 	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
 	return out
 
@@ -36,6 +41,8 @@ static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
 	var ward := 0
 	for w: Array in wards(g, d, pill): ward += w[1]
 	if pill: g.pills.thunder -= 1
+	ward = mini(ward, 85)
+	d.erase("clear_sky")
 	d.task = {}
 	var a := altar(g)
 	d.pos = Vector2(a.x + 1.5, a.y + 1.5).floor()
@@ -58,7 +65,13 @@ static func strike(g: Dictionary, stance: String) -> void:
 	if stance == "temper" and t.hp > 0: t.temper += 1
 	t.last = "Strike %d lands for %d." % [t.wave, dmg]
 	var d := Person.find(g, t.who)
-	if t.hp <= 0:
+	if t.hp <= 0 and Relics.saves(g, d):
+		t.hp = 1
+		t.result = "withdrew"
+		t.last = "The strike lands, and finds something else to kill. %s wakes on the grass beside the altar." % d.name
+		d.hp = 1.0
+		d.qi *= 0.5
+	elif t.hp <= 0:
 		t.hp = 0
 		t.result = "dead"
 		t.last = "%s is gone, and the clouds with them." % d.name

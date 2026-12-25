@@ -71,8 +71,19 @@ const TRAITS := {
 	"hardy": ["Hardy", "20% more health."],
 	"curious": ["Curious", "Gains insight 30% faster."],
 	"prodigy": ["Prodigy", "Gathers Qi 20% faster, and can write arts of their own from Qi Refining on."],
+	"swordheart": ["Sword heart 剑心", "Hits 30% harder. The blade arrives before the thought."],
+	"adamant": ["Adamant body 金身", "25% more health, and takes 8% less damage."],
+	"stillwater": ["Still water 止水", "Inner demons find nothing to hold, and fade by themselves."],
+	"turning": ["The turning wheel 周天", "Qi keeps gathering while they work, eat and sleep, at about a third of the usual pace."],
+	"emberear": ["Hears the furnace 丹心", "Pills succeed 20% more often, and refining goes 30% faster."],
+	"makerhand": ["Heaven's hand 天工", "What they forge comes out nearly one tier better, and a masterpiece is far likelier."],
+	"skyfriend": ["Friend of thunder 雷友", "Tribulation strikes hurt 20% less."],
+	"truevoice": ["True voice 真言", "Everyone else at home is in better spirits for hearing them."],
+	"longbreath": ["Tortoise breath 龟息", "Lives half as long again."],
+	"farsight": ["Sees the road 天眼", "Parties they travel with have odds 12 better."],
 }
 const RARE_TRAITS := ["prodigy"]  ## never given out by the ordinary roll
+const BORN := 11  ## how many of the traits people can be born with. The rest only come with a revelation
 
 const AMBITIONS := {
 	"ascend": ["Rise above", "Reach the Foundation realm"],
@@ -199,8 +210,20 @@ const GEAR := {
 		"wolf": {"name": "ash wolf", "attack": 0.06, "health": 0.03}, "lynx": {"name": "mist lynx", "attack": 0.08}, "boar": {"name": "stone boar", "work": 0.06, "armor": 0.02},
 		"crane": {"name": "snow crane", "qi": 5, "mood": 1}, "tortoise": {"name": "ink tortoise", "armor": 0.04, "insight": 0.05}},
 }
+## Beasts there is only one of. See Relics.
+const GREAT := {"dragon": {"name": "dragon", "attack": 0.08, "armor": 0.02}, "fox": {"name": "fox", "qi": 6, "mood": 2, "insight": 0.04}, "bird": {"name": "vermilion bird", "health": 0.07, "qi": 3}}
 const STAT := {"attack": "Hits %d%% harder", "armor": "Takes %d%% less damage", "health": "%d%% more health", "qi": "Gathers Qi %d%% faster", "work": "Works %d%% faster", "insight": "Gains insight %d%% faster", "mood": "Mood +%d"}
-const GEAR_WORDS := {"weapon": ["Wind", "Frost", "Ember", "Heron", "Widow", "Thunder", "Moonlit", "Nameless", "Weeping", "Patient"], "armor": ["Cloud", "Tide", "Pine", "Ashen", "Evening", "Stubborn", "Ninefold", "Quiet"]}
+## The word in a thing's name is its element. The first few of each are older than the elements, and old saves are read by them.
+const GEAR_WORDS := {
+	"weapon": {"wood": ["Wind", "Weeping", "Thousand Leaf", "Willow"], "fire": ["Ember", "Red Lantern", "Cinder", "Sunward"], "earth": ["Patient", "Nameless", "Yellow Clay", "Buried"],
+		"metal": ["Widow", "Thunder", "Cold Edge", "Falling Star"], "water": ["Frost", "Heron", "Moonlit", "Ninth Wave"]},
+	"armor": {"wood": ["Pine", "Orchard", "Moss"], "fire": ["Ashen", "Lantern", "Smoulder"], "earth": ["Stubborn", "Quiet", "Terrace"], "metal": ["Evening", "Ninefold", "Autumn"], "water": ["Cloud", "Tide", "Still Lake"]},
+}
+## Charms and beasts are what they are, whoever finds them.
+const KIND_EL := {"needle": "metal", "mirror": "water", "bell": "fire", "scale": "water", "gourd": "earth", "brush": "wood", "root": "wood", "wolf": "fire", "lynx": "wood", "boar": "earth", "crane": "metal", "tortoise": "water"}
+## The things there is only one of, by their power. The empty book takes the element of its reader.
+const POWER_EL := {"first": "water", "stagger": "earth", "gate": "metal", "wind": "wood", "song": "water", "nine": "metal", "eel": "water", "shadow": "earth", "wake": "fire", "line": "wood", "cup": "earth", "bone": "water",
+	"dragon": "wood", "fox": "earth", "bird": "fire", "cauldron": "fire", "banner": "earth", "hours": "water", "seed": "wood", "book": "any"}
 const BEAST_NAMES := ["Dumpling", "Biscuit", "Thunder", "Old Sock", "Pepper", "Moss", "Button", "Radish", "Plum", "Trouble"]
 
 ## What a forging costs. fine: extra spirit stones for a chance at a higher tier.

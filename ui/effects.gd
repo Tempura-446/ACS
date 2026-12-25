@@ -2,7 +2,7 @@ class_name Effects
 extends Node2D
 ## Light: what a breakthrough, a failure, a tribulation and an ascent look like on the map. Drawn on top, added to what is below.
 
-const LIFE := {"rise": 1.3, "great": 3.0, "broke": 1.4, "strike": 0.9, "ascend": 5.0}
+const LIFE := {"rise": 1.3, "great": 3.0, "broke": 1.4, "strike": 0.9, "ascend": 5.0, "dawn": 3.6}
 var live: Array[Dictionary] = []
 var storm := {}  ## {pos, wave, dark} while someone stands under the clouds
 var _t := 0.0
@@ -39,6 +39,7 @@ func flash() -> float:
 	for e in live:
 		if e.kind == "strike": v = maxf(v, 0.8 * (1.0 - e.age / 0.25))
 		elif e.kind == "great": v = maxf(v, 0.35 * (1.0 - absf(e.age - 0.35) / 0.35))
+		elif e.kind == "dawn": v = maxf(v, 0.28 * sin(clampf(e.age / 1.6, 0, 1) * PI))
 		elif e.kind == "ascend": v = maxf(v, 0.45 * sin(clampf(e.age / 5.0, 0, 1) * PI))
 	return clampf(v, 0, 1)
 
@@ -64,6 +65,7 @@ func _draw() -> void:
 					var p: Vector2 = e.pos + Vector2(cos(a), sin(a) * 0.5) * far - Vector2(0, 24 + 30 * u - 70 * u * u)
 					draw_line(p, p + Vector2(cos(a), sin(a) * 0.5) * 9, Color(0.9, 0.25, 0.2, 1 - u), 2.5)
 			"strike": _bolt(e, u)
+			"dawn": _lotus(e, u)
 			"ascend":
 				_column(e.pos, 60 * _bell(u, 0.3), 1300, Color(e.color, 0.5 * (1 - u * u)))
 				_column(e.pos, 20 * _bell(u, 0.3), 1300, Color(1, 1, 1, 0.75 * (1 - u * u)))
@@ -71,6 +73,29 @@ func _draw() -> void:
 				_motes(e, fmod(u * 2, 1.0), 40, 330)
 				var y := pow(u, 1.8) * 720
 				_blob(e.pos - Vector2(0, 40 + y), 30 * (1 - u * 0.6), Color(1, 1, 0.9, 1 - u))
+
+## A lotus of light opens under someone, and the stars above them lean closer.
+func _lotus(e: Dictionary, u: float) -> void:
+	var open := 1 - pow(1 - clampf(u * 1.7, 0, 1), 3)
+	var a := (1 - smoothstep(0.6, 1.0, u))
+	for ring in 3:
+		var n := 8 + ring * 4
+		var far := (26.0 + ring * 21) * open
+		for i in n:
+			var way := Vector2.from_angle(i * TAU / n + ring * 0.2 + u * 0.35) * Vector2(1, 0.5)
+			var tip: Vector2 = e.pos + way * far * 1.45 - Vector2(0, (10 - ring * 3) * open)
+			var side := way.orthogonal() * (8 + ring * 2.5) * open
+			var c := Color(e.color.lerp(Color.WHITE, 0.25 - ring * 0.08), a * (0.4 - ring * 0.09))
+			var root: Vector2 = e.pos + way * far * 0.35
+			var mid: Vector2 = e.pos + way * far * 0.95
+			if open > 0.05: draw_primitive(PackedVector2Array([root, mid + side, tip, mid - side]), PackedColorArray([Color(c, 0), c, Color(c, c.a * 0.4), c]), PackedVector2Array())
+	_column(e.pos, 13 * _bell(u, 0.25), 330, Color(e.color, 0.4 * a))
+	_blob(e.pos - Vector2(0, 34), 46 * _bell(u, 0.3), Color(1, 0.96, 0.8, 0.3 * a))
+	for i in 9:
+		var w := i * TAU / 9 + u * 1.6
+		var p: Vector2 = e.pos + Vector2(cos(w) * 62, sin(w) * 24 - 96) * (0.4 + 0.6 * open)
+		_blob(p, 9, Color(1, 1, 0.9, a))
+		draw_line(p, e.pos + Vector2(cos(w + TAU / 9 * 2) * 62, sin(w + TAU / 9 * 2) * 24 - 96) * (0.4 + 0.6 * open), Color(e.color, a * 0.45), 1.4, true)
 
 ## Up quickly, down slowly.
 func _bell(u: float, top: float) -> float:
