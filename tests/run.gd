@@ -1,5 +1,5 @@
 extends SceneTree
-## godot --headless --path . -s tests/run.gd [-- bot [seed ...] | part I N]
+## godot --headless --path . -s tests/run.gd [-- bot [seed ...] | part I N | only NAME ...]
 
 var failed := 0
 var count := 0
@@ -13,6 +13,7 @@ func ok(cond: bool, what: String) -> void:
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("bot"): Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
+	elif args.has("only"): for n: String in args.slice(1): call("test_" + n)
 	else:
 		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
 		var share: Array = [int(args[1]), int(args[2])] if args.size() == 3 and args[0] == "part" else [0, 1]
@@ -270,8 +271,8 @@ func test_ornaments_shape_feng_shui() -> void:
 
 func test_old_saves_gain_the_new_world() -> void:
 	var g := game()
-	for k: String in ["sects", "region", "guests", "relics", "told", "wonders", "raid_sect"]: g.erase(k)
-	for d: Dictionary in g.disciples: for k: String in ["mem", "wish", "last", "why", "relic"]: d.erase(k)
+	for k: String in ["sects", "region", "guests", "told", "wonders", "raid_sect"]: g.erase(k)
+	for d: Dictionary in g.disciples: for k: String in ["mem", "wish", "last", "why"]: d.erase(k)
 	g.rivalry = 2
 	g.raid_kind = "rival"
 	SaveGame.store(g, "user://old.save")
@@ -286,6 +287,7 @@ func test_old_saves_gain_the_new_world() -> void:
 func test_every_tale() -> void:
 	for id: String in Tales.LIST:
 		var t: Dictionary = Tales.LIST[id]
+		if t.at == "called": continue
 		for i: int in t.options.size():
 			for luck in 2:
 				var g := game(luck * 31 + i)
@@ -397,13 +399,18 @@ func test_treasures() -> void:
 	var g := game()
 	var d: Dictionary = g.disciples[0]
 	var was := Person.attack(d)
-	g.relics = ["needle", "bell"]
-	Sim.give_relic(g, d, "needle")
-	ok(is_equal_approx(Person.attack(d), was * 1.2) and g.relics == ["bell"], "a treasure helps its bearer")
-	Sim.give_relic(g, d, "bell")
-	ok(is_equal_approx(Person.attack(d), was) and g.relics == ["needle"], "one each")
+	var needle := Items.make(g, "charm", "needle", 2)
+	var bell := Items.make(g, "charm", "bell", 2)
+	g.vault = [needle, bell]
+	Items.give(g, d, needle)
+	ok(absf(Person.attack(d) / was - 1.2) < 0.01 and g.vault == [bell], "a treasure helps its bearer")
+	Items.give(g, d, bell)
+	ok(d.gear.charm == needle and d.bag == [bell], "an equal one is kept in the bag, and is theirs")
+	Items.wear(g, d, bell)
+	ok(is_equal_approx(Person.attack(d), was) and d.bag == [needle], "one each")
+	d.bonds = {}
 	Person.remove(g, d, true)
-	ok(g.relics.has("bell"), "and it is not lost with them")
+	ok(g.vault.size() == 2, "and nothing is lost with the friendless")
 
 func test_a_raid_ends_once() -> void:
 	var g := game()
@@ -424,3 +431,468 @@ func test_a_raid_ends_once() -> void:
 		d.hp = 1.0
 	Sim.step(g)
 	ok(g.stock.wood == 70 and g.raids == 1 and g.enemies.is_empty(), "a lost raid robs once: %d" % g.stock.wood)
+
+# --- 0.5: things, arts, missions, lives, land, contest ---
+
+## Built close to home, as a player would.
+func near(g: Dictionary, type: String) -> Dictionary:
+	var p := Sim.suggest(g, type, "timber")
+	var r := {"id": g.next_id, "type": type, "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}
+	g.next_id += 1
+	g.rooms.append(r)
+	return r
+
+func rich(s := 7) -> Dictionary:
+	var g := game(s)
+	for res: String in g.stock: g.stock[res] = 200
+	g.next_raid = 999999
+	g.next_thief = 999999
+	return g
+
+func grown(g: Dictionary, i: int, stage: int, law := "blade") -> Dictionary:
+	var d: Dictionary = g.disciples[i]
+	d.law = law
+	d.stage = stage
+	d.hp = Person.max_hp(d)
+	return d
+
+func test_items() -> void:
+	var g := rich()
+	for slot: String in Data.GEAR: for kind: String in Data.GEAR[slot]:
+		var last := -1.0
+		for t in range(2 if slot == "charm" else 0, 5):
+			var it := Items.make(g, slot, kind, t)
+			var v := 0.0
+			for x: float in Items.stats(it).values(): v += x
+			ok(v > last and Items.describe(g, it) != "" and it.name != "", "%s grows with its tier" % kind)
+			last = v
+	var d := grown(g, 0, 4)
+	var o: Dictionary = g.disciples[1]
+	# An unloyal finder keeps or hides; a loyal one shares.
+	var outcomes := {}
+	for i in 60:
+		d.loyal = [5.0, 45.0, 95.0][i % 3]
+		d.gear = {"weapon": Items.make(g, "weapon", "sword", 4)}
+		for x: Dictionary in g.disciples: if x != d: x.gear = {"weapon": Items.make(g, "weapon", "sword", 4)}
+		d.bag = []
+		g.vault = []
+		var it := Items.make(g, "weapon", "spear", 1)
+		Items.decide(g, d, it)
+		var got := "given" if g.vault.has(it) else ("hidden" if it.hidden else ("sale" if it.has("price") else "?"))
+		outcomes["%d %s" % [[5, 45, 95][i % 3], got]] = true
+	ok(outcomes.has("5 hidden") and outcomes.has("95 given") and not outcomes.has("95 hidden") and not outcomes.keys().any(func(k: String) -> bool: return k.contains("?")), "what people do with a find depends on them: %s" % [outcomes.keys()])
+	d.gear = {}
+	var better := Items.make(g, "weapon", "spear", 2)
+	Items.decide(g, d, better)
+	ok(d.gear.weapon == better, "a finder wears what is better")
+	d.loyal = 100.0
+	ok(Items.ask_odds(g, d, better).chance > 30, "the devoted may hand it over")
+	var purse: float = d.purse
+	ok(Items.buy(g, d, better) and d.purse > purse and g.vault.has(better) and d.gear.is_empty(), "buying pays them")
+	Items.borrow(g, o)
+	o.gear = {}
+	o.rank = 3
+	Items.borrow(g, o)
+	ok(o.gear.has("weapon") and o.gear.weapon.loan, "people borrow spare gear")
+	Items.take_off(g, o, "weapon")
+	ok(o.bag.is_empty() and not g.vault.is_empty(), "and loans go back to the stores")
+	put(g, "forge")
+	var odds0 := Items.craft_odds(d, 0)
+	d.skills.craft = 18.0
+	var odds1 := Items.craft_odds(d, 2)
+	ok(absi(odds0.reduce(func(a: int, b: int) -> int: return a + b, 0) - 100) <= 2 and odds1[3] + odds1[4] > odds0[3] + odds0[4], "skill and care make finer things")
+	g.smith.weapon = 9
+	Person.set_focus(d, "alchemy")
+	d.prio.forge = 3
+	var before: int = g.crafted
+	for i in Data.DAY * 3:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0)
+	ok(g.crafted > before and d.made > 0, "the forge is worked")
+
+func test_arts() -> void:
+	var g := rich()
+	var d := grown(g, 0, 5)
+	for power: String in Data.POWERS:
+		var last := 0
+		for t in 5:
+			var id := Arts.invent(g, "form", "fire", t, "", power)
+			var p := Arts.power(g.arts[id])
+			ok(p >= last and not Arts.describe(g.arts[id]).contains("%%"), "%s grows" % power)
+			last = p
+	d.forms = {}
+	for i in 5: Arts.learn(g, d, Arts.invent(g, "form", "metal", i, ""))
+	ok(d.forms.size() == Arts.room_for(d) and d.forms.keys().all(func(id: int) -> bool: return g.arts[id].tier >= 2), "the best forms stay when there is no more room")
+	var qi := Cultivation.qi_rate(g, d, {})
+	var wrong := Arts.invent(g, "heart", "fire", 4, "")
+	ok(not Arts.learn(g, d, wrong), "a heart method needs its law")
+	var right := Arts.invent(g, "heart", "metal", 3, "")
+	ok(Arts.learn(g, d, right) and Cultivation.qi_rate(g, d, {}) > qi, "the right one deepens it")
+	Cultivation.choose_law(g, d, "tide")
+	ok(d.heart == -1, "changing the law drops the method")
+	# writing
+	var young: Dictionary = g.disciples[1]
+	young.stage = 1
+	young.law = "ember"
+	young.insight = 60.0
+	young.traits = ["warm", "serene"]
+	ok(not Arts.may_write(g, young), "ordinary people do not invent arts early")
+	young.traits.append("prodigy")
+	ok(Arts.may_write(g, young), "a prodigy does")
+	young.loyal = 90.0
+	Arts.muse(g, young, Arts.MUSE + 1)
+	ok(g.written == 1 and young.forms.size() + int(young.heart >= 0) == 1 and g.arts[g.shelf[-1]].author == young.name, "a loyal author shares")
+	d.insight = 100.0
+	d.loyal = 5.0
+	d.mused = -999999
+	Arts.muse(g, d, Arts.MUSE + 1)
+	ok(Arts.secrets(g, d).size() == 1 and not g.shelf.has(Arts.secrets(g, d)[0].id), "a cold one keeps it secret")
+	var names := {}
+	for i in 60: names[g.arts[Arts.invent(g, "form", Rng.pick(g, Data.ELS), 1, "")].name] = true
+	ok(names.size() == 60, "no two arts share a name")
+	# in a fight
+	var foe := {"id": 1, "pos": d.pos + Vector2(1, 0), "hp": 1e6, "max_hp": 1e6, "atk": 5.0, "human": false, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}, "kind": "Ash wolf"}
+	g.enemies = [foe]
+	for power: String in Data.POWERS:
+		d.forms = {Arts.invent(g, "form", "metal", 3, "", power): 100.0}
+		d.charge = 999
+		d.hp = 20.0
+		var hp: float = foe.hp
+		Arts.loose(g, d, foe, 1.0)
+		ok(d.charge == 0 and (foe.hp < hp or d.ward > 0 or d.slip > 0 or d.hp > 20 or foe.cool > 0), "%s does something" % power)
+
+func test_missions() -> void:
+	var g := rich()
+	g.goal = 12
+	for t: String in ["alchemy", "alchemy", "alchemy", "forge", "loom", "library", "yard", "dorm", "dorm", "kitchen"]: near(g, t)
+	var d := grown(g, 0, 4)
+	var o: Dictionary = g.disciples[1]
+	d.stage = 5
+	Region.site(g, 6).known = true
+	for kind: String in Board.KINDS:
+		if kind in ["hold", "rescue"]: continue
+		var what: Variant = {"res": "herbs", "pill": "qi", "slot": "weapon", "person": o.id, "site": 6}.get(Board.KINDS[kind].ask, "")
+		var m := Board.make(g, Board.BOSS, kind, what, Board.KINDS[kind].n, 2)
+		ok(not Board.text(g, m).contains("%") and Board.problem(g, d, m) == "" or kind == "meditate", "%s reads well and can be done: %s, %s" % [kind, Board.text(g, m), Board.problem(g, d, m)])
+		var why := Board.reasons(g, d, m, true)
+		ok(why.size() >= 2, "an answer has reasons")
+		d.mission = -1
+		d.traits = ["diligent", "warm"]
+		Board.post(g, m)
+		Board._take(g, d, m)
+		for x: Dictionary in g.disciples:
+			x.task = {}
+			x.food = 90.0
+			x.rest = 90.0
+		var t := Board.task(g, d, m)
+		ok(t.has("pos") or kind == "meditate", "%s leads to something to do" % kind)
+		for i in Data.DAY * 5:
+			if not g.board.has(m) or g.disciples.size() < 3: break
+			d.food = 90.0
+			d.rest = 90.0
+			d.qi = 0.0
+			for x: Dictionary in g.disciples: x.looked = g.time
+			Sim.step(g)
+			if g.event: _answer(g)
+			while g.trib: g.trib = {}
+		if kind == "journey":
+			ok(not g.disciples.has(d) or not g.board.has(m), "they set out")
+			for i in Data.DAY * 6:
+				if g.disciples.has(d): break
+				Sim.step(g)
+				if g.event: _answer(g)
+		ok(not g.board.has(m) and d.mission != m.id, "%s gets done" % kind)
+		for x: Dictionary in g.board.duplicate(): Board.remove(g, x)
+		for x: Dictionary in g.disciples: x.loyal = 70.0
+	# yes and no
+	var hard := Board.make(g, Board.BOSS, "watch", "", 12, 0)
+	d.loyal = 95.0
+	var warm := Board.odds(g, d, hard, true)
+	d.loyal = 5.0
+	d.mood = 10.0
+	d.hp = 10.0
+	var cold := Board.odds(g, d, hard, true)
+	ok(warm > cold + 40, "loyalty decides: %d against %d" % [warm, cold])
+	hard.pay = 8
+	ok(Board.odds(g, d, hard, true) > cold, "and so does money")
+	var answers := {}
+	for i in 60:
+		d.loyal = 30.0
+		d.refused = 0
+		d.mission = -1
+		var m := Board.make(g, Board.BOSS, "watch", "", 4, 0)
+		Board.post(g, m)
+		var a := Board.order(g, d, m)
+		answers[a.yes] = true
+		ok(a.line.length() > 6 and (a.yes == (d.mission == m.id)), "every answer is spoken")
+		Board.remove(g, m)
+	ok(answers.size() == 2, "the restless sometimes refuse, and sometimes do not")
+
+func _answer(g: Dictionary) -> void:
+	var o: Array = Events.view(g).options
+	for i in o.size():
+		if o[i][2]:
+			Events.choose(g, i)
+			return
+
+func test_everyone_posts() -> void:
+	var g := rich(3)
+	g.goal = 10
+	for t: String in ["alchemy", "forge", "loom", "yard", "library", "dorm"]: near(g, t)
+	for d: Dictionary in g.disciples: d.purse = 12.0
+	var by := {}
+	var taken := 0
+	var seen := {}
+	for i in Data.DAY * 14:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0)
+		if g.bout: g.bout = {}
+		for m: Dictionary in g.board:
+			by[m.by] = true
+			if m.taken >= 0 and not seen.has(m.id):
+				seen[m.id] = true
+				taken += 1
+	ok(by.keys().any(func(id: int) -> bool: return id >= 0), "disciples post papers themselves")
+	ok(taken >= 2 and g.tasks_done >= 1, "and others take them: %d taken, %d done" % [taken, g.tasks_done])
+	var money: float = g.board.reduce(func(a: float, m: Dictionary) -> float: return a + m.pay, 0.0)
+	ok(money >= 0 and g.disciples.all(func(d: Dictionary) -> bool: return d.purse >= 0), "nobody spends what they do not have")
+
+func test_own_roads() -> void:
+	var went := 0
+	var kept := 0
+	for s in 3:
+		var g := rich(s + 20)
+		g.goal = 8
+		for i in 4: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+		for i in 4: near(g, "dorm")
+		for d: Dictionary in g.disciples:
+			d.stage = 4
+			d.path = "sword"
+			d.roamed = -99999
+			d.hp = Person.max_hp(d)
+		for i in Data.DAY * 14:
+			Sim.step(g)
+			if g.event:
+				ok(not g.event.get("auto", false), "nobody asks the master about their own journey")
+				Events.choose(g, Events.view(g).options.size() - 1)
+			if g.bout: g.bout = {}
+			for t: Dictionary in g.region.trips: if t.own and t.stage == "out" and g.time == t.start + 1: went += 1
+		for d: Dictionary in Person.everyone(g): kept += Items.all_of(d).size() + d.forms.size()
+		g.rules.roam = false
+		for d: Dictionary in g.disciples: d.loyal = 80.0
+		ok(Mind.options(g, g.disciples[0]).all(func(o: Dictionary) -> bool: return o.kind != "depart"), "the loyal stay when told to")
+	ok(went >= 3, "people leave on journeys of their own: %d" % went)
+	ok(kept > 0, "and own things afterwards")
+
+func test_stranded() -> void:
+	var g := rich()
+	g.goal = 8
+	for i in 3: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var d: Dictionary = g.disciples[0]
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vale")[0]
+	ok(Region.send(g, [d.id], s.id, "journey", true), "alone into the wild")
+	var t: Dictionary = g.region.trips[0]
+	t.stage = "lost"
+	t.at = g.time + 5 * Data.DAY
+	ok(Region.problem(g, [g.disciples[0].id], s, "rescue") == "" and Region.send(g, [g.disciples[0].id], s.id, "rescue"), "a rescue can set out")
+	for i in Data.DAY * 8:
+		Sim.step(g)
+		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+	ok(g.disciples.has(d) and d.mem.any(func(m: Dictionary) -> bool: return m.kind == "saved"), "and brings them home")
+
+func test_land() -> void:
+	var g := rich()
+	g.goal = 8
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vein")[0]
+	ok(not Region.claim(g, s), "land must be visited first")
+	s.visits = 1
+	ok(Region.claim(g, s) and Region.held(g).size() == 1, "then it can be held")
+	var ore: int = g.stock.ore
+	Region.daily(g)
+	ok(g.stock.ore > ore, "and it pays")
+	s.threat = {"sect": "iron", "until": g.time + Data.DAY}
+	g.sects.iron.power = 20.0
+	var d := grown(g, 0, 6)
+	ok(Region.send(g, [d.id], s.id, "hold"), "someone goes to hold it")
+	for i in Data.DAY * 6:
+		Sim.step(g)
+		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+	ok(s.owner == "us" or not d.hp == Person.max_hp(d), "and it is settled there")
+	s.owner = "us"
+	s.threat = {"sect": "iron", "until": g.time - 1}
+	Region.daily(g)
+	ok(s.owner == "iron", "undefended land is lost")
+
+func test_lives() -> void:
+	var g := rich()
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	for d: Dictionary in [a, b]: d.born = g.time - 25 * Data.YEAR
+	for i in 500:
+		b.look = i
+		if Lives.spark(g, a, b): break
+	ok(Lives.spark(g, a, b), "some pairs have a spark")
+	b.born = g.time - 19 * Data.YEAR
+	ok(not Lives.spark(g, a, b), "not before twenty")
+	b.born = a.born
+	b.parents = [a.id]
+	ok(not Lives.spark(g, a, b), "never in a family")
+	b.parents = []
+	b.master = a.id
+	ok(not Lives.spark(g, a, b), "nor between teacher and student")
+	b.master = -1
+	a.bonds[b.id] = 70.0
+	b.bonds[a.id] = 70.0
+	for i in 40:
+		if g.event: break
+		Lives._love(g, a)
+	ok(g.event.get("id", "") == "courting", "they come to ask")
+	Events.choose(g, 0)
+	ok(a.partner == b.id and b.partner == a.id, "and are married")
+	Lives._child(g, a, b)
+	var c: Dictionary = g.children[0]
+	ok(c.parents == [a.id, b.id] and not g.disciples.has(c), "a child is not a disciple yet")
+	c.since = g.time - Lives.GROWN * Data.DAY
+	Lives._children(g)
+	ok(g.disciples.has(c) and Lives.age(g, c) >= Lives.GROWN and not Lives.spark(g, a, c), "until they are grown")
+	# promises
+	Lives.promise(g, a, "gift")
+	var loyal: float = a.loyal
+	g.vault = [Items.make(g, "weapon", "sword", 1)]
+	Items.give(g, a, g.vault[0])
+	ok(a.oath.is_empty() and a.loyal > loyal + 10, "a kept promise is worth a lot")
+	Lives.promise(g, b, "rank")
+	loyal = b.loyal
+	b.oath.until = g.time - 1
+	Lives.hourly(g, b)
+	ok(b.oath.is_empty() and b.loyal < loyal - 10, "a broken one costs more")
+	for what: String in Lives.WORDS:
+		ok(Lives.tell(g, c, what).length() > 8, "%s gets an answer" % what)
+	ok(Lives.tell(g, c, "praise").contains("already"), "not twice in a day")
+	# rank, path, age, betrayal
+	a.stage = 5
+	ok(Lives.may_rise(a), "rank is earned")
+	Lives.promote(g, a)
+	ok(a.rank == 1, "and given")
+	Lives.choose_path(g, a, "body")
+	ok(a.path == "body" and Person.sum(a, "health") > 0.3, "a path changes the body")
+	for i in 5: ok(Data.PATHS.has(Lives.leaning(g.disciples[i % g.disciples.size()])), "everyone leans somewhere")
+	b.purse = 9.0
+	b.gear = {"weapon": Items.make(g, "weapon", "fan", 4)}
+	var had: float = a.purse
+	b.stage = 0
+	b.born = g.time - 90 * Data.YEAR
+	for i in 40: if g.disciples.has(b): Lives._years(g, b)
+	ok(not g.disciples.has(b) and a.purse == had + 9 and a.gear.weapon.kind == "fan" and a.partner == b.id, "the old pass on, and leave their things to those they loved")
+	Lives.hourly(g, a)
+	ok(a.partner == -1, "and someone is alone")
+	c.loyal = 0.0
+	g.disciples.append(Person.create(g, a.pos))
+	for i in 60: if g.disciples.has(c): Lives._leave(g, c)
+	ok(not g.disciples.has(c), "nobody stays without a reason")
+
+func test_called_tales() -> void:
+	for id: String in Tales.LIST:
+		var t: Dictionary = Tales.LIST[id]
+		if t.at not in ["called", "home"]: continue
+		for i in t.options.size():
+			for luck in 3:
+				var g := rich(luck + 40)
+				g.goal = 16
+				for n in 2: put(g, "dorm")
+				var e := {"who": g.disciples[0].id, "other": g.disciples[1].id}
+				if t.has("sect"): for s: String in g.sects: g.sects[s].rel = clampf(g.sects[s].rel, t.sect[0], t.sect[1])
+				if id in ["poach", "callarms"]: e.sect = "reed"
+				if id == "callarms": e.foe = "iron"
+				Tales.begin(g, [id], e)
+				for k in 4000:
+					if g.event: break
+					Guests.step(g)
+				ok(g.event.get("id", "") == id, "%s begins" % id)
+				var v := Tales.view(g)
+				ok(not (v.title + v.text + str(v.options)).contains("{") and v.options[i][1] != "", "%s explains itself: %s" % [id, v.options[i]])
+				if v.options[i][2]: Tales.choose(g, i)
+				else: ok(not Tales.can(g, g.event, t.options[i]), "only the unaffordable is closed")
+				for d: Dictionary in g.disciples: ok(is_finite(d.hp) and d.hp > 0, "people survive a story")
+
+func test_contest() -> void:
+	var titles := 0
+	for s in 12:
+		var g := rich(s + 60)
+		g.goal = 9
+		var d := grown(g, 0, 6 if s % 2 else 1)
+		Arts.learn(g, d, g.shelf[0])
+		Cup.daily(g)
+		g.cup.who = d.id
+		g.time = g.cup.next
+		Cup.daily(g)
+		ok(g.bout.get("who", -1) == d.id, "the champion steps up")
+		var t: int = g.time
+		Sim.step(g)
+		ok(g.time == t, "time waits")
+		for i in 60:
+			if g.bout.result: break
+			ok(Cup.even(g) >= 10 and g.bout.tell != "", "the odds are shown")
+			Cup.act(g, "art" if g.bout.art else ["press", "wait", "feint"][i % 3])
+		ok(g.bout.result in ["won", "lost"], "it ends")
+		titles += g.cup.titles
+		Cup.close(g)
+		ok(g.bout.is_empty(), "and life goes on")
+	ok(titles >= 1 and titles < 12, "strong champions win sometimes: %d" % titles)
+
+func test_threats() -> void:
+	for hard in 3:
+		var g := Sim.new_game(5 + hard, "Test", hard)
+		for res: String in g.stock: g.stock[res] = 200
+		g.time = 30 * Data.DAY
+		g.goal = 9
+		put(g, "kitchen")
+		g.raid_sect = "iron"
+		for kind: String in ["beast", "rival", "siege", "thief"]:
+			for d: Dictionary in g.disciples:
+				d.stage = 6
+				d.downed = false
+				d.hp = Person.max_hp(d)
+			g.band = {"kind": kind, "seen": kind != "thief", "next": 0, "waves": 1 if kind == "siege" else 0}
+			g.next_thief = 999999
+			g.raid_kind = kind if kind != "thief" else "beast"
+			g.raid_sect = "iron"
+			Combat._spawn(g, kind)
+			var stock: int = g.stock.spirit
+			for i in Data.DAY * 3:
+				Sim.step(g)
+				if g.event: Events.choose(g, 0)
+				if g.bout: g.bout = {}
+				if not g.raiding: break
+			ok(not g.raiding and g.enemies.is_empty(), "%s ends at difficulty %d" % [kind, hard])
+			g.next_raid = g.time + 99 * Data.DAY
+			if g.disciples.is_empty(): break
+			ok(g.stock.spirit >= 0 and stock > 0, "stores stay sane")
+	# an unseen thief gets away with something
+	var g := rich()
+	g.time = 30 * Data.DAY
+	put(g, "kitchen")
+	for d: Dictionary in g.disciples:
+		d.downed = true
+		d.hp = 1.0
+	g.band = {"kind": "thief", "seen": false, "next": 0, "waves": 0}
+	Combat._spawn(g, "thief")
+	for i in Data.DAY:
+		Sim.step(g)
+		for d: Dictionary in g.disciples: d.hp = 1.0
+	ok(g.band.get("lost", false) and g.stock.spirit < 200, "a thief nobody sees gets away")
+
+func test_sect_wars() -> void:
+	var g := rich()
+	g.goal = 3
+	var wars := 0
+	for i in 120:
+		g.time += Data.DAY
+		Sects.daily(g)
+		wars = maxi(wars, g.wars.size())
+		g.event = {}
+		g.guests = []
+	ok(wars > 0, "the sects go to war")
+	for s: Dictionary in g.sects.values(): ok(s.power >= 15 and is_finite(s.power), "nobody vanishes")
+	Sects.change(g, "reed", -40, "test")
+	ok(g.sects.reed.grudge > 20, "injuries leave a grudge")

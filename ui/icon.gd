@@ -65,6 +65,20 @@ func _draw() -> void:
 			draw_rect(Rect2(5, 4, 14, 16), c)
 			for y: float in [4, 20]: draw_line(Vector2(3, y), Vector2(21, y), c, 3)
 			for x: float in [9, 12, 15]: draw_line(Vector2(x, 8), Vector2(x, 16), Look.LACQUER, 1.4)
+		"board":
+			for x: float in [5, 19]: draw_line(Vector2(x, 5), Vector2(x, 22), c, 2.4)
+			Art.poly(self, [Vector2(1, 6), Vector2(6, 2), Vector2(18, 2), Vector2(23, 6)], c)
+			draw_rect(Rect2(6, 8, 12, 9), c)
+			for y: float in [10.5, 13]: draw_line(Vector2(8, y), Vector2(16, y), Look.LACQUER, 1.4)
+		"sight":
+			Art.oval(self, Vector2(12, 12), Vector2(10, 6), c)
+			draw_circle(Vector2(12, 12), 4, Look.LACQUER)
+			draw_circle(Vector2(12, 12), 2, c)
+		"ore":
+			Art.poly(self, [Vector2(3, 18), Vector2(6, 8), Vector2(13, 5), Vector2(21, 11), Vector2(20, 19)], Color("5b5f70"), Color("2f3240"), 1.5)
+			for p: Vector2 in [Vector2(8, 13), Vector2(14, 10), Vector2(16, 15)]: draw_circle(p, 1.9, Color("e8a04c"))
+		"hide":
+			Art.poly(self, [Vector2(4, 4), Vector2(9, 6), Vector2(15, 6), Vector2(20, 4), Vector2(18, 11), Vector2(21, 20), Vector2(14, 18), Vector2(10, 18), Vector2(3, 20), Vector2(6, 11)], Color("a9764a"), Color("5c3a20"), 1.3)
 		"pause":
 			for x: float in [8, 16]: draw_line(Vector2(x, 5), Vector2(x, 19), c, 4)
 		"play1", "play2", "play3":

@@ -3,7 +3,7 @@ class_name Mind
 
 const KEEP := 24
 const SOCIAL := ["chat", "spar", "teach"]
-const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander"]
+const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart"]
 const AMBITION_JOB := {"ascend": "meditate", "alchemist": "alchemy", "slayer": "train", "friend": "chat", "scholar": "study"}
 
 ## Topic: pairs of [first line, answer]. {o} the listener, {s} the speaker, {x} a third person, {m} a memory.
@@ -22,6 +22,18 @@ const LINES := {
 	"cheer": [["You have been quiet, {o}.", "Not so quiet, now you are here."], ["Come. The view is better than the worry.", "You are a stubborn friend."]],
 	"cold": [["You are standing in my light.", "The sun is not yours."], ["I have nothing to say to you.", "And yet here you are."]],
 	"journey": [["The road goes much further than I thought.", "Tell me all of it."]],
+	"love": [["You left your scarf at my table.", "I know. Now you have to bring it back."], ["Walk with me to the elder tree?", "I was already putting on my shoes."], ["Your hands are cold again.", "Then hold them properly."]],
+	"student": [["You are holding the brush like a chicken leg.", "I learned it from you, teacher."], ["What did you see today?", "The same stone. But it was louder."]],
+	"mission": [["I took a paper from the board.", "Which one? Not the well again."], ["That paper is worth good stones.", "Then why are you telling me?"]],
+	"art": [["I have been working on something. A new way to breathe.", "Is that what the smoke was?"], ["Watch my left foot when the art turns.", "I was watching the wall you broke."]],
+	"treasure": [["Do not ask me what is in the cloth.", "So there is something in the cloth."], ["I found it. Why should I hand it over?", "Nobody has asked you to. Yet."]],
+	"demon": [["Do you ever hear yourself, but from behind?", "Sit down. Tell me when it started."], ["I have not slept. It talks when I sleep.", "Then I will talk louder."]],
+	"child": [["They ate a talisman today.", "Which kind?"], ["They have your stubborn chin.", "And your terrible singing."]],
+	"age": [["My knees knew it would rain.", "Your knees say that every day."], ["I remember when that pine was shorter than me.", "And did you complain then, too?"]],
+	"beast": [["{m} stole a fish again.", "Yours is the one who opened the door."], ["{m} likes you. That is rare.", "Is that why it is chewing my sleeve?"]],
+	"restless": [["Do you ever count the steps to the gate?", "No. And you should stop."], ["They feed people better, over the ridge.", "Say that where the master can hear it."]],
+	"war": [["They are burning each other's gatehouses now.", "As long as it is not ours."]],
+	"master": [["The master promised me something.", "Then write down the date."], ["Did you see the master look at me?", "They were looking at the roof."]],
 	"teach": [["Breathe lower. Lower. There.", "Oh. Oh, I see."], ["Do not push the Qi. Invite it.", "It is a very shy guest."]],
 	"spar": [["Mind your left side.", "Mind your own!"], ["Again.", "You are enjoying this."]],
 }
@@ -116,6 +128,12 @@ static func fulfil(g: Dictionary, d: Dictionary, kind: String, with := -1) -> vo
 	d.wish.done = true
 	Person.feel(g, d, "Did what I set out to do", 7, 1.5)
 
+## Adds up itemised reasons into a chance, kept between two bounds.
+static func total(why: Array, low: int, high: int, extra := 0) -> int:
+	var t := extra
+	for w: Array in why: t += int(w[1])
+	return clampi(t, low, high)
+
 # --- weighing options ---
 
 ## What someone could do for its own sake, in the same shape as Brain's chores.
@@ -133,14 +151,22 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		var f := feeling(g, d, o)
 		var chat: float = 0.25 + t.social * 0.55 + clampf(f, -40, 60) * 0.006
 		if _wished(d, "chat", o.id): chat += 0.9
+		if o.id in [d.partner, d.student, d.master]: chat += 0.4
 		out.append({"kind": "chat", "prio": chat, "pos": at, "left": 26, "extra": {"with": o.id, "tries": 0}})
 		if d.hp > Person.max_hp(d) * 0.8 and o.hp > Person.max_hp(o) * 0.8 and g.goal >= 6:
 			out.append({"kind": "spar", "prio": 0.15 + t.brave * 0.4, "pos": at, "left": 36, "extra": {"with": o.id, "tries": 0}})
 		if d.stage >= 2 and o.stage + 1 < d.stage and f > -20:
-			out.append({"kind": "teach", "prio": 0.7 + t.social * 0.4, "pos": at, "left": 40, "extra": {"with": o.id, "tries": 0}})
+			out.append({"kind": "teach", "prio": 0.7 + t.social * 0.4 + (0.6 if o.id == d.student else 0.0), "pos": at, "left": 40, "extra": {"with": o.id, "tries": 0}})
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
+	# The board: worth a look twice a day, sooner for the poor and the busy.
+	if d.mission < 0 and g.time - d.get("looked", -9999) > Data.DAY * 0.45 and g.board.any(func(m: Dictionary) -> bool: return m.taken < 0 and not m.order and m.by != d.id):
+		out.append({"kind": "read", "prio": 0.9 + t.driven * 0.6 + (0.3 if d.purse < 3 else 0.0), "pos": g.post + Vector2i(0, 1), "left": 14, "extra": {}})
+	# And sometimes the road calls. The master may forbid it; not everyone listens.
+	if (g.rules.roam or d.loyal < 35) and int(g.time) % 3 == 0:
+		var trip := Region.dream(g, d)
+		if trip: out.append({"kind": "depart", "prio": 0.9 + t.curious * 1.3 + t.brave * 0.6 + (0.4 if d.traits.has("reckless") else 0.0), "pos": World.center(g) + Vector2i(0, 5), "left": 4, "extra": {"site": trip.site, "buddy": trip.with, "aim": "journey", "mission": -1}})
 	if _wished(d, "mourn"):
 		var shrine: Array = g.wonders.filter(func(w: Dictionary) -> bool: return w.kind == "shrine")
 		out.append({"kind": "mourn", "prio": 1.0, "pos": Vector2i(shrine[0].x, shrine[0].y + 1) if shrine else World.center(g), "left": 40, "extra": {}})
@@ -148,7 +174,7 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 
 static func _free(o: Dictionary) -> bool:
 	if o.downed or o.food < 25 or o.rest < 15: return false
-	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest", "meditate", "build"]
+	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest", "meditate", "build", "forage", "watch", "read", "cook"]
 
 ## Multiplies an option by everything that speaks for or against it, and keeps the reasons.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
@@ -157,7 +183,11 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	var k: String = o.kind
 	var fun: bool = k in LEISURE
 	var h := Brain.hour(g)
-	if fun and k != "teach":
+	if o.extra.has("for_mission"):
+		if d.get("spur", 0) > g.time: why.append(["the master is watching", 1.4])
+	elif k == "depart": why.append(["the road is calling", 1.0])
+	elif k == "write": why.append(["the words will not leave me alone", 1.5])
+	elif fun and k != "teach":
 		if h >= 17 and h < 22: why.append(["the day's work is done", 2.2])
 		if d.mood < 40: why.append(["my spirits are low", 1.6])
 		if g.stock.rice + g.stock.meals < g.disciples.size() * 2: why.append(["the stores are nearly empty", 0.3])
@@ -172,7 +202,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if d.pos.distance_to(Vector2(o.pos)) < 6: why.append(["they are right here", 1.6])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
-	if d.last.has(k) and k not in ["build", "tend"]: why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
+	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
 	if k == "train" and g.raid_warned: why.append(["raiders are close", 1.6])
 	if k == "alchemy" or k == "train":
 		var skill := "alchemy" if k == "alchemy" else "combat"
@@ -269,7 +299,10 @@ static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	o.task = {}
 
 static func _topic(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -> Dictionary:
+	if t.kind == "teach" and o.id == d.student: return {"id": "student"}
 	if t.kind != "chat": return {"id": t.kind}
+	if t.get("peace", false): return {"id": "mend"}
+	if d.demon > 65 and feeling(g, d, o) > 20: return {"id": "demon"}
 	if d.wish and d.wish.with == o.id and d.wish.kind in ["cheer", "mend"]: return {"id": d.wish.kind}
 	if feeling(g, d, o) <= -25: return {"id": "cold"}
 	if g.raid_warned and Rng.chance(g, 0.5): return {"id": "warning"}
@@ -277,6 +310,16 @@ static func _topic(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 	var sky := Sim.weather(g)
 	if sky in ["rain", "snow"]: pool.append({"id": sky})
 	if d.food < 45: pool.append({"id": "hungry"})
+	if o.id == d.partner or (Lives.spark(g, d, o) and d.bonds.get(o.id, 0.0) > 35): for _i in 3: pool.append({"id": "love"})
+	if o.id == d.partner and g.children.any(func(c: Dictionary) -> bool: return d.id in c.parents): pool.append({"id": "child"})
+	if d.mission >= 0: pool.append({"id": "mission"})
+	if d.muse: pool.append({"id": "art"})
+	if d.oath or d.mem.any(func(m: Dictionary) -> bool: return m.kind == "master"): pool.append({"id": "master"})
+	if d.bag.any(func(it: Dictionary) -> bool: return it.hidden): for _i in 2: pool.append({"id": "treasure"})
+	if d.gear.has("beast"): pool.append({"id": "beast", "mem": d.gear.beast.name.get_slice(" the ", 0)})
+	if d.loyal < 28 and feeling(g, d, o) > 0: for _i in 2: pool.append({"id": "restless"})
+	if Lives.age(g, d) > 55: pool.append({"id": "age"})
+	if g.wars: pool.append({"id": "war"})
 	for m: Dictionary in strongest(g, d, 3):
 		if m.kind == "loss": pool.append({"id": "grief"})
 		elif m.kind == "journey": pool.append({"id": "journey"})
@@ -308,6 +351,18 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 				"cold":
 					v = -5.0
 					remember(g, o, "slight", "%s was cold to me" % dn, -4, d.id)
+				"love": v += 5
+				"demon":
+					v += 5
+					d.demon = maxf(0, d.demon - 18)
+				"restless": Lives.loyalty(g, d, 6 if o.loyal > 55 else -3, "I talked to %s about leaving" % on)
+				"treasure":
+					# A secret told to a loyal friend does not stay one.
+					for it: Dictionary in d.bag:
+						if it.hidden and o.loyal > 45:
+							it.hidden = false
+							Sim.say(g, "%s let slip that %s has been hiding %s." % [o.name, dn, it.name], "info", d.id)
+							break
 				"grief":
 					v += 4
 					for x: Dictionary in [d, o]: Person.feel(g, x, "Shared the grief", 5, 2)
@@ -321,7 +376,10 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 				remember(g, d, "talk", "A long talk with %s" % on, 3, o.id)
 				remember(g, o, "talk", "A long talk with %s" % dn, 3, d.id)
 		"spar":
-			for x: Dictionary in [d, o]: Person.learn(x, "combat", 0.7)
+			var staged: bool = g.rooms.any(func(r: Dictionary) -> bool: return r.type == "stage" and r.done)
+			for x: Dictionary in [d, o]:
+				Person.learn(x, "combat", 1.4 if staged else 0.7)
+				Arts.practise(g, x, false, 5.0)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o
 			var low := o if won else d
@@ -329,10 +387,19 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			remember(g, low, "spar", "%s beat me at practice" % top.name.get_slice(" ", 1), -2 if low.traits.has("proud") else 2, top.id)
 			Person.change_bond(g, d, o, -5 if low.traits.has("proud") else 5)
 		"teach":
-			o.insight = minf(100, o.insight + 4)
-			Cultivation.gain(g, o, 10)
+			var deep := 2.0 if d.path == "heart" else 1.0
+			if o.id == d.student: deep += 0.5
+			o.insight = minf(100, o.insight + 4 * deep)
+			Cultivation.gain(g, o, 10 * deep)
+			# A teacher's own arts, even secret ones, pass to a student.
+			if o.id == d.student: for id: int in d.forms.keys() + ([d.heart] if d.heart >= 0 else []):
+				if d.forms.get(id, 100.0) >= 40 and Arts.learn(g, o, id):
+					Sim.say(g, "%s has passed %s on to %s." % [d.name, g.arts[id].name, o.name], "good", o.id)
+					break
 			remember(g, o, "taught", "%s taught me patiently" % dn, 5, d.id)
 			Person.feel(g, o, "A good lesson", 5, 1)
 			Person.change_bond(g, d, o, 6)
+	Board.did(g, d, t.kind, o.id)
+	Board.did(g, o, t.kind, d.id)
 	fulfil(g, d, t.kind, o.id)
 	fulfil(g, o, t.kind, d.id)

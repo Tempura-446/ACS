@@ -58,6 +58,12 @@ func _draw() -> void:
 		var at := Vector2(s.x, s.y)
 		if s.id == picked: draw_arc(at, 20, 0, TAU, 28, Look.GOLD, 3)
 		draw_texture(Studio.me.paint("site/" + (s.kind if s.known else "mist"), Vector2i(44, 44), Vector2(22, 30), 1.0, func(ci: CanvasItem) -> void: _paint_site(ci, s.kind if s.known else "mist")), at - Vector2(22, 30))
+		if s.known and s.owner:
+			var flag := at + Vector2(11, -24)
+			draw_line(flag, flag + Vector2(0, 20), Look.INK, 2.4)
+			draw_rect(Rect2(flag, Vector2(13, 9)), Look.INK)
+			draw_rect(Rect2(flag + Vector2(1, 1), Vector2(11, 7)), Look.GOLD if s.owner == "us" else Look.EL[Sects.ALL[s.owner].el])
+		if s.threat and s.owner == "us": draw_arc(at, 23, 0, TAU, 28, Look.CINNABAR, 3)
 		if s.kind == "seat":
 			var st: Dictionary = g.sects[s.sect]
 			draw_rect(Rect2(at + Vector2(8, -26), Vector2(12, 9)), Look.INK)

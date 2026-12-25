@@ -11,7 +11,7 @@ const ALL := {
 
 static func fresh(g: Dictionary) -> Dictionary:
 	var out := {}
-	for id: String in ALL: out[id] = {"rel": float(ALL[id].start), "power": Rng.between(g, 45, 75), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": []}
+	for id: String in ALL: out[id] = {"rel": float(ALL[id].start), "power": Rng.between(g, 45, 75), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}}
 	return out
 
 static func leader(id: String) -> Dictionary:
@@ -29,6 +29,8 @@ static func change(g: Dictionary, id: String, v: float, note: String) -> void:
 	st.rel = clampf(st.rel + v, -100, 100)
 	st.notes.push_front([note, roundi(v)])
 	st.notes = st.notes.slice(0, 5)
+	# Injuries are remembered long after the smile returns.
+	st.grudge = clampf(st.grudge - v * (0.6 if v < 0 else 0.25), 0, 100)
 	if st.ally and st.rel < 35:
 		st.ally = false
 		Sim.say(g, "The %s ends our alliance." % ALL[id].name, "bad")
@@ -44,7 +46,7 @@ static func my_power(g: Dictionary) -> float:
 static func most_hostile(g: Dictionary) -> String:
 	var got := ""
 	for id: String in g.sects:
-		if g.sects[id].rel <= -30 and (got == "" or g.sects[id].rel < g.sects[got].rel): got = id
+		if g.sects[id].rel <= -30 + g.sects[id].grudge * 0.15 and (got == "" or g.sects[id].rel < g.sects[got].rel): got = id
 	return got
 
 const GIFT := {"spirit": 5}
@@ -83,25 +85,62 @@ static func act(g: Dictionary, id: String, what: String) -> bool:
 				if o != id and g.sects[o].rel < 0: change(g, o, -8, "Our alliance with the %s" % ALL[id].name)
 	return true
 
+static func tie(g: Dictionary, a: String, b: String) -> float:
+	return g.sects[a].ties.get(b, 0.0)
+
+static func _tie(g: Dictionary, a: String, b: String, v: float) -> void:
+	for p: Array in [[a, b], [b, a]]: g.sects[p[0]].ties[p[1]] = clampf(tie(g, p[0], p[1]) + v, -100, 100)
+
+static func at_war(g: Dictionary, id: String) -> Dictionary:
+	for w: Dictionary in g.wars: if id in [w.a, w.b]: return w
+	return {}
+
+static func other(w: Dictionary, id: String) -> String:
+	return w.b if w.a == id else w.a
+
 static func daily(g: Dictionary) -> void:
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base, 0.4)
-		st.power += Rng.between(g, 0.4, 1.8)
+		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
+		st.grudge = maxf(0, st.grudge - 0.35)
+		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard]
 		if st.pact and g.time >= st.caravan:
 			st.caravan = g.time + 4 * Data.DAY
 			var goods: Dictionary = ALL[id].goods
 			for res: String in goods: g.stock[res] += goods[res]
 			Sim.say(g, "A caravan from the %s brings %s." % [ALL[id].name, Sim.cost_text(goods)], "good")
-	# The others have quarrels of their own.
-	if g.goal >= 3 and Rng.chance(g, 0.12):
-		var a: String = Rng.pick(g, g.sects.keys())
-		var b: String = Rng.pick(g, g.sects.keys().filter(func(x: String) -> bool: return x != a))
-		var a_won: bool = g.sects[a].power * Rng.f(g) > g.sects[b].power * Rng.f(g)
-		var win := a if a_won else b
-		var low := b if a_won else a
-		g.sects[win].power += 5
-		g.sects[low].power = maxf(20, g.sects[low].power - 9)
-		Sim.say(g, Rng.pick(g, ["The %s took a spirit mine from the %s.", "A duel at the ford: the %s humbled the %s.", "The %s burned a gatehouse of the %s."]) % [ALL[win].name, ALL[low].name], "info")
-		for s: Array in [[win, -5, low], [low, 4, win]]:
-			if g.sects[s[2]].ally: change(g, s[0], s[1] if s[0] == win else 0, "Our friendship with the %s" % ALL[s[2]].name)
+	if g.goal < 3: return
+	_wars(g)
+	if g.event: return
+	# A hungry sect looks for people who are unhappy where they are.
+	if g.goal >= 6 and Rng.chance(g, 0.12):
+		var sad: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1)
+		if sad: Tales.begin(g, ["poach"], {"who": Rng.pick(g, sad).id, "sect": Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))})
+
+## The five have quarrels, wars and friendships of their own.
+static func _wars(g: Dictionary) -> void:
+	for w: Dictionary in g.wars.duplicate():
+		var a_won: bool = g.sects[w.a].power * Rng.f(g) > g.sects[w.b].power * Rng.f(g)
+		var low: String = w.b if a_won else w.a
+		var top := other(w, low)
+		g.sects[low].power = maxf(20, g.sects[low].power - Rng.between(g, 2, 6))
+		g.sects[top].power += 1
+		if g.time < w.until: continue
+		g.wars.erase(w)
+		_tie(g, w.a, w.b, 25)
+		var lands := Region.held(g, low)
+		if lands: lands[0].owner = top
+		Sim.say(g, "The war is over: the %s has humbled the %s%s." % [ALL[top].name, ALL[low].name, " and taken %s" % lands[0].name if lands else ""], "info")
+	if not Rng.chance(g, 0.3): return
+	var a: String = Rng.pick(g, g.sects.keys())
+	var b: String = Rng.pick(g, g.sects.keys().filter(func(x: String) -> bool: return x != a))
+	var v := Rng.between(g, -42, 24)
+	_tie(g, a, b, v)
+	if v < 0: Sim.say(g, Rng.pick(g, ["The %s and the %s have quarrelled over a spirit mine.", "A duel at the ford: the %s and the %s will not say who began it.", "Someone from the %s burned a gatehouse of the %s."]) % [ALL[a].name, ALL[b].name], "info")
+	else: Sim.say(g, Rng.pick(g, ["The %s and the %s traded brides, bells and compliments.", "The %s sent healers to the %s."]) % [ALL[a].name, ALL[b].name], "info")
+	if tie(g, a, b) > -45 or at_war(g, a) or at_war(g, b): return
+	g.wars.append({"a": a, "b": b, "until": g.time + 8 * Data.DAY})
+	Sim.say(g, "War: the %s has marched on the %s." % [ALL[a].name, ALL[b].name], "bad")
+	if g.event.is_empty() and g.goal >= 5:
+		var ask := a if g.sects[a].rel >= g.sects[b].rel else b
+		Tales.begin(g, ["callarms"], {"sect": ask, "foe": b if ask == a else a})

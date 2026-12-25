@@ -36,6 +36,7 @@ var ghost := {}
 var ghost_ok := false
 var _floats: Array[Dictionary] = []
 var _bolts: Array[Dictionary] = []
+var _rings: Array[Dictionary] = []  ## Qi spreading out from an art
 var _grain: NoiseTexture2D
 var _glow_tex: GradientTexture2D
 var shake := 0.0
@@ -107,6 +108,7 @@ func show_game(game: Dictionary) -> void:
 	_talk = {}
 	_mist.size = Vector2(g.w + 20, g.h + 20) * T
 	_floats.clear()
+	_rings.clear()
 	_bolts.clear()
 	selected = -1
 	ghost = {}
@@ -223,6 +225,11 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
 		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
 		f.show_as(w.kind)
+	if full:
+		seen["o_post"] = true
+		var f := _fig("o_post", actors, func(ci: Figure) -> void: Art.sprite(ci, "post"))
+		f.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)) + Vector2(0, 4)
+		f.show_as("post")
 	for p: Vector2i in (g.walls if full else {}):
 		var id := "w%d_%d" % [p.x, p.y]
 		seen[id] = true
@@ -252,6 +259,8 @@ func refresh(dt: float, moving: bool) -> void:
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
 		f.show_as([Studio.look_key(d), pose])
+		if d.gear.has("beast"): _beast(d, seen, dt, moving)
+	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		var id := "g%d" % u.id
 		seen[id] = true
@@ -278,6 +287,8 @@ func refresh(dt: float, moving: bool) -> void:
 	g.fx.clear()
 	for f in _floats: f.age += dt
 	_floats = _floats.filter(func(f: Dictionary) -> bool: return f.age < 1.1)
+	for q in _rings: q.age += dt
+	_rings = _rings.filter(func(q: Dictionary) -> bool: return q.age < 0.5)
 	for b in _bolts: b.age += dt
 	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b.age < 0.25)
 	for id: int in _talk.keys():
@@ -290,6 +301,41 @@ func refresh(dt: float, moving: bool) -> void:
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
 	glow.queue_redraw()
+
+## A spirit beast trots a step behind its owner.
+func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
+	var b: Dictionary = d.gear.beast
+	var id := "b%d" % d.id
+	seen[id] = true
+	var fresh := not figs.has(id)
+	var f := _fig(id, actors, func(ci: Figure) -> void:
+		var k: float = 0.55 + ci.key[1] * 0.09
+		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+		Art.sprite(ci, ci.key[0]))
+	_place(f, d.pos + Vector2(-0.75, 0.55), dt * 0.45, fresh, moving and not d.task.is_empty() and not d.task.path.is_empty(), false)
+	f.show_as([b.kind, b.tier])
+
+## Children play around whichever parent is home, and grow a little every day.
+func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
+	var near := Vector2(World.center(g))
+	for p: int in c.parents:
+		var who := Person.find(g, p)
+		if who:
+			near = who.pos
+			break
+	var id := "c%d" % c.id
+	seen[id] = true
+	var fresh := not figs.has(id)
+	var f := _fig(id, actors, func(ci: Figure) -> void:
+		var k: float = 0.48 + ci.key[2] * 0.028
+		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+		Art.sprite(ci, "shadow")
+		ci.draw_texture(Studio.me.picture(c, ci.key[1]), Vector2(-48, -72)))
+	var turn: float = floorf(g.time / 70.0) * 2.4 + c.id
+	var before := f.position
+	_place(f, near + Vector2(cos(turn), sin(turn)) * 1.3, dt * 0.18, fresh, moving, false)
+	var pose := "stand" if f.position.distance_to(before) < 0.25 else "walk%d" % (int(f.bob) % 2)
+	f.show_as([Studio.look_key(c), "back_" + pose if f.away else pose, mini(18, int((g.time - c.since) / float(Data.DAY)))])
 
 func _forest() -> void:
 	var count: int = g.nodes.size()
@@ -319,7 +365,7 @@ func _tree(n: Dictionary) -> void:
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
 func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
-	if r.type in ["field", "garden", "yard", "altar"]: return
+	if r.type in Data.OPEN_AIR: return
 	var w: int = Data.ROOMS[r.type].w
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
@@ -376,7 +422,7 @@ func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0
 
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
-	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight"}.get(d.task.kind, "stand")
+	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit"}.get(d.task.kind, "stand")
 
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
@@ -407,6 +453,11 @@ func _effect(x: Dictionary) -> void:
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
+		"art":
+			var col: Color = Look.EL[x.el].lightened(0.25)
+			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": col, "age": 0.0, "size": 19})
+			_rings.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)), "color": col, "age": 0.0, "wide": {"sweep": 90.0, "roar": 100.0, "ward": 34.0, "mend": 60.0, "strike": 44.0}.get(x.power, 26.0)})
+			sound.emit("hit")
 		"bolt":
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
 			sound.emit("tap")
@@ -519,14 +570,19 @@ func _draw_over() -> void:
 		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))
 		pts.append(b.b)
 		over.draw_polyline(pts, Color("bff8f2", 1 - b.age * 4), 2.5, true)
-	for f in _floats: _label(f.pos - Vector2(0, f.age * 26), f.text, 16, Color(f.color, 1.2 - f.age))
+	for q in _rings:
+		var u: float = q.age / 0.5
+		var pts := PackedVector2Array()
+		for i in 33: pts.append(q.pos + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * q.wide * sqrt(u))
+		over.draw_polyline(pts, Color(q.color, 1 - u), 5 * (1 - u) + 1, true)
+	for f in _floats: _label(f.pos - Vector2(0, f.age * 26), f.text, f.get("size", 16), Color(f.color, 1.2 - f.age))
 	for p in paint_plan: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE), Color(Look.GOLD if paint_ok else Look.CINNABAR, 0.5))
 	if ghost:
 		var at := Vector2(ghost.x, ghost.y)
 		var size := Vector2(World.room_rect(ghost).size)
 		var col := Color("8fe08a") if ghost_ok else Look.CINNABAR
 		over.draw_colored_polygon(_diamond(at, size), Color(col, 0.35))
-		var open: bool = ghost.type in ["field", "garden", "yard", "altar"]
+		var open: bool = ghost.type in Data.OPEN_AIR
 		over.draw_texture(Studio.me.inside(ghost) if open else Studio.me.outside(ghost), Art.iso(at) - Studio.room_origin(ghost), Color(1, 1, 1, 0.8))
 		over.draw_polyline(_diamond(at, size), col, 3)
 		# the front, which feng shui calls south

@@ -1,0 +1,268 @@
+class_name Items
+## Things people can own: weapons, armour, treasures, spirit beasts and manuals.
+## The sect's own things lie in g.vault. Whatever someone finds, buys or is given is theirs, in d.gear (worn) or d.bag.
+
+static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := "") -> Dictionary:
+	var def: Dictionary = Data.GEAR[slot][kind]
+	if slot == "charm": tier = maxi(2, tier)
+	tier = clampi(tier, 0, 4)
+	var it := {"id": g.next_id, "slot": slot, "kind": kind, "tier": tier, "maker": maker, "loan": false, "hidden": false}
+	g.next_id += 1
+	match slot:
+		"charm": it.name = def.name
+		"beast": it.name = "%s the %s" % [Rng.pick(g, Data.BEAST_NAMES), def.name]
+		_: it.name = "Plain %s" % def.name if tier == 0 else "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot]), def.name]
+	return it
+
+static func manual(g: Dictionary, art: int) -> Dictionary:
+	var a: Dictionary = g.arts[art]
+	g.next_id += 1
+	return {"id": g.next_id - 1, "slot": "manual", "kind": a.type, "art": art, "tier": a.tier, "name": a.name, "maker": a.author, "loan": false, "hidden": false}
+
+static func stats(it: Dictionary) -> Dictionary:
+	var out := {}
+	if it.is_empty() or it.slot == "manual": return out
+	var def: Dictionary = Data.GEAR[it.slot][it.kind]
+	for k: String in Data.STAT:
+		if def.has(k): out[k] = def[k] * Data.TIER_MULT[it.tier]
+	return out
+
+static func describe(g: Dictionary, it: Dictionary) -> String:
+	if it.slot == "manual": return Arts.describe(g.arts[it.art])
+	return stat_text(stats(it))
+
+static func stat_text(st: Dictionary) -> String:
+	var out := []
+	for k: String in st:
+		var v: float = st[k]
+		var n := roundi(v * (1 if k in ["qi", "mood"] else 100))
+		if n: out.append(Data.STAT[k] % n)
+	return ". ".join(out)
+
+static func tier_name(t: int) -> String:
+	return "%s %s" % [Data.TIERS[t][0], Data.TIERS[t][1]]
+
+static func value(it: Dictionary) -> int:
+	return Data.TIER_VALUE[it.tier]
+
+## Something a place might hold. Harder places hold better things.
+static func find(g: Dictionary, s: Dictionary) -> Dictionary:
+	var luck: float = s.danger / 32.0 + Rng.between(g, -0.9, 0.9) + (0.7 if s.kind == "rift" else 0.0)
+	var tier := clampi(floori(luck), 0, 4)
+	var slot: String = Rng.pick(g, {"ruin": ["manual", "manual", "charm", "weapon"], "lair": ["beast", "beast", "armor", "weapon"], "vale": ["beast", "manual", "charm"], "vein": ["weapon", "armor", "charm"],
+		"village": ["weapon", "armor", "manual"], "shrine": ["manual", "charm"], "rift": ["charm", "manual", "weapon", "armor", "beast"], "seat": ["manual", "weapon"]}[s.kind])
+	if slot == "manual": return manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), tier, ""))
+	return make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier)
+
+static func all_of(d: Dictionary) -> Array:
+	return d.gear.values() + d.bag
+
+# --- wearing ---
+
+static func better(d: Dictionary, it: Dictionary) -> bool:
+	return it.slot != "manual" and (not d.gear.has(it.slot) or d.gear[it.slot].tier < it.tier)
+
+static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	if it.slot == "manual": return
+	d.bag.erase(it)
+	if d.gear.has(it.slot): _put_away(g, d, d.gear[it.slot])
+	d.gear[it.slot] = it
+	Arts.tally(g, d)
+
+static func _put_away(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	if it.loan:
+		it.loan = false
+		g.vault.append(it)
+	else: d.bag.append(it)
+
+static func take_off(g: Dictionary, d: Dictionary, slot: String) -> void:
+	if not d.gear.has(slot): return
+	var it: Dictionary = d.gear[slot]
+	d.gear.erase(slot)
+	_put_away(g, d, it)
+	Arts.tally(g, d)
+
+## Puts something in a person's hands: worn or read if it is an improvement, otherwise kept in their bag.
+static func receive(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	if it.slot == "manual":
+		d.bag.append(it)
+		Arts.learn(g, d, it.art)
+	elif better(d, it): wear(g, d, it)
+	else: d.bag.append(it)
+
+## From the sect's stores to a person, for good. A gift is remembered.
+static func give(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	if not g.vault.has(it): return
+	g.vault.erase(it)
+	receive(g, d, it)
+	Lives.loyalty(g, d, 4 + it.tier * 3, "The master gave me %s" % it.name)
+	Lives.kept(g, d, "gift")
+
+## People without a blade or a robe may borrow a spare one from the stores.
+static func borrow(g: Dictionary, d: Dictionary) -> void:
+	if not g.rules.borrow: return
+	for slot: String in ["weapon", "armor"]:
+		var best := {}
+		for it: Dictionary in g.vault:
+			if it.slot == slot and better(d, it) and (best.is_empty() or it.tier > best.tier): best = it
+		# Leave the finest pieces for the master to hand out.
+		if best.is_empty() or best.tier > d.rank + 1: continue
+		g.vault.erase(best)
+		best.loan = true
+		wear(g, d, best)
+
+# --- who keeps what ---
+
+## Someone comes home with something nobody told them to hand over. What they do with it is up to them.
+static func decide(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	var first: String = d.name.get_slice(" ", 1)
+	var what := "%s (%s)" % [it.name, Data.TIERS[it.tier][0]]
+	var useful: bool = better(d, it) or (it.slot == "manual" and Arts.wants(g, d, it.art))
+	var share: float = d.loyal / 100.0 + Mind.temper(d).social * 0.3 - 0.15
+	if useful:
+		receive(g, d, it)
+		if it.slot == "manual":
+			if share > 0.55:
+				Arts.shelve(g, it.art)
+				Sim.say(g, "%s brought back a manual, %s, and copied it for our shelves." % [first, what], "good", d.id)
+			else: Sim.say(g, "%s came home with a manual and is reading it alone." % first, "info", d.id)
+		else: Sim.say(g, "%s came home with %s, and means to keep it." % [first, what], "good", d.id)
+		return
+	var friend := {}
+	for o: Dictionary in g.disciples:
+		if o.id == d.id or it.slot == "manual" or not better(o, it): continue
+		if (o.id in [d.partner, d.student] or Mind.feeling(g, d, o) > 45) and (friend.is_empty() or Mind.feeling(g, d, o) > Mind.feeling(g, d, friend)): friend = o
+	if friend:
+		receive(g, friend, it)
+		Person.change_bond(g, d, friend, 10)
+		Mind.remember(g, friend, "gift", "%s brought me %s" % [first, it.name], 8, d.id)
+		Sim.say(g, "%s brought %s home for %s." % [first, what, friend.name.get_slice(" ", 1)], "good", d.id)
+	elif share > 0.62:
+		_offer(g, it)
+		Sim.say(g, "%s laid %s on the sect's table and asked for nothing." % [first, what], "good", d.id)
+		Lives.loyalty(g, d, 1, "")
+	elif share > 0.3:
+		d.bag.append(it)
+		it.price = value(it)
+		Sim.say(g, "%s has %s and would sell it to the sect for %d spirit stones." % [first, what, it.price], "info", d.id)
+	else:
+		d.bag.append(it)
+		it.hidden = true
+		Sim.say(g, "%s came home with something wrapped in cloth, and changed the subject." % first, "info", d.id)
+
+static func _offer(g: Dictionary, it: Dictionary) -> void:
+	it.hidden = false
+	it.erase("price")
+	if it.slot == "manual": Arts.shelve(g, it.art)
+	else: g.vault.append(it)
+
+## Itemised chance that someone hands over something of theirs when asked.
+static func ask_odds(g: Dictionary, d: Dictionary, it: Dictionary) -> Dictionary:
+	var why := [["It is mine", -25], ["Loyalty %d" % d.loyal, roundi(d.loyal * 0.9)], ["Its worth", -4 * it.tier * it.tier]]
+	if d.gear.get(it.slot, {}) == it: why.append(["They use it every day", -18])
+	if d.traits.has("warm"): why.append(["Warm", 10])
+	if d.traits.has("proud"): why.append(["Proud", -10])
+	return {"chance": Mind.total(why, 2, 97), "why": why.filter(func(w: Array) -> bool: return w[1] != 0)}
+
+static func ask(g: Dictionary, d: Dictionary, it: Dictionary) -> bool:
+	if it.slot == "manual" and g.shelf.has(it.art): return true
+	var yes := Rng.chance(g, ask_odds(g, d, it).chance / 100.0)
+	if yes:
+		_drop(g, d, it)
+		_offer(g, it)
+		Lives.loyalty(g, d, -2 - it.tier, "The master asked for %s" % it.name)
+	else: Lives.loyalty(g, d, -4, "The master wanted what was mine")
+	return yes
+
+static func buy(g: Dictionary, d: Dictionary, it: Dictionary) -> bool:
+	var price: int = it.get("price", ceili(value(it) * 1.5))
+	if g.stock.spirit < price: return false
+	g.stock.spirit -= price
+	d.purse += price
+	_drop(g, d, it)
+	_offer(g, it)
+	return true
+
+static func _drop(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
+	if d.gear.get(it.slot, {}) == it: d.gear.erase(it.slot)
+	d.bag.erase(it)
+	# What they already read stays in their head, so nobody loses an art by lending the book.
+	Arts.tally(g, d)
+
+## Sells something from the stores to a passing buyer.
+static func sell(g: Dictionary, it: Dictionary) -> void:
+	if not g.vault.has(it): return
+	g.vault.erase(it)
+	g.stock.spirit += maxi(1, value(it) / 2)
+
+## Someone is gone. Loans go back; the rest passes to those they loved, or to the sect.
+static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
+	var heir := {}
+	if died:
+		for id: int in [d.partner, d.student]:
+			if heir.is_empty(): heir = Person.any(g, id)
+		for o: Dictionary in Person.everyone(g):
+			if heir.is_empty() and d.id in o.parents: heir = o
+		if heir.is_empty():
+			for o: Dictionary in Person.everyone(g):
+				if o.id != d.id and d.bonds.get(o.id, 0.0) >= 40 and (heir.is_empty() or d.bonds[o.id] > d.bonds.get(heir.id, 0.0)): heir = o
+	var passed := []
+	for it: Dictionary in all_of(d):
+		if it.loan or (died and heir.is_empty()):
+			it.loan = false
+			_offer(g, it)
+		elif died:
+			receive(g, heir, it)
+			passed.append(it.name)
+	if died and heir.is_empty(): g.stock.spirit += int(d.purse)
+	elif died: heir.purse += d.purse
+	d.gear = {}
+	d.bag = []
+	if passed: Sim.say(g, "%s left %s to %s." % [d.name.get_slice(" ", 1), ", ".join(passed), heir.name.get_slice(" ", 1)], "info", heir.id)
+
+# --- making ---
+
+## The next piece to make: a slot kept below its target whose materials are in stock.
+static func next_craft(g: Dictionary) -> String:
+	for slot: String in Data.CRAFT:
+		if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return it.slot == slot).size() and Sim.can_afford(g, craft_cost(g, slot)): return slot
+	return ""
+
+static func craft_cost(g: Dictionary, slot: String) -> Dictionary:
+	var cost: Dictionary = Data.CRAFT[slot].cost.duplicate()
+	var fine: int = Data.FINE[g.smith.fine][1]
+	if fine: cost.spirit = fine
+	return cost
+
+## Chance in percent of each tier, for this maker and this care.
+static func craft_odds(d: Dictionary, fine: int) -> Array:
+	var mid: float = d.skills.craft * 0.13 + fine * 0.95 + d.stage * 0.08 + (0.6 if d.path == "cauldron" else 0.0) - 0.35
+	var out := []
+	var sum := 0.0
+	for t in 5:
+		var w := exp(-pow(t - mid, 2) * 1.6)
+		out.append(w)
+		sum += w
+	return out.map(func(w: float) -> int: return roundi(w / sum * 100))
+
+static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
+	var cost := craft_cost(g, slot)
+	if not Sim.can_afford(g, cost): return {}
+	Sim.pay(g, cost)
+	var roll := Rng.between(g, 0, 100)
+	var tier := 0
+	var odds := craft_odds(d, g.smith.fine)
+	for t in 5:
+		roll -= odds[t]
+		if roll <= 0:
+			tier = t
+			break
+	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name)
+	Person.learn(d, "craft", 1.0)
+	d.made = d.get("made", 0) + 1
+	g.crafted += 1
+	Sim.say(g, "%s finished %s, %s tier." % [d.name, it.name, Data.TIERS[tier][0]], "good" if tier >= 2 else "info", d.id)
+	if tier >= 3:
+		g.fame += tier
+		Mind.remember(g, d, "pride", "I made %s with these hands" % it.name, 8)
+	return it

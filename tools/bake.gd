@@ -150,6 +150,33 @@ class Cell extends RefCounted:
 				Art.poly(ci, [Vector2(4, -5), Vector2(4.6, -34), Vector2(8.4, -29), Vector2(7.6, -5)], Color("605c52"))
 				for i in 6: for x: float in [-5, -1.4, 2]: ci.draw_line(Vector2(x - 1, -28 + i * 3.6), Vector2(x + 1, -27.4 + i * 3.6 + (i % 2)), Color("3b382f"), 0.9)
 				leafy(Vector2(-8, -3), 4, Color("5f7a34"), 24)
+			"post":
+				shadow(19)
+				for x: float in [-15, 15]: Art.poly(ci, [Vector2(x - 2, 1), Vector2(x - 2, -34), Vector2(x + 2, -34), Vector2(x + 2, 1)], Color("7d2620"), Color("20100c"), 1)
+				Art.poly(ci, [Vector2(-14, -9), Vector2(-14, -31), Vector2(14, -31), Vector2(14, -9)], Color("8a5c34"), Color("20100c"), 1)
+				for p: Array in [[-11, -28, 8, 9, 0], [-1, -29, 9, 7, 1], [-9, -17, 7, 6, 2], [1, -20, 10, 9, 0]]:
+					ci.draw_rect(Rect2(p[0] + 0.8, p[1] + 0.8, p[2], p[3]), Color(0, 0, 0, 0.35))
+					ci.draw_rect(Rect2(p[0], p[1], p[2], p[3]), [Color("f3e6c2"), Color("e8d3a0"), Color("f6eedb")][p[4]])
+					for i in 3: ci.draw_line(Vector2(p[0] + 1.5, p[1] + 2 + i * 2), Vector2(p[0] + p[2] - 1.5, p[1] + 2 + i * 2), Color("5a4634"), 0.7)
+				ci.draw_circle(Vector2(8, -13), 1.4, Color("d0432c"))
+				Art.poly(ci, [Vector2(-22, -33), Vector2(-13, -41), Vector2(13, -41), Vector2(22, -33), Vector2(0, -31)], Color("3f6b62"), Color("15211e"), 1)
+				for i in 9: ci.draw_line(Vector2(-10 + i * 2.5, -40), Vector2(-17 + i * 4.2, -33), Color("2b4b45"), 0.8)
+			"crane":
+				shadow(9)
+				for x: float in [-2, 2]: ci.draw_line(Vector2(x, 0), Vector2(x * 0.6, -13), Color("3a3230"), 1.3)
+				Art.poly(ci, [Vector2(-13, -13), Vector2(-6, -21), Vector2(4, -21), Vector2(8, -15), Vector2(0, -11)], Color("f1f1ea"), Color("2a2624"), 1)
+				Art.poly(ci, [Vector2(-15, -11), Vector2(-9, -18), Vector2(-2, -14), Vector2(-8, -10)], Color("2f2c30"))
+				ci.draw_polyline(PackedVector2Array([Vector2(5, -18), Vector2(10, -24), Vector2(7, -30), Vector2(10, -34)]), Color("2a2624"), 4.4, true)
+				ci.draw_polyline(PackedVector2Array([Vector2(5, -18), Vector2(10, -24), Vector2(7, -30), Vector2(10, -34)]), Color("f1f1ea"), 2.8, true)
+				ci.draw_line(Vector2(11, -34), Vector2(18, -32.6), Color("c08a3a"), 1.6, true)
+				ci.draw_circle(Vector2(10, -36), 1.7, Color("d0432c"))
+			"tortoise":
+				shadow(13)
+				for x: float in [-8, 6]: Art.oval(ci, Vector2(x, -1), Vector2(3.4, 2.4), Color("5e6b42"))
+				Art.oval(ci, Vector2(13, -6), Vector2(4.4, 3.4), Color("6f7d4e"))
+				ci.draw_circle(Vector2(14.6, -7), 0.9, Color("1a1512"))
+				Art.poly(ci, [Vector2(-13, -2), Vector2(-11, -10), Vector2(-4, -15), Vector2(4, -15), Vector2(10, -10), Vector2(12, -2)], Color("36424f"), Color("171c22"), 1.1)
+				for p: Vector2 in [Vector2(-6, -8), Vector2(1, -10), Vector2(7, -7)]: Art.poly(ci, [p + Vector2(-3, 0), p + Vector2(-1, -3), p + Vector2(2, -3), p + Vector2(3, 0), p + Vector2(0, 2.4)], Color("56687a"), Color("222b34"), 0.8)
 			"elder":
 				shadow(24)
 				Art.poly(ci, [Vector2(-9, 2), Vector2(-4, -4), Vector2(-5, -18), Vector2(5, -18), Vector2(5, -4), Vector2(11, 1.4), Vector2(3, 0)], Color("5d4329"), Color("1d140c"), 1)
@@ -182,7 +209,7 @@ class Cell extends RefCounted:
 				ci.draw_circle(Vector2(-4, -7), 1.4, Color("f2b8c0"))
 
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
-	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25}
+	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25}
 
 func _initialize() -> void:
 	var all := Art.cells()

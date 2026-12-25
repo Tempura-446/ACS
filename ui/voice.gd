@@ -24,6 +24,12 @@ const GIST := {
 	"warning": ["{a} warns that raiders are coming. {b} is calm."], "mend": ["{a} apologises badly. {b} forgives."],
 	"cheer": ["{a} tries to cheer up {b}. {b} gives in a little."], "cold": ["{a} is cold to {b}. {b} answers back."],
 	"journey": ["{a} speaks of the road beyond the valley. {b} wants to hear more."],
+	"love": ["{a} is shy and fond. {b} teases and is fond too.", "{a} asks {b} to walk together. {b} agrees at once."], "student": ["{a} corrects {b}'s practice. {b} takes it with good humour."],
+	"mission": ["{a} took a paper from the mission board. {b} jokes about the pay."], "art": ["{a} is inventing a new cultivation art. {b} is curious."],
+	"treasure": ["{a} hides something found on a journey. {b} notices."], "demon": ["{a} admits a dark voice inside keeps them awake. {b} steadies them."],
+	"child": ["{a} tells what their child did today. {b} laughs."], "age": ["{a} feels their years. {b} is gentle about it."],
+	"beast": ["{a} complains fondly about their pet spirit beast {m}. {b} takes its side."], "restless": ["{a} wonders about leaving the sect. {b} says stay."],
+	"war": ["{a} speaks of two other sects at war. {b} is glad it is far away."], "master": ["{a} wonders what the sect master thinks of them. {b} is dry about it."],
 	"teach": ["{a} teaches {b} to breathe and draw in Qi. {b} is learning."], "spar": ["{a} and {b} trade words in a practice bout. {b} is enjoying it."],
 }
 var on := false
@@ -181,11 +187,11 @@ static func brief(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) ->
 				facts.append("%s remembers: %s" % [a, m.text])
 				break
 	elif t.topic in ["small", "hungry"]:
-		var job: String = {"farm": "working the field", "gather": "carrying wood and stone", "build": "building", "cook": "cooking", "study": "reading", "train": "training", "meditate": "meditating", "alchemy": "minding the furnace"}.get(o.last[-1] if o.last else "", "")
+		var job: String = {"farm": "working the field", "gather": "carrying wood and stone", "build": "building", "cook": "cooking", "study": "reading", "train": "training", "meditate": "meditating", "alchemy": "minding the furnace", "forge": "at the forge", "forage": "looking for herbs in the hills", "watch": "on night watch", "write": "writing a new art"}.get(o.last[-1] if o.last else "", "")
 		if job: facts.append("%s has been %s" % [b, job])
 		facts.append("supper was rice")
 	var gist: String = GIST[t.topic][absi(hash([d.id, o.id, g.time])) % GIST[t.topic].size()]
-	return "%s (%s) to %s (%s). %s\nFacts: %s.\nGist: %s" % [a, who.call(d), b, who.call(o), "Friends." if f > 25 else ("They dislike each other." if f < -20 else "They barely know each other."), ". ".join(facts), gist.format({"a": a, "b": b, "x": t.get("x", "someone")})]
+	return "%s (%s) to %s (%s). %s\nFacts: %s.\nGist: %s" % [a, who.call(d), b, who.call(o), "Friends." if f > 25 else ("They dislike each other." if f < -20 else "They barely know each other."), ". ".join(facts), gist.format({"a": a, "b": b, "x": t.get("x", "someone"), "m": t.get("m", "the beast")})]
 
 ## The two lines if they are fit to be said aloud, otherwise nothing. Small models narrate, echo and trail off.
 static func clean(text: String, a: String, b: String) -> Array:
@@ -230,6 +236,21 @@ func _write(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -> void:
 		held.wait = 0.0
 		_perform(d.id, o.id, lines if lines else held.written, not lines.is_empty(), [a, b])
 	elif lines: _ready_talk[d.id] = {"with": o.id, "lines": lines, "names": [a, b]}
+
+## Puts what someone says to the master in their own words. `line` is what they mean; the callback gets the new words, if any.
+func answer(d: Dictionary, asked: String, line: String, cb: Callable) -> void:
+	if not active() or _job: return
+	var job := {"who": -1, "with": -1, "stale": false}
+	_job = job
+	var a: String = d.name.get_slice(" ", 1)
+	var ask := "Master (calm) to %s (%s). %s is the master's disciple.\nFacts: loyalty to the master is %s.\nGist: The master %s. %s answers: %s" % [a, ", ".join(d.traits) if d.traits else "even-tempered", a, "high" if d.loyal >= 65 else ("low" if d.loyal < 35 else "fair"), asked, a, line]
+	var stream: Variant = await chat.call("complete", _messages(ask), {})
+	var text: Variant = await stream.call("completed") if stream else null
+	if _job == job: _job = {}
+	if job.stale or not active(): return
+	var lines := clean(str(text) if text else "", "Master", a)
+	if lines: cb.call(lines[1])
+	else: refused += 1
 
 func _perform(who: int, with: int, lines: Array, own: bool, names: Array) -> void:
 	var first: float = 2.4 + lines[0].length() * 0.03

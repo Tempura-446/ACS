@@ -13,10 +13,16 @@ const LIST := [
 	["Words of the ancients", "Build a scripture pavilion. Insight raises breakthrough odds.", {"spirit": 4}],
 	["Lay the Foundation", "Bring a disciple through the Foundation breakthrough. Tap them to see their odds.", {"spirit": 8}],
 	["An altar for the storm", "Build a thunder altar. A better feng shui score softens the lightning.", {"herbs": 12}],
+	["Steel of our own", "Build a forge or an armour room and make something. Set orders in Stores.", {"ore": 8, "hide": 6}],
+	["Paper on the board", "See three missions finished. Post them from Missions, or ask someone directly.", {"spirit": 8}],
+	["Ground beyond the pass", "Visit a vein, vale, village or shrine, then raise our banner over it from World.", {"wood": 30, "stone": 30}],
+	["A name on the spine", "Have a disciple write an art of their own. Prodigies and high realms can, once their insight passes 30.", {"spirit": 10}],
+	["Five peaks, one stage", "Win a bout at the Contest of Five Peaks. Choose a champion in World.", {"spirit": 12}],
 	["Nine strikes of heaven", "Fill a late Foundation disciple's Qi and survive the tribulation.", {"spirit": 10}],
 	["Beyond the mist", "Open World and bring three parties home from journeys.", {"spirit": 8}],
 	["A voice among the sects", "Swear an alliance with another sect. Gifts and visits warm them to you.", {"spirit": 12}],
 	["No more tribute", "Settle things with the Iron Lotus: win their friendship, or break their strength to 25.", {"spirit": 20}],
+	["The sixth peak", "Win the whole contest, or hold four places beyond the valley.", {"spirit": 30}],
 ]
 
 static func _has(g: Dictionary, type: String) -> bool:
@@ -35,10 +41,16 @@ static func met(g: Dictionary) -> bool:
 		8: return _has(g, "library")
 		9: return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 4)
 		10: return _has(g, "altar")
-		11: return g.won
-		12: return g.region.done >= 3
-		13: return g.sects.values().any(func(s: Dictionary) -> bool: return s.ally)
-		14: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25
+		11: return g.crafted > 0
+		12: return g.tasks_done >= 3
+		13: return Region.held(g).size() > 0
+		14: return g.written > 0
+		15: return g.cup.won > 0
+		16: return g.won
+		17: return g.region.done >= 3
+		18: return g.sects.values().any(func(s: Dictionary) -> bool: return s.ally)
+		20: return g.cup.titles > 0 or Region.held(g).size() >= 4
+		19: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25
 	return false
 
 static func step(g: Dictionary) -> void:

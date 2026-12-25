@@ -27,10 +27,16 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 				var b: float = d.bonds.get(o.id, 0.0)
 				if b >= 40: out.append(["Beside a friend", 12])
 				elif b <= -30: out.append(["Beside a rival", -12])
-	if Person.relic(d, "qi"): out.append([Data.RELICS[d.relic].name, int(Person.relic(d, "qi"))])
+	if d.heart >= 0: out.append([g.arts[d.heart].name, Arts.effects(g.arts[d.heart]).qi])
+	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart]).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
+	if worn: out.append(["Gear and beast", int(worn)])
+	if d.path == "crooked": out.append(["The Crooked Path", Data.PATHS.crooked.qi])
+	var teacher := Person.any(g, d.master)
+	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
 	if d.traits.has("proud"): out.append(["Proud", 10])
+	if d.traits.has("prodigy"): out.append(["Prodigy", 20])
 	if d.mood >= 70: out.append(["High spirits", 10])
 	elif d.mood < 30: out.append(["Low spirits", -20])
 	var c: int = d.scars.count("meridian")
@@ -71,6 +77,8 @@ static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
 	if d.law:
 		d.qi *= 0.5
 	d.law = law
+	if d.heart >= 0 and not Arts.suits(d, g.arts[d.heart]): d.heart = -1
+	Arts.tally(g, d)
 	d.task = {}
 	d.hp = minf(d.hp, Person.max_hp(d))
 	gain(g, d, 0)
@@ -100,6 +108,8 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	if d.traits.has("reckless"): why.append(["Reckless", -5])
 	var demons: int = d.scars.count("demon")
 	if demons: why.append(["Heart demon", -8 * demons])
+	if d.demon >= 20: why.append(["Inner demon %d" % d.demon, -int(d.demon * 0.2)])
+	if d.partner >= 0: why.append(["Someone keeps watch at the door", 3])
 	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
 	var t := 0
 	for w: Array in why: t += w[1]

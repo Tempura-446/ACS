@@ -168,7 +168,7 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 	var c := w / 2
 	box(ci, c - 13, d, 0, 26, 5, 2, Color("aaa392"))
 	roof(ci, 0, 0, w, d, TALL + 1, d * 0.25 + 17, ROOF[el])
-	if type in ["kitchen", "alchemy"]:
+	if type in ["kitchen", "alchemy", "forge"]:
 		box(ci, w * 0.68, d * 0.2, TALL + 16, 9, 9, 22, Color("8f6a52"))
 		box(ci, w * 0.68 - 1.5, d * 0.2 - 1.5, TALL + 38, 12, 12, 3, Color("6d4a3a"))
 	# a name board over the door
@@ -391,6 +391,65 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				ci.draw_circle(p3(x, 24, 38), 5, Color("d9bd7c"))
 			box(ci, w / 2 - 18, 6, 0, 36, 6, 10, wood)
 			for k in 5: rod(ci, Vector3(w / 2 - 14 + k * 7, 9, 8), Vector3(w / 2 - 12 + k * 7, 7, 34), Color("dfe6e8") if k % 2 else Color("9c3426"), 1.6)
+		"infirmary":
+			for x: float in [8, w - 32]:
+				box(ci, x, 8, 0, 24, 46, 7, wood)
+				box(ci, x + 2, 10, 7, 20, 42, 3, Color("ece6d4"))
+				box(ci, x + 4, 12, 10, 16, 8, 3, Color("9cc4a8"))
+			box(ci, w / 2 - 9, 5, 0, 18, 10, 28, wood)
+			for k in 6: ci.draw_circle(p3(w / 2 - 5 + (k % 3) * 5, 15, 8 + k / 3 * 11), 2, [Color("77a84a"), Color("d8583a"), Color("e8d9a8")][k % 3])
+		"forge":
+			box(ci, w - 40, 7, 0, 32, 26, 20, Color("7a6a60"))
+			quad(ci, p3(w - 34, 33, 3), p3(w - 16, 33, 3), p3(w - 16, 33, 14), p3(w - 34, 33, 14), Color("ff9a30"))
+			quad(ci, p3(w - 30, 33, 4), p3(w - 20, 33, 4), p3(w - 20, 33, 10), p3(w - 30, 33, 10), Color("ffe58c"), false)
+			box(ci, w / 2 - 11, d / 2 + 4, 0, 16, 14, 8, wood.darkened(0.2))
+			box(ci, w / 2 - 15, d / 2 + 6, 8, 26, 10, 6, Color("5d6472"))
+			box(ci, 8, d - 34, 0, 16, 16, 11, Color("6a4a30"))
+			disc(ci, 16, d - 26, 11, 7, Color("4f94d4"))
+			box(ci, 7, 6, 0, 34, 6, 12, wood)
+			for k in 4: rod(ci, Vector3(12 + k * 8, 9, 10), Vector3(14 + k * 8, 7, 34), Color("dfe6e8"), 2)
+		"loom":
+			box(ci, 10, 10, 0, 34, 18, 9, wood)
+			for x: float in [11, 42]: rod(ci, Vector3(x, 12, 9), Vector3(x, 12, 34), wood.lightened(0.1), 3)
+			quad(ci, p3(13, 12, 12), p3(40, 12, 12), p3(40, 12, 32), p3(13, 12, 32), Color("3f6f94"))
+			for k in 4: ci.draw_line(p3(16 + k * 7, 12, 12), p3(16 + k * 7, 12, 32), Color("d9a94e"), 1)
+			rod(ci, Vector3(w - 22, 14, 0), Vector3(w - 22, 14, 30), wood, 3)
+			rod(ci, Vector3(w - 36, 14, 26), Vector3(w - 8, 14, 26), wood, 3)
+			quad(ci, p3(w - 33, 14, 6), p3(w - 11, 14, 6), p3(w - 13, 14, 25), p3(w - 31, 14, 25), Color("a2452f"))
+			for k in 3: box(ci, w - 38 + k * 11, d - 20, 0, 9, 10, 6, [Color("a9764a"), Color("c9b58c"), Color("7a5a3c")][k])
+		"treasury":
+			for q: Array in [[8, 8, "a8452f"], [w - 28, 10, "3f6f94"]]:
+				box(ci, q[0], q[1], 0, 20, 14, 10, Color(q[2]))
+				box(ci, q[0], q[1], 10, 20, 14, 4, Color(q[2]).lightened(0.15))
+				ci.draw_circle(p3(q[0] + 10, q[1] + 14, 9), 2, Color("f2c355"))
+			for k in 7: ci.draw_circle(p3(w / 2 - 8 + (k * 5) % 17, d / 2 + 6 + (k * 7) % 11, 2), 2.6, Color("7fd8d2") if k % 2 else Color("f2c355"))
+		"den":
+			quad(ci, p3(2, 2), p3(w - 2, 2), p3(w - 2, d - 2), p3(2, d - 2), Color("6f8a3c"), false)
+			for k in 26: ci.draw_line(p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)), p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)) - Vector2(0, 4), Color("9ab552"), 1.4)
+			box(ci, 8, 8, 0, 34, 24, 14, Color("9a6b3a"))
+			quad(ci, p3(18, 32, 0), p3(31, 32, 0), p3(31, 32, 11), p3(18, 32, 11), Color("20120a"))
+			quad(ci, p3(4, 6, 14), p3(46, 6, 14), p3(46, 36, 22), p3(4, 36, 22), Color("4a7f52"))
+			box(ci, w - 44, 14, 0, 30, 10, 6, wood)
+			quad(ci, p3(w - 42, 16, 6.4), p3(w - 16, 16, 6.4), p3(w - 16, 22, 6.4), p3(w - 42, 22, 6.4), Color("5f9fbe"), false)
+			for k in range(0, int(w) + 1, 16):
+				if absf(k - w / 2) > 14: rod(ci, Vector3(k, d - 2, 0), Vector3(k, d - 2, 14), wood, 2.6)
+			for k in range(0, int(d) + 1, 16): rod(ci, Vector3(w - 2, k, 0), Vector3(w - 2, k, 14), wood, 2.6)
+			for z: float in [6, 11]:
+				rod(ci, Vector3(0, d - 2, z), Vector3(w / 2 - 16, d - 2, z), wood.lightened(0.1), 1.8)
+				rod(ci, Vector3(w / 2 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.1), 1.8)
+				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.1), 1.8)
+		"stage":
+			box(ci, 14, 14, 0, w - 28, d - 28, 8, Color("8f6238"))
+			quad(ci, p3(18, 18, 8.4), p3(w - 18, 18, 8.4), p3(w - 18, d - 18, 8.4), p3(18, d - 18, 8.4), Color("a8322a"))
+			ring(ci, w / 2, d / 2, 8.6, 28, Color("f0c45c"), 2.4)
+			ring(ci, w / 2, d / 2, 8.6, 10, Color("f0c45c"), 1.8)
+			for q: Vector2 in [Vector2(14, 14), Vector2(w - 14, 14), Vector2(14, d - 14), Vector2(w - 14, d - 14)]: rod(ci, Vector3(q.x, q.y, 0), Vector3(q.x, q.y, 30), Color("7d2620"), 3.6)
+			for k in 5:
+				var c: Color = [Color("66758c"), Color("2f6592"), Color("a2452f"), Color("b8893c"), Color("4a7f52")][k]
+				var x := 24.0 + k * (w - 48) / 4
+				rod(ci, Vector3(x, 6, 0), Vector3(x, 6, 44), wood, 2)
+				quad(ci, p3(x, 6, 22), p3(x + 11, 6, 22), p3(x + 11, 6, 43), p3(x, 6, 43), c)
+			disc(ci, 7, d - 12, 10, 7, Color("e9dcb4"))
 		"altar":
 			for k in 3: box(ci, 12 + k * 13, 12 + k * 13, k * 4, w - 24 - k * 26, d - 24 - k * 26, 4, Color("9aa0a0").lightened(k * 0.07))
 			disc(ci, w / 2, d / 2, 12.5, 20, Color("22405e"))

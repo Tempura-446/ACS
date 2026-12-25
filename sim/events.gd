@@ -10,7 +10,7 @@ static func beds(g: Dictionary) -> int:
 	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "dorm" and r.done).size() * 2
 
 static func step(g: Dictionary) -> void:
-	if g.event or g.trib or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
+	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	g.next_event = g.time + int(Rng.between(g, 1.8, 3.4) * Data.DAY)
 	var tales := Tales.pool(g, "home")

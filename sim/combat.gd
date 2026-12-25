@@ -1,5 +1,20 @@
 class_name Combat
 
+## Thieves are only fought once somebody has seen them. People on watch see twice as far.
+static func alarm(g: Dictionary) -> bool:
+	if g.enemies.is_empty(): return false
+	if g.band.get("kind", "") != "thief" or g.band.seen: return true
+	for d: Dictionary in g.disciples:
+		if d.downed: continue
+		var kind: String = d.task.get("kind", "")
+		var sight := 15.0 if kind == "watch" else (2.5 if kind == "sleep" else 6.0)
+		for e: Dictionary in g.enemies:
+			if d.pos.distance_to(e.pos) > sight: continue
+			g.band.seen = true
+			Sim.say(g, "%s raised the alarm: thieves!" % d.name, "bad", d.id)
+			return true
+	return false
+
 static func wants_to_fight(d: Dictionary) -> bool:
 	# Brave people fight on when the timid have already fallen back.
 	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * lerpf(0.34, 0.12, Mind.temper(d).brave): return false
@@ -41,6 +56,8 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			best = worth
 			foe = e
 	best = d.pos.distance_to(foe.pos)
+	Arts.loose(g, d, foe, best)
+	if not g.enemies.has(foe): return
 	if d.task.get("kind", "") != "fight": d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
 	if best <= 1.6:
 		d.task.path = []
@@ -61,28 +78,51 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary)
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit"})
 	if e.hp > 0 or not g.enemies.has(e): return
 	g.enemies.erase(e)
+	_give_back(g, e)
 	if by:
 		by.kills += 1
+		if e.human: by.demon = minf(100, by.demon + 1.5)
 		Person.check_ambition(g, by)
-	if e.human: g.stock.spirit += 2
+	if e.human:
+		g.stock.spirit += 2
+		if Rng.chance(g, 0.12): g.vault.append(Items.make(g, "weapon", Rng.pick(g, Data.GEAR.weapon.keys()), clampi(int(g.time / Data.DAY / 30.0) + Rng.i(g, 0, 1), 0, 3)))
 	else:
 		g.stock.herbs += 2
+		g.stock.hide += 1
 		if Rng.chance(g, 0.5): g.stock.spirit += 1
+
+static func _give_back(g: Dictionary, e: Dictionary) -> void:
+	for res: String in e.get("loot", {}): g.stock[res] += e.loot[res]
+	if e.get("item", {}): g.vault.append(e.item)
 
 static func step(g: Dictionary) -> void:
 	if g.enemies.is_empty() and g.raiding:
-		_won(g)
+		if g.band.waves <= 0: _won(g)
+		elif not g.band.next:
+			g.band.next = g.time + 3 * Data.HOUR
+			Sim.say(g, "They fall back to their fires. There are more of them: %s." % ("one more wave" if g.band.waves == 1 else "%d more waves" % g.band.waves), "bad")
+		elif g.time >= g.band.next:
+			g.band.waves -= 1
+			g.band.next = 0
+			_spawn(g, g.band.kind)
 		return
 	if g.enemies.is_empty():
 		if g.time >= g.next_raid:
-			_spawn(g)
+			g.band = {"kind": g.raid_kind, "seen": true, "next": 0, "waves": (1 + g.hard) if g.raid_kind == "siege" else 0}
+			_spawn(g, g.raid_kind)
 			Guests.call_allies(g)
+			_brace(g)
+		elif g.time >= g.next_thief and Brain.hour(g) >= 23:
+			g.next_thief = g.time + int(Rng.between(g, 7, 12) * Data.DAY / [0.6, 1.0, 1.5][g.hard])
+			if g.goal >= 6 and g.next_raid - g.time > Data.DAY / 2:
+				g.band = {"kind": "thief", "seen": false, "next": 0, "waves": 0}
+				_spawn(g, "thief")
 		return
 	for e: Dictionary in g.enemies.duplicate():
 		_enemy(g, e)
 		if not g.raiding: return
 	for r: Dictionary in g.rooms:
-		if r.type != "tower" or not r.done: continue
+		if r.type != "tower" or not r.done or not g.band.get("seen", true): continue
 		r.cool -= 1
 		if r.cool > 0: continue
 		var c := Vector2(r.x + 0.5, r.y + 0.5)
@@ -92,13 +132,32 @@ static func step(g: Dictionary) -> void:
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
 				_hit_enemy(g, e, 8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1, {})
 				break
-	if g.enemies.is_empty(): _won(g)
-	elif g.time >= g.raid_ends:
+	if g.enemies.is_empty(): return
+	if g.time >= g.raid_ends:
 		_leave(g, "The attackers withdraw.")
 
+## Fighters take what will help them before the first blow.
+static func _brace(g: Dictionary) -> void:
+	for d: Dictionary in g.disciples:
+		if g.pills.vigor > 0 and wants_to_fight(d):
+			g.pills.vigor -= 1
+			d.tiger = true
+
+static func _over(g: Dictionary) -> void:
+	for d: Dictionary in g.disciples:
+		d.tiger = false
+		d.ward = 0.0
+		d.slip = 0.0
+
 static func _won(g: Dictionary) -> void:
+	_over(g)
+	if g.band.get("kind", "") == "thief":
+		g.raiding = false
+		Sim.say(g, "The thieves are caught, and everything is back where it belongs." if not g.band.get("lost", false) else "The rest of the thieves are caught.", "good")
+		return
 	g.raids += 1
-	Sim.say(g, "The attackers are beaten back.", "good")
+	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
+	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
 	var fought: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
 	for d: Dictionary in g.disciples:
 		Person.feel(g, d, "We held the mountain", 6, 2)
@@ -107,72 +166,163 @@ static func _won(g: Dictionary) -> void:
 				Person.change_bond(g, d, o, 4)
 				Mind.remember(g, d, "battle", "%s stood beside me in the fight" % o.name.get_slice(" ", 1), 5, o.id)
 				Mind.remember(g, o, "battle", "%s stood beside me in the fight" % d.name.get_slice(" ", 1), 5, d.id)
-	if g.raid_kind == "rival":
+	if g.raid_kind in ["rival", "siege"]:
 		g.sects[g.raid_sect].power = maxf(20, g.sects[g.raid_sect].power - 8)
 		Sects.change(g, g.raid_sect, 8, "We beat their raiders")
 	_schedule(g)
 
 static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
-	g.next_raid = g.time + int(Rng.between(g, 5, 8) * Data.DAY)
+	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * Data.DAY)
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
 	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, 0.5) else "beast"
+	if g.raid_sect and g.sects[g.raid_sect].rel <= -45 and g.time > [40, 26, 16][g.hard] * Data.DAY and Rng.chance(g, 0.45): g.raid_kind = "siege"
 
 static func _leave(g: Dictionary, text: String) -> void:
+	for e: Dictionary in g.enemies: if e.get("loot", {}) or e.get("item", {}): g.band.lost = true
 	g.enemies = []
+	_over(g)
+	if g.band.get("kind", "") == "thief": g.raiding = false
+	else: _schedule(g)
 	Sim.say(g, text, "info")
-	_schedule(g)
 
-static func _enemy(g: Dictionary, e: Dictionary) -> void:
+## Where an attacker is heading: a person, the stores, a building, or away with what they took.
+static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 	var foe := {}
 	var best := 1e9
 	for d: Dictionary in g.disciples:
 		if d.downed: continue
 		var dist: float = e.pos.distance_to(d.pos)
+		# Some hunt the weakest they can see instead of the nearest.
+		if e.aim == "weak" and dist < 16: dist = dist * 0.3 + d.hp / 12.0
 		if dist < best:
 			best = dist
 			foe = d
-	if foe.is_empty():
+	return foe
+
+static func _enemy(g: Dictionary, e: Dictionary) -> void:
+	var foe := _prey(g, e)
+	if foe.is_empty() and g.band.get("kind", "") != "thief":
 		_rob(g)
 		return
 	e.cool -= 1
-	if best <= 1.4:
+	var dist: float = e.pos.distance_to(foe.pos) if foe else 99.0
+	var to := Vector2i(foe.pos.round()) if foe else World.center(g)
+	if e.aim in ["stores", "rooms", "away"]:
+		# Someone blocking the way has to be dealt with, except by a thief already running.
+		if dist > 1.4 or e.aim == "away" or foe.task.get("kind", "") != "fight":
+			if not e.has("goal"): e.goal = _mark(g, e)
+			to = e.goal
+			dist = e.pos.distance_to(Vector2(to))
+			if dist <= 1.2:
+				_reached(g, e)
+				return
+			dist = 99.0
+	if dist <= 1.4:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12
 			_hurt(g, foe, e.atk * Rng.between(g, 0.8, 1.2))
 		return
-	if e.path.is_empty() or int(g.time + e.id) % 12 == 0:
-		e.path = World.path(g, e.pos, Vector2i(foe.pos.round()))
+	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = World.path(g, e.pos, to)
 	if e.path:
-		e.pos = e.pos.move_toward(Vector2(e.path[0]), 0.15 * World.pace(g, e.pos))
+		e.pos = e.pos.move_toward(Vector2(e.path[0]), (0.2 if e.kind == "Thief" else 0.15) * World.pace(g, e.pos))
 		if e.pos.distance_to(Vector2(e.path[0])) < 0.01: e.path.pop_front()
+
+static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
+	if e.aim == "away": return Vector2i(Guests.edge(g))
+	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type != "altar"))
+	if e.aim == "stores":
+		var store: Array = done.filter(func(r: Dictionary) -> bool: return r.type == "treasury")
+		if store.is_empty(): store = done.filter(func(r: Dictionary) -> bool: return r.type == "kitchen")
+		if store: return Vector2i(store[0].x, store[0].y + 1)
+		return World.center(g)
+	done.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return e.pos.distance_squared_to(Vector2(a.x, a.y)) < e.pos.distance_squared_to(Vector2(b.x, b.y)))
+	if done.is_empty(): return World.center(g)
+	e.room = done[0].id
+	return Vector2i(done[0].x + 1, done[0].y + 1)
+
+static func _reached(g: Dictionary, e: Dictionary) -> void:
+	if e.cool > 0: return
+	match e.aim:
+		"away":
+			g.enemies.erase(e)
+			g.band.lost = true
+			var took := Sim.cost_text(e.loot)
+			if e.get("item", {}): took = e.item.name + (", " + took if took else "")
+			Sim.say(g, "%s got away with %s." % ["A thief" if e.kind == "Thief" else "One of them", took if took else "nothing"], "bad")
+			if g.enemies.is_empty() and g.band.kind == "thief": g.raiding = false
+		"stores":
+			e.cool = 10
+			e.busy = e.get("busy", 0) + 1
+			if e.busy < 4: return
+			var part: float = [0.08, 0.12, 0.16][g.hard] / (3.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "treasury" and r.done) else 1.0)
+			e.loot = {}
+			for res: String in ["spirit", "herbs", "rice", "ore"]:
+				var n := int(g.stock[res] * part + 0.5)
+				if n:
+					g.stock[res] -= n
+					e.loot[res] = n
+			if g.vault and part > 0.1 and Rng.chance(g, 0.35):
+				e.item = Rng.pick(g, g.vault)
+				g.vault.erase(e.item)
+			e.aim = "away"
+			e.erase("goal")
+			e.path = []
+		"rooms":
+			e.cool = 12
+			var r := Brain.room(g, e.get("room", -1))
+			if r.is_empty() or not r.done:
+				e.erase("goal")
+				return
+			r.harm = r.get("harm", 0.0) + e.atk * 1.4
+			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
+			if r.harm < Data.ROOMS[r.type].units * 9.0: return
+			r.harm = 0.0
+			r.done = false
+			r.progress = 0.45
+			Sim.say(g, "They have wrecked the %s. It must be rebuilt." % Data.ROOMS[r.type].name.to_lower(), "bad")
+			for d: Dictionary in g.disciples: if d.task.get("room", -1) == r.id: d.task = {}
+			e.erase("goal")
 
 static func _rob(g: Dictionary) -> void:
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.")
 
 static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
+	if d.slip > 0 and Rng.chance(g, d.slip):
+		d.slip = maxf(0, d.slip - 0.25)
+		g.fx.append({"pos": d.pos, "text": "miss", "kind": "hit"})
+		return
 	var dmg := raw * (1.0 - Person.armor(d))
+	if d.ward > 0:
+		var held := minf(d.ward, dmg)
+		d.ward -= held
+		dmg -= held
 	d.hp -= dmg
 	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt"})
 	if d.hp > 0: return
 	d.hp = 0.0
 	d.downed = true
 	d.task = {}
-	if Rng.chance(g, 0.03 if g.raids < 3 else 0.1):
+	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2)):
 		Sim.say(g, "%s was killed defending the sect." % d.name, "bad")
 		Person.remove(g, d, true)
 	else:
 		Sim.say(g, "%s has been struck down." % d.name, "bad", d.id)
 		if Rng.chance(g, 0.25): Person.scar(g, d, "limp")
 
-static func size(g: Dictionary) -> int:
-	return clampi(1 + int(g.time / Data.DAY / 12.0), 1, 7)
-
-static func _spawn(g: Dictionary) -> void:
+## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
+static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
+	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17)
+
+static func size(g: Dictionary) -> int:
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.4][g.hard]), 1, 8)
+
+static func _spawn(g: Dictionary, what: String) -> void:
+	var day := pressure(g)
 	var c := Vector2(World.center(g))
 	var at := Vector2i.ZERO
 	for _i in 3000:
@@ -181,15 +331,21 @@ static func _spawn(g: Dictionary) -> void:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
 	if at == Vector2i.ZERO: at = World.center(g)
-	var human: bool = g.raid_kind == "rival"
-	var kind: String = Sects.ALL[g.raid_sect].fighter if human else Rng.pick(g, ["Ash wolf", "Stone boar", "Mist lynx"])
-	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3]}.get(kind, [1.15, 1.15]) as Array
+	var human: bool = what != "beast"
+	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else Rng.pick(g, ["Ash wolf", "Stone boar", "Mist lynx"]))
+	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3], "Thief": [0.8, 0.7]}.get(kind, [1.15, 1.15]) as Array
 	var n := size(g)
+	if what == "thief": n = 1 + int(day / 25.0)
+	n = mini(n, 8)
+	# Clever attackers do not all run at the nearest sword.
+	var aims: Array = {"thief": ["stores"], "beast": {"Mist lynx": ["weak"], "Stone boar": ["people", "rooms"]}.get(kind, ["people"]), "rival": ["people", "stores", "people", "weak"], "siege": ["people", "rooms", "weak", "people"]}[what]
+	if g.hard == 0 and what != "thief" or g.raids < 2 and what == "beast": aims = ["people"]
 	for i in n:
-		var hp: float = (26 + day * 1.6) * k[0]
-		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.13) * k[1], "human": human, "path": [], "cool": 0})
+		var hp: float = (26 + day * 2.3) * k[0] * [0.75, 1.0, 1.25][g.hard]
+		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.21) * k[1] * [0.7, 1.05, 1.3][g.hard], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
 		g.next_id += 1
 	g.raiding = true
 	g.raid_ends = g.time + Data.DAY
-	Sim.say(g, "%s! %d %s in the valley." % ["The %s attacks" % Sects.ALL[g.raid_sect].name if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
+	if what == "thief": return
+	Sim.say(g, "%s! %d %s in the valley." % ["The %s %s" % [Sects.ALL[g.raid_sect].name, "lays siege to us" if what == "siege" else "attacks"] if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
 	g.fx.append({"pos": Vector2(at), "kind": "raid"})

@@ -12,6 +12,9 @@ const MALACHITE := Color("4d8a4a")
 const CINNABAR := Color("dd4a30")
 const EL := {"wood": Color("5fb878"), "fire": Color("e2693f"), "earth": Color("cda055"), "metal": Color("d5dce0"), "water": Color("4f94d4")}
 
+## One colour for each tier, Plain to Heaven.
+const TIER := [Color("d8cbb4"), Color("f0d060"), Color("86c5f2"), Color("cfa2f5"), Color("ff9a6c")]
+
 static func tone(t: String) -> Color:
 	return {"good": Color("8fd6a8"), "bad": Color("f08a70")}.get(t, MUTED)
 
@@ -54,6 +57,9 @@ static func board(bg := LACQUER, pad := 14) -> StyleBoxTexture:
 
 static func theme() -> Theme:
 	var t := Theme.new()
+	# The Latin fonts lack the few Chinese characters the tiers and arts use.
+	var han: Font = preload("res://fonts/noto-serif-sc-tiers.woff2")
+	for f: Font in [preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/alegreya-latin-700-normal.woff2")]: f.fallbacks = [han]
 	t.default_font = preload("res://fonts/alegreya-sans-latin-400-normal.woff2")
 	t.default_font_size = 18
 	t.set_color("font_color", "Label", TEXT)

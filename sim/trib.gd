@@ -15,7 +15,7 @@ static func altar(g: Dictionary) -> Dictionary:
 	return best
 
 static func ready(g: Dictionary, d: Dictionary) -> bool:
-	return d.stage == 6 and Cultivation.is_full(d) and not d.downed and not altar(g).is_empty() and g.trib.is_empty() and g.enemies.is_empty()
+	return d.stage == 6 and Cultivation.is_full(d) and not d.downed and not altar(g).is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty()
 
 ## Damage reductions in percent, itemised.
 static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
@@ -25,6 +25,9 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if pill: out.append(["Thunder-ward pill", 20])
 	if d.law == "mountain": out.append(["Still Mountain Canon", 8])
 	if d.traits.has("serene"): out.append(["Serene", 5])
+	if d.path == "body": out.append(["The Mountain Body", 10])
+	if d.gear.has("armor") and d.gear.armor.tier: out.append([d.gear.armor.name, d.gear.armor.tier * 2])
+	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
 	return out
 
 static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:

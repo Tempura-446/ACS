@@ -42,7 +42,7 @@ static func step(g: Dictionary) -> void:
 			continue
 		match u.stage:
 			"in":
-				if g.event or g.trib: continue
+				if g.event or g.trib or g.bout: continue
 				g.event = u.event
 				_leave(g, u)
 			"out": g.guests.erase(u)

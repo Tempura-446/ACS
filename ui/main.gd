@@ -65,8 +65,8 @@ func _open(game: Dictionary) -> void:
 	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
 	cam.zoom = Vector2(1.1, 1.1)
 
-func begin(sect: String) -> void:
-	_open(Sim.new_game(randi() % 1000000, sect))
+func begin(sect: String, hard := 1) -> void:
+	_open(Sim.new_game(randi() % 1000000, sect, hard))
 	resume()
 	save()
 
@@ -212,12 +212,16 @@ func _tap(screen: Vector2) -> void:
 		# the ground first, then walls and roofs standing in front of it
 		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
 		for r: Dictionary in g.rooms:
-			if up > 0 and r.type in ["field", "garden", "yard", "altar"]: continue
+			if up > 0 and r.type in Data.OPEN_AIR: continue
 			if World.room_rect(r).has_point(tile):
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
 	var spot := Vector2i((w / Art.T).floor())
+	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1:
+		sfx.play("tap")
+		if hud._sheet_kind != "board": hud.board.show()
+		return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")

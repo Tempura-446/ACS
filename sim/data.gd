@@ -4,7 +4,7 @@ class_name Data
 const HOUR := 20
 const DAY := 24 * HOUR
 const SEASON_DAYS := 5
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
 
 const ELS := ["wood", "fire", "earth", "metal", "water"]
 const GENERATES := {"wood": "fire", "fire": "earth", "earth": "metal", "metal": "water", "water": "wood"}
@@ -12,8 +12,9 @@ const CONTROLS := {"wood": "earth", "earth": "water", "water": "fire", "fire": "
 const EL_NAME := {"wood": "Wood", "fire": "Fire", "earth": "Earth", "metal": "Metal", "water": "Water"}
 const SEASONS := [["Spring", "wood"], ["Summer", "fire"], ["Late summer", "earth"], ["Autumn", "metal"], ["Winter", "water"]]
 
-const RES := ["wood", "stone", "rice", "meals", "herbs", "spirit"]
-const RES_NAME := {"wood": "Timber", "stone": "Stone", "rice": "Rice", "meals": "Meals", "herbs": "Herbs", "spirit": "Spirit stones"}
+const RES := ["wood", "stone", "rice", "meals", "herbs", "spirit"]  ## shown along the top
+const RARE := ["ore", "hide"]  ## shown in Stores
+const RES_NAME := {"wood": "Timber", "stone": "Stone", "rice": "Rice", "meals": "Meals", "herbs": "Herbs", "spirit": "Spirit stones", "ore": "Ore", "hide": "Hides"}
 
 const MATS := {
 	"timber": {"name": "Timber", "el": "wood", "cost": {"wood": 1.0}},
@@ -34,8 +35,16 @@ const ROOMS := {
 	"yard": {"name": "Training yard", "w": 4, "h": 3, "el": "metal", "units": 14, "extra": {}, "cap": 3, "unlock": 6, "desc": "Disciples practise fighting here."},
 	"tower": {"name": "Ward tower", "w": 2, "h": 2, "el": "metal", "units": 16, "extra": {"spirit": 3}, "cap": 0, "unlock": 6, "desc": "Strikes enemies within seven tiles by itself."},
 	"library": {"name": "Scripture pavilion", "w": 3, "h": 3, "el": "water", "units": 18, "extra": {}, "cap": 2, "unlock": 8, "desc": "Study builds insight, which steadies breakthroughs."},
+	"infirmary": {"name": "Healing house", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"herbs": 4}, "cap": 2, "unlock": 6, "desc": "The struck down recover three times as fast, wherever they lie."},
+	"forge": {"name": "Forge", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"ore": 2}, "cap": 1, "unlock": 7, "desc": "Turns ore into weapons. Set orders in Stores."},
+	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
+	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
+	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts grow stronger here, a tier every nine days."},
+	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
+
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage"]  ## rooms without walls or a roof
 
 const LAWS := {
 	"greenwood": {"name": "Greenwood Breathing", "el": "wood", "desc": "Wounds close twice as fast."},
@@ -56,7 +65,9 @@ const TRAITS := {
 	"serene": ["Serene", "Calmer mood. Breakthroughs 6% more likely."],
 	"hardy": ["Hardy", "20% more health."],
 	"curious": ["Curious", "Gains insight 30% faster."],
+	"prodigy": ["Prodigy", "Gathers Qi 20% faster, and can write arts of their own from Qi Gathering on."],
 }
+const RARE_TRAITS := ["prodigy"]  ## never given out by the ordinary roll
 
 const AMBITIONS := {
 	"ascend": ["Rise above", "Reach the Foundation realm"],
@@ -66,11 +77,16 @@ const AMBITIONS := {
 	"scholar": ["Know the Way", "Reach 60 insight"],
 }
 
+## tier: how rare the recipe is, see TIERS.
 const PILLS := {
-	"qi": {"name": "Qi gathering pill", "cost": {"herbs": 3}, "work": 60, "diff": 0, "desc": "Taken before meditating, once a day at most: 30 Qi at once."},
-	"heal": {"name": "Mending pill", "cost": {"herbs": 4}, "work": 60, "diff": 1, "desc": "Taken when badly hurt: restores 60 health."},
-	"foundation": {"name": "Foundation pill", "cost": {"herbs": 8, "spirit": 2}, "work": 120, "diff": 3, "desc": "Used in a realm breakthrough: +20% to the odds."},
-	"thunder": {"name": "Thunder-ward pill", "cost": {"herbs": 10, "spirit": 4}, "work": 140, "diff": 5, "desc": "Used at the altar: tribulation strikes hurt 20% less."},
+	"qi": {"name": "Qi gathering pill", "tier": 0, "cost": {"herbs": 3}, "work": 60, "diff": 0, "desc": "Taken before meditating, once a day at most: 30 Qi at once."},
+	"heal": {"name": "Mending pill", "tier": 0, "cost": {"herbs": 4}, "work": 60, "diff": 1, "desc": "Taken when badly hurt: restores 60 health."},
+	"clarity": {"name": "Clear dew pill", "tier": 1, "cost": {"herbs": 6}, "work": 90, "diff": 2, "desc": "Taken before study, once a day at most: 6 insight."},
+	"calm": {"name": "Still heart pill", "tier": 1, "cost": {"herbs": 6, "spirit": 1}, "work": 90, "diff": 3, "desc": "Taken when an inner demon stirs: quiets it by 40."},
+	"vigor": {"name": "Tiger marrow pill", "tier": 1, "cost": {"herbs": 5, "hide": 1}, "work": 90, "diff": 3, "desc": "Taken when enemies come: hits 25% harder until the fight is over."},
+	"foundation": {"name": "Foundation pill", "tier": 2, "cost": {"herbs": 8, "spirit": 2}, "work": 120, "diff": 3, "desc": "Used in a realm breakthrough: +20% to the odds."},
+	"thunder": {"name": "Thunder-ward pill", "tier": 3, "cost": {"herbs": 10, "spirit": 4}, "work": 140, "diff": 5, "desc": "Used at the altar: tribulation strikes hurt 20% less."},
+	"renewal": {"name": "Bone renewal pill", "tier": 3, "cost": {"herbs": 14, "spirit": 5}, "work": 160, "diff": 6, "desc": "Taken by the scarred: one lasting scar heals."},
 }
 
 ## need = Qi to leave the stage. Leaving 3 is a realm breakthrough, leaving 6 is the tribulation.
@@ -85,14 +101,14 @@ const STAGES := [
 	{"name": "Golden Core", "realm": 3, "need": 999999.0},
 ]
 
-const JOBS := ["build", "farm", "cook", "gather", "alchemy", "study", "train", "meditate", "guard"]
-const JOB_NAME := {"build": "Build", "farm": "Farm", "cook": "Cook", "gather": "Gather", "alchemy": "Refine pills", "study": "Study", "train": "Train", "meditate": "Meditate", "guard": "Fight raiders"}
+const JOBS := ["build", "farm", "cook", "gather", "alchemy", "study", "train", "meditate", "guard", "forge"]
+const JOB_NAME := {"build": "Build", "farm": "Farm", "cook": "Cook", "gather": "Gather", "alchemy": "Refine pills", "study": "Study", "train": "Train", "meditate": "Meditate", "guard": "Fight raiders", "forge": "Forge and sew"}
 const FOCI := {
-	"balanced": {"name": "Balanced", "desc": "Half chores, half practice", "prio": [2, 2, 2, 2, 1, 1, 1, 2, 2]},
-	"cultivate": {"name": "Cultivate", "desc": "Meditates and studies whenever possible", "prio": [1, 0, 1, 0, 0, 1, 0, 3, 1]},
-	"labor": {"name": "Labour", "desc": "Keeps the sect built, fed and stocked", "prio": [3, 3, 3, 3, 1, 0, 0, 1, 1]},
-	"alchemy": {"name": "Alchemy", "desc": "Tends herbs and refines pills first", "prio": [1, 2, 1, 1, 3, 1, 0, 1, 1]},
-	"guard": {"name": "Guard", "desc": "Trains to fight and meets raiders first", "prio": [1, 1, 1, 1, 0, 0, 3, 2, 3]},
+	"balanced": {"name": "Balanced", "desc": "Half chores, half practice", "prio": [2, 2, 2, 2, 1, 1, 1, 2, 2, 1]},
+	"cultivate": {"name": "Cultivate", "desc": "Meditates and studies whenever possible", "prio": [1, 0, 1, 0, 0, 1, 0, 3, 1, 0]},
+	"labor": {"name": "Labour", "desc": "Keeps the sect built, fed and stocked", "prio": [3, 3, 3, 3, 1, 0, 0, 1, 1, 2]},
+	"alchemy": {"name": "Craft", "desc": "Tends herbs, refines pills and works the forge first", "prio": [1, 2, 1, 1, 3, 1, 0, 1, 1, 2]},
+	"guard": {"name": "Guard", "desc": "Trains to fight and meets raiders first", "prio": [1, 1, 1, 1, 0, 0, 3, 2, 3, 1]},
 }
 
 const SCARS := {
@@ -128,19 +144,62 @@ const WONDERS := {
 	"shrine": {"name": "The hill shrine", "desc": "Incense for the dead, calm for the living"},
 }
 
-## Treasures from journeys. Each disciple can carry one.
-const RELICS := {
-	"needle": {"name": "Star Needle", "desc": "Hits 20% harder", "attack": 0.2},
-	"mirror": {"name": "Quiet Mirror", "desc": "Gathers Qi 15% faster", "qi": 15},
-	"bell": {"name": "Cracked Dawn Bell", "desc": "Mood +10", "mood": 10},
-	"scale": {"name": "River Dragon Scale", "desc": "Takes 12% less damage", "armor": 0.12},
-	"gourd": {"name": "Bottomless Gourd", "desc": "Works 20% faster", "work": 0.2},
-	"brush": {"name": "Brush of Small Truths", "desc": "Gains insight 40% faster", "insight": 0.4},
-	"root": {"name": "Thousand Year Root", "desc": "25% more health", "health": 0.25},
+## One ladder for everything worth owning or learning.
+const TIERS := [["Plain", "凡"], ["Yellow", "黄"], ["Profound", "玄"], ["Earth", "地"], ["Heaven", "天"]]
+const TIER_MULT := [1.0, 1.5, 2.1, 2.9, 4.0]
+const TIER_VALUE := [2, 5, 11, 24, 50]  ## in spirit stones
+
+## What can be worn, one of each slot. Numbers are for a Plain piece; a charm is never found below Profound.
+const SLOTS := {"weapon": "Weapon", "armor": "Armour", "charm": "Treasure", "beast": "Spirit beast"}
+const GEAR := {
+	"weapon": {
+		"sword": {"name": "sword", "attack": 0.12}, "spear": {"name": "spear", "attack": 0.10, "armor": 0.015},
+		"hammer": {"name": "hammer", "attack": 0.14, "work": 0.02}, "fan": {"name": "iron fan", "attack": 0.07, "qi": 3}, "flute": {"name": "jade flute", "attack": 0.05, "insight": 0.08, "mood": 1}},
+	"armor": {
+		"robe": {"name": "robe", "armor": 0.03, "qi": 3}, "mail": {"name": "scale mail", "armor": 0.06}, "cloak": {"name": "cloak", "armor": 0.03, "health": 0.05}},
+	"charm": {
+		"needle": {"name": "Star Needle", "attack": 0.095}, "mirror": {"name": "Quiet Mirror", "qi": 7}, "bell": {"name": "Cracked Dawn Bell", "mood": 5},
+		"scale": {"name": "River Dragon Scale", "armor": 0.057}, "gourd": {"name": "Bottomless Gourd", "work": 0.095}, "brush": {"name": "Brush of Small Truths", "insight": 0.19}, "root": {"name": "Thousand Year Root", "health": 0.12}},
+	"beast": {
+		"wolf": {"name": "ash wolf", "attack": 0.06, "health": 0.03}, "lynx": {"name": "mist lynx", "attack": 0.08}, "boar": {"name": "stone boar", "work": 0.06, "armor": 0.02},
+		"crane": {"name": "snow crane", "qi": 5, "mood": 1}, "tortoise": {"name": "ink tortoise", "armor": 0.04, "insight": 0.05}},
 }
+const STAT := {"attack": "Hits %d%% harder", "armor": "Takes %d%% less damage", "health": "%d%% more health", "qi": "Gathers Qi %d%% faster", "work": "Works %d%% faster", "insight": "Gains insight %d%% faster", "mood": "Mood +%d"}
+const GEAR_WORDS := {"weapon": ["Wind", "Frost", "Ember", "Heron", "Widow", "Thunder", "Moonlit", "Nameless", "Weeping", "Patient"], "armor": ["Cloud", "Tide", "Pine", "Ashen", "Evening", "Stubborn", "Ninefold", "Quiet"]}
+const BEAST_NAMES := ["Dumpling", "Biscuit", "Thunder", "Old Sock", "Pepper", "Moss", "Button", "Radish", "Plum", "Trouble"]
+
+## What a forging costs. fine: extra spirit stones for a chance at a higher tier.
+const CRAFT := {
+	"weapon": {"name": "Weapons", "room": "forge", "cost": {"ore": 3, "wood": 3}, "work": 110},
+	"armor": {"name": "Armour", "room": "loom", "cost": {"hide": 2, "wood": 2}, "work": 110},
+}
+const FINE := [["Plain work", 0, "Quick and cheap"], ["Fine work", 2, "2 spirit stones each, one tier better on average"], ["Masterwork", 6, "6 spirit stones each, two tiers better on average"]]
+
+## The active power inside a form. {p} grows with tier and mastery.
+const POWERS := {
+	"strike": ["Heavy blow", "One blow worth %d%% of a normal hit", "Fist"], "sweep": ["Sweep", "Hits everyone near for %d%% of a normal hit", "Blade"],
+	"bolt": ["Flying light", "Strikes from six tiles away for %d%%", "Finger"], "ward": ["Ward", "A shield worth %d%% of their health", "Bell"],
+	"mend": ["Mending palm", "Heals the most wounded friend near by %d%% of the healer's health", "Palm"], "step": ["Ghost step", "Slips the next blows, %d%% of the time", "Step"],
+	"roar": ["Roar", "Stuns everyone near, %d%% as long as a breath", "Roar"],
+}
+
+## Chosen once, on reaching Foundation.
+const PATHS := {
+	"sword": {"name": "The Sword Path", "attack": 0.25, "desc": "Hits 25% harder and learns to fight twice as fast. The world becomes a series of openings."},
+	"cauldron": {"name": "The Cauldron Path", "work": 0.3, "desc": "Works 30% faster. Pills, blades and robes come out better."},
+	"heart": {"name": "The Heart Path", "insight": 0.4, "desc": "Insight grows 40% faster, lessons teach twice as much, and inner demons find little to hold."},
+	"body": {"name": "The Mountain Body", "health": 0.35, "armor": 0.06, "desc": "35% more health and harder skin. Lightning is only weather."},
+	"crooked": {"name": "The Crooked Path", "qi": 35, "attack": 0.1, "desc": "Qi comes 35% faster and blows land harder, but an inner demon grows every day, and loyalty wears thin."},
+}
+const RANKS := ["Outer disciple", "Inner disciple", "Core disciple", "Elder"]
+const RANK_STAGE := [0, 1, 4, 5]  ## the stage at which someone has earned each rank
+const YEAR := SEASON_DAYS * DAY  ## a season on the mountain counts as a year of a life
+const LIFESPAN := [75, 100, 170, 400]
+
+const HARD := [["Gentle", "Fewer, weaker enemies. Almost nobody dies."], ["True", "Raids test you, thieves come at night, and people can be lost."], ["Merciless", "Sieges come early and strike the weak. Not everyone will see spring."]]
 
 const NODES := {
 	"tree": {"name": "Tree", "res": "wood", "yield": 6, "work": 30, "regrow": 12},
-	"boulder": {"name": "Boulder", "res": "stone", "yield": 5, "work": 36, "regrow": 14},
+	"boulder": {"name": "Boulder", "res": "stone", "yield": 5, "ore": 1, "work": 36, "regrow": 14},
 	"crystal": {"name": "Spirit crystal", "res": "spirit", "yield": 2, "work": 50, "regrow": 8},
 }

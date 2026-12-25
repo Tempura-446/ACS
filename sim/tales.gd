@@ -3,8 +3,10 @@ class_name Tales
 ## so a choice can never say one thing and do another.
 ## at: "home", "road", or a kind of place. sect: [lowest, highest] relations of a sect that fits. two: needs a second person.
 ## Effects: gain {res: n}, pill {id: n}, mood [text, n] for everyone, mine [text, n], insight / qi for those present,
-## learn (one person), hurt %, bond, rel, power, scar, relic, reveal, recruit, raid, lose_day, and
-## chance: % or "party", with win and fail.
+## learn (one person), hurt %, bond, rel, power, scar, relic, item [slot, tier], beast tier, reveal, recruit, raid, lose_day,
+## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
+## wed, duel, betray, release, and chance: %, "party", "one", "heart", "alone" or "loyal", with win and fail.
+## Tales marked "called" never come by chance: something in the rules begins them.
 
 const LIST := {
 	# --- at home ---
@@ -36,7 +38,40 @@ const LIST := {
 		"options": [{"label": "Meditate until dawn", "qi": 30}, {"label": "Put out food and wine", "gain": {"rice": -6}, "mood": ["The great moon", 12]}, {"label": "Read by its light", "insight": 5}]},
 	"founder": {"at": "home", "goal": 8, "once": true, "title": "Under the oldest stone", "text": "Digging a drain, {who} struck a sealed box. The name on the lid is the name of this mountain, spelled by someone who loved it.",
 		"options": [{"label": "Open it together", "relic": true, "mood": ["We found the founder's box", 8]}, {"label": "Bury it again with honours", "insight": 10, "qi": 20}]},
+	"smith": {"at": "home", "guest": "Wandering smith", "goal": 6, "title": "A smith without a forge", "text": "The smith has one arm, one hammer, and one very good sword left to sell. They would rather it went to someone who will use it.",
+		"options": [{"label": "Buy the sword", "gain": {"spirit": -9}, "item": ["weapon", 2]}, {"label": "Trade ore for lessons", "gain": {"ore": -4}, "mood": ["The smith sang while working", 5], "insight": 3}, {"label": "Offer supper only", "gain": {"rice": -3}, "mood": ["Good company at supper", 3]}]},
+	"bookseller": {"at": "home", "guest": "Book peddler", "goal": 8, "title": "Slightly burnt", "text": "The peddler's cart smells of smoke. Every book on it is, they swear, the only copy left.",
+		"options": [{"label": "Buy the one tied with red string", "gain": {"spirit": -8}, "item": ["manual", 2]}, {"label": "Buy the one with no cover", "gain": {"spirit": -3}, "item": ["manual", 0]}, {"label": "Read standing up until asked to stop", "insight": 3}]},
+	"cub": {"at": "home", "goal": 6, "title": "Teeth, mostly", "text": "Something small and furious has eaten a sandal and fallen asleep in {who}'s hat.",
+		"options": [{"label": "Let {who} keep it", "beast": 0, "mine": ["Something small trusts me", 8]}, {"label": "Carry it back to its mother", "mood": ["We did right by a small thing", 4], "insight": 3}]},
+	"prodigy": {"at": "home", "goal": 7, "beds": true, "once": true, "title": "The one who counted the steps", "text": "A young stranger has climbed the mountain, bowed, and corrected the Qi diagram over our gate. It was wrong. It has been wrong for years.",
+		"options": [{"label": "Take them in at once", "recruit": "prodigy"}, {"label": "Take them in, and hide it from the others", "recruit": "prodigy", "mood": ["The new one gets special treatment", -5]}, {"label": "Fix the diagram and say goodbye", "insight": 8}]},
+	"festival": {"at": "home", "goal": 5, "title": "Lantern night", "text": "Someone has hung a lantern in every tree. Nobody admits it, and three people have paper cuts.",
+		"options": [{"label": "A feast", "gain": {"rice": -10}, "mood": ["Lantern night", 14], "loyal": 4}, {"label": "One hour, then bed", "mood": ["One hour of lanterns", 5]}, {"label": "Take them down before they burn something", "gain": {"wood": 6}, "mood": ["The lanterns came down", -6]}]},
+	"wages": {"at": "home", "goal": 6, "title": "A question about money", "text": "{who} has been chosen by the others to ask, very politely, where all the spirit stones go.",
+		"options": [{"label": "Share out six stones", "gain": {"spirit": -6}, "loyal": 9, "mood": ["The master shares", 6]}, {"label": "Show them the accounts", "chance": 60, "win": {"loyal": 5}, "fail": {"loyal": -4}}, {"label": "Into the roof over your heads", "loyal": -5}]},
+	"swordgrave": {"at": "home", "goal": 9, "once": true, "title": "Where swords are buried", "text": "After the rain, forty hilts stand out of the hillside like grass. {who} says one of them is humming.",
+		"options": [{"label": "Let {who} draw it", "chance": "heart", "win": {"item": ["weapon", 3]}, "fail": {"demon": 35, "hurt": 25}}, {"label": "Leave them to sleep", "insight": 6, "loyal": 2}]},
+	"rumour": {"at": "home", "goal": 5, "two": true, "title": "What was said at the well", "text": "Someone has been saying that {who} sold sect secrets for a pair of boots. {other} is wearing new boots.",
+		"options": [{"label": "Defend {who} in front of everyone", "bond": 6, "mine": ["The master stood up for me", 10]}, {"label": "Find out who began it", "chance": 55, "win": {"mood": ["The liar apologised", 6], "loyal": 4}, "fail": {"mood": ["Everyone suspects everyone", -7]}}, {"label": "Ignore it", "bond": -12}]},
+	"oldmaster": {"at": "home", "goal": 8, "once": true, "guest": "Old cultivator", "title": "Too old to climb twice", "text": "A cultivator older than our tallest pine wants to leave something behind, and does not much mind to whom.",
+		"options": [{"label": "Ask for their art", "item": ["manual", 3], "mood": ["We buried a stranger with honours", -3]}, {"label": "Ask for their stories", "insight": 14}, {"label": "Ask them to stay for tea", "qi": 40, "loyal": 3}]},
+	# --- called for by what happens between people ---
+	"courting": {"at": "called", "title": "Two cups, one tray", "text": "{who} and {other} have asked to see you together. They have rehearsed this. They have both forgotten the words.",
+		"options": [{"label": "Give your blessing", "wed": true}, {"label": "Ask them to wait a season", "pair": ["The master asked us to wait", -6]}, {"label": "Forbid it", "pair": ["The master forbade it", -14], "loyal2": -14}]},
+	"demon": {"at": "called", "title": "The voice under the voice", "text": "{who} has locked the door of the meditation hall. The one speaking inside sounds like them, and is not.",
+		"options": [{"label": "Break the door and sit beside them", "chance": "heart", "win": {"demon": -70, "learn": 14, "mine": ["The master came through the door", 10]}, "fail": {"demon": -30, "scar": "demon"}}, {"label": "Burn herbs until it sleeps", "gain": {"herbs": -10}, "demon": -45}, {"label": "Let {who} win this alone", "chance": "alone", "win": {"demon": -100, "learn": 30, "mine": ["I beat it myself", 14]}, "fail": {"scar": "meridian", "hurt": 60, "demon": -20}}]},
+	"feudduel": {"at": "called", "two": true, "title": "Dawn, behind the kitchen", "text": "{who} has sent {other} a formal letter. It is four words long, and one of them is \"dawn\".",
+		"options": [{"label": "Let them settle it", "duel": "blood"}, {"label": "Wooden swords, and you hold the towel", "duel": "wood", "bond": 26}, {"label": "Stand between them", "chance": 50, "win": {"bond": 50}, "fail": {"loyal2": -8, "bond": -8}}]},
+	"poach": {"at": "called", "title": "A letter that was not for you", "text": "The {sect} has written to {who}. Better rice, a private hall, and a master who remembers names.",
+		"options": [{"label": "Match the offer", "gain": {"spirit": -7}, "mine": ["The master fought for me", 8], "loyal1": 16}, {"label": "Tell them what they mean to this place", "chance": "loyal", "win": {"loyal1": 26, "mine": ["The master knew my name after all", 12]}, "fail": {"betray": true}}, {"label": "Let them go with a blessing", "release": true, "rel": 14}]},
+	"callarms": {"at": "called", "guest": "War messenger", "title": "Ash on the messenger's boots", "text": "The {sect} is at war with the {foe}, and asks which side of the road we are standing on.",
+		"options": [{"label": "Send spirit stones and medicine", "gain": {"spirit": -6, "herbs": -6}, "rel": 20, "foe": -14, "power": 8}, {"label": "Warn the {foe} instead", "rel": -24, "foe": 18}, {"label": "The middle of it", "rel": -5}]},
 	# --- on the road ---
+	"peddlergrave": {"at": "road", "title": "A cart on its side", "text": "Bandits have been here, and will be back for the rest. Under the cart, something is still wrapped in good cloth.",
+		"options": [{"label": "Wait for the bandits", "chance": "party", "win": {"item": ["armor", 1], "gain": {"spirit": 5}}, "fail": {"hurt": 40}}, {"label": "Take what is there and go", "gain": {"spirit": 2, "hide": 2}}, {"label": "Bury the driver", "insight": 5}]},
+	"chessplayer": {"at": "road", "title": "The board in the snow", "text": "An old player sits at a stone board with all the pieces but one. They have been waiting, they say, for someone who plays badly but honestly.",
+		"options": [{"label": "Let {who} play", "chance": "heart", "win": {"learn": 16, "item": ["manual", 1]}, "fail": {"learn": 6, "lose_day": 1}}, {"label": "Walk on", "qi": 10}]},
 	"ford": {"at": "road", "title": "High water", "text": "The river has eaten the bridge. {who} looks at the rope, and then at the others.",
 		"options": [{"label": "Cross by rope", "chance": 70, "win": {"bond": 8}, "fail": {"hurt": 25}}, {"label": "Wait for the water to drop", "lose_day": 1}]},
 	"bandits": {"at": "road", "title": "A toll, apparently", "text": "Six men with one good sword between them explain that this is a private road.",
@@ -51,7 +86,7 @@ const LIST := {
 	"lair_den": {"at": "lair", "title": "Bones at the entrance", "text": "{place}. Something large breathes in, and the grass leans after it.",
 		"options": [{"label": "Fight it in the open", "chance": "party", "win": {"gain": {"spirit": 9, "herbs": 12}, "learn": 6}, "fail": {"hurt": 60}}, {"label": "Smoke it out and rob the nest", "chance": 60, "win": {"gain": {"herbs": 12}}, "fail": {"hurt": 30}}, {"label": "Back away slowly", "bond": 4}]},
 	"lair_cub": {"at": "lair", "title": "A cub in a snare", "text": "{place}. A cub is caught in a hunter's wire. Its mother is on the ridge, deciding.",
-		"options": [{"label": "Cut the wire", "chance": 70, "win": {"qi": 25, "mood": ["The beasts let us pass", 6]}, "fail": {"hurt": 40}}, {"label": "Fight the mother", "chance": "party", "win": {"gain": {"spirit": 8, "herbs": 6}}, "fail": {"hurt": 60}}]},
+		"options": [{"label": "Cut the wire", "chance": 70, "win": {"qi": 25, "beast": 1, "mood": ["The beasts let us pass", 6]}, "fail": {"hurt": 40}}, {"label": "Fight the mother", "chance": "party", "win": {"gain": {"spirit": 8, "herbs": 6}}, "fail": {"hurt": 60}}]},
 	"vale_bloom": {"at": "vale", "title": "The flowers turn to look", "text": "{place}. Blue heads nod in no wind at all. {who} is already on their knees in the mud.",
 		"options": [{"label": "Pick carefully", "gain": {"herbs": 14}}, {"label": "Go deeper for the old roots", "chance": "party", "win": {"gain": {"herbs": 30}}, "fail": {"hurt": 30, "gain": {"herbs": 6}}}, {"label": "Sleep among them", "qi": 20, "insight": 3}]},
 	"vale_hermit": {"at": "vale", "title": "A door in a tree", "text": "{place}. A hermit opens a door in a tree, looks at you all, and sighs.",
@@ -103,15 +138,44 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	if party.is_empty(): return
 	if e.has("trip"): party = party.duplicate()
 	party.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
-	var who: Dictionary = Rng.pick(g, party)
+	var who: Dictionary = _find(g, e.who) if e.has("who") else Rng.pick(g, party)
 	e.who = who.id
 	var rest: Array = party.filter(func(d: Dictionary) -> bool: return d.id != who.id)
 	if t.get("two", false): rest.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return who.bonds.get(a.id, 0.0) < who.bonds.get(b.id, 0.0))
-	e.other = rest[0].id if rest else -1
+	if not e.has("other"): e.other = rest[0].id if rest else -1
 	if t.has("sect") and not e.get("sect", ""): e.sect = Rng.pick(g, sects_for(g, e.id))
-	if t.options.any(func(o: Dictionary) -> bool: return o.has("recruit")): e.recruit = Person.create(g, Vector2(World.center(g)))
-	if t.has("guest"): Guests.arrive(g, Guests.stranger(g, e.get("sect", "")), t.guest, e)
+	if t.options.any(func(o: Dictionary) -> bool: return o.has("recruit")):
+		e.recruit = Person.create(g, Vector2(World.center(g)))
+		if t.options.any(func(o: Dictionary) -> bool: return str(o.get("recruit", "")) == "prodigy") and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
+	if e.get("auto", false): _alone(g, e, who)
+	elif t.has("guest"): Guests.arrive(g, Guests.stranger(g, e.get("sect", "")), t.guest, e)
 	else: g.event = e
+
+## On their own journeys people choose for themselves, by temperament, and tell the story later.
+static func _alone(g: Dictionary, e: Dictionary, who: Dictionary) -> void:
+	var t: Dictionary = LIST[e.id]
+	var temper := Mind.temper(who)
+	var best := {}
+	var top := -1.0
+	for o: Dictionary in t.options:
+		if not can(g, e, o) or (o.has("recruit") and Person.everyone(g).size() >= Events.beds(g)): continue
+		if o.get("gain", {}).values().any(func(n: int) -> bool: return n < 0): continue
+		var v := Rng.between(g, 0.3, 1.0)
+		if o.has("chance"): v += temper.brave * 0.9 - (0.7 if percent(g, e, o) < 45 else 0.0)
+		if o.has("insight") or o.has("learn"): v += temper.curious * 0.4
+		if v > top:
+			top = v
+			best = o
+	if best.is_empty(): return
+	var trip := Region.trip(g, e.trip)
+	var part := best
+	if best.has("chance"):
+		trip.well = Rng.chance(g, percent(g, e, best) / 100.0)
+		part = best.win if trip.well else best.fail
+	var did: String = _words(g, e, best.label)
+	var news := _list(g, e, part)
+	Sim.say(g, "A letter from %s. %s. We chose: %s%s.%s" % [Lives.short(who), _words(g, e, t.title), did.to_lower(), "" if not best.has("chance") else (", and it went well" if trip.well else ", and it went badly"), " " + news[0].to_upper() + news.substr(1) + "." if news else ""], "info", who.id)
+	_apply(g, e, part)
 
 static func present(g: Dictionary, e: Dictionary) -> Array:
 	return Region.trip(g, e.trip).get("party", []) if e.has("trip") else g.disciples
@@ -124,7 +188,7 @@ static func _find(g: Dictionary, id: int) -> Dictionary:
 static func _words(g: Dictionary, e: Dictionary, s: String) -> String:
 	var sect: String = e.get("sect", "")
 	return s.format({"who": _find(g, e.who).get("name", "Someone").get_slice(" ", 1), "other": _find(g, e.get("other", -1)).get("name", "another").get_slice(" ", 1),
-		"sect": Sects.ALL[sect].name if sect else "", "leader": Sects.ALL[sect].leader if sect else "", "place": Region.site(g, e.get("site", -1)).get("name", "")})
+		"sect": Sects.ALL[sect].name if sect else "", "foe": Sects.ALL[e.foe].name if e.has("foe") else "", "leader": Sects.ALL[sect].leader if sect else "", "place": Region.site(g, e.get("site", -1)).get("name", "")})
 
 static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 	if o.chance is int: return o.chance
@@ -132,6 +196,11 @@ static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 		var s := Region.site(g, e.site).duplicate()
 		if LIST[e.id].at == "road": return clampi(roundi(35 + Region.might(present(g, e)) * 0.7), 10, 94)
 		return Region.odds(g, present(g, e), s)
+	var d := _find(g, e.who)
+	if o.chance in ["heart", "alone"]:
+		var v: float = 25 + d.insight * 0.35 + d.mood * 0.2 + (12 if d.traits.has("serene") else 0) + (12 if d.path == "heart" else 0)
+		return clampi(roundi(v + (d.loyal * 0.25 if o.chance == "heart" else -8.0)), 8, 92)
+	if o.chance == "loyal": return clampi(roundi(d.loyal * 1.1 + 18), 8, 92)
 	return clampi(roundi(50 + (Person.might(_find(g, e.who)) - g.sects[e.sect].power * 0.3) * 1.6), 10, 90)
 
 static func view(g: Dictionary) -> Dictionary:
@@ -178,6 +247,18 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("hurt"): out.append("%s lose%s %d%% health" % ["the party" if e.has("trip") else ("both" if LIST[e.id].get("two", false) else who), "" if LIST[e.id].get("two", false) else "s", o.hurt])
 	if o.has("scar"): out.append("%s gains a %s" % [who, Data.SCARS[o.scar][0].to_lower()])
 	if o.has("relic"): out.append("find a treasure")
+	if o.has("item"): out.append("%s %s, %s tier" % ["find a" if e.has("trip") else "gain a", {"weapon": "weapon", "armor": "suit of armour", "manual": "manual", "charm": "treasure"}[o.item[0]], Data.TIERS[o.item[1]][0]])
+	if o.has("beast"): out.append("%s gains a spirit beast" % who)
+	if o.has("loyal"): out.append("everyone's loyalty %+d" % o.loyal)
+	if o.has("loyal1"): out.append("%s's loyalty %+d" % [who, o.loyal1])
+	if o.has("pair"): out.append("both moods %+d" % o.pair[1])
+	if o.has("loyal2"): out.append("both lose %d loyalty" % -o.loyal2)
+	if o.has("demon"): out.append("%s's inner demon %+d" % [who, o.demon])
+	if o.has("foe"): out.append("relations with the %s %+d" % [Sects.ALL[e.foe].name, o.foe])
+	if o.has("wed"): out.append("they marry, and never forget who said yes")
+	if o.has("duel"): out.append("the loser is badly hurt, and there is an end to it" if o.duel == "blood" else "the loser is bruised")
+	if o.has("betray"): out.append("they leave in the night, and not with empty hands")
+	if o.has("release"): out.append("they leave as a friend")
 	if o.has("reveal"): out.append("learn of %d places" % o.reveal)
 	if o.has("recruit"): out.append("gain a disciple")
 	if o.has("raid"): out.append("they attack within a day")
@@ -235,13 +316,33 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		for d: Dictionary in here:
 			if trip and o.hurt >= 40: Mind.remember(g, d, "danger", "We nearly died at %s" % Region.site(g, e.site).name, -7)
 	if o.has("relic"):
-		var kind: String = Rng.pick(g, Data.RELICS.keys())
-		g.relics.append(kind)
-		Sim.say(g, "A treasure: %s. Give it to someone from their Life page." % Data.RELICS[kind].name, "good")
+		_found(g, Items.make(g, "charm", Rng.pick(g, Data.GEAR.charm.keys()), 2 + int(Rng.chance(g, 0.3))), trip, who)
+	if o.has("item"):
+		var tier: int = o.item[1]
+		if o.item[0] == "manual": _found(g, Items.manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), tier, "")), trip, who)
+		else: _found(g, Items.make(g, o.item[0], Rng.pick(g, Data.GEAR[o.item[0]].keys()), tier), trip, who)
+	if o.has("beast"): Items.receive(g, who, Items.make(g, "beast", Rng.pick(g, Data.GEAR.beast.keys()), o.beast))
+	if o.has("loyal"): for d: Dictionary in g.disciples: Lives.loyalty(g, d, o.loyal, LIST[e.id].title)
+	if o.has("loyal1"): Lives.loyalty(g, who, o.loyal1, LIST[e.id].title)
+	for d: Dictionary in [who, other]:
+		if d and o.has("loyal2"): Lives.loyalty(g, d, o.loyal2, LIST[e.id].title)
+		if d and o.has("pair"): Person.feel(g, d, o.pair[0], o.pair[1], 4)
+	if o.has("demon") and who: who.demon = clampf(who.demon + o.demon, 0, 100)
+	if o.has("foe"): Sects.change(g, e.foe, o.foe, LIST[e.id].title)
+	if o.has("wed") and who and other: Lives.wed(g, who, other, true)
+	if o.has("duel") and who and other:
+		Lives.duel(g, who, other, o.duel == "blood")
+		if o.duel == "blood":
+			for d: Dictionary in [who, other]: d.feud = -1
+			Person.change_bond(g, who, other, maxf(0, -20 - who.bonds.get(other.id, 0.0)))
+	if o.has("betray") and who: Lives.betray(g, who, e.sect)
+	if o.has("release") and who:
+		Sim.say(g, "%s left for the %s, and bowed at the gate." % [who.name, Sects.ALL[e.sect].name], "info")
+		Person.remove(g, who, false)
 	if o.has("reveal"):
 		var n := Region.reveal(g, o.reveal)
 		Sim.say(g, "%d new places marked on the map." % n if n else "Every place they name is already on our map.", "good")
-	if o.has("recruit"):
+	if o.has("recruit") and (not trip or Person.everyone(g).size() < Events.beds(g) + 1):
 		var r: Dictionary = e.recruit
 		if trip:
 			r.pos = Vector2(World.center(g))
@@ -253,3 +354,13 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		g.raid_sect = e.sect
 		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
 	if o.has("lose_day") and trip: trip.at += o.lose_day * Data.DAY
+
+## What turns up at home belongs to the sect. What turns up on the road belongs to whoever bent down.
+static func _found(g: Dictionary, it: Dictionary, trip: Dictionary, who: Dictionary) -> void:
+	if trip and who: trip.finds.append([who.id, it])
+	elif it.slot == "manual":
+		Arts.shelve(g, it.art)
+		Sim.say(g, "A manual for our shelves: %s, %s tier." % [it.name, Data.TIERS[it.tier][0]], "good")
+	else:
+		g.vault.append(it)
+		Sim.say(g, "In the stores now: %s, %s tier." % [it.name, Data.TIERS[it.tier][0]], "good")

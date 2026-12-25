@@ -2,26 +2,35 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "field", "library", "hall", "dorm", "tower", "altar", "field"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	for s: int in seeds:
-		var g := Sim.new_game(s * 1001, "Bot")
+		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0
+		var seen := 0
+		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "as a student": 0, "has written": 0}
 		while g.time < 260 * Data.DAY and not g.won and not g.lost:
 			Sim.step(g)
+			for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
+				for k: String in tally: if l.text.contains(k): tally[k] += 1
+			seen = g.log_n
 			g.fx.clear()
 			if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
 			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
 			if int(g.time) % 40 == 0: built = _manage(g, built)
 			if g.trib: _tribulation(g)
+			while g.bout:
+				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
+				Cup.close(g)
 		if OS.has_environment("LOG"):
 			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
 		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)
-		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d trips=%d told=%d sects=%s stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.region.done, g.told.size(), g.sects.values().map(func(s: Dictionary) -> int: return int(s.rel)), g.stock, g.pills, Time.get_ticks_msec() - start])
+		print("seed %d won=%s lost=%s day=%.0f goals=%s stages=%s fallen=%d raids=%d scars=%d trips=%d told=%d %s sects=%s stock=%s pills=%s  %dms" % [s, g.won, g.lost, g.time / float(Data.DAY), marks, stages, g.fallen.size(), g.raids, g.disciples.reduce(func(a: int, d: Dictionary) -> int: return a + d.scars.size(), 0), g.region.done, g.told.size(), _life(g), g.sects.values().map(func(s: Dictionary) -> int: return int(s.rel)), g.stock, g.pills, Time.get_ticks_msec() - start])
+		print("  %s" % tally)
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
@@ -33,7 +42,26 @@ func _manage(g: Dictionary, built: int) -> int:
 		if type == "altar": g.targets.spirit = 30
 		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
-	g.orders = {"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0}
+	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
+	g.smith.fine = 1 if g.stock.spirit > 30 else 0
+	if Cup.open(g) and g.cup.who < 0:
+		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
+		g.cup.who = top.id
+	for d: Dictionary in g.disciples:
+		if Lives.may_rise(d): Lives.promote(g, d)
+		if Lives.can_say(g, d, "praise") and d.loyal < 60: Lives.tell(g, d, "praise")
+	for it: Dictionary in g.vault.duplicate():
+		for d: Dictionary in g.disciples:
+			if Items.better(d, it):
+				Items.give(g, d, it)
+				break
+	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
+	for s: Dictionary in g.region.sites:
+		if s.threat and s.owner == "us":
+			var best: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+			best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+			if g.disciples.size() > 3: Region.send(g, best.slice(0, 2).map(func(d: Dictionary) -> int: return d.id), s.id, "hold")
+		if g.goal >= 9 and not Region.claim_problem(g, s): Region.claim(g, s)
 	var star := {}
 	for i in g.disciples.size():
 		var d: Dictionary = g.disciples[i]
@@ -55,7 +83,6 @@ func _manage(g: Dictionary, built: int) -> int:
 	for id: String in hosts:
 		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
 	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
-	if g.relics: Sim.give_relic(g, star, g.relics[0])
 	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 5 and g.next_raid - g.time > 2 * Data.DAY:
 		var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d != star and Region.can_go(d) == "").slice(0, 2)
 		var goal := {}
@@ -63,6 +90,11 @@ func _manage(g: Dictionary, built: int) -> int:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
+
+func _life(g: Dictionary) -> String:
+	var all := Person.everyone(g)
+	return "n=%d arts=%d written=%d made=%d tasks=%d land=%d cup=%s fame=%d kids=%d wed=%d loyal=%s purse=%s ranks=%s paths=%s demon=%s hard=%d" % [all.size(), g.arts.size(), g.written, g.crafted, g.tasks_done, Region.held(g).size(), [g.cup.won, g.cup.titles], g.fame, g.children.size(), all.filter(func(d: Dictionary) -> bool: return d.partner >= 0).size(),
+		all.map(func(d: Dictionary) -> int: return d.loyal), all.map(func(d: Dictionary) -> int: return d.purse), all.map(func(d: Dictionary) -> int: return d.rank), all.map(func(d: Dictionary) -> String: return d.path), all.map(func(d: Dictionary) -> int: return d.demon), g.hard]
 
 func _best(g: Dictionary, type: String) -> Dictionary:
 	var best := {}

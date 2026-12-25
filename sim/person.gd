@@ -11,22 +11,26 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var traits := []
 	while traits.size() < 2:
 		var t: String = Rng.pick(g, Data.TRAITS.keys())
-		if not traits.has(t):
+		if not traits.has(t) and t not in Data.RARE_TRAITS:
 			traits.append(t)
+	# A famous sect draws deeper roots and, now and then, a prodigy.
+	var fame: int = g.get("fame", 0)
+	if Rng.chance(g, 0.05 + minf(0.12, fame * 0.002)): traits.append("prodigy")
 	var roots := {}
 	for e: String in Data.ELS:
 		roots[e] = Rng.i(g, 5, 45)
-	roots[Rng.pick(g, Data.ELS)] = Rng.i(g, 60, 95)
+	roots[Rng.pick(g, Data.ELS)] = mini(99, Rng.i(g, 60, 95) + mini(15, fame / 8))
 	var d := {
 		"id": g.next_id, "name": name, "look": Rng.i(g, 0, 9999), "traits": traits, "roots": roots,
 		"ambition": Rng.pick(g, Data.AMBITIONS.keys()), "ambition_done": false,
 		"pos": at, "hp": 60.0, "food": Rng.between(g, 70, 95), "rest": Rng.between(g, 75, 100), "mood": 60.0, "moodlets": [],
 		"stage": 0, "qi": 0.0, "law": "", "insight": 0.0, "scars": [],
-		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4)},
+		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4), "craft": Rng.between(g, 0, 4)},
 		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
-		"mem": [], "wish": {}, "last": [], "why": "", "relic": "",
+		"mem": [], "wish": {}, "last": [], "why": "",
 	}
+	d.merge(Lives.fresh(g))
 	g.next_id += 1
 	set_focus(d, "balanced")
 	Mind.remember(g, d, "home", "The day I found this mountain", 5)
@@ -55,8 +59,16 @@ static func everyone(g: Dictionary) -> Array:
 	for t: Dictionary in g.region.trips: out.append_array(t.party)
 	return out
 
-static func relic(d: Dictionary, key: String) -> float:
-	return Data.RELICS[d.relic].get(key, 0.0) if d.get("relic", "") else 0.0
+## Someone at home or on the road, or {}.
+static func any(g: Dictionary, id: int) -> Dictionary:
+	if id < 0: return {}
+	for d: Dictionary in everyone(g):
+		if d.id == id: return d
+	return {}
+
+## What gear, arts and path add, kept up to date by Arts.tally.
+static func sum(d: Dictionary, key: String) -> float:
+	return d.sum.get(key, 0.0)
 
 ## One number for how much of a match someone is in a fight.
 static func might(d: Dictionary) -> float:
@@ -69,24 +81,26 @@ static func max_hp(d: Dictionary) -> float:
 	var v: float = 60.0 + d.stage * 20.0
 	if d.traits.has("hardy"): v *= 1.2
 	if d.law == "mountain": v *= 1.2
-	return v * (1.0 + relic(d, "health")) * pow(0.9, d.scars.count("limp"))
+	return v * (1.0 + sum(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
 	var v: float = 4.0 + d.skills.combat * 0.9 + d.stage * 3.0
 	if d.traits.has("reckless"): v *= 1.2
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
-	return v * (1.0 + relic(d, "attack"))
+	if d.get("tiger", false): v *= 1.25
+	return v * (1.0 + sum(d, "attack"))
 
 static func armor(d: Dictionary) -> float:
-	return minf(0.5, d.stage * 0.05 + d.skills.combat * 0.01 + relic(d, "armor"))
+	return minf(0.6, d.stage * 0.05 + d.skills.combat * 0.01 + sum(d, "armor"))
 
 static func work_speed(d: Dictionary, skill: String) -> float:
 	var v: float = 0.7 + d.skills[skill] * 0.05
 	if d.traits.has("diligent"): v *= 1.25
 	if d.traits.has("dreamer"): v *= 0.85
 	if d.mood < 25: v *= 0.7
-	return v * (1.0 + relic(d, "work"))
+	if d.get("spur", 0) > 0: v *= 1.2
+	return v * (1.0 + sum(d, "work"))
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
 	d.skills[skill] = minf(20.0, d.skills[skill] + xp / (1.0 + d.skills[skill] * 0.6))
@@ -115,7 +129,9 @@ static func mood_reasons(d: Dictionary) -> Array:
 	var demons: int = d.scars.count("demon")
 	if demons: out.append(["Heart demon", -8 * demons])
 	if d.ambition_done: out.append(["Ambition fulfilled", 12])
-	if relic(d, "mood"): out.append([Data.RELICS[d.relic].name, int(relic(d, "mood"))])
+	if sum(d, "mood") >= 1: out.append(["Good things about them", int(sum(d, "mood"))])
+	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
+	if d.feud >= 0: out.append(["A feud", -5])
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
 	return out
@@ -182,13 +198,18 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	g.disciples.erase(d)
-	if d.relic: g.relics.append(d.relic)
+	var paper := Board.find(g, d.mission)
+	if paper:
+		paper.taken = -1
+		if paper.order: Board.remove(g, paper)
+	Items.inherit(g, d, died)
 	for o: Dictionary in everyone(g):
 		var b: float = o.bonds.get(d.id, 0.0)
 		o.bonds.erase(d.id)
 		if died:
 			feel(g, o, "Mourning %s" % d.name, -22 if b >= 40 else -8, 6)
 			Mind.remember(g, o, "loss", "We lost %s" % d.name.get_slice(" ", 1), -10 if b >= 40 else -5)
+		if died and d.id in [o.partner, o.master]: o.demon = minf(100, o.demon + 30)
 	if died:
 		g.fallen.append(d.name)
 	if everyone(g).is_empty():
