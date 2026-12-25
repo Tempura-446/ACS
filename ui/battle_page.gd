@@ -90,7 +90,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now])
+	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g)])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -109,6 +109,7 @@ func _bar() -> Array:
 		var good := Battle.beats(us, them)
 		var bad := Battle.beats(them, us)
 		out.append(h.lab("%s against %s" % [Battle.FORMS[us].name if us else "No formation", Battle.FORMS[them].name if them else "no formation"], 16, Look.tone("good") if good else (Look.tone("bad") if bad else Look.TEXT), true))
+	if Realm.drawing(g): out.append(h.lab("It draws breath. Fall back, now!", 18, Look.tone("bad"), true))
 	if foe.get("fled", false): out.append(h.lab("They are leaving.", 17, Look.tone("good"), true))
 	elif head and foe.get("order", ""):
 		var o: Array = Battle.FOE[foe.order]

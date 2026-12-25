@@ -48,6 +48,7 @@ var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
 var war := WarPage.new()
+var realm := RealmPage.new()
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
@@ -168,7 +169,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -541,7 +542,7 @@ func back() -> bool:
 
 func show_build() -> void:
 	if War.on(g):
-		toast("Nothing of ours is built on their mountain", "info")
+		toast("Nobody builds in a secret realm" if Realm.fighting(g) else "Nothing of ours is built on their mountain", "info")
 		return
 	if _toggle("build"): return
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
@@ -605,7 +606,7 @@ func show_people() -> void:
 		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
-				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		for c: Dictionary in g.children: body.add_child(lab("%s, %d, child of %s" % [c.name, int((g.time - c.since) / float(Data.DAY)), Region.names(c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())) + (" and you" if c.get("mine", false) else "")], 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
 
@@ -1035,12 +1036,13 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty(): continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		realm.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
 		_news(into)
 		_pass_drag(into)
@@ -1048,6 +1050,7 @@ func _site_panel() -> void:
 	var s := Region.site(g, _site)
 	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
 	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	if g.realm and g.realm.site == s.id: realm.panel(into)
 	if s.sect:
 		_sect_panel(into, s.sect)
 		war.panel(into, s.sect)
@@ -1268,6 +1271,9 @@ func _confirm(head: String, text: String, yes: String, cb: Callable, no := "Keep
 		cb.call(), true)]))
 
 func _show_event() -> void:
+	if g.event.id == "realm":
+		realm.inside()
+		return
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)

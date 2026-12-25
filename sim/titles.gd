@@ -8,6 +8,7 @@ const LIST := {
 	"cook": {"name": "Keeper of the Pot", "han": "灶君", "count": "cook", "need": 60, "plus": {"work": 0.06, "mood": 3}, "text": "%d pots cooked"},
 	"tongue": {"name": "Silver Tongue", "han": "妙舌", "count": "tell", "need": 15, "plus": {"mood": 5, "insight": 0.04}, "text": "%d stories told"},
 	"strings": {"name": "Autumn Strings", "han": "秋弦", "count": "play", "need": 15, "plus": {"mood": 6}, "text": "%d evenings of music"},
+	"realm": {"name": "Walker Between Worlds", "han": "秘境客", "count": "realm", "need": 3, "plus": {"insight": 0.08, "health": 0.05}, "text": "%d secret realms walked"},
 	"scales": {"name": "Level Scales", "han": "公正", "count": "settle", "need": 15, "plus": {"armor": 0.03, "mood": 3}, "text": "%d quarrels sat through"},
 	"brush": {"name": "Brush of the Mountain", "han": "史笔", "count": "record", "need": 12, "plus": {"insight": 0.12}, "text": "%d chapters written"},
 	"pine": {"name": "Old Pine", "han": "古松", "count": "age", "need": 80, "plus": {"qi": 6, "mood": 4}, "text": "%d years of age"},

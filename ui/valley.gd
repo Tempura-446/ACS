@@ -289,6 +289,9 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
 		f.show_as(e.kind)
+		if Realm.fighting(g) and not e.human:
+			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
+			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
 		if not seen.has(id) and (full or id[0] not in ["o", "w"]):
@@ -479,6 +482,8 @@ func night() -> float:
 	return clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.5, 21.5, h), 0, 1)
 
 func sky() -> Color:
+	# No sun reaches a secret realm. It has a light of its own.
+	if Realm.fighting(g): return Color(0.74, 0.74, 0.84).lerp(Look.EL[g.realm.el], 0.34).lerp(Color(1.35, 1.3, 1.2), light.flash())
 	var c := Color.WHITE.lerp(Color(0.42, 0.52, 0.80), night())
 	var h := Brain.hour(g)
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)

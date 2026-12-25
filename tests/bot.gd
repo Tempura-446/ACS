@@ -26,6 +26,7 @@ func run(t: Object, seeds: Array) -> void:
 				var ways: Array = Events.view(g).options
 				var way: int = int(g.time / Data.DAY) % ways.size()
 				Events.choose(g, way if ways[way][2] else ways.size() - 1)
+			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
 			if g.gate and int(g.time) % 40 == 0:
@@ -53,6 +54,7 @@ func run(t: Object, seeds: Array) -> void:
 		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
+		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
@@ -114,7 +116,11 @@ func _manage(g: Dictionary, built: int) -> int:
 		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
 	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
 	_wage(g)
-	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 5 and g.next_raid - g.time > 2 * Data.DAY:
+	if Realm.open(g) and g.disciples.size() >= 4 and g.next_raid - g.time > 1.2 * Data.DAY:
+		var best: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+		best.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+		Realm.send(g, best.slice(0, mini(4, g.disciples.size() - 2)).map(func(d: Dictionary) -> int: return d.id))
+	if Region.open(g) and g.region.trips.is_empty() and g.disciples.size() >= 4 and g.next_raid - g.time > 2 * Data.DAY:
 		var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d != star and Region.can_go(d) == "").slice(0, 2)
 		var goal := {}
 		for s: Dictionary in g.region.sites:

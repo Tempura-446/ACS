@@ -447,17 +447,35 @@ static func ground(g: Dictionary, id: String) -> Dictionary:
 
 const PATH := [Vector2(31, 43), Vector2(43, 39), Vector2(45, 26), Vector2(43, 16), Vector2(38, 15)]
 
-## Home is set aside, and their mountain put in its place.
+## Sets home aside and puts other ground under these people's feet. sect: whose fighters are there, or "" for beasts.
+static func aside(g: Dictionary, who: Array, land: Dictionary, sect: String, more: Dictionary) -> Dictionary:
+	var keep := {"foe": g.battle.foe, "sect": sect, "stand": Vector2.ZERO, "idle": 0, "n": who.size()}
+	keep.merge(more)
+	for k: String in HOME: keep[k] = g[k]
+	g.away = keep
+	g.merge(land, true)
+	g.edit_n += 1
+	g.merge({"disciples": who, "enemies": [], "band": {"kind": "war", "seen": true, "next": 0, "waves": 0}, "raiding": true, "raid_kind": "rival" if sect else "beast", "raid_sect": sect, "raid_ends": g.time + LAST, "plan": "", "array": 0.0, "foretold": false}, true)
+	return keep
+
+## Home again, to the very moment they left it. Returns those who were away.
+static func restore(g: Dictionary) -> Array:
+	var a: Dictionary = g.away
+	var who: Array = g.disciples
+	Saga.scattered(g)
+	for k: String in HOME: g[k] = a[k]
+	g.edit_n += 1
+	g.battle.foe = a.foe
+	g.away = {}
+	for d: Dictionary in who: d.task = {}
+	return who
+
+## Their mountain, and our people at its foot.
 static func begin(g: Dictionary, t: Dictionary, way: String) -> void:
 	var id: String = t.foe
 	var who: Array = t.party
 	t.party = []
-	var keep := {"foe": g.battle.foe, "trip": t.id, "way": way, "watch": t.watch, "sect": id, "stand": Vector2.ZERO, "idle": 0, "n": who.size()}
-	for k: String in HOME: keep[k] = g[k]
-	g.away = keep
-	g.merge(ground(g, id), true)
-	g.edit_n += 1
-	g.merge({"disciples": who, "enemies": [], "band": {"kind": "war", "seen": true, "next": 0, "waves": 0}, "raiding": true, "raid_kind": "rival", "raid_sect": id, "raid_ends": g.time + LAST, "plan": "", "array": 0.0, "foretold": false}, true)
+	var keep := aside(g, who, ground(g, id), id, {"trip": t.id, "way": way, "watch": t.watch})
 	g.battle.foe = t.line
 	var st: Dictionary = g.sects[id]
 	if not st.has("came"): st.came = {}
@@ -542,6 +560,7 @@ static func step(g: Dictionary) -> void:
 	Battle.tick(g)
 	for e: Dictionary in g.enemies.duplicate(): if g.enemies.has(e): Combat._enemy(g, e)
 	_towers(g)
+	Realm.tick(g)
 
 ## Their ward towers do to us what ours do to them.
 static func _towers(g: Dictionary) -> void:
@@ -579,6 +598,7 @@ static func retreat(g: Dictionary) -> void:
 
 ## Back to the valley, to the very moment they left it.
 static func _end(g: Dictionary, won: bool, why: String) -> void:
+	if Realm.fighting(g): return Realm.fought(g, won, why)
 	var a: Dictionary = g.away
 	var id: String = a.sect
 	var st: Dictionary = g.sects[id]
@@ -589,13 +609,7 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 	if won: for e: Dictionary in g.enemies: if e.get("relic", ""): Relics.fell(g, e, {})
 	Battle.over(g, won)
 	g.battle.report.war = true
-	var who: Array = g.disciples
-	Saga.scattered(g)
-	for k: String in HOME: g[k] = a[k]
-	g.edit_n += 1
-	g.battle.foe = a.foe
-	g.away = {}
-	for d: Dictionary in who: d.task = {}
+	var who := restore(g)
 	var t := Region.trip(g, a.trip)
 	t.party = who
 	t.well = won

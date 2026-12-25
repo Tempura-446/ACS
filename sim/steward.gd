@@ -59,6 +59,7 @@ static func asks(g: Dictionary) -> Array:
 	for t: Dictionary in g.region.trips:
 		if not t.get("captive", ""): continue
 		add.call("captive%d" % t.id, "%s held by the %s" % [Region.names(t.party), Sects.ALL[t.captive].name], -2, [["Pay %d for them" % War.ransom(g, t), "pay"]] if g.stock.spirit >= War.ransom(g, t) else [])
+	if Realm.open(g) and not Realm.coming(g): add.call("realm%d" % g.realms, "%s is open for %d hours" % [Realm.name_of(g), Realm.hours_left(g)], -2)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -179,6 +180,7 @@ const LESSONS := {
 	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
 	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
+	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -206,6 +208,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
+		"realm": return Realm.open(g)
 	return false
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.

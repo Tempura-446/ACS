@@ -522,7 +522,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
 		g.band.dead = g.band.get("dead", 0) + 1
-		Sim.say(g, ("%s was killed on their mountain." if War.on(g) else "%s was killed defending the sect.") % d.name, "bad")
+		Sim.say(g, ("%s died in the secret realm." if Realm.fighting(g) else "%s was killed on their mountain." if War.on(g) else "%s was killed defending the sect.") % d.name, "bad")
 		Person.remove(g, d, true)
 	else:
 		Sim.say(g, "%s has been struck down." % d.name, "bad", d.id)
