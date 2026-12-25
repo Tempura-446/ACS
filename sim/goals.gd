@@ -50,7 +50,7 @@ static func met(g: Dictionary) -> bool:
 		17: return g.region.done >= 3
 		18: return g.sects.values().any(func(s: Dictionary) -> bool: return s.ally)
 		20: return g.cup.titles > 0 or Region.held(g).size() >= 4
-		19: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25
+		19: return g.sects.iron.rel >= 25 or g.sects.iron.power <= 25 or g.sects.iron.get("gen", 0) > 0
 	return false
 
 ## What the sect is working towards: [name, how, gift], or [] when there is nothing left to ask.

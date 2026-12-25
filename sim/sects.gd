@@ -1,13 +1,28 @@
 class_name Sects
 ## The five neighbouring sects: what they think of us, how strong they are, and what they do about it.
 
-const ALL := {
+const FOUNDING := {
 	"iron": {"name": "Iron Lotus", "side": -1, "el": "metal", "base": -25, "start": -12, "leader": "Gan Tieshan", "look": 1221, "fighter": "Iron Lotus blade", "goods": {"spirit": 4}, "desc": "Conquerors in grey gauntlets. They respect strength and little else."},
 	"reed": {"name": "Reed Court", "side": 1, "el": "water", "base": 20, "start": 15, "leader": "Ye Lianqing", "look": 1144, "fighter": "Reed Court sword", "goods": {"herbs": 10}, "desc": "Healers and scribes on a lake. Slow to anger, slower to forget."},
 	"cinder": {"name": "Cinder Hall", "side": -1, "el": "fire", "base": 5, "start": 5, "leader": "Rong Baiyan", "look": 1326, "fighter": "Cinder Hall adept", "goods": {"spirit": 3, "herbs": 4}, "desc": "Pill makers who will sell to anyone, at a price."},
 	"moss": {"name": "Mossback Grotto", "side": 1, "el": "earth", "base": 10, "start": 0, "leader": "Grandfather Ku", "look": 1035, "fighter": "Mossback monk", "goods": {"stone": 22}, "desc": "Hermits who move once a year and mean it."},
 	"kite": {"name": "Kite Pavilion", "side": 0, "el": "wood", "base": -5, "start": -4, "leader": "Fei Qiuyue", "look": 1067, "fighter": "Kite Pavilion duellist", "goods": {"wood": 24}, "desc": "Duellists and pranksters. Your best teapot is not safe."},
 }
+## Who sits on each of the five peaks now. A sect that falls leaves its place, its trade and its enemies to the next,
+## so this follows the game being played: see `wake`.
+static var ALL: Dictionary = FOUNDING.duplicate(true)
+const FIRST := ["Ninth", "Hollow", "Silver", "Salt", "Thorn", "Lantern", "Bitter", "Drum", "Paper", "Winter", "Copper", "Heron"]
+const LAST := ["Court", "Terrace", "Gate", "Brotherhood", "Hall", "Pavilion", "School"]
+const TEMPERS := [
+	[-1, -18, "They have maps of everybody else's land, and are proud of the detail."], [-1, -4, "Lenders in silk. Every kindness is written down."],
+	[1, 14, "They took in those the war left over, and have not finished counting them."], [1, 6, "They ring a bell at dawn and argue about it until noon."],
+	[0, 0, "Nobody knows who founded them, and they enjoy being asked."], [0, -8, "Young, loud and in a hurry. Their gate was painted yesterday."],
+]
+
+## Puts the names of this game's sects in place. Called whenever a game is made or opened.
+static func wake(g: Dictionary) -> void:
+	ALL = FOUNDING.duplicate(true)
+	for id: String in g.sects: ALL[id].merge(g.sects[id].get("now", {}), true)
 
 static func fresh(g: Dictionary) -> Dictionary:
 	var out := {}
@@ -41,6 +56,8 @@ static func change(g: Dictionary, id: String, v: float, note: String) -> void:
 static func my_power(g: Dictionary) -> float:
 	var v := 0.0
 	for d: Dictionary in Person.everyone(g): v += Person.might(d)
+	# A daughter house stands too far off to frighten anyone here, unless it keeps the watch.
+	if g.peak and g.peak.lean != "watch": for d: Dictionary in g.peak.people: v -= Person.might(d)
 	return v + g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).size() * 12
 
 static func most_hostile(g: Dictionary) -> String:
@@ -98,7 +115,47 @@ static func at_war(g: Dictionary, id: String) -> Dictionary:
 static func other(w: Dictionary, id: String) -> String:
 	return w.b if w.a == id else w.a
 
+# --- falling and rising ---
+
+## One sect ends and another raises its banner over the same peak.
+static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
+	var was: String = ALL[id].name
+	var st: Dictionary = g.sects[id]
+	var name := ""
+	while name == "" or ALL.values().any(func(a: Dictionary) -> bool: return a.name == name or a.name.get_slice(" ", 0) == name.get_slice(" ", 0)): name = "%s %s" % [Rng.pick(g, FIRST), Rng.pick(g, LAST)]
+	var kind: Array = Rng.pick(g, TEMPERS)
+	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
+	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2]}
+	st.gen = st.get("gen", 0) + 1
+	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0}, true)
+	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)
+	g.wars = g.wars.filter(func(w: Dictionary) -> bool: return id not in [w.a, w.b])
+	for s: Dictionary in g.region.sites:
+		if s.owner == id: s.owner = by
+		if s.threat.get("sect", "") == id: s.threat = {}
+		if s.sect == id: s.name = name
+	for x: Dictionary in g.exiles: if x.sect == id: x.sect = ""
+	wake(g)
+	if g.raid_sect == id and not g.raiding:
+		g.raid_sect = ""
+		g.raid_kind = "beast"
+	if head: return
+	Sim.say(g, "The %s is no more%s. Before the ashes were cold the %s had raised its banner on the same peak, under %s." % [was, ": the %s has taken what was left" % ALL[by].name if by else ", eaten hollow from the inside", name, chief], "bad")
+	if g.event.is_empty() and Admission.free_beds(g) > 0: Tales.begin(g, ["ashes"], {"sect": id, "was": was})
+
+static func weakest(g: Dictionary) -> String:
+	return g.sects.keys().reduce(func(a: String, b: String) -> String: return a if g.sects[a].power + g.sects[a].wealth <= g.sects[b].power + g.sects[b].wealth else b)
+
+## Once in a long while the weakest sect does not last the winter.
+static func _fate(g: Dictionary) -> void:
+	if not g.endless or Admission.days_left(g) != Admission.YEAR or g.time < 60 * Data.DAY or not Rng.chance(g, 0.4): return
+	var low := weakest(g)
+	if g.sects[low].ally or g.sects[low].pact or g.raiding: return
+	var w := at_war(g, low)
+	fall(g, low, other(w, low) if w else "")
+
 static func daily(g: Dictionary) -> void:
+	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
 		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
@@ -131,6 +188,10 @@ static func _wars(g: Dictionary) -> void:
 		_tie(g, w.a, w.b, 25)
 		var lands := Region.held(g, low)
 		if lands: lands[0].owner = top
+		# Nobody rebuilds from nothing.
+		if g.sects[low].power <= 24 and g.time > 50 * Data.DAY and g.goal >= 19 and not g.sects[low].ally and not g.raiding:
+			fall(g, low, top)
+			continue
 		Sim.say(g, "The war is over: the %s has humbled the %s%s." % [ALL[top].name, ALL[low].name, " and taken %s" % lands[0].name if lands else ""], "info")
 	if not Rng.chance(g, 0.3): return
 	var a: String = Rng.pick(g, g.sects.keys())

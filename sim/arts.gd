@@ -107,6 +107,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	if d.heart >= 0: add.call(effects(g.arts[d.heart]))
 	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id]))
 	if d.path: add.call(Data.PATHS[d.path])
+	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
 	d.hp = minf(d.hp, Person.max_hp(d))
 

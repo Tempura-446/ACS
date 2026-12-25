@@ -79,6 +79,7 @@ static func pull(g: Dictionary, k: String) -> Array:
 		elif g.sects[id].wealth < 20: out.append(["The %s has little left to sell" % name, 1.15])
 	if Endless.mod(g, k, 1.0) != 1.0: out.append([Endless.AGES[g.age.id].name, Endless.mod(g, k, 1.0)])
 	for n: Dictionary in g.market.news: if n.good == k: out.append([n.text, n.mult])
+	if Hardship.mod(g, "price", 1.0) != 1.0 and Hardship.LIST[g.want.id].good == k: out.append([Hardship.LIST[g.want.id].name, Hardship.mod(g, "price", 1.0)])
 	return out
 
 static func aim(g: Dictionary, k: String) -> float:
@@ -124,7 +125,7 @@ static func trade(g: Dictionary, d: Dictionary) -> String:
 	for k: String in GOODS:
 		var o: Dictionary = g.market.deal[k]
 		var lot: int = GOODS[k].lot
-		if o.sell and g.stock[k] >= o.sell + lot and price(g, k) > top:
+		if o.sell and g.stock[k] >= maxi(o.sell, Steward.kept(g, k)) + lot and price(g, k) > top:
 			top = price(g, k)
 			best = k
 			buying = false
@@ -187,7 +188,7 @@ static func takes_trade(g: Dictionary, s: Dictionary) -> bool:
 ## The best cart three pairs of hands per person can fill without emptying the stores.
 static func cargo(g: Dictionary, s: Dictionary, n: int) -> Dictionary:
 	var left := {}
-	for k: String in GOODS: left[k] = g.stock[k] - maxi(g.market.deal[k].sell, g.disciples.size() * 4 if k == "rice" else (15 if GOODS[k].lot == 10 else GOODS[k].lot))
+	for k: String in GOODS: left[k] = g.stock[k] - maxi(maxi(g.market.deal[k].sell, Steward.kept(g, k)), g.disciples.size() * 4 if k == "rice" else (15 if GOODS[k].lot == 10 else GOODS[k].lot))
 	var out := {}
 	var t := tastes(s)
 	for i in n * 4:
@@ -276,7 +277,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 	match o.kind:
 		"pill": return g.pills[o.what] >= o.n
 		"gear": return not _piece(g, o).is_empty()
-		"res": return g.stock[o.what] >= o.n
+		"res": return g.stock[o.what] >= o.n + Steward.kept(g, o.what)
 	return o.have >= o.n
 
 ## The plainest piece that will do.

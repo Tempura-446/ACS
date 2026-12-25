@@ -377,4 +377,5 @@ static func betray(g: Dictionary, d: Dictionary, sect: String) -> void:
 	Sim.say(g, "%s left in the night for the %s, with %d spirit stones%s." % [d.name, Sects.ALL[sect].name, coins, " and %s" % took if took else ""], "bad")
 	for o: Dictionary in g.disciples:
 		if o.id != d.id and d.bonds.get(o.id, 0.0) > 25: Mind.remember(g, o, "slight", "%s left without a word" % short(d), -6)
+	Saga.leave(g, d, sect, "foe")
 	Person.remove(g, d, false)

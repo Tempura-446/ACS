@@ -7,7 +7,7 @@ static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
 	return Person.find(g, e.get(k, -1))
 
 static func beds(g: Dictionary) -> int:
-	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "dorm" and r.done).size() * 2
+	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "dorm" and r.done).size() * 2 + Peak.here(g).size()
 
 static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
@@ -35,7 +35,7 @@ static func _can(g: Dictionary, id: String) -> bool:
 	match id:
 		"wanderer": return Person.everyone(g).size() < beds(g)
 		"quarrel": return g.disciples.size() > 1
-		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25
+		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25 and not g.sects.iron.get("gen", 0)
 		"merchant": return g.goal >= 3
 		"manuscript", "comet": return g.goal >= 4
 	return true
@@ -46,6 +46,8 @@ static func view(g: Dictionary) -> Dictionary:
 	if Tales.LIST.has(e.id): return Tales.view(g)
 	if e.id == "fair": return Fairs.view(g)
 	if e.id == "found": return Master.view(g)
+	if e.id == "saga": return Saga.view(g)
+	if e.id == "seat": return Heir.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -85,6 +87,12 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	if g.event.id == "found":
 		Master.choose(g, i)
+		return
+	if g.event.id == "saga":
+		Saga.choose(g, i)
+		return
+	if g.event.id == "seat":
+		g.event = {}
 		return
 	var v := view(g)
 	if i < 0 or i >= v.options.size() or not v.options[i][2]: return

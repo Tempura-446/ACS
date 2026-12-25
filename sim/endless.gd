@@ -88,6 +88,9 @@ static func ascend(g: Dictionary, d: Dictionary) -> void:
 	g.risen += 1
 	g.fame += 40
 	Sim.say(g, "%s stepped off the altar and did not come down. Everyone who sits on this mountain will gather Qi 6%% faster, for good." % d.name, "good")
+	var p := d.duplicate(true)
+	g.fx.append({"kind": "ascend", "pos": d.pos, "who": d.id})
+	g.sky.append({"name": d.name, "look": d.look, "law": d.law, "loyal": d.loyal, "person": p, "at": g.time})
 	Person.remove(g, d, false)
 	for o: Dictionary in Person.everyone(g):
 		Person.feel(g, o, "We saw someone ascend", 20, 10)

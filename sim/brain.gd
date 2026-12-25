@@ -281,7 +281,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				for n: Dictionary in g.nodes:
 					if n.id == t.node and n.regrow <= g.time:
 						var def: Dictionary = Data.NODES[n.kind]
-						g.stock[def.res] += def.yield
+						g.stock[def.res] += maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0)))
 						Board.did(g, d, "gather", def.res, def.yield)
 						if def.has("ore"):
 							g.stock.ore += def.ore

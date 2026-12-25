@@ -16,14 +16,14 @@ static func fresh(g: Dictionary) -> Dictionary:
 	var roots := {}
 	for e: String in Data.ELS: roots[e] = Rng.i(g, 30, 60)
 	roots[Rng.pick(g, Data.ELS)] = Rng.i(g, 75, 95)
-	return {"name": Rng.pick(g, NAMES), "look": Rng.i(g, 0, 9999), "roots": roots, "hearts": [], "acted": -999999}
+	return {"name": Rng.pick(g, NAMES), "look": Rng.i(g, 0, 9999), "roots": roots, "hearts": [], "acted": -999999, "born": g.time - Rng.i(g, 34, 42) * Data.YEAR, "heir": -1, "gift": "none"}
 
 ## Enough of a person for a portrait.
 static func face(g: Dictionary) -> Dictionary:
 	var el: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if g.me.roots[a] >= g.me.roots[b] else b)
-	var law := ""
-	for l: String in Data.LAWS: if Data.LAWS[l].el == el: law = l
-	return {"look": g.me.look, "law": law, "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}
+	var law: String = g.me.get("law", "")
+	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el: law = l
+	return {"look": g.me.look, "law": law, "stage": maxi(5, g.me.get("stage", 5)), "mood": 60, "scars": [], "focus": "balanced"}
 
 static func them(g: Dictionary, h: Dictionary) -> Dictionary:
 	return h.person if h.person else Person.any(g, h.who)

@@ -32,6 +32,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if worn: out.append(["Gear and beast", int(worn)])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
+	if Hardship.mod(g, "qi", 0): out.append([Hardship.LIST[g.want.id].name, int(Hardship.mod(g, "qi", 0))])
 	if d.path == "crooked": out.append(["The Crooked Path", Data.PATHS.crooked.qi])
 	var teacher := Person.any(g, d.master)
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
@@ -73,6 +74,7 @@ static func _advance(g: Dictionary, d: Dictionary) -> void:
 	d.stage += 1
 	d.qi = 0.0
 	d.hp = Person.max_hp(d)
+	g.fx.append({"kind": "rise", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "big": d.stage in [4, 7]})
 	Person.feel(g, d, "A step along the Way", 8, 3)
 	Sim.say(g, "%s reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
 	Person.check_ambition(g, d)
@@ -139,6 +141,7 @@ static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
 	d.qi *= 0.6
 	d.hp = maxf(5.0, d.hp * 0.4)
 	d.insight = minf(100, d.insight + 12)
+	g.fx.append({"kind": "broke", "pos": d.pos, "who": d.id})
 	Person.feel(g, d, "A failed breakthrough", -15, 5)
 	Sim.say(g, "%s failed to break through and lost much of their Qi. The lesson gave 12 insight." % d.name, "bad", d.id)
 	Person.scar(g, d, Rng.pick(g, ["meridian", "demon"]))

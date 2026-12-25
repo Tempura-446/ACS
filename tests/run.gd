@@ -1326,3 +1326,403 @@ func test_endless() -> void:
 		Endless.daily(g)
 		ok(Endless.AGES.has(g.age.id), "an age")
 		Market.pull(g, "rice")
+
+# --- 0.6 ---
+
+func run_to(g: Dictionary, days: float) -> void:
+	var end: int = g.time + int(days * Data.DAY)
+	while g.time < end and not g.lost:
+		Sim.step(g)
+		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if g.trib: g.trib = {}
+		if g.bout: g.bout = {}
+		g.fx.clear()
+
+func staffed(s := 7, n := 6, stage := 4) -> Dictionary:
+	var g := game(s)
+	g.goal = 20
+	for t: String in ["dorm", "dorm", "dorm", "dorm", "kitchen", "yard", "treasury"]: put(g, t)
+	while g.disciples.size() < n: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		Admission.season(d, stage)
+		d.path = "body"
+		d.rank = 2
+		d.hp = Person.max_hp(d)
+		d.born = g.time - 30 * Data.YEAR
+		Arts.tally(g, d)
+	g.next_raid = g.time + 9999 * Data.DAY
+	g.next_event = g.next_raid
+	g.next_want = g.next_raid
+	return g
+
+func test_old_save_5() -> void:
+	var g := SaveGame.load_game("res://tests/v0.5.save")
+	ok(not g.is_empty() and g.disciples.size() > 3, "a sect from 0.5 opens")
+	ok(g.lessons.has("posts") and g.standing.has("raise") and g.me.has("born") and g.peak == {}, "and has everything new")
+	ok(Steward.lesson(g) in ["", "want", "heir", "peak"], "without lectures about what it knows: %s" % Steward.lesson(g))
+	run_to(g, 12)
+	ok(not g.lost, "and goes on")
+
+func test_desk() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	d.rank = 0
+	var key := func(k: String) -> Dictionary:
+		for a: Dictionary in Steward.asks(g): if a.key.begins_with(k): return a
+		return {}
+	ok(key.call("rank").get("to", -9) == d.id, "a rank waits on the desk")
+	ok(Steward.settle(g, key.call("rank"), "yes") and d.rank == 1, "and is given from there")
+	ok(not Steward.settle(g, {"key": "rank%d" % 999, "to": 999}, "yes"), "what is settled stays settled")
+	g.market.orders = [{"id": 501, "hall": "hearth", "from": "Salt Bridge", "sect": "", "taken": false, "until": g.time + 9999, "have": 0.0, "kind": "res", "what": "rice", "n": 20, "fee": 5}]
+	ok(key.call("order").acts.size() == 2, "paid work can be taken or declined")
+	ok(Steward.settle(g, key.call("order"), "take") and g.market.orders[0].taken, "taken")
+	g.stock.rice = 30
+	g.standing.keep.rice = 20
+	ok(not Market.order_ready(g, g.market.orders[0]), "what is kept back is not handed over")
+	g.standing.keep.rice = 0
+	ok(Steward.settle(g, key.call("ready"), "give") and g.stock.rice == 10, "handed over")
+	Halls.take_post(g, d, "guard")
+	d.job.ask = 6
+	g.stock.spirit = 100
+	Steward.hourly(g)
+	ok(d.job.ask == 6, "without orders nobody decides for you")
+	for k: String in ["raise", "rank", "work", "champion", "land"]: g.standing[k] = true
+	Steward.hourly(g)
+	ok(d.job.ask == 0 and d.job.wage == 6, "a standing order agrees to the raise")
+	d.job.ask = 9
+	g.stock.spirit = 2
+	Steward.hourly(g)
+	ok(d.job.ask == 9, "but not with money we do not have")
+	g.stock.spirit = 100
+	g.cup.next = g.time + Data.DAY / 2
+	Steward.hourly(g)
+	ok(g.cup.who == Steward.champion(g).get("id", -1), "the strongest goes to the contest")
+	for a: Array in Sim.alerts(g): ok(a.size() == 2 and a[0] is String, "chips have words")
+
+func test_report() -> void:
+	var g := staffed()
+	g.time = 20 * Data.DAY + 5 * Data.HOUR
+	g.disciples[0].rank = 0
+	Sim.say(g, "Something bad", "bad")
+	Sim.say(g, "Something dull", "info")
+	run_to(g, 0.1)
+	ok(g.report.get("show", false) and g.report.keys.size() > 0, "new matters open the report")
+	ok(g.report.news.any(func(l: Dictionary) -> bool: return l.text == "Something bad") and g.report.news.all(func(l: Dictionary) -> bool: return l.tone != "info"), "the news leaves out what is dull")
+	g.report.show = false
+	Steward._lay(g)
+	ok(not g.report.show, "old matters do not")
+	g.standing.report = "daily"
+	Steward._lay(g)
+	ok(g.report.show, "unless you want it every morning")
+	g.standing.report = "never"
+	g.disciples[1].rank = 0
+	Steward._lay(g)
+	ok(not g.report.show, "or never")
+
+func test_lessons() -> void:
+	var g := game()
+	ok(Steward.lesson(g) == "", "nothing to explain yet")
+	g.goal = 3
+	ok(Steward.lesson(g) == "world", "the world is explained when it opens: %s" % Steward.lesson(g))
+	Steward.learned(g, "world")
+	g.goal = 4
+	ok(Steward.lesson(g) == "", "one thing at a time")
+	g.time += Data.DAY
+	ok(Steward.lesson(g) == "posts", "then the next")
+	g.standing.teach = false
+	ok(Steward.lesson(g) == "", "unless you have heard enough")
+	for id: String in Steward.LESSONS: ok(Steward.LESSONS[id].size() == 3 and Steward.LESSONS[id][1].length() < 330, "lesson %s is short" % id)
+
+func test_plans() -> void:
+	for plan: String in Combat.PLANS:
+		var g := staffed(11)
+		g.hard = 2
+		g.time = 60 * Data.DAY
+		g.raids = 5
+		g.raid_kind = "rival"
+		g.raid_sect = "iron"
+		g.plan = plan
+		if plan == "away":
+			Region.send(g, [g.disciples[0].id, g.disciples[1].id], g.region.sites.filter(func(s: Dictionary) -> bool: return s.known and s.kind != "seat")[0].id)
+		Combat._spawn(g, "rival")
+		var aims: Array = g.enemies.map(func(e: Dictionary) -> String: return e.aim)
+		if plan == "purse": ok(aims.all(func(a: String) -> bool: return a == "stores"), "all of them want the stores")
+		if plan == "wounded": ok(aims.all(func(a: String) -> bool: return a == "weak"), "all of them hunt the weak")
+		if plan == "fire": ok(aims.has("rooms"), "they burn")
+		if plan == "flank": ok(g.enemies[0].pos.distance_to(g.enemies[1].pos) > 12, "two sides: %s" % g.enemies[0].pos.distance_to(g.enemies[1].pos))
+		run_to(g, 1.2)
+		ok(not g.raiding, "%s ends" % plan)
+	var g := staffed(12)
+	g.hard = 2
+	g.raids = 5
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	var seen := {}
+	for i in 60:
+		g.stock.spirit = [5, 120][i % 2]
+		for d: Dictionary in g.disciples: d.hp = Person.max_hp(d) * (0.3 if i % 3 == 0 else 1.0)
+		Combat.scout(g)
+		seen[g.plan] = seen.get(g.plan, 0) + 1
+		if g.plan == "night": ok(Brain.hour({"time": g.next_raid}) < 1.1 and g.next_raid > g.time + 6 * Data.HOUR, "night falls first: %s" % Brain.hour({"time": g.next_raid}))
+	ok(seen.size() >= 3 and seen.has("purse") and seen.has("wounded"), "they look for the weak spot: %s" % seen)
+	g.hard = 0
+	Combat.scout(g)
+	ok(g.plan == "", "a gentle world has no plans")
+
+func test_hardship() -> void:
+	for id: String in Hardship.LIST:
+		var g := staffed(9)
+		g.hard = 2
+		g.stock.wood = 0
+		g.stock.rice = 200
+		g.pills.heal = 1
+		g.want = {"id": id, "from": g.time + Data.DAY, "until": g.time + 4 * Data.DAY}
+		ok(not Hardship.active(g) and Hardship.text(g).length() > 10 and not Hardship.text(g).contains("%"), "%s is announced: %s" % [id, Hardship.text(g)])
+		var hp: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0)
+		g.time += Data.DAY
+		for i in 2: Hardship.daily(g)
+		var now: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0)
+		ok(Hardship.active(g), "%s has come" % id)
+		if id in ["frost", "fever"]: ok(now < hp, "%s hurts" % id)
+		if id == "drought": ok(Hardship.mod(g, "field", 1.0) < 0.5 and Market.aim(g, "rice") > 1.2, "rice is slow and dear")
+		if id == "thin": ok(Hardship.mod(g, "qi", 0) == -25, "Qi is thin")
+		if id == "fever": ok(g.pills.heal == 0, "a pill was used")
+		ok(g.stock.rice < 200 or Halls.has_room(g, "treasury"), "merciless stores leak")
+		g.time += 5 * Data.DAY
+		Hardship.daily(g)
+		ok(g.want.is_empty() and g.next_want > g.time, "%s passes" % id)
+	var g := staffed(9)
+	g.next_want = g.time
+	Hardship.daily(g)
+	ok(g.want.size() > 0 and g.want.from == g.time + 2 * Data.DAY, "two days of warning")
+
+func test_heir() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	var wife: Dictionary = g.disciples[2]
+	Lives.wed(g, d, wife, true)
+	d.loyal = 100.0
+	d.path = "sword"
+	ok(Heir.candidates(g).size() == 6, "six could follow you")
+	ok(not Heir.pressing(g), "there is time")
+	g.me.born = g.time - 69 * Data.YEAR
+	ok(Heir.pressing(g) and Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "heir"), "and then there is not")
+	for i in 40:
+		if g.me.heir == d.id: break
+		d.declined = -999999
+		Heir.ask(g, d)
+	ok(g.me.heir == d.id and not Heir.pressing(g), "named")
+	var was: String = g.me.name
+	var before := Person.attack(o)
+	ok(Heir.succeed(g, "age"), "the seat changes hands")
+	ok(g.me.name == d.name and not g.disciples.has(d) and g.line[0].name == was, "you are %s now" % g.me.name)
+	ok(Person.attack(o) > before, "the new seat's gift reaches everyone")
+	ok(Master.heart(g, wife.id).get("state", "") == "married" and wife.spouse and wife.partner == -1, "and their marriage is yours")
+	ok(g.event.id == "seat" and Events.view(g).options.size() == 1, "you are told")
+	Events.choose(g, 0)
+	ok(g.event.is_empty(), "and sit down")
+	ok(Heir.aside_problem(g) != "" and Heir.sky_problem(g) != "", "not again so soon")
+	run_to(g, 3)
+	# nobody named
+	var h := staffed(8)
+	h.me.born = h.time - 95 * Data.YEAR
+	run_to(h, 25)
+	ok(h.line.size() == 1 and not h.lost, "someone always sits down in the end")
+	# through the sky
+	var s := staffed(9)
+	put(s, "altar")
+	s.endless = true
+	s.risen = 1
+	s.fame = 200
+	s.me.heir = s.disciples[0].id
+	ok(Heir.sky_problem(s) == "" and Heir.succeed(s, "sky") and s.sky.size() == 1 and s.risen == 2, "or leaves upwards")
+
+func test_return() -> void:
+	for tale: String in ["foe", "friend", "caught"]:
+		for i in 4:
+			for s in 2:
+				var g := staffed(20 + s)
+				g.stock.spirit = 40
+				var d: Dictionary = g.disciples[0]
+				d.bonds[g.disciples[1].id] = 60.0
+				Lives.loyalty(g, d, -7, "My wages were not paid")
+				Saga.leave(g, d, "kite", "friend" if tale == "friend" else "foe")
+				Person.remove(g, d, false)
+				ok(g.exiles.size() == 1 and g.exiles[0].why == "wages", "they remember why")
+				g.event = {"id": "saga", "tale": tale, "x": d.id, "recruit": g.exiles[0].person}
+				var v := Events.view(g)
+				if i >= v.options.size(): continue
+				ok(not (v.title + v.text + str(v.options)).contains("%s") and not v.text.contains("{"), "%s reads well" % tale)
+				Events.choose(g, i)
+				ok(g.event.is_empty() or g.event.id != "saga", "%s %d is settled" % [tale, i])
+				run_to(g, 4)
+				ok(g.disciples.filter(func(x: Dictionary) -> bool: return x.id == d.id).size() <= 1 and not g.lost, "nobody is here twice")
+	# leading a raid, falling, and being judged
+	var g := staffed(33, 8, 6)
+	var d: Dictionary = g.disciples[0]
+	Lives.betray(g, d, "kite")
+	ok(g.exiles.size() == 1 and g.exiles[0].sect == "kite", "a traitor is remembered")
+	Saga._lead(g, g.exiles[0])
+	ok(g.raid_sect == "kite" and g.next_raid < g.time + 2 * Data.DAY, "and comes back at the head of others")
+	g.time = 40 * Data.DAY
+	g.next_raid = g.time
+	Sim.step(g)
+	var led: Array = g.enemies.filter(func(e: Dictionary) -> bool: return e.has("exile"))
+	ok(led.size() == 1 and led[0].name == d.name, "walking in front")
+	if led: Combat._hit_enemy(g, led[0], 99999, g.disciples[0])
+	for e: Dictionary in g.enemies.duplicate(): Combat._hit_enemy(g, e, 99999, g.disciples[0])
+	run_to(g, 0.1)
+	ok(g.exiles.size() == 1 and g.exiles[0].state == "caught", "caught")
+	Saga.daily(g)
+	ok(g.event.get("tale", "") == "caught", "and judged")
+
+func test_blood() -> void:
+	var g := staffed()
+	var a: Dictionary = g.disciples[0]
+	var foe: Dictionary = g.disciples[1]
+	var c: Dictionary = g.disciples[2]
+	c.parents = [a.id]
+	a.feud = foe.id
+	foe.feud = a.id
+	Person.remove(g, a, true)
+	ok(g.vows.size() == 1 and g.vows[0].child == c.id and g.vows[0].foe == foe.id, "a child remembers")
+	# the debt passes on again
+	var son: Dictionary = g.disciples[3]
+	son.parents = [foe.id]
+	Person.remove(g, foe, true)
+	ok(g.vows.any(func(v: Dictionary) -> bool: return v.child == c.id and v.foe == son.id), "and so does the other side: %s" % [g.vows])
+	for i in 3:
+		var h := staffed(40 + i)
+		h.event = {"id": "saga", "tale": "vow", "who": h.disciples[0].id, "other": h.disciples[1].id, "of": "Lin Heyu"}
+		ok(Events.view(h).options.size() == 3, "three ways")
+		Events.choose(h, i)
+		ok(h.event.is_empty(), "vow %d" % i)
+		h.event = {"id": "saga", "tale": "stranger", "of": "Lin Heyu", "recruit": Person.create(h, Vector2.ONE)}
+		ok(Events.view(h).title.length() > 3, "stranger")
+		Events.choose(h, i)
+		run_to(h, 2)
+	g.vows = [{"child": -1, "foe": -1, "of": "Mo Anzhi", "stage": 4, "at": 0}]
+	Saga._vows(g)
+	ok(g.event.get("tale", "") == "stranger" and g.event.recruit.name.begins_with("Mo"), "someone's child comes")
+
+func test_letters() -> void:
+	for i in 3:
+		var g := staffed(50 + i)
+		var home: Dictionary = g.disciples[0]
+		var other: Dictionary = g.disciples[1]
+		g.me.hearts = [{"who": home.id, "person": {}, "bond": 60.0, "state": "married", "since": g.time, "secret": false}, {"who": other.id, "person": {}, "bond": 60.0, "state": "lover", "since": g.time, "secret": true}]
+		var c := Lives.born(g, home, {"name": g.me.name, "roots": g.me.roots, "stage": 5})
+		c.mine = true
+		c.parents = [home.id]
+		c.since = g.time - 12 * Data.DAY
+		var found := false
+		for k in 200:
+			found = Saga._letters(g)
+			if found: break
+		ok(found and g.event.tale == "letters", "a child reads")
+		Events.choose(g, i)
+		ok(g.event.is_empty() or g.event.id == "found", "answered %d" % i)
+		if i == 2: ok(Master.heart(g, other.id).is_empty(), "it is over")
+		run_to(g, 2)
+
+func test_sects_change() -> void:
+	var g := staffed()
+	var was: String = Sects.ALL.kite.name
+	g.region.sites.filter(func(s: Dictionary) -> bool: return Region.LAND.has(s.kind))[0].owner = "kite"
+	g.wars = [{"a": "kite", "b": "iron", "until": g.time + 99999}]
+	Sects.fall(g, "kite", "iron")
+	ok(Sects.ALL.kite.name != was and g.wars.is_empty() and Region.held(g, "iron").size() == 1, "%s fell, %s rose" % [was, Sects.ALL.kite.name])
+	ok(g.region.sites.any(func(s: Dictionary) -> bool: return s.sect == "kite" and s.name == Sects.ALL.kite.name), "on the same peak")
+	var name: String = Sects.ALL.kite.name
+	ok(SaveGame.store(g, "user://sects.save"), "stored")
+	var fresh := game(3)
+	ok(Sects.ALL.kite.name == was, "another game keeps its own sects")
+	run_to(fresh, 1)
+	var back := SaveGame.load_game("user://sects.save")
+	ok(Sects.ALL.kite.name == name, "and a loaded one gets its own back")
+	run_to(back, 6)
+	g.sects.iron.gen = 1
+	g.goal = 19
+	ok(Goals.met(g), "a fallen Iron Lotus takes no tribute")
+
+func test_above() -> void:
+	for id: String in ["skyletter", "skyrain", "skyteacher", "skyhound", "skytax", "skyrival"]:
+		for i in 3:
+			var g := staffed(60 + i)
+			g.stock.spirit = 60
+			g.stock.rice = 60
+			Tales.begin(g, [id], {"above": "Lin Heyu", "face": {}})
+			ok(g.event.get("id", "") == id and Events.view(g).text.contains("Lin Heyu"), "%s names them" % id)
+			Events.choose(g, i)
+			run_to(g, 1.5)
+	var g := staffed(61, 7, 10)
+	g.endless = true
+	var d: Dictionary = g.disciples[0]
+	Endless.ascend(g, d)
+	ok(g.sky.size() == 1 and g.sky[0].name == d.name, "remembered above")
+	g.next_sky = g.time
+	var told := 0
+	for i in 40:
+		g.next_sky = maxi(1, g.time)
+		Above.daily(g)
+		if g.event:
+			told += 1
+			Events.choose(g, 0)
+		g.raid_warned = false
+		g.next_raid = g.time + 99999
+		g.enemies = []
+		g.time += Data.DAY
+	ok(told >= 20, "they write: %d" % told)
+
+func test_peak() -> void:
+	var g := staffed(70, 10)
+	ok(Peak.problem(g) != "", "no land, no house")
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+	s.owner = "us"
+	s.known = true
+	for r: String in Peak.COST: g.stock[r] = 200
+	ok(Peak.problem(g) == "", "now we can: %s" % Peak.problem(g))
+	var ids: Array = g.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id)
+	var beds := Admission.free_beds(g)
+	ok(Peak.found(g, s.id, ids, "field") and g.disciples.size() == 7 and g.peak.people.size() == 3, "founded")
+	ok(Admission.free_beds(g) == beds + 3, "three beds are free")
+	ok(Person.any(g, ids[1]).get("id", -1) == ids[1] and Sects.my_power(g) > 0, "they are still ours")
+	var rice: int = g.stock.rice
+	Peak.daily(g)
+	ok(g.stock.rice == rice + 6, "rice comes home")
+	ok(Peak.act(g, "letter") and not Peak.act(g, "letter"), "one letter at a time")
+	for id: String in ["peakasks", "peakproud", "peakquarrel"]:
+		for i in 3:
+			g.event = {}
+			Tales.begin(g, [id], {"who": g.peak.head})
+			ok(not Events.view(g).title.contains("{") and Events.view(g).title.contains(g.peak.name) or id == "peakquarrel", "%s" % Events.view(g).title)
+			Events.choose(g, i)
+	ok(SaveGame.store(g, "user://peak.save") and SaveGame.load_game("user://peak.save").peak.people.size() == 3, "it is saved")
+	ok(Peak.recall(g, g.peak.people[1]) and g.disciples.size() == 8, "someone comes home")
+	ok(Peak.send(g, g.disciples[0]), "someone else goes")
+	g.stock.rice = 900
+	g.stock.meals = 900
+	run_to(g, 30)
+	ok(not g.lost, "a month passes: %s" % [g.log.slice(-5).map(func(l: Dictionary) -> String: return l.text)])
+	# parting
+	for kindly: bool in [true, false]:
+		var h := staffed(71, 10)
+		var t: Dictionary = h.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+		t.owner = "us"
+		for r: String in Peak.COST: h.stock[r] = 200
+		Peak.found(h, t.id, h.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), "watch")
+		var chief: String = Person.any(h, h.peak.head).name
+		Tales.begin(h, ["peaksplit"], {"who": h.peak.head})
+		Peak.part(h, kindly)
+		ok(h.peak.is_empty() and Sects.ALL.values().any(func(x: Dictionary) -> bool: return x.leader == chief), "%s leads a sect now" % chief)
+		run_to(h, 3)
+	# losing the land
+	var h := staffed(72, 10)
+	var t: Dictionary = h.region.sites.filter(func(x: Dictionary) -> bool: return Region.LAND.has(x.kind))[0]
+	t.owner = "us"
+	for r: String in Peak.COST: h.stock[r] = 200
+	Peak.found(h, t.id, h.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), "vein")
+	t.owner = "iron"
+	Peak.daily(h)
+	ok(h.peak.is_empty() and h.disciples.size() == 10, "everyone walks home")

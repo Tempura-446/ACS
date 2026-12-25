@@ -1,5 +1,41 @@
 class_name Combat
 
+## What clever enemies look for before they come, what our scouts notice of it, and what helps against it.
+const PLANS := {
+	"night": {"name": "They mean to come at night", "sign": "They were asking which lamps go out first.", "tip": "Night watchmen and ward towers see them coming. Let people sleep early."},
+	"purse": {"name": "They are after the stores", "sign": "They were counting carts at our store house.", "tip": "A treasury keeps two thirds safe. Spend what you do not want to lose."},
+	"wounded": {"name": "They will go for the wounded", "sign": "They wanted to know who here still limps.", "tip": "Mending pills now. Take Guard off anyone who is hurt."},
+	"flank": {"name": "They will come from two sides", "sign": "They were seen on both ridges at once.", "tip": "Two ward towers, far apart, and people who will fight."},
+	"fire": {"name": "They have brought oil", "sign": "Their mules carry nothing but oil and rope.", "tip": "They go for buildings. Towers slow them, and timber is needed to rebuild."},
+	"away": {"name": "They know who is away", "sign": "They counted who left by the pass, and who has not come back.", "tip": "Call parties home. If two or more are missing, they bring more fighters."},
+}
+
+## How tempting each weak spot looks today.
+static func weak_spots(g: Dictionary) -> Dictionary:
+	var towers: int = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).size()
+	var away: int = g.region.trips.reduce(func(n: int, t: Dictionary) -> int: return n + t.party.size(), 0)
+	var hurt: int = g.disciples.filter(func(d: Dictionary) -> bool: return d.hp < Person.max_hp(d) * 0.6).size()
+	return {
+		"night": 34 - 20 * Halls.holders(g, "nightwatch").size() - 7 * towers,
+		"purse": g.stock.spirit * 0.5 + g.vault.size() * 2 - (18 if Halls.has_room(g, "treasury") else 0) - 8 * Halls.holders(g, "guard").size(),
+		"wounded": hurt * 14, "flank": 30 - 11 * towers, "fire": g.rooms.size() * 1.3 - 6 * towers, "away": away * 13,
+	}
+
+## A day before a raid by people, they settle on a plan. Beasts and the gentle world have none.
+static func scout(g: Dictionary) -> void:
+	g.plan = ""
+	if g.raid_kind == "beast" or g.hard == 0 or g.raids < 2 or g.hard == 1 and not Rng.chance(g, 0.55): return
+	var spots := weak_spots(g)
+	var top := 6.0
+	for k: String in spots:
+		var v: float = spots[k] + Rng.between(g, 0, 12)
+		if v > top:
+			top = v
+			g.plan = k
+	if g.plan == "night":
+		var h := Brain.hour(g)
+		g.next_raid = g.time + int(fposmod(24.0 - h, 24.0) * Data.HOUR) + (0 if fposmod(24.0 - h, 24.0) > 9 else Data.DAY)
+
 ## Thieves are only fought once somebody has seen them. People on watch see twice as far.
 static func alarm(g: Dictionary) -> bool:
 	if g.enemies.is_empty(): return false
@@ -78,6 +114,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary)
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit"})
 	if e.hp > 0 or not g.enemies.has(e): return
 	g.enemies.erase(e)
+	if e.get("exile", -1) >= 0: Saga.down(g, e.exile)
 	_give_back(g, e)
 	if by:
 		by.kills += 1
@@ -173,6 +210,8 @@ static func _won(g: Dictionary) -> void:
 
 static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
+	g.plan = ""
+	Saga.scattered(g)
 	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * Data.DAY)
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
@@ -257,7 +296,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 			e.cool = 10
 			e.busy = e.get("busy", 0) + 1
 			if e.busy < 4: return
-			var part: float = [0.08, 0.12, 0.16][g.hard] / (3.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "treasury" and r.done) else 1.0)
+			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (3.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "treasury" and r.done) else 1.0)
 			e.loot = {}
 			for res: String in ["spirit", "herbs", "rice", "ore"]:
 				var n := int(g.stock[res] * part + 0.5)
@@ -316,7 +355,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float) -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0)
+	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (g.omen if g.raid_kind == "beast" else 1.0)
 
 static func size(g: Dictionary) -> int:
 	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.4][g.hard]), 1, 8)
@@ -336,16 +375,43 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var k := {"Ash wolf": [1.0, 1.0], "Stone boar": [1.5, 0.8], "Mist lynx": [0.75, 1.3], "Thief": [0.8, 0.7]}.get(kind, [1.15, 1.15]) as Array
 	var n := size(g)
 	if what == "thief": n = 1 + int(day / 25.0)
-	n = mini(n, 8)
+	var plan: String = g.plan if what in ["rival", "siege"] else ""
+	if plan == "away" and g.region.trips.reduce(func(v: int, t: Dictionary) -> int: return v + t.party.size(), 0) >= 2: n += 2
+	n = mini(n, [8, 9, 12][g.hard])
 	# Clever attackers do not all run at the nearest sword.
 	var aims: Array = {"thief": ["stores"], "beast": {"Mist lynx": ["weak"], "Stone boar": ["people", "rooms"]}.get(kind, ["people"]), "rival": ["people", "stores", "people", "weak"], "siege": ["people", "rooms", "weak", "people"]}[what]
+	aims = {"purse": ["stores"], "wounded": ["weak"], "fire": ["rooms", "rooms", "people"]}.get(plan, aims)
 	if g.hard == 0 and what != "thief" or g.raids < 2 and what == "beast": aims = ["people"]
+	var other := _across(g, at) if plan == "flank" else at
 	for i in n:
 		var hp: float = (26 + day * 2.3) * k[0] * [0.75, 1.0, 1.25][g.hard]
-		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.21) * k[1] * [0.7, 1.05, 1.3][g.hard], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
+		g.enemies.append({"id": g.next_id, "kind": kind, "pos": Vector2(other if i % 2 else at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": (4 + day * 0.21) * k[1] * [0.7, 1.05, 1.3][g.hard], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
 		g.next_id += 1
+	if human and what != "thief": _head(g, at, n)
+	g.omen = 1.0
 	g.raiding = true
 	g.raid_ends = g.time + Data.DAY
 	if what == "thief": return
 	Sim.say(g, "%s! %d %s in the valley." % ["The %s %s" % [Sects.ALL[g.raid_sect].name, "lays siege to us" if what == "siege" else "attacks"] if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
 	g.fx.append({"pos": Vector2(at), "kind": "raid"})
+
+## The far side of the valley from where the first of them stand.
+static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
+	var c := World.center(g)
+	var want := c * 2 - at
+	var best := at
+	for y in range(want.y - 6, want.y + 7):
+		for x in range(want.x - 6, want.x + 7):
+			if World.reachable(g, x, y) and Vector2(x - want.x, y - want.y).length() < Vector2(best - want).length(): best = Vector2i(x, y)
+	return best
+
+## Someone we used to know, walking in front.
+static func _head(g: Dictionary, at: Vector2i, n: int) -> void:
+	var x := Saga.leader(g)
+	if x.is_empty() or g.enemies.any(func(e: Dictionary) -> bool: return e.get("exile", -1) == x.id): return
+	var d: Dictionary = x.person
+	var e: Dictionary = g.enemies[-1]
+	e.merge({"exile": x.id, "name": d.name, "aim": "people", "hp": maxf(e.hp * 1.5, Person.max_hp(d) * 1.6)}, true)
+	e.max_hp = e.hp
+	e.atk = maxf(e.atk * 1.2, Person.attack(d) * 0.8)
+	Sim.say(g, "%s is walking in front of them, and does not look away." % d.name, "bad")

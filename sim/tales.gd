@@ -5,6 +5,7 @@ class_name Tales
 ## Effects: gain {res: n}, pill {id: n}, mood [text, n] for everyone, mine [text, n], insight / qi for those present,
 ## learn (one person), hurt %, bond, rel, power, scar, relic, item [slot, tier], beast tier, reveal, recruit, raid, lose_day,
 ## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
+## storm (a great beast), house (closeness of the daughter house), partways (it leaves us: 1 kindly, -1 not),
 ## wed, duel, betray, release, and chance: %, "party", "one", "heart", "alone" or "loyal", with win and fail.
 ## Tales marked "called" never come by chance: something in the rules begins them.
 
@@ -73,6 +74,30 @@ const LIST := {
 		"options": [{"label": "Break the door and sit beside them", "chance": "heart", "win": {"demon": -70, "learn": 14, "mine": ["The master came through the door", 10]}, "fail": {"demon": -30, "scar": "demon"}}, {"label": "Burn herbs until it sleeps", "gain": {"herbs": -10}, "demon": -45}, {"label": "Let {who} win this alone", "chance": "alone", "win": {"demon": -100, "learn": 30, "mine": ["I beat it myself", 14]}, "fail": {"scar": "meridian", "hurt": 60, "demon": -20}}]},
 	"feudduel": {"at": "called", "two": true, "title": "Dawn, behind the kitchen", "text": "{who} has sent {other} a formal letter. It is four words long, and one of them is \"dawn\".",
 		"options": [{"label": "Let them settle it", "duel": "blood"}, {"label": "Wooden swords, and you hold the towel", "duel": "wood", "bond": 26}, {"label": "Stand between them", "chance": 50, "win": {"bond": 50}, "fail": {"loyal2": -8, "bond": -8}}]},
+	"ashes": {"at": "called", "title": "What was left over", "text": "{newcomer} is the last of the {was}, as far as anyone knows. They have the great bell's clapper in a sack, and will not say why.",
+		"options": [{"label": "Give them a bed and a hook for the sack", "recruit": true, "mood": ["We took in the last of them", 4]}, {"label": "Buy the clapper and wish them well", "gain": {"spirit": -3, "ore": 9}}, {"label": "Ask what their masters knew", "insight": 7}]},
+	"skyletter": {"at": "called", "title": "A letter folded out of cloud", "text": "It came down the chimney and did not burn. {above} writes that the food is dull, the company is worse, and that there is a parcel.",
+		"options": [{"label": "Unwrap the manual", "item": ["manual", 3]}, {"label": "Unwrap the pills", "pill": {"renewal": 2, "thunder": 1}}, {"label": "Read the letter aloud at supper", "mood": ["A letter from above", 14], "loyal": 4}]},
+	"skyrain": {"at": "called", "title": "Rain that falls upwards", "text": "For an hour the rain over our roofs has been going the wrong way. The old ones say {above} used to do that with soup.",
+		"options": [{"label": "Sit under it", "qi": 45}, {"label": "Catch it in every pot", "gain": {"herbs": 18, "spirit": 8}}, {"label": "Follow where it goes", "insight": 12}]},
+	"skyteacher": {"at": "called", "title": "One hour", "text": "{above} is sitting on the altar steps, slightly see-through, and has one hour before anyone up there notices.",
+		"options": [{"label": "Give the hour to {who}", "learn": 40, "mine": ["An hour with an immortal", 12]}, {"label": "Give everyone a minute", "insight": 9, "mood": ["We saw them again", 8]}, {"label": "Pour tea, and ask how it is", "loyal": 7}]},
+	"skyhound": {"at": "called", "title": "Something followed them down", "text": "{above} left a gate open behind them. What came through it has been sniffing at our walls since midnight, and it is the size of the kitchen.",
+		"options": [{"label": "Get ready", "storm": true}, {"label": "Leave meat and stones by the pass", "gain": {"spirit": -14, "rice": -10}}, {"label": "Let {who} try to lead it away", "chance": "alone", "win": {"mine": ["I walked it to the pass", 14], "learn": 15}, "fail": {"hurt": 60, "storm": true}}]},
+	"skytax": {"at": "called", "title": "An account, overdue", "text": "A clerk with no shadow unrolls a bill. {above} has been drinking on credit in a place where credit is measured in mountains.",
+		"options": [{"label": "Pay it", "gain": {"spirit": -22}}, {"label": "Let {who} argue every line", "chance": "heart", "win": {"gain": {"spirit": 6}, "learn": 10}, "fail": {"gain": {"spirit": -10}, "mood": ["The clerk laughed at us", -5]}}, {"label": "Show the clerk the door", "storm": true, "mood": ["The master did not bow to heaven", 8]}]},
+	"skyrival": {"at": "called", "sect": [-100, 100], "title": "Word gets about", "text": "{above} has been telling people up there that this is the finest mountain in the world. People down here have heard it too, and the {sect} takes it badly.",
+		"options": [{"label": "Say it was a joke", "gain": {"spirit": -6}, "rel": -2}, {"label": "Say it is true", "rel": -16, "mood": ["The finest mountain in the world", 9]}, {"label": "Invite them to come and see", "gain": {"rice": -12}, "rel": 8}]},
+	"skyfall": {"at": "called", "title": "It was not a star", "text": "There is a hole in the herb garden, and {above} is in it. They came back the short way. They remember all of us, and very little of the rest.",
+		"options": [{"label": "Carry them inside", "recruit": true, "mood": ["They came back to us", 10]}, {"label": "Mend them, and send them to the capital's doctors", "gain": {"spirit": -8}, "insight": 10}]},
+	"peakasks": {"at": "called", "title": "A letter from {house}", "text": "{who} writes that all is well, twice, and then that the roof is off, the rice is low and the well has a goose in it.",
+		"options": [{"label": "Send what they need", "gain": {"rice": -18, "wood": -12}, "house": 16}, {"label": "Send advice about the goose", "house": 2, "insight": 2}, {"label": "Tell them to manage", "house": -14}]},
+	"peakproud": {"at": "called", "title": "A letter from {house}", "text": "{who} writes that their youngest beat a travelling swordsman with a broom. There is a drawing. The swordsman looks surprised.",
+		"options": [{"label": "Read it out at supper", "mood": ["News from the daughter house", 8], "house": 8}, {"label": "Ask for the broom", "gain": {"spirit": 6}, "house": -4}, {"label": "Send the youngest a better broom", "gain": {"spirit": -5}, "house": 16}]},
+	"peakquarrel": {"at": "called", "title": "Whose rule is it", "text": "{house} rises an hour later than we do, and has written it on the wall. Some here call it disrespect. {who} calls it sleep.",
+		"options": [{"label": "Let them keep their hour", "house": 14, "mood": ["They sleep later than we do", -4]}, {"label": "One house, one bell", "house": -16, "loyal": 3}, {"label": "Move our own bell instead", "house": 8, "mood": ["An extra hour of sleep", 7], "insight": -3}]},
+	"peaksplit": {"at": "called", "title": "The knot", "text": "{who} has come in person, in new robes of a colour that is not ours. They have not sat down. {house} would like to be called something else.",
+		"options": [{"label": "Tie the new sash yourself", "partways": 1, "mood": ["We let them go well", 6]}, {"label": "Forbid it", "chance": "loyal", "win": {"house": 30}, "fail": {"partways": -1, "loyal": -3}}, {"label": "Ask for one more year, and send gifts", "gain": {"spirit": -15, "rice": -15}, "house": 34}]},
 	"poach": {"at": "called", "title": "A letter that was not for you", "text": "The {sect} has written to {who}. Better rice, a private hall, and a master who remembers names.",
 		"options": [{"label": "Match the offer", "gain": {"spirit": -7}, "mine": ["The master fought for me", 8], "loyal1": 16}, {"label": "Tell them what they mean to this place", "chance": "loyal", "win": {"loyal1": 26, "mine": ["The master knew my name after all", 12]}, "fail": {"betray": true}}, {"label": "Let them go with a blessing", "release": true, "rel": 14}]},
 	"callarms": {"at": "called", "guest": "War messenger", "title": "Ash on the messenger's boots", "text": "The {sect} is at war with the {foe}, and asks which side of the road we are standing on.",
@@ -155,7 +180,7 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	if not e.has("other"): e.other = rest[0].id if rest else -1
 	if t.has("sect") and not e.get("sect", ""): e.sect = Rng.pick(g, sects_for(g, e.id))
 	if t.options.any(func(o: Dictionary) -> bool: return o.has("recruit")):
-		e.recruit = Person.create(g, Vector2(World.center(g)))
+		if not e.has("recruit"): e.recruit = Person.create(g, Vector2(World.center(g)))
 		if Rng.chance(g, t.get("unsure", 0.0)) and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 		if t.options.any(func(o: Dictionary) -> bool: return str(o.get("recruit", "")) == "prodigy") and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 	if e.get("auto", false): _alone(g, e, who)
@@ -199,7 +224,7 @@ static func _find(g: Dictionary, id: int) -> Dictionary:
 static func _words(g: Dictionary, e: Dictionary, s: String) -> String:
 	var sect: String = e.get("sect", "")
 	return s.format({"newcomer": e.get("recruit", {}).get("name", "A stranger"), "who": _find(g, e.who).get("name", "Someone").get_slice(" ", 1), "other": _find(g, e.get("other", -1)).get("name", "another").get_slice(" ", 1),
-		"sect": Sects.ALL[sect].name if sect else "", "foe": Sects.ALL[e.foe].name if e.has("foe") else "", "leader": Sects.ALL[sect].leader if sect else "", "place": Region.site(g, e.get("site", -1)).get("name", "")})
+		"sect": Sects.ALL[sect].name if sect else "", "foe": Sects.ALL[e.foe].name if e.has("foe") else "", "leader": Sects.ALL[sect].leader if sect else "", "above": e.get("above", ""), "was": e.get("was", ""), "house": g.peak.get("name", ""), "place": Region.site(g, e.get("site", -1)).get("name", "")})
 
 static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 	if o.chance is int: return o.chance
@@ -275,6 +300,9 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("student"): out.append("%s teaches them" % who)
 	if o.has("part"): out.append("a marriage ends")
 	if o.has("raid"): out.append("they attack within a day")
+	if o.has("storm"): out.append("a great beast attacks within a day")
+	if o.has("house"): out.append("closeness %+d" % o.house)
+	if o.has("partways"): out.append("they become a sect of their own, %s" % ("and a friend" if o.partways > 0 else "and no friend of ours"))
 	if o.has("lose_day"): out.append("a day's delay")
 	return ", ".join(out)
 
@@ -351,6 +379,7 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 	if o.has("betray") and who: Lives.betray(g, who, e.sect)
 	if o.has("release") and who:
 		Sim.say(g, "%s left for the %s, and bowed at the gate." % [who.name, Sects.ALL[e.sect].name], "info")
+		Saga.leave(g, who, e.sect, "friend")
 		Person.remove(g, who, false)
 	if o.has("reveal"):
 		var n := Region.reveal(g, o.reveal)
@@ -373,6 +402,13 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		g.raid_kind = "rival"
 		g.raid_sect = e.sect
 		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
+	if o.has("storm"):
+		g.raid_kind = "beast"
+		g.raid_sect = ""
+		g.omen = 1.4
+		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
+	if o.has("house") and g.peak: g.peak.bond = clampf(g.peak.bond + o.house, 0, 100)
+	if o.has("partways") and g.peak: Peak.part(g, o.partways > 0)
 	if o.has("lose_day") and trip: trip.at += o.lose_day * Data.DAY
 
 ## What turns up at home belongs to the sect. What turns up on the road belongs to whoever bent down.

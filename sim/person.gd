@@ -55,11 +55,11 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 			return d
 	return {}
 
-## Those at home and those on the road.
+## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
 	var out: Array = g.disciples.duplicate()
 	for t: Dictionary in g.region.trips: out.append_array(t.party)
-	return out
+	return out + Peak.here(g)
 
 ## Someone at home or on the road, or {}.
 static func any(g: Dictionary, id: int) -> Dictionary:
@@ -201,6 +201,8 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	g.disciples.erase(d)
+	Peak.here(g).erase(d)
+	if died: Saga.bury(g, d)
 	# A question about someone who is no longer here does not need an answer.
 	if g.event and d.id in [g.event.get("who", -1), g.event.get("other", -1)]: g.event = {}
 	if g.bout and g.bout.who == d.id: g.bout = {}
