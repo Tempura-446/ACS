@@ -85,3 +85,11 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - **The seat passes on.** Masters age. The player goes on as the heir, whose path gives everyone a gift.
 - **The world turns.** Sects fall and others rise on the same peak. The ascended send help and trouble. A second mountain is a managed house with its own head, not a second map; left alone, it becomes a sect of its own.
 - **Sound and light.** Music by season and danger, work heard near the camera, and light for breakthroughs, strikes and ascents. Map figures are unchanged.
+
+## Only one of each (0.7)
+- **Treasures.** `g.treasures.list` says where each one is: unheard, rumour, prize, sect, ours, lost or gone. The thing itself is an ordinary item with `unique` set, so gear code needs no second system. A daily audit keeps the list and the shelves in step; anything nobody has becomes lost, and is talked about again later. (`sim/relics.gd`)
+- **Powers over numbers.** A legendary treasure is a little stronger than the best forged gear. What sets it apart is one rule it breaks. The hooks sit where the rule lives: fights, tribulations, journeys, theft.
+- **Ways to get one:** a trail of two stops, the Contest, a purchase, a wager, a rival's champion beaten here, or a smith's one masterpiece. Ways to lose one: raiders who come for it, a traitor, a debt, a lost duel, a death on the road.
+- **Mythical treasures** appear only in endless play from day 90, two per world at most. They work only for the keeper their spirit chose, while its trust is 30 or more. Each makes strikes 12% harder and raids 7% larger, cools relations, and can bring a siege.
+- **Legendary beasts** choose a person and grow by days spent together. They cannot be given, sold or stolen.
+- **Sudden revelation.** About once every nine to sixteen days for the sect and four weeks for a person. Insight, curiosity, loss and danger bring it closer. Three sure choices and one gamble. Its ten gifts are never rolled at birth. (`sim/dawn.gd`)

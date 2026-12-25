@@ -154,7 +154,7 @@ static func shop(g: Dictionary, d: Dictionary) -> void:
 	if g.rules.shop:
 		for it: Dictionary in g.vault:
 			var cost := gear_price(g, it)
-			if Items.better(d, it) and d.purse >= cost:
+			if not it.get("unique", "") and Items.better(d, it) and d.purse >= cost:
 				g.vault.erase(it)
 				d.purse -= cost
 				earn(g, "Sold to disciples", cost)
@@ -283,7 +283,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 ## The plainest piece that will do.
 static func _piece(g: Dictionary, o: Dictionary) -> Dictionary:
 	var best := {}
-	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
+	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and not it.get("unique", "") and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
 	return best
 
 static func accept(g: Dictionary, o: Dictionary) -> void:
@@ -348,6 +348,9 @@ static func _collect(g: Dictionary) -> void:
 		var it: Dictionary = g.vault.pop_front()
 		owe -= gear_price(g, it)
 		took.append(it.name)
+		if it.get("unique", ""):
+			var rich: String = g.sects.keys().reduce(func(a: String, b: String) -> String: return a if g.sects[a].wealth >= g.sects[b].wealth else b)
+			Relics.goes(g, it.unique, rich, "Taken for a debt, and sold on to the %s" % Sects.ALL[rich].name)
 	g.fame = maxi(0, g.fame - 10)
 	g.market.loan = {}
 	g.market.lent = g.time + 15 * Data.DAY

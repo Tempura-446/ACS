@@ -38,6 +38,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	var teacher := Person.any(g, d.master)
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
+	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
 	if d.traits.has("proud"): out.append(["Proud", 10])
 	if d.traits.has("prodigy"): out.append(["Prodigy", 20])

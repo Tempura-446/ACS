@@ -326,6 +326,9 @@ func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 	seen[id] = true
 	var fresh := not figs.has(id)
 	var f := _fig(id, actors, func(ci: Figure) -> void:
+		if Data.GREAT.has(ci.key[0]):
+			ci.draw_texture(RelicArt.walker(ci.key[0], ci.key[1]), Vector2(-58, -82))
+			return
 		var k: float = 0.55 + ci.key[1] * 0.09
 		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
 		Art.sprite(ci, ci.key[0]))
@@ -493,6 +496,7 @@ func _effect(x: Dictionary) -> void:
 		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
 		"layer": _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": Look.EL[x.el].lightened(0.35), "age": 0.0, "size": 19})
 		"broke", "ascend": burst(x.kind, x.pos)
+		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)
 			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": col, "age": 0.0, "size": 19})
@@ -506,7 +510,7 @@ func _effect(x: Dictionary) -> void:
 ## Light at a place on the map, with the sound and the shaking that belong to it.
 func burst(kind: String, at: Vector2, color := Color("ffe9a8")) -> void:
 	light.add(kind, Art.iso(at + Vector2(0.5, 0.5)), color)
-	shake = maxf(shake, {"great": 0.6, "strike": 1.0, "ascend": 0.8, "broke": 0.35}.get(kind, 0.0))
+	shake = maxf(shake, {"great": 0.6, "strike": 1.0, "ascend": 0.8, "broke": 0.35, "dawn": 0.25}.get(kind, 0.0))
 	burst_at.emit(kind)
 
 func float_text(pos: Vector2, text: String, color: Color) -> void:

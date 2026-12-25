@@ -437,9 +437,10 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	var def: Dictionary = Data.PILLS[pill]
 	if not Sim.can_afford(g, def.cost): return
 	Sim.pay(g, def.cost)
-	if Rng.chance(g, pill_chance(d, pill) / 100.0):
+	var slow := Relics.on(g, "cauldron")
+	if slow or Rng.chance(g, pill_chance(d, pill) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
-		var two := Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
+		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
 		g.pills[pill] += 2 if two else 1
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
@@ -450,4 +451,4 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	Person.learn(d, "alchemy", 0.8)
 
 static func pill_chance(d: Dictionary, pill: String) -> int:
-	return clampi(int((85 if d.path == "cauldron" else 75) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5), 25, 98)
+	return clampi(int((85 if d.path == "cauldron" else 75) + (20 if d.traits.has("emberear") else 0) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5), 25, 98)

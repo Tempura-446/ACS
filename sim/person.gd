@@ -10,7 +10,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 			break
 	var traits := []
 	while traits.size() < 2:
-		var t: String = Rng.pick(g, Data.TRAITS.keys())
+		var t: String = Rng.pick(g, Data.TRAITS.keys().slice(0, Data.BORN))
 		if not traits.has(t) and t not in Data.RARE_TRAITS:
 			traits.append(t)
 	# A famous sect draws deeper roots and, now and then, a prodigy.
@@ -82,24 +82,27 @@ static func realm(d: Dictionary) -> int:
 static func max_hp(d: Dictionary) -> float:
 	var v: float = 60.0 + Cultivation.level(d) * 20.0
 	if d.traits.has("hardy"): v *= 1.2
+	if d.traits.has("adamant"): v *= 1.25
 	if d.law == "mountain": v *= 1.2
 	return v * (1.0 + sum(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
 	var v: float = 4.0 + d.skills.combat * 0.9 + Cultivation.level(d) * 3.0
 	if d.traits.has("reckless"): v *= 1.2
+	if d.traits.has("swordheart"): v *= 1.3
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
 	if d.get("tiger", false): v *= 1.25
 	return v * (1.0 + sum(d, "attack"))
 
 static func armor(d: Dictionary) -> float:
-	return minf(0.6, d.stage * 0.05 + d.skills.combat * 0.01 + sum(d, "armor"))
+	return minf(0.6, d.stage * 0.05 + d.skills.combat * 0.01 + sum(d, "armor") + (0.08 if d.traits.has("adamant") else 0.0))
 
 static func work_speed(d: Dictionary, skill: String) -> float:
 	var v: float = 0.7 + d.skills[skill] * 0.05
 	if d.traits.has("diligent"): v *= 1.25
 	if d.traits.has("dreamer"): v *= 0.85
+	if skill == "alchemy" and d.traits.has("emberear"): v *= 1.3
 	if d.mood < 25: v *= 0.7
 	if d.get("spur", 0) > 0: v *= 1.2
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)

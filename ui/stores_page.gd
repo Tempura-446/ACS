@@ -61,6 +61,7 @@ func _armoury() -> void:
 			for t in 5: if odds[t]: line.add_child(h.lab("%s %d%%" % [Data.GEAR_TIERS[t][2], odds[t]], 16, Look.TIER[t], true, false))
 			h.body.add_child(line)
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
+	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
 	h.body.add_child(h.section("In the stores"))
 	if g.vault.is_empty(): h.body.add_child(h.lab("Nothing yet. The forge makes gear, and disciples bring things home from the world, though not all of it will reach this room.", 16, Look.MUTED))
 	var all: Array = g.vault.duplicate()
@@ -74,6 +75,7 @@ func _armoury() -> void:
 
 func _item(it: Dictionary) -> void:
 	var v := h._modal(it.name, "%s. %s.%s" % [Items.full_tier(it), Items.describe(g, it), " Made by %s." % it.maker if it.maker else ""], true)
+	h.person.tale_button(v, it)
 	for d: Dictionary in g.disciples:
 		var now: Dictionary = d.gear.get(it.slot, {})
 		v.add_child(h._card(h.row([Portrait.make(d, 40), h.col([h.lab("Give to %s" % Lives.short(d), 17, Look.TEXT, true), h.lab("Wears %s, %s" % [now.name, Items.tier_text(now)] if now else "Has none", 16, Look.MUTED)], 0)], 8), func() -> void:

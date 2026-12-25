@@ -15,6 +15,14 @@ const EL := {"wood": Color("5fb878"), "fire": Color("e2693f"), "earth": Color("c
 ## One colour for each tier, lowest to highest.
 const TIER := [Color("d8cbb4"), Color("f0d060"), Color("86c5f2"), Color("cfa2f5"), Color("ff9a6c")]
 
+const LEGEND := Color("ff7f6e")  ## things there is only one of
+const MYTH := Color("fff0a0")
+
+## The colour a thing's name is written in.
+static func item(it: Dictionary) -> Color:
+	if it.get("unique", ""): return MYTH if it.myth else LEGEND
+	return TIER[it.tier]
+
 static func tone(t: String) -> Color:
 	return {"good": Color("8fd6a8"), "bad": Color("f08a70")}.get(t, MUTED)
 

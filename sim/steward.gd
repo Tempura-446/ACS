@@ -49,6 +49,11 @@ static func asks(g: Dictionary) -> Array:
 	var open: Array = g.market.orders.filter(func(o: Dictionary) -> bool: return not o.taken)
 	if ready: add.call("ready%d" % ready[0].id, "A paid order is ready", -3, [["Hand it over for %d" % ready[0].fee, "give"]])
 	elif open: add.call("order%d" % open[0].id, "Someone wants to hire a hall", -3, [["%s, for %d" % [Market.order_text(open[0]), open[0].fee], "take"], ["Decline", "drop"]])
+	for id: String in Relics.with(g, "rumour"):
+		var e := Relics.entry(g, id)
+		if not g.region.trips.any(func(t: Dictionary) -> bool: return t.site == Relics.next_stop(e) and t.stage == "out"): add.call("trail" + id + str(e.step), "The trail of %s is warm" % Relics.name_of(g, id), -8)
+	for id: String in Relics.with(g, "ours"):
+		if Relics.is_myth(id) and Relics.entry(g, id).spirit.who >= 0 and Relics.entry(g, id).spirit.trust < 30: add.call("spirit" + id, "%s is unhappy" % Relics.MYTH[id].spirit, -8)
 	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: add.call("pay", "Not enough for payday", -4)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
@@ -165,6 +170,8 @@ const LESSONS := {
 	"siege": ["A siege", "They come in waves and stay between them. Use the pauses: mending pills, sleep, repairs.", ""],
 	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
+	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
+	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
 static func _due(g: Dictionary, id: String) -> bool:
@@ -186,6 +193,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"siege": return g.raid_warned and g.raid_kind == "siege"
 		"sky": return not g.sky.is_empty()
 		"peak": return Peak.problem(g) == ""
+		"relic": return not Relics.with(g, "rumour").is_empty()
+		"dawn": return g.dawns > 0
 	return false
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.

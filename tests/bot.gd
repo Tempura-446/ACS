@@ -50,6 +50,7 @@ func run(t: Object, seeds: Array) -> void:
 		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
+		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
 			continue
@@ -114,6 +115,9 @@ func _manage(g: Dictionary, built: int) -> int:
 		var goal := {}
 		for s: Dictionary in g.region.sites:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), s) == "" and (goal.is_empty() or Region.odds(g, fit, s) > Region.odds(g, fit, goal)): goal = s
+		for id: String in Relics.with(g, "rumour"):
+			var stop := Region.site(g, Relics.next_stop(Relics.entry(g, id)))
+			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), stop) == "" and Region.odds(g, fit, stop) >= 45: goal = stop
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
 

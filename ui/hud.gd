@@ -36,6 +36,7 @@ var _use_pill := true
 var _sheet_kind := ""
 var board := BoardPage.new()
 var person := PersonPage.new()
+var treasure := TreasurePage.new()
 var stores := StoresPage.new()
 var halls := HallsPage.new()
 var me := MasterPage.new()
@@ -159,7 +160,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -403,6 +404,7 @@ func follow(text: String, to: int) -> void:
 	elif to == -5: me.gate()
 	elif to == -6: me.heir()
 	elif to == -7: desk.show()
+	elif to == -8: treasure.show()
 	elif text.begins_with("Nobody"): show_people()
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
@@ -733,7 +735,9 @@ func _tab_life(d: Dictionary) -> void:
 	body.add_child(reasons(Person.mood_reasons(d)))
 	body.add_child(section("Nature"))
 	body.add_child(lab(Mind.temper_text(d), 16, Look.MUTED))
-	for t: String in d.traits: body.add_child(lab("%s. %s" % Data.TRAITS[t], 16))
+	for t: String in d.traits:
+		if t in Data.TRAITS.keys().slice(Data.BORN): body.add_child(col([lab(Data.TRAITS[t][0], 18, Look.GOLD, true), lab(Data.TRAITS[t][1] + " A gift of sudden revelation.", 16)], 0))
+		else: body.add_child(lab("%s. %s" % Data.TRAITS[t], 16))
 	body.add_child(section("Remembers"))
 	for m: Dictionary in Mind.strongest(g, d, 6):
 		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
@@ -1000,6 +1004,7 @@ func _site_panel() -> void:
 			_site_panel())]) if t.stage == "out" and not t.own else line)
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		into.add_child(btn("Treasures of the world", treasure.show))
 		_news(into)
 		_pass_drag(into)
 		return
@@ -1007,6 +1012,9 @@ func _site_panel() -> void:
 	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
 	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
 	if s.sect: _sect_panel(into, s.sect)
+	var trail := Relics.here(g, s.id)
+	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
+	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
 	_land(into, s)
 	var aims := _aims(s)
 	if not aims.has(_aim): _aim = aims[0]
@@ -1221,7 +1229,16 @@ func _show_event() -> void:
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)
 	var face: Dictionary = g.event.get("face", g.event.get("recruit", {}))
-	if g.event.get("sect", ""): face = Sects.leader(g.event.sect)
+	if g.event.id == "relic":
+		var art := RelicArt.make(g, g.event.t, 156)
+		v.add_child(art)
+		v.move_child(art, 1)
+	if g.event.id == "dawn":
+		face = Person.any(g, g.event.who)
+		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
+		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
+	if g.event.id == "relic": pass
+	elif g.event.get("sect", ""): face = Sects.leader(g.event.sect)
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)

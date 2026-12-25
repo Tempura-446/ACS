@@ -129,7 +129,7 @@ static func muse(g: Dictionary, d: Dictionary, power_: float) -> void:
 	if d.muse.is_empty(): d.muse = {"type": "heart" if Rng.chance(g, 0.45) else "form", "have": 0.0}
 	d.muse.have += power_
 	if d.muse.have < MUSE: return
-	var tier := clampi(floori(tier_guess(d) + Rng.between(g, -0.7, 0.7)), 0, 4)
+	var tier := clampi(floori(tier_guess(d) + Rng.between(g, -0.7, 0.7)) + (0 if Relics.home(g, "line").is_empty() else 1), 0, 4)
 	var id := invent(g, d.muse.type, Data.LAWS[d.law].el, tier, d.name)
 	var a: Dictionary = g.arts[id]
 	d.muse = {}

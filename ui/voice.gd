@@ -29,6 +29,7 @@ const GIST := {
 	"mission": ["{a} took a paper from the mission board. {b} jokes about the pay."], "art": ["{a} is inventing a new cultivation art. {b} is curious."],
 	"treasure": ["{a} hides something found on a journey. {b} notices."], "demon": ["{a} admits a dark voice inside keeps them awake. {b} steadies them."],
 	"child": ["{a} tells what their child did today. {b} laughs."], "age": ["{a} feels their years. {b} is gentle about it."],
+	"relic": ["{a} speaks in awe of the treasure {m}. {b} is dry about it."], "dawn": ["{a} tries to explain a sudden enlightenment. {b} is kind and practical."],
 	"beast": ["{a} complains fondly about their pet spirit beast {m}. {b} takes its side."], "restless": ["{a} wonders about leaving the sect. {b} says stay."],
 	"war": ["{a} speaks of two other sects at war. {b} is glad it is far away."], "master": ["{a} wonders what the sect master thinks of them. {b} is dry about it."],
 	"teach": ["{a} teaches {b} to breathe and draw in Qi. {b} is learning."], "spar": ["{a} and {b} trade words in a practice bout. {b} is enjoying it."],

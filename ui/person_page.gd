@@ -44,9 +44,19 @@ func talk(d: Dictionary) -> void:
 # --- belongings ---
 
 func item_card(it: Dictionary, note: String, cb: Callable) -> Control:
-	var head := h.row([h.lab(it.name, 18, Look.TIER[it.tier], true), h.lab(Items.stamp(it), 17, Look.TIER[it.tier], true, false)])
-	var foot := h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
+	var head := h.row([h.lab(it.name, 18, Look.item(it), true), h.lab(Items.stamp(it), 17, Look.item(it), true, false)])
+	var foot: Control = h.row([h.lab("%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])
+	if it.get("unique", ""):
+		foot = h.col([h.lab(Relics.power_text(it) + ".", 16, Look.TEXT), h.row([h.lab(Items.stat_text(Items.stats(it)) + ".", 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])], 0)
+		return h._card(h.row([RelicArt.make(g, it.unique, 64), h.col([head, foot], 0)], 10), cb)
 	return h._card(h.col([head, foot], 0), cb)
+
+## A button to the story of a thing there is only one of.
+func tale_button(v: VBoxContainer, it: Dictionary) -> void:
+	if not it.get("unique", ""): return
+	v.add_child(h.btn("Its story", func() -> void: h.treasure.open(it.unique)))
+	var who := Person.any(g, Relics.entry(g, it.unique).get("spirit", {}).get("who", -1)) if it.myth else {}
+	if who: v.add_child(h.lab("Its spirit chose %s. With anyone else, its power sleeps." % who.name, 16, Look.GOLD))
 
 func art_card(a: Dictionary, note: String, cb: Callable) -> Control:
 	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true), h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
@@ -93,6 +103,7 @@ func gear(d: Dictionary) -> void:
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})
 	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	tale_button(v, it)
 	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
@@ -104,6 +115,11 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 func own_dialog(d: Dictionary, it: Dictionary) -> void:
 	var secret: bool = it.hidden
 	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it)], true)
+	if not secret: tale_button(v, it)
+	if Relics.bound(it):
+		v.add_child(h.lab("Nobody owns it, and it cannot be asked for. It chose %s." % Lives.short(d), 16, Look.MUTED))
+		v.add_child(h.btn("Leave them be", h.close_modal))
+		return
 	if it.loan:
 		v.add_child(h.btn("Take it back", func() -> void:
 			Items.take_off(g, d, it.slot)
@@ -144,7 +160,7 @@ func fork(d: Dictionary) -> void:
 func family(d: Dictionary) -> void:
 	var body := h.body
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
-	body.add_child(h.lab("Most live to about %d in this realm." % Data.LIFESPAN[Person.realm(d)], 16, Look.MUTED))
+	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
 	var ties := []
 	for k: Array in [["partner", "Married to %s"], ["master", "Student of %s"], ["student", "Teaches %s"], ["feud", "In a feud with %s"]]:
 		var o := Person.any(g, d[k[0]])

@@ -100,6 +100,12 @@ func go(part: String) -> void:
 	elif part == "n":
 		await grow(24)
 		await ranks()
+	elif part == "o":
+		await grow(20)
+		await relics()
+	elif part == "p":
+		await grow(20)
+		await dawns()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -1043,3 +1049,110 @@ func ranks() -> void:
 	var ran := (Time.get_ticks_msec() - at) / 1000.0
 	print("a day now takes %d seconds" % roundi(Data.DAY / ((g.time - from) / ran)))
 	main.set_speed(0)
+
+## Every painting on one board, then the page, the stories, a trail and a spirit.
+func relics() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	g.goal = maxi(g.goal, 9)
+	var board := GridContainer.new()
+	board.columns = 4
+	var back := ColorRect.new()
+	back.color = Look.INK
+	back.set_anchors_preset(Control.PRESET_FULL_RECT)
+	back.z_index = 90
+	main.hud.root.add_child(back)
+	back.add_child(board)
+	for id: String in Relics.LEGEND.keys() + Relics.MYTH.keys(): board.add_child(RelicArt.make(g, id, 104))
+	for f: Array in [["dragon", 0], ["dragon", 4], ["fox", 0], ["fox", 4], ["bird", 0], ["bird", 4]]:
+		var t := TextureRect.new()
+		t.texture = RelicArt.walker(f[0], f[1])
+		t.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		board.add_child(t)
+	await wait(20)
+	await shot("O1-paintings")
+	back.queue_free()
+	var d: Dictionary = g.disciples[0]
+	for id: String in ["snowless", "ninetail", "blankbook"]: Relics.win(g, id, "Found by %s at the Old Reed Shrine" % d.name)
+	Items.wear(g, d, Relics.piece(g, "snowless"))
+	Items.wear(g, d, Relics.piece(g, "ninetail"))
+	Relics.entry(g, "ninetail").grown = 27.0
+	d.gear.beast.tier = 3
+	g.vault.append(Relics.piece(g, "blankbook"))
+	Relics.daily(g)
+	await wait(20)
+	await shot("O2-wakes")
+	if g.event.get("id", "") == "relic": Events.choose(g, 0)
+	main.hud.close_modal()
+	Relics.rumour(g, "lastgate")
+	await wait(20)
+	await shot("O3-rumour")
+	await press("Mark it on the map")
+	main.hud.treasure.show()
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("O4-page")
+	main.hud.treasure.open("blankbook")
+	await wait(12)
+	await press("Sit down and talk")
+	await wait(12)
+	await shot("O5-spirit")
+	main.hud.treasure.open(Relics.with(g, "sect")[0])
+	await wait(12)
+	await shot("O6-theirs")
+	main.hud.treasure.open("lastgate")
+	await wait(12)
+	await press("Show it on the map")
+	await wait(12)
+	await shot("O7-map")
+	main.hud.close_modal()
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Gear"
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("O8-gear")
+	main.hud.close_sheet()
+	main.hud._tall = false
+	d.pos = Vector2(World.center(g))
+	d.task = {}
+	Items.wear(g, g.disciples[1], Relics.piece(g, "dragonling"))
+	Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
+	for i in 3:
+		g.disciples[i].pos = Vector2(World.center(g)) + Vector2(i * 2 - 2, 2 - i * 2)
+		g.disciples[i].task = {}
+		g.disciples[i].gear.beast.tier = 3
+	main.cam.position = Art.iso(d.pos)
+	main.cam.zoom = Vector2(1.5, 1.5)
+	await wait(40)
+	await shot("O9-walk")
+
+## The world opens for a moment.
+func dawns() -> void:
+	var g: Dictionary = main.g
+	g.event = {}
+	g.enemies.clear()
+	var d: Dictionary = g.disciples[0]
+	d.stage = maxi(d.stage, 3)
+	d.law = d.law if d.law else "tide"
+	d.pos = Vector2(World.center(g))
+	main.cam.position = Art.iso(d.pos) - Vector2(0, 60)
+	g.event = Dawn.begin(g, d, Rng.pick(g, Dawn.SCENES.train).format({"n": Lives.short(d)}))
+	await wait(20)
+	await shot("P1-dawn")
+	await press("Let it stay with them")
+	await wait(2)
+	g.fx.append({"kind": "dawn", "pos": d.pos, "who": d.id, "el": "fire"})
+	await wait(2)
+	for e: Dictionary in main.valley.light.live: e.age = 1.5
+	main.hud.toasts.visible = false
+	await wait(1)
+	await shot("P2-light")
+	main.hud.open_disciple(d.id)
+	main.hud._tab = "Life"
+	main.hud._tall = true
+	main.hud._rebuild(main.hud._sheet_sig.call())
+	await wait(12)
+	await shot("P3-life")
+	print("gift kept: ", d.traits)

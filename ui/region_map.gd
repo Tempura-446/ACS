@@ -56,6 +56,8 @@ func _draw() -> void:
 	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
 	for s: Dictionary in g.region.sites:
 		var at := Vector2(s.x, s.y)
+		if Relics.here(g, s.id):
+			for i in 3: draw_arc(at, 17 + i * 5, 0, TAU, 28, Color(Look.LEGEND, 0.9 - i * 0.28), 2.4)
 		if s.id == picked: draw_arc(at, 20, 0, TAU, 28, Look.GOLD, 3)
 		draw_texture(Studio.me.paint("site/" + (s.kind if s.known else "mist"), Vector2i(44, 44), Vector2(22, 30), 1.0, func(ci: CanvasItem) -> void: _paint_site(ci, s.kind if s.known else "mist")), at - Vector2(22, 30))
 		if s.known and s.owner:

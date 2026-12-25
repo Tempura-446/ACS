@@ -1883,3 +1883,354 @@ func test_polish() -> void:
 	var old := SaveGame.load_game("res://tests/v0.5.save")
 	old.goal = 21
 	ok(Goals.now(old).size() == 3 and old.hints == {}, "an old sect has something to do again")
+
+## A grown sect with the world's treasures set out.
+func legends(s := 80) -> Dictionary:
+	var g := staffed(s, 8)
+	g.goal = 12
+	g.time = 70 * Data.DAY
+	g.next_raid = g.time + 40 * Data.DAY
+	g.treasures.next = 1 << 40
+	g.treasures.ask = 1 << 40
+	g.next_event = g.time + 40 * Data.DAY
+	for d: Dictionary in g.disciples: d.born = g.time - 25 * Data.YEAR
+	return g
+
+func own(g: Dictionary, id: String, d := {}) -> Dictionary:
+	Relics.win(g, id, "Found")
+	var it := Relics.piece(g, id)
+	if d: Items.wear(g, d, it)
+	else: g.vault.append(it)
+	return it
+
+func test_relic_world() -> void:
+	for s in 8:
+		var g := game(s + 1)
+		ok(Relics.with(g, "sect").size() == 3 and Relics.with(g, "prize").size() == 1, "three are held, one is a prize")
+		ok(g.treasures.list.size() == Relics.LEGEND.size() + Relics.MYTH.size(), "all are somewhere")
+	var hans := {}
+	for id: String in Relics.LEGEND.keys() + Relics.MYTH.keys():
+		var d: Dictionary = Relics.LEGEND.get(id, Relics.MYTH.get(id, {}))
+		ok(Relics.POWER.has(d.power) and Data.GEAR[d.slot].has(d.kind) or d.slot == "beast", "%s has a power and a shape" % id)
+		ok(d.clues.size() == (3 if Relics.MYTH.has(id) else 2) and d.clues.all(func(c: String) -> bool: return c.contains("{place}")), "%s leaves a trail" % id)
+		ok(not hans.has(d.han), "one name each")
+		hans[d.han] = 1
+	for slot: String in Relics.MADE: for m: Array in Relics.MADE[slot]: ok(Relics.POWER.has(m[2]), "%s can do something" % m[0])
+	var g := legends()
+	var it := Relics.piece(g, "snowless")
+	ok(Items.stats(it).attack > Items.stats(Items.make(g, "weapon", "sword", 4, "", 3)).attack, "better than anything made")
+	ok(Items.tier_text(it) == "legendary treasure" and Items.stamp(it) == "传世灵宝" and Items.better(g.disciples[0], it), Items.describe(g, it))
+	ok(Items.rank(Relics.piece(g, "banner")) > Items.rank(it), "and the old ones stand above that")
+
+func test_relic_trail() -> void:
+	for id: String in Relics.LEGEND.keys() + Relics.MYTH.keys():
+		var got := false
+		var g := legends(90)
+		for d: Dictionary in g.disciples: grown(g, g.disciples.find(d), 7)
+		Relics.rumour(g, id)
+		ok(g.event.tale == "rumour" and not Events.view(g).text.contains("{"), "%s is talked about" % id)
+		Events.choose(g, 0)
+		var party: Array = [g.disciples[0].id, g.disciples[1].id]
+		for n in 30:
+			if g.treasures.list[id].at != "rumour": break
+			var s := Region.site(g, Relics.next_stop(Relics.entry(g, id)))
+			s.ready = 1 << 40  # a trail does not care that a place has been picked clean
+			Relics.entry(g, id).erase("rest")
+			ok(s.known and Region.send(g, party, s.id), "the way is known: %s" % Region.problem(g, party, s))
+			var t: Dictionary = g.region.trips[-1]
+			t.road = false
+			Region._arrive(g, t, s)
+			ok(g.event.get("id", "") == "relic", "the place has something to say")
+			var v := Events.view(g)
+			ok(not str(v).contains("{who") and not v.text.contains("{"), "in full sentences")
+			Events.choose(g, n % 2 if g.event.tale == "guard" else 0)
+			ok(g.event.is_empty(), "and it is settled")
+			for d: Dictionary in t.party: d.hp = Person.max_hp(d)
+			Region._home(g, t)
+			g.event = {}
+			g.stock.spirit = 60
+			g.stock.herbs = 60
+		ok(g.treasures.list[id].at == "ours", "%s was found in the end" % id)
+		ok(not Relics.find(g, id).is_empty(), "%s is really here" % id)
+		if Relics.LEGEND.has(id) and Relics.LEGEND[id].slot == "beast": ok(Relics.find(g, id).where == "worn", "and has chosen somebody")
+	# Left alone, a rival is quicker.
+	var g := legends()
+	Relics.rumour(g, "drunkard")
+	g.event = {}
+	g.time = Relics.entry(g, "drunkard").until + 1
+	Relics.daily(g)
+	ok(Relics.entry(g, "drunkard").at == "sect", "someone else followed it")
+	# In endless play the talk turns to older things, twice at the most.
+	g.endless = true
+	g.time = 100 * Data.DAY
+	for id: String in ["snowless", "lastgate"]: own(g, id)
+	var quiet := 0
+	for n in 200:
+		g.treasures.next = 0
+		# Legends that led nowhere may be spoken of again; the oldest things never are.
+		for id: String in Relics.with(g, "rumour"): Relics.entry(g, id).at = "gone" if Relics.is_myth(id) else "unheard"
+		var held := Relics.with(g, "sect").size()
+		g.event = {}
+		Relics._rumours(g)
+		quiet += int(Relics.with(g, "sect").size() > held)
+	ok(Relics.MYTH.keys().filter(func(id: String) -> bool: return Relics.entry(g, id).at != "unheard").size() == 2, "two mythical trails in one long life")
+	ok(quiet > 0, "and rivals find some without us")
+
+func test_relic_hands() -> void:
+	var g := legends()
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	own(g, "snowless", d)
+	Relics.daily(g)
+	ok(Relics.entry(g, "snowless").log[-1][1] == "Carried by %s" % d.name, "it remembers who carries it")
+	d.partner = o.id
+	Person.remove(g, d, true)
+	ok(Relics.find(g, "snowless").who.id == o.id, "it passes to the one they loved")
+	Lives.betray(g, o, "iron")
+	ok(Relics.entry(g, "snowless").at == "sect" and Relics.entry(g, "snowless").sect == "iron", "and walks out with a traitor")
+	g = legends()
+	own(g, "eelskin")
+	Items.sell(g, g.vault[-1])
+	ok(Relics.entry(g, "eelskin").at == "sect" and Relics.find(g, "eelskin").is_empty(), "sold, it hangs in somebody's hall")
+	own(g, "ninetail", g.disciples[2])
+	var friend: Dictionary = g.disciples[3]
+	friend.bonds[g.disciples[2].id] = 70.0
+	Person.remove(g, g.disciples[2], true)
+	ok(Relics.find(g, "ninetail").get("who", {}).get("id", -1) == friend.id, "the fox chooses again")
+	for n in 30: Relics.daily(g)
+	ok(friend.gear.beast.tier >= 3, "and grows up: %s" % Items.tier_text(friend.gear.beast))
+	friend.hp = 5.0
+	ok(Relics.saves(g, friend) and not Relics.saves(g, friend), "one tail a year")
+	own(g, "firstbell")
+	g.vault.clear()
+	Relics.daily(g)
+	ok(Relics.entry(g, "firstbell").at == "lost", "what nobody has is out in the world")
+	# The dead of the road leave theirs there.
+	own(g, "nobody", friend)
+	friend.fell_at = 9
+	Person.remove(g, friend, true)
+	ok(Relics.entry(g, "nobody").at == "lost" and Relics.entry(g, "nobody").site == 9, "it lies where they fell")
+	# War.
+	Relics.entry(g, "boneglass").merge({"at": "sect", "sect": "reed"}, true)
+	Relics.spoils(g, "reed", "iron")
+	ok(Relics.entry(g, "boneglass").sect == "iron", "war moves it")
+	g.sects.iron.rel = 50.0
+	g.stock.spirit = 200
+	ok(Relics.buy(g, "boneglass") and Relics.find(g, "boneglass").where == "vault", "a friend may sell it")
+	var tries := 0
+	Relics.goes(g, "boneglass", "iron", "test")
+	g.sects.iron.power = 20.0
+	while Relics.entry(g, "boneglass").at == "sect" and tries < 20:
+		g.treasures.dared = -99999
+		for x: Dictionary in g.disciples: x.hp = Person.max_hp(x)
+		Relics.dare(g, "boneglass")
+		tries += 1
+	ok(Relics.entry(g, "boneglass").at == "ours", "or lose it in a wager")
+
+func test_relic_fights() -> void:
+	# A rival's champion brings theirs, and may leave it here.
+	var g := legends(31)
+	g.raid_sect = "iron"
+	g.raid_kind = "rival"
+	g.raids = 5
+	for id: String in Relics.with(g, "sect"): Relics.entry(g, id).sect = "iron"
+	var seen := false
+	for n in 20:
+		g.enemies = []
+		Combat._spawn(g, "rival")
+		var bearer: Array = g.enemies.filter(func(e: Dictionary) -> bool: return e.has("relic"))
+		if bearer.is_empty(): continue
+		seen = true
+		var id: String = bearer[0].relic
+		Combat._hit_enemy(g, bearer[0], 1e6, g.disciples[0])
+		ok(Relics.entry(g, id).at == "ours" and Relics.find(g, id).where == "vault", "taken in our own valley")
+		break
+	ok(seen, "they do bring it")
+	# They come for ours: whoever wears it is hunted, and it can be won back before the pass.
+	g = legends(32)
+	var d: Dictionary = g.disciples[0]
+	own(g, "ninefold", d)
+	g.hard = 2
+	g.raids = 5
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.treasures.grab = g.next_raid
+	Combat.scout(g)
+	ok(g.plan == "relic" and Combat.sign_text(g).contains("Nine Returns"), Combat.sign_text(g))
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Combat._spawn(g, "rival")
+	var thief: Dictionary = g.enemies.filter(func(e: Dictionary) -> bool: return e.aim == "relic")[0]
+	thief.pos = d.pos
+	d.hp = 1.0
+	Relics.entry(g, "ninefold").used = g.time
+	for n in 40:
+		if thief.item: break
+		Combat._enemy(g, thief)
+	ok(thief.item.get("unique", "") == "ninefold" and thief.aim == "away", "torn from their back")
+	ok(Relics.find(g, "ninefold").where == "raid", "still in the valley")
+	Combat._hit_enemy(g, thief, 1e6, g.disciples[1])
+	ok(Relics.find(g, "ninefold").where == "vault", "and won back")
+	thief = g.enemies[0]
+	g.vault.clear()
+	thief.item = Relics.piece(g, "ninefold")
+	Combat._leave(g, "They leave.")
+	ok(Relics.entry(g, "ninefold").sect == "iron", "or not")
+	# The robe dies instead.
+	own(g, "ninefold", d)
+	Relics.entry(g, "ninefold").used = -99999
+	ok(Relics.saves(g, d) and not Relics.saves(g, d), "once a year")
+	# First blow, thunder, bell.
+	g = legends(33)
+	d = g.disciples[0]
+	own(g, "snowless", d)
+	own(g, "dragonling", d)
+	var before := Person.attack(d)
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.enemies = []
+	Combat._spawn(g, "rival")
+	for e: Dictionary in g.enemies:
+		e.hp = 1e6
+		e.max_hp = 1e6
+	d.pos = g.enemies[0].pos
+	d.cool = 0
+	Combat.fight(g, d)
+	ok(g.enemies.any(func(e: Dictionary) -> bool: return 1e6 - e.hp > before * 3.9), "the first blow counts")
+	d.cool = 999
+	g.fx.clear()
+	for n in 90: Combat.fight(g, d)
+	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "bolt"), "small thunder")
+	# An old friend is let go.
+	Saga.leave(g, g.disciples[2], "iron", "foe")
+	var x: Dictionary = g.exiles[-1]
+	d.bonds[x.id] = 60.0
+	g.enemies[0].merge({"exile": x.id, "name": x.person.name, "hp": 10.0}, true)
+	g.enemies = [g.enemies[0]]
+	d.pos = g.enemies[0].pos
+	d.cool = 0
+	Combat.fight(g, d)
+	ok(g.enemies.is_empty() and g.log.any(func(l: Dictionary) -> bool: return l.text.contains("would not be drawn")), "it will not be drawn against a friend")
+	own(g, "firstbell", g.disciples[1])
+	g.band = {"kind": "thief", "seen": false, "next": 0, "waves": 0}
+	Combat._spawn(g, "thief")
+	ok(Combat.alarm(g), "the bell rings first")
+
+func test_relic_spirit() -> void:
+	for id: String in Relics.MYTH:
+		for way in 3:
+			var g := legends(44)
+			own(g, id)
+			Relics.daily(g)
+			ok(g.event.get("tale", "") == "wake", "%s wakes" % id)
+			var who: int = g.event.who
+			ok(not str(Events.view(g).values()).contains("{"), "and introduces itself")
+			Events.choose(g, way)
+			Relics.rouse(g)
+			ok(Relics.on(g, id) == (way == 0), "%s works with the one it chose" % id)
+			ok((Relics.entry(g, id).at == "gone") == (way == 2), "or goes")
+			if way: continue
+			var d := Person.find(g, who)
+			ok(d.gear.charm.unique == id, "worn")
+			ok(Relics.speak(g, id) != "" and Relics.speak(g, id) == "", "one talk a day")
+			g.stock.spirit = 50
+			g.stock.herbs = 50
+			ok(Relics.offer(g, id) and not Relics.offer(g, id), "one offering at a time")
+			var rel: float = g.sects.reed.rel
+			var born: int = d.born
+			g.next_event = 1e9
+			for r in 3: Relics.daily(g)
+			ok(g.sects.reed.rel < rel, "the others do not like it")
+			if id == "waterclock": ok(d.born == born + 3 * Data.DAY, "nobody grows older")
+			if id == "cauldron":
+				var had: int = g.pills.foundation
+				d.skills.alchemy = 0.0
+				for r in 20:
+					g.stock.herbs = 50
+					g.stock.spirit = 50
+					Brain._finish_pill(g, d, "foundation")
+				ok(g.pills.foundation == had + 40, "never spoiled, always two")
+			ok(Trib.wards(g, d, false).any(func(w: Array) -> bool: return w[1] == -12), "heaven has noticed")
+			# Neglect: it walks to another, and in the end out of the world.
+			Items.take_off(g, d, "charm")
+			for n in 160:
+				g.event = {}
+				Relics.daily(g)
+				for o: Dictionary in g.disciples: if o.gear.has("charm"): Items.take_off(g, o, "charm")
+				g.time += Data.DAY
+				if Relics.entry(g, id).at == "gone": break
+			ok(Relics.entry(g, id).at == "gone" and Relics.entry(g, id).log.any(func(l: Array) -> bool: return str(l[1]).begins_with("Left ")), "the unworthy lose it")
+
+func test_relic_asks() -> void:
+	for tale: String in ["covet", "union"]:
+		for way in 3:
+			for luck in 3:
+				var g := legends(50 + luck)
+				g.stock.spirit = 60
+				var id := "unfinished" if tale == "covet" else "seed"
+				own(g, id)
+				g.event = {"id": "relic", "tale": tale, "t": id, "sect": "kite", "who": g.disciples[0].id}
+				var v := Events.view(g)
+				ok(v.options.size() == 3 and not str(v.values()).contains("{"), "%s is clear" % tale)
+				Events.choose(g, way)
+				ok(g.event.is_empty() and Relics.entry(g, id).at in ["ours", "sect"], "%s %d is settled" % [tale, way])
+				if way == 2: ok(Relics.entry(g, id).sect == "kite", "given away")
+				if tale == "union" and way == 0: ok(g.raid_kind == "siege" and g.next_raid < g.time + 3 * Data.DAY, "and they come")
+
+func test_masterpiece() -> void:
+	var g := legends(61)
+	var d: Dictionary = g.disciples[0]
+	d.skills.craft = 19.0
+	d.traits.append("makerhand")
+	d.path = "cauldron"
+	g.smith.fine = 2
+	var made := {}
+	for n in 300:
+		for r: String in g.stock: g.stock[r] = 90
+		var it := Items.craft(g, d, "armor" if n % 2 else "weapon")
+		if it.get("unique", ""):
+			ok(made.is_empty(), "only one in a lifetime")
+			made = it
+	ok(not made.is_empty() and made.maker == d.name and Relics.def(g, made.unique).name == made.name, "a master makes one: %s" % made.get("name", ""))
+	g.vault.append(made)
+	Lives.betray(g, g.disciples[1], "iron")
+	ok(Relics.entry(g, made.unique).log.size() >= 1, "and it has a history")
+
+func test_dawn() -> void:
+	for gift: String in Dawn.GIFTS:
+		ok(Data.TRAITS.has(gift) and (gift in Data.TRAITS.keys().slice(Data.BORN) or gift == "prodigy"), "%s is a gift nobody is born with" % gift)
+	for s in 30: for t: String in Person.create(game(s + 1), Vector2.ZERO).traits: ok(t in Data.TRAITS.keys().slice(0, Data.BORN), "born plain")
+	for stage: int in [1, 2, 3, 4, 5, 6, 8]:
+		for way in 4:
+			for luck in 2:
+				var g := legends(70 + luck)
+				g.endless = true
+				var d := grown(g, 0, stage)
+				d.scars = ["limp"] if luck else []
+				g.event = Dawn.begin(g, d, "Test.")
+				var gift: String = g.event.gift
+				var v := Events.view(g)
+				ok(v.options.size() == 4 and not str(v).contains("%s"), "four doors")
+				ok(v.options[way][2], "all open")
+				Events.choose(g, way)
+				ok(g.event.is_empty(), "and one taken")
+				if way == 0: ok(d.stage == stage + 1 if stage < 6 else (Cultivation.is_full(d) and d.clear_sky), "stage %d leaps" % stage)
+				if way == 1: ok(d.traits.has(gift) and not Dawn.ready(g, d), "%s stays" % gift)
+				if way == 2 and luck: ok(d.scars.is_empty() and d.demon == 0, "everything set down")
+	var g := legends(75)
+	var d := grown(g, 0, 4)
+	var was := [Person.attack(d), Person.max_hp(d), Lives.lifespan(d), Brain.pill_chance(d, "heal"), Person.armor(d)]
+	d.traits += ["swordheart", "adamant", "longbreath", "emberear"]
+	ok(Person.attack(d) > was[0] and Person.max_hp(d) > was[1] and Lives.lifespan(d) > was[2] and Brain.pill_chance(d, "heal") >= was[3] and Person.armor(d) > was[4], "the gifts do what they say")
+	# Left to itself it happens now and then, not every day.
+	g = legends(76)
+	g.next_dawn = 0
+	var n := 0
+	for i in 60 * Data.DAY:
+		Sim.step(g)
+		if g.event:
+			if g.event.id == "dawn": n += 1
+			Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+		if g.enemies: Combat._leave(g, "")
+		if g.trib: Trib.withdraw(g)
+		Trib.close(g)
+	ok(n >= 2 and n <= 8, "%d revelations in sixty days" % n)

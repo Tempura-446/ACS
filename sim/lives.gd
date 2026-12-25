@@ -145,6 +145,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.feud >= 0: v += 0.1
 	if d.traits.has("serene"): v -= 0.15
 	if d.path == "heart": v -= 0.2
+	if d.traits.has("stillwater"): v -= 1.0
 	if d.partner >= 0: v -= 0.08
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
 	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
@@ -339,8 +340,12 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 
 # --- endings ---
 
+## How long someone may expect to live.
+static func lifespan(d: Dictionary) -> int:
+	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0))
+
 static func _years(g: Dictionary, d: Dictionary) -> bool:
-	var left: int = Data.LIFESPAN[Person.realm(d)] - age(g, d)
+	var left: int = lifespan(d) - age(g, d)
 	if left == 2 and not d.get("old", false):
 		d.old = true
 		Sim.say(g, "%s is %d, and has begun giving things away. A higher realm would give them more years." % [d.name, age(g, d)], "bad", d.id)
@@ -370,8 +375,12 @@ static func _leave(g: Dictionary, d: Dictionary) -> void:
 static func betray(g: Dictionary, d: Dictionary, sect: String) -> void:
 	var took := ""
 	g.vault.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
-	if g.vault and Rng.chance(g, 0.6): took = g.vault.pop_front().name
-	var coins := mini(int(g.stock.spirit), 6)
+	var glass := not Relics.home(g, "bone").is_empty()
+	if g.vault and Rng.chance(g, 0.6) and not glass:
+		var it: Dictionary = g.vault.pop_front()
+		took = it.name
+		if it.get("unique", ""): Relics.goes(g, it.unique, sect, "Stolen by %s, who took it to the %s" % [d.name, Sects.ALL[sect].name])
+	var coins := 0 if glass else mini(int(g.stock.spirit), 6)
 	g.stock.spirit -= coins
 	g.sects[sect].power += Person.might(d) * 0.35
 	Sim.say(g, "%s left in the night for the %s, with %d spirit stones%s." % [d.name, Sects.ALL[sect].name, coins, " and %s" % took if took else ""], "bad")
