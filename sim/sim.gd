@@ -4,7 +4,7 @@ class_name Sim
 static func new_game(seed_: int, sect: String) -> Dictionary:
 	var g := {
 		"v": Data.SAVE_VERSION, "seed": seed_, "rng": seed_ & 0xffffffff, "time": 6 * Data.HOUR, "sect": sect, "next_id": 1,
-		"rooms": [], "disciples": [], "enemies": [], "fallen": [], "log": [], "fx": [],
+		"rooms": [], "disciples": [], "enemies": [], "fallen": [], "log": [], "log_n": 0, "fx": [],
 		"stock": {"wood": 60, "stone": 45, "rice": 24, "meals": 9, "herbs": 4, "spirit": 5},
 		"targets": {"wood": 60, "stone": 60, "spirit": 25},
 		"pills": {"qi": 0, "heal": 0, "foundation": 0, "thunder": 0}, "orders": {"qi": 1, "heal": 1, "foundation": 0, "thunder": 0},
@@ -19,7 +19,8 @@ static func new_game(seed_: int, sect: String) -> Dictionary:
 	return g
 
 static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
-	g.log.append({"t": g.time, "text": text, "tone": tone, "who": who})
+	g.log_n += 1
+	g.log.append({"n": g.log_n, "t": g.time, "text": text, "tone": tone, "who": who})
 	if g.log.size() > 150: g.log.pop_front()
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
@@ -146,3 +147,17 @@ static func unstaffed(g: Dictionary) -> String:
 	for job: String in waiting:
 		if waiting[job] and not g.disciples.any(func(d: Dictionary) -> bool: return d.prio[job] > 0): return job
 	return ""
+
+## The best nearby plot for a room, so newcomers can learn from a good example.
+static func suggest(g: Dictionary, type: String, mat: String) -> Vector2i:
+	var c := World.center(g)
+	var best := c
+	var top := -1e9
+	for y in range(c.y - 9, c.y + 10):
+		for x in range(c.x - 9, c.x + 10):
+			if World.place_problem(g, type, x, y): continue
+			var s: float = FengShui.score(g, {"type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
+			if s > top:
+				top = s
+				best = Vector2i(x, y)
+	return best

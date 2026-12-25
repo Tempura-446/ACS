@@ -299,10 +299,10 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if Rng.chance(g, pill_chance(d, pill) / 100.0):
 		g.pills[pill] += 1
 		d.brewed += 1
-		Sim.say(g, "%s refined a %s." % [d.name, def.name.to_lower()], "info", d.id)
+		Sim.say(g, "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)
 		Person.check_ambition(g, d)
 	else:
-		Sim.say(g, "The furnace cracked: %s ruined a %s." % [d.name, def.name.to_lower()], "bad", d.id)
+		Sim.say(g, "The furnace cracked: %s ruined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "bad", d.id)
 	Person.learn(d, "alchemy", 0.8)
 
 static func pill_chance(d: Dictionary, pill: String) -> int:
