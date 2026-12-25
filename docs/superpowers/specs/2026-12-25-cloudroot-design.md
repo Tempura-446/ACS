@@ -72,3 +72,11 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
   Children take after their parents' roots and are usually better than strangers. (`sim/master.gd`, `sim/lives.gd`)
 - **Endless:** chosen at the start or after winning. Four realms past the Golden Core, an age of the world each year that changes
   the rules, goals that never run out, and ascension, which leaves a lasting gift. (`sim/endless.gd`)
+
+## A longer memory (0.6)
+- **The desk.** Everything that needs the master is one list, answerable in place. Standing orders settle the routine ones. Each system explains itself once, when it first matters.
+- **Raiders with a plan.** At True and Merciless they look for the weak spot: night, the stores, the wounded, two sides, fire, or an absent party. Scouts say which. Merciless adds rot and hard seasons with two days of warning.
+- **People come back.** Whoever leaves goes on living elsewhere and returns as friend or rival, sometimes at the head of a raid. Feuds and debts pass to children. A child may read the master's letters.
+- **The seat passes on.** Masters age. The player goes on as the heir, whose path gives everyone a gift.
+- **The world turns.** Sects fall and others rise on the same peak. The ascended send help and trouble. A second mountain is a managed house with its own head, not a second map; left alone, it becomes a sect of its own.
+- **Sound and light.** Music by season and danger, work heard near the camera, and light for breakthroughs, strikes and ascents. Map figures are unchanged.
