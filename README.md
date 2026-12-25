@@ -9,18 +9,19 @@ No account, no ads, no permissions, never online. Made with Godot 4.8; all art a
 
 ---
 
-## Latest Release (`v0.6.1`)
+## Latest Release (`v0.6.2`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.6.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.6.1/Cloudroot-0.6.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.6.1/Cloudroot-0.6.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.6.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.6.2/Cloudroot-0.6.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.6.2/Cloudroot-0.6.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.6.2, longer days**: A day now lasts two minutes at normal speed instead of 48 seconds. Chronicle has a setting for short, long or very long days.
 - **v0.6.1, the ladder and the polish**: Realms now follow the classic xianxia order: nine layers of Qi Refining, then Foundation, Golden Core, Nascent Soul, Spirit Transformation, Void Refining, Body Integration, Great Vehicle and Crossing Tribulation, with early, middle, late and peak steps. Gear runs from mortal tools (凡器) to immortal artifacts (仙器) and arts from Mortal to Heaven (凡黄玄地天), each in four grades. Pills have ranks and beasts have orders. Trees fade in front of people, pages can be pulled taller, help steps back once read, the second mountain has a painted view, travel has 18 new stories, and Merciless is hard without being random.
 - **v0.6.0, the desk and the heir**: A morning desk with standing orders, hard seasons, an heir who can take your seat, people who leave and come back, letters from the ascended, a second mountain, and lightning, shaking and sound.
 - **v0.5.0, a free world**: Admission day, gatherings, the master's own heart, marriages and children, and endless play.

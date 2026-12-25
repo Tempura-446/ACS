@@ -2,6 +2,9 @@ extends Node
 ## Wires the simulation to the screen: time, camera, touch, saving.
 
 const SPEEDS := [0, 1, 2, 5]
+## How long a day lasts at normal speed. Steps of the world per second; a day is Data.DAY of them.
+const PACES := [["Short days", 10.0], ["Long days", 4.0], ["Very long days", 2.5]]
+var pace := 1
 var g: Dictionary = {}
 var speed := 1
 var before_pause := 1
@@ -29,6 +32,7 @@ func _ready() -> void:
 	config.load("user://settings.cfg")
 	sfx.music = config.get_value("sound", "music", true)
 	sfx.effects = config.get_value("sound", "effects", true)
+	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	add_child(sfx)
 	add_child(Studio.new())
 	add_child(voice)
@@ -87,16 +91,21 @@ func set_speed(s: int) -> void:
 	if s == 0 and speed != 0: before_pause = speed
 	speed = s
 
+## Steps of the world in one second of play.
+func steps() -> float:
+	return PACES[pace][1] * SPEEDS[speed]
+
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
 	config.set_value("sound", "effects", sfx.effects)
+	config.set_value("play", "pace", pace)
 	config.save("user://settings.cfg")
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
 	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
 	if running:
-		_debt = minf(_debt + dt * 10 * SPEEDS[speed], 12)
+		_debt = minf(_debt + dt * steps(), 12)
 		while _debt >= 1:
 			_debt -= 1
 			Sim.step(g)
@@ -106,6 +115,7 @@ func _process(dt: float) -> void:
 			_save_in = 20
 			save()
 	voice.tick(g, dt, running)
+	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(dt, running)
 	if playing: sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt)
 	if _touch.is_empty():

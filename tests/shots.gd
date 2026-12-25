@@ -59,6 +59,7 @@ func press(text: String) -> void:
 func go(part: String) -> void:
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
+	main.pace = 0  # the tours were timed with short days
 	await wait(30)
 	await shot("01-title")
 	await press("Found a new sect")
@@ -1023,3 +1024,22 @@ func ranks() -> void:
 	g.fx.append({"kind": "layer", "pos": d.pos, "who": d.id, "el": "water", "text": Cultivation.han(d)})
 	await wait(20)
 	await shot("N6-tree")
+	await press("Chronicle")
+	await wait(10)
+	await press("Long days")
+	await wait(10)
+	await shot("N7-pace")
+	print("longer days by touch: ", main.pace == 1)
+	main.hud.close_sheet()
+	main.hud.close_modal()
+	g.enemies.clear()
+	g.raiding = false
+	g.next_raid = g.time + 9999
+	g.next_event = g.time + 9999
+	main.set_speed(1)
+	var from: int = g.time
+	var at := Time.get_ticks_msec()
+	await create_timer(5).timeout
+	var ran := (Time.get_ticks_msec() - at) / 1000.0
+	print("a day now takes %d seconds" % roundi(Data.DAY / ((g.time - from) / ran)))
+	main.set_speed(0)
