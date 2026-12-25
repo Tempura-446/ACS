@@ -1441,6 +1441,163 @@ func test_lessons() -> void:
 	ok(Steward.lesson(g) == "", "unless you have heard enough")
 	for id: String in Steward.LESSONS: ok(Steward.LESSONS[id].size() == 3 and Steward.LESSONS[id][1].length() < 330, "lesson %s is short" % id)
 
+## A raid by one of the five sects that is about to be fought in the courtyard.
+func raid(s: int, hard := 1, sect := "iron") -> Dictionary:
+	var g := staffed(s)
+	g.hard = hard
+	g.time = 40 * Data.DAY
+	g.raids = 4
+	g.raid_kind = "rival"
+	g.raid_sect = sect
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	for d: Dictionary in g.disciples:
+		d.prio.guard = 3
+		d.downed = false
+		d.hp = Person.max_hp(d)
+		d.pos = Vector2(World.center(g)) + Vector2(d.id % 3, d.id % 2)
+	Battle.prepare(g)
+	Battle.begin(g)
+	Combat._spawn(g, "rival")
+	return g
+
+func test_battle() -> void:
+	for a: String in ["sword", "crane", "tortoise"]:
+		eq(Battle.answer(Battle.FORMS[a].beats), a, "each formation is somebody's answer")
+	for o: String in Captain.OUR: ok(Battle.ORDERS.has(o) and Captain.BOOK.has(o), "the captain knows our order " + o)
+	for o: String in Captain.THEIR:
+		ok(Battle.FOE.has(o) and Battle.MEET.has(o), "their order has words and weight: " + o)
+		for k: String in Battle.MEET[o]: ok(k == "" or Battle.ORDERS.has(k), "met by a real order")
+	eq(CaptainMind.W.size(), Captain.SIZE, "the mind fits the head")
+	var g := raid(5)
+	var head := Battle.chief(g)
+	ok(not head.is_empty(), "someone leads them")
+	ok(g.battle.foe.form in Battle.FORMS, "they have a formation")
+	eq(Captain.sees(g, head, g.disciples).size(), Captain.IN, "what the captain sees")
+	# The same moment read twice gives the same order; the difficulty changes only how sure they are.
+	var seen := {}
+	for i in 60: seen[Captain.choose(g, head, g.disciples)] = true
+	ok(seen.size() > 1, "a captain cannot be learned by heart")
+	# Formations and orders weigh on blows.
+	var d: Dictionary = g.disciples[0]
+	g.battle.known = {"sword": 50.0, "tortoise": 50.0}
+	g.battle.form = "sword"
+	g.battle.now = {"us": "sword", "them": "crane"}
+	var good := Battle.ours(g, d, head)
+	g.battle.now = {"us": "sword", "them": "tortoise"}
+	ok(good > Battle.ours(g, d, head) * 1.2, "the right formation tells")
+	g.battle.now = {"us": "", "them": ""}
+	var plain := Battle.theirs(g, d)
+	g.battle.order = "back"
+	ok(Battle.theirs(g, d) < plain, "falling back saves blood")
+	g.battle.foe.order = "brace"
+	g.battle.order = "charge"
+	var rash := Battle.ours(g, d, head)
+	g.battle.foe.order = "lure"
+	ok(Battle.ours(g, d, head) > rash, "charge a split line, not a closed one")
+	# Orders.
+	g.battle.auto = true
+	Battle.order(g, "hold")
+	ok(not g.battle.auto and g.battle.order == "hold", "the master takes over by speaking")
+	ok(Battle.post(g, d) != null, "holding is a place")
+	g.battle.stations[d.id] = "back"
+	ok(not Combat.wants_to_fight(g, d), "someone told to stay back stays back")
+	g.battle.stations.clear()
+	# The master's own hand works once.
+	g.battle.act = "spring"
+	d.hp = 5.0
+	ok(Battle.act(g) and d.hp > 5, "a breath of spring")
+	ok(not Battle.act(g), "and only once")
+	# Without the captain there are no orders and no formation.
+	g.battle.foe.order = "press"
+	g.enemies.erase(head)
+	Battle.fell(g, head, d)
+	Battle.tick(g)
+	eq(g.battle.foe.order, "", "nobody gives orders")
+	eq(g.battle.now.them, "", "and nothing holds them together")
+	ok(g.battle.marks.size() > 0, "it is remembered as the turn of the fight")
+
+func test_battle_memory() -> void:
+	var g := raid(6, 2, "moss")
+	g.battle.held = "sword"
+	Battle.over(g, true)
+	eq(Battle.usual(g, "moss"), "sword", "they remember what they met")
+	eq(Battle.usual(g, "iron"), "", "and others do not know it")
+	ok(g.battle.report.won and g.battle.unseen, "there is an account of it")
+	g.sects.moss.seen = {"sword": 4.0}
+	var ready := 0
+	for i in 200:
+		Battle.prepare(g)
+		if g.battle.foe.form == "tortoise" and g.battle.foe.why == "seen": ready += 1
+	ok(ready > 120, "they come prepared for it")
+	g.hard = 0
+	ready = 0
+	for i in 200:
+		Battle.prepare(g)
+		ready += int(g.battle.foe.why == "seen")
+		eq(g.battle.foe.said, g.battle.foe.form, "nobody lies on Gentle")
+	ok(ready < 60, "Gentle enemies seldom learn")
+	# The captain expects what we have done before.
+	g = raid(7, 2, "moss")
+	g.battle.order = "hold"
+	ok(Captain.expect(g)[Captain.OUR.find("charge")] < 0.01, "nothing is expected without reason")
+	g.sects.moss.ways = {"hold": {"charge": 9.0, "hold": 1.0}}
+	ok(Captain.expect(g)[Captain.OUR.find("charge")] > 0.4, "a habit is")
+	# Beasts have no captain.
+	g = raid(8)
+	g.enemies = []
+	g.raid_kind = "beast"
+	g.raid_sect = ""
+	g.band.kind = "beast"
+	Battle.prepare(g)
+	Battle.begin(g)
+	Combat._spawn(g, "beast")
+	ok(Battle.chief(g).is_empty(), "beasts follow nobody")
+	Battle.tick(g)
+	eq(g.battle.now.them, "", "and stand in no line")
+
+func test_battle_whole() -> void:
+	for hard in 3:
+		var g := raid(20 + hard, hard, ["iron", "reed", "kite"][hard])
+		var i := 0
+		while g.raiding and i < 700:
+			Sim.step(g)
+			i += 1
+		ok(not g.raiding, "a raid ends")
+		ok(not g.battle.report.is_empty(), "and is told afterwards")
+		eq(g.battle.foe, {}, "nothing is left over")
+	# A sect saved before there were battles to command.
+	var g := game(9)
+	g.erase("battle")
+	for k: String in g.sects:
+		g.sects[k].erase("seen")
+		g.sects[k].erase("ways")
+	Sim.upgrade(g)
+	ok(g.battle.known.has("tortoise"), "an old sect knows one formation")
+	g.raid_kind = "rival"
+	g.raid_sect = "reed"
+	Battle.prepare(g)
+	Battle.begin(g)
+	Combat._spawn(g, "rival")
+	g.battle.held = "tortoise"
+	Battle.over(g, true)
+	eq(Battle.usual(g, "reed"), "tortoise", "and is remembered too")
+	# The formation master.
+	g.battle.study = 0.0
+	for i in 40: Battle.study(g, g.disciples[0], 10)
+	eq(g.battle.known.size(), 4, "every formation can be worked out")
+
+func test_updates() -> void:
+	for x: Array in [["0.9.1", "0.9.0", true], ["v0.10.0", "0.9.9", true], ["1.0", "0.99.9", true], ["0.9.0", "0.9.0", false], ["0.8.9", "0.9.0", false], ["junk", "0.9.0", false], ["0.9", "0.9.0", false]]:
+		eq(Updater.newer(x[0], x[1]), x[2], "%s after %s" % [x[0], x[1]])
+	var sum := "sha256:" + "a".repeat(64)
+	var make := func(url: String, digest: String) -> String:
+		return JSON.stringify({"tag_name": "v9.1.0", "body": "**Big.** Open `Cloudroot.apk` on the phone.\n\n- **One.** Thing", "assets": [{"browser_download_url": url + ".sha256", "digest": sum, "size": 9}, {"browser_download_url": url, "digest": digest, "size": 5}]})
+	var good := Updater.read(make.call(Updater.HOME + "v9.1.0/a.apk", sum), Updater.HOME)
+	eq([good.version, good.size, good.sum, good.notes], ["9.1.0", 5, "a".repeat(64), "- One. Thing"], "a release is understood")
+	eq(Updater.read(make.call("https://example.com/a.apk", sum), Updater.HOME), {}, "nothing from anywhere else")
+	eq(Updater.read(make.call(Updater.HOME + "a.apk", ""), Updater.HOME), {}, "nothing that cannot be checked")
+	for junk: String in ["", "[]", "{", "{\"tag_name\": 4}", "{\"tag_name\": \"v1\", \"assets\": [3]}"]: eq(Updater.read(junk, Updater.HOME), {}, "nonsense is refused")
+
 func test_plans() -> void:
 	for plan: String in Combat.PLANS:
 		var g := staffed(11)
@@ -2098,7 +2255,7 @@ func test_relic_fights() -> void:
 	d.pos = g.enemies[0].pos
 	d.cool = 0
 	Combat.fight(g, d)
-	ok(g.enemies.any(func(e: Dictionary) -> bool: return 1e6 - e.hp > before * 3.9), "the first blow counts")
+	ok(g.enemies.any(func(e: Dictionary) -> bool: return 1e6 - e.hp > before * 3.9 * Battle.PACE), "the first blow counts")
 	d.cool = 999
 	g.fx.clear()
 	for n in 90: Combat.fight(g, d)

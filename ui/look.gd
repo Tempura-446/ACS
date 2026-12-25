@@ -12,6 +12,8 @@ const MALACHITE := Color("4d8a4a")
 const CINNABAR := Color("dd4a30")
 const EL := {"wood": Color("5fb878"), "fire": Color("e2693f"), "earth": Color("cda055"), "metal": Color("d5dce0"), "water": Color("4f94d4")}
 
+static var scale := 1.0  ## of all text, for eyes that want it larger
+
 ## One colour for each tier, lowest to highest.
 const TIER := [Color("d8cbb4"), Color("f0d060"), Color("86c5f2"), Color("cfa2f5"), Color("ff9a6c")]
 
@@ -69,7 +71,7 @@ static func theme() -> Theme:
 	var han: Font = preload("res://fonts/noto-serif-sc-tiers.woff2")
 	for f: Font in [preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/alegreya-latin-700-normal.woff2")]: f.fallbacks = [han]
 	t.default_font = preload("res://fonts/alegreya-sans-latin-400-normal.woff2")
-	t.default_font_size = 18
+	t.default_font_size = roundi(18 * scale)
 	t.set_color("font_color", "Label", TEXT)
 	for state: String in ["normal", "hover", "pressed", "disabled", "focus"]:
 		var bg: Color = {"normal": RAISED, "hover": RAISED.lightened(0.05), "pressed": MALACHITE.darkened(0.25), "disabled": Color(RAISED, 0.35), "focus": Color.TRANSPARENT}[state]

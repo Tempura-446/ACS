@@ -601,8 +601,31 @@ func _bar(at: Vector2, k: float, col: Color) -> void:
 	over.draw_rect(Rect2(at.x - 13, at.y, 26, 4), Look.INK)
 	over.draw_rect(Rect2(at.x - 12, at.y + 1, 24 * clampf(k, 0, 1), 2), col)
 
+## The captain's pennant, so that nobody has to look for them.
+func _banner(at: Vector2) -> void:
+	var p := at + Vector2(16, -58)
+	over.draw_line(p + Vector2(0, 40), p - Vector2(0, 14), Look.INK, 3)
+	over.draw_line(p + Vector2(0, 40), p - Vector2(0, 14), Look.GOLD, 1.5)
+	var wave := sin(Time.get_ticks_msec() / 260.0) * 2
+	var cloth := PackedVector2Array([p - Vector2(0, 14), p + Vector2(20, -9 + wave), p + Vector2(12, -3 + wave * 0.5), p + Vector2(20, 3 + wave), p + Vector2(0, 4)])
+	over.draw_colored_polygon(cloth, Look.CINNABAR)
+	over.draw_polyline(cloth, Look.INK, 1.2, true)
+
+## A faint line around those who fight as one.
+func _formed(all: Array, mark: String, tint: Color) -> void:
+	var pts := PackedVector2Array()
+	for x: Dictionary in all:
+		if not figs.has(mark % x.id): continue
+		for i in 8: pts.append(figs[mark % x.id].position + Vector2.from_angle(i * TAU / 8) * Vector2(30, 15))
+	if pts.size() < 24: return
+	var hull := Geometry2D.convex_hull(pts)
+	over.draw_colored_polygon(hull.slice(0, -1), Color(tint, 0.07))
+	over.draw_polyline(hull, Color(tint, 0.55), 1.6, true)
+
 func _draw_over() -> void:
 	if g.is_empty(): return
+	if g.enemies and g.battle.now.get("us", ""): _formed(g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight"), "d%d", Look.EL.water)
+	if g.enemies and g.battle.now.get("them", ""): _formed(g.enemies, "e%d", Look.CINNABAR)
 	for r: Dictionary in g.rooms:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
@@ -626,6 +649,7 @@ func _draw_over() -> void:
 			_bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
 			_seal(figs["e%d" % e.id].position + Vector2(-23, -50), e.get("el", ""))
 			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
+			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
 		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
 	for w: Dictionary in g.wonders:

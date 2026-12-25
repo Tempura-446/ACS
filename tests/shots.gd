@@ -112,6 +112,9 @@ func go(part: String) -> void:
 	elif part == "r":
 		await grow(20)
 		await ring()
+	elif part == "s":
+		await grow(20)
+		await command()
 	elif part == "e":
 		await grow(12)
 		await world()
@@ -1358,3 +1361,77 @@ func seek(words: String) -> void:
 		var up: Node = c
 		while up and not up is ScrollContainer: up = up.get_parent()
 		if up: up.ensure_control_visible(c)
+
+## Commanding a battle: the plan, the orders, the account.
+func command() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.hard = 1
+	g.time = maxi(g.time, 30 * Data.DAY + 10 * Data.HOUR)
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		d.downed = false
+		d.stage = maxi(d.stage, 3)
+		d.hp = Person.max_hp(d)
+		d.prio.guard = 3
+		d.pos = Vector2(World.center(g)) + Vector2(i % 3, i / 3)
+	g.raid_kind = "rival"
+	g.raid_sect = "reed"
+	g.plan = "purse"
+	g.raid_warned = true
+	g.next_raid = g.time + 9 * Data.HOUR
+	g.sects.reed.seen = {"tortoise": 2.0}
+	g.battle.known = {"tortoise": 34.0, "sword": 12.0}
+	Battle.prepare(g)
+	main.hud._tall = true
+	main.hud.battle.show()
+	await wait(14)
+	await shot("U1-plan")
+	seek("Where they stand")
+	await wait(6)
+	await shot("U2-stations")
+	shut()
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.begin(g)
+	Combat._spawn(g, "rival")
+	for i in g.enemies.size(): g.enemies[i].pos = Vector2(World.center(g)) + Vector2(4 + i % 3, 1 + i / 3)
+	Battle.order(g, "hold")
+	main.speed = 1
+	main.cam.position = Art.iso(Vector2(World.center(g)) + Vector2(3, 3))
+	for i in 14: Sim.step(g)
+	await wait(6)
+	main._follow = 2.0
+	await wait(70)
+	await shot("U3-fight")
+	Battle.order(g, "protect", g.disciples[0].id)
+	main.hud.battle.refresh()
+	await wait(20)
+	await shot("U4-orders")
+	for i in 600:
+		if g.raiding: Sim.step(g)
+	calm(g)
+	await wait(6)
+	main.hud.battle.report()
+	await wait(12)
+	await shot("U5-report")
+	main.hud.close_modal()
+	Look.scale = 1.15
+	main.hud.root.theme = Look.theme()
+	main.hud._build_top()
+	main.hud._build_nav()
+	main.hud.battle.show()
+	await wait(14)
+	await shot("U6-large")
+	Look.scale = 1.0
+	shut()
+	var u: Updater = main.updater
+	u.found = {"version": "9.9.0", "notes": "- Sect wars. Lead five banners across the ridge.\n- Secret realms.", "size": 171 << 20, "url": "", "sum": "x"}
+	for s: String in ["found", "fetching", "ready"]:
+		u.state = s
+		main.hud.updates.show()
+		await wait(10)
+		await shot("U7-update-" + s)
+	u.state = "found"
+	main.hud.show_title(true)
+	await wait(10)
+	await shot("U8-title")

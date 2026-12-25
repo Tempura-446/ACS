@@ -21,6 +21,7 @@ func _today() -> void:
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.PLANS[g.plan].sign + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
+	h.body.add_child(h.btn("Battle plan", h.battle.show, g.raid_warned))
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.asks(g)
@@ -89,6 +90,7 @@ func _go(id: String, where: String) -> void:
 		"market": h.stores.show("Market")
 		"people": h.show_people()
 		"me": h.me.show()
+		"battle": h.battle.show()
 		"peak": h.peak.show()
 		"treasures": h.treasure.show()
 		"person":

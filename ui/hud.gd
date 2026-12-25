@@ -45,13 +45,17 @@ var halls := HallsPage.new()
 var me := MasterPage.new()
 var desk := DeskPage.new()
 var peak := PeakPage.new()
+var battle := BattlePage.new()
+var updates := UpdatePage.new()
+var can_go_on := false  ## there is a sect to continue
+var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
 # --- small builders ---
 
 func lab(text: String, size := 18, color := Look.TEXT, bold := false, wrap := true) -> Label:
 	var l := Label.new()
 	l.text = Sim.plain(text)
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", roundi(size * Look.scale))
 	l.add_theme_color_override("font_color", color)
 	if bold: l.add_theme_font_override("font", BOLD)
 	if wrap:
@@ -163,16 +167,18 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	for c: Control in [top, alerts, toasts, sheet, place, nav]: root.add_child(c)
+	for c: Control in [top, alerts, toasts, orders, sheet, place, nav]: root.add_child(c)
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.hide()
 	place.hide()
+	orders.hide()
 	var up := Look.board(Look.LACQUER, 14)
+	orders.add_theme_stylebox_override("panel", up)
 	for p: PanelContainer in [sheet, place]: p.add_theme_stylebox_override("panel", up)
 	nav.add_theme_stylebox_override("panel", Look.box(Look.INK, 0, 4, Look.LINE, 1))
 	root.resized.connect(_layout)
@@ -210,6 +216,10 @@ func _layout() -> void:
 	alerts.position = Vector2(l + 8, top.position.y + top.get_combined_minimum_size().y + 6)
 	toasts.position = Vector2(l + 8, alerts.position.y + (alerts.get_combined_minimum_size().y + 6 if alerts.visible else 0.0))
 	toasts.size.x = top.size.x - 16
+	orders.size = Vector2(side, 0)
+	var tall := orders.get_combined_minimum_size().y
+	orders.size.y = tall
+	orders.position = Vector2(s.x - side - (r if wide else 0.0), s.y - 64 - b - tall)
 	_place_layout()
 
 func _place_layout() -> void:
@@ -219,7 +229,7 @@ func _place_layout() -> void:
 
 func covers(p: Vector2) -> bool:
 	if modal: return true
-	for c: Control in [nav, sheet, place]:
+	for c: Control in [nav, sheet, place, orders]:
 		if c.visible and c.get_global_rect().has_point(p): return true
 	for box: Control in [top, alerts]:
 		for c: Control in box.get_children():
@@ -352,6 +362,7 @@ func _process(dt: float) -> void:
 			var s: String = _sheet_sig.call()
 			if s != _sig: _rebuild(s)
 		_refresh_alerts()
+		battle.refresh()
 		if top.get_child_count() > 1 and top.get_child(-1).get_meta("goal", _goal_sig()) != _goal_sig():
 			_goal_open = true
 			_build_top()
@@ -367,7 +378,8 @@ func _process(dt: float) -> void:
 	elif g.won and not g.has("won_seen"): _show_won()
 	elif g.enemies.is_empty() and not place.visible and main.tool == "":
 		var id := Steward.lesson(g)
-		if id: desk.teach(id)
+		if g.battle.unseen: battle.report()
+		elif id: desk.teach(id)
 		elif g.report.get("show", false) and not sheet.visible: desk.show()
 
 func _refresh_alerts() -> void:
@@ -804,7 +816,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -812,8 +824,18 @@ func show_log() -> void:
 			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
 				main.sfx.effects = not main.sfx.effects
 				main.save_settings()),
+			chip("Large text", Look.scale > 1, func() -> void:
+				Look.scale = 1.0 if Look.scale > 1 else 1.15
+				root.theme = Look.theme()
+				_build_top()
+				_build_nav()
+				main.save_settings()),
+			chip("Save battery", Engine.max_fps > 0, func() -> void:
+				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
+				main.save_settings()),
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
+			btn("Updates", updates.show),
 			btn("How things work", desk.lessons),
 			btn("Save and leave", func() -> void:
 				main.save()
@@ -1324,7 +1346,8 @@ func _show_lost() -> void:
 
 func show_title(can_continue: bool) -> void:
 	main.playing = false
-	for c: Control in [top, alerts, nav, sheet, place]: c.hide()
+	can_go_on = can_continue
+	for c: Control in [top, alerts, nav, sheet, place, orders]: c.hide()
 	close_modal()
 	modal = Control.new()
 	modal.theme = root.theme
@@ -1356,8 +1379,13 @@ func show_title(can_continue: bool) -> void:
 		_show_bars()
 		main.resume(), true))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
+	var fresh: bool = main.updater.state in ["found", "ready"]
+	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
+	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	v.add_child(up)
 	v.add_theme_constant_override("separation", 10)
 	m.add_child(v)
+	modal.set_meta("front", true)
 	add_child(modal)
 
 func _show_bars() -> void:

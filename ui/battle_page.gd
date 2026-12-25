@@ -1,0 +1,179 @@
+class_name BattlePage
+extends RefCounted
+## The plan before a raid, the orders during it, and the account afterwards.
+
+var h: Hud
+var g: Dictionary:
+	get: return h.g
+var b: Dictionary:
+	get: return h.g.battle
+
+const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "back": "Does not fight"}
+
+func show() -> void:
+	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.known.keys(), b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
+
+func _body() -> void:
+	if g.raid_warned: _coming()
+	h.hint("battle", "Three or more who stand together fight as a formation. Sword beats crane, crane beats tortoise, tortoise beats sword.")
+	h.body.add_child(h.section("Who gives the orders"))
+	h.body.add_child(h.flow([h.chip("The steadiest of them", b.auto, func() -> void: b.auto = true), h.chip("I will", not b.auto, func() -> void: b.auto = false)]))
+	h.body.add_child(h.lab("They fight soundly without you. They miss about half of what the enemy captain is up to." if b.auto else "Orders appear at the foot of the screen when they come.", 16, Look.MUTED))
+	h.body.add_child(h.section("Formation"))
+	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
+	for k: String in Battle.FORMS: _form(k)
+	h.body.add_child(h.section("Your own hand, once in each raid"))
+	h.body.add_child(h.flow(Battle.ACTS.keys().map(func(k: String) -> Button: return h.chip(Battle.ACTS[k][0], b.act == k, func() -> void: b.act = k))))
+	h.body.add_child(h.lab(Battle.ACTS[b.act][1], 16, Look.MUTED))
+	h.body.add_child(h.section("Where they stand"))
+	for d: Dictionary in g.disciples: _place(d)
+	if b.report: h.body.add_child(h.btn("The last battle, day %d" % b.report.day, report))
+
+func _coming() -> void:
+	var foe: Dictionary = b.foe
+	var lines := []
+	if foe:
+		var f: Dictionary = Battle.FORMS[foe.said]
+		lines.append(h.lab("%s, in %s %s" % [Sects.ALL[g.raid_sect].name, f.name, f.han], 19, Look.tone("bad"), true))
+		lines.append(h.lab("The scouts are certain of it." if foe.sure >= 100 else "The scouts are %d%% sure. It may be a show put on for them. Spies, night watchers and a formation master see more." % foe.sure, 16))
+		var most := Battle.usual(g, g.raid_sect)
+		if most: lines.append(h.lab("They have seen our %s before, and may come ready for it." % Battle.FORMS[most].name, 16, Look.GOLD))
+		if g.hard: lines.append(h.lab("They have counted our fighters, and bring enough for a real fight.", 16))
+	else: lines.append(h.lab("Beasts. They have no captain and no plan.", 19, Look.tone("bad"), true))
+	lines.append(h.lab(Battle.forecast(g) + ".", 17, Look.TEXT, true))
+	h.body.add_child(h.col(lines, 2))
+
+func _form(k: String) -> void:
+	var f: Dictionary = Battle.FORMS[k]
+	var known: bool = b.known.has(k)
+	var words := [h.lab(f.name, 18, Look.GOLD if b.choose == k else (Look.TEXT if known else Look.MUTED), true)]
+	words.append(h.lab(f.text, 16, Look.TEXT if known else Look.MUTED))
+	var said: String = b.foe.get("said", "")
+	var why := Battle.problem(g, k)
+	if not known: words.append(h.lab("Not known yet. A formation master can work it out, and a fallen captain may carry it.", 16, Look.MUTED))
+	elif why: words.append(h.lab(why, 16, Look.tone("bad")))
+	elif Battle.beats(k, said): words.append(h.lab("Beats what the scouts saw", 16, Look.tone("good")))
+	elif Battle.beats(said, k): words.append(h.lab("What the scouts saw beats this", 16, Look.tone("bad")))
+	if known: words.append(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
+	var line := h.row([h.col(words, 0), h.lab(f.han, 26, Look.GOLD if known else Look.MUTED, true, false)], 10)
+	if known: h.body.add_child(h._card(line, func() -> void: b.choose = k))
+	else: h.body.add_child(line)
+
+func _place(d: Dictionary) -> void:
+	var at := Battle.station(g, d)
+	var keys: Array = Battle.STATIONS.keys()
+	var note: String = WHERE[at]
+	if at != "back" and not Combat.wants_to_fight(g, d): note = "Will not fight now"
+	var turn := h.btn(Battle.STATIONS[at], func() -> void:
+		b.stations[d.id] = keys[(keys.find(at) + 1) % keys.size()])
+	turn.custom_minimum_size.x = 112
+	turn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	h.body.add_child(h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), turn], 10))
+
+# --- during ---
+
+var _sig := ""
+
+func open() -> bool:
+	return Battle.on(g) and h.main.playing and not h.sheet.visible and not h.place.visible
+
+## Called a few times a second. The bar is rebuilt only when something on it has changed, and never under a finger.
+func refresh() -> void:
+	var on := open()
+	if h.orders.visible != on:
+		h.orders.visible = on
+		if on:
+			h._goal_open = false
+			h._build_top()
+		h._layout()
+	if not on: return
+	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now])
+	if sig == _sig and h.orders.get_child_count(): return
+	_sig = sig
+	for c in h.orders.get_children():
+		h.orders.remove_child(c)
+		c.queue_free()
+	h.orders.add_child(h.col(_bar(), 6))
+	h._layout.call_deferred()
+
+func _bar() -> Array:
+	var out := []
+	var head := Battle.chief(g)
+	var foe: Dictionary = b.foe
+	var us: String = b.now.get("us", "")
+	var them: String = b.now.get("them", "")
+	if them or us:
+		var good := Battle.beats(us, them)
+		var bad := Battle.beats(them, us)
+		out.append(h.lab("%s against %s" % [Battle.FORMS[us].name if us else "No formation", Battle.FORMS[them].name if them else "no formation"], 16, Look.tone("good") if good else (Look.tone("bad") if bad else Look.TEXT), true))
+	if foe.get("fled", false): out.append(h.lab("They are leaving.", 17, Look.tone("good"), true))
+	elif head and foe.get("order", ""):
+		var o: Array = Battle.FOE[foe.order]
+		var who := Person.find(g, foe.get("mark", -1))
+		out.append(h.lab("Their captain: %s" % o[0].to_lower(), 18, Look.tone("bad"), true))
+		out.append(h.lab(o[1] % (Lives.short(who) if who else "one of us") if "%s" in o[1] else o[1], 16))
+	elif head: out.append(h.lab("Their captain is watching us.", 17, Look.MUTED))
+	elif foe: out.append(h.lab("Their captain is down. They fight each for themselves.", 17, Look.tone("good")))
+	var grid := GridContainer.new()
+	grid.columns = 3
+	for s: String in ["h_separation", "v_separation"]: grid.add_theme_constant_override(s, 6)
+	for k: String in Battle.ORDERS:
+		if k == "captain" and head.is_empty(): continue
+		var ward := _ward()
+		var words: String = Battle.ORDERS[k][0]
+		if k == "protect" and ward: words = "Protect %s" % Lives.short(ward).get_slice(" ", 0)
+		var c := h.chip(words, b.order == k, func() -> void:
+			if k == "protect" and ward.is_empty(): return
+			Battle.order(g, k, ward.id if k == "protect" else -1))
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.custom_minimum_size.y = 48
+		c.clip_text = true
+		for s: String in ["normal", "hover", "pressed"]:
+			var sb: StyleBox = c.get_theme_stylebox(s).duplicate() if c.has_theme_stylebox_override(s) else h.root.theme.get_stylebox(s, "Button").duplicate()
+			sb.content_margin_left = 4
+			sb.content_margin_right = 4
+			c.add_theme_stylebox_override(s, sb)
+		c.add_theme_font_size_override("font_size", 16)
+		c.tooltip_text = Battle.ORDERS[k][1]
+		grid.add_child(c)
+	out.append(grid)
+	var last := [h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
+	if not b.used: last.push_front(h.btn(Battle.ACTS[b.act][0], func() -> void:
+		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	for c: Control in last:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_theme_font_size_override("font_size", 16)
+	out.append(h.row(last, 6))
+	return out
+
+## Whoever they are hunting, or else the one of ours who is worst off.
+func _ward() -> Dictionary:
+	var who := Person.find(g, b.foe.get("mark", -1)) if b.foe.get("order", "") == "hunt" else {}
+	if who and not who.downed: return who
+	var kept := Person.find(g, b.ward)
+	if b.order == "protect" and kept and not kept.downed: return kept
+	var best := {}
+	for d: Dictionary in Battle.line(g): if best.is_empty() or d.hp / Person.max_hp(d) < best.hp / Person.max_hp(best): best = d
+	return best
+
+# --- after ---
+
+func report() -> void:
+	b.unseen = false
+	var r: Dictionary = b.report
+	if r.is_empty(): return
+	var v := h._modal("The valley held" if r.won else "They have gone", "%s, day %d" % [r.who, r.day], true)
+	for l: Array in r.lines: v.add_child(h.lab(l[0], 17, Look.tone(l[1]), true))
+	if r.best:
+		v.add_child(h.section("Who did what"))
+		var top: float = maxf(1, r.best[0].hit)
+		for x: Dictionary in r.best:
+			v.add_child(h.col([h.row([h.lab(x.name, 17, Look.TEXT, true), h.lab("%d damage%s" % [roundi(x.hit), ", %d down" % x.down if x.down else ""], 16, Look.MUTED, false, false)]), h.bar(func() -> float: return x.hit / top, Look.GOLD, 6)], 2))
+	if r.marks:
+		v.add_child(h.section("What turned it"))
+		for m: Array in r.marks: v.add_child(h.lab("%s: %s" % ["At once" if m[0] < Data.HOUR else "After %d hour%s" % [m[0] / Data.HOUR, "" if int(m[0]) / Data.HOUR == 1 else "s"], m[1]], 16))
+	if r.down: v.add_child(h.lab("Down: %s" % ", ".join(r.down), 17, Look.tone("bad"), true))
+	elif r.won: v.add_child(h.lab("Nobody of ours is down.", 17, Look.tone("good")))
+	v.add_child(h.row([h.btn("Battle plan", func() -> void:
+		h.close_modal()
+		show()), h.btn("Close", h.close_modal, true)]))

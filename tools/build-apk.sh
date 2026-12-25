@@ -17,3 +17,11 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="${GODOT_ANDROID_KEYSTORE_RELEASE
 godot --headless --import
 godot --headless --export-release Android build/cloudroot.apk
 test -s build/cloudroot.apk
+# Without these two the updater cannot fetch or install anything, and the export does not complain about a misspelt one.
+python3 - <<'PY'
+import sys, zipfile
+raw = zipfile.ZipFile("build/cloudroot.apk").read("AndroidManifest.xml")
+for p in ("INTERNET", "REQUEST_INSTALL_PACKAGES"):
+    name = "android.permission." + p
+    if name.encode("utf-16le") not in raw and name.encode() not in raw: sys.exit("missing from the manifest: " + name)
+PY

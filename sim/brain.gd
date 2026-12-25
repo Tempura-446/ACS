@@ -62,7 +62,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 	_body(g, d)
 	if d.downed: return
 	var alarm := Combat.alarm(g)
-	if alarm and Combat.wants_to_fight(d):
+	if alarm and Combat.wants_to_fight(g, d):
 		Combat.fight(g, d)
 		return
 	if alarm and Combat.falls_back(g, d): return

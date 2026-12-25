@@ -110,3 +110,17 @@ Floors quicken walking, walls slow everyone, ornaments lend their element to roo
 - A person strikes with their weapon's element and guards with their armour's, and falls back on their law. Forms carry their own.
 - Beasts are chosen when the scouts report (`g.raid_beast`), so the report is true.
 - `Elements.odds` turns matchups into at most 20 points on the road and 12 to 14 in duels and the contest. Always shown.
+
+## Command and captains (0.9)
+
+- `sim/battle.gd` holds both sides: `g.battle` has stations, formations known, the order in force, the enemy's side (`foe`) and the tally for the account. `Battle.ours` and `Battle.theirs` scale each blow by formation, order and `MEET`, the table of what happens when their order meets ours.
+- `sim/captain.gd` chooses the enemy's order. It adds a small network (16 inputs, 10 hidden, 5 orders) to a textbook reply, then picks by weighted chance, so it cannot be learned by heart. Difficulty sets how sure they are, plus how many they bring. Nothing is read that a captain could not see.
+- Memory is per sect: `seen` (formations) and `ways` (which order followed which). Both fade.
+- Training: `tests/train.gd` fights raids and logs them, `tools/train-captain.py` fits the network. On fresh raids it did clearly better than orders at random and about as well as the textbook alone, which always gives the same reply. `train.gd -- matrix` checks that every order of theirs has an answer.
+- `Battle.muster` sizes a sect's raid by our fighters on Normal and Merciless, limited by that sect's power. The plan page says so.
+- A language model was considered for the captain and rejected: too slow for a decision every few seconds, and weaker at this than a network trained for it.
+
+## Updates (0.9)
+
+- `ui/updater.gd` asks the GitHub releases address, at most once a day by itself. It accepts only an APK from this repository's releases with a published SHA-256, checks the file against it, and hands it to Android's installer. Android accepts it only if it is signed with the same key.
+- Needs `INTERNET` and `REQUEST_INSTALL_PACKAGES`; `tools/build-apk.sh` fails if either is missing. The rest of the game never uses the network.
