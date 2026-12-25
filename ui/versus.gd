@@ -9,7 +9,7 @@ var most := 20.0
 
 static func make(name_: String, one: float, two: float, most_: float) -> Versus:
 	var v := Versus.new()
-	v.text = name_
+	v.text = Zh.of(name_)
 	v.a = one
 	v.b = two
 	v.most = most_

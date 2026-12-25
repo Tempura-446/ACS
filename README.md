@@ -4,7 +4,7 @@
 
 Raise disciples from Qi Refining (炼气) to the Golden Core (金丹), shape the valley by feng shui, and survive the tribulation,
 or play endless mode, where the realms go on to the edge of the sky and the world changes age every year.
-No account and no ads. Plays without a connection; it goes online only to look for a newer version of itself, which can be switched off. Made with Godot 4.8; all art and sound is made by code in this repository.
+No account and no ads. Plays without a connection; it goes online only to look for a newer version of itself, which can be switched off. Plays in Chinese (简体中文) or English; change it on the title screen or in the Chronicle. Made with Godot 4.8; all art and sound is made by code in this repository.
 "Cloudroot" is a working title.
 
 ---
@@ -21,6 +21,7 @@ Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releas
 
 ## Highlights
 
+- **v0.10.0, 简体中文**: The whole game in simplified Chinese, written in the language of xianxia novels.
 - **v0.10.0, sect wars**: Lead up to six people against another sect's mountain, by the gate, over the wall or up the goat path. Their captain guesses the way you will come and remembers the last one. Win and name your terms; lose and they may hold your people.
 - **v0.9.0, command your battles**: Formations that beat each other, orders during the fight, and enemy captains with a small trained network behind them who answer your moves and remember how you fight. The game now also finds and installs its own updates.
 - **v0.8.0, the five elements**: Elements beat each other in every fight. Scouts name what is coming, Today shows who should meet it, towers strike with what they are built of, and the right weapon or art matters in raids, on the road and on the contest stage.
@@ -44,7 +45,8 @@ Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releas
     godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a to t)
     godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
     ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
-    python3 tools/han-font.py FULL_FONT.woff2         # after using new Chinese characters
+    godot --headless -s tools/slots.gd                # every picture art/pictures can hold, and its size
+    ZH=1 DAYS=45 godot --headless -s tests/run.gd -- bot 1   # lists every text that still has English in it
 
 `sim/` holds the rules and knows nothing about the screen: `mind.gd` is how disciples think, `sects.gd` and `region.gd`
 the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts and wages, `market.gd` prices and orders,
@@ -54,6 +56,9 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain,
 `relics.gd` the things there is only one of, `dawn.gd` sudden revelations, `stats.gd` attributes, skills and obsessions,
 `elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
+`ui/zh.gd` puts what the rules wrote into Chinese with the sentences in `lang/zh.tsv`.
+`ui/pictures.gd` puts finished pictures from `art/pictures` in the place of drawn ones; `docs/ART.md` has their names and sizes.
+`AGENTS.md` says who works on what.
 `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 

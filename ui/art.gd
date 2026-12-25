@@ -52,6 +52,10 @@ static func atlas() -> Texture2D:
 	return _atlas
 
 static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
+	var made := Pictures.find("sprites/" + name, CELL)
+	if made:
+		ci.draw_texture_rect(made, Rect2(at - FOOT, CELL), false)
+		return
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 

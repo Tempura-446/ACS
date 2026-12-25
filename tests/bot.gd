@@ -5,6 +5,7 @@ extends RefCounted
 const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
+	Zh.on = OS.has_environment("ZH")
 	for s: int in seeds:
 		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
 		var start := Time.get_ticks_msec()
@@ -12,12 +13,13 @@ func run(t: Object, seeds: Array) -> void:
 		var built := 0
 		var seen := 0
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
-		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else 260
+		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
 		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
 			Sim.step(g)
 			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
 				for k: String in tally: if l.text.contains(k): tally[k] += 1
+			if Zh.on: _read(g, seen)
 			seen = g.log_n
 			g.fx.clear()
 			if g.event.get("id", "") == "fair":
@@ -194,3 +196,20 @@ func _tribulation(g: Dictionary) -> void:
 		Trib.strike(g, "guard" if g.trib.wave >= 4 else "endure")
 	if g.trib.result == "dead": print("  a tribulation death")
 	Trib.close(g)
+
+## Puts everything a player could be reading into Chinese. What stays English ends up in Zh.missed.
+func _read(g: Dictionary, seen: int) -> void:
+	for l: Dictionary in g.log: if l.n > seen: Zh.of(l.text)
+	for f: Dictionary in g.fx: if f.has("text"): Zh.of(f.text)
+	for x: Variant in g.get("said", []): if x is Dictionary: Zh.of(str(x.get("text", "")))
+	if g.event:
+		var v := Events.view(g)
+		Zh.of(v.title)
+		Zh.of(v.text)
+		for o: Array in v.options:
+			Zh.of(o[0])
+			Zh.of(o[1])
+	if int(g.time) % 60 == 0: for d: Dictionary in g.disciples:
+		Zh.of(d.name)
+		Zh.of(Brain.describe(d))
+		for m: Dictionary in d.mem: Zh.of(m.text)

@@ -67,9 +67,8 @@ static func board(bg := LACQUER, pad := 14) -> StyleBoxTexture:
 
 static func theme() -> Theme:
 	var t := Theme.new()
-	# The Latin fonts lack the few Chinese characters the tiers and arts use.
-	var han: Font = preload("res://fonts/noto-serif-sc-tiers.woff2")
-	for f: Font in [preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/alegreya-latin-700-normal.woff2")]: f.fallbacks = [han]
+	# The Latin fonts have no Chinese characters. Each borrows them from a face of its own weight.
+	for f: Array in [[preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-400-normal.woff2")], [preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-700-normal.woff2")], [preload("res://fonts/alegreya-latin-700-normal.woff2"), preload("res://fonts/noto-serif-sc-chinese-simplified-700-normal.woff2")]]: f[0].fallbacks = [f[1]] as Array[Font]
 	t.default_font = preload("res://fonts/alegreya-sans-latin-400-normal.woff2")
 	t.default_font_size = roundi(18 * scale)
 	t.set_color("font_color", "Label", TEXT)

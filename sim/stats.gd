@@ -5,7 +5,7 @@ class_name Stats
 ## Ten is ordinary. Every point above or below changes the things named in the text.
 const SIX := {
 	"bone": {"name": "Bone", "han": "根骨", "text": "How much the body can take. Each point above ten: health +2.5%, damage taken -0.4%, and a longer life.", "by": "training and hard labour"},
-	"wit": {"name": "Wit", "han": "悟性", "text": "How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.", "by": "study and writing"},
+	"wit": {"name": "Wit", "han": "慧根", "text": "How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.", "by": "study and writing"},
 	"sense": {"name": "Sense", "han": "神识", "text": "How far the mind reaches. Each point above ten: dodge +0.8%, pills +0.8% and better odds for a party on the road.", "by": "standing watch and working the furnace"},
 	"grace": {"name": "Grace", "han": "风仪", "text": "How gladly others see them come. Each point above ten: friendships grow faster and a cart sells for 0.8% more.", "by": "talking and teaching"},
 	"luck": {"name": "Luck", "han": "气运", "text": "What heaven thinks of them. Each point above ten: critical blows +0.7%, wounds are 5% less often fatal, and revelations come more easily.", "by": "journeys alone"},

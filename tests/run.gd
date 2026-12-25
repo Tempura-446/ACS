@@ -12,7 +12,9 @@ func ok(cond: bool, what: String) -> void:
 
 func _init() -> void:
 	var args := OS.get_cmdline_user_args()
-	if args.has("bot"): Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
+	if args.has("bot"):
+		Bot.new().run(self, Array(args.slice(1)).map(func(a: String) -> int: return int(a)) if args.size() > 1 else [1, 2, 3])
+		for s: String in Zh.missed: print("ENGLISH ", s.c_escape(), " => ", Zh.missed[s].c_escape())
 	elif args.has("only"): for n: String in args.slice(1): call("test_" + n)
 	else:
 		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
@@ -35,6 +37,40 @@ func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
 				g.rooms.append(r)
 				return r
 	return {}
+
+func test_chinese() -> void:
+	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
+	Zh.on = true
+	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为知交。"], ["%s", "%s"],
+			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "以水攻，以火守"], ["09:00, Water", "巳时，水"],
+			["Heyu: to The Lynx Stair, 15 hours left", "和玉：前往猞猁梯，尚需 7 个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉在猞猁梯寻得安之，人尚在世。"],
+			["Everyone's mood +6. Heyu loses 25% health.", "人人心境 +6。和玉失去 25% 气血。"]]:
+		eq(Zh.of(x[0]), x[1], "in Chinese")
+	Zh.leave(["Peach Blossom Sect", "Bob"])
+	ok(Zh.of("Bob is home from The Lynx Stair.").begins_with("Bob"), "a name somebody typed stays as it was typed")
+	Zh.leave([])
+	eq("".join(Zh.words("掌门，请坐。Hello there")), "掌门，请坐。Hello there", "cutting a line loses nothing")
+	for w: String in Zh.words("「掌门，请坐。」"): ok(w[0] not in "，。」", "a line never begins with a closing mark")
+	var hole := RegEx.create_from_string("%[-+0-9.]*[sdf]|\\{\\w+\\}")
+	for l: String in FileAccess.get_file_as_string(Zh.FILE).split("\n", false):
+		var en := l.get_slice("\t", 0)
+		var zh := l.get_slice("\t", 1)
+		var there := hole.search_all(en)
+		var used := hole.search_all(zh)
+		ok(l.count("\t") == 1, "one tab a line: " + l)
+		ok(used.size() <= there.size() or zh.contains("{"), "nothing is asked for that is not there: " + l)
+		for m: RegExMatch in used: if m.get_string()[0] == "{": ok(en.contains(m.get_string()), "a named part exists: " + l)
+		for i in 9: if zh.contains(Zh.MARKS[i]): ok(i < there.size() and not zh.contains("%s"), "a numbered part exists: " + l)
+	var t := Time.get_ticks_msec()
+	Zh.of("They say nobody has ever, and of the for in on at by with, seen the like of it. Not here, and not there, and not in the hills of the west; nor by the river, where it was, they say, and is not.")
+	ok(Time.get_ticks_msec() - t < 1000, "a text nobody has translated does not hold up the game")
+	Zh.on = false
+
+func test_pictures() -> void:
+	for p: String in Pictures.problems(): ok(false, p)
+	var known := Pictures.slots()
+	for k: String in ["sprites/pine0", "people/hair0-1", "relics/snowless", "relics/dragonling-0", "beasts/fox-4", "buildings/kitchen", "buildings/kitchen-jade", "buildings/field-inside", "medals/arts", "icons/rice", "sites/lair"]: ok(known.has(k), "a picture can be made for " + k)
+	for e: Dictionary in [{"grown": 0}, {"grown": 9999}]: ok(known.has("beasts/dragon-%d" % Relics.grade_of(e)), "a great beast has a picture at every age")
 
 func test_voice() -> void:
 	ok(Voice.clean("The rain found my boots again.\nThen stop leaving them by the door.", "Lin", "Tao").size() == 2, "good lines pass")

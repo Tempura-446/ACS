@@ -3,6 +3,7 @@ extends SceneTree
 func _initialize() -> void: go()
 
 func go() -> void:
+	Zh.turn(OS.has_environment("ZH"))
 	var a := OS.get_cmdline_user_args()
 	var v := Voice.new()
 	v.config = ConfigFile.new()

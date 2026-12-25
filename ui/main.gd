@@ -37,6 +37,7 @@ func _ready() -> void:
 	sfx.effects = config.get_value("sound", "effects", true)
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
+	Zh.turn(config.get_value("play", "chinese", true))
 	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
 	add_child(sfx)
 	add_child(Studio.new())
@@ -78,6 +79,7 @@ func _open(game: Dictionary) -> void:
 	g = game
 	voice.forget()
 	hud.g = g
+	Zh.leave([g.sect, g.me.name])
 	_look()
 	cam.zoom = Vector2(1.1, 1.1)
 
@@ -115,6 +117,7 @@ func save_settings() -> void:
 	config.set_value("sound", "effects", sfx.effects)
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
+	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps > 0)
 	config.save("user://settings.cfg")
 

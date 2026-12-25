@@ -209,9 +209,9 @@ func compare(a: Dictionary, b: Dictionary) -> void:
 		v.add_child(Versus.make(x[0], x[1], x[2], maxf(maxf(x[1], x[2]), x[3] * 0.5)))
 	for x: Array in [[a, Look.GOLD], [b, WebChart.COOL]]: v.add_child(h.lab("%s: %s." % [Lives.short(x[0]), Elements.person_text(x[0]).to_lower()], 16, x[1]))
 	v.add_child(h.section("Battle skills"))
-	for k: String in Stats.BATTLE: v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	for k: String in Stats.BATTLE: v.add_child(Versus.make(Zh.skill(k), a.skills[k], b.skills[k], 20.0))
 	v.add_child(h.section("Lifestyle skills"))
-	for k: String in Stats.life(): v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	for k: String in Stats.life(): v.add_child(Versus.make(Zh.skill(k), a.skills[k], b.skills[k], 20.0))
 	v.add_child(h.btn("Close", h.close_modal))
 
 # --- finding the right person ---
@@ -221,7 +221,7 @@ func orders() -> Array:
 	var out := [["", "How they came", func(d: Dictionary) -> float: return -d.id, ""], ["realm", "Realm", func(d: Dictionary) -> float: return Cultivation.level(d) + d.qi * 0.00001, ""], ["might", "Strength", func(d: Dictionary) -> float: return Person.might(d), "%d"],
 		["loyal", "Loyalty", func(d: Dictionary) -> float: return d.loyal, "%d"], ["mood", "Mood", func(d: Dictionary) -> float: return d.mood, "%d"], ["demon", "Inner demon", func(d: Dictionary) -> float: return d.demon, "%d"]]
 	for k: String in Stats.SIX: out.append([k, Stats.SIX[k].name, func(d: Dictionary) -> float: return float(Stats.of(d, k)), "%d"])
-	for k: String in Stats.SKILLS: out.append(["s_" + k, Stats.SKILLS[k].name, func(d: Dictionary) -> float: return d.skills[k], "%d"])
+	for k: String in Stats.SKILLS: out.append(["s_" + k, Zh.skill(k), func(d: Dictionary) -> float: return d.skills[k], "%d"])
 	return out
 
 func order(key: String) -> Array:

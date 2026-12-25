@@ -80,7 +80,7 @@ func _draw() -> void:
 		var c: Color = colors[i] if colors else Look.GOLD
 		var way := _spoke(i)
 		var at := hub + way * (r + 15)
-		var name_: String = names[i]
+		var name_ := Zh.of(names[i])
 		var num := str(roundi(values[i])) + (" / %d" % roundi(rival[i]) if rival else "")
 		var wn := font.get_string_size(name_, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 		var wv := font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x

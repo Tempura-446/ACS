@@ -824,7 +824,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, Zh.on]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -841,6 +841,7 @@ func show_log() -> void:
 			chip("Save battery", Engine.max_fps > 0, func() -> void:
 				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
 				main.save_settings()),
+			btn(Zh.other(), _speak),
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
 			btn("Updates", updates.show),
@@ -1394,11 +1395,21 @@ func show_title(can_continue: bool) -> void:
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
 	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
-	v.add_child(up)
+	var tongue := btn(Zh.other(), func() -> void:
+		_speak()
+		show_title(can_go_on))
+	tongue.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	v.add_child(row([up, tongue]))
+	for b: Button in [up, tongue]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 10)
 	m.add_child(v)
 	modal.set_meta("front", true)
 	add_child(modal)
+
+func _speak() -> void:
+	Zh.turn(not Zh.on)
+	main.voice.tongue()
+	main.save_settings()
 
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
@@ -1410,7 +1421,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
-		e.text = _new[key]
+		e.text = Zh.of(_new[key])
 		e.max_length = most
 		e.custom_minimum_size.y = 48
 		e.select_all_on_focus = true
@@ -1439,6 +1450,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)
+		Zh.leave([g.sect, g.me.name])
 		main.save(), true)]))
 
 # --- the contest ---

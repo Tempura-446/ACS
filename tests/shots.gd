@@ -59,6 +59,7 @@ func press(text: String) -> void:
 func go(part: String) -> void:
 	main = load("res://ui/main.tscn").instantiate()
 	root.add_child(main)
+	Zh.turn(OS.has_environment("ZH"))
 	main.pace = 0  # the tours were timed with short days
 	await wait(30)
 	await shot("01-title")
@@ -123,6 +124,8 @@ func go(part: String) -> void:
 	else:
 		await grow(16)
 		await late()
+	print("ENGLISH LEFT ", Zh.missed.size())
+	for s: String in Zh.missed: print("ENGLISH ", s.c_escape(), " => ", Zh.missed[s].c_escape())
 	quit()
 
 func early() -> void:

@@ -27,7 +27,7 @@ func panel(into: VBoxContainer, id: String) -> void:
 		into.add_child(b)
 	if War.foe(g) == id:
 		into.add_child(h.section("At war, day %d" % (int((g.time - g.feud.since) / Data.DAY) + 1)))
-		into.add_child(h.lab("%s. Whoever wins twice more than they lose can name terms, and so can whoever takes the other's gate." % standing().capitalize(), 16))
+		into.add_child(h.lab("%s. Whoever wins twice more than they lose can name terms, and so can whoever takes the other's gate." % (standing()[0].to_upper() + standing().substr(1)), 16))
 		var fee := War.peace_price(g)
 		var b := h.btn("Offer peace for %d spirit stones" % fee, func() -> void:
 			if War.offer(g): h.main.sfx.play("good")
