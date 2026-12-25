@@ -29,5 +29,11 @@ Single-player, offline, no ads, no energy timers.
 3. *Unity / Unreal*: powerful, but need accounts and licence activation and could not be verified here.
 
 ## Look
-Blue-green landscape painting (qinglu shanshui): malachite and azurite mineral pigment, gold outlines, mist.
-Cinnabar is reserved for danger. Alegreya / Alegreya Sans.
+Earthy tile world: ochre, olive and russet ground in small texels, dark crags with sandy rims, grey-blue water,
+dense dark forest. Rooms are seen from above with thick capped walls. Turquoise spirit grass spreads where feng shui is good.
+Disciples are drawn as finished figures (stand, sit, sword drawn) and painted portraits; both show law, realm and hair.
+All art is original and drawn by code. Cinnabar is reserved for danger. Alegreya / Alegreya Sans.
+
+## Free building
+Floors, carpet, walls and ornaments are drawn by dragging, with an optional mirror axis through the valley's centre.
+Floors quicken walking, walls slow everyone, ornaments lend their element to rooms within 3 tiles. Unlocked by the first goal.

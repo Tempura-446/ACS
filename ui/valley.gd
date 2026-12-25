@@ -210,8 +210,8 @@ func refresh(dt: float, moving: bool) -> void:
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.oval(ci, Vector2(0, 1), Vector2(9, 3.4), Color(0, 0.08, 0.1, 0.35))
-			Art.person(ci, d))
-		f.show_as([d.law, d.stage, d.mood > 50])
+			ci.draw_texture_rect(Studio.me.picture(d, ci.key[1]), Rect2(-32, -58, 64, 64), false))
+		f.show_as([Studio.look_key(d), _pose(d)])
 		var lying: bool = d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty())
 		_place(f, d.pos, dt, fresh, moving and not lying and not d.task.is_empty() and not d.task.path.is_empty(), lying)
 	for e: Dictionary in g.enemies:
@@ -219,8 +219,8 @@ func refresh(dt: float, moving: bool) -> void:
 		seen[id] = true
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
-			Art.oval(ci, Vector2(0, 1), Vector2(12, 4), Color(0, 0.08, 0.1, 0.35))
-			Art.enemy(ci, e.kind))
+			Art.sprite(ci, Art.FOE[e.kind], Vector2.ZERO, 0.95 if e.human else 1.0))
+		f.show_as(e.kind)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
 		if not seen.has(id) and (full or id[0] not in ["n", "o"]):
@@ -238,6 +238,10 @@ func refresh(dt: float, moving: bool) -> void:
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
 	glow.queue_redraw()
+
+func _pose(d: Dictionary) -> String:
+	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
+	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit"}.get(d.task.kind, "stand")
 
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := (pos + Vector2(0.5, 0.8)) * T
@@ -286,7 +290,7 @@ func _draw_glow() -> void:
 		if d.task.get("kind", "") == "meditate" and d.task.path.is_empty() and figs.has("d%d" % d.id):
 			var p: Vector2 = figs["d%d" % d.id].position - Vector2(0, 12)
 			var s := 52.0 + sin(Time.get_ticks_msec() / 350.0 + d.id) * 7
-			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Art.robe(d).lightened(0.2))
+			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:
 	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)
@@ -315,7 +319,7 @@ func _draw_over() -> void:
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(14, 6))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
 		_label(p + Vector2(0, 14), d.name.get_slice(" ", 1), 12, Look.TEXT)
-		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 42), d.hp / Person.max_hp(d), Look.CINNABAR)
+		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 52), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:
 		if figs.has("e%d" % e.id): _bar(figs["e%d" % e.id].position - Vector2(0, 34), e.hp / e.max_hp, Look.CINNABAR)
 	for b in _bolts:

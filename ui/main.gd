@@ -29,6 +29,7 @@ func _ready() -> void:
 	sfx.music = config.get_value("sound", "music", true)
 	sfx.effects = config.get_value("sound", "effects", true)
 	add_child(sfx)
+	add_child(Studio.new())
 	add_child(valley)
 	add_child(cam)
 	hud.main = self
@@ -186,7 +187,7 @@ func _tap(w: Vector2) -> void:
 	var best := 26.0
 	var who := -1
 	for d: Dictionary in g.disciples:
-		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 14)
+		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 20)
 		if at.distance_to(w) < best:
 			best = at.distance_to(w)
 			who = d.id

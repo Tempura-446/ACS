@@ -1,3 +1,24 @@
 # Cloudroot
 
-An offline cultivation sect sim for Android. Work in progress.
+An offline cultivation sect sim for Android, made with Godot 4.8. "Cloudroot" is a working title.
+Raise disciples from Qi Gathering to the Golden Core, shape the valley by feng shui, and survive the tribulation.
+All art and sound is made by code in this repository.
+
+## Install on a phone
+
+Copy `cloudroot.apk` to the phone, open it, and allow installs from that app when Android asks. Needs a 64-bit phone
+with Android 7 or newer. It asks for no permissions and never goes online. New builds install over old ones and keep the save.
+
+## Work on it
+
+    godot                                             # open the project or play it
+    godot --headless -s tests/run.gd                  # rule tests
+    godot --headless -s tests/run.gd -- bot 1         # a bot plays valley 1 to the end
+    godot -s tests/shots.gd -- OUTDIR a               # drive the real screens by touch (parts a, b, c, d)
+    godot --rendering-driver opengl3 -s tools/bake.gd # repaint art/atlas.png
+    ANDROID_HOME=... tools/build-apk.sh               # build/cloudroot.apk
+
+`sim/` holds the rules and knows nothing about the screen. `ui/` draws and takes touches.
+`ui/painter.gd` paints people, `ui/studio.gd` turns them into textures, `tools/bake.gd` paints everything else.
+
+`android-test.keystore` is public and only for personal test builds. A store release needs its own private key.

@@ -1,0 +1,42 @@
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      V: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Install Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$V
+          curl -fsSLO "$base/Godot_v${V}_linux.x86_64.zip"
+          curl -fsSLO "$base/Godot_v${V}_export_templates.tpz"
+          curl -fsSL "$base/SHA512-SUMS.txt" | grep -E "Godot_v${V}_(linux.x86_64.zip|export_templates.tpz)$" | sha512sum -c
+          unzip -q "Godot_v${V}_linux.x86_64.zip"
+          sudo install "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          dir="$HOME/.local/share/godot/export_templates/${V/-/.}"
+          mkdir -p "$dir"
+          unzip -qj "Godot_v${V}_export_templates.tpz" 'templates/android_*.apk' templates/version.txt -d "$dir"
+          rm Godot_v*
+      - name: Tests
+        run: |
+          godot --headless --import
+          godot --headless -s tests/run.gd
+      - name: Bot playthrough
+        run: godot --headless -s tests/run.gd -- bot 1
+      - name: Build APK
+        run: tools/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudroot-apk
+          path: build/cloudroot.apk
+          if-no-files-found: error

@@ -107,6 +107,9 @@ class Cell extends Node2D:
 				leafy(Vector2(7, -18), 8.5, base, 90)
 				leafy(Vector2(0, -25), 10, base, 130)
 				if kind == "pale": for i in 26: draw_circle(Vector2(rng.randf_range(-14, 14), rng.randf_range(-33, -11)), 0.9, Color("f0a69a"))
+			"wolf", "boar", "lynx", "blade":
+				shadow(13)
+				Painter.enemy(self, kind)
 			"stump":
 				shadow(5)
 				Art.oval(self, Vector2(0, -1), Vector2(4, 3.4), Color("3d2a19"))

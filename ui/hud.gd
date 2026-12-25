@@ -460,7 +460,7 @@ func show_people() -> void:
 				row([lab(d.name, 19, Look.TEXT, true), lab(Data.FOCI[d.focus].name if d.focus != "custom" else "Custom", 16, Look.GOLD, true, false)]),
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s. %s." % [Data.STAGES[d.stage].name, Brain.describe(d)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if d.stage < 7 else 1.0, Look.GOLD, 6)], 2)
-			body.add_child(_card(row([Portrait.make(d, 58), c], 10), func() -> void: open_disciple(d.id)))
+			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
 		body.add_child(lab("Beds for %d. Strangers ask to join when a bed is free." % Events.beds(g), 16, Look.MUTED)))
 
 func open_disciple(id: int) -> void:
@@ -485,11 +485,10 @@ func _person_body(d: Dictionary) -> void:
 			_rebuild(_sheet_sig.call()))
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(b)
-	body.add_child(row([Portrait.make(d, 64, true), col([
+	body.add_child(row([Portrait.make(d, 92), col([
 		lab(Data.STAGES[d.stage].name + (", %s core" % d.core.to_lower() if d.core else ""), 19, Look.GOLD, true),
 		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d)),
-		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)])], 2)], 12))
-	body.add_child(tabs)
+		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)]), tabs], 4)], 12))
 	match _tab:
 		"Qi": _tab_qi(d)
 		"Work": _tab_work(d)
@@ -845,7 +844,7 @@ func _show_event() -> void:
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)
 	if g.event.has("recruit"):
-		var p := Portrait.make(g.event.recruit, 110)
+		var p := Portrait.make(g.event.recruit, 136)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p)
 		v.move_child(p, 1)
@@ -870,7 +869,7 @@ func _show_trib() -> void:
 			Trib.close(g)
 			close_modal(), true))
 		return
-	var p := Portrait.make(d, 84, true)
+	var p := Portrait.make(d, 104)
 	v.add_child(row([p, col([
 		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
 		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),

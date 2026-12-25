@@ -3,8 +3,6 @@ class_name Art
 
 const T := 32.0
 const OUT := Color("12303a")
-const SKIN := [Color("f2d3b3"), Color("e3b78f"), Color("c99468"), Color("a87650")]
-const HAIR := [Color("1d1b22"), Color("33262a"), Color("54382b"), Color("8d9196")]
 const MAT := {"timber": Color("9c6b43"), "brick": Color("b05a42"), "stone": Color("8f9a93"), "bronze": Color("a98a4c"), "jade": Color("6fb79c")}
 
 static func oval(ci: CanvasItem, c: Vector2, r: Vector2, col: Color) -> void:
@@ -19,64 +17,13 @@ static func poly(ci: CanvasItem, pts: Array, col: Color, line := Color.TRANSPARE
 		p.append(p[0])
 		ci.draw_polyline(p, line, w, true)
 
-static func robe(d: Dictionary) -> Color:
-	return Look.EL[Data.LAWS[d.law].el].lerp(Color("1f3e55"), 0.25) if d.get("law", "") else Color("b9c3b4")
-
-## A robed figure standing on the origin, about 30 units tall.
-static func person(ci: CanvasItem, d: Dictionary, s := 1.0) -> void:
-	var look: int = d.look
-	var col := robe(d)
-	var skin: Color = SKIN[look % 4]
-	var hair: Color = HAIR[(look / 4) % 4]
-	var style := (look / 16) % 4
-	var o := Vector2(0, 0)
-	var at := func(x: float, y: float) -> Vector2: return o + Vector2(x, y) * s
-	if style == 1: oval(ci, at.call(0, -17), Vector2(7, 11) * s, hair)
-	poly(ci, [at.call(-4, -17), at.call(4, -17), at.call(8.5, 0), at.call(4, 1.5), at.call(-4, 1.5), at.call(-8.5, 0)], col, OUT, 1.1 * s)
-	poly(ci, [at.call(-4, -16), at.call(-10, -7), at.call(-6.5, -5.5), at.call(-2, -11)], col.lightened(0.1), OUT, 0.9 * s)
-	poly(ci, [at.call(4, -16), at.call(10, -7), at.call(6.5, -5.5), at.call(2, -11)], col.lightened(0.1), OUT, 0.9 * s)
-	poly(ci, [at.call(-2.6, -17), at.call(2.6, -17), at.call(0, -11)], Color("f3efe0"))
-	ci.draw_line(at.call(-5.6, -9), at.call(5.6, -9), Look.GOLD if d.stage >= 4 else OUT, 2.0 * s)
-	ci.draw_line(at.call(0, -8), at.call(0, 0), col.darkened(0.25), 0.9 * s)
-	oval(ci, at.call(0, -22.5), Vector2(5.7, 6.2) * s, OUT)
-	oval(ci, at.call(0, -22.3), Vector2(5.0, 5.6) * s, skin)
-	# hair cap and topknot
-	var cap := []
-	for i in 13: cap.append(at.call(cos(PI + i * PI / 12) * 5.8, -23.2 + sin(PI + i * PI / 12) * 5.8))
-	if style == 2: cap.append_array([at.call(4.6, -21), at.call(1, -24), at.call(-4.6, -20.5)])
-	else: cap.append_array([at.call(4.4, -23), at.call(0, -25.6), at.call(-4.4, -23)])
-	poly(ci, cap, hair)
-	if style != 3: oval(ci, at.call(0, -30), Vector2(2.6, 2.4) * s, hair)
-	ci.draw_line(at.call(-3.8, -29), at.call(3.8, -30.2), Look.GOLD, 0.9 * s)
-	for x: float in [-1.9, 1.9]: oval(ci, at.call(x, -21.8), Vector2(0.65, 0.95) * s, OUT)
-	ci.draw_line(at.call(-0.9, -18.9), at.call(0.9, -18.9 - (0.3 if d.mood > 50 else -0.2)), skin.darkened(0.45), 0.6 * s)
-	if d.stage >= 7: ci.draw_arc(at.call(0, -22), 10 * s, 0, TAU, 32, Look.GOLD, 0.9 * s, true)
-
-static func enemy(ci: CanvasItem, kind: String) -> void:
-	if kind == "Iron Lotus blade":
-		person(ci, {"look": 37, "law": "", "stage": 0, "mood": 20})
-		poly(ci, [Vector2(-5, -17), Vector2(5, -17), Vector2(9, 0), Vector2(-9, 0)], Color("4a4650"), OUT)
-		ci.draw_line(Vector2(9, -4), Vector2(17, -22), Color("dfe6e8"), 2.0)
-		oval(ci, Vector2(0, -21), Vector2(5, 3), Look.CINNABAR.darkened(0.3))
-		return
-	var c: Color = {"Ash wolf": Color("7a7c86"), "Stone boar": Color("8a6f58"), "Mist lynx": Color("c2d3d6")}[kind]
-	var big := 1.25 if kind == "Stone boar" else 1.0
-	for x: float in [-8, -4, 5, 9]: ci.draw_line(Vector2(x, -6), Vector2(x, 0), c.darkened(0.35), 2.6)
-	oval(ci, Vector2(0, -9), Vector2(12, 7) * big, OUT)
-	oval(ci, Vector2(0, -9), Vector2(11, 6) * big, c)
-	oval(ci, Vector2(11, -14), Vector2(6.5, 5.5), OUT)
-	oval(ci, Vector2(11, -14), Vector2(5.6, 4.6), c.lightened(0.08))
-	poly(ci, [Vector2(8, -18), Vector2(9, -24), Vector2(12, -18)], c.darkened(0.15), OUT)
-	ci.draw_polyline([Vector2(-11, -10), Vector2(-17, -15), Vector2(-19, -21)], c.darkened(0.1), 3.0, true)
-	oval(ci, Vector2(13, -15), Vector2(1.3, 1.3), Look.CINNABAR)
-	if kind == "Stone boar": ci.draw_line(Vector2(15, -11), Vector2(19, -16), Color("f3efe0"), 1.8)
-
 ## Names of the atlas cells, in order. Each cell is 64x64 units at 3 pixels per unit, standing on (32, 54).
 const CELLS := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "stump",
 	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",
 	"tuft0", "tuft1", "tuft2", "tuft3", "reed", "pagoda", "blossom", "lion",
 	"brazier", "basin", "fl_slate", "fl_jadeway", "fl_sand", "fl_carpet", "fl_timber", "fl_brick",
-	"fl_stone", "fl_bronze", "fl_jade"]
+	"fl_stone", "fl_bronze", "fl_jade", "wolf", "boar", "lynx", "blade"]
+const FOE := {"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx", "Iron Lotus blade": "blade"}
 const ATLAS_PATH := "res://art/atlas.png"
 static var _atlas: Texture2D
 static var _index := {}
