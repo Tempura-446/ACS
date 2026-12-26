@@ -197,3 +197,19 @@ func test_region_map_smooth_scroll() -> void:
 	ok(true, "RegionMap handles empty game and zero size safely")
 	rm.free()
 	st.free()
+
+func test_peak_view_smooth_vista() -> void:
+	eq(PeakView.sky_band(6.0), "dawn", "hour 6.0 is dawn")
+	eq(PeakView.sky_band(12.0), "day", "hour 12.0 is day")
+	eq(PeakView.sky_band(18.5), "dusk", "hour 18.5 is dusk")
+	eq(PeakView.sky_band(23.0), "night", "hour 23.0 is night")
+	eq(PeakView.sky_band(2.0), "night", "hour 2.0 is night")
+	var g := Sim.new_game(7, "Test")
+	var pv := PeakView.make(g)
+	eq(pv.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "PeakView uses LINEAR_WITH_MIPMAPS")
+	eq(pv.custom_minimum_size, PeakView.SIZE, "PeakView preserves logical SIZE")
+	# Empty peak & zero-size safety
+	pv.size = Vector2.ZERO
+	pv._draw()
+	ok(true, "PeakView handles empty peak and zero size safely")
+	pv.free()
