@@ -10,7 +10,7 @@ static func new_game(seed_: int, sect: String, hard := 1) -> Dictionary:
 		"pills": {}, "orders": {"qi": 1, "heal": 1},
 		"goal": 0, "event": {}, "last_event": "", "trib": {}, "won": false, "lost": false,
 		"next_raid": 10 * Data.DAY, "raid_warned": false, "raid_kind": "beast", "raid_ends": 0, "raids": 0, "raid_sect": "", "raiding": false,
-		"next_event": 2 * Data.DAY,
+		"next_event": int(0.6 * Data.DAY), "later": [],
 	}
 	World.generate(g)
 	upgrade(g)
@@ -85,7 +85,7 @@ static func upgrade(g: Dictionary) -> void:
 	# Three more realms were put below the last one in 0.6.1.
 	if g.v < 3: for d: Dictionary in Person.everyone(g): if d.stage == 10: d.stage = Endless.TOP
 	g.v = Data.SAVE_VERSION
-	for k: Array in [["guests", []], ["told", {}], ["raid_sect", ""], ["raiding", not g.enemies.is_empty()]]:
+	for k: Array in [["later", []], ["guests", []], ["told", {}], ["raid_sect", ""], ["raiding", not g.enemies.is_empty()]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("wonders"): World.wonders(g)
 	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"

@@ -60,6 +60,8 @@ var desk := DeskPage.new()
 var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
+var saves := SavesPage.new()
+var codex := CodexPage.new()
 var war := WarPage.new()
 var realm := RealmPage.new()
 var furnace := FurnacePage.new()
@@ -215,7 +217,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -554,7 +556,10 @@ func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
 	if main.valley.want_sight: toast("Gold shows ley lines. Numbers are each room's feng shui, and how warm it is.", "info")
 
+func _input(e: InputEvent) -> void: codex.input(e)
+
 func _process(dt: float) -> void:
+	codex.tick(dt)
 	if g.is_empty() or not main.playing: return
 	_tick -= dt
 	_hold = maxf(0, _hold - dt)
@@ -958,10 +963,19 @@ func _ignore(n: Node) -> void:
 func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("people", "Disciples", func() -> String: return _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		if g.disciples.size() > 1:
+			var call: String = g.standing.call.get("kind", "")
+			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))
+			body.add_child(flow([chip("As they were", call == "", func() -> void:
+				Steward.call_all(g, "")
+				main.save())] + Steward.CALLS.keys().map(func(k: String) -> Button: return chip(Steward.CALLS[k][0], call == k, func() -> void:
+				Steward.call_all(g, k)
+				toast(Steward.CALLS[k][1], "info")
+				main.save()))))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
@@ -1410,8 +1424,12 @@ func show_settings(from_log := false) -> void:
 		body.add_child(flow([
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
-			btn("How things work", desk.lessons),
+			btn("Handbook 万法阁", codex.show),
+			btn("Deeds 功绩", codex.deeds),
 			btn("Updates", updates.show),
+			btn("Copy how it runs", func() -> void:
+				DisplayServer.clipboard_set(Guard.so_far())
+				toast("Copied. Paste it wherever you want to send it.", "good")),
 			btn("Save and leave", func() -> void:
 				main.save()
 				close_sheet()
@@ -1952,6 +1970,7 @@ func ghost_moved() -> void:
 # --- dialogs ---
 
 func close_modal() -> void:
+	codex.drop()
 	if modal:
 		modal.queue_free()
 		modal = null
@@ -2143,6 +2162,9 @@ func show_title(can_continue: bool) -> void:
 		main.resume(), true))
 	if Guard.crashed: v.add_child(btn("The game closed by itself last time", _after_crash))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
+	var side := row([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)], 8)
+	for b: Button in side.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(side)
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
 	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
@@ -2184,11 +2206,15 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain"}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "place": -1}
 
-func _new_sect(replaces: bool, fresh := true) -> void:
-	if fresh: _new = {"hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain"}
-	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
+## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
+func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
+	if fresh and replaces and place < 0:
+		place = SaveGame.free_spot()
+		replaces = place < 0
+	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain"}
+	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
 		e.text = Zh.of(_new[key])
@@ -2223,9 +2249,9 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 			_new_sect(replaces, false)))))
 		v.add_child(lab(Scroll.STARTS[_new.start].text + ".", 16, Look.MUTED))
 	var was_lost: bool = g.lost
-	v.add_child(row([btn("Back", func() -> void: show_title(replaces and not was_lost)), btn("Begin", func() -> void:
+	v.add_child(row([btn("Back", func() -> void: show_title(can_go_on and not was_lost)), btn("Begin", func() -> void:
 		_show_bars()
-		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard)
+		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard, _new.place)
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)

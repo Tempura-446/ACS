@@ -193,6 +193,48 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 		best.loan = true
 		wear(g, d, best)
 
+# --- everyone at once ---
+
+## What each kind of dressing looks for.
+const AIMS := {"battle": {"attack": 1.0, "armor": 1.6, "health": 0.7}, "quiet": {"qi": 0.01, "insight": 0.5, "mood": 0.006}}
+
+static func worth(d: Dictionary, it: Dictionary, aim: String) -> float:
+	var st := stats(it, d)
+	return AIMS[aim].keys().reduce(func(v: float, k: String) -> float: return v + st.get(k, 0.0) * AIMS[aim][k], 0.0)
+
+## Takes back whatever is lent, and lends the stores out again to the people it does most for. With no aim it only
+## collects. Nobody's own things are touched, and the things there is only one of stay where they are.
+## Returns how many pieces were lent.
+static func outfit(g: Dictionary, aim := "") -> int:
+	for d: Dictionary in g.disciples:
+		for slot: String in ["weapon", "armor", "charm"]:
+			if not d.gear.get(slot, {}).get("loan", false): continue
+			take_off(g, d, slot)
+			for it: Dictionary in d.bag.duplicate(): if it.slot == slot and not it.has("price") and not it.get("hidden", false) and better(d, it): wear(g, d, it)
+	if not aim: return 0
+	var n := 0
+	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor", "charm"] and not it.get("unique", ""))
+	while spare:
+		var most := 0.001
+		var who := {}
+		var what := {}
+		for d: Dictionary in g.disciples:
+			for it: Dictionary in spare:
+				if d.gear.get(it.slot, {}).get("unique", ""): continue
+				var gain := worth(d, it, aim) - (worth(d, d.gear[it.slot], aim) if d.gear.has(it.slot) else 0.0)
+				if gain > most:
+					most = gain
+					who = d
+					what = it
+		if who.is_empty(): break
+		spare.erase(what)
+		if who.gear.get(what.slot, {}).get("loan", false): spare.append(who.gear[what.slot])
+		g.vault.erase(what)
+		what.loan = true
+		wear(g, who, what)
+		n += 1
+	return n
+
 # --- who keeps what ---
 
 ## Someone comes home with something nobody told them to hand over. What they do with it is up to them.

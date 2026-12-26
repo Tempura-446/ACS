@@ -73,6 +73,10 @@ func _armoury() -> void:
 			h.body.add_child(line)
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
 	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
+	if g.vault or g.disciples.any(func(d: Dictionary) -> bool: return d.gear.values().any(func(it: Dictionary) -> bool: return it.get("loan", false))):
+		h.body.add_child(h.section("Dress everyone"))
+		h.body.add_child(h.lab("Lends the stores to whoever they do most for. Nobody's own things are touched.", 16, Look.MUTED))
+		h.body.add_child(h.flow([h.btn("For battle", _dress.bind("battle"), g.raid_warned), h.btn("For cultivation", _dress.bind("quiet")), h.btn("Collect what is lent", _dress.bind(""))]))
 	h.body.add_child(h.section("In the stores"))
 	if g.vault.is_empty(): h.body.add_child(h.lab("Nothing yet. The forge makes gear, and disciples bring things home from the world, though not all of it will reach this room.", 16, Look.MUTED))
 	var all: Array = g.vault.duplicate()
@@ -83,6 +87,11 @@ func _armoury() -> void:
 	if sale:
 		h.body.add_child(h.section("Offered by disciples"))
 		for s: Array in sale: h.body.add_child(h.person.item_card(s[1], "%s asks %d" % [Lives.short(s[0]), s[1].price], func() -> void: h.person.own_dialog(s[0], s[1])))
+
+func _dress(aim: String) -> void:
+	var n := Items.outfit(g, aim)
+	h.toast("Everything lent is back in the stores." if not aim else ("%d pieces lent." % n if n else "Nothing in the stores would help them."), "good" if n or not aim else "info")
+	h.main.save()
 
 func _item(it: Dictionary) -> void:
 	var v := h._modal(it.name, "%s. %s.%s" % [Items.cap(Items.tier_text(it)) if Zh.on else Items.full_tier(it), Items.describe(g, it), " Made by %s." % it.maker if it.maker else ""], true)

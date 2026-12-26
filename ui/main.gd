@@ -54,6 +54,7 @@ func _ready() -> void:
 	Zh.turn(config.get_value("play", "chinese", true))
 	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
 	plain = config.get_value("play", "plain", "auto")
+	SaveGame.spot = clampi(int(config.get_value("play", "place", 0)), 0, SaveGame.SPOTS - 1)
 	WarLight.simple = plain == "on" or Guard.careful
 	if not Guard.careful: add_child(sfx)
 	add_child(Studio.new())
@@ -113,7 +114,18 @@ func _look() -> void:
 	_follow = 0.0 if _away else -1.0
 	_walks = true
 
-func begin(sect: String, hard := 1) -> void:
+## Goes to another save place. Whatever stood here has been saved already.
+func use_place(i: int) -> void:
+	SaveGame.spot = i
+	_kept = -1
+	save_settings()
+
+func open_place(i: int) -> void:
+	use_place(i)
+	_open(SaveGame.load_game())
+
+func begin(sect: String, hard := 1, place := -1) -> void:
+	if place >= 0: use_place(place)
 	SaveGame.forget_days()
 	_kept = -1
 	_open(Sim.new_game(randi() % 1000000, sect, hard))
@@ -174,6 +186,7 @@ func save_settings() -> void:
 	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps > 0)
 	config.set_value("play", "plain", plain)
+	config.set_value("play", "place", SaveGame.spot)
 	config.save("user://settings.cfg")
 
 ## A fight that stutters for a few seconds turns the lights down by itself, and says so.
@@ -222,6 +235,7 @@ func _process(dt: float) -> void:
 		if _save_in <= 0:
 			_save_in = 20
 			save()
+			hud.codex.look(g)
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0

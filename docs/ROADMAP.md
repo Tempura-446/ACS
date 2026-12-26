@@ -129,12 +129,22 @@ of RimWorld and Slay the Spire comes from search summaries.
 
 ### 0.22.2, a lighter pack 行囊
 
-- **Claude**: three places for saves, each with a few earlier days to go back to, and saves that can be copied out of the phone and back. Achievements 功绩
-  over all games. Three hours of play without slowing down, and a quick start. A handbook 万法阁 that explains every word the
-  game uses: hold a word to read about it, with a page for whatever this player has met, over all their games. Sets of standing orders
-  and of gear that are given with one tap. Measuring big battles on a phone.
+- **Claude**: three places for saves, each with a few earlier days to go back to, and saves that can be copied out of the phone and back. Deeds 功绩
+  over all games. A handbook 万法阁 made from the tables of the rules: hold a word to read about it, with blank pages for what this player has not met.
+  Everyone called or dressed with one tap. Added after measuring how often a game needs its player: small tales for the first twenty days, which were too
+  quiet, and somebody to keep the desk later on, when small approvals pile up.
+- **Still to do**: three hours of play, the time the game takes to open and big battles, all measured on a real phone. "Copy how it runs" in Settings makes the report for it.
 - **Gemini**: the pictures and themes of the long scroll.
 - **Done when**: nothing in the game has to be looked up outside it, and no single evening can cost the player a sect.
+
+### 0.22.3, light on its feet 身轻如燕
+
+- **Claude**: the owner asked for this one: make the game lighter. Measure first, on a real phone with "Copy how it runs": the time from the icon to the
+  valley, memory at the title and after loading, frames in the valley, on the big pages and in big fights. Then work on whatever is worst. Places to
+  look: pictures kept in memory at full size, everything loaded at the start, the language model, and lists that are built again as a whole.
+- **What we know**: on a computer, 60 to 70 days of play in one sitting do not grow in memory or slow down.
+- **Gemini**: pictures no larger than they are ever shown.
+- **Done when**: every number above is written down before and after, and a phone with little memory can load a late game.
 
 ### 0.23.0, the will of heaven 天道
 
