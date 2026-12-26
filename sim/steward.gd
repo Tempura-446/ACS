@@ -18,7 +18,7 @@ static func fresh() -> Dictionary:
 # --- what needs a decision ---
 
 ## Everything only the master can decide: {key, text, to, acts: [[label, key]]}.
-## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master.
+## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers.
 static func asks(g: Dictionary) -> Array:
 	var out := []
 	if War.on(g): return out
@@ -63,6 +63,13 @@ static func asks(g: Dictionary) -> Array:
 	for b: Dictionary in Beasts.all(g):
 		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
 	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
+	if Demonic.astir(g):
+		var sure := Person.find(g, g.dark.sure)
+		if sure: add.call("dark%d" % sure.id, "%s walks the demonic way" % sure.name, -11, [["Say it to their face", "face"]])
+		else: add.call("sign%d" % g.dark.clues.size(), "Someone here walks the demonic way", -11)
+	for d: Dictionary in Demonic.walkers(g):
+		if not d.fell.allowed: add.call("judge%d" % d.id, "%s waits for judgement" % d.name, -11, [["Go to them", "face"]])
+		elif d.fell.depth >= 85: add.call("deep%d" % d.id, "%s is nearly lost" % d.name, -11, [["Go to them", "face"]])
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -82,6 +89,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
 		"flags": return Flags.mend(g)
+		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
@@ -187,6 +195,8 @@ const LESSONS := {
 	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
 	"beasts": ["Spirit beasts 灵兽", "A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.", "beasts"],
 	"flags": ["Formations 阵法", "Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.", "flags"],
+	"dark": ["The demonic way 魔道", "Someone here is walking it in secret. Every sign names a few people, and the one who does it is always among them, so look for the name they share. You can have someone watched for a night, ask the friend who knows them best, or say it to their face. If you are wrong, they will not forget it.", "whispers"],
+	"fallen": ["Living with it 默许", "Whoever walks the demonic way gathers Qi faster and hits harder, and sinks a little deeper every day. Comfort and Still heart pills hold them back. At 100 it is no longer them. You can judge them at any time from their page or from Whispers.", "whispers"],
 	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -216,6 +226,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
 		"realm": return Realm.open(g)
+		"dark": return Demonic.astir(g)
+		"fallen": return not Demonic.walkers(g).is_empty()
 		"beasts": return not Beasts.all(g).is_empty() and g.goal >= 9 or not g.eggs.is_empty()
 		"flags": return Flags.open(g) and g.lessons.has("battle")
 		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")

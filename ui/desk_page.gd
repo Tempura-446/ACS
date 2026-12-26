@@ -22,6 +22,7 @@ func _today() -> void:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.PLANS[g.plan].sign + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
 	h.body.add_child(h.btn("Battle plan", h.battle.show, g.raid_warned))
+	if Demonic.stirring(g): h.body.add_child(h.btn("Whispers", h.dark.show))
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.asks(g)
@@ -95,6 +96,7 @@ func _go(id: String, where: String) -> void:
 		"treasures": h.treasure.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
+		"whispers": h.dark.show()
 		"person":
 			for d: Dictionary in g.disciples:
 				if id == "law" and not d.law and d.qi >= 40 or id == "break" and Cultivation.can_break(d) or id == "fork" and d.stage >= 4 and not d.path or id == "trib" and d.stage >= 6 or id == "loyal" and d.loyal < 40:

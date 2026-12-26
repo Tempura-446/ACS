@@ -246,6 +246,18 @@ static func known(g: Dictionary, sect: String) -> float:
 static func _mark(f: Dictionary) -> String:
 	return "%s %d %d" % [f.el, f.x, f.y]
 
+## Where our flags stand now, for someone about to carry it away in their head.
+static func marks(g: Dictionary) -> Array:
+	return [] if War.on(g) else g.flags.map(_mark)
+
+## Someone who lived here tells a sect what they remember. True when some of it still holds.
+static func told(g: Dictionary, sect: String, seen: Array) -> bool:
+	if not g.sects.has(sect) or seen.is_empty(): return false
+	var mem: Dictionary = g.sects[sect].get("flags", {})
+	for k: String in seen: mem[k] = maxf(mem.get(k, 0.0), 1.6)
+	g.sects[sect].flags = mem
+	return g.flags.any(func(f: Dictionary) -> bool: return _mark(f) in seen)
+
 static func remember(g: Dictionary, sect: String) -> void:
 	if not g.sects.has(sect) or War.on(g): return
 	var seen: Array = []

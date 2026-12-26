@@ -38,6 +38,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
 	if Hardship.mod(g, "qi", 0): out.append([Hardship.LIST[g.want.id].name, int(Hardship.mod(g, "qi", 0))])
 	if d.path == "crooked": out.append(["The Crooked Path", Data.PATHS.crooked.qi])
+	if Demonic.openly(d): out.append(["The demonic way", Demonic.qi(d)])
 	var teacher := Person.any(g, d.master)
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
@@ -56,6 +57,7 @@ static func qi_rate(g: Dictionary, d: Dictionary, room: Dictionary) -> float:
 	var s := 0.0
 	for r: Array in qi_reasons(g, d, room):
 		s += r[1]
+	if Demonic.hidden(d): s += Demonic.qi(d)  # nobody can say where it comes from
 	return BASE * maxf(0.2, 1.0 + s / 100.0)
 
 ## How far inside a stage: 0, 1 or 2 thirds of the Qi it takes, 3 when full.

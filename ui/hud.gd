@@ -52,6 +52,8 @@ var realm := RealmPage.new()
 var furnace := FurnacePage.new()
 var beasts := BeastsPage.new()
 var flags := FlagsPage.new()
+var dark := DarkPage.new()
+var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
@@ -173,7 +175,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,6 +184,7 @@ func _ready() -> void:
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.hide()
 	place.hide()
+	place.visibility_changed.connect(func() -> void: if main.playing and g: _build_top())
 	orders.hide()
 	var up := Look.board(Look.LACQUER, 14)
 	orders.add_theme_stylebox_override("panel", up)
@@ -290,10 +293,20 @@ func _build_top() -> void:
 	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
 	goal.pressed.connect(func() -> void:
 		if _covered: close_sheet()
+		elif place.visible: return
 		else: _goal_open = not _goal_open
 		_build_top())
 	var c := col([lab(aim_[0], 18, Look.GOLD, true)], 0)
-	if _goal_open and not _covered: c.add_child(lab(aim_[1], 16))
+	if _goal_open and not _covered and not place.visible:
+		c.add_child(lab(aim_[1], 16))
+		var step := Goals.next(g)
+		goal.set_meta("step", _step_sig(step))
+		if step.get("text", ""): c.add_child(live(lab("", 16, Look.GOLD), "text", func() -> String: return Goals.next(g).get("text", "")))
+		if step.get("to", ""):
+			var b := btn("Show me", func() -> void: _to(Goals.next(g).get("to", "")), true)
+			b.custom_minimum_size = Vector2(130, 44)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			c.add_child(b)
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -315,6 +328,26 @@ func _build_top() -> void:
 	fit.call_deferred()
 	_layout.call_deferred()
 
+func _step_sig(step: Dictionary) -> String:
+	return str(step.get("to", "")) + str(step.get("text", "") != "")
+
+## Opens whatever a goal's next step is done with.
+func _to(where: String) -> void:
+	var what := where.get_slice(":", 1)
+	match where.get_slice(":", 0):
+		"build": start_place(what)
+		"person", "work":
+			_tab = "Qi" if where.begins_with("person") else "Work"
+			open_disciple(int(what))
+		"stores": stores.show(what)
+		"board": board.show("Missions")
+		"world":
+			_site = -1
+			show_world()
+		"people": show_people()
+		"battle": battle.show()
+		"me": me.show()
+
 ## Endless goals count down, so the strip is redrawn as they do.
 func _goal_sig() -> String:
 	return str(g.goal) if g.goal < Goals.LIST.size() else str(Goals.now(g))
@@ -322,7 +355,9 @@ func _goal_sig() -> String:
 func _build_nav() -> void:
 	for c in nav.get_children(): c.queue_free()
 	var h := row([], 2)
+	_tabs_shown = _tabs_open()
 	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["log", "Chronicle", show_log]]:
+		if not item[0] in _tabs_shown: continue
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 56
@@ -330,6 +365,7 @@ func _build_nav() -> void:
 		b.add_theme_stylebox_override("hover", Look.box(Color.TRANSPARENT, 4, 2))
 		b.pressed.connect(func() -> void:
 			main.sfx.play("tap")
+			g.hints["nav_" + item[0]] = g.time
 			(item[2] as Callable).call())
 		var ic := Icon.make(item[0], 26)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -340,9 +376,21 @@ func _build_nav() -> void:
 		c.offset_top = 4
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
-		live(c, "modulate", func() -> Color: return Look.GOLD if sheet.visible and _sheet_kind == item[0] else Color.WHITE)
+		live(c, "modulate", func() -> Color: 
+			if sheet.visible and _sheet_kind == item[0]: return Look.GOLD
+			# A page that has just opened glows until someone looks at it.
+			if g.hints.get("nav_" + item[0], 0) < 0: return Color.WHITE.lerp(Look.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0))
+			return Color.WHITE)
 		h.add_child(b)
 	nav.add_child(h)
+
+## Pages stay away until there is something on them.
+func _tabs_open() -> Array:
+	var out := ["build", "people"]
+	if Halls.open(g) or g.board: out.append("board")
+	if Region.open(g): out.append("world")
+	if g.goal >= 1: out.append("stores")
+	return out + ["log"]
 
 func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
@@ -373,6 +421,10 @@ func _process(dt: float) -> void:
 			_goal_open = true
 			_build_top()
 			main.sfx.play("good")
+		elif _goal_open and not _covered and not place.visible and top.get_child_count() > 1 and top.get_child(-1).get_meta("step", "") != _step_sig(Goals.next(g)): _build_top()
+		if _tabs_shown != _tabs_open():
+			for t: String in _tabs_open(): if not t in _tabs_shown and not g.hints.has("nav_" + t): g.hints["nav_" + t] = -1
+			_build_nav()
 	for line: Dictionary in g.log:
 		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
 	_seen_log = g.log_n
@@ -430,6 +482,7 @@ func follow(text: String, to: int) -> void:
 		var them := Beasts.all(g).filter(func(b: Dictionary) -> bool: return Beasts.awaits(b) and text.begins_with(Beasts.call_name(b)))
 		beasts.show(them[0].id if them else -1)
 	elif to == -10: flags.show()
+	elif to == -11: dark.show()
 	elif text.begins_with("Nobody"): show_people()
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
@@ -636,6 +689,7 @@ func open_disciple(id: int) -> void:
 func _person_body(d: Dictionary) -> void:
 	var tabs := row([], 4)
 	for t: String in ["Self", "Qi", "Work", "Ties", "Talk", "Gear", "Life"]:
+		if t == "Gear" and g.goal < 8 and not g.vault and not d.gear and _tab != t: continue
 		var b := chip(t, _tab == t, func() -> void:
 			_tab = t
 			_rebuild(_sheet_sig.call())
@@ -1332,6 +1386,7 @@ func _show_event() -> void:
 	if g.event.id == "relic": pass
 	elif g.event.get("sect", ""): face = Sects.leader(g.event.sect)
 	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.id == "dark": face = Person.any(g, g.event.who)
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:

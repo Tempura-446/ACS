@@ -242,7 +242,7 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 			if g.wonders: out = {"kind": "visit", "pos": Vector2i(g.wonders[0].x, g.wonders[0].y + 1), "left": 60, "extra": {"wonder": g.wonders[0].kind}}
 		"teach", "company", "spar", "peace":
 			var o := Person.find(g, m.what)
-			if o and Mind._free(o): out = {"kind": KINDS[m.kind].verb, "pos": Vector2i(o.pos.round()), "left": 36, "extra": {"with": o.id, "tries": 0, "peace": m.kind == "peace"}}
+			if o and Mind.reachable(o): out = {"kind": KINDS[m.kind].verb, "pos": Vector2i(o.pos.round()), "left": 36, "extra": {"with": o.id, "tries": 0, "peace": m.kind == "peace"}}
 		"journey", "hold", "rescue":
 			if problem(g, d, m) == "": out = {"kind": "depart", "pos": World.center(g) + Vector2i(0, 6), "left": 4, "extra": {"site": m.what, "aim": KINDS[m.kind].verb, "mission": m.id}}
 	if out:
@@ -250,6 +250,17 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 		out.note = "I gave my word"
 		out.extra.for_mission = m.id
 	return out
+
+## Two people with long days hardly ever finish at the same hour, so whoever gave their word goes over
+## as soon as both are up and about, and leaves other work for later.
+static func meet(g: Dictionary) -> void:
+	if g.enemies or g.raiding: return
+	for m: Dictionary in g.board:
+		if m.taken < 0 or KINDS[m.kind].ask != "person": continue
+		var d := Person.find(g, m.taken)
+		if d.is_empty() or d.task.has("for_mission") or not Mind.reachable(d) or problem(g, d, m): continue
+		var t := task(g, d, m)
+		if t: Brain._start(g, d, t.kind, t.pos, t.left, t.extra)
 
 static func _wild(g: Dictionary, d: Dictionary) -> Vector2i:
 	for _i in 30:

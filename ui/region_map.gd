@@ -61,7 +61,9 @@ func _draw() -> void:
 		if g.realm and g.realm.site == s.id:
 			for i in 4: draw_arc(at, 15 + fposmod(i * 6 + Time.get_ticks_msec() / 90.0, 24), 0, TAU, 28, Color(Look.EL[g.realm.el].lightened(0.3), 0.75 if g.realm.state != "near" else 0.35), 2)
 		if s.id == picked: draw_arc(at, 20, 0, TAU, 28, Look.GOLD, 3)
-		draw_texture(_site_picture(s.kind if s.known else "mist"), at - Vector2(22, 30))
+		var bell: bool = s.sect != "" and s.sect == Demonic.sect(g)
+		var lair := Pictures.find("sites/seat-demonic", Vector2i(44, 44)) if bell else null
+		draw_texture(lair if lair else _site_picture(s.kind if s.known else "mist"), at - Vector2(22, 30))
 		if s.known and s.owner:
 			var flag := at + Vector2(11, -24)
 			draw_line(flag, flag + Vector2(0, 20), Look.INK, 2.4)
@@ -71,7 +73,11 @@ func _draw() -> void:
 		if s.kind == "seat":
 			var st: Dictionary = g.sects[s.sect]
 			draw_rect(Rect2(at + Vector2(8, -26), Vector2(12, 9)), Look.INK)
-			draw_rect(Rect2(at + Vector2(9, -25), Vector2(10, 7)), Look.EL[Sects.ALL[s.sect].el])
+			draw_rect(Rect2(at + Vector2(9, -25), Vector2(10, 7)), Color("3a0d18") if bell else Look.EL[Sects.ALL[s.sect].el])
+			if bell:
+				draw_circle(at + Vector2(14, -21.5), 2.2, Look.CINNABAR)
+				var cloth := Pictures.find("banners/demonic", Vector2i(24, 18))
+				if cloth: draw_texture_rect(cloth, Rect2(at + Vector2(8, -26), Vector2(12, 9)), false)
 			_label(font, at + Vector2(0, 26), s.name, Color("a9ecb4") if st.rel >= 25 else (Color("ffab95") if st.rel <= -15 else Look.TEXT))
 		elif g.peak and g.peak.site == s.id: _label(font, at + Vector2(0, 24), g.peak.name, Look.GOLD)
 		elif s.known and (s.id == picked or s.ready <= g.time): _label(font, at + Vector2(0, 24), Region.KIND[s.kind][0], Look.TEXT)

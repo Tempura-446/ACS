@@ -29,6 +29,7 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
+			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
 			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
@@ -57,6 +58,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
 		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
+		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -88,6 +90,7 @@ func _manage(g: Dictionary, built: int) -> int:
 			if Items.better(d, it):
 				Items.give(g, d, it)
 				break
+	_dark(g)
 	_wild(g)
 	_economy(g)
 	_house(g)
@@ -136,6 +139,19 @@ func _manage(g: Dictionary, built: int) -> int:
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), stop) == "" and Region.odds(g, fit, stop) >= 45: goal = stop
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
+
+## Watches whoever the signs point at, asks around by day, and accuses once there is only one name left.
+func _dark(g: Dictionary) -> void:
+	if OS.has_environment("CREED") and g.creed == "" and Demonic.creed_problem(g) == "": Demonic.turn(g)
+	if g.creed: for d: Dictionary in g.disciples.duplicate(): if Demonic.teach_problem(g, d) == "": Demonic.show_way(g, d)
+	if not Demonic.astir(g): return
+	var names := Demonic.suspects(g)
+	if g.dark.sure >= 0: Demonic.confront(g, g.dark.sure)
+	elif names.size() == 1: Demonic.confront(g, names[0].id)
+	elif names and Person.find(g, names[0].id):
+		Demonic.ask(g, names[0].id)
+		var by := Demonic.watcher(g, names[0].id)
+		if by and g.dark.watch.is_empty(): Demonic.watch(g, names[0].id, by.id)
 
 ## War when there is a reason for it and it looks winnable, never the day before a raid.
 func _wage(g: Dictionary) -> void:
@@ -221,6 +237,10 @@ func _read(g: Dictionary, seen: int) -> void:
 		for o: Array in v.options:
 			Zh.of(o[0])
 			Zh.of(o[1])
+	if int(g.time) % 60 == 0:
+		Zh.of(Goals.next(g).get("text", ""))
+		for c: Dictionary in g.dark.clues: Zh.of(c.text)
+		for a: Dictionary in Steward.asks(g): for k: String in a: if a[k] is String and k not in ["key", "goto"]: Zh.of(a[k])
 	if int(g.time) % 60 == 0: for d: Dictionary in g.disciples:
 		Zh.of(d.name)
 		Zh.of(Brain.describe(d))

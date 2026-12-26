@@ -13,7 +13,11 @@ func show(at := "") -> void:
 	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.elixirs.size(), g.star, g.cores, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
 
 func _body() -> void:
-	h.body.add_child(h.tabs(["Goods", "Market", "Pills", "Armoury", "Arts"], tab, func(t: String) -> void: tab = t))
+	# Shelves that are still empty, and cannot be filled yet, are not shown.
+	var open := {"Goods": true, "Market": Halls.open(g), "Pills": Goals.unlocked(g, "alchemy"), "Armoury": Goals.unlocked(g, "forge") or not g.vault.is_empty(), "Arts": Goals.unlocked(g, "library") or g.arts.size() > 0}
+	if not open[tab]: tab = "Goods"
+	var names: Array = open.keys().filter(func(t: String) -> bool: return open[t])
+	if names.size() > 1: h.body.add_child(h.tabs(names, tab, func(t: String) -> void: tab = t))
 	match tab:
 		"Goods": _goods()
 		"Market": h.halls.market()

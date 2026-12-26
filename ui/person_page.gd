@@ -172,6 +172,7 @@ func fork(d: Dictionary) -> void:
 
 func family(d: Dictionary) -> void:
 	var body := h.body
+	if Demonic.openly(d): h.dark.bar(d)
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
 	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
 	if d.demon >= 10:
