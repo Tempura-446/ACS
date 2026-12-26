@@ -32,7 +32,9 @@ func inside(r: Dictionary) -> Texture2D:
 	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2)}
 	var made := Pictures.find("buildings/%s-inside" % r.type, room_size(r)) if r.done else null
 	if made: return made
-	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.inside(ci, s))
+	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
+		House.inside(ci, s)
+		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0))
 
 func outside(r: Dictionary) -> Texture2D:
 	var made := Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))

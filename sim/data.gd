@@ -36,6 +36,7 @@ const ROOMS := {
 	"tower": {"name": "Ward tower", "w": 2, "h": 2, "el": "metal", "units": 16, "extra": {"spirit": 3}, "cap": 0, "unlock": 6, "desc": "Strikes enemies within seven tiles by itself, with the element it is built of."},
 	"market": {"name": "Market street", "w": 4, "h": 3, "el": "earth", "units": 14, "extra": {"spirit": 2}, "cap": 3, "unlock": 5, "desc": "Stalls by the gate. Traders and envoys work here, and disciples spend their wages."},
 	"library": {"name": "Scripture pavilion", "w": 3, "h": 3, "el": "water", "units": 18, "extra": {}, "cap": 2, "unlock": 8, "desc": "Study builds insight, which steadies breakthroughs."},
+	"ancestral": {"name": "Ancestral hall", "w": 3, "h": 3, "el": "earth", "units": 16, "extra": {}, "cap": 2, "unlock": 6, "desc": "Tablets for our dead. Offerings give them peace; they steady the living, speak in dreams, and find the way back sooner."},
 	"infirmary": {"name": "Healing house", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"herbs": 4}, "cap": 2, "unlock": 6, "desc": "The struck down recover three times as fast, wherever they lie."},
 	"forge": {"name": "Forge", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"ore": 2}, "cap": 1, "unlock": 7, "desc": "Turns ore into weapons. Set orders in Stores."},
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
@@ -88,6 +89,11 @@ const TRAITS := {
 	"longbreath": ["Tortoise breath 龟息", "Lives half as long again."],
 	"farsight": ["Sees the road 天眼", "Parties they travel with have odds 12 better."],
 	"beastborn": ["Born a beast 妖身", "20% more health. Was a spirit beast once, and still sleeps curled up."],
+	"herbborn": ["Born a root 参精", "Afraid of cooks, and never cooks. Everyone at home heals faster, and a rare herb turns up every six days."],
+	"treeborn": ["Born a tree 树灵", "Lives six times as long. Never leaves the valley, never cuts wood. Everyone at home gains insight in their shade."],
+	"toolborn": ["Born a treasure 器灵", "Hits 15% harder, does not eat, and cannot lie. Sees through anyone who can."],
+	"lotusborn": ["Lotus body 莲身", "A body grown from lotus root. Wounds close twice as fast."],
+	"twicelived": ["Remembers a life 宿慧", "Has lived before, and remembers it. Qi comes 40% faster until they stand where they once stood."],
 }
 const RARE_TRAITS := ["prodigy"]  ## never given out by the ordinary roll
 const BORN := 11  ## how many of the traits people can be born with. The rest only come with a revelation

@@ -79,9 +79,10 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	var easier: float = [1.0, 0.85, 0.6, 0.3][mini(3, realm)]
 	var asleep: bool = d.task.get("kind", "") == "sleep" and d.task.path.is_empty()
 	easier *= 1.0 - minf(0.8, Person.sum(d, "hunger"))
+	if d.traits.has("toolborn"): d.food = maxf(d.food, 60)  # metal does not get hungry
 	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
 	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
-	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (1.0 + Person.sum(d, "heal"))
+	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0
 	if d.food <= 0: heal = -0.04
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
@@ -187,7 +188,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 				if type == "field" and g.stock.rice > mouths * 8 or type == "garden" and g.stock.herbs > 60: continue
 				if r.growth < 0 or r.growth >= 1:
 					found.append({"kind": "farm", "prio": maxf(1, p.farm) * (3.0 if hungry and type == "field" else 1.3), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
-	if (p.cook or g.stock.meals < 1) and g.stock.rice >= 3 and g.stock.meals < mouths * 4:
+	if (p.cook or g.stock.meals < 1) and not Spirits.refuses(d, "cook") and g.stock.rice >= 3 and g.stock.meals < mouths * 4:
 		for r: Dictionary in _open(g, "kitchen", d):
 			found.append({"kind": "cook", "note": "people must eat", "prio": maxf(1, p.cook) * (2.5 if g.stock.meals < mouths else 1.2), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
 	if p.alchemy:
@@ -200,7 +201,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		if slot:
 			for r: Dictionary in _open(g, Data.CRAFT[slot].room, d):
 				found.append({"kind": "forge", "prio": p.forge * 1.4, "note": "the racks are empty", "pos": _spot(g, r), "left": Data.CRAFT[slot].work, "extra": {"room": r.id, "slot": slot}})
-	if p.gather:
+	if p.gather and not Spirits.refuses(d, "gather"):
 		var nearest := {}
 		for n: Dictionary in g.nodes:
 			if n.regrow > g.time: continue
@@ -427,6 +428,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if t.left <= 0:
 				Person.feel(g, d, "Said goodbye", 9, 4)
 				Mind.fulfil(g, d, "mourn")
+				Souls.mourned(g)
 		"eat":
 			t.left -= 1
 			if t.left <= 0: _eat(g, d)

@@ -105,7 +105,7 @@ static func daily(g: Dictionary) -> void:
 			var v := _victim(g, d)
 			if v: Sim.say(g, "%s woke pale and shaking, two doors from %s." % [v.name, Lives.short(d)], "bad", v.id)
 	if g.goal < 5 or g.time < g.dark.next or Saga._busy(g) or g.disciples.size() < 4: return
-	if culprit(g): return
+	if culprit(g) or Husk.culprit(g): return
 	# The first time it comes as a book that everyone hears of. After that it finds people by itself.
 	if not g.dark.book:
 		if Rng.chance(g, 0.25): _book(g)

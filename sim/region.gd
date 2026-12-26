@@ -78,6 +78,7 @@ static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
+	if d.traits.has("treeborn"): return "Rooted here"
 	if d.hp < Person.max_hp(d) * 0.6: return "Wounded"
 	return ""
 
@@ -98,6 +99,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if not Market.takes_trade(g, s): return "Nobody there will trade with us"
 		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
+	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out"): return "A party is already on its way"
 	for id: int in ids:
@@ -131,7 +133,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -209,6 +211,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"seek":
+			Souls.arrive(g, t, s)
+			return
 		"fair":
 			Fairs.hold(g, t, s)
 			return
@@ -326,7 +331,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
-	if t.aim not in ["fair", "trade", "war", "realm"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 

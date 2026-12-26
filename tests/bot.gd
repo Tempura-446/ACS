@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "ancestral", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -60,6 +60,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
 		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
 		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
+		print("  after tablets %s reborn %d whole %d jars %d bodies %d husks %d freed %d taken %d folk %d peace %.2f" % [g.tablets.map(func(x: Dictionary) -> String: return x.state), g.reborn, g.whole, g.jars.size(), g.husk.bodies, g.husk.n, g.husk.freed, g.husk.taken, g.folk, Souls.steady(g)])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -98,6 +99,25 @@ func _deep(g: Dictionary) -> void:
 		var it := Fabao.of(d)
 		if it and it.fab.offer: Fabao.etch(g, d, it, it.fab.offer[0])
 
+## The dead, the reborn, and whoever is wearing the wrong face.
+func _after(g: Dictionary) -> void:
+	if g.stock.herbs > 25: Souls.offer_all(g)
+	for t: Dictionary in Souls.sought(g):
+		if t.life.promise or t.life.site in t.life.tried or t.life.signs.size() < 2 or g.region.trips.any(func(x: Dictionary) -> bool: return x.aim == "seek"): continue
+		for d: Dictionary in g.disciples:
+			if d.job.is_empty() and Region.send(g, [d.id], Souls.left(g, t)[0].id, "seek"): break
+	for j: Dictionary in g.jars.duplicate():
+		if g.stock.herbs > 45 and g.stock.spirit > 30: Husk.grow_body(g, j.id)
+		elif j.power < 40 and g.stock.spirit > 12: Husk.feed(g, j.id)
+	if Husk.astir(g):
+		var names := Husk.suspects(g)
+		if g.husk.sure >= 0: Husk.confront(g, g.husk.sure)
+		elif names.size() == 1: Husk.confront(g, names[0].id)
+		elif names and Person.find(g, names[0].id):
+			Husk.ask(g, names[0].id)
+			if g.husk.clues.size() > 1 and g.stock.spirit > 15: Husk.mirror(g, names[0].id)
+	for d: Dictionary in Husk.guests(g): if not d.seized.allowed and g.time - d.seized.tried >= Data.DAY: Husk.confront(g, d.id)
+
 ## A finger that trembles a little.
 func _hand(l: PackedVector2Array) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -127,6 +147,7 @@ func _manage(g: Dictionary, built: int) -> int:
 				break
 	_dark(g)
 	_deep(g)
+	_after(g)
 	_wild(g)
 	_economy(g)
 	_house(g)
@@ -275,7 +296,7 @@ func _read(g: Dictionary, seen: int) -> void:
 			Zh.of(o[1])
 	if int(g.time) % 60 == 0:
 		Zh.of(Goals.next(g).get("text", ""))
-		for c: Dictionary in g.dark.clues: Zh.of(c.text)
+		for c: Dictionary in g.dark.clues + g.husk.clues: Zh.of(c.text)
 		for a: Dictionary in Steward.asks(g): for k: String in a: if a[k] is String and k not in ["key", "goto"]: Zh.of(a[k])
 	if int(g.time) % 60 == 0: for d: Dictionary in g.disciples:
 		Zh.of(d.name)

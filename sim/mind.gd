@@ -175,7 +175,8 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		if trip: out.append({"kind": "depart", "prio": 0.9 + t.curious * 1.3 + t.brave * 0.6 + (0.4 if d.traits.has("reckless") else 0.0), "pos": World.center(g) + Vector2i(0, 5), "left": 4, "extra": {"site": trip.site, "buddy": trip.with, "aim": "journey", "mission": -1}})
 	if _wished(d, "mourn"):
 		var shrine: Array = g.wonders.filter(func(w: Dictionary) -> bool: return w.kind == "shrine")
-		out.append({"kind": "mourn", "prio": 1.0, "pos": Vector2i(shrine[0].x, shrine[0].y + 1) if shrine else World.center(g), "left": 40, "extra": {}})
+		var hall := Souls.hall(g)
+		out.append({"kind": "mourn", "prio": 1.0, "pos": Brain._spot(g, hall) if hall else (Vector2i(shrine[0].x, shrine[0].y + 1) if shrine else World.center(g)), "left": 40, "extra": {"room": hall.id} if hall else {}})
 	return out
 
 static func _free(o: Dictionary) -> bool:

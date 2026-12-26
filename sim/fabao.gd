@@ -245,7 +245,7 @@ static func rename(g: Dictionary, it: Dictionary, name: String) -> void:
 ## What it gives, before what the holder's roots add.
 static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var f: Dictionary = it.fab
-	var k: float = Items.mult(it) * (1.0 + 0.07 * (f.lv - 1)) * (1.2 if d and f.natal == d.get("id", -2) else 1.0)
+	var k: float = Items.mult(it) * (1.0 + 0.07 * (f.lv - 1)) * (1.2 if d and f.natal == d.get("id", -2) else 1.0) * (1.12 if f.get("kept", false) else 1.0)
 	var out := {f.stat: WORTH[f.stat] * k}
 	for r: String in f.runes: Laws._add(out, _rune(r, it))
 	return out

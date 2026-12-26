@@ -200,7 +200,7 @@ static func spark(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if absi(hash(mini(a.look, b.look) * 7919 + maxi(a.look, b.look) * 13)) % 100 >= 45: return false
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
-	if a.master == b.id or b.master == a.id: return false
+	if a.master == b.id or b.master == a.id or Souls.bars(g, a, b): return false
 	for x: Dictionary in [a, b]: if x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
 	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
 
@@ -296,6 +296,7 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
 	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
 	g.children.append(c)
+	Souls.enter(g, c)
 	return c
 
 # --- teachers ---
@@ -349,7 +350,7 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 
 ## How long someone may expect to live.
 static func lifespan(d: Dictionary) -> int:
-	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")) + Person.sum(d, "years"))
+	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (6.0 if d.traits.has("treeborn") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")) + Person.sum(d, "years"))
 
 static func _years(g: Dictionary, d: Dictionary) -> bool:
 	var left: int = lifespan(d) - age(g, d)

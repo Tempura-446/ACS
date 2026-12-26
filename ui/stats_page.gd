@@ -65,7 +65,7 @@ func webs(d: Dictionary, six: bool, roots: bool) -> Control:
 
 func tag(t: String) -> Button:
 	var gift: bool = t in Data.TRAITS.keys().slice(Data.BORN)
-	var b := h.btn(Data.TRAITS[t][0], func() -> void: _tell(Data.TRAITS[t][0], Data.TRAITS[t][1] + (" A gift of sudden revelation." if gift and t != "beastborn" else ""), _touch(t)))
+	var b := h.btn(Data.TRAITS[t][0], func() -> void: _tell(Data.TRAITS[t][0], Data.TRAITS[t][1] + (" A gift of sudden revelation." if gift and t not in ["beastborn", "herbborn", "treeborn", "toolborn", "lotusborn", "twicelived"] else ""), _touch(t)))
 	b.custom_minimum_size.y = 40
 	for s: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Look.box(Look.RAISED, 0, 8, Look.GOLD if gift or t == "prodigy" else Look.LINE, 1))
 	if gift or t == "prodigy": b.add_theme_color_override("font_color", Look.GOLD)
