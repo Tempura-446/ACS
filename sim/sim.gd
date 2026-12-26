@@ -46,6 +46,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Flags.fresh(g)
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
 	Halls.setup(g)
@@ -89,6 +90,7 @@ static func upgrade(g: Dictionary) -> void:
 		if g.time > Data.DAY: Steward.catch_up(g)
 	for k: String in g.get("relics", []): g.vault.append(Items.make(g, "charm", k, 2))
 	g.erase("relics")
+	Beasts.fresh(g)
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -152,6 +154,7 @@ static func step(g: Dictionary) -> void:
 		Realm.hourly(g)
 		Relics.hourly(g)
 		Dawn.hourly(g)
+		Flags.hourly(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
 			Halls.daily(g)
@@ -167,7 +170,7 @@ static func step(g: Dictionary) -> void:
 			Fairs.daily(g)
 			Master.daily(g)
 			Admission.daily(g)
-			_beasts(g)
+			Beasts.daily(g)
 			Hardship.daily(g)
 			Heir.daily(g)
 			Saga.daily(g)
@@ -181,19 +184,6 @@ static func step(g: Dictionary) -> void:
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
-
-## Beasts grow up in the garden built for them.
-static func _beasts(g: Dictionary) -> void:
-	if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == "den" and r.done): return
-	for d: Dictionary in g.disciples:
-		if not d.gear.has("beast") or d.gear.beast.tier >= 4 or Relics.bound(d.gear.beast): continue
-		var b: Dictionary = d.gear.beast
-		b.grown = b.get("grown", 0) + 1
-		if b.grown < 9: continue
-		b.grown = 0
-		b.tier += 1
-		Arts.tally(g, d)
-		say(g, "%s has grown into a spirit beast of the %s." % [b.name, Items.tier_text(b)], "good", d.id)
 
 static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.until > g.time)
@@ -269,7 +259,7 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 ## Tiles a drag from a to b would change. Tools: a floor kind, "wall", an ornament kind, or "erase".
 static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
 	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
-	if Data.DECOR.has(tool): rect = Rect2i(b, Vector2i.ZERO)
+	if Data.DECOR.has(tool) or tool.begins_with("flag_"): rect = Rect2i(b, Vector2i.ZERO)
 	var out: Array[Vector2i] = []
 	var seen := {}
 	var axis := World.center(g).x * 2
@@ -287,7 +277,9 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 	return {}
 
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
-	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty()
+	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
+	if not Flags.at(g, p).is_empty(): return false
+	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
 	if tool == "wall": return not g.walls.has(p)
@@ -296,6 +288,10 @@ static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 
 static func plan_cost(tool: String, n: int) -> Dictionary:
 	if n == 0 or tool == "erase": return {}
+	if tool.begins_with("flag_"):
+		var each := {}
+		for res: String in Flags.COST: each[res] = Flags.COST[res] * n
+		return each
 	if tool == "wall": return {"stone": ceili(n / float(Data.WALL_PER))}
 	if Data.FLOORS.has(tool): return {Data.FLOORS[tool].res: ceili(n / float(Data.FLOORS[tool].per))}
 	var cost: Dictionary = Data.DECOR[tool].cost.duplicate()
@@ -317,11 +313,13 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 				g.floors.erase(p)
 				g.walls.erase(p)
 				g.decor.erase(decor_at(g, p))
+				Flags.remove(g, Flags.at(g, p))
 			"wall":
 				g.floors.erase(p)
 				g.walls[p] = true
 			_:
-				if Data.DECOR.has(tool): g.decor.append({"kind": tool, "x": p.x, "y": p.y})
+				if tool.begins_with("flag_"): Flags.plant(g, tool.trim_prefix("flag_"), p)
+				elif Data.DECOR.has(tool): g.decor.append({"kind": tool, "x": p.x, "y": p.y})
 				else: g.floors[p] = tool
 	g.edit_n += 1
 	return true

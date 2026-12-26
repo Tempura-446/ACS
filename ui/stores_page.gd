@@ -24,6 +24,7 @@ func _body() -> void:
 func _goods() -> void:
 	h.body.add_child(h.section("Gather until we have"))
 	for res: String in g.targets: h.body.add_child(h._stepper(res, Data.RES_NAME[res], "", g.targets, res, 10 if res != "spirit" else 5, 200))
+	if Beasts.all(g) or g.eggs: h.body.add_child(h.btn("Spirit beasts, %d" % Beasts.all(g).size(), func() -> void: h.beasts.show()))
 	h.body.add_child(h.section("Craft materials"))
 	for r: Array in [["ore", "Turns up in boulders, spirit veins and ruins"], ["hide", "From beasts we defeat, lairs and vales"]]:
 		h.body.add_child(h.row([Icon.make(r[0], 24), h.col([h.lab(Data.RES_NAME[r[0]], 17, Look.TEXT, true), h.lab(r[1], 16, Look.MUTED)], 0), h.lab(str(int(g.stock[r[0]])), 19, Look.TEXT, true, false)]))

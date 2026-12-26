@@ -123,6 +123,9 @@ func go(part: String) -> void:
 	elif part == "v":
 		await grow(20)
 		await fires()
+	elif part == "w":
+		await grow(20)
+		await beasts()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -1720,3 +1723,122 @@ func fires() -> void:
 		if g.work.stage == "storm": Furnace.act(g, "shelter")
 		hud.furnace._do("take")
 		await wait(6)
+
+## Spirit beasts and formations.
+func beasts() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	g.goal = maxi(g.goal, 14)
+	g.time = maxi(g.time, 30 * Data.DAY + 10 * Data.HOUR)
+	for res: String in g.stock: g.stock[res] = maxi(g.stock[res], 120)
+	if Beasts.garden(g).is_empty():
+		var c := World.center(g)
+		for r in range(4, 16):
+			for i in 16:
+				var p := c + Vector2i((Vector2.from_angle(i * TAU / 16) * r).round())
+				if Beasts.garden(g).is_empty() and Sim.build_problem(g, "den", "timber", p.x, p.y) == "": g.rooms.append({"id": g.next_id + 700, "type": "den", "mat": "timber", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	for d: Dictionary in g.disciples: d.gear.erase("beast")
+	for i in 5:
+		var kind: String = Data.GEAR.beast.keys()[i]
+		var b := Beasts.make(g, kind, [1, 2, 3, 1, 3][i])
+		b.merge({"trust": [72.0, 48.0, 88.0, 20.0, 91.0][i], "gift": i % 3, "grown": 30.0, "like": g.disciples[i % g.disciples.size()].id}, true)
+		if b.tier > 1:
+			b.form = Beasts.FORMS.keys().filter(func(k: String) -> bool: return Beasts.FORMS[k].kind == kind)[i % 2]
+			b.name = "%s the %s" % [Beasts.call_name(b), Beasts.FORMS[b.form].name]
+		Beasts.join(g, b)
+	Beasts.egg(g, "fire")
+	Beasts.egg(g, "water").who = g.disciples[1].id
+	g.eggs[1].heat = 60.0
+	g.cores = {"wood": 1, "fire": 1, "metal": 2}
+	var wolf: Dictionary = g.den[0]
+	Beasts.entrust(g, g.den[2], g.disciples[0])
+	main.playing = true
+	hud.beasts.show()
+	await wait(20)
+	await shot("Y1-beasts")
+	hud.beasts.show(wolf.id)
+	await wait(16)
+	await shot("Y2-wolf")
+	wolf.grown = 45.0
+	await wait(30)
+	await shot("Y3-change")
+	Beasts.change(g, wolf, "flame")
+	Beasts.entrust(g, wolf, g.disciples[1])
+	wolf.trust = 80.0
+	await wait(30)
+	down(hud)
+	await wait(8)
+	await shot("Y4-side")
+	Beasts.bind(g, wolf)
+	hud.close_sheet()
+	var den := Beasts.garden(g)
+	for c in hud.toasts.get_children(): c.queue_free()
+	main.focus_on(Vector2(den.x + 1, den.y + 1), true)
+	await wait(40)
+	await shot("Y5-garden")
+	var at := Vector2(den.x, den.y) + Vector2(9, 0)
+	g.met = [{"x": at.x, "y": at.y, "who": "rival", "at": 1}]
+	var els := ["metal", "fire", "metal", "metal", "fire"]
+	for i in 5: Flags.plant(g, els[i], Flags._free(g, Vector2i((at + Vector2.from_angle(i * TAU / 5) * 5).round())))
+	hud.start_paint("flag_fire")
+	main.focus_on(at)
+	await wait(20)
+	await shot("Y6-plant")
+	hud.cancel_place()
+	Flags.light(g, Flags.figures(g)[0])
+	main.focus_on(at, true)
+	await wait(20)
+	await shot("Y7-lit")
+	# A raid inside the lines.
+	g.raiding = true
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.begin(g)
+	Combat._spawn(g, "rival")
+	for e: Dictionary in g.enemies: e.pos = at + Vector2.from_angle(e.id) * 2.5
+	for i in 4: g.disciples[i].pos = at + Vector2.from_angle(i * 1.5) * 1.5
+	for i in 60:
+		Sim.step(g)
+		await wait(1)
+	main.focus_on(at)
+	await wait(3)
+	await shot("Y7b-raid")
+	main.speed = 0
+	g.enemies.clear()
+	g.raiding = false
+	g.event = {}
+	hud.close_modal()
+	calm(g)
+	g.sects.iron.flags = {}
+	for f: Dictionary in g.flags: g.sects.iron.flags[Flags._mark(f)] = 1.4
+	hud.flags.show()
+	await wait(20)
+	await shot("Y8-flags")
+	down(hud)
+	await wait(8)
+	await shot("Y9-patterns")
+	hud.close_sheet()
+	g.event = {"id": "beast", "tale": "wounded", "kind": "wolf", "who": g.disciples[0].id}
+	await wait(16)
+	await shot("YA-wounded")
+	g.event = {}
+	hud.close_modal()
+	# What a beast can become, side by side.
+	hud._open_sheet("forms", "Forms", func() -> String: return "", func() -> void:
+		var grid := GridContainer.new()
+		grid.columns = 4
+		for kind: String in Data.GEAR.beast:
+			for f: String in [""] + Beasts.FORMS.keys().filter(func(k: String) -> bool: return Beasts.FORMS[k].kind == kind): grid.add_child(BeastView.make({"kind": kind, "form": f, "rise": ""}, 92))
+			grid.add_child(BeastView.make({"kind": kind, "form": Beasts.FORMS.keys().filter(func(k: String) -> bool: return Beasts.FORMS[k].kind == kind)[0], "rise": "mind"}, 92))
+		hud.body.add_child(grid)
+		hud.body.add_child(hud.flow(Data.ELS.map(func(e: String) -> Control: return BeastView.egg(e)) + Data.ELS.map(func(e: String) -> Control: return BeastView.flag(e)))))
+	await wait(16)
+	await shot("YB-forms")
+	hud.close_sheet()
+
+func down(hud: Hud) -> void:
+	var up: Node = hud.body
+	while not up is ScrollContainer: up = up.get_parent()
+	up.scroll_vertical = 9999

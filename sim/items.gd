@@ -16,7 +16,7 @@ static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := 
 			elif el == "": el = Rng.pick(g, Data.ELS)
 			it.name = "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot][el]) if el else "Plain", def.name]
 	it.el = Data.KIND_EL.get(kind, el)
-	return it
+	return Beasts.fill(g, it) if slot == "beast" else it
 
 # --- elements ---
 
@@ -58,6 +58,9 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var def: Dictionary = Data.GREAT[it.kind] if it.slot == "beast" and Data.GREAT.has(it.kind) else Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
 		if def.has(k): out[k] = def[k] * mult(it) * fit(d, element(it))
+	if it.slot == "beast":
+		var more := Beasts.extra(it)
+		for k: String in more: out[k] = out.get(k, 0.0) + more[k] * mult(it) * fit(d, element(it))
 	var core := Furnace.core_stats(it)
 	for k: String in core: out[k] = out.get(k, 0.0) + core[k] * fit(d, element(it))
 	return out
@@ -143,7 +146,8 @@ static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	Arts.tally(g, d)
 
 static func _put_away(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
-	if it.loan:
+	if it.slot == "beast" and Beasts.common(it): Beasts.join(g, it)
+	elif it.loan:
 		it.loan = false
 		g.vault.append(it)
 	else: d.bag.append(it)
@@ -233,6 +237,7 @@ static func _offer(g: Dictionary, it: Dictionary) -> void:
 	it.hidden = false
 	it.erase("price")
 	if it.slot == "manual": Arts.shelve(g, it.art)
+	elif it.slot == "beast" and not it.get("unique", ""): Beasts.join(g, it)
 	else: g.vault.append(it)
 
 ## Itemised chance that someone hands over something of theirs when asked.
@@ -297,6 +302,7 @@ static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
 	var passed := []
 	for it: Dictionary in all_of(d):
 		if Relics.parted(g, d, it, died): continue
+		if died and it.slot == "beast" and Beasts.orphan(g, d, it): continue
 		if it.loan or it.get("unique", "") and not died or (died and heir.is_empty()):
 			it.loan = false
 			_offer(g, it)

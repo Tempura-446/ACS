@@ -7,6 +7,7 @@ const KINDS := {
 	"record": {"doing": "Writing the annals", "skill": "lore", "hone": "wit"},
 	"divine": {"doing": "Reading the yarrow sticks", "skill": "lore", "hone": "sense"},
 	"play": {"doing": "Playing the zither", "skill": "music", "hone": "grace"},
+	"pet": {"doing": "Playing with the beasts", "skill": "beast", "hone": "grace"},
 	"groom": {"doing": "Looking after the beasts", "skill": "beast", "hone": "grace"},
 	"inscribe": {"doing": "Drawing paper charms", "skill": "arts", "hone": "will"},
 	"settle": {"doing": "Settling a quarrel", "skill": "talk", "hone": "will"},
@@ -34,7 +35,7 @@ static func task(g: Dictionary, d: Dictionary, job: String) -> Dictionary:
 		"diviner": return Halls._room(g, d, "library", "copy" if g.foretold else "divine", 60)
 		"musician": return {"kind": "play", "pos": World.center(g) + Vector2i(d.id % 5 - 2, 2), "left": 60, "extra": {}}
 		"beastkeeper":
-			if beasts(g): return Halls._room(g, d, "den", "groom", 50)
+			if beasts(g) or g.den: return Halls._room(g, d, "den", "groom", 50)
 			return Halls._hunt(g, d)
 		"charmwright": return Halls._room(g, d, "library", "inscribe" if g.charms < CHARMS and g.stock.wood >= 1 else "copy", 50)
 		"arbiter":
@@ -56,7 +57,7 @@ static func task(g: Dictionary, d: Dictionary, job: String) -> Dictionary:
 	return {}
 
 static func beasts(g: Dictionary) -> Array:
-	return g.disciples.filter(func(o: Dictionary) -> bool: return o.gear.has("beast") and o.gear.beast.tier < 4 and not Relics.bound(o.gear.beast))
+	return g.disciples.filter(func(o: Dictionary) -> bool: return o.gear.has("beast") and o.gear.beast.tier < 4 and Beasts.common(o.gear.beast))
 
 ## The two people at home who like each other least.
 static func _quarrel(g: Dictionary, d: Dictionary) -> Array:
@@ -111,6 +112,7 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 		"array":
 			g.array = minf(100, g.array + 5 + skill * 0.6)
 			Battle.study(g, d, skill)
+			if Flags.broken(g) and Flags.mend(g, true): Sim.say(g, "%s has set a broken flag upright again." % d.name, "info", d.id)
 		"tea":
 			if g.stock.herbs < 1: return
 			g.stock.herbs -= 1
@@ -130,8 +132,13 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			for o: Dictionary in g.disciples: if o.pos.distance_to(d.pos) < 9: Person.feel(g, o, "Music across the yard", 3 + int(skill / 5), 0.8)
 		"groom":
 			for o: Dictionary in beasts(g):
-				o.gear.beast.grown = o.gear.beast.get("grown", 0) + 0.3 + skill * 0.03
+				Beasts.grow(g, o.gear.beast, 0.7 + skill * 0.06)
+				Beasts.fond(g, o.gear.beast, 0.3)
 				Person.feel(g, o, "My beast is well looked after", 3, 1)
+			for b: Dictionary in g.den:
+				Beasts.grow(g, b, 0.7 + skill * 0.06)
+				Beasts.fond(g, b, 0.3)
+		"pet": Beasts.play(g, d)
 		"inscribe":
 			g.stock.wood = maxf(0, g.stock.wood - 1)
 			g.charms = mini(CHARMS, g.charms + 1 + int(Rng.chance(g, skill * 0.04)))

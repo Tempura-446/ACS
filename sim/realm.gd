@@ -307,6 +307,8 @@ static func options(g: Dictionary) -> Array:
 				var x: Dictionary = r.rooms[i]
 				var side: String = "Ahead" if ways(g).size() == 1 else ("Left" if x.x < 0.4 else ("Right" if x.x > 0.6 else "Straight on"))
 				out.append(["go%d" % i, "%s: %s" % [side, KINDS[x.sign][0].to_lower() if x.sign else "nobody can tell"], "1 air"])
+			var b := scout(g)
+			if b and r.get("scouted", -9) < c.get("row", -1) - 1 and r.air > way_out(g): out.append(["scout", "Send %s ahead" % Beasts.call_name(b), ("No air. " if b.form == "cloud" else "1 air. ") + "Shows the next two rows as they are" + ("" if b.form in ["cloud", "nose"] else ". One time in six it comes back hurt")])
 			out.append(_leave_text(g))
 		"meet":
 			var s: Dictionary = g.sects[r.rival.sect]
@@ -321,6 +323,9 @@ static func options(g: Dictionary) -> Array:
 				"guard", "heart":
 					out.append(["fight", "Fight it", forecast(g, "guard") + ". " + Elements.text(c.el)])
 					if c.kind == "guard" and r.el != "earth": out.append(["slip", "Slip past", "%d%%: it sleeps on. Otherwise it wakes, and everyone starts the fight with 15%% less health" % slip_odds(g)])
+					if c.kind == "guard":
+						var who := _best(g, func(d: Dictionary) -> float: return d.skills.beast)
+						out.append(["calm", "Let %s hold out a hand" % Lives.short(who), "%d%%: one of its young comes with us. Otherwise it wakes, and everyone starts the fight with 15%% less health" % Beasts.calm_odds(g, who, 12)])
 					out.append(_leave_text(g))
 				"seal":
 					var who := party(g).duplicate()
@@ -398,6 +403,7 @@ static func act(g: Dictionary, k: String) -> void:
 	var c := here(g)
 	r.said = ""
 	if k == "out": return _leave(g)
+	if k == "scout": return _scout(g)
 	if r.mode == "path": return _enter(g, int(k.trim_prefix("go")))
 	if r.mode == "meet": return _meet(g, k)
 	if r.mode == "gift": return _gift(g, k)
@@ -413,6 +419,18 @@ static func act(g: Dictionary, k: String) -> void:
 				hurt.call(0.15)
 				return _battle(g, "guard")
 			r.said = "One foot, then the other. It did not wake."
+		"calm":
+			var d := _best(g, func(x: Dictionary) -> float: return x.skills.beast)
+			Person.learn(d, "beast", 1.0)
+			if not Rng.chance(g, Beasts.calm_odds(g, d, 12) / 100.0):
+				hurt.call(0.15)
+				return _battle(g, "guard")
+			var b := Beasts.make(g, Beasts.EL_KIND[c.el], 1)
+			b.gift = maxi(1, b.gift)
+			b.like = d.id
+			b.trust = 40.0
+			t.finds.append([d.id, b])
+			r.said = "It breathed on %s's palm for a long time. Then something small climbed out from behind it and followed them." % name.call(d)
 		"round":
 			_spend(g, 2)
 			r.said = "There was a way round, long, low and full of spiders."
@@ -498,6 +516,25 @@ static func _cleared(g: Dictionary) -> void:
 	if r.el == "wood": for d: Dictionary in party(g): d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * 0.08)
 	_look(g)
 	# They may have come in behind us.
+	if met(g): r.mode = "meet"
+
+## The beast that could go ahead of this party, or {}. A crane before all others.
+static func scout(g: Dictionary) -> Dictionary:
+	var all: Array = party(g).map(func(d: Dictionary) -> Dictionary: return Beasts.beside(g, d)).filter(func(b: Dictionary) -> bool: return not b.is_empty())
+	for b: Dictionary in all: if b.form == "cloud": return b
+	return all[0] if all else {}
+
+static func _scout(g: Dictionary) -> void:
+	var r: Dictionary = g.realm
+	var b := scout(g)
+	var row: int = here(g).get("row", -1)
+	r.scouted = row
+	for c: Dictionary in r.rooms: if c.row > row and c.row <= row + 2: c.sign = c.kind
+	r.said = "%s ran ahead, and came back telling everything with its ears." % Beasts.call_name(b)
+	if b.form not in ["cloud", "nose"] and Rng.chance(g, 0.17):
+		b.hurt = g.time + 2 * Data.DAY
+		r.said = "%s came back limping, but it came back, and it had seen what lies ahead." % Beasts.call_name(b)
+	if b.form != "cloud": _spend(g, 1)
 	if met(g): r.mode = "meet"
 
 static func _enter(g: Dictionary, i: int) -> void:
@@ -623,7 +660,7 @@ static func ground(g: Dictionary, el: String) -> Dictionary:
 	var terrain := PackedByteArray()
 	var vein := PackedFloat32Array()
 	var mid := Vector2(13, 13)
-	var out := {"w": SIDE, "h": SIDE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	var out := {"w": SIDE, "h": SIDE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 	for y in SIDE:
 		for x in SIDE:
 			var far := Vector2(x, y).distance_to(mid) + n.get_noise_2d(x * 2, y * 2) * 2.5
@@ -671,7 +708,7 @@ static func _stand(g: Dictionary, much: int, sect: String) -> void:
 	var hit := 0.0
 	var hp := 0.0
 	for d: Dictionary in g.disciples:
-		hit += Person.attack(d) * 1.2 * Arts.worth(g, d) * (1.0 + Stats.crit(d) / 100.0 * (Stats.CRIT - 1.0))
+		hit += Person.attack(d) * 1.2 * Arts.worth(g, d) * (1.0 + Stats.crit(d) / 100.0 * (Stats.CRIT - 1.0)) + Beasts.might(Beasts.beside(g, d)) * 0.5
 		hp += Person.max_hp(d) / (1.0 - Person.armor(d)) / (1.0 - minf(0.5, Stats.dodge(d) / 100.0))
 	var all: float = sqrt(hit * hp / (f[0] * f[1])) * much / maxf(1, Region.might(g.disciples)) * weight[g.hard] * (CREW if sect else 1.0)
 	var r: Dictionary = g.realm
@@ -753,6 +790,9 @@ static func fought(g: Dictionary, won: bool, _why: String) -> void:
 	r.said += "Where it slept: %s." % _found(g, t, 12.0)
 	Furnace.add_core(g, here(g).el)
 	r.said += " Its core is still warm."
+	if Rng.chance(g, 0.3):
+		t.egg = here(g).el
+		r.said += " So is the egg it was lying on."
 	_cleared(g)
 
 # --- out again ---
@@ -832,7 +872,9 @@ static func sensible(g: Dictionary) -> int:
 			if r.get("won", false) or r.air - 1 < ceili((here(g).get("row", -1) + 2) / 2.0) or fit < 0.35: return keys.size() - 1
 			var best := keys.size() - 1
 			var top := -1.0
+			if keys.has("scout") and r.air > ceili((here(g).get("row", -1) + 2) / 2.0) + 2: return at.call("scout")
 			for i in keys.size() - 1:
+				if not keys[i].begins_with("go"): continue
 				var c: Dictionary = r.rooms[int(keys[i].trim_prefix("go"))]
 				var v: float = {"heap": 5.0, "spring": 3.0 + (1 - fit) * 6, "garden": 3.0, "ghost": 3.5, "text": 3.0, "mirror": 2.0, "seal": 2.0, "guard": 4.0 * fit, "heart": 9.0, "bare": 1.0, "": 2.5}[c.sign]
 				if v > top:

@@ -31,6 +31,8 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart], 100.0, d).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
 	if worn: out.append(["Gear and beast", int(worn)])
 	if d.core and Data.CORES[d.core][2]: out.append(["%s core" % d.core, Data.CORES[d.core][2]])
+	if Flags.flow(g, d.pos): out.append([Flags.PATTERNS.spring.name, Flags.flow(g, d.pos)])
+	if d.get("severed", ""): out.append(["A bond cut in two", -6])
 	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])

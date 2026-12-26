@@ -12,6 +12,7 @@ var lush := PackedFloat32Array()
 var _grounds_sig := ""
 var _slow := 0.0
 var paint_plan: Array[Vector2i] = []
+var paint_flags := false  ## while flags are being planted
 var paint_ok := true
 var floor_layer := Node2D.new()
 var actors := Node2D.new()
@@ -270,7 +271,17 @@ func refresh(dt: float, moving: bool) -> void:
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
 		f.show_as([Studio.look_key(d), pose])
-		if d.gear.has("beast"): _beast(d, seen, dt, moving)
+		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
+	if not War.on(g): _garden(seen, dt, moving)
+	for x: Dictionary in g.get("flags", []):
+		var id := "f%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			if ci.key[1]: ci.draw_set_transform(Vector2(10, 0), 1.25, Vector2(1, 1))
+			ci.draw_texture(BeastView.flag_picture(ci.key[0]), Vector2(-24, -66)))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.modulate = Color(0.6, 0.6, 0.6) if x.down else (Color(1.12, 1.1, 1.05) if x.until > g.time else Color(0.86, 0.86, 0.86))
+		f.show_as([x.el, x.down])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		var id := "g%d" % u.id
@@ -334,9 +345,61 @@ func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 			return
 		var k: float = 0.55 + ci.key[1] * 0.09
 		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
-		Art.sprite(ci, ci.key[0]))
+		BeastView.paint(ci, ci.key))
 	_place(f, d.pos + Vector2(-0.75, 0.55), dt * 0.45, fresh, moving and not d.task.is_empty() and not d.task.path.is_empty(), false)
-	f.show_as([b.kind, b.tier])
+	f.show_as([b.kind, b.tier, b.get("form", ""), b.get("rise", "")])
+
+## Those who belong to nobody, or were told to stay, wander about the beast garden and go for whoever comes near it.
+func _garden(seen: Dictionary, dt: float, moving: bool) -> void:
+	var r := Beasts.garden(g)
+	var mid := Vector2(r.x + 1.5, r.y + 1.0) if r else Vector2(World.center(g)) + Vector2(3, 3)
+	var them: Array = g.den.duplicate()
+	for d: Dictionary in g.disciples: if Beasts.of(d).get("duty", "") == "guard": them.append(d.gear.beast)
+	for b: Dictionary in them:
+		var id := "m%d" % b.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			var k: float = 0.55 + ci.key[1] * 0.09
+			ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+			BeastView.paint(ci, ci.key))
+		var turn: float = floorf(g.time / 90.0 + b.id * 0.37) * 2.4 + b.id
+		var leaping: bool = g.time - b.get("leap", -99) < 12 and b.has("at")
+		var at: Vector2 = b.at if leaping else mid + Vector2(cos(turn) * 2.6, sin(turn) * 2.1)
+		_place(f, at, dt * (1.0 if leaping else 0.14), fresh, moving, false)
+		f.show_as([b.kind, b.tier, b.form, b.rise])
+	for x: Dictionary in g.eggs:
+		if Person.find(g, x.who): continue
+		var id := "n%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			ci.draw_set_transform(Vector2(0, -8), 0, Vector2(0.7, 0.7))
+			BeastView._egg(ci, Look.EL[ci.key]))
+		f.position = Art.iso(mid + Vector2(-0.4 + x.id % 3 * 0.5, 0.5))
+		f.show_as(x.el)
+
+## The lines between the flags of a formation, brighter while it burns, and a ring around its weak point.
+func _lines() -> void:
+	var planting: bool = paint_flags
+	for x: Dictionary in Flags.figures(g):
+		var pts := PackedVector2Array()
+		for p: Vector2 in x.hull: pts.append(Art.iso(p + Vector2(0.5, 0.5)))
+		var c: Color = {"kill": Look.EL.metal, "thunder": Look.EL.fire, "wall": Look.EL.earth, "mist": Look.EL.water, "spring": Look.EL.wood, "five": Look.GOLD}.get(x.kind, Look.MUTED)
+		if pts.size() > 3 and (x.lit or planting): over.draw_colored_polygon(pts.slice(0, -1), Color(c, (0.07 + 0.03 * sin(Time.get_ticks_msec() / 500.0)) if x.lit else 0.06))
+		over.draw_polyline(pts, Color(c.lightened(0.25), 0.8 if x.lit else (0.5 if planting else 0.22)), 2.2 if x.lit else 1.4, true)
+		var eye := Flags.by_id(g, x.eye)
+		if eye and x.kind and (planting or g.enemies) and (not War.on(g) or g.away.get("eye", false)):
+			var at := Art.iso(Flags.where(eye) + Vector2(0.5, 0.5))
+			var ring := PackedVector2Array()
+			for i in 25: ring.append(at + Vector2.from_angle(i * TAU / 24) * Vector2(20, 10))
+			over.draw_polyline(ring, Look.CINNABAR.lightened(0.2), 2.2, true)
+			_label(at + Vector2(0, 22), "Weak point", 14, Look.CINNABAR.lightened(0.35))
+	if not planting: return
+	for i: int in g.met.size():
+		var m: Dictionary = g.met[i]
+		var at := Art.iso(Vector2(m.x, m.y) + Vector2(0.5, 0.5))
+		for s: float in [-1.0, 1.0]: over.draw_line(at - Vector2(12, 6 * s), at + Vector2(12, 6 * s), Color(Look.CINNABAR, 0.85), 3, true)
+		if i == 0: _label(at + Vector2(0, 30), "The last raid met us here", 15, Look.CINNABAR.lightened(0.4))
 
 ## Children play around whichever parent is home, and grow a little every day.
 func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
@@ -536,6 +599,9 @@ func float_text(pos: Vector2, text: String, color: Color) -> void:
 
 func _draw_glow() -> void:
 	if g.is_empty(): return
+	for x: Dictionary in g.get("flags", []):
+		if x.down or x.until <= g.time: continue
+		glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(x.x + 0.5, x.y + 0.5)) - Vector2(38, 70), Vector2(76, 84)), false, Color(Look.EL[x.el].lightened(0.2), 0.8))
 	var k := night()
 	if k > 0.05:
 		for r: Dictionary in g.rooms:
@@ -635,6 +701,7 @@ func _draw_over() -> void:
 	if g.is_empty(): return
 	if g.enemies and g.battle.now.get("us", ""): _formed(g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight"), "d%d", Look.EL.water)
 	if g.enemies and g.battle.now.get("them", ""): _formed(g.enemies, "e%d", Look.CINNABAR)
+	if g.get("flags", []) or paint_flags: _lines()
 	for r: Dictionary in g.rooms:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)

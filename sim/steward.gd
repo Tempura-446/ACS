@@ -60,6 +60,9 @@ static func asks(g: Dictionary) -> Array:
 		if not t.get("captive", ""): continue
 		add.call("captive%d" % t.id, "%s held by the %s" % [Region.names(t.party), Sects.ALL[t.captive].name], -2, [["Pay %d for them" % War.ransom(g, t), "pay"]] if g.stock.spirit >= War.ransom(g, t) else [])
 	if Realm.open(g) and not Realm.coming(g): add.call("realm%d" % g.realms, "%s is open for %d hours" % [Realm.name_of(g), Realm.hours_left(g)], -2)
+	for b: Dictionary in Beasts.all(g):
+		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
+	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -78,6 +81,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"raise": Halls.answer_raise(g, d, what == "yes")
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
+		"flags": return Flags.mend(g)
 		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
@@ -181,6 +185,8 @@ const LESSONS := {
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
 	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
 	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
+	"beasts": ["Spirit beasts 灵兽", "A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.", "beasts"],
+	"flags": ["Formations 阵法", "Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.", "flags"],
 	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -210,6 +216,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
 		"realm": return Realm.open(g)
+		"beasts": return not Beasts.all(g).is_empty() and g.goal >= 9 or not g.eggs.is_empty()
+		"flags": return Flags.open(g) and g.lessons.has("battle")
 		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")
 	return false
 

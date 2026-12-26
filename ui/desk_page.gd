@@ -93,6 +93,8 @@ func _go(id: String, where: String) -> void:
 		"battle": h.battle.show()
 		"peak": h.peak.show()
 		"treasures": h.treasure.show()
+		"beasts": h.beasts.show()
+		"flags": h.flags.show()
 		"person":
 			for d: Dictionary in g.disciples:
 				if id == "law" and not d.law and d.qi >= 40 or id == "break" and Cultivation.can_break(d) or id == "fork" and d.stage >= 4 and not d.path or id == "trib" and d.stage >= 6 or id == "loyal" and d.loyal < 40:

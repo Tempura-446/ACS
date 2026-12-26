@@ -30,6 +30,10 @@ static func slots() -> Dictionary:
 	for n: String in ["pill", "forge"]: out["furnace/" + n] = Vector2i(176, 184)
 	for n: String in Furnace.FLAMES: out["flames/" + n] = Vector2i(32, 32)
 	for n: String in Furnace.SIMPLES.keys() + Data.ELS.map(func(e: String) -> String: return "core_" + e) + ["star"]: out["simples/" + n] = Vector2i(32, 32)
+	for n: String in Data.GEAR.beast.keys() + Beasts.FORMS.keys(): out["beasts/" + n] = BeastView.PX
+	for e: String in Data.ELS:
+		out["eggs/" + e] = Vector2i(32, 32)
+		out["flags/" + e] = BeastView.FLAG
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

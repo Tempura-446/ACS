@@ -1403,7 +1403,7 @@ func test_old_save_5() -> void:
 	var g := SaveGame.load_game("res://tests/v0.5.save")
 	ok(not g.is_empty() and g.disciples.size() > 3, "a sect from 0.5 opens")
 	ok(g.lessons.has("posts") and g.standing.has("raise") and g.me.has("born") and g.peak == {}, "and has everything new")
-	ok(Steward.lesson(g) in ["", "want", "heir", "peak"], "without lectures about what it knows: %s" % Steward.lesson(g))
+	ok(Steward.lesson(g) in ["", "want", "heir", "peak", "beasts", "flags"], "without lectures about what it knows: %s" % Steward.lesson(g))
 	run_to(g, 12)
 	ok(not g.lost, "and goes on")
 
@@ -3471,3 +3471,411 @@ func test_furnace_kept() -> void:
 	Sim.upgrade(old)
 	ok(old.flames == ["plain"] and old.book == {} and old.work == {}, "old games learn about it")
 	run_to(old, 2)
+
+# --- spirit beasts ---
+
+func stable(seed_: int, hard := 1) -> Dictionary:
+	var g := staffed(seed_, 6, 5)
+	g.hard = hard
+	put(g, "den")
+	for k: String in g.stock: g.stock[k] = 200
+	return g
+
+func beast(g: Dictionary, kind := "wolf", tier := 1, more := {}) -> Dictionary:
+	var b := Beasts.make(g, kind, tier)
+	b.merge({"temper": "gentle", "taste": "rice", "gift": 0, "trust": 60.0, "diet": "rice"}, true)
+	b.merge(more, true)
+	return b
+
+func test_beast_grows_and_changes() -> void:
+	for kind: String in Data.GEAR.beast:
+		var g := stable(3)
+		var b := beast(g, kind, 0)
+		Beasts.join(g, b)
+		for i in 20: Beasts.daily(g)
+		eq(b.tier, 1, "%s stops before its first change" % kind)
+		eq(Beasts.awaits(b), "form", "and waits for a word")
+		eq(Beasts.roads(b).size(), 2, "with two roads")
+		ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "beast%d" % b.id), "the desk says so")
+		ok(not Beasts.change(g, b, "blood"), "the last change does not come first")
+		var road: String = Beasts.roads(b)[g.seed % 2]
+		ok(Beasts.change(g, b, road), "it changes")
+		eq([b.tier, b.form, Beasts.kind_name(b)], [2, road, Beasts.FORMS[road].name], "and is something else")
+		ok(b.name.ends_with(Beasts.FORMS[road].name), "in name too: " + b.name)
+		for i in 60: Beasts.daily(g)
+		eq([b.tier, Beasts.awaits(b)], [3, "rise"], "then it waits once more")
+		ok(Beasts.change(g, b, "mind"), "and opens its mind")
+		eq([b.tier, Beasts.awaits(b)], [4, ""], "fully grown")
+		ok(is_finite(Beasts.might(b)) and Beasts.might(b) > Beasts.might(beast(g, kind, 0)), "stronger than it was")
+
+func test_beast_food() -> void:
+	var g := stable(4)
+	var b := beast(g, "wolf", 2, {"form": "flame", "trust": 40.0})
+	Beasts.join(g, b)
+	g.cores = {"wood": 1, "fire": 1, "metal": 2, "water": 1}
+	ok(Beasts.core_worth(b, "wood")[0] > Beasts.core_worth(b, "fire")[0], "what feeds an element is worth more than the element")
+	ok(Beasts.core_worth(b, "water")[1] < 0, "what beats it makes it ill")
+	ok(Beasts.feed_core(g, b, "wood"), "it eats")
+	eq(g.cores.wood, 0, "the core is gone")
+	ok(b.grown > 27, "it grows")
+	ok(not Beasts.feed_core(g, b, "fire"), "once a day")
+	g.time += Data.DAY
+	Beasts.feed_core(g, b, "water")
+	ok(not Beasts.well(g, b), "poorly for a day")
+	g.time += Data.DAY
+	g.elixirs = [{"id": 1, "kind": "marrow", "key": "x", "name": "x", "el": "", "grade": 2, "pure": false, "maker": ""}]
+	ok(Beasts.feed_elixir(g, b, g.elixirs[0]) and g.elixirs.is_empty(), "pills of our own feed it too")
+	var rice: int = g.stock.rice
+	b.trust = 40.0
+	Beasts._eat(g, b)
+	ok(g.stock.rice == rice - 1 and b.trust > 40, "rice every day")
+	g.stock.rice = 0
+	var t: float = b.trust
+	Beasts._eat(g, b)
+	ok(b.trust < t and g.stock.rice == 0, "hunger costs trust, and the stores never go below nothing")
+
+func test_blood_contract() -> void:
+	var g := stable(5)
+	var d: Dictionary = g.disciples[0]
+	var b := beast(g, "lynx", 1, {"trust": 30.0})
+	Beasts.join(g, b)
+	ok(Beasts.pact_problem(g, b) != "", "not with a beast that is nobody's")
+	ok(Beasts.entrust(g, b, d), "it goes to someone")
+	ok(not g.den.has(b) and Beasts.owner(g, b).id == d.id, "it is in one place only")
+	ok(not Beasts.bind(g, b), "not without trust")
+	eq(Beasts.might(Beasts.beside(g, d)), 0.0, "an unbound beast does not fight")
+	b.trust = 80.0
+	ok(Beasts.bind(g, b), "bound")
+	ok(not Beasts.fetch(g, b), "and cannot be taken away")
+	ok(Beasts.beside(g, d) == b, "it fights beside them")
+	b.duty = "guard"
+	ok(Beasts.beside(g, d).is_empty() and b in Beasts.guards(g), "or stays with the garden")
+	# The person dies.
+	Person.remove(g, d, true)
+	ok(g.den.has(b) and b.broken != "" and not b.pact, "it comes back to the garden alone")
+	var o: Dictionary = g.disciples[0]
+	ok(Beasts.entrust(g, b, o) and not Beasts.bind(g, b), "and will not be bound again")
+	# The beast dies.
+	var c := beast(g, "boar", 2, {"form": "iron"})
+	var p: Dictionary = g.disciples[1]
+	Beasts.join(g, c)
+	Beasts.entrust(g, c, p)
+	Beasts.bind(g, c)
+	Beasts.dies(g, p, c)
+	ok(not p.gear.has("beast") and p.severed != "", "a part of them went with it")
+	ok(Cultivation.qi_reasons(g, p, {}).any(func(r: Array) -> bool: return r[0] == "A bond cut in two") and Person.mood_reasons(p).any(func(r: Array) -> bool: return r[0] == "Half of them is gone"), "for good")
+
+func test_beast_in_a_fight() -> void:
+	var with_ := 0.0
+	var without := 0.0
+	for s in 12:
+		for bound in 2:
+			var g := stable(s + 1)
+			var d: Dictionary = g.disciples[0]
+			if bound:
+				var b := beast(g, Data.GEAR.beast.keys()[s % 5], 2, {"form": Beasts.FORMS.keys()[s % 5 * 2 + s / 5 % 2], "trust": 90.0})
+				Beasts.join(g, b)
+				Beasts.entrust(g, b, d)
+				Beasts.bind(g, b)
+			g.raiding = true
+			g.band = {"kind": "beast", "seen": true, "next": 0, "waves": 0}
+			var e := {"id": 900, "kind": "Stone boar", "el": "", "pos": d.pos + Vector2(1, 0), "hp": 100000.0, "max_hp": 100000.0, "atk": 6.0, "human": false, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}
+			g.enemies = [e]
+			for i in 400:
+				d.hp = maxf(d.hp, 50)
+				Combat.fight(g, d)
+				Combat._hurt(g, d, 1.0)
+			if bound: with_ += 100000 - e.hp
+			else: without += 100000 - e.hp
+	ok(with_ > without * 1.1 and with_ < without * 2.2, "a beast is worth having, and does not fight alone: %.0f against %.0f" % [with_, without])
+
+func test_garden_guard() -> void:
+	var g := stable(6)
+	var b := beast(g, "tortoise", 2, {"form": "chart"})
+	Beasts.join(g, b)
+	var r := Beasts.garden(g)
+	g.band = {"kind": "thief", "seen": false, "next": 0, "waves": 0}
+	g.raiding = true
+	var e := {"id": 901, "kind": "Thief", "el": "", "pos": Vector2(r.x + 3, r.y + 3), "hp": 500.0, "max_hp": 500.0, "atk": 3.0, "human": true, "path": [], "cool": 0, "aim": "stores", "loot": {}, "item": {}}
+	g.enemies = [e]
+	Beasts.watch(g)
+	ok(g.band.seen and e.hp < 500, "the garden smells a thief, and bites")
+	e.pos = Vector2(1, 1)
+	var hp: float = e.hp
+	g.time += 100
+	Beasts.watch(g)
+	eq(e.hp, hp, "but only near by")
+
+func test_eggs() -> void:
+	for el: String in Data.ELS:
+		var g := stable(7)
+		var d: Dictionary = g.disciples[1]
+		var x := Beasts.egg(g, el, "Under a coat")
+		x.who = d.id
+		var days := 0
+		while g.eggs and days < 30:
+			days += 1
+			Beasts.daily(g)
+		ok(days >= 3 and days <= 8, "an egg takes some days: %d" % days)
+		var b: Dictionary = Beasts.all(g)[0]
+		eq([b.kind, b.like, Beasts.owner(g, b).id], [Beasts.EL_KIND[el], d.id, d.id], "and follows whoever warmed it")
+
+func test_beast_meetings() -> void:
+	for s in 12:
+		for i in 3:
+			var g := stable(s + 1)
+			g.event = {"id": "beast", "tale": "wounded", "kind": Beasts.BODY.values()[s % 3], "who": g.disciples[0].id}
+			var v := Events.view(g)
+			ok(v.options.size() == 3 and v.title != "", "a wounded beast is a choice")
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "and it is settled")
+			ok(g.den.size() <= 1 and g.disciples[0].hp > 0, "nobody is lost by it")
+	for i in 3:
+		var g := stable(9)
+		var d: Dictionary = g.disciples[0]
+		var b := beast(g, "crane", 4, {"form": "cloud", "rise": "mind", "trust": 95.0})
+		if i < 2:
+			Beasts.join(g, b)
+			Beasts.entrust(g, b, d)
+			b.trust = 95.0
+			Beasts.bind(g, b)
+		else: Beasts.join(g, b)
+		var n: int = g.disciples.size()
+		g.time += 40 * Data.DAY
+		for _k in 60: if g.event.is_empty(): Beasts._asks(g)
+		eq(g.event.get("tale", ""), "human", "an old friend asks to stay")
+		Events.view(g)
+		Events.choose(g, [0, 1, 0][i])
+		eq(g.disciples.size(), n + (0 if i == 1 else 1), "a new disciple, or none")
+		ok(Beasts.all(g).is_empty(), "and no beast")
+		if i != 1:
+			var p: Dictionary = g.disciples[-1]
+			ok(p.traits.has("beastborn") and p.roots.metal == 96, "who was a crane")
+			run_to(g, 2)
+			ok(not g.lost, "life goes on")
+
+func test_beast_scouts_a_realm() -> void:
+	var seen := 0
+	for s in 6:
+		var g := stable(s + 1)
+		g.realm = {}
+		g.next_realm = g.time
+		for i in Data.DAY * 4:
+			Sim.step(g)
+			if Realm.open(g): break
+			g.event = {}
+		if not Realm.open(g): continue
+		var d: Dictionary = g.disciples[0]
+		d.gear.erase("beast")
+		var b := beast(g, "crane", 2, {"form": "cloud" if s % 2 else "blade", "trust": 90.0})
+		Beasts.join(g, b)
+		Beasts.entrust(g, b, d)
+		Beasts.bind(g, b)
+		for o: Dictionary in g.disciples: o.hp = Person.max_hp(o)
+		Realm.send(g, g.disciples.slice(0, 3).map(func(o: Dictionary) -> int: return o.id))
+		for i in Data.DAY * 3:
+			Sim.step(g)
+			if g.event.get("id", "") == "realm": break
+			g.event = {}
+		if not Realm.inside(g): continue
+		var air: int = g.realm.air
+		if not Realm.options(g).any(func(o: Array) -> bool: return o[0] == "scout"):
+			ok(false, "a bound beast can go ahead")
+			continue
+		seen += 1
+		Realm.act(g, "scout")
+		eq(g.realm.air, air - (0 if b.form == "cloud" else 1), "the crane in the clouds costs no air")
+		ok(g.realm.rooms.all(func(c: Dictionary) -> bool: return c.row > 1 or c.sign == c.kind), "and the next two rows are known")
+		var guard := 0
+		while Realm.inside(g) and guard < 9000:
+			guard += 1
+			if g.event: Events.choose(g, Realm.sensible(g))
+			else: Sim.step(g)
+		ok(not Realm.inside(g), "they come out again")
+	ok(seen >= 3, "tried in %d realms" % seen)
+
+func test_old_beasts() -> void:
+	var g := stable(8)
+	var d: Dictionary = g.disciples[0]
+	d.gear.beast = {"id": 5000, "slot": "beast", "kind": "wolf", "tier": 3, "grade": 1, "maker": "", "loan": false, "hidden": false, "name": "Pepper the ash wolf", "grown": 4.0}
+	g.vault.append({"id": 5001, "slot": "beast", "kind": "crane", "tier": 0, "grade": 1, "maker": "", "loan": false, "hidden": false, "name": "Moss the snow crane"})
+	for k: String in ["den", "eggs", "freed", "flags", "flag_auto"]: g.erase(k)
+	Sim.upgrade(g)
+	SaveGame.store(g, "user://beasts.save")
+	var h := SaveGame.load_game("user://beasts.save")
+	var b: Dictionary = h.disciples[0].gear.beast
+	ok(b.has("temper") and Beasts.awaits(b) == "form", "a beast from before may choose its form at once")
+	ok(Beasts.change(h, b, "moon"), "it does")
+	eq(b.tier, 3, "without growing by it")
+	Beasts.daily(h)
+	ok(h.vault.all(func(it: Dictionary) -> bool: return it.slot != "beast") and h.den.size() == 1, "beasts do not live on shelves")
+
+# --- formations ---
+
+## Flags in a ring around the middle of the valley, each element on its own side as far as it goes.
+func ring(g: Dictionary, els: Array, r := 5.0, mid := Vector2.ZERO) -> void:
+	g.flags = []
+	var c := mid if mid else Vector2(World.center(g))
+	for i in els.size():
+		var p := c + Vector2.from_angle(i * TAU / els.size()) * r
+		Flags.plant(g, els[i], Flags._free(g, Vector2i(p.round())))
+
+func test_formation_kinds() -> void:
+	var g := staffed(3)
+	for k: String in Flags.PATTERNS:
+		var els := []
+		for e: String in Flags.PATTERNS[k].need: for i in Flags.PATTERNS[k].need[e]: els.append(e)
+		ring(g, els)
+		var x: Array = Flags.figures(g)
+		eq(x.size(), 1, "one figure")
+		eq(x[0].kind, k, "%s is known by its elements" % k)
+		ok(x[0].power > 0.14 and x[0].power < 1.3 and x[0].eye in x[0].ids, "with a strength and a weak flag: %.2f" % x[0].power)
+	ring(g, ["fire", "fire"])
+	eq(Flags.figures(g), [], "two flags are only two flags")
+	ring(g, ["metal", "metal", "metal"])
+	eq(Flags.figures(g)[0].kind, "", "and three of one element argue")
+	ring(g, ["metal", "metal", "fire"], 14.0)
+	eq(Flags.figures(g), [], "too far apart to hear one another")
+
+func test_formation_places() -> void:
+	var g := staffed(4)
+	var c := World.center(g)
+	var good := [["wood", 6, 0], ["water", 0, -6], ["water", -4, -4], ["earth", 0, 6]]
+	var far := 0.0
+	for turn in 2:
+		g.flags = []
+		for f: Array in good: Flags.plant(g, f[0], c + Vector2i(f[1], f[2]) * (1 if turn == 0 else -1))
+		var x: Dictionary = Flags.figures(g)[0]
+		if turn == 0: far = x.power
+		else: ok(far > x.power, "elements want their own side of the sky: %.2f against %.2f" % [far, x.power])
+	g.flags = []
+	for p: Vector2i in [Vector2i(0, 0), Vector2i(4, 0), Vector2i(8, 0), Vector2i(12, 1)]: Flags.plant(g, ["water", "water", "wood", "wood"][p.x / 4], c + p)
+	ok(Flags.figures(g)[0].power < far, "a line is a poor ring")
+
+func test_flags_are_planted() -> void:
+	var g := staffed(5)
+	for k: String in g.stock: g.stock[k] = 100
+	var c := World.center(g)
+	var spot := Flags._free(g, c + Vector2i(0, 6))
+	var plan_ := Sim.plan(g, "flag_fire", spot, spot, false)
+	eq(plan_.size(), 1, "one flag at a time")
+	ok(Sim.paint(g, "flag_fire", plan_), "it is planted")
+	eq([g.stock.stone, g.stock.spirit, g.flags.size()], [94, 98, 1], "and paid for")
+	ok(Sim.plan(g, "flag_wood", spot + Vector2i(1, 0), spot + Vector2i(1, 0), false).is_empty(), "not on top of one another")
+	ok(Sim.plan(g, "wall", spot, spot, false).is_empty(), "nor under a wall")
+	Sim.paint(g, "erase", Sim.plan(g, "erase", spot, spot, false))
+	eq(g.flags.size(), 0, "and taken up")
+	while g.flags.size() < 40:
+		var p := Vector2i(Rng.i(g, 0, g.w - 1), Rng.i(g, 0, g.h - 1))
+		if Flags.problem(g, p) == "": Flags.plant(g, "wood", p)
+		elif g.flags.size() >= Flags.limit(g): break
+	eq(g.flags.size(), Flags.limit(g), "there is an end to it")
+
+func test_formation_burns() -> void:
+	var g := staffed(6)
+	ring(g, ["wood", "earth", "water", "water"])
+	g.stock.spirit = 5
+	var x: Dictionary = Flags.figures(g)[0]
+	ok(Flags.light(g, x), "it is lit")
+	eq(g.stock.spirit, 3, "for two stones")
+	var mid: Vector2 = x.mid
+	ok(Flags.flow(g, mid) > 0, "Qi gathers")
+	for i in 30:
+		g.time += Data.HOUR
+		Flags.hourly(g)
+	ok(g.stock.spirit >= 0 and not Flags.figures(g)[0].lit, "until the stones run out")
+	eq(Flags.flow(g, mid), 0, "and then no more")
+
+## The same raids on the same valley, with and without flags, which stand where the raid met us without them.
+func test_formation_in_a_raid() -> void:
+	var lost := {}
+	var pulled := 0
+	var knew := 0
+	var meet := {}
+	for way: String in ["none", "kill", "mist", "wall", "thunder"]:
+		lost[way] = 0.0
+		for s in 8:
+			var g := staffed(s + 1, 5, 4)
+			g.stock.spirit = 60
+			g.time = 30 * Data.DAY
+			g.raids = 1
+			if way != "none": ring(g, {"kill": ["metal", "metal", "fire", "fire", "metal"], "mist": ["wood", "wood", "water", "water", "water"], "wall": ["earth", "earth", "metal", "metal", "earth"], "thunder": ["wood", "fire", "fire", "fire", "wood"]}[way], 5.0, meet[s])
+			for d: Dictionary in g.disciples: Person.set_focus(d, "guard")
+			g.raid_kind = "rival" if s % 2 else "beast"
+			g.raid_sect = "iron"
+			g.next_raid = g.time
+			var start: Array = g.disciples.duplicate()
+			for i in 700:
+				Sim.step(g)
+				g.event = {}
+				if i > 5 and not g.raiding: break
+			if way == "none":
+				ok(g.met.size() == 1, "the place is remembered")
+				meet[s] = Vector2(g.met[0].x, g.met[0].y)
+			pulled += Flags.broken(g).size()
+			knew += int(not g.sects.iron.get("flags", {}).is_empty())
+			lost[way] += start.reduce(func(v: float, d: Dictionary) -> float: return v + 1.0 - (d.hp / Person.max_hp(d) if g.disciples.has(d) else 0.0), 0.0)
+	print("  raid hurt: ", lost, " flags pulled ", pulled, " remembered ", knew)
+	for k: String in lost: if k != "none": ok(lost[k] < lost.none * 0.97 and lost[k] > lost.none * 0.3, "%s helps, and does not do it alone: %.1f against %.1f" % [k, lost[k], lost.none])
+	ok(pulled > 0, "their captains pull flags down")
+	ok(knew > 0, "and remember them")
+
+func test_flags_are_remembered() -> void:
+	var g := staffed(7)
+	ring(g, ["metal", "metal", "fire", "earth"])
+	g.raid_sect = "iron"
+	g.raid_kind = "rival"
+	eq(Flags.known(g, "iron"), 0.0, "strangers")
+	for i in 3:
+		g.battle.start = g.time + i + 1
+		for f: Dictionary in g.flags: f.met = g.battle.start
+		Flags.remember(g, "iron")
+	ok(Flags.known(g, "iron") > 0.5, "after three raids they know the place: %.2f" % Flags.known(g, "iron"))
+	eq(Flags.known(g, "reed"), 0.0, "others do not")
+	for f: Dictionary in g.flags: f.x += 1
+	eq(Flags.known(g, "iron"), 0.0, "until the flags move")
+
+func test_flags_on_their_mountain() -> void:
+	var broke := 0
+	for id: String in Sects.ALL:
+		for on in 2:
+			var g := staffed(4, 8, 5)
+			g.sects[id].power = 90
+			g.battle.flags = on == 1
+			ring(g, ["wood", "water", "water"])
+			var ours: Array = g.flags.map(func(f: Dictionary) -> int: return f.id)
+			var t := {"id": 777, "party": g.disciples.slice(0, 5), "site": 0, "stage": "camp", "start": g.time, "at": g.time, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": false, "cargo": {}, "taking": 0.0, "foe": id, "line": {}, "watch": ""}
+			g.region.trips.append(t)
+			for d: Dictionary in t.party: g.disciples.erase(d)
+			War.begin(g, t, "gate")
+			var x: Array = Flags.figures(g)
+			ok(x.size() == 1 and x[0].kind == Flags.THEIRS[Sects.ALL[id].el] and x[0].lit, "the %s has drawn a formation: %s" % [id, x.map(func(y: Dictionary) -> String: return y.kind)])
+			var i := 0
+			while War.on(g) and i < 4000:
+				i += 1
+				if i > 0 and g.away: if Flags.broken(g).size() and on: broke += 1
+				Sim.step(g)
+				g.fx.clear()
+			eq(g.flags.map(func(f: Dictionary) -> int: return f.id), ours, "and ours stand at home as before")
+	ok(broke > 0, "our people can pull flags down too")
+
+## A paper asking for stones has to be one that somebody can finish, and the stones have to reach the stores.
+func test_gather_missions_can_be_done() -> void:
+	for x: Array in [["spirit", 6], ["spirit", 20], ["stone", 20], ["wood", 20]]:
+		var done := 0
+		for s in 3:
+			var g := game(s + 1)
+			var had: int = g.stock[x[0]]
+			var m := Board.make(g, Board.BOSS, "gather", x[0], x[1], 2)
+			ok(Board.post(g, m), "it goes up")
+			Board._take(g, g.disciples[0], m)
+			var i := 0
+			while g.board.has(m) and i < 40 * Data.DAY:
+				i += 1
+				for d: Dictionary in g.disciples: d.food = maxf(d.food, 50)
+				g.next_raid = g.time + 9 * Data.DAY
+				g.event = {}
+				Sim.step(g)
+			done += int(m.have >= m.n - 0.01)
+			if x[0] == "spirit" and m.have >= m.n: ok(g.stock.spirit >= had - 2 + x[1], "and the sect is richer by it: %d to %d" % [had, g.stock.spirit])
+		ok(done >= 2, "%d %s can be found in time, %d of 3" % [x[1], x[0], done])

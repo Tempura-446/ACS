@@ -29,6 +29,7 @@ var _away := false  ## the view is on somebody else's mountain
 var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
+var aim := Vector2i(-1, -1)  ## where the last stroke ended
 
 func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
@@ -224,6 +225,7 @@ func _zoom(k: float, at: Vector2) -> void:
 	cam.position = before - (at - centre) / z
 
 func _plan(to: Vector2i) -> void:
+	aim = to
 	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
 	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
 	hud.paint_note()
@@ -281,10 +283,10 @@ func _tap(screen: Vector2) -> void:
 			return
 	hud.close_sheet()
 
-func focus_on(pos: Vector2) -> void:
+func focus_on(pos: Vector2, bare := false) -> void:
 	# Keep the subject above the bottom sheet (or beside it in landscape).
 	var view := get_viewport().get_visible_rect().size / cam.zoom.x
-	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * 0.19))
+	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * (-0.06 if bare else 0.19)))
 
 func _notification(what: int) -> void:
 	match what:

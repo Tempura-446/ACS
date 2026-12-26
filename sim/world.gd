@@ -200,6 +200,7 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int) -> String
 	for o: Dictionary in g.get("decor", []):
 		if rect.has_point(Vector2i(o.x, o.y)):
 			return "Overlaps the %s" % Data.DECOR[o.kind].name.to_lower()
+	for f: Dictionary in g.get("flags", []): if rect.has_point(Vector2i(f.x, f.y)): return "A formation flag stands here"
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name

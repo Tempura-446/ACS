@@ -40,7 +40,7 @@ const ACTS := {
 	"bell": ["The mountain bell", "They stop for two breaths, and lose their orders."],
 	"spring": ["Breath of spring", "Everyone still standing recovers a third of their health."],
 }
-const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "back": "Stay back"}
+const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "back": "Stay back"}
 const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane"}
 const SKILL := [0.2, 0.6, 0.9]  ## how often a sect prepares for what it has seen, by difficulty
 const STUDY := 60.0  ## the formation master's work for one new formation
@@ -125,11 +125,12 @@ static func _weigh(g: Dictionary, n: int) -> float:
 	var hit := 0.0
 	var hp := 0.0
 	for d: Dictionary in line(g):
-		hit += Person.attack(d) * 1.2
+		hit += Person.attack(d) * 1.2 + Beasts.might(Beasts.beside(g, d)) * 0.5
 		hp += d.hp / (1.0 - Person.armor(d))
 	var foe := Combat.strength(g)
 	for r: Dictionary in g.rooms: if r.type == "tower" and r.done: hit += 6
-	return sqrt(maxf(0.01, hit * hp) / maxf(1.0, n * foe[0] * n * foe[1]))
+	# What they remember of our flags, they bring people for.
+	return sqrt(maxf(0.01, hit * hp) / maxf(1.0, n * foe[0] * n * foe[1])) * (1.0 + 0.3 * Flags.known(g, g.raid_sect))
 
 static func forecast(g: Dictionary) -> String:
 	var v := balance(g)
@@ -230,7 +231,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	foe.order = order
 	for i: int in g.enemies.size():
 		var e: Dictionary = g.enemies[i]
-		if e.aim == "away" or e.get("captain", false): continue
+		if e.aim in ["away", "flag"] or e.get("captain", false): continue
 		if War.on(g):
 			e.sally = order == "lure" and i % 2 == 1
 			continue
@@ -398,6 +399,10 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 	if station(g, d) == "stores":
 		for type: String in ["treasury", "kitchen"]: for r: Dictionary in g.rooms: if r.type == type and r.done: return Vector2(r.x, r.y + 1)
 		return c
+	if station(g, d) == "eye" and b.order == "free":
+		for x: Dictionary in Flags.figures(g): if x.lit:
+			var f := Flags.by_id(g, x.eye)
+			if f: return Flags.where(f)
 	if b.order == "hold" or station(g, d) == "gate" and b.order == "free":
 		return c if War.on(g) else c + (_middle(g.enemies) - c).limit_length(5)
 	return null
@@ -461,6 +466,7 @@ static func study(g: Dictionary, d: Dictionary, skill: float) -> void:
 static func over(g: Dictionary, won: bool) -> void:
 	var b: Dictionary = g.battle
 	if g.band.get("kind", "") == "thief" or not b.start: return
+	if g.raid_kind != "beast": Flags.remember(g, g.raid_sect)
 	var best: Array = b.tally.values()
 	best.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.hit > y.hit)
 	var human: bool = g.raid_kind != "beast"

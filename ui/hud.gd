@@ -50,6 +50,9 @@ var updates := UpdatePage.new()
 var war := WarPage.new()
 var realm := RealmPage.new()
 var furnace := FurnacePage.new()
+var beasts := BeastsPage.new()
+var flags := FlagsPage.new()
+var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
@@ -170,7 +173,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -423,6 +426,10 @@ func follow(text: String, to: int) -> void:
 	elif to == -6: me.heir()
 	elif to == -7: desk.show()
 	elif to == -8: treasure.show()
+	elif to == -9:
+		var them := Beasts.all(g).filter(func(b: Dictionary) -> bool: return Beasts.awaits(b) and text.begins_with(Beasts.call_name(b)))
+		beasts.show(them[0].id if them else -1)
+	elif to == -10: flags.show()
 	elif text.begins_with("Nobody"): show_people()
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
@@ -549,6 +556,7 @@ func show_build() -> void:
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
 		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines and the feng shui of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+		if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 		for type: String in Data.ROOMS:
 			var def: Dictionary = Data.ROOMS[type]
 			if not Goals.unlocked(g, type): continue
@@ -801,6 +809,7 @@ func open_room(id: int) -> void:
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
@@ -1145,7 +1154,11 @@ func start_place(type: String) -> void:
 
 ## Free building: pick a tool, then drag on the valley.
 func start_paint(tool: String) -> void:
+	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
+	_flagging = flagging
+	main.aim = Vector2i(-1, -1)
+	main.valley.paint_flags = flagging
 	main.valley.ghost = {}
 	main.tool = tool
 	place.show()
@@ -1157,22 +1170,27 @@ func start_paint(tool: String) -> void:
 	var names := {"wall": "Wall", "erase": "Remove"}
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
-	for t: String in Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys() + ["erase"]:
+	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
+	for t: String in (Data.ELS.map(func(e: String) -> String: return "flag_" + e) if flagging else Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys()) + ["erase"]:
 		var b := chip(names[t], t == tool, func() -> void: start_paint(t))
 		b.add_theme_font_size_override("font_size", 16)
 		picks.append(b)
 	_note = lab("", 16, Look.MUTED)
 	var done := btn("Done", cancel_place, true)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	place.add_child(col([title("Shape the grounds", 22), flow(picks), _note, row([chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
+	var last := [chip("Formations", false, flags.show)] if flagging else [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
 		main.mirror = not main.mirror
-		start_paint(main.tool)), done])], 8))
+		start_paint(main.tool))]
+	place.add_child(col([title("Plant flags" if flagging else "Shape the grounds", 22), flow(picks), _note, row(last + [done])], 8))
 	paint_note()
 	_layout()
 var _note: Label
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
+	if _flagging:
+		_flag_note()
+		return
 	var n: int = main.valley.paint_plan.size()
 	var hint := "Drag to draw. Two fingers move the view."
 	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
@@ -1181,7 +1199,23 @@ func paint_note() -> void:
 	var cost := Sim.plan_cost(main.tool, maxi(1, n))
 	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
 
+func _flag_note() -> void:
+	var words := "%d of %d flags. %s each." % [g.flags.size(), Flags.limit(g), Sim.cost_text(Flags.COST)]
+	if main.tool == "erase": words = "Tap a flag to take it up."
+	elif main.aim.x >= 0:
+		var el: String = main.tool.trim_prefix("flag_")
+		var no := Flags.problem(g, main.aim)
+		var x := {} if no else Flags.would(g, el, main.aim)
+		if no and Flags.at(g, main.aim).is_empty(): words = no + "."
+		elif x: words = "%s, power %d%%." % [Flags.PATTERNS[x.kind].name, roundi(x.power * 100)] if x.kind else "%d flags together, but no pattern yet." % x.flags.size()
+		elif not no: words = "Stands alone so far."
+	else:
+		var el: String = main.tool.trim_prefix("flag_")
+		words += " %s is at home in the %s." % [Data.EL_NAME[el], Flags.SIDE_NAME[el]] if Flags.SIDE.has(el) else " Earth is at home anywhere."
+	_note.text = words + " You have %d stone, %d spirit." % [g.stock.stone, g.stock.spirit]
+
 func cancel_place() -> void:
+	main.valley.paint_flags = false
 	main.valley.ghost = {}
 	main.tool = ""
 	main.valley.paint_plan.clear()

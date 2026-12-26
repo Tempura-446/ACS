@@ -85,6 +85,7 @@ static func max_hp(d: Dictionary) -> float:
 	if d.traits.has("hardy"): v *= 1.2
 	if d.traits.has("adamant"): v *= 1.25
 	if d.law == "mountain": v *= 1.2
+	if d.traits.has("beastborn"): v *= 1.2
 	return v * (1.0 + sum(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
@@ -139,6 +140,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	if sum(d, "mood") >= 1: out.append(["Good things about them", int(sum(d, "mood"))])
 	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
 	if d.feud >= 0: out.append(["A feud", -5])
+	if d.get("severed", ""): out.append(["Half of them is gone", -4])
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
 	return out

@@ -54,7 +54,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 	var path: Array = d.task.path
 	if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * World.pace(g, d.pos))
+	d.pos = d.pos.move_toward(to, pace(d) * World.pace(g, d.pos) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01: path.pop_front()
 	return path.is_empty()
 

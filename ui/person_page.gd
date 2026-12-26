@@ -123,6 +123,9 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	v.add_child(h.btn("Keep it in the stores", h.close_modal))
 
 func own_dialog(d: Dictionary, it: Dictionary) -> void:
+	if it.slot == "beast" and Beasts.of(d) == it:
+		h.beasts.show(it.id)
+		return
 	var secret: bool = it.hidden
 	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
 	if not secret: tale_button(v, it)

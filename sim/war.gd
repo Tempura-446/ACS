@@ -17,7 +17,7 @@ const WAYS := {
 }
 const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
-const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
+const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
 const SIZE := 52
 const CAMP := Vector2(26, 43)
 const MAT := {"wood": "timber", "fire": "brick", "earth": "stone", "metal": "bronze", "water": "jade"}
@@ -424,7 +424,7 @@ static func ground(g: Dictionary, id: String) -> Dictionary:
 			var wild := n.get_noise_2d(x, y)
 			terrain.append(World.GRASS if walk.call(x, y) else (World.WATER if wild < (-0.02 if el == "water" else -0.33) else (World.GRASS if wild > 0.22 else World.ROCK)))
 			vein.append(clampf(0.7 - Vector2(x - 26, y - 14).length() / 14.0, 0, 1))
-	var out := {"w": SIZE, "h": SIZE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	var out := {"w": SIZE, "h": SIZE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 	for x in range(14, 39):
 		if absi(x - 26) > 1: out.walls[Vector2i(x, 31)] = true
 		out.walls[Vector2i(x, 11)] = true
@@ -463,7 +463,7 @@ static func restore(g: Dictionary) -> Array:
 	var a: Dictionary = g.away
 	var who: Array = g.disciples
 	Saga.scattered(g)
-	for k: String in HOME: g[k] = a[k]
+	for k: String in HOME: if a.has(k): g[k] = a[k]
 	g.edit_n += 1
 	g.battle.foe = a.foe
 	g.away = {}
@@ -482,6 +482,9 @@ static func begin(g: Dictionary, t: Dictionary, way: String) -> void:
 	for k: String in st.came: st.came[k] *= 0.7
 	st.came[way] = st.came.get(way, 0.0) + 1.0
 	var at: Vector2 = {"gate": CAMP - Vector2(0, 3), "night": Vector2(26, 37), "path": Vector2(41, 15)}[way]
+	Flags.theirs(g, id)
+	# Spies, or someone with very good senses, can tell which of their flags matters.
+	keep.eye = not Halls.holders(g, "spy").is_empty() or who.any(func(d: Dictionary) -> bool: return Stats.edge(d, "sense") >= 4 or d.skills.qisense >= 10)
 	keep.stand = at
 	keep.camp = at if way == "path" else CAMP
 	for i in who.size():
@@ -513,9 +516,11 @@ static func _defenders(g: Dictionary, id: String, way: String, ready: bool) -> v
 	var hp := 0.0
 	for d: Dictionary in g.disciples:
 		var rare: int = d.gear.values().filter(func(it: Dictionary) -> bool: return it.get("power", "") in ["first", "stagger", "gate", "eel", "dragon", "fox", "bird"]).size()
-		hit += Person.attack(d) * 1.2 * Arts.worth(g, d) * (1.0 + Stats.crit(d) / 100.0 * (Stats.CRIT - 1.0)) * (1.0 + 0.2 * rare)
+		hit += Person.attack(d) * 1.2 * Arts.worth(g, d) * (1.0 + Stats.crit(d) / 100.0 * (Stats.CRIT - 1.0)) * (1.0 + 0.2 * rare) + Beasts.might(Beasts.beside(g, d)) * 0.5
 		hp += Person.max_hp(d) / (1.0 - Person.armor(d)) / (1.0 - minf(0.5, Stats.dodge(d) / 100.0))
 	var total: float = sqrt(hit * hp / (foe_[0] * foe_[1])) / balance(g, g.disciples, id) * weight[g.hard]
+	# Part of their strength stands in the ground, and can be pulled out of it.
+	for x: Dictionary in Flags.figures(g): total *= 1.0 - 0.1 * x.power
 	var n := clampi(roundi(total), g.disciples.size() + 1, [8, 10, 12][g.hard])
 	var k := total / n
 	var gate := Vector2(26, 29)
@@ -558,6 +563,7 @@ static func step(g: Dictionary) -> void:
 	for u: Dictionary in g.guests: if g.battle.order not in ["hold", "back"] or g.enemies.any(func(e: Dictionary) -> bool: return e.pos.distance_to(u.pos) < 4): Guests._fight(g, u)
 	if g.enemies.is_empty(): return
 	Battle.tick(g)
+	Flags.step(g)
 	for e: Dictionary in g.enemies.duplicate(): if g.enemies.has(e): Combat._enemy(g, e)
 	_towers(g)
 	Realm.tick(g)

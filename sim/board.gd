@@ -6,7 +6,7 @@ const BOSS := -1  ## `by` when the master posted it
 const LASTS := 6  ## days a paper stays up
 ## verb: which deed counts. ask: what the poster must fill in. risk: whether it can hurt.
 const KINDS := {
-	"gather": {"name": "Gather", "verb": "gather", "ask": "res", "n": 20, "step": 5, "text": "Bring %d %s"},
+	"gather": {"name": "Gather", "verb": "gather", "ask": "res", "n": 20, "step": 5, "text": "Gather %d %s"},
 	"brew": {"name": "Refine", "verb": "brew", "ask": "pill", "n": 1, "step": 1, "text": "Refine %d %s"},
 	"craft": {"name": "Forge", "verb": "craft", "ask": "slot", "n": 1, "step": 1, "text": "Make %d %s"},
 	"watch": {"name": "Stand watch", "verb": "watch", "ask": "", "n": 8, "step": 4, "text": "Stand watch for %d hours"},
@@ -30,7 +30,11 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 
 static func make(g: Dictionary, by: int, kind: String, what: Variant, n: int, pay: int, note := "") -> Dictionary:
 	g.next_id += 1
-	return {"id": g.next_id - 1, "by": by, "kind": kind, "what": what, "n": maxi(1, n), "have": 0.0, "pay": pay, "item": {}, "note": note, "taken": -1, "order": false, "official": by == BOSS, "until": g.time + LASTS * Data.DAY}
+	return {"id": g.next_id - 1, "by": by, "kind": kind, "what": what, "n": maxi(1, n), "have": 0.0, "pay": pay, "item": {}, "note": note, "taken": -1, "order": false, "official": by == BOSS, "until": g.time + maxi(LASTS, days(kind, what, n)) * Data.DAY}
+
+## Roughly how many days one person needs for this, with everything else they do. Crystals are few and far apart.
+static func days(kind: String, what: Variant, n: int) -> int:
+	return 4 if kind != "gather" else maxi(4, ceili(n / {"spirit": 0.7, "ore": 0.7, "herbs": 2.0}.get(what, 3.0)))
 
 static func text(g: Dictionary, m: Dictionary) -> String:
 	var t: String = KINDS[m.kind].text
@@ -179,7 +183,7 @@ static func order(g: Dictionary, d: Dictionary, m: Dictionary, insist := false) 
 
 static func _take(g: Dictionary, d: Dictionary, m: Dictionary) -> void:
 	m.taken = d.id
-	m.until = maxi(m.until, g.time + 4 * Data.DAY)
+	m.until = maxi(m.until, g.time + days(m.kind, m.what, m.n) * Data.DAY)
 	d.mission = m.id
 	d.task = {}
 
