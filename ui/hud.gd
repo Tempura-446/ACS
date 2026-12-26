@@ -16,6 +16,7 @@ var nav := PanelContainer.new()
 var sheet := PanelContainer.new()
 var place := PanelContainer.new()
 var toasts := VBoxContainer.new()
+var pinned: VBoxContainer
 var body: VBoxContainer
 var _live: Array = []
 var _sheet_sig: Callable
@@ -34,6 +35,13 @@ var _ask: Button
 var _seen_log := 0
 var _use_pill := true
 var _sheet_kind := ""
+var _history: Array[Callable] = []
+var _current_opener: Callable
+var _suppress_push := false
+var _open_seq := 0
+var _people_order: Array[int] = []
+var _log_important := false
+var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0}
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
@@ -94,14 +102,16 @@ func btn(text: String, cb: Callable, primary := false) -> Button:
 		main.sfx.play("tap")
 		cb.call())
 	if primary:
-		for s: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Look.box(Look.GOLD if s != "pressed" else Look.GOLD.darkened(0.2), 6, 8))
+		for s: String in ["normal", "hover", "pressed", "disabled"]: b.add_theme_stylebox_override(s, Look.primary_box(s))
 		for c: String in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]: b.add_theme_color_override(c, Look.INK)
 	return b
 
 func chip(text: String, on: bool, cb: Callable) -> Button:
 	var b := btn(text, cb)
 	b.custom_minimum_size.y = 44
-	if on: for s: String in ["normal", "hover"]: b.add_theme_stylebox_override(s, Look.box(Look.MALACHITE.darkened(0.15), 6, 8, Look.GOLD, 1))
+	var sb := Look.pill_box(on)
+	for s: String in ["normal", "hover"]: b.add_theme_stylebox_override(s, sb)
+	if not on: b.add_theme_color_override("font_color", Look.MUTED.lightened(0.1))
 	return b
 
 ## A row of equal tabs. Choosing one starts the page from its top.
@@ -114,7 +124,7 @@ func tabs(names: Array, now: String, cb: Callable) -> HBoxContainer:
 			while up and not up is ScrollContainer: up = up.get_parent()
 			if up: (up as ScrollContainer).scroll_vertical = 0)
 		for s: String in ["normal", "hover", "pressed"]:
-			var sb := Look.box(Look.MALACHITE.darkened(0.15) if t == now else Look.RAISED, 6, 8, Look.GOLD if t == now else Look.LINE, 1)
+			var sb := Look.pill_box(t == now)
 			sb.content_margin_left = 5
 			sb.content_margin_right = 5
 			b.add_theme_stylebox_override(s, sb)
@@ -157,7 +167,8 @@ func bar(fn: Callable, color := Look.MALACHITE, height := 8.0) -> ProgressBar:
 	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	p.add_theme_stylebox_override("fill", Look.box(color, 3, 0))
+	p.add_theme_stylebox_override("background", Look.bar_bg())
+	p.add_theme_stylebox_override("fill", Look.bar_fill(color))
 	live(p, "value", fn)
 	return p
 
@@ -174,11 +185,13 @@ func cost_row(cost: Dictionary) -> HBoxContainer:
 		h.add_child(lab(str(cost[res]), 17, Look.TEXT if g.stock[res] >= cost[res] else Look.tone("bad"), true, false))
 	return h
 
-func section(text: String) -> Label:
+func section(text: String) -> Control:
 	var l := lab(text, 19, Look.GOLD, true)
-	l.custom_minimum_size.y = 32
+	l.custom_minimum_size.y = 30
 	l.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
-	return l
+	var box := col([l, UiKit.divider()], 3)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return box
 
 # --- frame ---
 
@@ -267,31 +280,55 @@ func _build_top() -> void:
 		top.remove_child(c)
 		c.queue_free()
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.93), 0, 8))
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.94), 0, 8, Color(Look.LINE, 0.35), 0))
 	var when := col([
 		live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "%s, day %d" % [Cultivation.season(g)[0], int(g.time / Data.DAY) + 1]),
 		live(lab("", 15, Look.MUTED), "text", func() -> String: return "%02d:00, %d°" % [int(Brain.hour(g)), roundi(Climate.outside(g))])], -2)
-	var first := row([when], 4)
+	var first := row([when], 3)
 	for i in 4:
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(48, 44)
+		b.custom_minimum_size = Vector2(44, 44)
 		b.tooltip_text = ["Pause", "Normal speed", "Double speed", "Five times speed"][i]
 		b.pressed.connect(func() -> void:
 			main.set_speed(i)
 			main.sfx.play("tap"))
-		var ic := Icon.make(["pause", "play1", "play2", "play3"][i], 24)
-		ic.position = Vector2(12, 10)
+		var ic := Icon.make(["pause", "play1", "play2", "play3"][i], 22)
+		ic.position = Vector2(11, 11)
 		b.add_child(ic)
-		live(b, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed == i else Color(1, 1, 1, 0.6))
+		live(b, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed == i else Color(1, 1, 1, 0.65))
 		live(ic, "modulate", func() -> Color: return Look.GOLD if main.speed == i else Color.WHITE)
 		first.add_child(b)
+	var gear := Button.new()
+	gear.custom_minimum_size = Vector2(44, 44)
+	gear.tooltip_text = "Settings"
+	gear.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		show_settings(false))
+	var gic := Icon.make("gear", 20)
+	gic.position = Vector2(12, 12)
+	gear.add_child(gic)
+	live(gic, "modulate", func() -> Color: return Look.GOLD if sheet.visible and _sheet_kind == "settings" else Look.MUTED)
+	first.add_child(gear)
 	var stock := row([], 3)
+	stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for res: String in Data.RES:
 		var ic := Icon.make(res, 22)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		stock.add_child(ic)
 		stock.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return str(int(g.stock[res]))))
-	p.add_child(col([first, stock], 6))
+	var stock_wrap := PanelContainer.new()
+	stock_wrap.add_theme_stylebox_override("panel", Look.box(Color.TRANSPARENT, 4, 2))
+	var stock_btn := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: stock_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	stock_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	stock_btn.tooltip_text = "Stores"
+	stock_btn.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		_reset_root()
+		stores.show("Goods"))
+	stock_wrap.add_child(stock)
+	stock_wrap.add_child(stock_btn)
+	p.add_child(col([first, stock_wrap], 5))
 	top.add_child(p)
 	top.add_theme_constant_override("separation", 0)
 	var aim_ := Goals.now(g)
@@ -304,8 +341,11 @@ func _build_top() -> void:
 		elif place.visible: return
 		else: _goal_open = not _goal_open
 		_build_top())
-	var c := col([lab(aim_[0], 18, Look.GOLD, true)], 0)
-	if _goal_open and not _covered and not place.visible:
+	var open_goal := _goal_open and not _covered and not place.visible
+	var goal_head := row([lab(aim_[0], 18, Look.GOLD, true), Icon.make("down" if open_goal else "chevron", 16, Look.GOLD)], 4)
+	goal_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var c := col([goal_head], 2)
+	if open_goal:
 		c.add_child(lab(aim_[1], 16))
 		var step := Goals.next(g)
 		goal.set_meta("step", _step_sig(step))
@@ -326,11 +366,11 @@ func _build_top() -> void:
 	# Wrapped text has no true height until it has a width, so the strip follows it whenever it settles.
 	var fit := func() -> void:
 		if c.size.x < 100: return
-		var tall := maxf(44, c.get_combined_minimum_size().y + 14)
+		var tall := maxf(40, c.get_combined_minimum_size().y + 14)
 		if goal.custom_minimum_size.y == tall: return
 		goal.custom_minimum_size.y = tall
 		_layout.call_deferred()
-	goal.custom_minimum_size.y = 44
+	goal.custom_minimum_size.y = 40
 	c.minimum_size_changed.connect(fit)
 	c.resized.connect(fit)
 	fit.call_deferred()
@@ -365,8 +405,10 @@ func _build_nav() -> void:
 	for c in nav.get_children(): c.queue_free()
 	var h := row([], 2)
 	_tabs_shown = _tabs_open()
+	_nav_counts = UiKit.nav_counts(g)
 	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["log", "Chronicle", show_log]]:
 		if not item[0] in _tabs_shown: continue
+		var kind: String = item[0]
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 56
@@ -374,21 +416,34 @@ func _build_nav() -> void:
 		b.add_theme_stylebox_override("hover", Look.box(Color.TRANSPARENT, 4, 2))
 		b.pressed.connect(func() -> void:
 			main.sfx.play("tap")
-			g.hints["nav_" + item[0]] = g.time
+			g.hints["nav_" + kind] = g.time
+			_reset_root()
 			(item[2] as Callable).call())
-		var ic := Icon.make(item[0], 26)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		var icon_slot := Control.new()
+		icon_slot.custom_minimum_size = Vector2(40, 26)
+		icon_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := Icon.make(kind, 26)
+		ic.position = Vector2(7, 0)
+		icon_slot.add_child(ic)
+		if kind in ["build", "people", "board", "world", "stores"]:
+			var badge := UiKit.badge_pill(_nav_counts.get(kind, 0))
+			badge.position = Vector2(24, -4)
+			icon_slot.add_child(badge)
+			var bl: Label = badge.get_child(0)
+			live(badge, "visible", func() -> bool: return _nav_counts.get(kind, 0) > 0)
+			live(bl, "text", func() -> String: return UiKit.badge_label(_nav_counts.get(kind, 0)))
 		var l := lab(item[1], 14, Look.TEXT, true, false)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		var c := col([ic, l], 1)
+		var c := col([icon_slot, l], 1)
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.offset_top = 4
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
-		live(c, "modulate", func() -> Color: 
-			if sheet.visible and _sheet_kind == item[0]: return Look.GOLD
+		live(c, "modulate", func() -> Color:
+			if sheet.visible and _sheet_kind == kind: return Look.GOLD
 			# A page that has just opened glows until someone looks at it.
-			if g.hints.get("nav_" + item[0], 0) < 0: return Color.WHITE.lerp(Look.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0))
+			if g.hints.get("nav_" + kind, 0) < 0: return Color.WHITE.lerp(Look.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0))
 			return Color.WHITE)
 		h.add_child(b)
 	nav.add_child(h)
@@ -411,6 +466,7 @@ func _process(dt: float) -> void:
 	_hold = maxf(0, _hold - dt)
 	if _tick > 0: return
 	_tick = 0.15
+	_nav_counts = UiKit.nav_counts(g)
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
 	for x: Array in _live:
 		var v: Variant = x[2].call()
@@ -520,21 +576,53 @@ func toast(text: String, tone := "info") -> void:
 
 # --- sheets ---
 
-func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> void:
+func _default_opener(kind: String) -> Callable:
+	match kind:
+		"build": return show_build
+		"people": return show_people
+		"log": return show_log
+		"settings": return func() -> void: show_settings(false)
+		"board": return board.show
+		"stores": return stores.show
+		_: return Callable()
+
+func _reset_root() -> void:
+	_history.clear()
+	_current_opener = Callable()
+
+func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
 	cancel_place()
+	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
+		_history.append(_current_opener)
+		if _history.size() > 8: _history.pop_front()
+	_open_seq += 1
 	_sheet_kind = kind
+	_current_opener = reopen if reopen.is_valid() else _default_opener(kind)
 	main.valley.selected = -1
 	for c in sheet.get_children():
 		sheet.remove_child(c)
 		c.queue_free()
+	var clear := Look.box(Color.TRANSPARENT, 4, 0)
+	var left_btns: Array = []
+	if not _history.is_empty():
+		var bk := Button.new()
+		bk.custom_minimum_size = Vector2(44, 44)
+		bk.add_theme_stylebox_override("normal", clear)
+		bk.tooltip_text = "Back"
+		bk.pressed.connect(func() -> void:
+			main.sfx.play("tap")
+			_go_back())
+		var bic := Icon.make("back", 22, Look.GOLD)
+		bic.position = Vector2(11, 11)
+		bk.add_child(bic)
+		left_btns.append(bk)
 	var x := Button.new()
-	x.custom_minimum_size = Vector2(48, 44)
-	x.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	x.custom_minimum_size = Vector2(44, 44)
+	x.add_theme_stylebox_override("normal", clear)
 	x.pressed.connect(close_sheet)
 	var ic := Icon.make("close", 22)
-	ic.position = Vector2(13, 11)
+	ic.position = Vector2(11, 11)
 	x.add_child(ic)
-	var clear := Look.box(Color.TRANSPARENT, 4, 0)
 	_ask = btn("?", func() -> void:
 		_help = not _help
 		_rebuild(_sig))
@@ -555,6 +643,8 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 		way.queue_redraw()
 		main.sfx.play("tap")
 		_layout())
+	pinned = col([], 6)
+	pinned.visible = false
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -569,7 +659,8 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 	var head := title(name, 24)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	sheet.add_child(col([row([head, _ask] + ([] if wide else [grow]) + [x], 0), scroll], 4))
+	var header_row := row(left_btns + [head] + header_extra + [_ask] + ([] if wide else [grow]) + [x], 0)
+	sheet.add_child(col([header_row, pinned, scroll], 4))
 	_sheet_sig = sig
 	_sheet_fn = fn
 	sheet.show()
@@ -578,11 +669,16 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable) -> voi
 
 func _rebuild(s: String) -> void:
 	_sig = s
+	if pinned != null:
+		for c in pinned.get_children():
+			pinned.remove_child(c)
+			c.queue_free()
 	for c in body.get_children():
 		body.remove_child(c)
 		c.queue_free()
 	_hinted = false
 	_sheet_fn.call()
+	if pinned != null: pinned.visible = pinned.get_child_count() > 0
 	_ask.visible = _hinted
 	_pass_drag(body)
 
@@ -610,7 +706,20 @@ func hint(key: String, text: String) -> void:
 func close_sheet() -> void:
 	sheet.hide()
 	_sheet_kind = ""
+	_history.clear()
+	_current_opener = Callable()
 	main.valley.selected = -1
+
+func _go_back() -> bool:
+	while not _history.is_empty():
+		var prev: Callable = _history.pop_back()
+		if not prev.is_valid(): continue
+		var before := _open_seq
+		_suppress_push = true
+		prev.call()
+		_suppress_push = false
+		if _open_seq != before: return true
+	return false
 
 func back() -> bool:
 	if modal and modal.has_meta("closable"):
@@ -621,6 +730,7 @@ func back() -> bool:
 		cancel_place()
 		return true
 	if sheet.visible:
+		if _go_back(): return true
 		close_sheet()
 		return true
 	return false
@@ -630,6 +740,7 @@ func show_build() -> void:
 		toast("Nobody builds in a secret realm" if Realm.fighting(g) else "Nothing of ours is built on their mountain", "info")
 		return
 	if _toggle("build"): return
+	if not _suppress_push: _reset_root()
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
 		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
@@ -644,24 +755,26 @@ func show_build() -> void:
 		if locked: body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
 
 func _toggle(kind: String) -> bool:
-	if sheet.visible and _sheet_kind == kind:
+	if not _suppress_push and sheet.visible and _sheet_kind == kind:
 		close_sheet()
 		return true
 	return false
 
-## A tappable panel holding arbitrary content.
+## A tappable panel holding arbitrary content, with bronze top bevel and right chevron affordance.
 func _card(content: Control, cb: Callable) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.box(Look.RAISED, 6, 10, Look.LINE, 1))
+	p.add_theme_stylebox_override("panel", Look.card_box(false))
 	var b := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 0.92, 0.72, 0.12), 4, 0))
 	b.pressed.connect(func() -> void:
 		main.sfx.play("tap")
 		cb.call())
-	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ignore(content)
-	p.add_child(content)
+	content.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var wrap := row([content, Icon.make("chevron", 14, Color(Look.MUTED, 0.72))], 6)
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ignore(wrap)
+	p.add_child(wrap)
 	p.add_child(b)
 	return p
 
@@ -672,6 +785,7 @@ func _ignore(n: Node) -> void:
 
 func show_people() -> void:
 	if _toggle("people"): return
+	if not _suppress_push: _reset_root()
 	_open_sheet("people", "Disciples", func() -> String: return _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
@@ -682,8 +796,11 @@ func show_people() -> void:
 			_rebuild(_sheet_sig.call()))))
 		var line: Array = g.disciples.duplicate()
 		if _sort: line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return by[2].call(a) > by[2].call(b))
+		var ordered: Array = line if _sort else g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id))
+		_people_order.clear()
+		for d: Dictionary in ordered: _people_order.append(int(d.id))
 		# Whoever is waiting for an answer stands in front, unless the master asked for an order.
-		for d: Dictionary in line if _sort else g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id)):
+		for d: Dictionary in ordered:
 			var c := col([
 				row([lab(d.name, 19, Look.TEXT, true), lab(by[1] + " " + by[3] % by[2].call(d), 17, Look.GOLD, true, false) if by[3] else lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
@@ -703,44 +820,78 @@ func _child_line(c: Dictionary) -> String:
 	if c.get("past", {}).get("name", ""): out += ". Once %s" % c.past.name
 	return out
 
+func _step_disciple(dir: int) -> void:
+	var live_ids: Array = g.disciples.map(func(d: Dictionary) -> int: return int(d.id))
+	var nxt := UiKit.step_disciple(_people_order, main.valley.selected, dir, live_ids)
+	if nxt < 0 or nxt == main.valley.selected: return
+	_suppress_push = true
+	open_disciple(nxt)
+	_suppress_push = false
+
 func open_disciple(id: int) -> void:
 	var d := Person.find(g, id)
 	if d.is_empty(): return
+	var step_btns: Array = []
+	if g.disciples.size() > 1:
+		var clear := Look.box(Color.TRANSPARENT, 4, 0)
+		for spec: Array in [["prev", -1], ["next", 1]]:
+			var sb := Button.new()
+			sb.custom_minimum_size = Vector2(44, 44)
+			sb.add_theme_stylebox_override("normal", clear)
+			var sic := Icon.make(spec[0], 20, Look.GOLD)
+			sic.position = Vector2(12, 12)
+			sb.add_child(sic)
+			var d_dir: int = spec[1]
+			sb.pressed.connect(func() -> void:
+				main.sfx.play("tap")
+				_step_disciple(d_dir))
+			step_btns.append(sb)
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
 		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, d.ill.is_empty(), d.plan.get("kind", ""), d.plan.get("step", 0), _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
-				close_sheet.call_deferred()
+				if not _go_back(): close_sheet.call_deferred()
 				return
-			_person_body(d))
+			_person_body(d), step_btns, func() -> void: open_disciple(id))
 	main.valley.selected = id
 	main.focus_on(d.pos)
 
 func _person_body(d: Dictionary) -> void:
-	var tabs := row([], 4)
-	for t: String in ["Self", "Qi", "Work", "Ties", "Talk", "Gear", "Life"]:
-		if t == "Gear" and g.goal < 8 and not g.vault and not d.gear and _tab != t: continue
-		var b := chip(t, _tab == t, func() -> void:
-			_tab = t
-			_rebuild(_sheet_sig.call())
-			var up: Node = body
-			while up and not up is ScrollContainer: up = up.get_parent()
-			if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0))
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for s: String in ["normal", "hover", "pressed"]:
-			var tight: StyleBox = b.get_theme_stylebox(s).duplicate()
-			tight.content_margin_left = 4
-			tight.content_margin_right = 4
-			b.add_theme_stylebox_override(s, tight)
-		tabs.add_child(b)
 	var what: String = Cultivation.title(d) + " " + Cultivation.han(d) + (", %s core %s" % [d.core.to_lower(), Data.CORES[d.core][1]] if d.core else "")
-	body.add_child(row([Portrait.make(d, 92), col([
-		lab(what, 19, Look.GOLD, true),
-		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else "") + (", \"%s\"" % Titles.full(d) if d.title else ""), 16, Look.TEXT),
-		live(lab("", 16, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
-		row([lab("Health", 16, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR)])], 4)], 12))
-	body.add_child(tabs)
+	var ident := PanelContainer.new()
+	ident.add_theme_stylebox_override("panel", Look.well_box(8))
+	ident.add_child(row([Portrait.make(d, 72), col([
+		lab(what, 18, Look.GOLD, true),
+		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else "") + (", \"%s\"" % Titles.full(d) if d.title else ""), 15, Look.TEXT),
+		live(lab("", 15, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
+		row([lab("Health", 15, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR, 8)], 6)], 2)], 10))
+	var show_gear: bool = not (g.goal < 8 and not g.vault and not d.gear and _tab != "Gear")
+	var row1_names: Array = ["Self", "Qi", "Work", "Ties"]
+	var row2_names: Array = ["Talk", "Gear", "Life"] if show_gear else ["Talk", "Life"]
+	var tab_rows := col([], 4)
+	for group: Array in [row1_names, row2_names]:
+		var tr := row([], 5)
+		for t: String in group:
+			var b := chip(t, _tab == t, func() -> void:
+				_tab = t
+				_rebuild(_sheet_sig.call())
+				var up: Node = body
+				while up and not up is ScrollContainer: up = up.get_parent()
+				if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0))
+			b.custom_minimum_size.y = 40
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			for s: String in ["normal", "hover", "pressed"]:
+				var tight: StyleBox = Look.pill_box(_tab == t)
+				tight.content_margin_left = 4
+				tight.content_margin_right = 4
+				tight.content_margin_top = 4
+				tight.content_margin_bottom = 4
+				b.add_theme_stylebox_override(s, tight)
+			tr.add_child(b)
+		tab_rows.add_child(tr)
+	pinned.add_child(ident)
+	pinned.add_child(tab_rows)
 	match _tab:
 		"Self": stats.show(d)
 		"Qi": _tab_qi(d)
@@ -932,7 +1083,7 @@ func open_room(id: int) -> void:
 		body.add_child(btn("Take down, returns %s" % back if r.done else "Cancel, returns %s" % back, func() -> void:
 			_confirm("Take down the %s?" % def.name.to_lower(), "You get back %s." % back, "Take down", func() -> void:
 				Sim.demolish(g, id)
-				close_sheet()))))
+				close_sheet()))), [], func() -> void: open_room(id))
 	main.valley.selected = id
 	main.focus_on(Vector2(r.x + def.w / 2.0 - 0.5, r.y + def.h / 2.0))
 
@@ -953,14 +1104,45 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
+	if not _suppress_push: _reset_root()
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, _log_important, Zh.on]), func() -> void:
+		var spacer := Control.new()
+		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var set_btn := btn("Settings", func() -> void: show_settings(true))
+		set_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+		pinned.add_child(row([
+			chip("All", not _log_important, func() -> void: _log_important = false),
+			chip("Important", _log_important, func() -> void: _log_important = true),
+			spacer,
+			set_btn], 6))
+		var lines: Array = g.log.duplicate()
+		lines.reverse()
+		if _log_important:
+			lines = lines.filter(func(l: Dictionary) -> bool: return str(l.get("tone", "info")) != "info")
+		if lines.is_empty():
+			body.add_child(lab("No important entries yet.", 17, Look.MUTED))
+			return
+		var day := -1
+		for l: Dictionary in lines.slice(0, 60):
+			var on := int(l.t / Data.DAY) + 1
+			if on != day: body.add_child(section("Day %d" % on))
+			day = on
+			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+
+func show_settings(from_log := false) -> void:
+	if not from_log and _toggle("settings"): return
+	if not from_log and not _suppress_push: _reset_root()
+	_open_sheet("settings", "Settings", func() -> String: return str([main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
+		body.add_child(section("Audio"))
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
 				main.save_settings()),
 			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
 				main.sfx.effects = not main.sfx.effects
-				main.save_settings()),
+				main.save_settings())]))
+		body.add_child(section("Display"))
+		body.add_child(flow([
 			chip("Large text", Look.scale > 1, func() -> void:
 				Look.scale = 1.0 if Look.scale > 1 else 1.15
 				root.theme = Look.theme()
@@ -974,29 +1156,24 @@ func show_log() -> void:
 				WarLight.simple = not WarLight.simple
 				main.plain = "on" if WarLight.simple else "off"
 				main.save_settings()),
-			btn(Zh.other(), _speak),
-			btn("Annals", ties.annals),
-			btn("Voices", show_voices),
-			btn("Updates", updates.show),
-			btn("How things work", desk.lessons),
-			btn("Save and leave", func() -> void:
-				main.save()
-				close_sheet()
-				show_title(true))]))
+			btn(Zh.other(), _speak)]))
+		body.add_child(section("Day pace"))
 		var days := []
 		for i in main.PACES.size(): days.append(chip(main.PACES[i][0], main.pace == i, func() -> void:
 			main.pace = i
 			main.save_settings()))
 		body.add_child(flow(days))
 		body.add_child(lab("A day takes about %d seconds at normal speed, and %d at the fastest." % [roundi(Data.DAY / main.PACES[main.pace][1]), roundi(Data.DAY / main.PACES[main.pace][1] / main.SPEEDS[3])], 16, Look.MUTED))
-		var lines: Array = g.log.duplicate()
-		lines.reverse()
-		var day := -1
-		for l: Dictionary in lines.slice(0, 60):
-			var on := int(l.t / Data.DAY) + 1
-			if on != day: body.add_child(section("Day %d" % on))
-			day = on
-			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+		body.add_child(section("Sect & Game"))
+		body.add_child(flow([
+			btn("Annals", ties.annals),
+			btn("Voices", show_voices),
+			btn("How things work", desk.lessons),
+			btn("Updates", updates.show),
+			btn("Save and leave", func() -> void:
+				main.save()
+				close_sheet()
+				show_title(true))])), [], func() -> void: show_settings(from_log))
 
 ## The optional language model that words conversations.
 func show_voices() -> void:

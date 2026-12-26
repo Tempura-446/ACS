@@ -16,7 +16,10 @@ func ok(cond: bool, what: String) -> void:
 func eq(a: Variant, b: Variant, what: String) -> void:
 	ok(a == b, "%s (%s, not %s)" % [what, a, b])
 
-func _init() -> void:
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
 	var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
 	for t: String in tests:
 		call(t)
@@ -152,3 +155,128 @@ func test_new_ui_strings_have_chinese_translations() -> void:
 		var tr := Zh.of(s)
 		ok(tr != s and latin.search(tr) == null, "zh.tsv translates '%s' -> '%s'" % [s, tr])
 	Zh.turn(was)
+
+class FakeSfx extends Node:
+	var music := true
+	var effects := true
+	func play(_clip: String, _pitch := 1.0, _db := -8.0) -> void: pass
+
+class FakeValley extends Node2D:
+	var selected := -1
+	var want_sight := false
+	var paint_flags := false
+	var paint_plan: Array[Vector2i] = []
+	var ghost := {}
+	var ghost_ok := true
+	var marks: Array = []
+	var shake := 0.0
+	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
+
+class FakeMain extends Node:
+	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
+	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
+	var playing := true
+	var speed := 1
+	var pace := 0
+	var tool := ""
+	var mirror := false
+	var plain := "auto"
+	var aim := Vector2i(-1, -1)
+	var casting := {}
+	var sfx := FakeSfx.new()
+	var valley := FakeValley.new()
+	var centered := 0
+	var zoomed := 0.0
+	func _ready() -> void:
+		add_child(sfx)
+		add_child(valley)
+	func set_speed(s: int) -> void: speed = s
+	func save_settings() -> void: pass
+	func save() -> void: pass
+	func focus_on(_p: Vector2, _bare := false) -> void: pass
+	func world_at(_s: Vector2) -> Vector2: return Vector2(48 * 32, 48 * 32)
+	func zoom_step(k: float) -> void: zoomed = k
+	func center_sect() -> void: centered += 1
+
+func _find_texts(n: Node, out: Array[String]) -> void:
+	if n is Label and (n as Label).text != "": out.append((n as Label).text)
+	elif n is Button and (n as Button).text != "": out.append((n as Button).text)
+	for c in n.get_children():
+		_find_texts(c, out)
+
+func _make_hud() -> Array:
+	var studio := Studio.new()
+	root.add_child(studio)
+	var fm := FakeMain.new()
+	root.add_child(fm)
+	var hud := Hud.new()
+	var g := Sim.new_game(7, "Cloudroot")
+	hud.main = fm
+	hud.g = g
+	root.add_child(hud)
+	hud.enter_game()
+	return [hud, fm, studio, g]
+
+func _cleanup_hud(pack: Array) -> void:
+	for i in [0, 1, 2]:
+		var n: Node = pack[i]
+		if is_instance_valid(n):
+			if n.get_parent(): n.get_parent().remove_child(n)
+			n.free()
+
+func test_hud_navigation_back_stack_settings_and_disciple_cycle() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# Disciples -> Disciple pushes Back stack; hud.back() pops back to Disciples
+	hud.show_people()
+	eq(hud._sheet_kind, "people", "show_people opens people sheet")
+	eq(hud._history.size(), 0, "root sheet starts with empty history")
+	var d0: int = g.disciples[0].id
+	var d1: int = g.disciples[1].id
+	hud.open_disciple(d0)
+	eq(hud._sheet_kind, "person", "open_disciple opens person sheet")
+	eq(hud._history.size(), 1, "drilling from people into disciple pushes 1 history frame")
+	ok(hud.pinned != null and hud.pinned.get_child_count() >= 2, "disciple sheet pins identity + tab grid above scroll")
+	# Cycling disciples does not grow history
+	hud._step_disciple(1)
+	eq(hud._history.size(), 1, "cycling disciple via step_disciple does not push duplicate history")
+	eq(hud.main.valley.selected, d1, "step_disciple(1) moves to next disciple")
+	# Back returns to people sheet
+	ok(hud.back(), "hud.back() pops back to parent sheet")
+	eq(hud._sheet_kind, "people", "hud.back() restored Disciples sheet")
+	eq(hud._history.size(), 0, "history empty after popping back to root")
+	# Chronicle is clean (no 'Save and leave') and Settings has grouped sections
+	hud.show_log()
+	var log_texts: Array[String] = []
+	_find_texts(hud.sheet, log_texts)
+	ok("Important" in log_texts and "Settings" in log_texts, "Chronicle has Important filter and Settings button")
+	ok(not ("Save and leave" in log_texts), "Chronicle no longer dumps Save and leave wall")
+	hud.show_settings(true)
+	eq(hud._sheet_kind, "settings", "show_settings opens settings sheet")
+	eq(hud._history.size(), 1, "Chronicle -> Settings pushes Back frame")
+	var set_texts: Array[String] = []
+	_find_texts(hud.sheet, set_texts)
+	for want: String in ["Audio", "Display", "Day pace", "Sect & Game", "Save and leave"]:
+		ok(want in set_texts, "Settings sheet includes '%s'" % want)
+	ok(hud.back() and hud._sheet_kind == "log", "Back from Settings returns to Chronicle")
+	# Bottom-nav root open clears history
+	hud.open_disciple(d0)
+	hud.show_build()
+	eq(hud._history.size(), 0, "root nav show_build clears Back history")
+	# Stale disciple in Back stack is skipped cleanly without crashing (Review Focus #1)
+	hud.show_people()
+	hud.open_disciple(d0)
+	hud.stores.show("Goods")
+	eq(hud._history.size(), 2, "people -> person -> stores has depth 2")
+	var removed: Dictionary = g.disciples[0]
+	g.disciples.remove_at(0)
+	ok(hud.back() and hud._sheet_kind == "people", "hud.back() skips removed disciple and returns to people")
+	g.disciples.insert(0, removed)
+	# History caps cleanly at depth 8 (Review Focus #3)
+	hud.show_people()
+	for i in 12:
+		if i % 2 == 0: hud.open_disciple(d0)
+		else: hud.stores.show("Goods")
+	ok(hud._history.size() <= 8, "Back history caps at depth 8")
+	_cleanup_hud(pack)
