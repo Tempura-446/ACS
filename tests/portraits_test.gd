@@ -36,14 +36,19 @@ func test_catalog_complete() -> void:
 	var all_entries: Array = Portraits.FOUNDING_LEADERS.values() + Portraits.CAST
 	for el: String in Portraits.RISEN_LEADERS:
 		all_entries.append_array(Portraits.RISEN_LEADERS[el])
+	var seen_files := {}
 	for e: Dictionary in all_entries:
 		for k: String in required:
 			ok(e.has(k), "entry %s has key %s" % [e.get("id", "?"), k])
 		ok(int(e.style) >= 0 and int(e.style) <= 5, "entry %s style in 0..5" % e.id)
+		ok(ResourceLoader.exists(e.file), "entry %s dedicated file exists (%s)" % [e.id, e.file])
+		eq(Portraits.resolved_file(e), e.file, "entry %s resolves to its own dedicated file" % e.id)
+		seen_files[e.file] = true
 		var tex := Portraits.texture(e)
 		ok(tex != null, "entry %s loads texture" % e.id)
 		if tex != null:
 			eq(tex.get_size(), Vector2(320, 400), "entry %s texture is 320x400" % e.id)
+	eq(seen_files.size(), 63, "all 63 portraits resolve to 63 unique WebP files")
 	for e: Dictionary in Portraits.CAST:
 		ok(counts.has(e.bucket), "cast %s valid bucket %s" % [e.id, e.bucket])
 		if counts.has(e.bucket):
@@ -212,7 +217,7 @@ func test_portrait_imports_generate_mipmaps() -> void:
 				checked += 1
 			f = dir.get_next()
 		dir.list_dir_end()
-	ok(checked >= 13, "verified mipmap import settings on %d portraits" % checked)
+	eq(checked, 63, "verified mipmap import settings on all 63 portraits")
 
 func test_painter_robe_safe_on_unknown_law() -> void:
 	eq(Painter.robe({}), Color("8f9a92"), "Painter.robe({}) returns mortal grey")

@@ -16,16 +16,13 @@
 
 ---
 
-## Portrait Asset Status (13 Generated, 50 Queued After Image Quota Reset)
+## Portrait Asset Status (All 63 Portraits Complete)
 
-- **Generated & bundled now (`art/portraits/`, 380 KB total, 320×400 WebP):**
+- **Generated & bundled (`art/portraits/`, 1.7 MB total, 320×400 WebP, `mipmaps/generate=true` on all 63 imports):**
   - All 5 founding rival sect leaders: `leader_iron.webp` (Gan Tieshan), `leader_reed.webp` (Ye Lianqing), `leader_cinder.webp` (Rong Baiyan), `leader_moss.webp` (Grandfather Ku), `leader_kite.webp` (Fei Qiuyue).
-  - 7 of 10 Endless-Mode risen sect leaders: `leader_00.webp`–`leader_06.webp`.
-  - Disciple portrait `p00.webp`.
-- **Queued for next quota window (50 remaining portraits via 2×2 grids using `tools/process_portraits.py split2x2`):**
-  - `leader_07.webp`–`leader_09.webp` (3 remaining Endless-Mode risen sect leaders)
-  - `p01.webp`–`p47.webp` (47 remaining disciple & master portraits)
-- Until those 50 WebP files are added, `Portraits.texture()` and `Portraits.visual_entry()` automatically resolve ungenerated slots to matching-gender/elder/element fallbacks from the 13 generated portraits, and valley sprites sync to the displayed portrait's exact hair/skin/style.
+  - All 10 Endless-Mode risen sect leaders (2 per element across Wood, Fire, Earth, Metal, Water): `leader_00.webp`–`leader_09.webp`.
+  - All 48 disciples & masters: 20 masculine (`p00.webp`–`p19.webp`), 20 feminine including 3 senior matriarchs (`p20.webp`–`p39.webp`), and 8 bearded male elders/sages (`p40.webp`–`p47.webp`).
+- Every portrait slot resolves directly to its own unique `.webp` file (zero fallbacks) with hand-matched `skin`/`hair`/`style`/`soft`/`beard`/`ribbon` metadata synced to valley sprites.
 
 ---
 
@@ -33,7 +30,7 @@
 
 | File | Purpose |
 | --- | --- |
-| `art/portraits/*.webp` (+ `.import`) | 13 painterly guofeng 320×400 WebP portraits (5 founding leaders, 7 Endless leaders, `p00`). |
+| `art/portraits/*.webp` (+ `.import`) | All 63 painterly guofeng 320×400 WebP portraits (5 founding leaders, 10 Endless leaders, 48 disciples/masters), all with `mipmaps/generate=true`. |
 | `ui/portraits.gd` (+ `.uid`) | `class_name Portraits`: 63-slot catalog (`5` founding leaders, `10` Endless risen leaders across 5 elements, `48` disciples in gender-preserving `male`/`female`/`elder_male` buckets), deterministic `pick(d)`, `visual_entry(e)`, `texture(e)`, `tag_leader(g, face)`, and `next_look(cur)`. |
 | `ui/portrait.gdshader` (+ `.uid`) | CanvasItem fragment shader adding subtle elemental backdrop mist, mood desaturation/warmth, and high-realm golden/celestial halo shimmer while preserving dark-ink contrast and natural skin tones. |
 | `tools/process_portraits.py` | Python/Pillow processor: 4:5 crown-preserving crop → 320×400 Lanczos resize → warm-lacquer vignette → WebP (`process`), 2×2 sheet slicer (`split2x2`), and labeled QA contact sheets (`sheet`). |
