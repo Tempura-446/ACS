@@ -1,6 +1,6 @@
 # The road ahead 路线图
 
-The owner has agreed to this order and can change it at any time. Gemini and Claude both read it before starting anything.
+The owner has agreed to this order, except where it says *proposed*, and can change it at any time. Gemini and Claude both read it before starting anything.
 
 ## The idea
 
@@ -12,6 +12,12 @@ Neither waits for the other, and no two people hold the same file.
     Gemini    interface ....  interface done  world map .....   valley & rooms   story pictures
     Gemini                                                      music ........   story themes
 
+Proposed, not agreed yet:
+
+    version      0.22.1         0.23.0          0.24.0          0.25.0          0.26.0          0.27.0         1.0
+    Claude    saves, handbook  will of heaven  teacher & peak  ways of a sect  the wide world  upper realm    balance
+    Gemini    story pictures   nine heavens    teaching hall   sect dress      court & banners star terrace   one style
+
 ## Who holds what now
 
 Change this table in the first commit of a piece of work and clear it in the last. If a file you need is held, write what
@@ -19,8 +25,7 @@ you need under **For Claude** or **For Gemini** in your pull request.
 
 | Work | Who | Files held | State |
 | --- | --- | --- | --- |
-| World map | Gemini | `ui/region_art.gd`, `art/pictures/region`, `sites`, `lands`, `ui/region_signs.gd` | free to start |
-| Music | Gemini | `ui/sound.gd`, `art/music` | after the world map |
+| Story pictures and themes | Gemini | `art/pictures/story`, `ui/story_art.gd`, `ui/sound.gd` | free to start |
 
 ## The versions
 
@@ -87,14 +92,92 @@ you need under **For Claude** or **For Gemini** in your pull request.
   later, and an ending of its own.
 - **Gemini**: a painted picture for each chapter and for the great events, portraits for the people in it, and a theme for the enemy and for
   each ending.
-- **State**: Claude's part is built. The names the pictures and themes go by are in [ART.md](ART.md) and in the notes to that
-  version; everything has a stand-in until then.
+- **State**: Claude's part is done. The names the pictures and themes go by are in [ART.md](ART.md); everything has a stand-in
+  until then. Gemini's world map went out with it.
 - **Done when**: each ending can be reached, and a game without the story still works.
+
+## Proposed: from 0.22.1 to 1.0
+
+**The owner has not agreed to this part yet.** It comes from a look at similar games in December 2026, set beside what is in our
+code. Nobody starts on it before the owner says so. Each version stands by itself, so the order can change and any of them can be left out.
+
+### What others have and we lack
+
+| What | Where it is seen | What we have today |
+| --- | --- | --- |
+| The game explains itself | Amazing Cultivation Simulator: on TapTap several players of the phone version gave up in the first hours or lived off guides; GamerSky's review calls the start painful and some rules needlessly fussy | Help steps and a line of help on most pages; nowhere to look a thing up |
+| A way back after a disaster | The same: a player lost the sect to a great beast, had no earlier save, and stopped playing | One sect and one spare copy of it, both nearly as new as each other |
+| Hours of play without trouble | The same: three players write that it slows down or freezes after two or three hours on a phone, and that loading is slow | Big fights are measured on a computer; nobody has measured three hours on a phone |
+| Something to collect over all games | The same: a player with a thousand hours praises its achievements, another has more than 200 | Titles for people, and what the turning wheel opens; no achievements |
+| A choice of who tells the story, apart from how hard it is | RimWorld: a rising curve, long rests, or pure chance | Three levels of difficulty, one pace for all |
+| A ladder to climb after winning | Slay the Spire: twenty steps, each adds one rule | The turning wheel opens new cards and beginnings, but no game is harder than Merciless. The computer player won all 23 test games of 0.22.0 at the middle level |
+| Lines of teaching, and peaks that differ | Players of sect games ask for peaks of their own; in The Scroll of Taiwu a legacy goes on through generations | One pupil for each teacher, lessons, one heir, a second mountain |
+| A sect with beliefs that change its rules | RimWorld Ideology: no two colonies live alike | One rule given in the great hall, and the demonic creed |
+| Politics between more than two | Tale of Immortal: offices, wars over veins, a meeting of all sects every three years | Friendship, pacts, sworn allies, wars and a contest; nobody serves anybody, and mortals have no ruler |
+| Something to do at the very top | A TapTap player asks for an immortal realm to go on to; in No Slackers in My Sect whoever ascends stays as a patriarch who teaches | Nine realms, ages and decrees, but the same valley and the same visitors |
+
+What we should not copy, from the same pages: having to be online for a game played alone, strength for money, and great beasts that end a sect
+without warning. Players also ask for people who look after themselves; ours do much of that already, and it should stay our strength.
+
+Read for this: the TapTap reviews, GamerSky's review, and the Steam pages of seven games, with the update notes of Amazing Cultivation
+Simulator. TapTap shows about a dozen of its 12,000 reviews, so they tell what goes wrong, not how often. Steam's player reviews could not be read, and what is said
+of RimWorld and Slay the Spire comes from search summaries.
+
+### 0.22.1, a lighter pack 行囊
+
+- **Claude**: three places for saves, each with a few earlier days to go back to, and saves that can be copied out of the phone and back. Achievements 功绩
+  over all games. Three hours of play without slowing down, and a quick start. A handbook 万法阁 that explains every word the
+  game uses: hold a word to read about it, with a page for whatever this player has met, over all their games. Sets of standing orders
+  and of gear that are given with one tap. Measuring big battles on a phone.
+- **Gemini**: the pictures and themes of the long scroll.
+- **Done when**: nothing in the game has to be looked up outside it, and no single evening can cost the player a sect.
+
+### 0.23.0, the will of heaven 天道
+
+- **Claude**: choose who watches over a game: a heaven that tests steadily 天道有常, one that leaves long rests 天道无为, or one that throws dice
+  天道无常. Nine heavens 九重天 to climb after a first win: each adds one hard rule to all before it, and a better pick of fate cards.
+  Separate settings for how fast people grow and how hard enemies hit. A great danger is always
+  seen coming. A game can be shared as a short word, so that two people play the same valley.
+- **Not another pile of cards**: Amazing Cultivation Simulator added a mode with hundreds of random heavenly laws in 2024, and a TapTap player
+  calls it pointless. We have fate cards already. This version changes the pace of a game and how hard it is, and adds no new kind of card.
+- **Gemini**: a sign for each heaven and a seal for each step won.
+- **Done when**: the computer player wins easily on the first step and seldom on the ninth, and loses to its own mistakes rather than to one bad roll.
+
+### 0.24.0, teacher and pupil 师承
+
+- **Claude**: a teaching hall 传功堂, where the master or an elder teaches many at once and what is heard depends on the hearer. Lines of teaching: a pupil
+  takes a teacher, inherits part of an art, and a line has a name, a manner and a quarrel with the next one. Elders open peaks of
+  their own, each with a bent and its own wishes. Peaks compete, and the master keeps the peace or does not.
+- **Gemini**: the teaching hall, a banner for each peak, and a family tree of teachers.
+- **Done when**: after three generations one can tell from a fighter who taught their teacher.
+
+### 0.25.0, ways of a sect 道统
+
+- **Claude**: a sect swears to a way made of a few beliefs, drawn and chosen by chance and deed. Beliefs change rules, feasts, dress, who
+  wants to join and who takes offence. New beginnings that play differently: a sword sect that lives by its duels, a sect of beasts in human form 妖宗,
+  a temple that lives on incense, and one that starts on the demonic path.
+- **Gemini**: robes, gates and hall ornaments for each kind of sect.
+- **Done when**: two games with different ways ask for different buildings, people and fights.
+
+### 0.26.0, the wide world 天下大势
+
+- **Claude**: spirit veins that all sects want, leagues of several sects, small sects that serve us or somebody else and send tribute, a meeting of
+  all sects every few years where things are settled by votes, favours and duels, and a mortal court 朝廷 that taxes, begs, and falls. A guest court 迎客院
+  for envoys, spies and hostages.
+- **Gemini**: borders and banners on the world map, the meeting ground and the mortal capital.
+- **Done when**: one can win a game without a war, and lose one without a raid.
+
+### 0.27.0, the upper realm 上界
+
+- **Claude**: a star terrace 观星台 to read and turn what is coming, and gates to a small upper realm for those past the Golden Core: a second place with its
+  own ground, dangers and old faces who rose before. What is won there comes home, and people can choose to stay.
+  Those who rose can come down for a while to teach.
+- **Gemini**: the upper realm, by day and by night, and its music.
+- **Done when**: day 200 of an endless game holds something day 100 did not.
 
 ### 1.0, the finished scroll 功成
 
-- **Claude**: balance over long games, a gentler first hour, saves that can be copied out of the phone, and smooth battles on
-  the phone.
+- **Claude**: balance over long games, a gentler first hour, and smooth battles on the phone.
 - **Gemini**: one pass over everything for a single style, for the ear as well; the icon and the title screen.
 
 No new systems in 1.0.
