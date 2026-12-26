@@ -73,6 +73,29 @@ func test_pictures() -> void:
 	for p: String in Pictures.problems(): ok(false, p)
 	var known := Pictures.slots()
 	for k: String in ["sprites/pine0", "people/hair0-1", "relics/snowless", "relics/dragonling-0", "beasts/fox-4", "buildings/kitchen", "buildings/kitchen-jade", "buildings/field-inside", "medals/arts", "icons/rice", "sites/lair"]: ok(known.has(k), "a picture can be made for " + k)
+	# Everything we can own has been painted, and the page shows that picture.
+	for n: String in ItemArt.names(): ok(ItemArt.picture(n) != null, "items/%s is painted" % n)
+	for n: String in Pictures.ICONS: ok(Pictures.find("icons/" + n, Vector2i(24, 24)) != null, "icons/%s is painted" % n)
+	for n: String in Fabao.THINGS: ok(Pictures.find("things/" + n, Vector2i(64, 64)) != null, "things/%s is painted" % n)
+	for n: String in Furnace.SIMPLES.keys() + Data.ELS.map(func(e: String) -> String: return "core_" + e) + ["star"]: ok(Pictures.find("simples/" + n, Vector2i(32, 32)) != null, "simples/%s is painted" % n)
+	for n: String in RelicArt.GLOW: if n not in RelicArt.FORMS.values(): ok(Pictures.find("relics/" + n, Vector2i(112, 112)) != null, "relics/%s is painted" % n)
+	var g := game()
+	for slot: String in ["weapon", "armor", "charm"]:
+		for k: String in Data.GEAR[slot]:
+			var it := Items.make(g, slot, k, 2)
+			ok(ItemArt.texture(g, it) != null, "%s has a picture" % it.name)
+	for t: Dictionary in Fabao.things(g):
+		var woken := {"slot": "charm", "kind": Fabao.KIND, "el": t.el, "fab": {"key": "item" if t.has("item") else t.key, "was": t.get("was", "")}}
+		ok(ItemArt.texture(g, woken) != null, "%s still looks like itself once it wakes" % t.name)
+	var line := {}
+	for o: Dictionary in Person.everyone(g): line[Portraits.resolved_file(Portraits.pick(o))] = true
+	ok(line.size() == Person.everyone(g).size(), "and for those who were here first")
+	for i in 9:
+		var d := Person.create(g, Vector2(20, 20))
+		var face := Portraits.resolved_file(Portraits.pick(d))
+		ok(not line.has(face), "a new face for everybody")
+		line[face] = true
+		g.disciples.append(d)
 	for e: Dictionary in [{"grown": 0}, {"grown": 9999}]: ok(known.has("beasts/dragon-%d" % Relics.grade_of(e)), "a great beast has a picture at every age")
 
 ## The world map: every place can be found under a finger however close one looks, and tells nothing it should not.
@@ -5728,7 +5751,7 @@ func test_nurse() -> void:
 func test_hearts_set() -> void:
 	var done := 0
 	var kinds := {}
-	for s in 4:
+	for s in 8:  # one game alone says little
 		var g := staffed(s + 3, 6, 2)
 		put(g, "library")
 		g.stock.rice = 300
@@ -5740,7 +5763,7 @@ func test_hearts_set() -> void:
 		for d: Dictionary in g.disciples: done += d.plans_done
 	print("  plans: ", kinds.keys(), " carried through ", done)
 	ok(kinds.size() >= 3, "people want different things")
-	ok(done >= 8, "and get some of them: %d" % done)
+	ok(done >= 16, "and get some of them: %d" % done)
 	var g := staffed(5, 4)
 	for k: String in Plans.KINDS:
 		var d: Dictionary = g.disciples[0]

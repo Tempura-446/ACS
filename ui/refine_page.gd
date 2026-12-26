@@ -19,6 +19,7 @@ static func icon(t: Dictionary, px := 44) -> Control:
 	var key: String = t.get("key", "")
 	if key.begins_with("core_"): return FireView.thing(key)
 	if key.begins_with("herb_"): return FireView.thing(key.trim_prefix("herb_"))
+	if t.get("was", ""): return ItemArt.make(ItemArt.picture(t.was) if Data.GEAR.charm.has(t.was) else ItemArt._gear(t.was, t.el), px, Look.LINE, Look.EL[t.el])
 	return ThingSeal.make(key, t.get("el", "earth"), px)
 
 ## Every refined treasure we have, with whoever carries it.

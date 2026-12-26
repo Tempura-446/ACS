@@ -40,9 +40,9 @@ func _again() -> void:
 	if g.event.get("id", "") == "town": open()
 	else: h.close_modal()
 
-func _line(name: String, note: String, price: int, no: String, cb: Callable, ink := Look.TEXT) -> Control:
+func _line(name: String, note: String, price: int, no: String, cb: Callable, pic: Control, ink := Look.TEXT) -> Control:
 	var bad := no != ""
-	var c := h._card(h.row([h.col([h.lab(name, 18, Look.MUTED if bad else ink, true), h.lab(no if bad else note, 15, Look.MUTED)], 0), Icon.make("spirit", 20), h.lab(str(price), 19, Look.MUTED if bad else Look.GOLD, true, false)], 6), func() -> void:
+	var c := h._card(h.row([pic, h.col([h.lab(name, 18, Look.MUTED if bad else ink, true), h.lab(no if bad else note, 15, Look.MUTED)], 0), Icon.make("spirit", 20), h.lab(str(price), 19, Look.MUTED if bad else Look.GOLD, true, false)], 6), func() -> void:
 		if not bad: cb.call())
 	if bad: c.modulate.a = 0.65
 	return c
@@ -53,7 +53,7 @@ func _buy(v: VBoxContainer, p: Dictionary) -> void:
 		var o: Dictionary = p.stock[i]
 		v.add_child(_line(Town.good_name(o), Town.good_text(g, o), Town.price(g, p, o), Town.buy_problem(g, p, o), func() -> void:
 			if Town.buy(g, i): h.main.sfx.play("good")
-			_again(), Look.item(o.item) if o.k == "item" else Look.TEXT))
+			_again(), ItemArt.good(g, o), Look.item(o.item) if o.k == "item" else Look.TEXT))
 
 func _sell(v: VBoxContainer) -> void:
 	var all := Town.sells(g)
@@ -62,7 +62,7 @@ func _sell(v: VBoxContainer) -> void:
 		var o: Dictionary = all[i]
 		v.add_child(_line(Town.good_name(o), "We carry %d" % Roam.trip(g).loot.get(o.what, 0) if o.k == "res" else Items.full_tier(o.item), o.price, "", func() -> void:
 			if Town.sell(g, i): h.main.sfx.play("good")
-			_again(), Look.item(o.item) if o.k == "item" else Look.TEXT))
+			_again(), ItemArt.good(g, o), Look.item(o.item) if o.k == "item" else Look.TEXT))
 
 func _haggle(v: VBoxContainer, p: Dictionary) -> void:
 	if g.time - p.cut_at < Data.DAY:

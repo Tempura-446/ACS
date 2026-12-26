@@ -96,7 +96,7 @@ static func take_problem(g: Dictionary, d: Dictionary, el: String) -> String:
 	if not near(d): return "Only in late Foundation"
 	if d.prep.gifts.has(el): return "Taken in"
 	if d.prep.fed == int(g.time / Data.DAY): return "One a day. It has to settle"
-	if offers(g, el).is_empty(): return "Needs a %s, or a rare herb of %s" % [Furnace.core_name(el).to_lower(), Data.EL_NAME[el].to_lower()]
+	if offers(g, el).is_empty(): return "Needs %s, or a rare herb of %s" % [Furnace.a_core(el), Data.EL_NAME[el].to_lower()]
 	return ""
 
 static func take(g: Dictionary, d: Dictionary, el: String, key := "") -> bool:

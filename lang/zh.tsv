@@ -442,6 +442,11 @@ Suits %s, %d%% stronger	与%s相合，强 %d%%
 mythical treasure	神话之宝
 legendary beast, 	传说灵兽，
 legendary treasure	传说之宝
+Mortal tier, %s grade	凡阶%s
+Yellow tier, %s grade	黄阶%s
+Profound tier, %s grade	玄阶%s
+Earth tier, %s grade	地阶%s
+Heaven tier, %s grade	天阶%s
 %s tier, %s grade	%s，%s
 %s grade %s	%s%s
 The master gave me %s	掌门赐下%s
@@ -3869,6 +3874,7 @@ friends of the %s	与%s交好
 enemies of the %s	与%s为敌
 They live by %s and are %s.%s	以%s为业，如今%s。%s
 getting by	勉强度日
+poor	清贫
  Money buys them blades.	有灵石，便有刀剑。
 They are %s.	对方%s。
 5 spirit stones, relations +12	5 灵石，交情 +12
@@ -4873,7 +4879,7 @@ Gear from the forge comes out most of a tier better	所炼之器，品阶高出�
 Half the dross, and no pill poison in what it makes	杂质减半，所成之丹不含丹毒
 Vent it	开启风门
 Bank the fire	压低炉火
-Hold it	稳住火候
+Hold it steady	稳住火候
 Feed it	添柴加火
 Fan it	鼓动风箱
 %s has black lips this morning. That is pill poison, and only time or a Clear Vein pill helps.	%s今晨唇色发黑，乃丹毒发作，唯有静养，或服清毒丹可解。
@@ -5013,7 +5019,9 @@ It becomes %s.	可得%s。
 %s, and the core comes out whole	%s，妖丹完好取回
 %s and %d star iron, and the core comes out whole	%s与 %d 块星铁，妖丹完好取回
 A %s beast core is set in it.	其中嵌有%s属妖丹。
+An %s beast core is set in it.	其中嵌有%s属妖丹。
 Set a %s beast core in it	嵌入%s属妖丹
+Set an earth beast core in it	嵌入土属妖丹
 Melt it down	回炉熔炼
 Pills of our own	自创丹药
 Pill poison +%d. It slows Qi and fades by itself over some days.	丹毒 +%d。丹毒会拖慢修炼，数日后自行消散。
@@ -5642,6 +5650,7 @@ The body is not ready yet	肉身火候未到
 Not while there is fighting	交战之时不可
 Short of materials	材料不足
 Needs a %s	需一枚%s
+Needs an %s	需一枚%s
 Needs a beast core	需一枚妖兽内丹
 The medicine bath	药浴
 My body reached %s	我的肉身已至%s
@@ -5663,6 +5672,7 @@ Only in late Foundation	仅限筑基后期
 Taken in	已纳入体内
 One a day. It has to settle	一日一枚，须待其沉淀
 Needs a %s, or a rare herb of %s	需一枚%s，或一株%s行灵药
+Needs an %s, or a rare herb of %s	需一枚%s，或一株%s行灵药
 The clouds over the valley turned the colour of old gold and stayed until evening. People three sects away put down their tools to look.	山谷上空，云霞化作古金之色，至暮方散。三宗之外，人人停下手中活计，抬头观望。
 I saw the golden sky	我见过那金色的天
 It is bound to their life	此物与其性命相连
@@ -5877,6 +5887,7 @@ Tempered	淬炼
 %s, rank %d of %d	%s，第 %d 重，共 %d 重
 Each rank: %s.	每重：%s。
 and a %s	及一枚%s
+and an %s	及一枚%s
 and any beast core	及任意一枚妖兽内丹
 Prepare the bath	备下药浴
 It costs them 40% of their health for a while.	事后气血暂损 40%。
