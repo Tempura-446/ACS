@@ -701,6 +701,196 @@ func test_great_formation() -> void:
 	Sim.upgrade(g)
 	ok(not g.aegis.laid, "an older save starts without one")
 
+func _bless(g: Dictionary) -> void:
+	for k: String in Furnace.SIMPLES: g.simples[k] = 9
+	for el: String in Data.ELS: g.cores[el] = 9
+	g.charts.jade = 9
+	g.charts.sand = 9
+	for res: String in g.stock: g.stock[res] = 900
+
+func test_formation_charts() -> void:
+	# Every world holds its own.
+	var pools := {}
+	for s in 12:
+		var g := staffed(s + 1, 5, 3)
+		pools[str(g.charts.pool)] = true
+		for t in 5: eq(g.charts.pool.filter(func(k: String) -> bool: return Charts.KINDS[k].tier == t).size(), Charts.HOLDS[t], "so many of tier %d" % t)
+		eq(staffed(s + 1, 5, 3).charts.pool, g.charts.pool, "the same world, the same charts")
+	ok(pools.size() >= 6, "worlds differ")
+	var g := _guarded(5)
+	eq(Charts.now(g), {}, "nothing is laid")
+	ok(Aegis.lay(g) and g.charts.now == "plain", "the plain one comes first")
+	# Harder places give higher tiers.
+	var mean := {}
+	for way: String in ["pedlar", "captain", "realm", "thunder"]:
+		var sum := 0.0
+		for i in 200: sum += Charts.tier(Charts._roll(g, way, []))
+		mean[way] = sum / 200
+	ok(mean.pedlar < mean.captain and mean.captain < mean.realm and mean.realm < mean.thunder, "the harder the way, the higher the tier: %s" % mean)
+	# One out of three.
+	ok(Charts.find(g, "captain") and g.charts.offers.size() == 1, "charts come to light")
+	var o: Dictionary = g.charts.offers[0]
+	eq(o.picks.map(func(c: Dictionary) -> String: return c.kind).reduce(func(a: Dictionary, k: String) -> Dictionary: return a.merged({k: true}), {}).size(), 3, "three different ones")
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "chart%d" % o.id), "it is on the desk")
+	ok(Charts.take(g, o.id, 1) and g.charts.known.size() == 2 and g.charts.offers.is_empty() and not Charts.take(g, o.id, 0), "one is kept, once")
+	Charts.find(g, "captain")
+	ok(not g.charts.offers[0].picks.any(func(c: Dictionary) -> bool: return c.kind == g.charts.known[1].kind), "nothing we already hold")
+	Charts.take(g, g.charts.offers[0].id, -1)
+	Charts.take(g, -1, 0)
+	eq(g.charts.scraps, 2, "or all of them are cut up")
+	g.charts.scraps = 4
+	ok(Charts.piece(g) and g.charts.scraps == 0 and g.charts.offers.size() == 1 and not Charts.piece(g), "four scraps make a chart")
+	g.charts.offers = []
+	# Luck owes more to those it has passed over.
+	var found: int = g.charts.found
+	for i in 60:
+		Charts.hook(g, "trip")
+		g.charts.offers = []
+	ok(g.charts.found > found + 3 and g.charts.jade > 0, "roads give charts and jade")
+	# Bills grow.
+	g.charts.known = [Charts._plain()]
+	g.charts.pool = Charts.KINDS.keys()
+	var last := 0
+	for k: String in ["plain", "mist", "swords", "dragon", "void"]:
+		if k != "plain": g.charts.known.append(Charts.copy(g, k))
+		var c := Charts.of(g, k)
+		var bill: int = c.bill.res.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+		ok(bill > last, "%s wants more" % k)
+		last = bill
+		ok(c.bill.herbs.keys().all(func(h: String) -> bool: return Furnace.SIMPLES.has(h)), "of things that exist")
+	var c := Charts.of(g, "swords")
+	c.quirk = ""
+	g.simples = {}
+	g.charts.jade = 0
+	g.cores = {}
+	eq(Charts.lay_problem(g, c), "Something is still missing", "without its materials it stays a drawing")
+	_bless(g)
+	eq(Charts.lay_problem(g, c), "", "with them it can be tried")
+	ok(Charts.odds(g, c) < 100 and Charts.odds(g, Charts.of(g, "void")) < Charts.odds(g, c), "the higher the harder")
+	eq(Charts.lay_problem(g, Charts.of(g, "void")), "Needs a great hall of grade 3", "and the greatest want a great hall that is great")
+	# Jade stands in for what cannot be found.
+	g.simples = {}
+	g.charts.jade = Charts.gaps(g, c) - 1
+	ok(Charts.lay_problem(g, c) != "", "too little jade")
+	g.charts.jade += 1
+	eq(Charts.lay_problem(g, c), "", "enough jade for what is missing")
+	var held: int = g.charts.jade
+	Charts._pay(g, c, 0.5)
+	eq(g.charts.jade, held, "jade survives a failure")
+	_bless(g)
+	g.simples = {}
+	held = g.charts.jade
+	Charts._pay(g, c, 1.0)
+	ok(g.charts.jade < held and g.simples.values().all(func(n: int) -> bool: return n >= 0), "and is spent when it holds")
+	_bless(g)
+	var fails := 0
+	var before := Charts.odds(g, c)
+	while g.charts.now != "swords" and fails < 40:
+		_bless(g)
+		var ore: float = g.stock.ore
+		if Charts.lay(g, "swords") == "failed":
+			fails += 1
+			ok(g.stock.ore < ore and g.charts.now == "plain" and Charts.odds(g, c) > before, "a failure burns half and teaches")
+	eq(g.charts.now, "swords", "in the end it lies there")
+	ok(c.drawn and Charts.wants(g, c).size() == 1, "laying it again wants only spirit stones")
+	ok(Charts.lay(g, "plain") != "" and Charts.lay(g, "swords") != "" and g.charts.now == "swords", "one can go back and forth")
+	# It matters.
+	_ring(g)
+	ok(Aegis.reasons(g).any(func(r: Array) -> bool: return r[0] == Charts.KINDS.swords.name and r[1] > 0), "it bears more")
+	g.aegis.power = 1.0
+	ok(Aegis.raise(g), "up")
+	g.raiding = true
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.begin(g)
+	var pts := Aegis.shape(g)
+	var rim := (pts[0] + pts[1]) / 2.0
+	var at := rim + (rim - Aegis.heart(g)).normalized() * 0.4
+	var foe := func() -> Dictionary: return {"id": 9000 + Rng.i(g, 0, 99999), "kind": "Iron Lotus blade", "el": "metal", "pos": at, "hp": 500.0, "max_hp": 500.0, "atk": 20.0, "human": true, "path": [Vector2i(Aegis.heart(g))], "cool": 0, "aim": "people", "loot": {}}
+	for d: Dictionary in g.disciples: d.pos = Aegis.heart(g)
+	var acts := func(kind: String) -> Dictionary:
+		g.charts.now = kind
+		if Charts.of(g, kind).is_empty(): g.charts.known.append(Charts.copy(g, kind))
+		Charts.of(g, kind).merge({"quirk": "", "whole": 1, "fine": false}, true)
+		var e: Dictionary = foe.call()
+		g.enemies = [e]
+		g.aegis.merge({"up": true, "power": 1.0, "next": 0}, true)
+		return e
+	for k: String in ["swords", "flame", "thunder", "void"]:
+		var e: Dictionary = acts.call(k)
+		g.time = 30 * Data.DAY + 12 * Data.HOUR
+		Charts.step(g)
+		ok(e.hp < 500, "%s strikes by itself" % k)
+	var e: Dictionary = acts.call("ridge")
+	e.hp = 500.0
+	Charts.step(g)
+	eq(e.hp, 500.0, "others do not")
+	e = acts.call("mirror")
+	ok(Aegis.stops(g, e, g.disciples[0]) and e.hp < 500, "the mirror gives blows back")
+	e = acts.call("mist")
+	Aegis.stops(g, e, g.disciples[0])
+	eq(e.cool, 18, "in the mist they strike less often")
+	acts.call("wheel")
+	ok(Charts.soften(g, "metal") < 1 and Charts.soften(g, "") == 1.0, "elements turn aside")
+	acts.call("stars")
+	g.time = 30 * Data.DAY + 12 * Data.HOUR
+	eq(Charts.soften(g, ""), 1.0, "no stars by day")
+	g.time += 10 * Data.HOUR
+	eq(Charts.soften(g, ""), 0.5, "stars by night")
+	acts.call("dragon")
+	eq(Aegis.rent(g), 0, "the mountain feeds it")
+	acts.call("ridge")
+	var x: Dictionary = g.aegis.pillars[0]
+	e = foe.call()
+	e.merge({"aim": "pillar", "pillar": x.id, "pos": Aegis.where(x)}, true)
+	Aegis.stops(g, e, {})
+	ok(is_equal_approx(Aegis.HOLD - x.hold, 4.5), "its pillars bear twice as much")
+	acts.call("primal")
+	Aegis.wear(g, 1e6)
+	ok(g.aegis.up and g.aegis.power == 0.5, "it closes again")
+	Aegis.wear(g, 1e6)
+	ok(not g.aegis.up, "once")
+	g.enemies = []
+	g.raiding = false
+	Aegis.over(g)
+	ok(g.charts.again, "and again in the next raid")
+	# Friends and sellers.
+	var s: String = g.sects.keys()[0]
+	g.sects[s].merge({"rel": 10.0, "ally": false}, true)
+	ok(Charts.ask_problem(g, s) != "" and not Charts.ask(g, s), "strangers are not asked")
+	g.sects[s].rel = 95.0
+	g.charts.known = [Charts._plain()]
+	g.charts.now = "plain"
+	ok(Charts.ask(g, s) and Charts.ask_problem(g, s) != "", "friends are, and not twice")
+	g.charts.offers = []
+	for i in 80:
+		Charts.daily(g)
+		if g.charts.ware: break
+	ok(not g.charts.ware.is_empty(), "a seller comes by")
+	g.stock.spirit = 0
+	ok(not Charts.buy(g), "no stones, no chart")
+	g.stock.spirit = 900
+	ok(Charts.buy(g) and g.charts.ware.is_empty() and g.stock.spirit < 900, "bought")
+	# Sellers hear what we are looking for.
+	g.charts.known.append(Charts.copy(g, "void"))
+	g.simples = {}
+	g.cores = {}
+	var sold := {}
+	for i in 60:
+		var w := Charts._ware(g)
+		sold[w.get("what", "")] = true
+		g.charts.ware = w
+		if w and w.what == "core":
+			g.stock.spirit = 99
+			ok(Charts.buy(g) and g.cores.get(w.key, 0) > 0 and g.stock.spirit == 99 - w.price, "a core is bought")
+			g.cores = {}
+	ok(sold.has("herb") and sold.has("core"), "what we need finds its way to us")
+	# Older saves.
+	g.erase("charts")
+	Sim.upgrade(g)
+	ok(g.charts.now == "plain" and g.charts.known.size() == 1, "an older formation is the plain one")
+
 ## Whole raids against it: they have to get through first, and in the end they do or they leave.
 func test_raid_on_the_formation() -> void:
 	var stood := 0
@@ -3567,10 +3757,13 @@ func test_war_march() -> void:
 	ok(War.problem(g, ids, "kite").begins_with("One war"), "one at a time")
 	ok(Sects.problem(g, "iron", "gift") != "", "no gifts to an enemy")
 	ok(War.offer(g) == false, "no peace while they march")
-	Region.recall(g, g.region.trips[-1].id)
+	var army: int = g.region.trips[-1].id
+	Region.recall(g, army)
 	ok(War.offer(g) and g.feud == {}, "peace can be had")
 	run_to(g, 1.5)
-	eq(g.disciples.size(), 8, "and everyone comes home")
+	# Others may be out on an errand of their own by then.
+	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "and the army comes home")
+	eq(Person.everyone(g).size(), 8, "all of them alive")
 	# With a reason nobody minds.
 	g.sects.kite.struck = g.time
 	rel = g.sects.moss.rel
@@ -3585,9 +3778,11 @@ func test_war_march() -> void:
 	g.next_thief = g.time + 99 * Data.DAY
 	eq(War.problem(g, again, "kite"), "", "nothing stops them")
 	ok(War.march(g, again, "kite"), "off again")
+	army = g.region.trips[-1].id
 	g.feud = {}
 	run_to(g, 3)
-	eq(g.disciples.size(), 8, "nothing happens to them")
+	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "they turn round and come home")
+	eq(Person.everyone(g).size(), 8, "nothing happens to them")
 
 func test_war_home() -> void:
 	var g := besieging(4)

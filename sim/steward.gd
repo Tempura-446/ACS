@@ -87,6 +87,8 @@ static func asks(g: Dictionary) -> Array:
 		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
 	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
 	if g.enemies.is_empty() and Aegis.broken(g): add.call("pillar", "A formation pillar is broken", -21, [["Mend it: %s" % Sim.cost_text(Aegis.MEND), "mend"]] if Sim.can_afford(g, Aegis.MEND) else [])
+	for o: Dictionary in g.charts.offers: add.call("chart%d" % o.id, "Formation charts to choose from", -21)
+	if g.charts.ware: add.call("ware%d" % g.charts.ware.until, "A chart seller waits at the gate", -21)
 	for c: Dictionary in g.justice.cases:
 		var by := Person.find(g, c.who)
 		if by: add.call("case%d" % c.id, "%s is accused" % by.name, -20)
@@ -310,6 +312,7 @@ const LESSONS := {
 	"great": ["The great hall 宗门大殿", "Every sect needs a heart. Build a great hall: you hold court in it, guests are received in it, and other buildings can only be raised as high as it stands. There is only ever one, so give it a good place.", "build"],
 	"court": ["Holding court 朝会", "Every three days you can call everyone at home into the great hall: to talk about the Dao, praise somebody, settle a quarrel or give the sect a rule. Raiders in a siege will make straight for this hall, so do not leave it alone.", "court"],
 	"aegis": ["The mountain guarding formation 护山大阵", "Lay its heart beneath the great hall, then place pillars around the sect. It covers what they enclose. When it is up, raiders have to wear it out or bring down a pillar before they can come in. But hiding under it until they leave is not a victory.", "aegis"],
+	"charts": ["Formation charts 阵图", "There are many mountain guarding formations, and this world holds only some of them. Sellers, friends and long study give the simple ones. The great ones lie in secret realms, on other sects' mountains, or in the thunder itself. You may keep one of three, and each wants its own materials.", "charts"],
 	"justice": ["The discipline hall 执法堂", "Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.", "justice"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
@@ -346,6 +349,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"great": return g.goal >= 5 and Court.hall(g).is_empty()
 		"court": return Court.grade(g) > 0
 		"aegis": return Aegis.open(g)
+		"charts": return Aegis.open(g) and (g.aegis.laid or g.charts.offers or not g.charts.ware.is_empty())
 		"justice": return Justice.open(g)
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
