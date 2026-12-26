@@ -301,6 +301,7 @@ const LESSONS := {
 	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
 	"roam": ["Out of the gate 云游", "You can walk the world yourself. Choose up to four people, somebody to keep the seal, food and a few stones, and go from place to place on foot. Tap the ground to walk, and tap a seal to see what is there. What nobody has seen yet, sharp ears find.", "roam"],
 	"town": ["A town 坊市", "Shops buy and sell from what you carry. Keepers remember: an errand done or a round of drinks brings prices down, and haggling too hard puts them up. The inn knows what is going on, and every few days there is an auction.", ""],
+	"raise": ["A higher grade 灵阶", "Buildings can now be raised. Tap one that serves you well and see what the next grade gives it. It stays in use while the builders work. A building in the wrong place can also be moved, at no cost but time.", "build"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -331,6 +332,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"dawn": return g.dawns > 0
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
 		"town": return Roam.walking(g) and Roam.biome(g) == "town"
+		"raise": return g.goal >= Works.GOAL[2]
 		"outer": return Outer.open(g)
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()

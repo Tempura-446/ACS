@@ -50,7 +50,7 @@ static func reading(g: Dictionary, r: Dictionary) -> Dictionary:
 	var add := func(text: String, by: float) -> void:
 		if roundi(by): why.append([text, roundi(by)])
 	if roof:
-		var kept: float = (EVEN - out) * WALLS[r.mat]
+		var kept: float = (EVEN - out) * minf(0.9, WALLS[r.mat] + (Works.SKIN[Works.grade(r)] if r.type in LIVED else 0.0))
 		add.call("Walls of %s" % Data.MATS[r.mat].name.to_lower(), kept)
 		v += kept
 	if INSIDE.has(r.type):

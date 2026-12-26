@@ -378,7 +378,7 @@ func refresh(dt: float, moving: bool) -> void:
 		seen[id] = true
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2)])
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r)])
 		if r.done: _raise(r, seen, dt)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
@@ -640,7 +640,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 	var corner := Vector2(r.x, r.y)
 	var top := Art.iso(corner)
 	for i in w + h:
-		var id := "h%d_%d" % [r.id, i]
+		var id := "h%d_%d_%d_%d" % [r.id, i, r.x, r.y]  # one that has moved is drawn afresh
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			var tex := Studio.me.outside(r)
@@ -652,7 +652,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 			ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, 0) - org + top - ci.position, Vector2(x1 - x0, tex.get_height())), Rect2(x0, 0, x1 - x0, tex.get_height())))
 		var foot := Vector2(i + 0.5, h) if i < w else Vector2(w, h - (i - w) - 0.5)
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
-		f.show_as(r.mat)
+		f.show_as([r.mat, Works.grade(r)])
 		f.visible = open < 1
 		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
 	if tower: return
@@ -938,6 +938,7 @@ func _draw_over() -> void:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
 		if not r.done: _bar(c, r.progress, Look.GOLD)
+		elif r.has("up"): _bar(c, r.up, Look.tone("good"))
 		if r.id == selected: over.draw_polyline(_diamond(Vector2(r.x, r.y), size), Look.GOLD, 2)
 		if sight > 0.5 and r.id != ghost.get("id", -1):
 			var s: int = FengShui.score(g, r).score

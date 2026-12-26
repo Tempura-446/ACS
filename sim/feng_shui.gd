@@ -71,7 +71,7 @@ static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> b
 	return false
 
 static func power(g: Dictionary, r: Dictionary) -> float:
-	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8)
+	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8) * Works.force(r)
 
 static func grade(s: int) -> String:
 	if s >= 50: return "Blessed"

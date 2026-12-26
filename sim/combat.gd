@@ -576,7 +576,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 					g.vault.erase(f.item)
 					_carry(g, e, f.item)
 					return
-			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (3.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "treasury" and r.done) else 1.0)
+			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] if Works.best(g.rooms, "treasury") else 1.0)
 			e.loot = {}
 			for res: String in ["spirit", "herbs", "rice", "ore"]:
 				var n := int(g.stock[res] * part + 0.5)
@@ -597,7 +597,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 				return
 			r.harm = r.get("harm", 0.0) + e.atk * 1.4
 			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
-			if r.harm < Data.ROOMS[r.type].units * 9.0: return
+			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)]: return
 			r.harm = 0.0
 			r.done = false
 			r.progress = 0.45
@@ -685,7 +685,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var at := Vector2i.ZERO
 	for _i in 3000:
 		var p := Vector2i(Rng.i(g, 1, g.w - 2), Rng.i(g, 1, g.h - 2))
-		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19:
+		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19 and _road(g, p) <= 28:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
 	if at == Vector2i.ZERO: at = World.center(g)
@@ -726,6 +726,9 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	Sim.say(g, "%s! %d %s in the valley." % ["The %s %s" % [Sects.ALL[g.raid_sect].name, "lays siege to us" if what == "siege" else "attacks"] if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
 	g.fx.append({"pos": Vector2(at), "kind": "raid"})
 
+## Steps from a place to the middle of the valley, round ridges and over fords.
+static func _road(g: Dictionary, p: Vector2i) -> int: return World.path(g, p, World.center(g)).size()
+
 ## The far side of the valley from where the first of them stand.
 static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 	var c := World.center(g)
@@ -733,7 +736,7 @@ static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 	var best := at
 	for y in range(want.y - 6, want.y + 7):
 		for x in range(want.x - 6, want.x + 7):
-			if World.reachable(g, x, y) and Vector2(x - want.x, y - want.y).length() < Vector2(best - want).length(): best = Vector2i(x, y)
+			if World.reachable(g, x, y) and Vector2(x - want.x, y - want.y).length() < Vector2(best - want).length() and _road(g, Vector2i(x, y)) <= 34: best = Vector2i(x, y)
 	return best
 
 ## Someone we used to know, walking in front.

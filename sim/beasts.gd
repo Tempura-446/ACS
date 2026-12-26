@@ -86,7 +86,7 @@ static func garden(g: Dictionary) -> Dictionary:
 	return {}
 
 static func room_for(g: Dictionary) -> int:
-	return 3 + 5 * g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "den" and r.done).size()
+	return 3 + Works.room(g.rooms, "den", 5, 2)
 
 static func call_name(b: Dictionary) -> String:
 	return b.name.get_slice(" the ", 0)

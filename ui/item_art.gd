@@ -42,7 +42,7 @@ static func _woken(it: Dictionary) -> Texture2D:
 	if key.begins_with("core_"): return Pictures.find("simples/" + key, Vector2i(32, 32))
 	if key.begins_with("herb_"): return Pictures.find("simples/" + key.trim_prefix("herb_"), Vector2i(32, 32))
 	if Fabao.THINGS.has(key): return Pictures.find("things/" + key, Vector2i(64, 64))
-	var was: String = it.fab.get("was", "")
+	var was: String = it.fab.get("form", "")
 	return (picture(was) if Data.GEAR.charm.has(was) else _gear(was, it.get("el", ""))) if was else picture("bell")
 
 static func make(t: Texture2D, px: float, frame: Color, ground := Look.GOLD) -> ItemArt:

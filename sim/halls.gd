@@ -317,7 +317,7 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			if out.is_empty() and g.stock.herbs < 30: out = _fetch(g, d, "herbs")
 		"builder", "gatherer":
 			if d.job.id == "builder": for r: Dictionary in g.rooms:
-				if out.is_empty() and not r.done: out = {"kind": "build", "pos": Brain._spot(g, r), "left": 60, "extra": {"room": r.id}}
+				if out.is_empty() and Works.wanted(r) and Brain.builders(g, r.id) < 3: out = {"kind": "build", "pos": Brain._spot(g, r), "left": 60, "extra": {"room": r.id}}
 			var need := ["wood", "stone", "spirit"]
 			need.sort_custom(func(a: String, b: String) -> bool: return g.stock[a] / float(g.targets[a] + 1) < g.stock[b] / float(g.targets[b] + 1))
 			for res: String in need: if out.is_empty() and g.stock[res] < maxi(80, g.targets[res] * 2): out = _fetch(g, d, res)

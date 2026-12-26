@@ -23,7 +23,7 @@ static func cells(g: Dictionary) -> Array:
 	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "cell" and r.done)
 
 static func room_left(g: Dictionary) -> int:
-	return maxi(1, cells(g).size() * EACH) - g.cell.size()
+	return maxi(1, Works.room(g.rooms, "cell", EACH, 1)) - g.cell.size()
 
 ## Called when a human enemy goes down: some of them are still breathing.
 static func take(g: Dictionary, e: Dictionary, by: Dictionary) -> void:

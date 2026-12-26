@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.20.1`)
+## Latest Release (`v0.21.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.20.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.20.1/Cloudroot-0.20.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.20.1/Cloudroot-0.20.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.21.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.21.0/Cloudroot-0.21.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.21.0/Cloudroot-0.21.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.21.0, mountain behind, water in front 背山面水**: New games begin in a valley with a ridge to the north, a river with fords to the south and two passes. Buildings can be raised to spirit grade and immortal grade, and moved to a better place at no cost but time.
 - **v0.20.1, everything we own 百物新绘**: A picture for every weapon, robe, pill, herb, talisman, manual and treasure in the style of The Legend of Sword and Fairy, on every page that shows one, framed in the colour of its rank. Nobody joins with a face the sect already has.
 - **v0.20.0, the living world 行路众生**: Carts, envoys, war bands and beast tides cross the World map, and what they do has consequences: prices move, land changes hands, villages are trampled. Send a party to guard, rob, join, harry or hunt them, and see raiders coming before they reach the gate. Rain, storms, snow and fog drift over the land and slow whoever is under them.
 - **v0.19.1, a new interface 新貌**: Lacquered pages with gilded edges, a back arrow that remembers the way, Settings on a page of their own, map buttons for one thumb, rooms sorted by purpose with a suggested material, and a World map that can be dragged and brought closer.

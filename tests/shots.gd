@@ -159,6 +159,9 @@ func go(part: String) -> void:
 	elif part == "ee":
 		await grow(16)
 		await wilds()
+	elif part == "gg":
+		await grow(20)
+		await building()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2736,3 +2739,56 @@ func scroll(by: int) -> void:
 	while up and not up is ScrollContainer: up = up.get_parent()
 	if up: (up as ScrollContainer).scroll_vertical = by
 	await wait(4)
+
+## The new valley from above, a building raised twice, and one carried to another place.
+func building() -> void:
+	calm(main.g)
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	for res: String in g.stock: g.stock[res] = 300
+	hud.close_sheet()
+	await wait(20)
+	await shot("80-home")
+	var old: Vector2 = main.cam.zoom
+	main.cam.zoom = old * 0.28
+	await wait(30)
+	await shot("81-valley")
+	main.cam.zoom = old
+	g.goal = 11
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "hall" and x.done)[0]
+	hud.open_room(r.id)
+	await wait(20)
+	await shot("82-room")
+	await press("Raise it")
+	r.up = 0.6
+	await wait(20)
+	await shot("83-raising")
+	r.erase("up")
+	var n := 0
+	for x: Dictionary in g.rooms:
+		x.grade = 2 + n % 2
+		n += 1
+	hud.close_sheet()
+	await wait(40)
+	await shot("84-grades")
+	hud.open_room(r.id)
+	await wait(20)
+	await shot("85-highest")
+	await scroll(400)
+	await shot("86-lower")
+	await press("Move it somewhere else")
+	await shot("87-move")
+	var spot := Vector2i(r.x, r.y)
+	for y in range(r.y - 12, r.y + 12): for x in range(r.x - 12, r.x + 12): if spot == Vector2i(r.x, r.y) and Works.move_problem(g, r, x, y) == "": spot = Vector2i(x, y)
+	main.valley.ghost.x = spot.x
+	main.valley.ghost.y = spot.y
+	hud.ghost_moved()
+	main.focus_on(Vector2(spot) + Vector2(1.5, 1.5))
+	await wait(20)
+	await shot("88-there")
+	await press("Move here")
+	await wait(30)
+	print("moved: ", r.x == spot.x and not r.done)
+	await shot("89-moved")
+	hud.show_build()
+	await wait(20)

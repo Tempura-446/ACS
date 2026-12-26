@@ -35,22 +35,29 @@ static func room_origin(r: Dictionary) -> Vector2:
 	return Vector2(Data.ROOMS[r.type].h * 32 + PAD.x, PAD.y)
 
 func inside(r: Dictionary) -> Texture2D:
-	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2)}
-	var made := Pictures.find("buildings/%s-inside" % r.type, room_size(r)) if r.done else null
+	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r)}
+	var made: Texture2D = null
+	if r.done and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
+	if r.done and not made: made = Pictures.find("buildings/%s-inside" % r.type, room_size(r))
 	if made: return made
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.inside(ci, s)
 		if r.type in ["cellar", "frost", "kiln"] and r.done: WarmView.inside(ci, r.type, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
-		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0), true, 0.4, 24.0)
+		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
+		if r.done: GradeView.inside(ci, s.grade, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0), true, 0.4, 24.0)
 
 func outside(r: Dictionary) -> Texture2D:
-	var made := Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
+	var grade := Works.grade(r)
+	var made: Texture2D = Pictures.find("buildings/%s-g%d" % [r.type, grade], room_size(r)) if grade > 1 else null
+	if not made: made = Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
 	if not made: made = Pictures.find("buildings/" + r.type, room_size(r))
 	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
 	var el := FengShui.element(r.type, r.mat)
-	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
+	return paint("out/%s/%s/%s/%d" % [r.type, r.mat, el, grade], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
+		House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0)
+		GradeView.outside(ci, grade, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
 
 func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]

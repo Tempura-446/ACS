@@ -22,6 +22,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	var a := altar(g)
 	var out := []
 	if a: out.append(["Thunder altar", clampi(10 + int(FengShui.score(g, a).score * 0.3), 0, 30)])
+	if a and Works.WARD[Works.grade(a)]: out.append(["%s altar" % Works.NAMES[Works.grade(a)], Works.WARD[Works.grade(a)]])
 	if pill: out.append(["Thunder-ward pill", roundi(20 * Furnace.FINER[Furnace.best(g, "thunder")])])
 	if d.law == "mountain": out.append(["Still Mountain Canon", 8])
 	if d.traits.has("serene"): out.append(["Serene", 5])
