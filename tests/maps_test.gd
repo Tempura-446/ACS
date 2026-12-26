@@ -1,0 +1,113 @@
+extends SceneTree
+## Headless tests for Sword & Fairy map design: structured mountain generation,
+## seasonal/biome flora, stone river bridges, shaders, RegionMap, and PeakView.
+## Run: godot --headless --path . -s tests/maps_test.gd
+
+var failed := 0
+var count := 0
+
+func ok(cond: bool, what: String) -> void:
+	count += 1
+	if not cond:
+		failed += 1
+		printerr("FAIL  ", what)
+
+func eq(a: Variant, b: Variant, what: String) -> void:
+	ok(a == b, "%s (%s, not %s)" % [what, a, b])
+
+func _init() -> void:
+	var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
+	for t: String in tests:
+		call(t)
+	print("%d checks, %d failed" % [count, failed])
+	quit(1 if failed else 0)
+
+func test_structured_mountain_invariants() -> void:
+	for s in 25:
+		var g := Sim.new_game(s, "Test")
+		var g2 := Sim.new_game(s, "Test")
+		eq(g.terrain, g2.terrain, "seed %d deterministic terrain" % s)
+		eq(g.floors.is_empty(), true, "seed %d floors empty at start" % s)
+		var c := World.center(g)
+		eq(World.place_problem(g, "altar", c.x - 2, c.y - 2), "", "seed %d altar fits at center" % s)
+		eq(g.wonders.size(), Data.WONDERS.size(), "seed %d places all %d wonders" % [s, Data.WONDERS.size()])
+		for w: Dictionary in g.wonders:
+			ok(World.reachable(g, w.x, w.y), "seed %d wonder %s reachable" % [s, w.kind])
+		var trees := 0
+		var boulders := 0
+		var crystals := 0
+		for n: Dictionary in g.nodes:
+			ok(World.reachable(g, n.x, n.y), "seed %d node %s at (%d,%d) reachable" % [s, n.kind, n.x, n.y])
+			match n.kind:
+				"tree": trees += 1
+				"boulder": boulders += 1
+				"crystal": crystals += 1
+		ok(trees >= 90, "seed %d has >= 90 trees (%d)" % [s, trees])
+		ok(boulders >= 45, "seed %d has >= 45 boulders (%d)" % [s, boulders])
+		ok(crystals >= 18, "seed %d has >= 18 crystals (%d)" % [s, crystals])
+		var reach := 0
+		for y in g.h:
+			for x in g.w:
+				if World.reachable(g, x, y):
+					reach += 1
+		ok(reach >= 3000, "seed %d has >= 3000 reachable tiles (%d)" % [s, reach])
+
+func test_feng_shui_mountain_and_river_layout() -> void:
+	for s in 25:
+		var g := Sim.new_game(s, "Test")
+		var c := World.center(g)
+		# 1. Northern backing rock exists north of central plateau
+		var north_rock := false
+		for y in range(c.y - 16, c.y - 8):
+			for x in range(c.x - 6, c.x + 7):
+				if World.at(g, x, y) == World.ROCK:
+					north_rock = true
+					break
+			if north_rock:
+				break
+		ok(north_rock, "seed %d has northern backing mountain rock" % s)
+		# 2. No water immediately north of center (no 'Water at its back' trap)
+		var north_water := false
+		for y in range(c.y - 6, c.y):
+			for x in range(c.x - 4, c.x + 5):
+				if World.at(g, x, y) == World.WATER:
+					north_water = true
+					break
+			if north_water:
+				break
+		ok(not north_water, "seed %d has no water directly north of center" % s)
+		# 3. Winding southern jade river south of center
+		var south_water := 0
+		for y in range(c.y + 8, c.y + 20):
+			for x in range(c.x - 10, c.x + 11):
+				if World.at(g, x, y) == World.WATER:
+					south_water += 1
+		ok(south_water >= 20, "seed %d has southern jade river (%d water tiles)" % [s, south_water])
+		# 4. Walkable central southern approach & unobstructed mountain-gate lane
+		var south_path := World.path(g, Vector2(c), Vector2i(c.x, c.y + 22))
+		ok(south_path.size() > 0, "seed %d has walkable central southern approach" % s)
+		var lane_blocked := false
+		for n: Dictionary in g.nodes:
+			if absi(n.x - c.x) <= 1 and n.y >= c.y + 2 and n.y <= c.y + 22:
+				lane_blocked = true
+				break
+		ok(not lane_blocked, "seed %d central southern approach lane unobstructed" % s)
+		# 5. Northern alpine hinterlands reachable behind backing ridge
+		var north_alpine := 0
+		for y in range(0, c.y - 19):
+			for x in g.w:
+				if World.reachable(g, x, y):
+					north_alpine += 1
+		ok(north_alpine >= 80, "seed %d northern alpine hinterlands reachable (%d)" % [s, north_alpine])
+		# 6. Perimeter raid flanks (Combat._across radius 14..19) reachable on all 4 sides
+		for dir: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16)]:
+			var want := c + dir
+			var found := false
+			for dy in range(-6, 7):
+				for dx in range(-6, 7):
+					if World.reachable(g, want.x + dx, want.y + dy):
+						found = true
+						break
+				if found:
+					break
+			ok(found, "seed %d raid flank near (%d,%d) reachable" % [s, want.x, want.y])
