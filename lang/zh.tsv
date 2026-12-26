@@ -5529,3 +5529,394 @@ Leave it shut	合上不看
 %s will not eat, and shrinks from %s.	%s不肯进食，一见%s便瑟缩后退。
 %s %s, in %d day	③日后，①②
 Contest of Five Peaks, in %d day	五峰论剑，%d 日后
+a core has to settle	金丹尚需稳固
+%s went down, and got up again as if nobody had told them.	%s倒了下去，又站了起来，仿佛无人告知其已倒下。
+%s's law	%s的功法
+Marks in the law	功法道印
+Tempered marrow	洗炼之髓
+Body before breath	重体轻气
+Feeding a treasure	温养法宝
+Behind a closed door	闭关
+Hundred Herb Canon	百草经
+Refines pills 30% faster. Pill poison fades sooner, and they live 20 years longer.	炼丹快 30%。丹毒消得更快，寿元增二十载。
+Three Crow Scripture	三足金乌经
+Hits 20% harder, and 20% more when below half health.	出手重 20%，气血不足一半时再重 20%。
+Yellow Springs Record	黄泉录
+Tough as clay, and heals a little with every blow it lands.	坚如厚土，每中一击，自愈少许。
+Sword Rain Canon	剑雨真经
+Hits 18% harder, and arts come ready a quarter sooner.	出手重 18%，术法回转快四分之一。
+Mirror Moon Art	镜月诀
+Gains insight 30% faster, dodges more, and inner demons fade.	悟性增长快 30%，更善闪避，心魔渐消。
+Core-forming pill	结金丹
+Used at the altar in late Foundation: the golden core forms a grade finer.	筑基后期于雷坛服用：所结金丹更胜一品。
+Nine strikes of heaven, and a core that turns by itself. There are nine grades, and most of the grade is won in the days before.	九道天雷之后，金丹自转。丹分九品，品阶高低，多半定于渡劫之前。
+Violet	紫气
+second grade	二品
+Lustrous	流光
+fourth grade	四品
+Clear	澄明
+fifth grade	五品
+Dim	黯淡
+seventh grade	七品
+Cracked	裂纹
+eighth grade	八品
+Broom	扫帚
+Old Shoe	旧鞋
+Paper Umbrella	油纸伞
+Porcelain Pillow	瓷枕
+Hoe	锄
+Wok	铁锅
+Incense Burner	香炉
+Watering Can	水壶
+Pestle	药杵
+Training Dummy	木人桩
+Roof Tile	瓦当
+Abacus	算盘
+Inkstone	砚台
+Needle Case	针匣
+Fire Tongs	火钳
+Shuttle	飞梭
+Padlock	铜锁
+Food Bowl	食盆
+Gong	铜锣
+Spent Lightning Rod	引雷残针
+Flies out	飞出伤敌
+Flies at one enemy for %d%% of a normal hit	飞击一敌，威力为寻常一击的 %d%%
+Circles	盘旋横扫
+Circles through everyone near for %d%% of a normal hit	盘旋横扫近旁众敌，威力为寻常一击的 %d%%
+Knocks	震慑敌人
+Hits for %d%% of a normal hit, and stuns	威力为寻常一击的 %d%%，并震慑敌人
+Covers	护主
+Puts a shield worth %d%% of their health before them	于主人身前化出护盾，可抵气血 %d%% 之伤
+Mends	疗愈同门
+Heals the worst hurt friend near by %d%% of their health	为近旁伤势最重的同门回复 %d%% 气血
+Keen	锋锐
+Plated	覆甲
+Fathomless	渊深
+Lively	生机
+Lucid	明澈
+Handy	巧手
+Thirsty	嗜血
+Sheltering	庇护
+Sudden	骤发
+Stilling	定心
+Stormfast	避雷
+Swift	迅捷
+Heavy	沉重
+Echoing	回响
+Kindred	通灵
+Gets up a quarter sooner	再度出手快四分之一
+What it does is a third stronger	威能强三分之一
+One time in three, does it twice	三次之中，有一次连发两回
+Grows twice as fast	成长快一倍
+One at a time	一次只能炼一件
+Choose something to refine	先择一物
+Someone at Foundation has to feed it	须有筑基修士以灵气温养
+%s carried %s into the forge, and closed the door behind them.	%s捧着%s进了炼器坊，随手掩上了门。
+%s has taken over the refining.	炼宝之事，已由%s接手。
+The %s has gone quiet, and is waiting for a rune.	%s沉静下来，正待铭刻符文。
+I woke %s	我唤醒了%s
+%s opened its eyes, in a manner of speaking. It is a %s now, and lies in our stores.	%s可谓睁开了眼。如今已是%s，存于库中。
+%s has grown to its level %d, and wants a rune.	%s已长至第 %d 重，欲求一道符文。
+Bound already	已是本命法宝
+It is only lent	此物只是借用
+Only from Foundation on	筑基之后方可
+Too badly hurt	伤势过重
+%s is part of me now	%s如今与我性命相连
+%s let three drops of heart's blood fall on %s, and it drank them.	%s将三滴心头血滴于%s之上，尽数为其所饮。
+Skin	皮膜
+Sinews	筋络
+Bones	骨骼
+Blood	气血
+Organs	脏腑
+Marrow	骨髓
+Mortal flesh	凡胎肉身
+Bronze Skin	铜皮
+Iron Bone	铁骨
+Jade Marrow	玉髓
+Golden Body	金身
+Undying Body	不灭体
+Nothing left to temper	已无可淬炼
+Every other part must be ahead of it	其余各处须先行一步
+The body is not ready yet	肉身火候未到
+Not while there is fighting	交战之时不可
+Short of materials	材料不足
+Needs a %s	需一枚%s
+Needs a beast core	需一枚妖兽内丹
+The medicine bath	药浴
+My body reached %s	我的肉身已至%s
+%s climbed out of the bath, and the tub cracked. Their body has reached %s.	%s自药浴中起身，浴桶应声而裂。肉身已至%s之境。
+%s sat in the medicine bath until the water was clear. %s, rank %d.	%s于药浴中静坐，直至水色澄清。%s，第 %d 重。
+%s could form a core of the %s now. There is more to prepare.	%s此刻可结%s金丹。尚有可备之处。
+%s is as ready as anyone has ever been.	%s准备之周全，古来罕有。
+%s essence taken in	已纳%s行精华
+The five Qi return to one source	五气朝元
+%d days of stillness	静坐 %d 日
+Feng shui of the altar	雷坛风水
+Altar and law	雷坛与功法
+A formation around the altar	雷坛周遭有阵法
+The hour of %s	正值%s时
+What they wear	随身之物
+A life-bound treasure	本命法宝
+Law and body	功法与肉身
+Only in late Foundation	仅限筑基后期
+Taken in	已纳入体内
+One a day. It has to settle	一日一枚，须待其沉淀
+Needs a %s, or a rare herb of %s	需一枚%s，或一株%s行灵药
+The clouds over the valley turned the colour of old gold and stayed until evening. People three sects away put down their tools to look.	山谷上空，云霞化作古金之色，至暮方散。三宗之外，人人停下手中活计，抬头观望。
+I saw the golden sky	我见过那金色的天
+It is bound to their life	此物与其性命相连
+Wounds close %d%% faster	伤口愈合快 %d%%
+Critical blows +%d%%	会心 +%d%%
+Dodges %d%% more blows	闪避 +%d%%
+Tribulation strikes hurt %d%% less	天雷伤害减 %d%%
++%d towards a golden core	结丹品相 +%d
+Breakthrough odds +%d%%	突破胜算 +%d%%
+One blow in five also hits everyone near, for %d%%	五击之中有一击波及周遭众敌，威力 %d%%
+Heals for %d%% of the damage dealt	所造伤害的 %d%% 化为己身气血
+Gives back %d%% of every blow	每受一击，反震 %d%%
+Starts a fight behind a shield worth %d%% of their health	开战时自带护盾，可抵气血 %d%% 之伤
+Arts come ready %d%% sooner	术法回转快 %d%%
+Inner demon -%d a day	心魔每日 -%d
+Pill poison -%d a day	丹毒每日 -%d
+Refines pills %d%% faster	炼丹快 %d%%
+Lives %d years longer	寿元增 %d 载
+Needs %d%% less food and sleep	饮食睡眠所需减 %d%%
+Everyone in the same hall gathers Qi %d%% faster	同殿之人聚气快 %d%%
+The first blow of a fight lands %d%% harder	开战首击重 %d%%
+Hits %d%% harder when below half health	气血不足一半时，出手重 %d%%
+Stands up again once in a fight	每战可倒而复起一次
+Thorned Bark	荆棘之皮
+Strangling Vine	缠命藤
+Ten Thousand Roots	万根归土
+Sap Rising	春汁上涌
+Evergreen	长青
+Forest of One	独木成林
+Withered Wood Blooms	枯木逢春
+Burning Palm	焚心掌
+Sparks on Dry Grass	星火燎原
+Noonday	日正当空
+Banked Coals	余烬藏温
+The Furnace Within	体内洪炉
+Pure Yang	纯阳
+The Unsleeping Flame	不眠之火
+Feet in the Ground	足下生根
+The Turtle's Patience	玄龟之忍
+The Cliff Does Not Step Aside	绝壁不让
+Deep Silt	沃土深藏
+Quarry Breath	开山吐纳
+Nine Terraces	九层之台
+The Mountain Waits	山自岿然
+Drawn Once	出鞘一次
+Thin as Paper	薄如蝉翼
+Nothing in Between	其间无物
+Whetstone	磨剑石
+The Sheath	藏锋于鞘
+Cold Clarity	寒光照心
+White Rainbow	白虹贯日
+Give Way	以退为进
+Undertow	暗流
+The Wave Behind the Wave	后浪叠前浪
+Still Surface	水面无波
+Long River	长河
+Moon on the Water	水中月
+All Rivers Come Home	百川归海
+Bitter Leaf	苦叶
+Poisoned Thorn	毒棘
+Flowers on the Far Bank	彼岸花
+Tasting a Hundred	遍尝百草
+Medicine in the Blood	血中有药
+The Spring That Lasts	春意长驻
+Every Weed a Cure	百草皆可为药
+The First Crow	第一只金乌
+The Second Crow	第二只金乌
+The Third Crow	第三只金乌
+Warm Stone	暖石
+Halo	日晕
+The Sun Goes Home	日归虞渊
+Three Crows at Noon	三乌当午
+Grave Silence	幽冢寂然
+The Weight of the Dead	亡者之重
+Paying the Ferry	渡口买路
+Cool Clay	凉泥
+Roots of the Range	山脉之根
+Nothing Is Wasted	万物不弃
+The Springs Give Back	黄泉归还
+First Drops	初雨
+Downpour	倾盆
+Ten Thousand Points	万点寒芒
+Clouds Gather	云聚
+Counting the Drops	数雨声
+After the Rain	雨霁
+The Sky Is a Quiver	天为剑匣
+Which One Is Real	孰真孰幻
+Broken Reflection	碎影
+The Moon Strikes Back	月影反噬
+Looking In	内观
+The Far Shore of Sleep	梦之彼岸
+No Dust on It	不染尘埃
+Flower in the Mirror	镜中花
+Already set	已铭刻
+Finish one of the branches first	须先走完一支
+Set the one below it first	须先铭刻其下一枚
+Needs %d marks, and %d are free	需 %d 枚道印，现有 %d 枚
+%s has set a mark in their law by themselves: %s.	%s自行铭刻一枚功法道印：%s。
+We have it already	本门已有
+%d of %d torn pages	残页 %d/%d
+Someone needs 40 insight to read them	须有悟性 40 之人方能参读
+I put a lost law back together	我补全了一部失传功法
+%s laid the torn pages side by side, and on the third night they made sense. The %s is whole again.	%s将残页一一铺开，至第三夜，豁然贯通。《%s》重归完整。
+%d torn pages of a lost law	失传功法残页 %d 张
+a torn page of a lost law	失传功法残页一张
+%s can prepare for a golden core	%s可着手筹备结丹
+%s is ready for a medicine bath	%s可入药浴淬体
+Temper: %s	淬炼：%s
+The %s wants a rune	%s欲求一道符文
+%s wants a rune	%s欲求一道符文
+Marks in a law	功法道印
+Each stage gives a mark to set in the law's tree. One branch is for fighting, the other for the quiet life, and a crown waits above them. Whoever is not told for three days chooses by themselves. Torn pages from ruins and shrines make lost laws whole again.	每进一境，得道印一枚，可铭刻于功法之树。一支主杀伐，一支主清修，其上更有一顶冠印。三日无人指点，便自行抉择。遗迹与古祠中的残页，可补全失传功法。
+Body cultivation 体修	体修
+There is a second way up, for strong bones and thin roots. Switch it on under Qi. Training, sparring and blows taken temper the body, and each time it is ripe a medicine bath lifts one part of it. Qi comes more slowly beside it.	登仙另有一途，宜于骨强根薄之人。可于“灵气”页开启。操练、切磋、受击，皆可淬体；火候一到，便以药浴提升一处。只是同修此道，聚气稍慢。
+Nine grades of core 金丹九品	金丹九品
+In late Foundation the grade of the golden core is still open. Take in one essence of each element, a day apart, and close the door for a week of stillness. Pick the season and the hour of their law. The page shows what each thing adds.	筑基后期，金丹品阶尚未定数。五行精华各纳其一，每日一枚；闭关静坐七日；再择合乎功法的时令与时辰。页中列明各项增益。
+Drawing talismans 符箓	绘制符箓
+Stores has a desk where you draw them yourself with a finger. Keep to the figure, stroke by stroke and without long pauses. Good ones can be thrown in a battle, three at most, or burnt in quiet times.	库房设有符案，可亲手以指画符。依图逐笔而行，切莫久停。佳品可于战中祭出，每战至多三张；平日亦可焚用。
+Waking a treasure 炼宝	炼制法宝
+Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.	万物皆可成法宝：一柄剑、一枚内丹、一口铁锅。由筑基修士温养数日，其间三次择取符文。法宝随主人一同成长，临敌自会出手。
+Guarding talisman	护身符
+A shield worth %d%% of their health for the three worst off	为伤势最重的三人各加护盾，可抵气血 %d%% 之伤
+Fire talisman	烈火符
+Burns the strongest enemy for %d%% of our best fighter's hit	焚烧最强之敌，威力为我方最强者一击的 %d%%
+Clear heart talisman	清心符
+Inner demon -%d, and a lighter heart for two days	心魔 -%d，两日之内心境轻快
+Spring talisman	回春符
+Heals the worst hurt of us by %d%% of their health	为我方伤势最重者回复 %d%% 气血
+Binding talisman	定身符
+Holds their captain still for %d breaths	定住敌方首领 %d 息
+Swift road talisman	神行符
+Takes %d%% off the road that is left	余下路程缩短 %d%%
+Veiling talisman	迷踪符
+Thieves cannot find the valley for %d more days	盗贼 %d 日之内寻不到山谷
+Sweet rain talisman	甘霖符
+Everything planted grows %d%% at once	所种之物立时长成 %d%%
+Five thunders talisman	五雷符
+Lightning on everyone near their captain, for %d%% of our best fighter's hit	天雷劈向敌首及其周遭，威力为我方最强者一击的 %d%%
+We do not know this figure yet	此符图样尚未习得
+Your hand needs rest until tomorrow	手已乏，明日再画
+We have plenty of these	此符已足够多
+One stroke ran the wrong way.	有一笔行反了。
+You lifted the brush too long, and the Qi leaked out.	提笔过久，灵气外泄。
+Stroke %d let the others down.	第 %d 笔拖累了其余。
+One breath, from the first stroke to the last.	自起笔至收笔，一气呵成。
+Nobody to use it on	无人可用
+None left	已用尽
+Three in one battle is all the air will bear	一战三符，天地灵气已不堪再承
+The air is still ringing	余威未散
+Choose who it is for	请择用符之人
+Nobody here is hurt	此处无人受伤
+Nobody is on the road	无人在途中
+Nothing is growing	并无作物生长
+Only in a fight	仅可用于交战
+A clear heart	心境清明
+The ash of a talisman in clear water. %s drank it, and slept without dreams.	符灰化入清水。%s饮下，一夜无梦。
+The wounds of %s closed under green light.	青光之下，%s的伤口缓缓愈合。
+%s found the road folding up under their feet.	%s只觉脚下之路层层缩短。
+It rained for an hour, only on our side of the pass, and it was sweet.	下了一个时辰的雨，独落于本门这侧山隘，雨水甘甜。
+Mist came down over the paths. Whoever has no business here will walk in circles.	迷雾笼罩山径。无关之人，只会原地打转。
+Law, body and runes	功法、肉身与符文
+A core of the %s	%s金丹
+Guard paper	护身
+Fire paper	烈火
+Spring paper	回春
+Binding paper	定身
+Thunder paper	五雷
+Forming a golden core	结丹
+Nobody here stands at the gate. It opens in late Foundation.	尚无人行至此关。筑基后期方可开启。
+The grade stays for life: it decides how fast they gather Qi from then on, and how strong they are. Most of it is won before the first strike.	品阶伴随终生：往后聚气快慢、实力强弱，皆由此定。其中多半，在首道天雷之前便已定下。
+Today it would be a core of the %s, or of the %s if they embrace the lightning.	今日结丹，可得%s；若迎雷淬体，可至%s。
+Today it would be a core of the %s.	今日结丹，可得%s。
+One essence of each element	五行精华各一
+Take in, +%d	纳入，+%d
+Stillness, %d of %d days	静坐 %d/%d 日
+Behind a closed door they only sit: no work, no fighting, no company. Outside it the stillness wears off again.	闭关之时，唯有静坐：不劳作，不迎敌，不会客。一旦出关，静意便渐渐消散。
+The door is closed	正在闭关
+Close the door	闭关
+The right moment	天时
+It is the season of %s now.	如今正值%s行当令。
+The season of %s begins in %d days.	%s行时令 %d 日后到来。
+Hours of %s: %s.	%s行时辰：%s。
+every hour between the others	其余时辰之间
+%d:00 to %d:00	%d:00 至 %d:00
+No Core-forming pill	无结金丹
+No Thunder-ward pill	无避雷丹
+What counts, %d points	各项增益，共 %d 分
+The %s begins at %d. Embracing a strike adds 3, and the health they keep adds up to 8.	%s始于 %d 分。每迎雷淬体一次加 3 分，所余气血至多加 8 分。
+A strong root makes its law much faster. Changing later costs half of the Qi, and every mark.	灵根强者，修其对应功法快上许多。日后改修，将失去一半灵气与全部道印。
+At the gate of the golden core	金丹关前
+Nine grades, and it is still open which. Today: %s.	丹分九品，尚无定数。今日可得：%s。
+Prepare the golden core	筹备结丹
+%s will lose half of the Qi gathered in this stage, and starts the new tree from its root.	%s将失去此境所聚灵气的一半，新功法的道印也须从头铭刻。
+On the way to a core of the %s	将成%s金丹
+Marks in the law, %d free	功法道印，可用 %d 枚
+Body: %s	肉身：%s
+%d marks free. Each stage gives one.	可用道印 %d 枚。每进一境得一枚。
+Set	已铭刻
+Set this mark	铭刻此印
+Set it for %d marks	以 %d 枚道印铭刻
+Touch a mark to read it. Left: for fighting. Right: for the quiet life.	轻触道印以观其详。左支主杀伐，右支主清修。
+Lost laws, %d of %d torn pages	失传功法，残页 %d/%d
+Ruins, shrines and secret realms still hold torn pages. Three of them make one law whole, in the hands of someone with 40 insight.	遗迹、古祠与秘境之中，仍存残页。集齐三张，由悟性 40 之人参读，便可补全一部功法。
+Restore it	补全
+Training, sparring and blows taken temper the body. It asks nothing of one's roots. While it is on, Qi gathers 30% slower.	操练、切磋、受击，皆可淬体，不问灵根。同修此道时，聚气慢 30%。
+This road suits %s.	此道与%s相宜。
+They walk this road	正修此道
+Set them on this road	令其修此道
+%s at %d ranks, now %d: %s.	%s需 %d 重，现有 %d 重：%s。
+The body is ready. Choose a part for the bath.	肉身火候已到。请择药浴之处。
+Tempered	淬炼
+%s, rank %d of %d	%s，第 %d 重，共 %d 重
+Each rank: %s.	每重：%s。
+and a %s	及一枚%s
+and any beast core	及任意一枚妖兽内丹
+Prepare the bath	备下药浴
+It costs them 40% of their health for a while.	事后气血暂损 40%。
+Touch a part to see what it gives.	轻触一处，以观其效。
+Waking a treasure	炼制法宝
+Someone at Foundation feeds the thing for a few days and gathers Qi more slowly meanwhile. Three times it wants a rune, and you choose one of three. It ends as a treasure anyone can carry.	由筑基修士温养数日，其间聚气稍慢。此物三度求取符文，每次三中择一。功成之后，便是一件人人可佩的法宝。
+Awake	已成法宝
+%s feeds it	由%s温养
+Nobody feeds it	无人温养
+It is waiting for its rune, number %d of 3.	正待第 %d 道符文，共 3 道。
+%d hours of work are left.	尚需 %d 小时。
+%s is away. It sleeps until they are back.	%s外出未归。待其归来，方可继续。
+Runes: %s.	符文：%s。
+Things that lie about	随处可见之物
+From the racks	架上兵甲
+Cores and rare herbs	内丹与灵药
+What it could be	成器之相
+In a fight it %s.	临敌之时：%s。
+Who feeds it	由谁温养
+This should wake as a %s.	功成当为%s。
+Level %d of %d	第 %d 重，共 %d 重
+Bound to their life. It gives a fifth more, and grows faster.	已为本命法宝。威能增两成，成长更快。
+Let them bind it to their life	炼为本命法宝
+Carve the name	刻下此名
+Talismans, %d ready	符箓，现有 %d 张
+Wake a treasure	炼制法宝
+The %s in the fire	炉中的%s
+Talismans	符箓
+Trace the figure stroke by stroke. Close to the lines, in the right direction, and without long pauses. In a battle, three can be thrown from the bar below. The rest are burnt here.	依图逐笔描画：贴合线条，顺其走向，切莫久停。交战之时，可由下方栏中祭出三张。其余在此焚用。
+%d sheets left today. A charm writer at a post adds a plain one now and then.	今日尚可画 %d 张。在职符师偶尔也会添上一张寻常的。
+%d more good ones, and a new figure opens.	再成 %d 张佳品，可悟新符。
+Draw one	画一张
+Burn one	焚一张
+%d strokes, one breath.	共 %d 笔，一气呵成。
+From memory	默画
+The figure shows	显示图样
+Put the brush down	搁笔
+Without the figure a hand counts for 10 more.	不看图样，评分加 10。
+%s, %d of 100	%s，%d/100
+Only ink on paper, %d of 100	不过纸上朱砂，%d/100
+Your hand has found a new figure: %s.	笔下悟得新符：%s。
+Another sheet	再画一张
+core of the %s	%s金丹

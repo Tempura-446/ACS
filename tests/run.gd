@@ -42,7 +42,7 @@ func test_chinese() -> void:
 	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
 	Zh.on = true
 	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为知交。"], ["%s", "%s"],
-			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "以水攻，以火守"], ["09:00, Water", "巳时，水"],
+			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "以水攻，以火守"], ["09:00, Water", "巳时，水"], ["Middle grade spirit artifact 中品灵器. Takes 13% less damage.", "中品灵器。所受伤害少 13%。"],
 			["Heyu: to The Lynx Stair, 15 hours left", "和玉：前往猞猁梯，尚需 7 个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉在猞猁梯寻得安之，人尚在世。"],
 			["Everyone's mood +6. Heyu loses 25% health.", "人人心境 +6。和玉失去 25% 气血。"]]:
 		eq(Zh.of(x[0]), x[1], "in Chinese")
@@ -4263,3 +4263,327 @@ func test_following_the_steps() -> void:
 			elif x.get("to", "") == "stores:Goods": for res: String in ["wood", "stone"]: g.targets[res] += 20
 		ok(g.goal >= 7, "seed %d: the steps lead to goal %d by day %.1f" % [s + 1, g.goal, g.time / float(Data.DAY)])
 		print("  goal %d on day %.1f" % [g.goal, g.time / float(Data.DAY)])
+
+# --- 0.15.0: law trees, the body, the core, talismans, refining ---
+
+func test_law_trees() -> void:
+	for l: String in Data.LAWS:
+		eq(Laws.TREE[l].keys(), Laws.ORDER, l + " has a whole tree")
+		for k: String in Laws.TREE[l]: ok(Laws.text(Laws.TREE[l][k][1]).length() > 5 and not Laws.text(Laws.TREE[l][k][1]).contains("%d"), "%s %s says what it does" % [l, k])
+	var g := game()
+	var d := grown(g, 0, 1, "ember")
+	Arts.tally(g, d)
+	eq(Laws.points(d), 1, "one stage, one mark")
+	ok(not Laws.set_mark(g, d, "a2") and not Laws.set_mark(g, d, "z"), "from the bottom up")
+	var before := Person.attack(d)
+	ok(Laws.set_mark(g, d, "a1") and Person.attack(d) > before, "a mark is felt at once")
+	eq(Laws.points(d), 0, "and spent")
+	d.stage = 7
+	for k: String in ["a2", "a3"]: ok(Laws.set_mark(g, d, k), "up the branch: " + k)
+	ok(Laws.set_mark(g, d, "z"), "a golden core can wear the crown")
+	eq(Laws.points(d), 0, "with nothing left over")
+	ok(not Laws.set_mark(g, d, "b1"), "so the other branch waits")
+	Cultivation.choose_law(g, d, "tide")
+	ok(d.tree.is_empty() and Laws.points(d) == 7, "another law starts from its root")
+	Cultivation.choose_law(g, d, "crows")
+	eq(d.law, "tide", "nobody learns what is lost")
+	for i in Laws.WAIT + 1: Laws.daily(g)
+	ok(d.tree.size() == 1, "left alone, they choose for themselves")
+
+func test_lost_laws() -> void:
+	var g := game()
+	eq(g.laws.size(), 5, "five to begin with")
+	for d: Dictionary in g.disciples: d.insight = 10
+	g.pages = 3
+	ok(not Laws.restore(g, "rain"), "nobody can read them")
+	g.disciples[1].insight = 70
+	ok(Laws.restore(g, "rain") and g.pages == 0 and g.disciples[1].insight == 50, "someone who can puts them together")
+	var d := grown(g, 0, 4, "")
+	Cultivation.choose_law(g, d, "rain")
+	eq(d.law, "rain", "and then it can be learnt")
+	ok(Person.sum(d, "flow") > 0, "it does what it says")
+	ok(Arts.suits(d, {"type": "heart", "el": "metal"}), "heart methods of its element suit it")
+	for l: String in Laws.lost(g): g.laws.append(l)
+	Laws.page(g, 2)
+	eq(g.pages, 0, "no more pages when nothing is lost")
+	eq(Steward.best_law(d) in ["greenwood", "ember", "mountain", "blade", "tide"], true, "nobody is told to take a lost one")
+
+func test_flesh() -> void:
+	var g := rich()
+	put(g, "yard")
+	var d: Dictionary = g.disciples[0]
+	for r: String in g.stock: g.stock[r] = 900
+	ok(not Flesh.ripe(d), "not before they begin")
+	Flesh.gain(d, 500)
+	eq(d.flesh.xp, 0.0, "nothing gathers in someone who does not walk this road")
+	Flesh.turn(d, true)
+	ok(Cultivation.qi_reasons(g, d, {}).any(func(r: Array) -> bool: return r[1] == Flesh.BREATH), "Qi comes slower")
+	ok(not Flesh.temper(g, d, "bone"), "it has to ripen")
+	var hp := Person.max_hp(d)
+	for el: String in Data.ELS: g.cores[el] = 99
+	for i in 30:
+		d.flesh.xp = Flesh.need(d)
+		d.hp = Person.max_hp(d)
+		var p := Flesh.fancy(g, d)
+		ok(p != "" and Flesh.temper(g, d, p), "bath %d: %s" % [i, p])
+	eq(Flesh.title(d), "Undying Body", "thirty baths to the end")
+	ok(not Flesh.ripe(d) and Person.max_hp(d) > hp * 1.2, "and nothing left to do")
+	ok(Person.sum(d, "rise") >= 1, "a golden body stands up again")
+	# Marrow only opens behind everything else.
+	var o: Dictionary = g.disciples[1]
+	Flesh.turn(o, true)
+	o.flesh.xp = 999.0
+	o.hp = Person.max_hp(o)
+	ok(Flesh.problem(g, o, "marrow") != "" and Flesh.problem(g, o, "skin") == "", "marrow last")
+
+## A few days in the yard ripen a body, without anyone being told what to do each hour.
+func test_flesh_by_training() -> void:
+	var g := staffed(5, 4, 2)
+	var d: Dictionary = g.disciples[0]
+	d.path = ""
+	Flesh.turn(d, true)
+	for r: String in g.stock: g.stock[r] = 300
+	run_to(g, 12)
+	print("  ranks after twelve days: ", Flesh.ranks(d))
+	ok(Flesh.ranks(d) >= 2 and Flesh.ranks(d) <= 12, "ranks: %d" % Flesh.ranks(d))
+
+func test_core_grades() -> void:
+	eq(Data.CORES.size(), 9, "nine grades")
+	eq(Golden.FROM.size(), 9, "nine thresholds")
+	for old: String in ["Flawless", "Radiant", "Bright", "Clouded"]: ok(Data.CORES.has(old), "old cores keep their names")
+	var last := 99.0
+	for c: String in Data.CORES:
+		ok(Data.CORES[c][2] + Data.CORES[c][3] < last, c + " is worth less than the one above it")
+		last = Data.CORES[c][2] + Data.CORES[c][3]
+	eq(Golden.grade_of(500), "Flawless", "the best")
+	eq(Golden.grade_of(-50), "Clouded", "the worst")
+	var g := rich()
+	put(g, "altar")
+	var d := grown(g, 0, 6, "ember")
+	d.qi = Cultivation.need(d)
+	d.roots.fire = 80
+	Arts.tally(g, d)
+	d.hp = Person.max_hp(d)
+	var plain := Golden.points(g, d)
+	for el: String in Data.ELS: g.cores[el] = 2
+	ok(Golden.take(g, d, "fire"), "one essence")
+	ok(not Golden.take(g, d, "water"), "and it has to settle")
+	for el: String in ["water", "wood", "metal", "earth"]:
+		g.time += Data.DAY
+		ok(Golden.take(g, d, el), "then " + el)
+	Golden.shut(d, true)
+	for i in 24 * 8: Golden.hourly(g)
+	ok(d.prep.still == Golden.STILL, "seven days of stillness, no more")
+	ok(not Combat.wants_to_fight(g, d), "behind a closed door nobody fights")
+	d.insight = 90
+	# Wait for the season and the hour.
+	g.time = 0
+	while Cultivation.season(g)[1] != "fire" or Golden.hour_of(g) != "fire": g.time += Data.HOUR
+	g.pills.gold = 1
+	var ready := Golden.points(g, d, true)
+	print("  points: %d unprepared, %d prepared" % [plain, ready])
+	ok(Golden.number(Golden.grade_of(plain + 8)) >= 7, "unprepared: a low grade")
+	ok(Golden.number(Golden.grade_of(ready + 14)) <= 3, "prepared: a high one")
+	Trib.start(g, d, false, true)
+	eq([g.trib.ready, g.pills.gold], [ready, 0], "the days before are counted when the first cloud comes")
+	while not g.trib.result: Trib.strike(g, "guard" if g.trib.hp < g.trib.max_hp * 0.5 and g.trib.qi >= 20 else "endure")
+	if g.trib.result == "core":
+		eq(d.core, Golden.grade_of(ready + Golden.storm(g.trib)), "and the lightning finishes it")
+		ok(not d.prep.shut and Person.sum(d, "attack") >= Data.CORES[d.core][3], "a fine core is felt in the arm")
+
+func test_hours_and_seasons() -> void:
+	var g := game()
+	var seen := {}
+	for h in 24:
+		g.time = h * Data.HOUR
+		seen[Golden.hour_of(g)] = seen.get(Golden.hour_of(g), 0) + 1
+	eq(seen.size(), 5, "every element has its hours")
+	eq(seen, {"water": 4, "earth": 8, "wood": 4, "fire": 4, "metal": 4}, "as the old clocks say")
+	for el: String in Data.ELS:
+		g.time = 3 * Data.DAY
+		var n := Golden.season_in(g, el)
+		g.time += n * Data.DAY
+		eq(Cultivation.season(g)[1], el, "the season of %s is %d days off" % [el, n])
+
+## A perfect hand, a shaky one, a backward one, and a scribble.
+func test_talisman_judging() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4
+	for k: String in Talisman.KINDS:
+		var lines: Array = Talisman.KINDS[k].strokes.map(func(s: Array) -> PackedVector2Array: return Talisman.line(s))
+		for l: PackedVector2Array in lines: for p: Vector2 in l: ok(p.x > 0.1 and p.x < 0.9 and p.y > 0.1 and p.y < 1.4, k + " stays on the paper")
+		eq(Talisman.score(k, lines).score, 100, k + ": traced exactly")
+		var shaky := lines.map(func(l: PackedVector2Array) -> PackedVector2Array:
+			var out := PackedVector2Array()
+			var drift := Vector2(rng.randf_range(-0.03, 0.03), rng.randf_range(-0.03, 0.03))
+			for p: Vector2 in Talisman.even(l, 30): out.append(p + drift + Vector2(rng.randf_range(-0.006, 0.006), rng.randf_range(-0.006, 0.006)))
+			return out)
+		var s: int = Talisman.score(k, shaky).score
+		ok(s >= 60 and s <= 99, "%s: a careful finger scores %d" % [k, s])
+		var back := lines.map(func(l: PackedVector2Array) -> PackedVector2Array:
+			var out := l.duplicate()
+			out.reverse()
+			return out)
+		var closed: bool = Talisman.KINDS[k].strokes.all(func(x: Array) -> bool: return x[1] == x[-2])
+		if not closed: ok(Talisman.score(k, back).score < 90, k + ": backwards is worse")
+		var mess := lines.map(func(_l: PackedVector2Array) -> PackedVector2Array: return PackedVector2Array([Vector2(rng.randf(), rng.randf() * 1.5), Vector2(rng.randf(), rng.randf() * 1.5)]))
+		ok(Talisman.grade(Talisman.score(k, mess).score) <= 0, k + ": a scribble is only ink")
+		ok(Talisman.score(k, lines.slice(0, 1)).score < 60, k + ": half a figure is not one")
+		ok(Talisman.score(k, lines, [9.0, 9.0]).score <= 80, k + ": the ink dries")
+	eq([Talisman.grade(20), Talisman.grade(60), Talisman.grade(95)], [-1, 1, 3], "grades")
+	eq(Talisman.grade(82, true), 3, "from memory counts for more")
+	ok(Talisman.score("ward", []).score == 0 and Talisman.score("ward", [PackedVector2Array()]).score == 0, "an empty sheet is nothing")
+	ok(Talisman.score("ward", [PackedVector2Array([Vector2.ONE, Vector2.ONE])]).score <= 10, "nor is a dot")
+
+func perfect(k: String) -> Array: return Talisman.KINDS[k].strokes.map(func(s: Array) -> PackedVector2Array: return Talisman.line(s))
+
+func test_talismans() -> void:
+	var g := rich()
+	eq(Talisman.known(g), ["ward", "flame", "calm"], "three to begin with")
+	var wood: float = g.stock.wood
+	for i in Talisman.DAILY: ok(Talisman.draw(g, "ward", perfect("ward")).grade == 3, "sheet %d" % i)
+	ok(g.stock.wood == wood - Talisman.DAILY and Talisman.draw(g, "ward", perfect("ward")).is_empty(), "six a day")
+	eq([Talisman.known(g).size(), Talisman.count(g, "ward")], [4, 6], "practice opens the next figure")
+	ok(Talisman.throw(g, "ward") == false, "nobody to throw it at")
+	g.time += Data.DAY
+	var none := Talisman.draw(g, "calm", [])
+	eq([none.grade, Talisman.count(g, "calm")], [-1, 0], "a spoiled sheet is only spent")
+	var d: Dictionary = g.disciples[0]
+	d.demon = 50.0
+	Talisman.draw(g, "calm", perfect("calm"))
+	ok(Talisman.use(g, "calm", d.id) and d.demon < 10, "it quiets a heart")
+	ok(not Talisman.use(g, "calm", d.id), "once")
+	for k: String in Talisman.KINDS: g.fu.have[k] = [1, 1, 1, 1]
+	var f := put(g, "field")
+	f.growth = 0.1
+	ok(Talisman.use(g, "rain") and f.growth > 0.5, "rain")
+	var t: int = g.next_thief
+	ok(Talisman.use(g, "veil") and g.next_thief > t, "mist")
+	ok(not Talisman.use(g, "swift", 77), "no road, no road talisman")
+	ok(not Talisman.use(g, "flame"), "fire is for fights")
+
+func test_talismans_in_battle() -> void:
+	var g := staffed(9, 5, 4)
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.next_raid = g.time
+	g.battle.auto = false
+	for i in 20: Sim.step(g)
+	ok(g.raiding, "a raid")
+	for k: String in Talisman.KINDS: g.fu.have[k] = [0, 1, 0, 0]
+	var sum := func() -> float: return g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+	var was: float = sum.call()
+	ok(Talisman.throw(g, "flame") and sum.call() < was, "it burns them")
+	ok(not Talisman.throw(g, "thunder"), "one at a time")
+	g.time += Talisman.GAP
+	ok(Talisman.throw(g, "ward") and g.disciples.any(func(d: Dictionary) -> bool: return d.ward > 0), "a shield")
+	g.time += Talisman.GAP
+	ok(Talisman.throw(g, "bind"), "held")
+	g.time += Talisman.GAP
+	ok(not Talisman.throw(g, "thunder"), "three in a battle")
+	Combat._over(g)
+	eq(g.fu.thrown, 0, "the next battle starts afresh")
+
+func test_refining() -> void:
+	var g := staffed(3, 5, 4)
+	put(g, "forge")
+	put(g, "kitchen")
+	for r: String in g.stock: g.stock[r] = 500
+	ok(Fabao.open(g), "with a forge and someone at Foundation")
+	var keys: Array = Fabao.things(g).map(func(t: Dictionary) -> String: return t.key)
+	ok(keys.has("brick") and keys.has("wok") and not keys.has("gong"), "what lies about the place")
+	var sword := Items.make(g, "weapon", "sword", 3)
+	g.vault = [sword]
+	var d: Dictionary = g.disciples[0]
+	ok(Fabao.begin(g, "item_%d" % sword.id, d.id), "a blade goes in")
+	ok(g.vault.is_empty() and not Fabao.begin(g, "brick", d.id), "one at a time")
+	var hours := 0
+	while g.refine and hours < 500:
+		hours += 1
+		g.time += Data.HOUR
+		Fabao.hourly(g)
+		if g.refine and g.refine.offer: ok(g.refine.offer.size() == 3 and Fabao.choose(g, g.refine.offer[0]), "a rune")
+	print("  hours to refine: ", hours)
+	ok(hours > 24 and hours < 96, "it takes some days")
+	var it: Dictionary = g.vault[0]
+	eq([it.kind, it.slot, it.fab.runes.size()], ["fabao", "charm", 3], "a treasure with three runes")
+	ok(it.tier >= 2 and Items.rank(it) > 0 and Items.describe(g, it).length() > 10 and Items.sale(g, it) > 0, "to every other rule it is an ordinary one")
+	Items.give(g, d, it)
+	eq(Fabao.of(d), it, "worn")
+	ok(Fabao.bind(g, d, it) and Fabao.natal(d), "and bound")
+	var f0 := Fabao.force(it, d)
+	for i in 24 * 60:
+		g.time += Data.HOUR
+		Fabao.hourly(g)
+	eq(it.fab.lv, Fabao.TOP, "it grows up")
+	eq(it.fab.runes.size(), 6, "six runes in the end, though nobody was asked")
+	ok(Fabao.force(it, d) > f0, "and grows stronger")
+	# Every thing in the valley can become one, and each of them can be read, lent, stolen and sold.
+	for t: String in Data.ROOMS: if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == t): g.rooms.append({"id": g.next_id + 900, "type": t, "mat": "timber", "x": 1, "y": 1, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	for el: String in Data.ELS: g.cores[el] = 3
+	for k: String in Furnace.SIMPLES: g.simples[k] = 2
+	for r: String in g.stock: g.stock[r] = 9000
+	for slot: String in ["weapon", "armor", "charm"]: for k: String in Data.GEAR[slot]: g.vault.append(Items.make(g, slot, k, 2))
+	for key: String in Fabao.things(g).map(func(t: Dictionary) -> String: return t.key):
+		if not Fabao.begin(g, key, d.id): ok(false, "%s: %s" % [key, Fabao.problem(g, key, d.id)])
+		while g.refine:
+			g.refine.have = 100.0
+			Fabao.hourly(g)
+			Fabao.choose(g, g.refine.offer[2])
+		var x: Dictionary = g.vault[-1]
+		ok(Items.stats(x, d).size() > 0 and Fabao.text(x, d) != "", key + " does something")
+
+func test_treasures_in_battle() -> void:
+	for power: String in Fabao.POWERS:
+		var g := staffed(4, 5, 5)
+		var d: Dictionary = g.disciples[0]
+		var it := {"id": 9000, "slot": "charm", "kind": "fabao", "tier": 3, "grade": 1, "maker": "", "loan": false, "hidden": false, "el": "fire", "name": "Test Wok", "fab": {"key": "wok", "stat": "attack", "power": power, "lv": 5, "xp": 0.0, "runes": ["swift", "echo", "heavy"], "offer": [], "since": 0, "natal": -1, "kills": 0}}
+		Items.receive(g, d, it)
+		for o: Dictionary in g.disciples: o.hp = Person.max_hp(o) * 0.6
+		g.raid_kind = "beast"
+		g.next_raid = g.time
+		for i in 3: Sim.step(g)
+		var e: Dictionary = g.enemies[0]
+		e.hp = 9999.0
+		d.lift = 500
+		Fabao.act(g, d, e, 1.0)
+		ok(d.lift == 0 and g.fx.any(func(f: Dictionary) -> bool: return f.get("text", "") == "Test Wok"), power + " gets up by itself")
+		ok({"strike": e.hp < 9999, "stun": e.hp < 9999 and e.cool >= 14, "sweep": e.hp < 9999, "cover": d.ward > 0, "mend": g.disciples.any(func(o: Dictionary) -> bool: return o.hp > Person.max_hp(o) * 0.65)}[power], power + " does what it says")
+
+## What the marks promise in a fight, one by one.
+func test_deeds() -> void:
+	var g := staffed(6, 4, 5)
+	var d: Dictionary = g.disciples[0]
+	for o: Dictionary in g.disciples: o.path = ""
+	g.raid_kind = "beast"
+	g.next_raid = g.time
+	for i in 2: Sim.step(g)
+	var e: Dictionary = g.enemies[0]
+	d.sum = {"rise": 1}
+	d.ward = 0.0
+	for i in 40: if not d.downed and d.hp > 0 and not d.get("risen", false): Combat._hurt(g, d, 500.0)
+	ok(d.get("risen", false) and not d.downed and d.hp > 0, "stands up again")
+	for i in 40: if not d.downed and g.disciples.has(d): Combat._hurt(g, d, 9000.0)
+	ok(d.downed or not g.disciples.has(d), "but only once")
+	var o: Dictionary = g.disciples[-1]
+	o.sum = {}
+	var base := [Stats.crit(o), Stats.dodge(o), Lives.lifespan(o), Person.attack(o)]
+	o.sum = {"crit": 5, "dodge": 4, "years": 30, "last": 0.3}
+	o.hp = Person.max_hp(o) * 0.3
+	ok(Stats.crit(o) > base[0] and Stats.dodge(o) > base[1] and Lives.lifespan(o) == base[2] + 30 and Person.attack(o) > base[3] * 1.2, "sharper, quicker, older, angrier")
+	ok(e.has("hp"), "")
+
+func test_old_save_6() -> void:
+	var g := staffed(2, 5, 4)
+	for d: Dictionary in g.disciples: for k: String in ["tree", "marks", "free", "flesh", "prep"]: d.erase(k)
+	for k: String in ["laws", "pages", "fu", "refine"]: g.erase(k)
+	g.pills.erase("gold")
+	g.orders.erase("gold")
+	g.disciples[0].stage = 7
+	g.disciples[0].core = "Radiant"
+	Sim.upgrade(g)
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.has("flesh") and d.has("tree") and d.has("prep")), "everyone has a body and a law to mark")
+	eq([g.laws.size(), g.pills.gold, g.refine], [5, 0, {}], "and the sect what it needs")
+	eq(Golden.number(g.disciples[0].core), 3, "old cores have a number")
+	run_to(g, 6)
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.tree.size() > 0), "and goes on")

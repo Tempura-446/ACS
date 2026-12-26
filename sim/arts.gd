@@ -11,7 +11,6 @@ const WORDS := {
 }
 const HEARTS := ["Scripture", "Breathing", "Canon", "Heart Verse", "Sutra"]
 const HEART_QI := [4, 9, 15, 23, 34]
-const LAW_OF := {"wood": "greenwood", "fire": "ember", "earth": "mountain", "metal": "blade", "water": "tide"}
 const MUSE := 260.0  ## steps of work before an art is finished
 
 static func fresh(g: Dictionary) -> void:
@@ -68,7 +67,7 @@ static func room_for(d: Dictionary) -> int:
 	return 1 + Person.realm(d)
 
 static func suits(d: Dictionary, a: Dictionary) -> bool:
-	return a.type == "form" or d.law == LAW_OF[a.el]
+	return a.type == "form" or d.law != "" and Data.LAWS[d.law].el == a.el
 
 static func wants(g: Dictionary, d: Dictionary, id: int) -> bool:
 	var a: Dictionary = g.arts[id]
@@ -111,11 +110,14 @@ static func practise(g: Dictionary, d: Dictionary, heart: bool, by: float) -> vo
 static func tally(g: Dictionary, d: Dictionary) -> void:
 	var sum := {}
 	var add := func(st: Dictionary) -> void:
-		for k: String in st: if Data.STAT.has(k): sum[k] = sum.get(k, 0.0) + st[k]
+		for k: String in st: if Data.STAT.has(k) or Laws.DEEDS.has(k): sum[k] = sum.get(k, 0.0) + st[k]
 	for it: Dictionary in d.gear.values(): add.call(Items.stats(it, d))
 	if d.heart >= 0: add.call(effects(g.arts[d.heart], 100.0, d))
 	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id], d))
 	if d.path: add.call(Data.PATHS[d.path])
+	add.call(Laws.sums(d))
+	add.call(Flesh.sums(d))
+	add.call(Golden.sums(d))
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
 	d.hp = minf(d.hp, Person.max_hp(d))
@@ -183,7 +185,7 @@ static func worth(g: Dictionary, d: Dictionary) -> float:
 static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) -> void:
 	if d.forms.is_empty(): return
 	d.charge = d.get("charge", 0) + 1
-	if d.charge < 70 - mini(6, Person.realm(d)) * 8 or dist > 6: return
+	if d.charge < (70 - mini(6, Person.realm(d)) * 8) * (1.0 - minf(0.6, Person.sum(d, "flow"))) or dist > 6: return
 	var id: int = Rng.pick(g, d.forms.keys())
 	var a: Dictionary = g.arts[id]
 	if dist > 2.4 and a.power in ["strike", "sweep", "roar"]: return

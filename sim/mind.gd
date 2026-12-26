@@ -402,6 +402,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			for x: Dictionary in [d, o]:
 				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
+				Flesh.gain(x, 14.0 if staged else 9.0)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o
 			var low := o if won else d

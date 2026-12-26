@@ -91,7 +91,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty()])
+	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -156,7 +156,20 @@ func _bar() -> Array:
 		c.add_theme_font_size_override("font_size", 16)
 		out.append(c)
 	out.append(h.row(last, 6))
+	var papers := Talisman.in_fight(g)
+	if papers and g.fu.thrown < Talisman.THROWN and not b.auto:
+		var line := papers.slice(0, 5).map(func(k: String) -> Button:
+			var c := h.chip("%s %d" % [SHORT[k], Talisman.count(g, k)], false, func() -> void:
+				if Talisman.throw(g, k): h.main.sfx.play("gong", 1.5, -8))
+			c.disabled = Talisman.throw_problem(g, k) != ""
+			c.add_theme_font_size_override("font_size", 16)
+			c.add_theme_color_override("font_color", Look.EL[Talisman.KINDS[k].el])
+			return c)
+		out.append(h.flow(line))
 	return out
+
+## Talismans in one word, for a bar as wide as a phone.
+const SHORT := {"ward": "Guard paper", "flame": "Fire paper", "mend": "Spring paper", "bind": "Binding paper", "thunder": "Thunder paper"}
 
 ## Whoever they are hunting, or else the one of ours who is worst off.
 func _ward() -> Dictionary:

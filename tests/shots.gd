@@ -15,8 +15,11 @@ func wait(n := 12) -> void:
 	for i in n: await process_frame
 
 func shot(name: String) -> void:
+	# Only what is about to be saved gets drawn. Everything else runs unseen, which is several times faster here.
+	RenderingServer.render_loop_enabled = true
 	await wait(6)
 	root.get_texture().get_image().save_png("%s/%s.png" % [out, name])
+	RenderingServer.render_loop_enabled = false
 
 func touch(p: Vector2, to := Vector2.INF) -> void:
 	var win: Vector2 = root.get_final_transform() * p
@@ -129,6 +132,9 @@ func go(part: String) -> void:
 	elif part == "x":
 		await grow(20)
 		await whispers()
+	elif part == "y":
+		await grow(20)
+		await depths()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -1953,3 +1959,139 @@ func down(hud: Hud) -> void:
 	var up: Node = hud.body
 	while not up is ScrollContainer: up = up.get_parent()
 	up.scroll_vertical = 9999
+
+## Law trees, bodies, cores, talismans and treasures.
+func depths() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	hud.close_modal()
+	for l: String in Steward.LESSONS: g.lessons[l] = true
+	for r: String in g.stock: g.stock[r] = 300
+	for el: String in Data.ELS: g.cores[el] = 3
+	g.star = 3
+	for t: String in ["forge", "yard", "altar", "kitchen"]:
+		if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == t and r.done): g.rooms.append({"id": g.next_id + 700, "type": t, "mat": "timber", "x": 2, "y": 2, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	while g.disciples.size() < 4: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var d: Dictionary = g.disciples[0]
+	d.stage = 6
+	d.law = "ember"
+	d.tree = []
+	d.path = "body"
+	Arts.tally(g, d)
+	d.hp = Person.max_hp(d)
+	d.qi = Cultivation.need(d) * 0.8
+	hud._tab = "Qi"
+	hud.open_disciple(d.id)
+	await wait(20)
+	await shot("deep-1-qi")
+	for k: String in ["a1", "a2", "b1"]: Laws.set_mark(g, d, k)
+	hud.law.show(d)
+	await wait(20)
+	await shot("deep-2-tree")
+	g.pages = 3
+	d.insight = 70
+	hud.close_modal()
+	hud._law_dialog(d)
+	await wait(20)
+	var up: Node = hud.modal.get_meta("body").get_parent()
+	up.scroll_vertical = 9999
+	await wait(6)
+	await shot("deep-3-lost")
+	Flesh.turn(d, true)
+	d.flesh.ranks.merge({"skin": 3, "sinew": 1, "bone": 2, "blood": 2, "organs": 1}, true)
+	d.flesh.xp = 999.0
+	hud.law._part = "bone"
+	hud.law.body(d)
+	await wait(20)
+	await shot("deep-4-body")
+	hud.close_modal()
+	Golden.take(g, d, "fire")
+	d.prep.still = 3.4
+	d.prep.shut = true
+	g.pills.gold = 1
+	hud.core.show(d.id)
+	await wait(20)
+	await shot("deep-5-core")
+	down(hud)
+	await wait(8)
+	await shot("deep-6-core2")
+	hud.talisman.show()
+	await wait(20)
+	await shot("deep-7-talismans")
+	hud.talisman.desk("ward")
+	await wait(20)
+	await shot("deep-8-paper")
+	# With a finger, stroke by stroke.
+	var view: TalismanView = hud.talisman._view
+	var lines: Array = Talisman.KINDS.ward.strokes.map(func(s: Array) -> PackedVector2Array: return Talisman.even(Talisman.line(s), 10))
+	for i in lines.size():
+		var at := func(p: Vector2) -> Vector2: return view.get_global_rect().position + p * view.size.x
+		var e := InputEventScreenTouch.new()
+		e.position = root.get_final_transform() * at.call(lines[i][0])
+		e.pressed = true
+		Input.parse_input_event(e)
+		await wait(1)
+		for k in range(1, 10):
+			var m := InputEventScreenDrag.new()
+			m.position = root.get_final_transform() * at.call(lines[i][k] + Vector2(sin(k * 1.9), cos(k * 1.3)) * 0.008)
+			m.relative = Vector2.ONE
+			Input.parse_input_event(m)
+			await wait(1)
+		var f := InputEventScreenTouch.new()
+		f.position = root.get_final_transform() * at.call(lines[i][9])
+		Input.parse_input_event(f)
+		await wait(1)
+		if i == 1: await shot("deep-9-half")
+	await wait(12)
+	print("drawn by finger: ", g.fu.have.ward)
+	await shot("deep-A-judged")
+	hud.close_modal()
+	hud.refine.show()
+	hud.refine._key = "wok"
+	await wait(20)
+	down(hud)
+	await wait(8)
+	await shot("deep-B-refine")
+	print("begun: ", Fabao.begin(g, "wok", d.id))
+	g.refine.have = 40.0
+	Fabao.hourly(g)
+	await wait(20)
+	await shot("deep-C-rune")
+	while g.refine:
+		g.refine.have = 100.0
+		Fabao.hourly(g)
+		if g.refine: Fabao.choose(g, g.refine.offer[0])
+	var it: Dictionary = g.vault[-1]
+	Items.give(g, d, it)
+	Fabao.bind(g, d, it)
+	hud.close_sheet()
+	hud.person.own_dialog(d, it)
+	await wait(20)
+	await shot("deep-D-treasure")
+	hud.close_modal()
+	hud.stores.show("Goods")
+	await wait(20)
+	await shot("deep-E-stores")
+	hud.close_sheet()
+	for k: String in Talisman.KINDS: g.fu.have[k] = [0, 2, 1, 0]
+	d.prep.shut = false
+	g.battle.auto = false
+	g.raid_kind = "beast"
+	g.next_raid = g.time
+	main.speed = 0
+	for i in 3: Sim.step(g)
+	Talisman.throw(g, "ward")
+	await wait(20)
+	await shot("deep-F-battle")
+	calm(g)
+	d.qi = Cultivation.need(d)
+	Trib.start(g, d, false, true)
+	Trib.strike(g, "endure")
+	await wait(20)
+	await shot("deep-G-storm")
+	g.trib = {}
+	hud.close_modal()
+	g.log = g.log.slice(-1)
+	for a: Dictionary in Steward.asks(g): print("ASK ", a.key)

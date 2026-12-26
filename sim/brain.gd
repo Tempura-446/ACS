@@ -78,9 +78,10 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	var realm := Person.realm(d)
 	var easier: float = [1.0, 0.85, 0.6, 0.3][mini(3, realm)]
 	var asleep: bool = d.task.get("kind", "") == "sleep" and d.task.path.is_empty()
+	easier *= 1.0 - minf(0.8, Person.sum(d, "hunger"))
 	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
 	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
-	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0)
+	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0
 	if d.food <= 0: heal = -0.04
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
@@ -134,6 +135,12 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		return
 	if d.hp < Person.max_hp(d) * 0.35:
 		_start(g, d, "rest", c, 60)
+		return
+
+	if Golden.hidden(d):
+		d.why = "a core has to settle"
+		var hall := _open(g, "hall", d)
+		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
 	var opts := _practice(g, d)
@@ -223,7 +230,7 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 	if p.study and d.insight < 100:
 		var r := _open(g, "library", d)
 		if r: opts.append({"kind": "study", "prio": float(p.study), "pos": _spot(g, r[0]), "extra": {"room": r[0].id}})
-	if p.train and d.skills.combat < 20:
+	if p.train and (d.skills.combat < 20 or d.flesh.on and not Flesh.ripe(d)):
 		var r := _open(g, "yard", d)
 		if r: opts.append({"kind": "train", "prio": float(p.train), "pos": _spot(g, r[0]), "extra": {"room": r[0].id}})
 	if Arts.may_write(g, d):
@@ -300,7 +307,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 							Board.did(g, d, "gather", "ore", def.ore)
 						n.regrow = g.time + def.regrow * Data.DAY
 		"alchemy":
-			t.left -= Person.work_speed(d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0)
+			t.left -= Person.work_speed(d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
 			Person.learn(d, "alchemy", 0.01)
 			if t.left <= 0: _finish_pill(g, d, t.pill)
 		"forge":
@@ -378,6 +385,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "combat", (0.04 if d.path == "sword" else 0.02) * FengShui.power(g, r))
 			Person.learn(d, "guard", 0.015)
 			Person.learn(d, "step", 0.008)
+			Flesh.gain(d, 3.5 * FengShui.power(g, r))
 			if t.left <= 0: Arts.practise(g, d, false, 9.0)
 		"meditate":
 			if not t.has("begun"):
@@ -390,7 +398,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if not t.has("rate") or int(t.left) % 10 == 0: t.rate = Cultivation.qi_rate(g, d, r)
 			Cultivation.gain(g, d, t.rate)
 			Person.learn(d, "qisense", 0.005)
-			if Cultivation.is_full(d): t.left = 0
+			if Cultivation.is_full(d) and not Golden.hidden(d): t.left = 0
 		"chat", "spar", "teach": Mind.together(g, d, t)
 		"tend":
 			t.left -= 1

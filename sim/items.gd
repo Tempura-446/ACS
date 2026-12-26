@@ -55,6 +55,10 @@ static func manual(g: Dictionary, art: int) -> Dictionary:
 static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
+	if Fabao.is_one(it):
+		var own := Fabao.stats(it, d)
+		for k: String in own: out[k] = own[k] * (fit(d, it.el) if Data.STAT.has(k) else 1.0)
+		return out
 	var def: Dictionary = Data.GREAT[it.kind] if it.slot == "beast" and Data.GREAT.has(it.kind) else Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
 		if def.has(k): out[k] = def[k] * mult(it) * fit(d, element(it))
@@ -67,6 +71,7 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
 	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
+	if Fabao.is_one(it): return Laws.text(stats(it, d)) + ". " + Fabao.text(it, d)
 	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
 static func stat_text(st: Dictionary) -> String:
@@ -119,7 +124,7 @@ static func cap(s: String) -> String:
 
 static func value(it: Dictionary) -> int:
 	if it.get("unique", ""): return 900 if it.myth else 260
-	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)]))
+	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 
 ## Something a place might hold. Harder places hold better things.
 static func find(g: Dictionary, s: Dictionary) -> Dictionary:
@@ -245,6 +250,7 @@ static func ask_odds(g: Dictionary, d: Dictionary, it: Dictionary) -> Dictionary
 	var why := [["It is mine", -25], ["Loyalty %d" % d.loyal, roundi(d.loyal * 0.9)], ["Its worth", -4 * it.tier * it.tier]]
 	if d.gear.get(it.slot, {}) == it: why.append(["They use it every day", -18])
 	if it.get("unique", ""): why.append(["There is only one", -20])
+	if Fabao.is_one(it) and it.fab.natal == d.id: why.append(["It is bound to their life", -60])
 	if d.traits.has("warm"): why.append(["Warm", 10])
 	if d.traits.has("proud"): why.append(["Proud", -10])
 	return {"chance": Mind.total(why, 2, 97), "why": why.filter(func(w: Array) -> bool: return w[1] != 0)}

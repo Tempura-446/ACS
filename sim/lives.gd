@@ -149,6 +149,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.traits.has("stillwater"): v -= 1.0
 	v -= 0.012 * Stats.edge(d, "will")
 	if d.partner >= 0: v -= 0.08
+	v -= Person.sum(d, "calm") / 24.0
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
 	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
 	if d.demon > 55 and g.pills.calm > 0:
@@ -348,7 +349,7 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 
 ## How long someone may expect to live.
 static func lifespan(d: Dictionary) -> int:
-	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")))
+	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")) + Person.sum(d, "years"))
 
 static func _years(g: Dictionary, d: Dictionary) -> bool:
 	var left: int = lifespan(d) - age(g, d)

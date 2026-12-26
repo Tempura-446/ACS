@@ -81,7 +81,7 @@ static func daily(g: Dictionary) -> void:
 	for d: Dictionary in Person.everyone(g):
 		var t: float = d.get("toxin", 0.0)
 		if t <= 0: continue
-		d.toxin = maxf(0, t - clampf(5.0 + Stats.edge(d, "bone") * 0.25, 3, 9))
+		d.toxin = maxf(0, t - clampf(5.0 + Stats.edge(d, "bone") * 0.25, 3, 9) - Person.sum(d, "pure"))
 		if d.toxin > 65 and g.disciples.has(d) and Rng.chance(g, 0.35):
 			d.hp = maxf(5, d.hp - Person.max_hp(d) * 0.3)
 			Person.feel(g, d, "Pill poison", -10, 2)

@@ -22,7 +22,7 @@ static func fresh(g: Dictionary) -> Dictionary:
 static func face(g: Dictionary) -> Dictionary:
 	var el: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if g.me.roots[a] >= g.me.roots[b] else b)
 	var law: String = g.me.get("law", "")
-	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el: law = l
+	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el and not Data.LAWS[l].has("lost"): law = l
 	return {"look": g.me.look, "law": law, "stage": maxi(5, g.me.get("stage", 5)), "mood": 60, "scars": [], "focus": "balanced"}
 
 static func them(g: Dictionary, h: Dictionary) -> Dictionary:

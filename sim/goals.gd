@@ -62,7 +62,7 @@ static func met(g: Dictionary) -> bool:
 # --- the next step ---
 
 ## What to do right now for the goal at hand: {"text": how it stands, "to": where to do it, or ""}. {} when the goal says it all.
-## `to` is "build:<room>", "person:<id>", "work:<id>", "stores:<tab>", "board", "world", "people", "battle" or "me".
+## `to` is "build:<room>", "person:<id>", "work:<id>", "stores:<tab>", "board", "world", "people", "battle", "core:<id>" or "me".
 static func next(g: Dictionary) -> Dictionary:
 	if g.goal >= LIST.size() or met(g) or War.on(g): return {}
 	match int(g.goal):
@@ -102,6 +102,9 @@ static func next(g: Dictionary) -> Dictionary:
 		12: return {"text": "%d of 3 missions finished." % g.tasks_done, "to": "board"}
 		16:
 			var d := _first(g)
+			if d and Golden.near(d):
+				var f := Golden.forecast(g, d)
+				return {"text": "%s could form a core of the %s now. There is more to prepare." % [d.name, Golden.grade_text(f[0])] if Golden.number(f[0]) > 3 else "%s is as ready as anyone has ever been." % d.name, "to": "core:%d" % d.id}
 			return {"text": "%s is closest: %s." % [d.name, Cultivation.title(d)], "to": "person:%d" % d.id} if d else {}
 		17: return {"text": "%d of 3 parties have come home." % g.region.done, "to": "world"}
 		13, 15, 18, 19, 22, 23: return {"text": "", "to": "world"}

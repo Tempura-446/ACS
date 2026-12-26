@@ -86,7 +86,7 @@ static func _watches(s: String) -> String:
 static func _load() -> void:
 	_hours = RegEx.create_from_string("(?:(\\d+)/)?(\\d+) 小时")
 	_latin = RegEx.create_from_string("[A-Za-z]{2}|\\b[A-Za-z]\\b")
-	_twice = RegEx.create_from_string("([\\x{4e00}-\\x{9fff}]{2,}) \\1(?![\\x{4e00}-\\x{9fff}])")
+	_twice = RegEx.create_from_string("(?|([\\x{4e00}-\\x{9fff}]{2,}) \\1|([\\x{4e00}-\\x{9fff}]{4,})\\1)(?![\\x{4e00}-\\x{9fff}])")
 	_words = RegEx.create_from_string("[A-Za-z]+")
 	var hole := RegEx.create_from_string("%([-+0-9.]*)([sdf%])|\\{\\w+\\}")
 	var count := {}
