@@ -1405,8 +1405,8 @@ func show_settings(from_log := false) -> void:
 				_build_top()
 				_build_nav()
 				main.save_settings()),
-			chip("Save battery", Engine.max_fps > 0, func() -> void:
-				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
+			chip("Save battery", Engine.max_fps == Look.SAVING, func() -> void:
+				Engine.max_fps = Look.SMOOTH if Engine.max_fps == Look.SAVING else Look.SAVING
 				main.save_settings()),
 			chip("Simple effects", WarLight.simple, func() -> void:
 				WarLight.simple = not WarLight.simple

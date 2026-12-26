@@ -231,6 +231,44 @@ func _cleanup_hud(pack: Array) -> void:
 			if n.get_parent(): n.get_parent().remove_child(n)
 			n.free()
 
+## The pieces of a building are only touched when something about it changes. They have to look as if they were put up
+## afresh with every picture.
+func test_walls_left_alone_look_the_same() -> void:
+	var studio := Studio.new()
+	root.add_child(studio)
+	var v := Valley.new()
+	root.add_child(v)
+	var g := Sim.new_game(11, "Cloudroot")
+	var mid := World.center(g)
+	for i in 3:
+		g.rooms.append({"id": g.next_id, "type": ["dorm", "kitchen", "alchemy"][i], "mat": "timber", "x": mid.x - 8 + i * 7, "y": mid.y - 3, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+	v.show_game(g)
+	var walls := func() -> Dictionary:
+		var out := {}
+		for id: String in v.figs:
+			var f: Figure = v.figs[id]
+			if id[0] in ["h", "s"]: out[id] = [f.position, snappedf(f.modulate.a, 0.001), str(f.key)] if f.visible else []
+		return out
+	var differ := 0
+	var looks := {}
+	for i in 300:
+		Sim.step(g)
+		g.event = {}
+		if i == 100: v.selected = g.rooms[0].id
+		if i == 200: g.rooms.pop_back()
+		v.refresh(0.05, true)
+		var now: Dictionary = walls.call()
+		looks[hash(now)] = true
+		v._built = {}
+		v._slow = 0.0
+		v.refresh(0.0, true)
+		differ += int(walls.call() != now)
+	eq(differ, 0, "walls left alone look as if put up afresh")
+	ok(looks.size() > 3, "and they did change: %d looks" % looks.size())
+	v.free()
+	studio.free()
+
 func test_hud_navigation_back_stack_settings_and_disciple_cycle() -> void:
 	var pack := _make_hud()
 	var hud: Hud = pack[0]

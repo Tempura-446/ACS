@@ -7430,6 +7430,12 @@ func test_guard() -> void:
 	ok("fight of %d" % (g.disciples.size() + 2) in Guard.so_far(), "a fight is measured: %s" % Guard.so_far())
 	Guard.mark("closed")
 
+## Every label is first laid out in the engine's font. If that looks for Chinese in the system, each page opens 2 to 4 times slower.
+func test_engine_font_does_not_search() -> void:
+	ThemeDB.fallback_font.set("allow_system_fallback", true)
+	Look.theme()
+	for f: Font in [ThemeDB.fallback_font, ThemeDB.get_default_theme().default_font]: ok(not f.get("allow_system_fallback"), "the engine's own font does not search the phone for Chinese")
+
 ## The stores can be lent to everyone at once, for a purpose, and collected again. Nobody loses anything of their own.
 func test_outfit() -> void:
 	var g := game(8)

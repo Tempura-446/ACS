@@ -67,8 +67,12 @@ static func beat(g: Dictionary) -> void:
 	_next = Time.get_ticks_msec() + 30000
 	mark("day %.1f, %d people, %d fps, %d MB" % [g.time / float(Data.DAY), g.disciples.size(), Engine.get_frames_per_second(), memory()])
 
-## What the whole game holds in memory, as the phone sees it.
+## What the game holds in memory, in MB. Android does not let a game read its own /proc page, so there it is what Android
+## says our own code has asked for, without pictures the graphics chip keeps.
 static func memory() -> int:
+	if OS.has_feature("android") and Engine.has_singleton("JavaClassWrapper"):
+		var debug: Object = Engine.get_singleton("JavaClassWrapper").call("wrap", "android.os.Debug")
+		return int(debug.call("getNativeHeapAllocatedSize")) >> 20 if debug else 0
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	while f and not f.eof_reached():
 		var l := f.get_line()
