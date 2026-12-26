@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -72,6 +72,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
+		print("  aegis held %d pillars %d power %.2f cases %d order %d past %s" % [g.aegis.held, g.aegis.pillars.size(), g.aegis.power, g.justice.n, g.justice.order, g.justice.past.map(func(p: Dictionary) -> String: return p.kind + ":" + p.how + ("!" if p.wrong else ""))])
 		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
 		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
 		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
@@ -173,7 +174,8 @@ func _manage(g: Dictionary, built: int) -> int:
 			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
 	if Court.problem(g) == "":
 		var bad := Court.quarrels(g)
-		if bad: Court.begin(g, "settle", bad[0][0].id, bad[0][1].id)
+		if not g.court.rule: Court.begin(g, "rule", -1, -1, "table")
+		elif bad: Court.begin(g, "settle", bad[0][0].id, bad[0][1].id)
 		else: Court.begin(g, "talk")
 	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
 	g.smith.fine = 1 if g.stock.spirit > 30 else 0
@@ -374,6 +376,8 @@ func _wild(g: Dictionary) -> void:
 		var d := Beasts.owner(g, b)
 		if d.is_empty(): for o: Dictionary in g.disciples: if Beasts.entrust(g, b, o): break
 		if Beasts.pact_problem(g, b) == "": Beasts.bind(g, b)
+	if not OS.has_environment("NOAEGIS"): _aegis(g)
+	_cases(g)
 	if not Flags.open(g) or War.on(g) or g.met.is_empty() or g.enemies: return
 	if Flags.broken(g): Flags.mend(g)
 	var els: Array = [["metal", "fire", "metal"], ["water", "wood", "water"], ["earth", "metal", "earth"]][g.seed % 3]
@@ -401,3 +405,27 @@ func _powers(g: Dictionary) -> void:
 		if p.trust > 60 and Captives.win(g, p): continue
 		if Captives.feed(g, p): continue
 		if g.time - p.since > 8 * Data.DAY and not Captives.hand_back(g, p, "sell"): Captives.let_go(g, p)
+
+## Heart, five pillars, and somebody underneath once there are people to spare.
+func _aegis(g: Dictionary) -> void:
+	if not Aegis.open(g) or not Aegis.home(g) or g.enemies: return
+	if not g.aegis.laid:
+		if g.stock.spirit > 30 and g.stock.stone > 40: Aegis.lay(g)
+		return
+	while Aegis.mend(g): pass
+	var i: int = g.aegis.pillars.size()
+	if i < 5 and g.stock.spirit > 12 and g.stock.stone > 12:
+		var want := Aegis.heart(g) + Vector2.from_angle(i * TAU / 5) * 10.5
+		var best := Vector2i(-99, -99)
+		for y in range(-5, 6): for x in range(-5, 6):
+			var p := Vector2i(want.round()) + Vector2i(x, y)
+			if Vector2(p).distance_to(want) < Vector2(best).distance_to(want) and Aegis.problem(g, p) == "": best = p
+		if best.x >= 0: Sim.paint(g, "pillar", [best] as Array[Vector2i])
+
+## Waits until a case is clear, and then takes a sentence that fits.
+func _cases(g: Dictionary) -> void:
+	for c: Dictionary in g.justice.cases.duplicate():
+		Justice.hear(g, c)
+		if c not in g.justice.cases: continue
+		if c.sure <= 25: Justice.judge(g, c, "clear")
+		elif c.sure >= 75 or g.time - c.at > 5 * Data.DAY: Justice.judge(g, c, {"rule": "scold", "brawl": "copy", "theft": "wall", "leak": "wall"}[c.kind])

@@ -61,6 +61,15 @@ you need under **For Claude** or **For Gemini** in your pull request.
 - **Gemini**: the great hall itself, outside and inside, at all three grades. It is the largest building and may be the
   grandest. The big scenes of the story will play in it.
 
+### 0.21.2, the mountain guarding formation 护山大阵 and the discipline hall 执法堂
+
+- **Claude, done**, at the owner's wish: one formation over the whole sect (`sim/aegis.gd`, `ui/aegis_page.gd`), and cases and
+  judgement (`sim/justice.gd`, `ui/justice_page.gd`). Both have a plain look for now.
+- **Gemini**: the pillars and the dome of light (`ui/aegis_view.gd`; `Aegis.shape` gives its corners, `g.aegis.power` how much is
+  left in it, `g.aegis.hits` where it was struck), a sound for raising, striking back and breaking, and the discipline hall outside and
+  inside (`ui/justice_view.gd`).
+- **Later, if the owner wants them**: a teaching hall 传功堂, a guest court 迎客院 and a star terrace 观星台.
+
 ### 0.22.0, the long story 长卷
 
 - **Claude**: a story in chapters through one game, with an enemy who grows alongside the sect, choices that come back

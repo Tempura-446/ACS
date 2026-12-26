@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.21.1`)
+## Latest Release (`v0.21.2`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.21.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.21.1/Cloudroot-0.21.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.21.1/Cloudroot-0.21.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.21.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.21.2/Cloudroot-0.21.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.21.2/Cloudroot-0.21.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.21.2, the mountain guarding formation 护山大阵**: Lay a heart beneath the great hall, set pillars around the sect, and one dome of light covers everything they enclose. Raiders have to wear it out or bring down a pillar. In the new discipline hall 执法堂 the accused are looked into and judged, and not everyone accused did it.
 - **v0.21.1, the great hall 宗门大殿**: Every sect has one great hall. Hold court in it to speak of the Dao, praise, settle quarrels and give the sect a rule, receive guests there, and hang a treasure where everyone can see it. No other building stands at a higher grade.
 - **v0.21.0, mountain behind, water in front 背山面水**: New games begin in a valley with a ridge to the north, a river with fords to the south and two passes. Buildings can be raised to spirit grade and immortal grade, and moved to a better place at no cost but time.
 - **v0.20.1, everything we own 百物新绘**: A picture for every weapon, robe, pill, herb, talisman, manual and treasure in the style of The Legend of Sword and Fairy, on every page that shows one, framed in the colour of its rank. Nobody joins with a face the sect already has.

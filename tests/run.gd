@@ -584,6 +584,250 @@ func test_great_hall() -> void:
 	Sim.upgrade(g)
 	ok(g.court.on.is_empty() and Court.problem(g) != "x", "an older save gets one too")
 
+## A sect with a great hall in reach of everyone, and pillars around it.
+func _guarded(seed_: int, stage := 5) -> Dictionary:
+	var g := staffed(seed_, 6, stage)
+	for res: String in g.stock: g.stock[res] = 400
+	g.time = 20 * Data.DAY + 9 * Data.HOUR
+	var r := put(g, "great")
+	var c := Vector2(World.center(g))
+	var spot := Vector2i(-99, -99)
+	for y in range(1, g.h - 5): for x in range(1, g.w - 6):
+		if World.place_problem(g, "great", x, y, r.id) == "" and World.path(g, c, Vector2i(x + 2, y + 2)) and Vector2(x, y).distance_to(c) < Vector2(spot).distance_to(c): spot = Vector2i(x, y)
+	r.x = spot.x
+	r.y = spot.y
+	return g
+
+func _ring(g: Dictionary, n := 5, wide := 9.0) -> void:
+	for i in n:
+		var want := Aegis.heart(g) + Vector2.from_angle(i * TAU / n) * wide
+		var best := Vector2i(-99, -99)
+		for y in g.h: for x in g.w: if Vector2(x, y).distance_to(want) < Vector2(best).distance_to(want) and Aegis.problem(g, Vector2i(x, y)) == "": best = Vector2i(x, y)
+		if best.x >= 0: Sim.paint(g, "pillar", [best] as Array[Vector2i])
+
+func test_great_formation() -> void:
+	var g := _guarded(5)
+	eq(Aegis.raise_problem(g), "The heart has to be laid first", "nothing without a heart")
+	eq(Aegis.problem(g, World.center(g)), "The heart has to be laid first", "and no pillars either")
+	ok(Aegis.lay(g) and not Aegis.lay(g), "the heart is laid once")
+	eq(Aegis.raise_problem(g), "It needs three standing pillars", "it needs pillars")
+	_ring(g)
+	eq(g.aegis.pillars.size(), 5, "five pillars stand")
+	ok(Aegis.problem(g, World.center(g)).begins_with("The hall can feed"), "and no more than the hall can feed")
+	var x: Dictionary = g.aegis.pillars[0]
+	ok(World.place_problem(g, "cell", x.x, x.y) == "A formation pillar stands here", "no building on a pillar")
+	eq(Aegis.why_not(g), "", "the hall stands inside")
+	ok(Aegis.inside(g, Aegis.heart(g)) and not Aegis.inside(g, Vector2(0, 0)), "it has an inside")
+	g.aegis.power = 1.0
+	var spirit: float = g.stock.spirit
+	var bill := Aegis.price(g)
+	ok(Aegis.raise(g) and g.stock.spirit == spirit - bill, "raising it costs stones")
+	# An enemy before it.
+	g.raiding = true
+	g.raid_ends = g.time + 9 * Data.DAY
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.begin(g)
+	var pts := Aegis.shape(g)
+	var rim := (pts[0] + pts[1]) / 2.0
+	var away := (rim - Aegis.heart(g)).normalized()
+	var foe := func(at: Vector2) -> Dictionary: return {"id": g.next_id + g.enemies.size() + 1, "kind": "Iron Lotus blade", "el": "metal", "pos": at, "hp": 500.0, "max_hp": 500.0, "atk": 20.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}}
+	var e: Dictionary = foe.call(rim + away * 0.4)
+	g.enemies = [e]
+	for d: Dictionary in g.disciples: d.pos = Aegis.heart(g)
+	e.path = [Vector2i(Aegis.heart(g))]
+	var full: float = g.aegis.power
+	ok(Aegis.stops(g, e, g.disciples[0]) and g.aegis.power < full, "they beat at the light")
+	ok(not Aegis.stops(g, foe.call(Aegis.heart(g)), g.disciples[0]), "whoever is inside is not held")
+	ok(not Aegis.stops(g, foe.call(Vector2(0, 0)), g.disciples[0]), "nor whoever is still far off")
+	full = g.aegis.power
+	ok(Aegis.takes(g, e.pos, Aegis.heart(g), 50.0) and g.aegis.power < full and not Aegis.takes(g, Aegis.heart(g), Aegis.heart(g), 50.0), "it takes blows from outside")
+	# Striking back.
+	full = e.hp
+	ok(Aegis.strike(g) and e.hp < full and Aegis.back_problem(g) == "Gathering again", "it strikes back, and not twice")
+	# Somebody holds it up.
+	var d: Dictionary = g.disciples[0]
+	g.battle.stations[d.id] = "heart"
+	ok(Aegis.holds(g, d) and not Combat.wants_to_fight(g, d), "whoever holds it does not fight")
+	d.qi = Cultivation.need(d) * 0.5
+	var qi: float = d.qi
+	g.aegis.power = 0.5
+	e.pos = Vector2(1, 1)
+	for i in 120: Aegis.uphold(g, d)
+	ok(g.aegis.power > 0.5 and d.qi < qi, "their Qi goes into it")
+	# A pillar comes down.
+	var weak := Aegis.weakest(g)
+	ok(weak >= 0, "one pillar matters most")
+	var area := Aegis.area(Aegis.shape(g))
+	e.merge({"aim": "pillar", "pillar": weak, "pos": Aegis.where(Aegis.by_id(g, weak)), "cool": 0}, true)
+	Aegis._pull(g, Aegis.by_id(g, weak), 999.0)
+	ok(Aegis.broken(g).size() == 1 and Aegis.area(Aegis.shape(g)) < area and e.aim == "people", "without it the formation is smaller")
+	ok(not Aegis.mend(g), "nobody mends while they are here")
+	# It breaks.
+	Aegis.wear(g, 99999.0)
+	ok(not g.aegis.up and Aegis.raise_problem(g) != "" and not Aegis.holds(g, d), "worn out, it is gone")
+	g.enemies = []
+	g.raiding = false
+	ok(Aegis.mend(g) and Aegis.broken(g).is_empty(), "a pillar can be mended")
+	g.time = g.aegis.crack + 1
+	g.aegis.power = 0.0
+	for i in 30: Aegis.hourly(g)
+	ok(g.aegis.power >= 0.99, "it fills again")
+	# In peace.
+	g.aegis.stay = true
+	Aegis.hourly(g)
+	ok(g.aegis.up and Aegis.up(g), "told to stay, it stays")
+	g.disciples[1].pos = Aegis.heart(g)
+	ok(Cultivation.qi_reasons(g, g.disciples[1], {}).any(func(r: Array) -> bool: return r[0] == "Under the great formation"), "Qi is thicker under it")
+	g.band = {"kind": "thief", "seen": false, "next": 0, "waves": 0}
+	g.raiding = true
+	var t: Dictionary = foe.call(rim + away * 0.4)
+	t.merge({"kind": "Thief", "aim": "stores", "path": [Vector2i(Aegis.heart(g))]}, true)
+	g.enemies = [t]
+	Aegis.stops(g, t, {})
+	ok(t.aim == "away" and g.band.seen, "a thief who touches it runs")
+	g.enemies = []
+	g.raiding = false
+	g.aegis.stay = false
+	Aegis.hourly(g)
+	ok(not g.aegis.up, "it is let down when the danger is over")
+	eq(Aegis.known(g, "iron"), 0.0, "nobody has seen it")
+	Aegis.told(g, "iron")
+	eq(Aegis.known(g, "iron"), 1.0, "until somebody tells them")
+	Aegis.remove(g, g.aegis.pillars[0])
+	eq(g.aegis.pillars.size(), 4, "a pillar can be taken up")
+	g.erase("aegis")
+	Sim.upgrade(g)
+	ok(not g.aegis.laid, "an older save starts without one")
+
+## Whole raids against it: they have to get through first, and in the end they do or they leave.
+func test_raid_on_the_formation() -> void:
+	var stood := 0
+	for s in [3, 5, 7]:
+		var g := _guarded(s, 4)
+		Aegis.lay(g)
+		_ring(g)
+		g.aegis.power = 1.0
+		g.hard = 1
+		g.raids = 3
+		g.raid_kind = "rival"
+		g.raid_sect = "iron"
+		g.next_raid = g.time
+		var first := -1
+		var lowest := 1.0
+		for i in 30 * Data.HOUR:
+			if g.event: g.event = {}
+			Sim.step(g)
+			if g.aegis.up and first < 0: first = i
+			lowest = minf(lowest, g.aegis.power)
+			if i > 40 and not g.raiding: break
+		ok(first >= 0, "it goes up with the alarm")
+		ok(not g.raiding, "the raid ends")
+		stood += int(lowest < 0.95)
+	ok(stood >= 2, "and they had to work for it")
+
+func test_discipline_hall() -> void:
+	var g := _guarded(6, 4)
+	eq(Justice.task(g), {}, "no hall, no case work")
+	var r := put(g, "law")
+	ok(Justice.open(g), "the hall is open")
+	for d: Dictionary in g.disciples: d.loyal = 40.0
+	var spirit: float = g.stock.spirit
+	var c := Justice.accuse(g, "theft")
+	ok(c and c.loss > 0 and g.stock.spirit == spirit - c.loss, "something is missing, and somebody is accused")
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "case%d" % c.id), "it is on the desk")
+	ok(Justice.hear(g, c) and not Justice.hear(g, c), "the master asks once a day")
+	eq(Justice.task(g).get("kind", ""), "probe", "there is work for an arbiter")
+	# The truth comes out the more they look, on average.
+	var right := 0
+	for i in 40:
+		var guilty := i % 2 == 0
+		var k := {"id": 90000 + i, "name": "Somebody", "kind": "rule", "who": g.disciples[0].id, "real": g.disciples[0].id if guilty else -5, "harmed": -1, "loss": 0, "sect": "", "sure": 50.0, "clues": [], "at": g.time, "heard": 0}
+		for j in 5: Justice.probe(g, k, g.disciples[1], 9.0)
+		right += int((k.sure > 50) == guilty)
+	ok(right >= 32, "looking into it finds the truth, %d of 40" % right)
+	# Sentences.
+	var on := func(kind: String, guilty: bool, how: String) -> Dictionary:
+		var d: Dictionary = g.disciples[0]
+		d.loyal = 50.0
+		g.justice.order = 50.0
+		g.justice.later = []
+		var k := {"id": g.next_id, "name": "Somebody", "kind": kind, "who": d.id, "real": d.id if guilty else g.disciples[1].id, "harmed": -1, "loss": 0, "sect": "iron", "sure": 80.0, "clues": [], "at": g.time, "heard": 0}
+		g.next_id += 1
+		g.justice.cases = [k]
+		ok(Justice.judge(g, k, how), "judged: %s" % how)
+		return d
+	var d: Dictionary = on.call("theft", true, "wall")
+	ok(g.justice.order > 50 and Justice.held(g, d), "a fair sentence makes good order")
+	Brain._choose(g, d)
+	eq(d.task.kind, "penance", "and they serve it")
+	d.penance.until = g.time
+	d.demon = 40.0
+	ok(not Justice.held(g, d) and d.demon < 40 and not d.has("penance"), "until it is over")
+	on.call("theft", true, "mercy")
+	ok(g.justice.order < 50 and d.loyal > 50, "mercy costs order and wins a heart")
+	on.call("rule", true, "wall")
+	ok(d.loyal < 45, "too hard a sentence is not forgiven")
+	d.erase("penance")
+	on.call("theft", false, "wall")
+	ok(d.loyal < 40 and g.justice.later.size() == 1, "the wrong one was judged")
+	g.time = g.justice.later[0].at + 1
+	Justice._later(g)
+	ok(g.justice.past[0].wrong and not d.has("penance") and g.justice.cases.size() == 1 and g.justice.cases[0].who == g.disciples[1].id, "and it comes out, with the right one")
+	on.call("theft", false, "clear")
+	ok(g.justice.order > 50 and d.loyal > 50, "a clean name")
+	var n: int = g.disciples.size()
+	var was: int = d.id
+	on.call("leak", true, "out")
+	ok(g.disciples.size() == n - 1 and Person.find(g, was).is_empty() and g.exiles.any(func(x: Dictionary) -> bool: return x.id == was), "cast out")
+	# Plain dislike is enough for a fight.
+	g.justice.cases = []
+	var one: Dictionary = g.disciples[0]
+	var two: Dictionary = g.disciples[1]
+	for x: Dictionary in g.disciples: x.merge({"feud": -1, "bonds": {}, "downed": false}, true)
+	one.erase("penance")
+	two.erase("penance")
+	ok(Justice.accuse(g, "brawl").is_empty(), "friends do not fight")
+	one.bonds[two.id] = -10.0
+	c = Justice.accuse(g, "brawl")
+	ok(c and [c.who, c.harmed].has(one.id) and [c.who, c.harmed].has(two.id) and c.who != c.harmed, "two who dislike each other come to blows")
+	# On the road they cannot be judged, and the case waits for them.
+	var gone := Person.find(g, c.who)
+	g.justice.next = g.time + 99 * Data.DAY
+	g.disciples.erase(gone)
+	g.region.trips.append({"party": [gone]})
+	var began: int = c.at
+	Justice.daily(g)
+	ok(g.justice.cases == [c] and c.at == began + Data.DAY and Justice.hear_problem(g, c) != "" and not Justice.judge(g, c, "scold"), "a case waits for whoever is on the road")
+	g.region.trips.clear()
+	Justice.daily(g)
+	ok(g.justice.cases.is_empty(), "and ends if they never come back")
+	g.disciples.append(gone)
+	# Nobody judges.
+	c = {}
+	for i in 20:
+		g.justice.cases = []
+		c = Justice.accuse(g, "theft")
+		if c: break
+	g.justice.order = 60.0
+	g.justice.next = g.time + 99 * Data.DAY
+	c.at = g.time - 7 * Data.DAY
+	Justice.daily(g)
+	ok(g.justice.cases.is_empty() and g.justice.order < 60, "a case goes cold")
+	# Order and the rule on the wall.
+	g.court.rule = "blade"
+	g.justice.order = 80.0
+	Court.stamp(g)
+	var o: Dictionary = g.disciples[0]
+	ok(is_equal_approx(Court.by_rule(o, "attack"), 10.0) and Person.mood_reasons(o).any(func(x: Array) -> bool: return x[0] == "A sect where right is right"), "good order gives rules teeth")
+	g.justice.order = 20.0
+	Court.stamp(g)
+	ok(is_equal_approx(Court.by_rule(o, "attack"), 8.0) and Person.mood_reasons(o).any(func(x: Array) -> bool: return x[1] == -5), "and bad order costs everyone")
+	g.erase("justice")
+	Sim.upgrade(g)
+	ok(g.justice.cases.is_empty() and r.done, "an older save starts with a clean slate")
+
 func test_moving_a_building() -> void:
 	var g := staffed(4, 3, 4)
 	var r := put(g, "garden")

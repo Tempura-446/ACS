@@ -45,7 +45,7 @@ const ACTS := {
 	"bell": ["The mountain bell", "They stop for two breaths, and lose their orders."],
 	"spring": ["Breath of spring", "Everyone still standing recovers a third of their health."],
 }
-const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "back": "Stay back"}
+const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "heart": "Formation", "back": "Stay back"}
 const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane", "veil": "crane"}
 const SKILL := [0.2, 0.6, 0.9]  ## how often a sect prepares for what it has seen, by difficulty
 const STUDY := 60.0  ## the formation master's work for one new formation
@@ -195,6 +195,7 @@ static func tick(g: Dictionary) -> void:
 	if b.auto and g.time >= b.auto_next:
 		b.auto_next = g.time + 40
 		_lead(g, ours)
+		Aegis.lead(g)
 		Talisman.lead(g, ours)
 		Spells.lead(g, ours)
 	if foe and head: _command(g, foe, head, ours)
@@ -253,7 +254,7 @@ static func _joint(g: Dictionary, side: String) -> void:
 	if foe:
 		blow *= [0.5, 0.8, 1.0][g.hard]
 		if form == "tortoise": for x: Dictionary in us: x.hp = minf(x.max_hp, x.hp + x.max_hp * 0.05)
-		for d: Dictionary in near: if g.disciples.has(d): Combat._hurt(g, d, blow, el)
+		for d: Dictionary in near: if g.disciples.has(d) and not Aegis.takes(g, lead.pos, d.pos, blow): Combat._hurt(g, d, blow, el)
 	else:
 		blow *= much(g)
 		if form == "tortoise": for d: Dictionary in us: d.ward = maxf(d.ward, Person.max_hp(d) * 0.1)
@@ -282,7 +283,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	if g.hard and not foe.acted and head.hp < head.max_hp * 0.6 and g.disciples.any(func(d: Dictionary) -> bool: return not d.downed and d.pos.distance_to(head.pos) < 3):
 		foe.acted = true
 		g.fx.append({"pos": head.pos, "kind": "art", "text": "%s's art" % head.name.get_slice(" ", 0), "el": head.el if head.get("el", "") else "metal", "power": "sweep"})
-		for d: Dictionary in g.disciples.duplicate(): if not d.downed and d.pos.distance_to(head.pos) < 3: Combat._hurt(g, d, head.atk * 1.4, head.get("el", ""))
+		for d: Dictionary in g.disciples.duplicate(): if not d.downed and d.pos.distance_to(head.pos) < 3 and not Aegis.takes(g, head.pos, d.pos, head.atk): Combat._hurt(g, d, head.atk * 1.4, head.get("el", ""))
 	var left: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
 	# Nobody sensible dies for a store house.
 	if g.hard and not foe.fled and left < g.battle.strength * 0.28 and g.enemies.size() > 1:
@@ -305,7 +306,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	foe.order = order
 	for i: int in g.enemies.size():
 		var e: Dictionary = g.enemies[i]
-		if e.aim in ["away", "flag"] or e.get("captain", false): continue
+		if e.aim in ["away", "flag", "pillar"] or e.get("captain", false): continue
 		if War.on(g):
 			e.sally = order == "lure" and i % 2 == 1
 			continue
@@ -548,6 +549,7 @@ static func over(g: Dictionary, won: bool) -> void:
 	var b: Dictionary = g.battle
 	if g.band.get("kind", "") == "thief" or not b.start: return
 	if g.raid_kind != "beast": Flags.remember(g, g.raid_sect)
+	Aegis.over(g)
 	var best: Array = b.tally.values()
 	best.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.hit > y.hit)
 	var human: bool = g.raid_kind != "beast"

@@ -9,7 +9,7 @@ const DOING := {
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
-	"court": "Standing in the great hall",
+	"court": "Standing in the great hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -66,11 +66,14 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 	_body(g, d)
 	if d.downed: return
 	var alarm := Combat.alarm(g)
+	if alarm and Aegis.holds(g, d):
+		Aegis.uphold(g, d)
+		return
 	if alarm and Combat.wants_to_fight(g, d):
 		Combat.fight(g, d)
 		return
 	if alarm and Combat.falls_back(g, d): return
-	if d.task.get("kind", "") in ["fight", "flee"]: d.task = {}
+	if d.task.get("kind", "") in ["fight", "flee", "uphold"]: d.task = {}
 	if d.task.is_empty(): _choose(g, d)
 	elif d.task.kind not in ["eat", "sleep"] and (d.food < 15 or d.rest < 8) and int(g.time) % 40 == 0:
 		d.task = {}
@@ -145,6 +148,9 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		return
 	if Court.called(g) and not Golden.hidden(d):
 		Court.go(g, d)
+		return
+	if d.has("penance") and Justice.held(g, d):
+		Justice.go(g, d)
 		return
 
 	if Golden.hidden(d):
@@ -289,7 +295,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "build", 0.006)
 			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
-		"court": t.left -= 1
+		"court", "penance": t.left -= 1
 		"farm":
 			t.left -= speed
 			Person.learn(d, "farm", 0.006)

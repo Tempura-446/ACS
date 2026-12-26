@@ -183,11 +183,14 @@ static func stamp(g: Dictionary) -> void:
 	if g.court.ruin: mood.append(["The great hall lies in ruins", RUIN])
 	if hung(g): mood.append(["A treasure in the great hall", HUNG])
 	if rule and RULES[rule].get("mood", 0): mood.append([RULES[rule].name, RULES[rule].mood])
-	for d: Dictionary in Person.everyone(g): d.court = {"rule": rule, "mood": mood}
+	mood.append_array(Justice.mood(g))
+	var teeth := Justice.teeth(g)
+	for d: Dictionary in Person.everyone(g): d.court = {"rule": rule, "mood": mood, "teeth": teeth}
 
 static func by_rule(d: Dictionary, what: String) -> float:
 	var k: String = d.get("court", {}).get("rule", "")
-	return RULES[k].get(what, 0) if k else 0.0
+	var v: float = RULES[k].get(what, 0) if k else 0.0
+	return v * d.court.get("teeth", 1.0) if v > 0 else v
 
 static func qi(g: Dictionary, d: Dictionary) -> Array:
 	var out := []

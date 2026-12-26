@@ -11,7 +11,7 @@ const ROOM_CAT := {
 	"hall": "Qi", "library": "Qi", "alchemy": "Qi", "frost": "Qi",
 	"kiln": "Qi", "altar": "Qi", "ancestral": "Qi",
 	"forge": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
-	"yard": "Defense", "tower": "Defense", "stage": "Defense", "cell": "Defense",
+	"yard": "Defense", "tower": "Defense", "stage": "Defense", "law": "Defense", "cell": "Defense",
 }
 
 ## Computes actionable badge counts per bottom-nav tab so no tab displays a phantom alert.

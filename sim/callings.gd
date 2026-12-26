@@ -10,6 +10,7 @@ const KINDS := {
 	"pet": {"doing": "Playing with the beasts", "skill": "beast", "hone": "grace"},
 	"groom": {"doing": "Looking after the beasts", "skill": "beast", "hone": "grace"},
 	"inscribe": {"doing": "Drawing paper charms", "skill": "arts", "hone": "will"},
+	"probe": {"doing": "Looking into a case", "skill": "talk", "hone": "sense"},
 	"settle": {"doing": "Settling a quarrel", "skill": "talk", "hone": "will"},
 	"tutor": {"doing": "Teaching the children", "skill": "lore", "hone": "grace"},
 	"spy": {"doing": "Listening at other people's doors", "skill": "step", "hone": "luck"},
@@ -39,6 +40,8 @@ static func task(g: Dictionary, d: Dictionary, job: String) -> Dictionary:
 			return Halls._hunt(g, d)
 		"charmwright": return Halls._room(g, d, "library", "inscribe" if g.charms < CHARMS and g.stock.wood >= 1 else "copy", 50)
 		"arbiter":
+			var case := Justice.task(g)
+			if case: return case
 			var pair := _quarrel(g, d)
 			if pair: return {"kind": "settle", "pos": Vector2i(pair[0].pos.round()), "left": 40, "extra": {"with": pair[0].id, "other": pair[1].id}}
 			return Board.task(g, d, {"id": d.id * 7, "kind": "watch", "what": "", "order": false})
@@ -143,6 +146,7 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			g.stock.wood = maxf(0, g.stock.wood - 1)
 			g.charms = mini(CHARMS, g.charms + 1 + int(Rng.chance(g, skill * 0.04)))
 			Talisman.scribble(g, skill)
+		"probe": Justice.looked(g, d, t.get("case", -1))
 		"settle":
 			var a := Person.find(g, t.with)
 			var b := Person.find(g, t.other)
