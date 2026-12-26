@@ -102,7 +102,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
 	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
-	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out"): return "A party is already on its way"
+	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out" and t.aim != "meet"): return "A party is already on its way"
 	for id: int in ids:
 		var d := Person.find(g, id)
 		if d.is_empty() or can_go(d): return "Someone is not fit to travel"
@@ -150,6 +150,7 @@ static func recall(g: Dictionary, id: int) -> void:
 	t.start = g.time
 
 static func hourly(g: Dictionary) -> void:
+	Afoot.wade(g)
 	for t: Dictionary in g.region.trips.duplicate():
 		# Behind the gate of a secret realm the hours of the valley do not pass.
 		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
@@ -182,6 +183,7 @@ static func hourly(g: Dictionary) -> void:
 		if g.time >= t.at:
 			if t.aim == "war": War.arrive(g, t)
 			elif t.aim == "realm": Realm.arrive(g, t)
+			elif t.aim == "meet": Afoot.meet(g, t)
 			else: _arrive(g, t, s)
 			return
 
@@ -274,7 +276,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 
 static func _lost(g: Dictionary, t: Dictionary) -> void:
 	var s := site(g, t.site)
-	if g.region.trips.any(func(o: Dictionary) -> bool: return o.site == t.site and o.stage == "out"): return
+	if g.region.trips.any(func(o: Dictionary) -> bool: return o.site == t.site and o.stage == "out" and o.aim != "meet"): return
 	for d: Dictionary in t.party.duplicate():
 		if Rng.chance(g, 0.3 + 0.15 * g.hard) and not Relics.saves(g, d):
 			d.fell_at = s.id
@@ -303,7 +305,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		d.food = maxf(d.food, 45)
 		d.rest = maxf(d.rest, 40)
 		g.disciples.append(d)
-		Mind.remember(g, d, "journey", "The road to %s" % s.name, 5 if t.well else -3)
+		Mind.remember(g, d, "journey", "Hours by the roadside" if t.aim == "meet" else "The road to %s" % s.name, 5 if t.well else -3)
 		Person.learn(d, "combat", 1.2)
 		for o: Dictionary in t.party:
 			if o.id > d.id: Person.change_bond(g, d, o, 10)
@@ -336,13 +338,13 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	for p: String in t.get("pills", {}): g.pills[p] += t.pills[p]
 	if t.get("hands", 0): Outer.join(g, t.hands, "%d new hands for the outer court.")
 	if t.aim == "roam": Sim.say(g, "The road is behind you%s." % (". On the cart: " + Sim.cost_text(purse) if purse else ""), "good")
-	else: Sim.say(g, "%s %s home from %s%s." % [names(t.party), "is" if t.party.size() == 1 else "are", s.name, " with " + Sim.cost_text(purse) + " for the stores" if purse else ""], "good")
+	else: Sim.say(g, "%s %s home from %s%s." % [names(t.party), "is" if t.party.size() == 1 else "are", "the road" if t.aim == "meet" else s.name, " with " + Sim.cost_text(purse) + " for the stores" if purse else ""], "good")
 	for f: Array in t.finds:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
@@ -422,6 +424,7 @@ static func daily(g: Dictionary) -> void:
 	for s: Dictionary in g.region.sites:
 		if s.owner != "us": continue
 		for res: String in LAND[s.kind]:
+			if Afoot.hurt(g, s): break
 			if res == "spirit": Market.earn(g, "Land", LAND[s.kind][res])
 			else: g.stock[res] += LAND[s.kind][res]
 		if s.kind == "shrine": for d: Dictionary in g.disciples: d.insight = minf(100, d.insight + 0.6)

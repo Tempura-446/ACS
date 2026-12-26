@@ -6,13 +6,19 @@ extends Control
 const SIZE := Vector2(392, 430)  ## the size of the world in its own units; the places in every save are kept in them
 const NEAR := 3.0
 signal chosen(id: int)
+signal met(id: int)  ## somebody on the road was tapped
 static var _last := {}  ## how the map was left, for the next time it is opened
 var g: Dictionary
 var picked := -1:
 	set(v):
 		picked = v
 		queue_redraw()
+var mover := -1:
+	set(v):
+		mover = v
+		queue_redraw()
 var zoom := 1.0
+var _due := 0.0
 var middle := SIZE / 2  ## the point of the world in the middle of the view
 var _press := Vector2.INF
 var _moved := false
@@ -78,24 +84,6 @@ static func trail_points(a: Vector2, b: Vector2, steps := 14) -> PackedVector2Ar
 		out.append(a * (it * it) + ctrl * (2.0 * it * t) + b * (t * t))
 	return out
 
-## Where a road begins and ends. Parties go out from the gate; whoever walks the world goes from place to place.
-func _ends(t: Dictionary, s: Dictionary) -> Array:
-	if t.stage == "roam":
-		var to := Vector2(s.x, s.y)
-		if Roam.here(g): return [to, to]
-		return [Lands.spot(g, g.roam.from) if g.roam.from >= 0 else Region.HOME, to]
-	return [Region.HOME, Vector2(s.x, s.y)]
-
-static func _trail_at(a: Vector2, b: Vector2, u: float) -> Vector2:
-	var d := b - a
-	var dist := d.length()
-	var perp := Vector2(-d.y, d.x).normalized() if dist > 0.001 else Vector2.ZERO
-	if perp.y > 0.0: perp = -perp
-	var ctrl := a.lerp(b, 0.5) + perp * clampf(dist * 0.16, 10.0, 32.0)
-	var t := clampf(u, 0.0, 1.0)
-	var it := 1.0 - t
-	return a * (it * it) + ctrl * (2.0 * it * t) + b * (t * t)
-
 # --- fingers ---
 
 func _gui_input(e: InputEvent) -> void:
@@ -126,6 +114,10 @@ func _gui_input(e: InputEvent) -> void:
 			_moved = false
 			return
 		if _moved or _press.distance_to(e.position) > 16: return
+		var who := mover_at(e.position)
+		if who >= 0:
+			met.emit(who)
+			return
 		var got := at_point(e.position)
 		if got >= 0: chosen.emit(got)
 
@@ -140,15 +132,31 @@ func at_point(at: Vector2) -> int:
 			got = s.id
 	return got
 
-func _process(_dt: float) -> void:
-	if not g.is_empty() and (not g.get("region", {}).get("trips", []).is_empty() or not g.get("realm", {}).is_empty()):
-		queue_redraw()
+## Somebody on the road under a finger, unless a place is nearer to it. -1 for nobody.
+func mover_at(at: Vector2) -> int:
+	var best := 24.0 * _k()
+	var place := at_point(at)
+	if place >= 0: best = minf(best, to_view(Lands.spot(g, place)).distance_to(at))
+	var got := -1
+	for m: Dictionary in Afoot.all_seen(g):
+		var far := to_view(Afoot.pos(g, m)).distance_to(at)
+		if far < best:
+			best = far
+			got = m.id
+	return got
+
+## Something always moves out there, but not so fast that a phone has to draw all of it every frame.
+func _process(dt: float) -> void:
+	_due -= dt
+	if g.is_empty() or _due > 0: return
+	_due = 0.05
+	queue_redraw()
 
 # --- what there is to see ---
 
 ## Everything the picture needs to know, without a rule in it. A place nobody has found says nothing about itself.
 func facts() -> Dictionary:
-	var out := {"seed": int(g.seed), "season": Cultivation.season(g)[0], "places": [], "roads": []}
+	var out := {"seed": int(g.seed), "season": Cultivation.season(g)[0], "places": [], "roads": [], "skies": Skies.fronts(g), "movers": []}
 	var bell: String = Demonic.sect(g)
 	for s: Dictionary in g.region.sites:
 		var gate: bool = not g.get("realm", {}).is_empty() and g.realm.site == s.id
@@ -170,9 +178,14 @@ func facts() -> Dictionary:
 		"treasure": false, "gate": "", "gate_open": false, "ready": true, "picked": false, "label": g.sect, "tone": "gold"}
 	for t: Dictionary in g.region.trips:
 		if t.stage == "kept": continue
-		var ends := _ends(t, Region.site(g, t.site))
+		var ends := Afoot.trip_ends(g, t)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
 		out.roads.append({"from": ends[0], "to": ends[1], "at": 1.0 - u if t.stage == "back" else u, "walk": t.stage == "roam"})
+	for m: Dictionary in Afoot.all_seen(g):
+		var a := Lands.spot(g, m.from)
+		var b := Lands.spot(g, m.to)
+		out.movers.append({"id": m.id, "kind": m.kind, "at": Afoot.pos(g, m), "from": a, "to": b, "part": clampf((g.time - m.start) / maxf(1.0, m.at - m.start), 0, 1), "left": b.x < a.x,
+			"sect": m.sect, "el": Sects.ALL[m.sect].el if m.sect else "", "trouble": Afoot.trouble(g, m), "picked": m.id == mover})
 	return out
 
 func _draw() -> void:
@@ -181,14 +194,21 @@ func _draw() -> void:
 	var k := _k() * zoom
 	draw_set_transform(to_view(Vector2.ZERO), 0, Vector2.ONE * k)
 	RegionArt.land(self, f)
+	var now := Time.get_ticks_msec() / 1000.0
 	for r: Dictionary in f.roads: RegionArt.road(self, r)
+	for m: Dictionary in f.movers: if m.picked: RegionSigns.way(self, m.from, m.to, m.part)
 	# Signs and names grow slower than the land, so there is more room between them the closer one looks.
 	var sign := _k() * pow(zoom, 0.45)
 	var name := _k() * pow(zoom, 0.15)
 	var all: Array = f.places + [f.home]
 	for p: Dictionary in all:
 		draw_set_transform(to_view(p.at), 0, Vector2.ONE * sign)
-		RegionArt.place(self, p, Time.get_ticks_msec() / 1000.0)
+		RegionArt.place(self, p, now)
+	draw_set_transform(to_view(Vector2.ZERO), 0, Vector2.ONE * k)
+	for s: Dictionary in f.skies: RegionSigns.sky(self, s, now)
+	for m: Dictionary in f.movers:
+		draw_set_transform(to_view(m.at), 0, Vector2.ONE * sign * 1.2)
+		RegionSigns.mover(self, m, now)
 	for p: Dictionary in all:
 		if p.label == "": continue
 		var at := to_view(p.at)
@@ -196,6 +216,6 @@ func _draw() -> void:
 		draw_set_transform(at + Vector2(0, 24 * (sign - name)), 0, Vector2.ONE * name)
 		RegionArt.label(self, p, Vector2(at.x, SIZE.x * _k() - at.x) / name)
 	for r: Dictionary in f.roads:
-		draw_set_transform(to_view(_trail_at(r.from, r.to, r.at)), 0, Vector2.ONE * sign)
+		draw_set_transform(to_view(Lands.trail(r.from, r.to, r.at)), 0, Vector2.ONE * sign)
 		RegionArt.party(self, r)
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE)

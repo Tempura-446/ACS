@@ -77,6 +77,7 @@ var faith := FaithPage.new()
 var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
+var afoot := AfootPage.new()
 var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
@@ -204,7 +205,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -473,6 +474,7 @@ func _to(where: String) -> void:
 		"board": board.show("Missions")
 		"world":
 			_site = -1
+			afoot.pick = -1
 			show_world()
 		"people": show_people()
 		"battle": battle.show()
@@ -616,6 +618,7 @@ func follow(text: String, to: int) -> void:
 		open_disciple(to)
 	elif to == -2:
 		_site = -1
+		afoot.pick = -1
 		for s: Dictionary in g.region.sites: if text.begins_with(s.name): _site = s.id
 		show_world()
 	elif to == -3: board.show("Orders")
@@ -634,6 +637,10 @@ func follow(text: String, to: int) -> void:
 	elif to == -16: faith.show()
 	elif to == -17: roam.show()
 	elif to == -18: outer.show()
+	elif to == -19:
+		_site = -1
+		for m: Dictionary in g.afoot.list: if text.begins_with(Afoot.name_of(g, m)): afoot.pick = m.id
+		show_world()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -1379,7 +1386,14 @@ func show_world() -> void:
 		_aim = ""
 		_site = id
 		map.picked = id
+		map.mover = -1
+		afoot.pick = -1
 		_site_panel())
+	map.mover = afoot.pick
+	map.met.connect(func(id: int) -> void:
+		main.sfx.play("tap")
+		afoot.choose(id))
+	modal.set_meta("map", map)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1494,15 +1508,19 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
+	if afoot.panel(into):
+		_pass_drag(into)
+		return
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		realm.panel(into)
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
+		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
 		return
@@ -1516,6 +1534,7 @@ func _site_panel() -> void:
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
+	afoot.place(into, s)
 	_land(into, s)
 	faith.panel(into, s)
 	spell.panel(into, s)
