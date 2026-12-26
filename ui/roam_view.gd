@@ -34,7 +34,7 @@ func things(seen: Dictionary) -> void:
 
 static func _paint(ci: Figure) -> void:
 	var k: String = ci.key
-	var made := Pictures.find("things/" + k, Vector2i(96, 128))
+	var made := Pictures.find("finds/" + k, Vector2i(96, 128))
 	if made:
 		ci.draw_texture_rect(made, Rect2(-Art.FOOT, Vector2(96, 128)), false)
 		return
