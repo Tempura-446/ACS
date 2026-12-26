@@ -197,7 +197,7 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 	match a.power:
 		"strike": Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"bolt":
-			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt"})
+			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt", "el": a.el, "with": "blade"})
 			Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"sweep", "roar":
 			for e: Dictionary in g.enemies.duplicate():

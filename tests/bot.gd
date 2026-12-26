@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "ancestral", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "cell", "ancestral", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -12,11 +12,21 @@ func run(t: Object, seeds: Array) -> void:
 		var marks := {}
 		var built := 0
 		var seen := 0
+		var struck := [0, 0]
+		var still := 0  ## steps in a row in which no time went by
+		var last_time := -1
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
 		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
 			Sim.step(g)
+			still = still + 1 if g.time == last_time else 0
+			last_time = g.time
+			if still > 3000:
+				print("STUCK seed %d at day %.2f: event %s trib %s bout %s" % [s, g.time / float(Data.DAY), g.event, g.trib, g.bout])
+				t.ok(false, "the bot does not get stuck")
+				break
+			for x: Dictionary in g.fx: if x.kind == "joint": struck[int(x.foe)] += 1
 			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
 				for k: String in tally: if l.text.contains(k): tally[k] += 1
 			if Zh.on: _read(g, seen)
@@ -30,7 +40,9 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
-			elif g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			elif g.event:
+				var open_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
+				Events.choose(g, open_[0] if open_ and (open_[0] == 0 or not open_.has(Events.view(g).options.size() - 1)) else Events.view(g).options.size() - 1)
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
 				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
@@ -61,6 +73,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
 		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
 		print("  after tablets %s reborn %d whole %d jars %d bodies %d husks %d freed %d taken %d folk %d peace %.2f" % [g.tablets.map(func(x: Dictionary) -> String: return x.state), g.reborn, g.whole, g.jars.size(), g.husk.bodies, g.husk.n, g.husk.freed, g.husk.taken, g.folk, Souls.steady(g)])
+		print("  new casts %d spells %s cell %s in %d faith %s quests %d/%d joint %d/%d" % [g.casts, g.disciples.map(func(d: Dictionary) -> int: return d.spells.size()), g.held, g.cell.size(), [Faith.villages(g).map(func(x: Dictionary) -> int: return int(x.faith)), g.faith.answered, g.faith.missed, g.faith.miracles], g.quest.done, g.quest.missed, struck[0], struck[1]])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -149,6 +162,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	_deep(g)
 	_after(g)
 	_wild(g)
+	_powers(g)
 	_economy(g)
 	_house(g)
 	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
@@ -337,3 +351,20 @@ func _wild(g: Dictionary) -> void:
 			var p := at + Vector2i(x, y)
 			if g.flags.size() > i or Flags.problem(g, p): continue
 			if Sim.paint(g, "flag_" + els[i % 3], [p]): g.flags[-1].mid = Vector2(g.met[0].x, g.met[0].y) if i == 0 else g.flags[0].mid
+
+## Spells, prayers, prisoners and undertakings.
+func _powers(g: Dictionary) -> void:
+	Steward.settle_simple(g)
+	if g.quest.offers: Quest.swear(g, 0)
+	if g.enemies or War.on(g): return
+	for s: Dictionary in g.region.sites:
+		if s.kind == "village" and Faith.problem(g, s) == "" and g.stock.rice > 40: Faith.shelter(g, s)
+	if g.faith.who < 0 and Faith.villages(g): Faith.choose(g, g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage >= b.stage else b).id)
+	for p: Dictionary in g.faith.prayers.duplicate():
+		for how: String in ["spell", "dream", "give"]: if Faith.answer(g, p.id, how): break
+	for k: String in ["call", "harvest"]: Faith.miracle(g, k)
+	for p: Dictionary in g.cell.duplicate():
+		if Captives.left(g, p).size() > 2 and Captives.ask(g, p): continue
+		if p.trust > 60 and Captives.win(g, p): continue
+		if Captives.feed(g, p): continue
+		if g.time - p.since > 8 * Data.DAY and not Captives.hand_back(g, p, "sell"): Captives.let_go(g, p)

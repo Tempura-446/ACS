@@ -5776,7 +5776,7 @@ The %s wants a rune	%s欲求一道符文
 Marks in a law	功法道印
 Each stage gives a mark to set in the law's tree. One branch is for fighting, the other for the quiet life, and a crown waits above them. Whoever is not told for three days chooses by themselves. Torn pages from ruins and shrines make lost laws whole again.	每进一境，得道印一枚，可铭刻于功法之树。一支主杀伐，一支主清修，其上更有一顶冠印。三日无人指点，便自行抉择。遗迹与古祠中的残页，可补全失传功法。
 Body cultivation 体修	体修
-There is a second way up, for strong bones and thin roots. Switch it on under Qi. Training, sparring and blows taken temper the body, and each time it is ripe a medicine bath lifts one part of it. Qi comes more slowly beside it.	登仙另有一途，宜于骨强根薄之人。可于“灵气”页开启。操练、切磋、受击，皆可淬体；火候一到，便以药浴提升一处。只是同修此道，聚气稍慢。
+There is a second way up, for strong bones and thin roots. Switch it on under Qi. Training, sparring and blows taken temper the body, and each time it is ripe a medicine bath lifts one part of it. Qi comes more slowly beside it.	登仙另有一途，宜于骨强根薄之人。可于「灵气」页开启。操练、切磋、受击，皆可淬体；火候一到，便以药浴提升一处。只是同修此道，聚气稍慢。
 Nine grades of core 金丹九品	金丹九品
 In late Foundation the grade of the golden core is still open. Take in one essence of each element, a day apart, and close the door for a week of stillness. Pick the season and the hour of their law. The page shows what each thing adds.	筑基后期，金丹品阶尚未定数。五行精华各纳其一，每日一枚；闭关静坐七日；再择合乎功法的时令与时辰。页中列明各项增益。
 Drawing talismans 符箓	绘制符箓
@@ -6238,3 +6238,266 @@ Let them go on	送其入轮回
 Everything	一切
 You do not have enough	所需不足
 %s sets out for %s to look for a child who knows us.	%s动身前往%s，寻访一个认得本门的孩子。
+Shell of the tortoise	玄武镇岳
+Ten thousand swords	万剑归宗
+Beat of the wings	鹤翼双击
+Wheel of the five	五行轮转
+They struck as one: %s	敌阵合击：%s
+We struck as one: %s	我阵合击：%s
+What comes next	下一步的图谋
+What comes next.	下一步的图谋。
+A place we have not seen	一处我等未至之地
+Where they hid their supplies	藏匿辎重之处
+The path behind their mountain	他们后山的小径
+Something they carried in a boot	靴中所藏之物
+%s was taken alive%s.	%s被生擒%s。
+ by %s	，出手者%s
+Leave them until tomorrow	明日再来
+Leave them until tomorrow.	明日再来。
+They have told us everything	已知无不言
+Nobody can ask	无人可去审问
+Nobody would have them back	无人愿来赎回
+They hold nobody of ours	对方手中并无我门中人
+They are tired of it	已生倦意
+They trust us	对我等的信任
+%s's way with words	%s的口才
+Somebody others follow	此人乃领头之人
+They looked at the wall, and went on looking at it.	此人面壁不语，看了一夜的墙。
+%s asked %s all evening, and learned the names of three dogs.	%s审了%s一整晚，只问出三条狗的名字。
+The next attack: %s, in %d days, and by which path. They will be weaker by a sixth, because we shall be waiting.	下一次来袭：%s，%d 日之后，走哪条路也已招供。我等以逸待劳，来敌实力减去六分之一。
+beasts, driven our way	被驱赶而来的妖兽
+They camped at %s on the way here, and could draw it from memory.	他们来时曾在%s扎营，凭记忆便能画出地形。
+A sack under a fallen pine: %d spirit stones and 6 herbs.	倒伏的老松之下藏有一袋：灵石 %d 枚，灵草 6 株。
+The path behind the mountain of the %s, and who sleeps on watch there. Their strength counts for 7 less.	%s后山的小径，以及何人守夜时爱打瞌睡。其势力减 7。
+A torn page of an old law, folded very small.	一页古功法残篇，折得极小。
+%s talked. %s	%s招了。%s
+They ate everything, and asked who cooks.	吃得干干净净，还问是谁掌的勺。
+Their pride	傲骨
+What people say of us	我门的风评
+Nobody is waiting for them	无人等其归去
+They laughed, though not at once.	此人笑了，却不是立刻便笑的。
+They fed me when they could have done anything else	落在他们手里，本可任人宰割，他们却给了我一碗热饭
+%s stayed with us	%s留在了我门
+%s came home for a price	%s被赎回山门
+The %s paid %d spirit stones for %s, and counted them twice.	%s以灵石 %d 枚赎回%s，还数了两遍。
+%s came home unharmed	%s毫发无伤归山
+What came home was not %s	归来的，已不是%s
+%s was sent home to the %s, and nothing was asked for.	%s被送回%s，分文未取。
+%s crossed the bridge one way, and ours crossed it the other.	%s自桥这头走去，我门弟子自桥那头归来。
+%s was shown the pass, and did not look back.	放%s出了山口，此人头也不回地去了。
+I went through somebody's mother's kitchen, looking for a map	为寻一张地图，我翻遍了别人记忆里娘亲的灶房
+We searched a soul	我门用了搜魂之术
+%s died in our cell	%s死于我门牢中
+%s did not wake up.	%s再未醒来。
+They ask, politely, what their name is.	此人客客气气地问，自己叫什么名字。
+%s has what %s knew. What is left asks politely what its name is.	%s已得%s所知的一切。剩下的那具躯壳，客客气气地问自己叫什么名字。
+%s is still in our cell	%s仍囚于我门牢中
+%s was gone in the morning, with %d spirit stones and a good rope.	天亮时%s已不见踪影，带走了灵石 %d 枚和一条好绳。
+%s was gone in the morning, with a good rope.	天亮时%s已不见踪影，带走了一条好绳。
+Incense from the villages	村中香火
+Holding cell	囚室
+Keeps three raiders taken alive, dry and fed. Without one there is only the woodshed, and its lock is a joke.	可关押生擒之敌三人，不湿不饿。若无囚室，便只有柴房可用，而柴房那把锁形同虚设。
+No shrine yet	尚无供奉
+A shelf with a bowl	一方供案
+A roadside shrine	路旁小祠
+A temple	庙宇
+They pray for rain	祈雨
+The ponds at %s are cracked mud, and the frogs have gone to stay with relatives.	%s的池塘已干裂见底，青蛙都投亲去了。
+They pray for the sick	为病者祈福
+Half of %s is in bed with a fever, and the other half is carrying water.	%s半村人发热卧床，另外半村人忙着挑水。
+They pray to be safe	祈求平安
+Something has been taking goats at %s. Last night it tried a door.	%s近来屡屡丢羊。昨夜，那东西推了一户人家的门。
+They pray for a child	为走失的孩童祈福
+A child from %s went up into the mist after a kite, and has not come down.	%s有个孩子追着纸鸢进了雾里，至今未归。
+They pray for peace	祈求和睦
+Two families at %s have stopped speaking, and share a well.	%s有两户人家断了来往，却共用一口井。
+They pray for a bridge	祈求造桥
+The river has taken the bridge at %s, with the bridge's own shrine on it.	河水冲走了%s的桥，连桥上的小神龛也一并带走了。
+A golden harvest	五谷丰登
+Every terrace and garden ripens at once	所有灵田药圃，顷刻成熟
+Warm hands	妙手回春
+Everyone at home is healed, and the struck down stand up	门中众人伤势尽愈，倒地者起身
+A quiet heart	心如止水
+The one they pray to: inner demon -40 and insight +15	受香火者：心魔 -40，悟性 +15
+Mist over the pass	雾锁山门
+The next attack loses its way for two days	下一次来袭之敌迷途两日
+Somebody hears it	闻香而来
+A gifted pilgrim comes to stay. Needs a free bed	一位天资出众的香客前来投奔。需有空床
+Nobody lives there	此地无人居住
+Nobody has heard of us yet	世人尚不知我门之名
+They are under our wing	已受我门庇护
+%s is under our wing. An old man has put a bowl of rice on a wall and is looking up at the mountain.	%s已受我门庇护。一位老者在墙头供了碗米饭，正仰望山上。
+%s has built us something: %s.	%s为我门立起供奉：%s。
+They took my name off the shrine	他们把我的名讳从供案上撤下了
+They burn incense to me	有人为我焚香
+Somebody I have never met lit a stick of incense and said my name	素未谋面之人点起一炷香，念了我的名字
+From today the incense is burnt for %s.	自今日起，香火供奉于%s。
+Nobody has been chosen	尚未选定受香火之人
+Not enough force: %d of %d	法力不足：%d / %d
+Our people carried it down to %s, and stayed for tea.	门中弟子将东西送到%s，还留下喝了盏茶。
+%s did it from here, and at %s they are still talking about it.	%s在山上施法便成，%s的人至今仍津津乐道。
+%s spoke to them in a dream. Everyone at %s woke up craving plums, and nothing else.	%s入梦传话。%s众人醒来只想吃梅子，别的一概不记得。
+%s spoke to them in a dream, and in the morning all of %s knew what to do.	%s入梦传话，天亮时%s人人皆知该如何行事。
+Nobody answered %s. The incense there has gone out.	%s的祈愿无人回应，那里的香火灭了。
+They stopped saying my name	他们不再念我的名字了
+%s looks to someone else now.	%s已改奉他人。
+The %s has forbidden incense at %s.	%s禁止%s再为我门焚香。
+Incense from %s. %s	%s香火传来。%s
+Incense: %d of %d	香火：%d / %d
+They are already on the road	敌人已在途中
+A miracle: %s.	神迹显现：%s。
+Hold the pass	守住山门
+Beat back %d attack%s	击退来敌①次
+See the world	云游四方
+Bring %d parties home	%d 队人马平安归山
+Fill the racks	充实兵阁
+Make %d weapons, robes or charms	炼制法器、法袍或佩饰 %d 件
+Keep our word	言出必行
+See %d missions finished	完成委托 %d 桩
+Have %d more of us than today	门人比今日多 %d 人
+Climb	更上层楼
+Rise %d stages in cultivation between us	门中众人合计晋升 %d 层
+Keep the fire lit	炉火不熄
+Refine %d pills	炼丹 %d 枚
+Plant a banner	插旗立界
+Hold %d more place%s beyond the valley	谷外再占①处
+Hear them	聆听祈愿
+Answer %d prayers	回应祈愿 %d 次
+Show what we can do	大显神通
+Cast %d spells	施展神通 %d 次
+Study until the lamps go out	挑灯悟道
+Gain %d insight between us	众人合计增悟性 %d
+Spirit stones: %d	灵石：%d
+Everyone's insight +%d	人人悟性 +%d
+Everyone's loyalty +%d, and fame +8	人人忠诚 +%d，声望 +8
+%d herbs, and two rare ones	灵草 %d 株，另有奇药两味
+Torn pages of a lost law: %d	失传功法残页：%d
+%d ore and hides, and a lump of star iron	矿石与兽皮各 %d，另有星辰铁一块
+You said it aloud, before everyone: %s, within %d days.	你当众立下宏愿：%s，以 %d 日为期。
+The day has come, and it is not done: %s.	期限已至，宏愿未成：%s。
+We said we would, and did not	说好要做的事，终究没做到
+Gifts	馈赠
+We did what we said	言出必践
+It is done, as we said it would be: %s. %s.	宏愿已成，言出必践：%s。%s。
+Call rain	唤雨
+Everything planted within six tiles grows by %d%%	六格之内所种之物，长势增 %d%%
+Hand of spring	回春手
+Heals one of us by %d%% of their health, and gets them back on their feet	为一名门人恢复 %d%% 气血，倒地者可起身
+Walk unseen	隐身
+For %d hours no enemy sees them, and a journey they are on goes better	%d 小时内敌人看不见其身影，若在外行走，行程更顺
+Fold the ground	缩地
+They stand somewhere else at once, with everyone within %d steps of them	瞬息之间移至别处，身周 %d 步内的同门一并前往
+Thunder in the palm	掌心雷
+One enemy takes %d%% of their ordinary blow	一名敌人承受其寻常一击的 %d%%
+True fire	三昧真火
+Everyone around that enemy burns for %d%% of an ordinary blow	那名敌人身周之敌尽受灼烧，伤害为寻常一击的 %d%%
+Stand still	定身
+One enemy cannot move for %d breaths. A captain shakes it off in half the time	一名敌人 %d 息之内动弹不得。首领只受制一半时间
+Flying message	千里传音
+A sect warms to us by %d, and a village believes a little more	与一宗门交情 +%d；若传往村庄，信奉稍增
+Eye of a thousand miles	千里眼
+Shows a place lost in the mist, or finds something new to look for %d days sooner	看清一处隐于雾中之地，或令旧地提前 %d 日再有所获
+Search a soul	搜魂
+A prisoner hides nothing any more. It breaks something in them, and something in us	囚徒再无秘密可藏。此术伤其神魂，亦损我等道心
+The first time I did it, nobody saw. The second time I made sure	头一回使出来，无人瞧见。第二回，我特意让人瞧见
+%s has learned a spell: %s.	%s习得神通：%s。
+They do not know this spell	此人不会这门神通
+They are down	此人已倒地
+They are behind a closed door	此人正在闭关
+Choose a spot	请选一处地方
+Nobody can stand there	那里无处立足
+Nothing is growing here	此处并无作物生长
+Choose one of us	请选一名门人
+They are not hurt	此人并未受伤
+Nobody can see them as it is	此人已然隐去身形
+Choose an enemy	请选一名敌人
+Choose a prisoner	请选一名囚徒
+There is nothing left to find	已无可搜之物
+Choose a place	请选一处所在
+They have only just looked there	那里方才看过
+Nobody lives there to read it	那里无人可收传音
+They had a message only today	今日已传过音了
+%s's hand on my back, and it stopped hurting	%s的手掌按在我背上，便不疼了
+A message on the wind	随风传音
+%s spoke to the wind, and the %s heard every word.	%s对风说话，%s字字听得分明。
+%s spoke to the wind, and %s heard every word.	%s对风说话，%s字字听得分明。
+%s closed both eyes and saw %s, as if from the next hill.	%s闭上双目，%s便如在对面山头一般清晰。
+Answer prayers	回应祈愿
+With a spell if someone can, or from the stores while we have three times as much	有人能施神通便以神通应之；库中存量足有三倍时，亦可开库相助
+%s can learn a spell	%s可习神通
+A prayer from %s	%s的祈愿
+Nobody receives the incense	香火无人承受
+The %s want %s back	%s欲赎回%s
+Trade for %d spirit	换灵石 %d
+Choose an undertaking	择定宏愿
+Spells 神通	神通
+From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.	踏入炼气，便可修习神通：起初一门，最终四门。施展神通耗费法力，睡眠与打坐时恢复。打开门人的「灵气」页，选定神通，再点按山谷中的落点。交战时，选定目标之前时间静止。
+Taken alive 囚徒	生擒囚徒
+Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.	战罢，来犯之敌中总有几人尚存一息。可审问，可施饭，可招揽，亦可让其宗门赎回。囚室可关三人，且关得住。
+Incense 香火	香火
+Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.	在天下图上庇护一座村庄，村民便会渐生信奉。选定受香火之人：香火越旺，聚气越快。但村民有所求，若久无回应，便不再信奉。
+An undertaking 宏愿	宏愿
+Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.	当众立誓，言明宗门十日之内要成何事。每次皆有三愿可择，各有所得。若未达成，不过多几张愁脸罢了。
+Less	收起
+They are coming.	敌人来了。
+Prisoners	囚徒
+Room for %d more.	尚可关押 %d 人。
+They are in the woodshed, which has room for one and a lock that is a joke. A holding cell keeps three.	人关在柴房，只容一人，锁也形同虚设。囚室可关三人。
+One question, one good meal or one offer a day. Those who come to trust us stop looking at the window.	每日可审问一次，或施饭一顿，或招揽一回。渐生信任之人，便不再张望窗外。
+Nobody. When raiders come, some of them are still breathing afterwards.	空无一人。来敌战败之后，总有几人尚存一息。
+A thief, and nobody's	窃贼，无门无派
+Captain of the %s	%s首领
+%s and %s. Best root: %s %d.	%s，%s。最佳灵根：%s %d。
+Silence	守口
+Might still tell us: %s.	或许还能说出：%s。
+There is nothing more to learn from them.	此人已无可说之事。
+Question them, %d%%	审问，%d%%
+A good meal, %s	好饭一顿，%s
+Ask them to stay, %d%%	招揽入门，%d%%
+Exchange for our people	换回门人
+Send them home	送其归山
+Search their soul	搜其神魂
+Wait for news	静候消息
+Settle the %d simple ones	一并处置 %d 件小事
+Our undertaking 宏愿	本门宏愿
+%d days left. %s	尚余 %d 日。%s
+Choose an undertaking 宏愿	择定宏愿
+Say one of them aloud, and the sect has ten days for it. The other two are forgotten.	择其一当众言明，宗门以十日为期。其余二愿，就此作罢。
+No village looks to us yet. Visit one from the World map, and take it under our wing.	尚无村庄仰仗我门。先从天下图遣人造访，再予庇护。
+Open World	打开天下图
+Gathers Qi %d%% faster for it, and grows wiser every day	因香火聚气快 %d%%，悟性日日增长
+Choose another	另择他人
+The smoke rises, and there is nobody there to receive it.	青烟袅袅升起，却无人承受。
+Choose who receives it	选定受香火之人
+Villages under our wing	受我门庇护的村庄
+Faith grows by itself, faster on land we hold, and with every prayer that is answered. A prayer left waiting costs 14.	信奉自会增长，村在我门领地之内则更快；每回应一次祈愿亦增。祈愿若无回应，信奉减 14。
+Miracles	神迹
+%d incense saved, %.1f more each day.	已积香火 %d，每日再增 %.1f。
+They will wait %d more hours.	他们还会等 %d 小时。
+Speak in a dream, %d%%	入梦传话，%d%%
+A spell would answer it: %s.	此愿可用神通回应：%s。
+Who receives the incense?	香火供奉何人？
+They gather Qi faster, and have to answer what is asked. Whoever has it now will mind losing it, and half of what is saved goes out.	受香火者聚气更快，亦须回应所求。现受香火之人失之必有怨言，已积香火也会散去一半。
+%s. Loyalty %d.	%s。忠诚 %d。
+Under our wing. Faith %d. %s.	受我门庇护。信奉 %d。%s。
+Under our wing, a village comes to believe in us, and burns incense to one of us.	村庄受我门庇护，渐生信奉，便会为我门中一人焚香。
+Take them in, %s	予以庇护，%s
+See the prisoners	查看囚徒
+Something needs you	有事待你定夺
+Spells 神通, %d of %d	神通，%d / %d
+Force	法力
+Force comes back by itself, and faster while they sleep or meditate.	法力自行恢复，睡眠与打坐时更快。
+Choose what they learn. Left alone, they choose for themselves in %d days.	为其选定所习神通。若不过问，%d 日后自行择取。
+Learn	修习
+Cast	施展
+Force %d	法力 %d
+Tap a place, then send the spell there.	点选一处所在，再将神通送往。
+Tap the ground.	点按地面。
+Tap one of us.	点按一名门人。
+Tap an enemy.	点按一名敌人。
+Tap a prisoner.	点按一名囚徒。
+Search the soul of %s?	对%s搜魂？
+%s will know everything they know. It takes years of their life's work from them, and one in four does not wake up. Virtue -12, %s's inner demon +18, and gentle people here will think less of us.	%s将尽知其所知。此术毁去对方多年道行，四人之中便有一人再不醒来。德行 -12，%s心魔 +18，门中仁厚之人亦会因此寒心。
+Search it	搜魂
+Carry down %s	送去%s
+Command	号令

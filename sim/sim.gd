@@ -24,7 +24,7 @@ static func new_game(seed_: int, sect: String, hard := 1) -> Dictionary:
 static func _elsewhere(g: Dictionary) -> Array:
 	var out: Array = g.children.duplicate()
 	for t: Dictionary in g.get("tablets", []): out.append_array([t.person, t.life.get("child", {})])
-	for x: Dictionary in g.exiles + g.sky + g.me.hearts: out.append(x.get("person", {}))
+	for x: Dictionary in g.exiles + g.sky + g.me.hearts + g.get("cell", []): out.append(x.get("person", {}))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
 ## Gives a sect saved by an older version whatever has been added since.
@@ -50,6 +50,10 @@ static func upgrade(g: Dictionary) -> void:
 	Flags.fresh(g)
 	Laws.fresh(g)
 	Talisman.fresh(g)
+	Captives.fresh(g)
+	Faith.fresh(g)
+	Quest.fresh(g)
+	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
 	Halls.setup(g)
@@ -164,6 +168,9 @@ static func step(g: Dictionary) -> void:
 		Husk.hourly(g)
 		Golden.hourly(g)
 		Fabao.hourly(g)
+		Spells.hourly(g)
+		Faith.hourly(g)
+		Quest.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -197,6 +204,8 @@ static func step(g: Dictionary) -> void:
 			Spirits.daily(g)
 			Laws.daily(g)
 			Flesh.daily(g)
+			Captives.daily(g)
+			Faith.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)

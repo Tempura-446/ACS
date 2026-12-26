@@ -138,6 +138,12 @@ func go(part: String) -> void:
 	elif part == "z":
 		await grow(20)
 		await afterlife()
+	elif part == "aa":
+		await grow(20)
+		await powers()
+	elif part == "bb":
+		await grow(20)
+		await arrays()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -2216,3 +2222,157 @@ func afterlife() -> void:
 	hud.desk.show()
 	await wait(20)
 	await shot("after-F-desk")
+
+## Each formation against another, lit, and the moment both strike as one.
+func arrays() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	g.goal = 20
+	g.time = 40 * Data.DAY + 12 * Data.HOUR
+	for k: String in ["next_dream", "next_folk", "next_dawn", "next_realm", "next_sky", "next_leave", "next_event"]: g[k] = g.time + 999 * Data.DAY
+	while g.disciples.size() < 7: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		Admission.season(d, 4 + i % 3)
+		d.law = Data.LAWS.keys()[i % 5]
+		d.hp = Person.max_hp(d)
+		d.prio.guard = 3
+	var c := Vector2(World.center(g))
+	for form: String in Battle.FORMS:
+		g.raiding = true
+		g.raid_kind = "rival"
+		g.raid_sect = "iron"
+		g.enemies = []
+		g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+		Battle.prepare(g)
+		Battle.begin(g)
+		g.battle.auto = false
+		g.battle.known[form] = 60.0
+		g.battle.form = form
+		g.battle.order = "hold"
+		while g.enemies.size() < 5: Combat._spawn(g, "rival")
+		g.enemies = g.enemies.slice(0, 6)
+		for x: Dictionary in g.enemies: x.erase("captain")
+		Battle.captain(g)
+		for i in g.enemies.size():
+			var e: Dictionary = g.enemies[i]
+			e.pos = c + Vector2(9, 0) + Vector2.from_angle(i * TAU / 6) * 2.4
+			e.max_hp = 4000.0
+			e.hp = 4000.0
+			e.aim = "people"
+		for d: Dictionary in g.disciples:
+			d.pos = c + Vector2.from_angle(d.id) * 2
+			d.hp = Person.max_hp(d)
+			d.downed = false
+		main.speed = 0
+		var mid := c + Vector2(9, 0)
+		for i in g.disciples.size(): g.disciples[i].pos = c + Vector2(4, 0) + Battle.seat(g, g.disciples[i], Vector2(1, 0))
+		for i in 6:
+			Sim.step(g)
+			await wait(1)
+		main.focus_on(mid - Vector2(2.5, 0), true)
+		for x in hud.toasts.get_children(): x.queue_free()
+		await wait(40)
+		await shot("array-%s-1" % form)
+		g.battle.joint = {"us": Battle.JOINT, "them": Battle.JOINT - 6.0}
+		Sim.step(g)
+		await wait(38)
+		await shot("array-%s-2" % form)
+		g.enemies.clear()
+		g.raiding = false
+
+## Spells, prisoners, incense and what the sect has sworn to do.
+func powers() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	g.goal = 20
+	g.time = 40 * Data.DAY + 10 * Data.HOUR
+	for k: String in ["next_dream", "next_folk", "next_dawn", "next_realm", "next_sky", "next_leave", "next_event"]: g[k] = g.time + 999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 200
+	main.speed = 0
+	var d: Dictionary = g.disciples[0]
+	Admission.season(d, 7)
+	d.spells = {"rain": 4, "soul": 0}
+	hud._tab = "Qi"
+	hud.open_disciple(d.id)
+	await wait(20)
+	down(hud)
+	await wait(8)
+	await shot("pow-1-spells")
+	hud.close_sheet()
+	for r: Dictionary in g.rooms: if r.type == "field": r.growth = 0.4
+	hud.spell.start(d, "rain")
+	var field: Dictionary = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "field")[0]
+	main.focus_on(Vector2(field.x + 1, field.y + 1), true)
+	await wait(20)
+	await shot("pow-2-aim")
+	hud.spell.fall(Vector2(field.x + 1, field.y + 1))
+	await wait(50)
+	await shot("pow-3-rain")
+	for i in 3:
+		g.raid_sect = ["iron", "cinder", "iron"][i]
+		g.band = {"kind": "rival" if i < 2 else "thief"}
+		if i == 1: Goals.LIST.size()
+		var e := {"id": 9000 + i, "human": true, "captain": i == 0, "name": "Captain", "pos": Vector2.ZERO}
+		if i == 1:
+			var spot := Sim.suggest(g, "cell", "timber")
+			g.rooms.append({"id": g.next_id, "type": "cell", "mat": "timber", "x": spot.x, "y": spot.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+			g.next_id += 1
+			g.cell[0].pos = Vector2(spot.x, spot.y) + Vector2(0.4, 1)
+		for _k in 200:
+			if g.cell.size() > i: break
+			Captives.take(g, e, d)
+	Captives.ask(g, g.cell[0])
+	g.cell[1].trust = 62.0
+	hud.cell.show()
+	await wait(20)
+	await shot("pow-4-cell")
+	hud.close_sheet()
+	main.focus_on(g.cell[0].pos, true)
+	main.cam.zoom = Vector2(2, 2)
+	await wait(60)
+	await shot("pow-5-map")
+	main.cam.zoom = Vector2(1.1, 1.1)
+	var them: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")
+	for i in 3:
+		them[i].visits = 1
+		them[i].known = true
+		them[i].owner = ""
+		if i: Faith.shelter(g, them[i])
+		if i: for _k in 10: Faith.warm(g, them[i], 3 + i * 3)
+	hud._site = them[0].id
+	hud.show_world()
+	await wait(20)
+	await shot("pow-6-village")
+	hud.close_modal()
+	Faith.shelter(g, them[0])
+	Faith.choose(g, d.id)
+	d.force = 100.0
+	g.faith.incense = 52.0
+	g.faith.prayers = [{"id": 1, "kind": "drought", "site": them[1].id, "until": g.time + 30 * Data.HOUR}]
+	hud.faith.show()
+	await wait(20)
+	await shot("pow-7-faith")
+	down(hud)
+	await wait(8)
+	await shot("pow-8-miracles")
+	hud.close_sheet()
+	Quest._offer(g)
+	hud.desk.show()
+	await wait(20)
+	await shot("pow-9-desk")
+	Quest.swear(g, 0)
+	await wait(20)
+	await shot("pow-A-sworn")
+	hud.close_sheet()
+	hud.spell._sure(d, {"id": g.cell[0].id})
+	await wait(20)
+	await shot("pow-B-soul")
+	hud.close_modal()
+	for id: String in ["spell", "captive", "faith", "quest"]:
+		hud.desk.teach(id)
+		await wait(20)
+		await shot("pow-C-" + id)
+		hud.close_modal()

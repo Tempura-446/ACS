@@ -276,7 +276,7 @@ static func _do(g: Dictionary, d: Dictionary, foe: Dictionary, it: Dictionary) -
 	match it.fab.power:
 		"strike", "stun":
 			if not g.enemies.has(foe): return
-			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt"})
+			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt", "el": it.el, "with": "blade"})
 			if it.fab.power == "stun" and g.time - foe.get("awed", -999) > 45:
 				foe.awed = g.time
 				foe.cool = maxi(foe.cool, 0) + 14
