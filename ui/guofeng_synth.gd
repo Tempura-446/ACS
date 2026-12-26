@@ -14,6 +14,7 @@ const CLIP_SPECS := [
 	["sizzle", 33], ["page", 34], ["splash", 35], ["rise", 36],
 	["chime", 41], ["frost", 42], ["ember", 43], ["bird", 44], ["cricket", 45],
 	["rain", 51], ["wind", 52], ["stream", 53], ["night_air", 54],
+	["aegis_raise", 61], ["aegis_strike", 62], ["aegis_break", 63],
 ]
 
 static func build_all() -> Dictionary:
@@ -67,6 +68,9 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 		"wind": return _wind_loop(r)
 		"stream": return _stream_loop(r)
 		"night_air": return _night_loop(r)
+		"aegis_raise": return _aegis_raise()
+		"aegis_strike": return _aegis_strike(r)
+		"aegis_break": return _aegis_break(r)
 		_: return _wood_tap(r)
 
 # --- packing & normalization ---
@@ -687,3 +691,87 @@ static func _night_loop(r: RandomNumberGenerator) -> AudioStreamWAV:
 		mid = lerpf(mid, x, 0.28)
 		raw[i] = (low * 1.1 + (mid - low) * 0.14) * sway
 	return _fold_loop(raw, n, over, 0.70)
+
+# --- Mountain-guarding formation (护山大阵) SFX ---
+
+## Raising the dome: deep pillar resonance swelling into a luminous pentatonic jade-bronze chord.
+static func _aegis_raise() -> AudioStreamWAV:
+	var secs := 1.65
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph_lo := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var rise_hz := lerpf(82.4, 164.8, minf(1.0, t / 0.75))
+		ph_lo += TAU * rise_hz * inv_r
+		var env := minf(1.0, t * 4.0) * exp(-maxf(0.0, t - 0.55) * 2.1)
+		out[i] = (sin(ph_lo) * 0.7 + sin(ph_lo * 1.5) * 0.35) * env
+	var chimes := [[0.22, 329.63, 0.5], [0.34, 493.88, 0.6], [0.46, 659.25, 0.75], [0.56, 987.77, 0.45]]
+	for ch: Array in chimes:
+		var from := int(float(ch[0]) * RATE)
+		var w := TAU * float(ch[1]) * inv_r; var cw := cos(w); var sw := sin(w)
+		var c := 1.0; var s := 0.0
+		var dec := exp(-2.4 * inv_r); var e := float(ch[2])
+		for i in range(from, n):
+			out[i] += s * e * minf(1.0, float(i - from) / 90.0)
+			var nc := c * cw - s * sw; s = s * cw + c * sw; c = nc
+			e *= dec
+	return _pack(out, 0.82)
+
+## Striking back: crystalline arcane crack + resonant descending discharge pulse.
+static func _aegis_strike(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.92
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var w_hi := TAU * 1567.98 * inv_r; var cwh := cos(w_hi); var swh := sin(w_hi)
+	var w_hi2 := TAU * 2349.32 * inv_r; var cwh2 := cos(w_hi2); var swh2 := sin(w_hi2)
+	var ch1 := 1.0; var sh1 := 0.0; var ch2 := 1.0; var sh2 := 0.0
+	var kh1 := exp(-5.8 * inv_r); var eh1 := 0.7
+	var kh2 := exp(-9.2 * inv_r); var eh2 := 0.48
+	var nk := exp(-24.0 * inv_r); var ne := 0.55
+	var low := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		ph += TAU * (110.0 + 360.0 * exp(-t * 14.0)) * inv_r
+		low = lerpf(low, r.randf_range(-1.0, 1.0), 0.35)
+		var body := sin(ph) * exp(-t * 3.8) * 0.85
+		out[i] = (body + sh1 * eh1 + sh2 * eh2 + low * ne) * minf(1.0, t * 220.0)
+		var nc1 := ch1 * cwh - sh1 * swh; sh1 = sh1 * cwh + ch1 * swh; ch1 = nc1
+		var nc2 := ch2 * cwh2 - sh2 * swh2; sh2 = sh2 * cwh2 + ch2 * swh2; ch2 = nc2
+		eh1 *= kh1; eh2 *= kh2; ne *= nk
+	return _pack(out, 0.84)
+
+## Dome shattering: cascading crystal shards over a collapsing low bronze-gong fall.
+static func _aegis_break(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.45
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var low := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		ph += TAU * (118.0 * exp(-t * 0.95) + 42.0) * inv_r
+		low = lerpf(low, r.randf_range(-1.0, 1.0), 0.14 + 0.5 * exp(-t * 16.0))
+		out[i] = (sin(ph) * 0.95 + low * 0.75) * exp(-t * 2.15) * minf(1.0, t * 140.0)
+	# Cascading crystalline shards
+	for _s in 9:
+		var at := int(r.randf_range(0.0, 0.42) * RATE)
+		var dur := mini(int(r.randf_range(0.16, 0.38) * RATE), n - at)
+		var w := TAU * r.randf_range(1600.0, 4600.0) * inv_r
+		var cw := cos(w); var sw := sin(w)
+		var c := 1.0; var s := 0.0
+		var dec := exp(-r.randf_range(9.0, 18.0) * inv_r)
+		var e := r.randf_range(0.28, 0.55)
+		for j in dur:
+			out[at + j] += s * e
+			var nc := c * cw - s * sw; s = s * cw + c * sw; c = nc
+			e *= dec
+	return _pack(out, 0.84)
+
