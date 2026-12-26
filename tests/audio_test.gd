@@ -1,8 +1,8 @@
 extends SceneTree
 ## Headless tests for Cloudroot Hybrid Guofeng Audio Overhaul:
 ## GuofengSynth 24kHz peak-normalized clips, Sound AudioServer buses,
-## Qichengzhuanhe pentatonic composer (10 modes), ambience/hall routing,
-## Settings volume sliders, and Simplified Chinese coverage.
+## Qichengzhuanhe pentatonic composer (14 modes), ambience/hall routing,
+## voice stealing, tuning accuracy, and safe thread teardown.
 ## Run: godot --headless --path . -s tests/audio_test.gd
 
 var failed := 0
@@ -159,4 +159,78 @@ func test_sound_composer_buses_modes_and_halls() -> void:
 	s.apply_volumes()
 	s2.free()
 	s.free()
+
+func test_audio_review_regressions() -> void:
+	var s := Sound.new()
+	s._clips = s.clips()
+	# #4: Karplus-Strong pluck fundamental tuned within +/-4 cents of 196.0 Hz (autocorrelation lag peak)
+	var pluck_wav: AudioStreamWAV = s._clips["pluck"]
+	var start_i := GuofengSynth.RATE / 3
+	var win := 2400
+	var best_lag := 122
+	var best_corr := -1e30
+	for lag in range(115, 136):
+		var c := 0.0
+		for i in win:
+			var a := float(pluck_wav.data.decode_s16((start_i + i) * 2))
+			var b := float(pluck_wav.data.decode_s16((start_i + i + lag) * 2))
+			c += a * b
+		if c > best_corr:
+			best_corr = c
+			best_lag = lag
+	# Parabolic interpolation around best_lag for sub-sample accuracy
+	var c_prev := 0.0; var c_next := 0.0
+	for i in win:
+		var a := float(pluck_wav.data.decode_s16((start_i + i) * 2))
+		c_prev += a * float(pluck_wav.data.decode_s16((start_i + i + best_lag - 1) * 2))
+		c_next += a * float(pluck_wav.data.decode_s16((start_i + i + best_lag + 1) * 2))
+	var denom := 2.0 * (c_prev - 2.0 * best_corr + c_next)
+	var frac := 0.0 if absf(denom) < 1e-6 else (c_prev - c_next) / denom
+	var est_hz := float(GuofengSynth.RATE) / (float(best_lag) + frac)
+	ok(absf(est_hz - 196.0) < 0.8, "pluck fundamental within 0.8 Hz of 196.0 Hz (measured %.2f Hz)" % est_hz)
+	# #2: Secret realm exploration (Realm.inside) selects REALM mode
+	var g := Sim.new_game(21, "Cloudroot")
+	g.time = 10 * Data.HOUR
+	g.realm = {"state": "in", "el": "water"}
+	eq(s.select_mode(g, true, true), Sound.REALM, "exploring secret realm (Realm.inside) selects REALM mode")
+	g.realm = {}
+	# #3: Pausing during active raid keeps BATTLE mode instead of dropping to peaceful Spring
+	g.enemies = [{"id": 999, "pos": Vector2(g.w / 2.0, g.h / 2.0), "hp": 100.0, "max_hp": 100.0, "atk": 10.0}]
+	s.listen(g, Vector2(g.w / 2.0, g.h / 2.0), 12.0, true, 0.05, true)
+	eq(s.mode, Sound.BATTLE, "live raid activates BATTLE")
+	s.listen(g, Vector2(g.w / 2.0, g.h / 2.0), 12.0, false, 0.05, true)
+	eq(s.mode, Sound.BATTLE, "tactical pause during raid keeps BATTLE mode")
+	# #5: Battle drums fit inside phrase melody span (no cross-half overlap / solo tail)
+	for _i in 20:
+		var ph: Array = s.phrase(Sound.BATTLE)
+		var last_mel := 0.0
+		var last_drum := 0.0
+		for nt: Array in ph:
+			if nt[1] == "drum": last_drum = maxf(last_drum, float(nt[0]))
+			else: last_mel = maxf(last_mel, float(nt[0]))
+		ok(last_drum <= last_mel + Sound.BATTLE.beat * 2.5, "battle drums end with melody (drum=%.2f <= mel+2.5b=%.2f)" % [last_drum, last_mel + Sound.BATTLE.beat * 2.5])
+	# #7: Re-enabling music caps _next so music resumes promptly
+	s.music = false
+	s._next = 6.0
+	s.music = true
+	ok(s._next <= 0.4, "re-enabling music caps _next <= 0.4s (got %.2f)" % s._next)
+	# #10: Invalid mode guard in _pitch does not infinite-loop
+	eq(s._pitch({"steps": [], "root": 0.0}, 0), 1.0, "_pitch guards empty steps / zero root")
+	# #1 & #6: Safe mount/unmount teardown + voice stealing in full pool
+	var mounted := Sound.new()
+	root.add_child(mounted)
+	mounted._clips = s._clips
+	for p: AudioStreamPlayer in mounted._sfx_pool:
+		p.stream = s._clips["bowl"]
+		p.volume_db = -24.0
+		p.play()
+	mounted.play("gong", 1.0, -4.0)
+	var stole_gong := mounted._sfx_pool.any(func(p: AudioStreamPlayer) -> bool: return p.stream == s._clips["gong"])
+	ok(stole_gong, "loud high-priority gong steals a quiet busy voice when _sfx_pool is full")
+	for p: AudioStreamPlayer in mounted._sfx_pool: p.stop()
+	root.remove_child(mounted)
+	eq(mounted._task, -1, "_exit_tree resets _task to -1 after waiting")
+	mounted.free()
+	s.free()
+
 

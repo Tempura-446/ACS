@@ -36,7 +36,10 @@ Per `docs/ROADMAP.md` (*The music 音律* & *0.21.2*), `ui/hud.gd`, `ui/main.gd`
      - `sfx.music_vol: float` (`0.0..1.0`, default `0.85`), `sfx.effects_vol: float` (default `0.90`), `sfx.ambience_vol: float` (default `0.75`)
      - `sfx.apply_volumes()` (also called automatically by property setters once `_ready()` has run)
    - Suggested new English strings for `lang/zh.tsv`: `Ambience on`, `Ambience off`, `Music volume`, `Effects volume`, `Ambience volume`.
+   - Note: until a separate Ambience switch lands in Settings, `Ambience` bus muting is currently coupled with `effects` (`ambience and effects`) so toggling `Sounds off` still silences rain/wind cleanly as before.
    - Tip: keep float volume values out of `_sheet_sig` in `show_settings()` and set `slider.scrollable = false` so dragging a slider inside the `ScrollContainer` never rebuilds or fights scroll.
 3. **One-Word Mood Override & Title Screen Fade** (`ui/main.gd`):
    - Call `sfx.set_mood(word)` with `"title"`, `"spring"`, `"summer"`, `"late_summer"`, `"autumn"`, `"winter"`, `"night"`, `"town"`, `"roam"`, `"realm"`, `"tribulation"`, `"raid"`, `"battle"`, `"wedding"`, `"death"`, or `"auto"` (`""`) to resume automatic inference.
    - In `ui/main.gd:193`, changing `if playing: sfx.listen(...)` to `sfx.listen(g, ..., running, dt, playing)` (optional 6th parameter, defaults to `true`) activates `TITLE` music on the title screen and fades valley rain/wind out cleanly on "Save and leave".
+4. **Unrelated v0.21.2 Test Note** (`tests/ui_ux_test.gd`):
+   - `FakeValley` in `tests/ui_ux_test.gd` needs `var paint_pillars := false` for v0.21.2's `Hud.cancel_place()` / `start_paint()`. Left untouched here to keep this PR strictly audio-only.

@@ -62,7 +62,7 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 		"chime": return _chime()
 		"frost": return _frost(r)
 		"ember": return _ember(r)
-		"bird": return _bird(r)
+		"bird": return _bird()
 		"cricket": return _cricket()
 		"rain": return _rain_loop(r)
 		"wind": return _wind_loop(r)
@@ -100,14 +100,14 @@ static func _pack(v: PackedFloat32Array, peak_target := 0.8, loop := false) -> A
 		wav.loop_end = n
 	return wav
 
-## Seamless loop fold: blends raw[n..n+over) onto raw[0..over) with a raised-cosine crossfade.
+## Seamless loop fold: blends raw[n..n+over) onto raw[0..over) with an equal-power crossfade (constant RMS).
 static func _fold_loop(raw: PackedFloat32Array, n: int, over: int, peak_target := 0.72) -> AudioStreamWAV:
 	var out := PackedFloat32Array()
 	out.resize(n)
 	for i in n:
 		if i < over:
-			var t := 0.5 - 0.5 * cos(PI * float(i) / float(over))
-			out[i] = lerpf(raw[n + i], raw[i], t)
+			var u := PI * 0.5 * float(i) / float(over)
+			out[i] = raw[n + i] * cos(u) + raw[i] * sin(u)
 		else:
 			out[i] = raw[i]
 	# Ensure broadband loops (like rain) never step sharply across the sample n-1 -> 0 wrap
@@ -120,7 +120,8 @@ static func _fold_loop(raw: PackedFloat32Array, n: int, over: int, peak_target :
 
 ## Plucked silk string (guzheng / pipa): Karplus-Strong with pluck-position comb notch + wood body resonance.
 static func _string(r: RandomNumberGenerator, hz: float, secs: float, damp: float, pos_div: int, bright: float) -> AudioStreamWAV:
-	var period := maxi(8, roundi(float(RATE) / hz))
+	# Compensate for the -0.5 sample phase delay of the 2-tap averaging loop filter (195.92 Hz vs 196.0 Hz, -0.71 cents).
+	var period := maxi(8, roundi(float(RATE) / hz + 0.5))
 	var ring := PackedFloat32Array()
 	ring.resize(period)
 	var prev_n := 0.0
@@ -565,7 +566,7 @@ static func _ember(r: RandomNumberGenerator) -> AudioStreamWAV:
 	return _pack(out, 0.78)
 
 ## Melodic mountain songbird two-chirp phrase (Spring/Summer daytime ambience).
-static func _bird(r: RandomNumberGenerator) -> AudioStreamWAV:
+static func _bird() -> AudioStreamWAV:
 	var secs := 0.56
 	var n := int(RATE * secs)
 	var out := PackedFloat32Array()

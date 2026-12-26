@@ -39,7 +39,9 @@ const LEAD_DB := {"flute": -21.0, "xiao": -20.5, "erhu": -21.5, "pluck": -17.5, 
 
 var music := true:
 	set(v):
+		var was := music
 		music = v
+		if music and not was: _next = minf(_next, 0.35)
 		if _buses_ready: apply_volumes()
 var effects := true:
 	set(v):
@@ -51,7 +53,9 @@ var ambience := true:
 		if _buses_ready: apply_volumes()
 var music_vol := 0.85:
 	set(v):
+		var was := music_vol
 		music_vol = clampf(v, 0.0, 1.0)
+		if music_vol > 0.001 and was <= 0.001: _next = minf(_next, 0.35)
 		if _buses_ready: apply_volumes()
 var effects_vol := 0.90:
 	set(v):
@@ -104,7 +108,9 @@ func _ready() -> void:
 	_task = WorkerThreadPool.add_task(_make)
 
 func _exit_tree() -> void:
-	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
 
 func ready_now() -> bool:
 	return _clips.size() > 0
@@ -188,14 +194,21 @@ func _mode_by_word(word: String) -> Dictionary:
 		"death", "mourn": return MOURN
 		_: return {}
 
-func select_mode(g: Dictionary, playing: bool, running: bool) -> Dictionary:
+func _alarmed(g: Dictionary, running: bool) -> bool:
+	if g.is_empty() or g.get("enemies", []).is_empty(): return false
+	if running: return Combat.alarm(g)
+	var band: Dictionary = g.get("band", {})
+	return band.get("kind", "") != "thief" or bool(band.get("seen", false))
+
+func select_mode(g: Dictionary, playing: bool, running: bool, precomputed_alarm := -1) -> Dictionary:
 	if _mood_override != "":
 		var forced := _mode_by_word(_mood_override)
 		if not forced.is_empty(): return forced
 	if not playing or g.is_empty(): return TITLE
 	if not g.get("trib", {}).is_empty(): return TRIBULATION
-	if running and not g.get("enemies", []).is_empty() and Combat.alarm(g): return BATTLE
-	if Realm.fighting(g): return REALM
+	var is_alarmed: bool = (precomputed_alarm == 1) if precomputed_alarm >= 0 else _alarmed(g, running)
+	if is_alarmed: return BATTLE
+	if Realm.inside(g) or Realm.fighting(g): return REALM
 	if Roam.here(g) and Roam.biome(g) == "town": return TOWN
 	if Roam.walking(g): return ROAM
 	var h := Brain.hour(g)
@@ -208,19 +221,38 @@ func play(clip: String, pitch := 1.0, db := -8.0) -> void:
 
 func _play_on(pool: Array[AudioStreamPlayer], clip: String, pitch: float, db: float) -> void:
 	if not _clips.has(clip) or pool.is_empty(): return
+	var target: AudioStreamPlayer = null
 	for p in pool:
-		if p.playing: continue
-		p.stream = _clips[clip]
-		p.pitch_scale = pitch
-		p.volume_db = db
-		p.play()
-		return
+		if not p.playing:
+			target = p
+			break
+	if target == null:
+		# Voice stealing: prefer the quietest playing voice softer than db, else the furthest-along voice.
+		var quiet_best: AudioStreamPlayer = null
+		var quiet_db := db
+		var oldest: AudioStreamPlayer = pool[0]
+		var oldest_prog := -1.0
+		for p in pool:
+			if p.volume_db < quiet_db:
+				quiet_db = p.volume_db
+				quiet_best = p
+			var len_s := p.stream.get_length() if p.stream != null else 1.0
+			var prog := p.get_playback_position() / maxf(0.05, len_s)
+			if prog > oldest_prog:
+				oldest_prog = prog
+				oldest = p
+		target = quiet_best if quiet_best != null else oldest
+	target.stream = _clips[clip]
+	target.pitch_scale = pitch
+	target.volume_db = db
+	target.play()
 
 ## Tells the music, ambience and halls what the valley is doing.
 func listen(g: Dictionary, at: Vector2, reach: float, running: bool, dt: float, playing := true) -> void:
 	var was_danger := danger
-	danger = playing and running and not g.is_empty() and not g.get("enemies", []).is_empty() and Combat.alarm(g)
-	var next_mode := select_mode(g, playing, running)
+	var is_alarmed := playing and _alarmed(g, running)
+	danger = is_alarmed
+	var next_mode := select_mode(g, playing, running, 1 if is_alarmed else 0)
 	if next_mode != mode:
 		var urgent := (next_mode == BATTLE or next_mode == TRIBULATION) or (was_danger and not danger)
 		mode = next_mode
@@ -302,8 +334,10 @@ func _process(dt: float) -> void:
 	_tune = phrase(mode)
 
 func _pitch(m: Dictionary, step: int) -> float:
-	var steps: Array = m.steps
-	var p := pow(2.0, (steps[posmod(step, steps.size())] + 12 * floori(step / float(steps.size()))) / 12.0) * float(m.root) / 196.0
+	var steps: Array = m.get("steps", [])
+	var root_hz: float = float(m.get("root", 0.0))
+	if steps.is_empty() or root_hz <= 0.0: return 1.0
+	var p := pow(2.0, (steps[posmod(step, steps.size())] + 12 * floori(step / float(steps.size()))) / 12.0) * root_hz / 196.0
 	# Keep every emitted pitch strictly inside (0.21, 4.9) via octave wrap (preserves scale degree exactly).
 	while p >= 4.9: p *= 0.5
 	while p <= 0.21: p *= 2.0
@@ -325,6 +359,10 @@ func phrase(m: Dictionary) -> Array:
 	var beat: float = float(m.beat)
 	var has_drums: bool = m.get("drums", false)
 	var lead_db: float = LEAD_DB.get(lead, -20.0)
+	var span := beat
+	for mn: Array in _motif: span += float(mn[1]) * beat
+	var drum_hits := maxi(2, int(span / (beat * 2.0)))
+	var second_pad_step := 2 if (m.steps.size() > 1 and int(m.steps[1]) == 3) else 3
 	var t := 0.0
 	for turn in 2:
 		# Anchor bass & soft cloud-sea fifth pad on each half-phrase
@@ -332,9 +370,9 @@ func phrase(m: Dictionary) -> Array:
 		if not has_drums and turn == 0:
 			out.append([t, "pad", _pitch(m, 0), -26.5])
 		elif not has_drums and turn == 1:
-			out.append([t, "pad", _pitch(m, 3), -27.5])
+			out.append([t, "pad", _pitch(m, second_pad_step), -27.5])
 		if has_drums:
-			for i in 8:
+			for i in drum_hits:
 				var dt_off := i * beat * 2.0
 				out.append([t + dt_off, "drum", [1.0, 0.82, 1.25, 0.85][i % 4], -13.5 if i % 4 == 0 else -19.5])
 		for i in _motif.size():
@@ -363,9 +401,11 @@ func phrase(m: Dictionary) -> Array:
 
 # --- making the sounds ---
 
+func _set_clips(c: Dictionary) -> void:
+	_clips = c
+
 func _make() -> void:
-	var c := clips()
-	(func() -> void: _clips = c).call_deferred()
+	call_deferred("_set_clips", clips())
 
 func clips() -> Dictionary:
 	return GuofengSynth.build_all()
