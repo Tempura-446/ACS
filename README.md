@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.23.0`)
+## Latest Release (`v0.24.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.23.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.23.0/Cloudroot-0.23.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.23.0/Cloudroot-0.23.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.24.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.24.0, the will of heaven 天道**: Choose who watches over a sect: a heaven that is constant, one that rests, or one that throws dice. Nine heavens to climb after a first win, two dials for growth and enemies, and eight letters that give a friend the same valley.
 - **v0.23.0, four guardians and twelve signs 四象生肖**: Everyone is born under a sign, twelve jades lie somewhere in the world, and four guardians look in, each in its own season, each with a trial of its own.
 - **v0.22.3, light on its feet 身轻如燕**: Pages open two to four times faster in Chinese, the valley asks half as much of the phone for every picture, and it stops at sixty pictures a second to stay cool.
 - **v0.22.2, a lighter pack 行囊**: Three save places, and sects that can be copied to a file. A handbook 万法阁 that opens beside any name you hold a finger on, deeds 功绩 across all games, livelier first days, somebody to keep the desk, and one tap to arm or call everyone.

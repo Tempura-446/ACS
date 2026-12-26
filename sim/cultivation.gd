@@ -58,6 +58,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	out.append_array(Climate.qi(g, d, room))
 	if Fate.sum(g, "qi"): out.append(["Our fate", int(Fate.sum(g, "qi"))])
+	if Heaven.qi(g): out.append(["The will of heaven", Heaven.qi(g)])
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])

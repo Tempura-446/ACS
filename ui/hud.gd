@@ -51,6 +51,7 @@ var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var signs := SignsPage.new()
+var heaven := HeavenPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -218,7 +219,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1446,6 +1447,7 @@ func show_settings(from_log := false) -> void:
 			btn("Voices", show_voices),
 			btn("Handbook 万法阁", codex.show),
 			btn("Deeds 功绩", codex.deeds),
+			btn("The will of heaven 天道", heaven.show),
 			btn("Updates", updates.show),
 			btn("Copy how it runs", func() -> void:
 				DisplayServer.clipboard_set(Guard.so_far())
@@ -2233,14 +2235,14 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "place": -1}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "place": -1, "heaven": HeavenPage.fresh()}
 
 ## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
 func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	if fresh and replaces and place < 0:
 		place = SaveGame.free_spot()
 		replaces = place < 0
-	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain"}
+	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "heaven": HeavenPage.fresh()}
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
@@ -2262,8 +2264,14 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ways.add_child(c)
 		v.add_child(ways)
-	pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
-	v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
+	var how: Dictionary = _new.heaven
+	if how.step == 0:
+		pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
+		v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
+	how.hard = _new.hard
+	v.add_child(heaven.card(how, func() -> void: heaven.choose(how, func() -> void:
+		_new.hard = how.hard
+		_new_sect(replaces, false))))
 	pick.call("endless", ["To the Golden Core", "Endless"])
 	v.add_child(lab("No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out." if _new.endless else "Raise the first Golden Core. You can go on without an end after that.", 16, Look.MUTED))
 	pick.call("scroll", ["The long scroll", "No story"])
@@ -2278,7 +2286,7 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	var was_lost: bool = g.lost
 	v.add_child(row([btn("Back", func() -> void: show_title(can_go_on and not was_lost)), btn("Begin", func() -> void:
 		_show_bars()
-		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard, _new.place)
+		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard, _new.place, how)
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)

@@ -1326,6 +1326,10 @@ func test_every_tale() -> void:
 				if g.event.is_empty(): continue
 				var v := Events.view(g)
 				ok("{" not in v.title + v.text + str(v.options.map(func(o: Array) -> String: return o[0] + o[1])), "%s has no gaps: %s" % [id, v])
+				var had: Dictionary = g.stock.duplicate()
+				for res: String in g.stock: g.stock[res] = 0
+				ok(Events.view(g).options.any(func(o: Array) -> bool: return o[2]), "%s can be answered with empty stores" % id)
+				g.stock.assign(had)
 				ok(v.options[i][2], "%s option %d affordable when rich" % [id, i])
 				var from: Dictionary = Roam.trip(g).loot if t.at == "roam" else g.stock
 				var before: int = from.herbs
@@ -7772,3 +7776,138 @@ func test_signs_in_chinese() -> void:
 	for n: int in [5, 6]: said.append("We gave it our word: no tree falls for %d more hours." % n)
 	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
 	Zh.turn(false)
+
+# --- the will of heaven ---
+
+func test_heaven_paces() -> void:
+	var usual := game()
+	eq([Heaven.gap(usual), Heaven.size(usual), Heaven.news(usual), Heaven.hit(usual), Heaven.health(usual), Heaven.qi(usual)], [1.0, 1.0, 1.0, 1.0, 1.0, 0], "the constant heaven is the game as it always was")
+	var idle := game()
+	Heaven.begin(idle, {"way": "idle"})
+	ok(Heaven.gap(idle) > 1.5 and Heaven.size(idle) > 1 and not Heaven.great(idle), "the resting one leaves time and sends more")
+	var wild := game()
+	Heaven.begin(wild, {"way": "fickle"})
+	var gaps := []
+	var sizes := []
+	for i in 400:
+		gaps.append(Heaven.gap(wild))
+		sizes.append(Heaven.size(wild))
+		if sizes[-1] >= Heaven.GREAT: ok(gaps[-1] >= 0.9, "what is terrible leaves time to get ready")
+	ok(gaps.min() < 0.6 and gaps.max() > 1.7 and sizes.min() < 0.6 and sizes.max() > 1.5, "the changing one throws dice")
+	ok(absf(sizes.reduce(func(a: float, b: float) -> float: return a + b) / 400 - 1.05) < 0.06, "and is no heavier than the others over time")
+
+func test_danger_is_announced() -> void:
+	var g := game()
+	g.heaven.size = 1.5
+	g.next_raid = g.time + 6 * Data.DAY
+	Heaven.hourly(g)
+	ok(g.heaven.told < 0, "not too early")
+	g.time = g.next_raid - int(2.5 * Data.DAY)
+	var n: int = g.log.size()
+	Heaven.hourly(g)
+	Heaven.hourly(g)
+	ok(g.heaven.told == g.next_raid and g.log.size() == n + 1, "said once, before the scouts could")
+	g.heaven.size = 1.0
+	g.next_raid += 9
+	Heaven.hourly(g)
+	eq(g.log.size(), n + 1, "an ordinary attack is left to the scouts")
+	g.heaven.size = 1.5
+	g.next_raid = g.time + int(0.8 * Data.DAY)
+	g.raid_warned = true
+	Heaven.hourly(g)
+	ok(not Heaven.great(g) and g.log.size() == n + 1, "what is brought forward is not a great danger any more")
+
+func test_nine_heavens() -> void:
+	var last := game()
+	for i in 10:
+		var g := game()
+		Heaven.begin(g, {"step": i, "grow": 2, "foe": 0})
+		if i: eq([g.heaven.grow, g.heaven.foe], [1, 1], "whoever climbs has the same difficulty as everyone")
+		if i: eq(g.hard, 2 if i >= 6 else 1, "merciless from the sixth")
+		var a := [Heaven.health(last), 1 / Heaven.sells(last), 1 / Heaven.heals(last), Heaven.hit(last), Heaven.more(last), Heaven.dies(last), 1 / Heaven.gap(last)]
+		var b := [Heaven.health(g), 1 / Heaven.sells(g), 1 / Heaven.heals(g), Heaven.hit(g), Heaven.more(g), Heaven.dies(g), 1 / Heaven.gap(g)]
+		if i > 1: for k in a.size(): ok(b[k] >= a[k], "heaven %d keeps the rules below it" % i)
+		if i > 1: ok(a != b or g.hard != last.hard or Heaven.pity(g) != Heaven.pity(last), "heaven %d adds one" % i)
+		last = g
+
+func test_climbing() -> void:
+	var was := Cycle.path
+	Cycle.path = "user://climb_test.save"
+	DirAccess.remove_absolute(Cycle.path)
+	eq(Cycle.reach(), 0, "nothing is open before a win")
+	var g := game()
+	ok(not Cycle.climb(g), "and a game under way opens nothing")
+	g.won = true
+	ok(Cycle.climb(g) and Cycle.reach() == 1, "a first win opens the first heaven")
+	ok(not Cycle.climb(g), "once for each game")
+	for i in range(1, 10):
+		var n := game()
+		Heaven.begin(n, {"step": i})
+		n.won = true
+		Cycle.climb(n)
+		eq(Cycle.reach(), mini(9, i + 1), "heaven %d opens the next" % i)
+	Cycle._read = ""
+	eq(Cycle.reach(), 9, "it is written down")
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.path = "user://climb_none.save"
+	eq(Cycle.reach(), 0, "each book by itself")
+	Cycle.path = was
+
+func test_word() -> void:
+	for s: int in [0, 1, 7, 4242, 999999]:
+		for way: String in Heaven.WAYS:
+			for step in 10:
+				var how := {"way": way, "step": step, "grow": step % 3, "foe": (step + 1) % 3}
+				var w := Heaven.word(s, step % 3, how)
+				ok(w.length() == 9, "eight letters and a dash")
+				var r := Heaven.read(w.to_lower().replace("-", " "))
+				ok(r and r.seed == s and r.hard == Heaven.hardness(how, step % 3) and r.way == way and r.step == step and r.grow == how.grow and r.foe == how.foe, "%s says what it was made of" % w)
+	var bad := 0
+	var good := Heaven.word(4242, 1, {"way": "idle"})
+	for i in 8:
+		for c: String in "0123456789ABCDEF":
+			var w := good.replace("-", "")
+			if w[i] == c: continue
+			w[i] = c
+			bad += int(not Heaven.read(w).is_empty())
+	ok(bad <= 2, "a wrong letter is noticed (%d were not)" % bad)
+	for t: String in ["", "hello", "ZZZZ-ZZZZ-Z", "????-????"]: ok(Heaven.read(t).is_empty(), "'%s' is no word" % t)
+	var a := game(4242)
+	var b := Sim.new_game(Heaven.read(Heaven.word_of(a)).seed, "Elsewhere", 1)
+	ok(a.terrain == b.terrain and a.disciples[0].name == b.disciples[0].name and a.disciples[2].roots == b.disciples[2].roots, "the same valley, the same people")
+
+func test_old_saves_have_a_heaven() -> void:
+	var g := game()
+	g.erase("heaven")
+	Sim.upgrade(g)
+	ok(g.heaven.way == "steady" and g.heaven.step == 0, "nothing changes for an older sect")
+
+func test_heaven_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["The will of heaven", "Copied.", "Any valley", "None", "Difficulty: True", "Difficulty: Merciless", "The birds have left the lower woods. Something large is coming, in about 3 days. Heal the wounded and call people home."]
+	for k: String in Heaven.WAYS:
+		said += ["%s %s" % [Heaven.WAYS[k].name, Heaven.WAYS[k].han], Heaven.WAYS[k].text]
+		for i in 10: for j in 3: said.append(HeavenPage.summary({"way": k, "step": i, "grow": j, "foe": 2 - j}))
+	for i in 9: said += [Heaven.NINE[i][0] + ".", "Heaven %d %s" % [i + 1, Heaven.NINE[i][1]], "Heaven %d is open to the next sect you found." % (i + 1)]
+	for x: Array in Heaven.GROW + Heaven.FOE: said.append(x[0])
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)
+
+## A ruined sect, one person and empty stores, can still answer whatever comes to its gate.
+func test_nobody_is_trapped() -> void:
+	var g := game()
+	while g.disciples.size() > 1: g.disciples.pop_back()
+	for k: String in g.stock: g.stock[k] = 0
+	var opens := func(what: String) -> void: ok(Events.view(g).options.any(func(o: Array) -> bool: return o[2]), "%s can be answered with nothing" % what)
+	for k: String in Year.LIST:
+		g.event = {"id": "year", "what": k}
+		opens.call(k)
+	for k: String in Events.IDS:
+		if not Events._can(g, k): continue
+		g.event = {"id": k, "who": g.disciples[0].id, "other": g.disciples[0].id}
+		opens.call(k)
+	g.event = {"id": "year", "what": "boats"}
+	var v := Events.view(g)
+	Events.choose(g, v.options.size() - 1)
+	ok(g.event.is_empty(), "and it goes by")

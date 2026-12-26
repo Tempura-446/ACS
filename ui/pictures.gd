@@ -45,6 +45,7 @@ static func slots() -> Dictionary:
 		out["eggs/" + e] = Vector2i(32, 32)
 		out["flags/" + e] = BeastView.FLAG
 	for n: String in Zodiac.ORDER: out["signs/" + n] = Vector2i(80, 80)
+	for n: String in Heaven.WAYS.keys() + range(1, 10).map(func(i: int) -> String: return str(i)): out["heavens/" + n] = Vector2i(80, 80)
 	for n: String in Four.LIST.keys() + ["qilin"]: out["guards/" + n] = Vector2i(388, 236)
 	for n: String in Fabao.THINGS: out["things/" + n] = Vector2i(64, 64)
 	for n: String in RoamView.SPRITE.keys() + ["chest"]: out["finds/" + n] = Vector2i(96, 128)

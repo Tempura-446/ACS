@@ -124,11 +124,13 @@ func open_place(i: int) -> void:
 	use_place(i)
 	_open(SaveGame.load_game())
 
-func begin(sect: String, hard := 1, place := -1) -> void:
+func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	if place >= 0: use_place(place)
 	SaveGame.forget_days()
 	_kept = -1
-	_open(Sim.new_game(randi() % 1000000, sect, hard))
+	var made := Sim.new_game(how.seed if how.get("seed", -1) >= 0 else randi() % 1000000, sect, Heaven.hardness(how, hard))
+	Heaven.begin(made, how)
+	_open(made)
 	resume()
 	save()
 

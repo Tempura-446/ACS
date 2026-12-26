@@ -9,7 +9,7 @@ static var _read := ""
 static func book() -> Dictionary:
 	if _read == path: return _book
 	_read = path
-	_book = {"v": 1, "runs": 0, "ends": {}, "foes": {}, "last": {}}
+	_book = {"v": 1, "runs": 0, "ends": {}, "foes": {}, "last": {}, "step": -1}
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		var whole: bool = f != null and f.get_length() >= 8 and f.get_32() + 4 == f.get_length()
@@ -36,6 +36,22 @@ static func record(g: Dictionary) -> bool:
 	b.last = {"sect": g.sect, "master": g.me.name, "look": g.me.look, "foe": s.foe, "ending": s.ending, "days": int(g.time / Data.DAY) + 1}
 	_store()
 	return first
+
+## The highest of the nine heavens that may be tried: none before the first win in any game, then one above the last that was won.
+static func reach() -> int:
+	var b := book()
+	var won: int = maxi(b.step, 0 if b.ends.keys().any(func(k: String) -> bool: return k != "fall") else -1)
+	return clampi(won + 1, 0, Heaven.NINE.size())
+
+## Writes down a golden core won under a heaven. Once for each game. Returns whether it opened the next one.
+static func climb(g: Dictionary) -> bool:
+	if not g.won or g.heaven.climbed: return false
+	g.heaven.climbed = true
+	var was := reach()
+	if g.heaven.step > book().step:
+		book().step = g.heaven.step
+		_store()
+	return reach() > was
 
 static func _store() -> void:
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)
