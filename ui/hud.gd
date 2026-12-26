@@ -79,6 +79,7 @@ var town := TownPage.new()
 var outer := OuterPage.new()
 var court := CourtPage.new()
 var aegis := AegisPage.new()
+var charts := ChartsPage.new()
 var justice := JusticePage.new()
 var afoot := AfootPage.new()
 var _tabs_shown: Array = []
@@ -209,7 +210,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -646,7 +647,9 @@ func follow(text: String, to: int) -> void:
 		for m: Dictionary in g.afoot.list: if text.begins_with(Afoot.name_of(g, m)): afoot.pick = m.id
 		show_world()
 	elif to == -20: justice.show()
-	elif to == -21: aegis.show()
+	elif to == -21:
+		if text.contains("chart"): charts.show()
+		else: aegis.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -696,6 +699,7 @@ func _default_opener(kind: String) -> Callable:
 		"outer": return outer.show
 		"court": return court.show
 		"aegis": return aegis.show
+		"charts": return charts.show
 		"justice": return justice.show
 		"roam": return roam.show
 		_: return Callable()

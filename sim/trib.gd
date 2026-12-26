@@ -85,6 +85,7 @@ static func strike(g: Dictionary, stance: String) -> void:
 		Person.remove(g, d, true)
 	elif t.wave >= 9:
 		t.result = "core"
+		Charts.hook(g, "thunder")
 		if d.stage > 6:
 			d.stage += 1
 			d.qi = 0.0

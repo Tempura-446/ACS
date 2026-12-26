@@ -11,7 +11,7 @@ func show() -> void:
 	h._tall = true
 	h._open_sheet("aegis", "Formation 护山大阵", func() -> String:
 		var a: Dictionary = g.aegis
-		return str([a.laid, a.up, a.auto, a.stay, a.pillars, a.crack > g.time, Aegis.raise_problem(g), Aegis.lay_problem(g), g.rooms.size(), g.battle.stations, g.disciples.size(), int(g.stock.spirit / 5)]), _body)
+		return str([a.laid, a.up, a.auto, a.stay, a.pillars, a.crack > g.time, Aegis.raise_problem(g), Charts.lay_problem(g, Charts.of(g, "plain")), g.charts.now, g.charts.offers.size(), g.charts.ware.is_empty(), g.rooms.size(), g.battle.stations, g.disciples.size(), int(g.stock.spirit / 5)]), _body)
 
 func _body() -> void:
 	h.hint("aegis", "It covers what its pillars enclose. While it is up, raiders have to wear it out or bring down a pillar before they come in. Our people can still strike outwards. But a raid that only waits outside until it leaves is not a victory.")
@@ -21,12 +21,16 @@ func _body() -> void:
 		return
 	if not a.laid:
 		h.body.add_child(h.lab("Its heart lies beneath the great hall. A higher grade of the hall feeds more pillars and makes the light firmer.", 17))
-		var no := Aegis.lay_problem(g)
+		var no := Charts.lay_problem(g, Charts.of(g, "plain"))
 		var b := h.btn("Lay the heart: %s" % Sim.cost_text(Aegis.LAY), func() -> void: if Aegis.lay(g): h.main.sfx.play("gong", 1.0, -6), true)
 		b.disabled = no != ""
 		h.body.add_child(b)
 		if no: h.body.add_child(h.lab(no + ".", 16, Look.MUTED))
+		h.body.add_child(_charts())
 		return
+	var c := Charts.now(g)
+	h.body.add_child(h.col([h.lab(ChartsPage.full(c), 19, ChartsPage.TINT[Charts.tier(c)], true), h.lab(Charts.KINDS[c.kind].text, 16)], 0))
+	h.body.add_child(_charts())
 	h.body.add_child(h.row([h.live(h.lab("", 19, Look.GOLD, true), "text", func() -> String: return "%s, %d%% full" % ["It is up" if a.up else "At rest", int(a.power * 100)])]))
 	h.body.add_child(h.bar(func() -> float: return a.power, Look.GOLD, 12))
 	var no := Aegis.raise_problem(g)
@@ -37,10 +41,10 @@ func _body() -> void:
 		h.body.add_child(b)
 		if no: h.body.add_child(h.lab(no + ".", 16, Look.tone("bad")))
 	if not Aegis.shape(g).is_empty():
-		var c := Aegis.covered(g)
-		h.body.add_child(h.lab("%d of %d buildings are under it." % c, 17, Look.TEXT if c[0] == c[1] else Look.GOLD))
-		h.body.add_child(h.lab("While it is up it takes %d spirit stones every %d hours." % [Aegis.rent(g), Aegis.EVERY], 16, Look.MUTED))
-	for x: Array in [["auto", "Raise it when a raid comes", "It is let down again when it is over"], ["stay", "Keep it up in peace too", "Thieves cannot get in, and people under it gather Qi with +%d%%" % Aegis.QI]]:
+		var under := Aegis.covered(g)
+		h.body.add_child(h.lab("%d of %d buildings are under it." % under, 17, Look.TEXT if under[0] == under[1] else Look.GOLD))
+		h.body.add_child(h.lab("While it is up it takes %d spirit stones every %d hours." % [Aegis.rent(g), Aegis.EVERY] if Aegis.rent(g) else "The mountain feeds it. It costs nothing to keep up.", 16, Look.MUTED))
+	for x: Array in [["auto", "Raise it when a raid comes", "It is let down again when it is over"], ["stay", "Keep it up in peace too", "Thieves cannot get in, and people under it gather Qi with +%d%%" % (Aegis.QI * (2 if Charts.does(g, "spring") else 1))]]:
 		h.body.add_child(h.row([h.col([h.lab(x[1], 17, Look.TEXT, true), h.lab(x[2], 16, Look.MUTED)], 0), h.chip("On" if a[x[0]] else "Off", a[x[0]], func() -> void: a[x[0]] = not a[x[0]])]))
 	h.body.add_child(h.section("Pillars, %d of %d" % [a.pillars.size(), Aegis.limit(g)]))
 	h.body.add_child(h.lab("Each costs %s. They are its corners, so set them wide enough for every roof and close enough to be firm." % Sim.cost_text(Aegis.COST), 16, Look.MUTED))
@@ -62,6 +66,10 @@ func _body() -> void:
 	h.body.add_child(h.section("Who has seen it"))
 	for id: String in who: h.body.add_child(h.row([h.lab(Sects.ALL[id].name, 17, Look.TEXT, true), h.lab("Knows %d%%" % roundi(Aegis.known(g, id) * 100), 16, Look.tone("bad"), true, false)]))
 	h.body.add_child(h.lab("They go for the pillar it can least do without. Move the pillars, and they have to learn again.", 16, Look.MUTED))
+
+func _charts() -> Button:
+	var n: int = g.charts.offers.size() + int(not g.charts.ware.is_empty())
+	return h.btn("Formation charts, %d new" % n if n else "Formation charts", h.charts.show, n > 0)
 
 ## What is said while pillars are being placed.
 func note() -> String:

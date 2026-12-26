@@ -72,6 +72,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
+		print("  charts found %d now %s known %s scraps %d jade %d sand %d tries %s missing %s" % [g.charts.found, g.charts.now, g.charts.known.map(func(c: Dictionary) -> String: return "%s%d%s" % [c.kind, Charts.tier(c), "*" if c.drawn else ""]), g.charts.scraps, g.charts.jade, g.charts.sand, g.charts.tries, g.charts.known.filter(func(c: Dictionary) -> bool: return not c.drawn).map(func(c: Dictionary) -> String: return "%s[%s]" % [Charts.lay_problem(g, c), ",".join(Charts.wants(g, c).filter(func(x: Array) -> bool: return x[1] > x[2]).map(func(x: Array) -> String: return x[0]))])])
 		print("  aegis held %d pillars %d power %.2f cases %d order %d past %s" % [g.aegis.held, g.aegis.pillars.size(), g.aegis.power, g.justice.n, g.justice.order, g.justice.past.map(func(p: Dictionary) -> String: return p.kind + ":" + p.how + ("!" if p.wrong else ""))])
 		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
 		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
@@ -413,6 +414,7 @@ func _aegis(g: Dictionary) -> void:
 		if g.stock.spirit > 30 and g.stock.stone > 40: Aegis.lay(g)
 		return
 	while Aegis.mend(g): pass
+	if not OS.has_environment("NOCHARTS"): _charts(g)
 	var i: int = g.aegis.pillars.size()
 	if i < 5 and g.stock.spirit > 12 and g.stock.stone > 12:
 		var want := Aegis.heart(g) + Vector2.from_angle(i * TAU / 5) * 10.5
@@ -429,3 +431,17 @@ func _cases(g: Dictionary) -> void:
 		if c not in g.justice.cases: continue
 		if c.sure <= 25: Justice.judge(g, c, "clear")
 		elif c.sure >= 75 or g.time - c.at > 5 * Data.DAY: Justice.judge(g, c, {"rule": "scold", "brawl": "copy", "theft": "wall", "leak": "wall"}[c.kind])
+
+func _charts(g: Dictionary) -> void:
+	var c: Dictionary = g.charts
+	for o: Dictionary in c.offers.duplicate():
+		var best := 0
+		for i in o.picks.size(): if Charts.strength(o.picks[i]) > Charts.strength(o.picks[best]): best = i
+		Charts.take(g, o.id, best)
+	if c.ware and g.stock.spirit > c.ware.price + 40: Charts.buy(g)
+	Charts.piece(g)
+	if g.peddler and g.stock.spirit > g.peddler.price + 25 and c.known.any(func(x: Dictionary) -> bool: return not x.drawn and x.bill.herbs.get(g.peddler.what, 0) > g.simples.get(g.peddler.what, 0)): Furnace.buy(g)
+	for s: String in g.sects: if g.stock.spirit > 60: Charts.ask(g, s)
+	var top := {}
+	for x: Dictionary in c.known: if Charts.lay_problem(g, x) == "" and Charts.odds(g, x) >= 45 and Charts.strength(x) > Charts.strength(Charts.now(g)) + 0.05 and (top.is_empty() or Charts.strength(x) > Charts.strength(top)): top = x
+	if top and g.stock.spirit > top.bill.res.spirit + 10: Charts.lay(g, top.kind)

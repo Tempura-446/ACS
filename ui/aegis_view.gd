@@ -45,12 +45,14 @@ static func _rim(pts: PackedVector2Array) -> PackedVector2Array:
 
 static func dome(over: CanvasItem, g: Dictionary, planting: bool) -> void:
 	var now := Time.get_ticks_msec() / 1000.0
-	var gold := Color("ffc94d")
+	# Its colour is that of its element, and a plain one is gold.
+	var chart := Charts.now(g)
+	var gold: Color = Color("ffc94d") if Charts.tier(chart) == 0 else Look.EL[Charts.KINDS[chart.kind].el].lerp(Color("ffc94d"), 0.25)
 	var thick := maxf(1.0, 0.7 / maxf(0.2, over.get_canvas_transform().get_scale().x))
 	if planting:
 		var c := Aegis.heart(g)
 		var ring := PackedVector2Array()
-		for i in 49: ring.append(Art.iso(c + Vector2.from_angle(i * TAU / 48) * Aegis.FAR + Vector2(0.5, 0.5)))
+		for i in 49: ring.append(Art.iso(c + Vector2.from_angle(i * TAU / 48) * Aegis.far(g) + Vector2(0.5, 0.5)))
 		over.draw_polyline(ring, Color(Look.TEXT, 0.75), 2.2 * thick, true)
 	var pts := Aegis.shape(g)
 	if pts.is_empty(): return

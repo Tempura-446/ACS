@@ -528,6 +528,7 @@ static func fell(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
 			o.erase("goal")
 	_mark(g, "%s brought down the captain" % (Lives.short(by) if by else "We"))
 	Sim.say(g, "Their captain is down%s. Their line comes apart." % (", by %s's hand" % by.name if by else ""), "good")
+	if Aegis.home(g): Charts.hook(g, "captain")
 	if not g.battle.known.has(foe.form) and Rng.chance(g, 0.5): learn(g, foe.form, "It was drawn on a cloth in the captain's sleeve")
 
 static func learn(g: Dictionary, form: String, how: String) -> void:

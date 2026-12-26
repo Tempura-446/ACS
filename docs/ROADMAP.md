@@ -70,6 +70,15 @@ you need under **For Claude** or **For Gemini** in your pull request.
   inside (`ui/justice_view.gd`).
 - **Later, if the owner wants them**: a teaching hall 传功堂, a guest court 迎客院 and a star terrace 观星台.
 
+### 0.21.3, formation charts 阵图
+
+- **Claude, done**, at the owner's wish: thirteen formations in five tiers, found by chance in places of different danger, each with
+  its own materials (`sim/charts.gd`, `ui/charts_page.gd`). The owner sees the whole game as something of a roguelike: chance and
+  choices between random finds should play a part in whatever comes next.
+- **Gemini**: a look of its own for each formation's dome (`Charts.KINDS` has name, tier and element, `g.charts.now` is the one that is
+  laid; today only the colour changes with the element), and pictures for the charts, the scraps, the mountain-root jade 镇山玉髓 and the
+  star sand 星辰砂.
+
 ### 0.22.0, the long story 长卷
 
 - **Claude**: a story in chapters through one game, with an enemy who grows alongside the sect, choices that come back

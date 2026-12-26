@@ -7921,3 +7921,168 @@ Hold 1 more place beyond the valley.	谷外再占一处。
 Hold 1 more place beyond the valley	谷外再占一处
 The next great gathering is about 1 day away.	下一场盛会，约在明日。
 Chapter one: somebody who thinks they are in chapter nine. Do go on. I was just getting to know your flaws.	第一章：有人自以为身在第九章。接着说。你的毛病，我才摸清一半。
+Formation charts 阵图	阵图
+Formation charts	阵图
+Formation charts, %d new	阵图（新得%d）
+Every formation has a tier. The high ones are found where few come back from, and want rarer things to lay. No two worlds hold the same charts, and no two copies are alike.	阵有高下。高阶阵图多藏于九死一生之地，布阵所需之物亦更为罕见。世世所藏不同，图图各有其异。
+There are many mountain guarding formations, and this world holds only some of them. Sellers, friends and long study give the simple ones. The great ones lie in secret realms, on other sects' mountains, or in the thunder itself. You may keep one of three, and each wants its own materials.	护山大阵种类繁多，此方天地只藏其中一部分。寻常者可得于行商、友宗，或自行参悟；高阶者则藏于秘境、他宗山门，乃至天劫雷光之中。每次三图择一，布阵所需之物亦各不相同。
+Lesser Round Formation	小周天阵
+What every sect knows. It holds, and does nothing else.	各宗皆会的寻常阵法，只能固守，别无他用。
+Lost in Clouds Formation	云雾迷踪大阵
+Whoever beats at the light loses their way in it, and strikes a third less often.	攻阵者迷失云雾之中，出手慢去三成。
+Mountain-bearing Formation	厚土载山大阵
+Its pillars bear twice as much.	阵柱坚固倍增。
+Returning Spring Formation	万木回春大阵
+It fills twice as fast, and Qi under it gathers 6% faster still.	蓄灵快一倍，阵中聚气再快 6%。
+Ten Thousand Swords Formation	万剑诛邪大阵
+Every two hours blades of light fall on the three closest to it.	每隔两小时，剑光斩落于最近的三名来敌。
+Still Water Mirror Formation	水镜返照大阵
+A third of every blow against it goes back to whoever struck.	所受之力，三成返还出手之人。
+Burning Plain Formation	赤焰焚野大阵
+Every two hours it burns everyone who stands close to it.	每隔两小时，灵焰焚烧近阵之敌。
+Turning Elements Formation	五行轮转大阵
+Blows that carry an element wear it a third less.	凡带五行之力的攻击，损耗减去三成。
+All Stars of Heaven Formation	周天星斗大阵
+By night, blows wear it half as much.	入夜之后，损耗减半。
+Dragon Vein Formation	地脉锁龙大阵
+The mountain feeds it. It takes no spirit stones to keep up, and its pillars mend by themselves after a raid.	以地脉供养，维持不耗灵石，战后阵柱自行复原。
+Nine Heavens Thunder Formation	九霄神雷大阵
+Every three hours lightning finds the strongest of those who stand close to it.	每隔三小时，神雷劈向近阵最强之敌。
+Primal Breath Formation	混元一气大阵
+Once in every raid, when it breaks, it closes again, half full.	每战一次，阵破之后可再度合拢，复原一半阵力。
+Great Void Sword Domain	太虚剑域
+It strikes back twice as hard, and every two hours blades of light fall on the three closest to it.	反震之威倍增，且每隔两小时剑光斩落于最近的三名来敌。
+Damaged copy	残本
+Whole copy	全本
+The first hand	真迹
+Close-woven: bears 12% more.	阵纹细密：阵力 +12%。
+Frugal: costs 40% less to keep up.	俭省：维持所耗减四成。
+Quick to gather: fills half again as fast.	聚灵迅捷：蓄灵快五成。
+Far-reaching: pillars may stand 2 tiles further out.	覆盖广远：阵柱可再远立两格。
+Deep-rooted: pillars bear 40% more.	根基深厚：阵柱坚固 +40%。
+Ravenous: bears 22% more, and costs 60% more to keep up.	贪食灵气：阵力 +22%，维持所耗亦增六成。
+Few and strong: one pillar fewer, and bears 15% more.	柱少而精：少立一柱，阵力 +15%。
+Many-pillared: one pillar more.	多柱：可多立一柱。
+Clearly drawn: laid more easily, by 20%, and bears 5% less.	图样清晰：布阵把握 +20%，阵力 −5%。
+Bears %d%% of what the plain one does.	阵力为小周天阵的 %d%%。
+Bears %d%% of what the plain one does, and was laid as if in one breath.	阵力为小周天阵的 %d%%，且布阵时一气呵成。
+In the drawer	匣中所藏
+Scraps %d/%d	残页 %d/%d
+Mountain-root jade	镇山玉髓
+Mountain-root jade 镇山玉髓 %d	镇山玉髓 %d
+Star sand	星辰砂
+Star sand 星辰砂 %d	星辰砂 %d
+Mountain-root jade 镇山玉髓	镇山玉髓
+Star sand 星辰砂	星辰砂
+Grows where a mountain holds its breath. It can stand in for any herb or beast core a formation wants.	生于山岳屏息之处，布阵时可代任意一味灵草或一枚妖丹。
+%d pieces of mountain-root jade will stand in for what is missing.	将以镇山玉髓%d枚代替所缺之物。
+A piece of mountain-root jade will stand in for what is missing.	将以镇山玉髓一枚代替所缺之物。
+Falls on nights without wind. Warm for a hundred years.	无风之夜自天而落，百年犹温。
+Mountain-root jade %d/%d	镇山玉髓 %d/%d
+Star sand %d/%d	星辰砂 %d/%d
+Put the scraps together	拼合残页
+Charts we hold	已得阵图
+Where more are found	何处可寻
+This world still hides: %s.	此方天地尚藏：%s。
+We hold every chart this world has.	此方天地之阵图，已尽归我宗。
+A travelling chart seller	云游图商
+Comes by our gate now and then, and wants spirit stones.	偶尔路过山门，须以灵石购买。
+Our own study	自行参悟
+A formation master with a scripture pavilion works one out in time.	有阵师与藏经阁，假以时日自能悟出。
+A friendly sect	友好宗门
+Friends can be asked, once they like us well enough.	交情够深，便可登门求教。
+The world outside	外出游历
+Expeditions sometimes come upon one.	外出历练，偶有所得。
+A fallen captain's sleeve	敌首遗物
+Whoever leads a raid may carry one.	率众来犯者，身上或许藏有一卷。
+Scraps put together	拼合残页
+Four scraps make one chart whole.	四张残页可拼成一卷完整阵图。
+The heart of a secret realm	秘境深处
+Those who built the realms knew more than we do.	开辟秘境之人，所知远胜我辈。
+Another sect's mountain	他宗山门
+Win a war at their gate, and their charts lie open.	攻破其山门，阵图任我取阅。
+The heavenly tribulation	天劫
+Some who live through it have seen how heaven draws.	渡劫不死者，或曾窥见天道如何布阵。
+Easy	易
+Fair	中
+Hard	难
+Very hard	极难
+Deadly	九死一生
+Worked out so far: %d%%	已参悟 %d%%
+Ask the %s, %d spirit: %d%%	求教于%s，灵石%d：%d%%
+Not while you are away	外出时不可
+They have shown us what they had	已倾囊相授
+There is nothing they could show us	已无可求教
+Keep one of these	三图择一
+%s. Whatever we leave behind is gone, though another copy may turn up some day.	%s。未选者就此错失，他日或有另一卷现世。
+None of them. Cut them up for 2 scraps	皆不取，拆作残页两张
+The chart seller at the gate	山门前的图商
+Buy for %d spirit	以灵石%d枚购下
+They move on in %d days.	%d日后离去。
+It lies under our great hall.	此阵已布于大殿之下。
+Lay it	布阵
+Lay it: %d%%	布阵：%d%%
+It is laid	已布下
+Something is still missing	所需之物尚缺
+Needs a great hall of grade %d	需大殿达到%d阶
+Lay the %s?	布下%s？
+%s draws it, and succeeds in %d of 100 tries. If it fails, half of the materials burn, %s is hurt, and the next try is surer. Jade and star sand are not lost.	由%s主持布阵，成算 %d%%。若败，所需之物毁去一半，%s亦会受伤，然下次把握更大。玉髓与星辰砂不会损失。
+The mountain feeds it. It costs nothing to keep up.	地脉供养，维持不耗分毫。
+Formation charts to choose from	有阵图待选
+A chart seller waits at the gate	图商正候于山门
+Formation charts have come to light: %s. We can keep one.	有阵图现世：%s。只可取其一。
+%d scraps of a formation chart go into the drawer.	%d张阵图残页收入匣中。
+A scrap of a formation chart goes into the drawer.	一张阵图残页收入匣中。
+%s ×%d. Great formations are made of such things.	%s ×%d。大阵多赖此等天材地宝。
+We hold the chart of the %s.	我宗得%s阵图一卷。
+The %s pour the tea, praise the weather, and do not mention charts.	%s奉茶寒暄，只谈天气，对阵图绝口不提。
+We asked to see their charts	我们求阅阵图
+A chart seller waits at the gate with a long case on their back.	一名图商背负长匣，候于山门之前。
+The last line would not close. Half of what the %s needed is ash, and we know better how not to do it.	最后一笔阵纹未能合拢。%s所需之物半数成灰，不过我们也知道了错在何处。
+The %s lies under the great hall.	%s已布于大殿之下。
+The %s lies under the great hall, drawn as if in one breath. It bears a tenth more.	%s已布于大殿之下，一气呵成！阵力再增一成。
+The light breaks, draws one breath, and closes again.	光幕破碎，却只一息，又重新合拢。
+Mortal tier, wood	凡阶，木
+Mortal tier, fire	凡阶，火
+Mortal tier, earth	凡阶，土
+Mortal tier, metal	凡阶，金
+Mortal tier, water	凡阶，水
+Mortal tier ×%d	凡阶 ×%d
+Mortal tier %d%%	凡阶 %d%%
+Yellow tier, wood	黄阶，木
+Yellow tier, fire	黄阶，火
+Yellow tier, earth	黄阶，土
+Yellow tier, metal	黄阶，金
+Yellow tier, water	黄阶，水
+Yellow tier ×%d	黄阶 ×%d
+Yellow tier %d%%	黄阶 %d%%
+Profound tier, wood	玄阶，木
+Profound tier, fire	玄阶，火
+Profound tier, earth	玄阶，土
+Profound tier, metal	玄阶，金
+Profound tier, water	玄阶，水
+Profound tier ×%d	玄阶 ×%d
+Profound tier %d%%	玄阶 %d%%
+Earth tier, wood	地阶，木
+Earth tier, fire	地阶，火
+Earth tier, earth	地阶，土
+Earth tier, metal	地阶，金
+Earth tier, water	地阶，水
+Earth tier ×%d	地阶 ×%d
+Earth tier %d%%	地阶 %d%%
+Heaven tier, wood	天阶，木
+Heaven tier, fire	天阶，火
+Heaven tier, earth	天阶，土
+Heaven tier, metal	天阶，金
+Heaven tier, water	天阶，水
+Heaven tier ×%d	天阶 ×%d
+Heaven tier %d%%	天阶 %d%%
+Still warm. One of our charts asks for it.	犹有余温。我宗某卷阵图正需此物。
+They move on in %d day.	%d日后离去。
+If nobody judges, it goes cold in %d day.	若无人裁断，%d日后便成悬案。
+The heart is cracked. Mended in %d hour	阵心已裂，%d小时后复原
+While it is up it takes %d spirit stone every %d hours.	大阵开启时，每隔②小时耗灵石①枚。
+%d spirit stone is missing from the stores. People say it was %s.	库中少了灵石%d枚。众人都说是%s所为。
+Again in %d days	%d日后再来
+Again in %d day	%d日后再来
+They do not like us well enough	交情尚浅
