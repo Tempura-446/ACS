@@ -39,6 +39,9 @@ func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
 	return {}
 
 func test_chinese() -> void:
+	Zh.turn(true)
+	for k: String in Furnace.SIMPLES: ok(RegEx.create_from_string("[A-Za-z]").search(Zh.of(Furnace.SIMPLES[k].text)) == null, "Chinese for the words about %s" % k)
+	Zh.turn(false)
 	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
 	Zh.on = true
 	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为知交。"], ["%s", "%s"],
@@ -71,6 +74,91 @@ func test_pictures() -> void:
 	var known := Pictures.slots()
 	for k: String in ["sprites/pine0", "people/hair0-1", "relics/snowless", "relics/dragonling-0", "beasts/fox-4", "buildings/kitchen", "buildings/kitchen-jade", "buildings/field-inside", "medals/arts", "icons/rice", "sites/lair"]: ok(known.has(k), "a picture can be made for " + k)
 	for e: Dictionary in [{"grown": 0}, {"grown": 9999}]: ok(known.has("beasts/dragon-%d" % Relics.grade_of(e)), "a great beast has a picture at every age")
+
+## The world map: every place can be found under a finger however close one looks, and tells nothing it should not.
+func test_world_map() -> void:
+	var g := game()
+	g.goal = 9
+	var m := RegionMap.new()
+	m.g = g
+	m.size = RegionMap.SIZE
+	for z: float in [1.0, 1.7, RegionMap.NEAR]:
+		for s: Dictionary in g.region.sites:
+			var at := Vector2(s.x, s.y)
+			m.look_at_place(at, z)
+			ok(Rect2(Vector2.ZERO, m.size).has_point(m.to_view(at)), "%s is in view at %.1f" % [s.name, z])
+			ok(m.at_point(m.to_view(at)) == s.id, "and can be tapped")
+			ok(m.to_world(m.to_view(at)).distance_to(at) < 0.01, "there and back")
+		for corner: Vector2 in [Vector2.ZERO, RegionMap.SIZE]:
+			m.look_at_place(corner, z)
+			ok(m.to_view(Vector2.ZERO).x < 0.01 and m.to_view(RegionMap.SIZE).y > m.size.y - 0.01, "the view stays on the map")
+	m.look_at_place(RegionMap.SIZE / 2, 1.0)
+	var under := m.to_world(Vector2(100, 90))
+	m._zoom_at(Vector2(100, 90), 1.8)
+	ok(m.to_world(Vector2(100, 90)).distance_to(under) < 0.5, "what is under the fingers stays there")
+	m.look_at_place(RegionMap.SIZE / 2, 1.0)
+	m._zoom_at(Vector2(100, 90), 0.2)
+	eq(m.zoom, 1.0, "no further out than the whole")
+	var f := m.facts()
+	eq(f.places.size(), g.region.sites.size(), "every place has its facts")
+	for p: Dictionary in f.places:
+		eq(p.size(), f.home.size(), "the same facts for each, home included")
+		for k: String in p: ok(f.home.has(k), "home has " + k)
+		if not p.known: ok(p.kind == "mist" and p.land == "" and p.owner == "" and p.label == "" and not p.town, "an unknown place keeps its secrets")
+		else: ok(p.kind in Pictures.SITES and (p.land == "" or Lands.BIOMES.has(p.land)), "a kind that can be drawn: %s, %s" % [p.kind, p.land])
+	var trip := {"id": 1, "site": 2, "stage": "out", "start": g.time - 10, "at": g.time + 10, "who": [], "aim": "journey"}
+	g.region.trips.append(trip)
+	ok(m.facts().roads.size() == 1 and is_equal_approx(m.facts().roads[0].at, 0.5), "half way there")
+	trip.stage = "kept"
+	ok(m.facts().roads.is_empty(), "prisoners are not on the road")
+	# Fingers: a drag moves the map and chooses nothing, two fingers bring it closer, a tap chooses.
+	var got := []
+	m.chosen.connect(func(id: int) -> void: got.append(id))
+	g.region.trips.clear()
+	m.look_at_place(RegionMap.SIZE / 2, 2.0)
+	var from := m.middle
+	_finger(m, 0, Vector2(200, 200), true)
+	_mouse(m, Vector2(200, 200), true)
+	for i in 5: _drag(m, 0, Vector2(200 - i * 12, 200))
+	_finger(m, 0, Vector2(152, 200), false)
+	_mouse(m, Vector2(152, 200), false)
+	ok(m.middle.x > from.x + 5 and got.is_empty(), "dragging moves the map and chooses nothing")
+	m.look_at_place(RegionMap.SIZE / 2, 1.0)
+	_finger(m, 0, Vector2(180, 200), true)
+	_mouse(m, Vector2(180, 200), true)
+	_finger(m, 1, Vector2(220, 200), true)
+	_drag(m, 1, Vector2(270, 200))
+	ok(m.zoom > 1.5, "two fingers bring it closer: %.2f" % m.zoom)
+	_finger(m, 1, Vector2(270, 200), false)
+	_finger(m, 0, Vector2(180, 200), false)
+	_mouse(m, Vector2(180, 200), false)
+	ok(got.is_empty(), "and choose nothing")
+	var s: Dictionary = g.region.sites[3]
+	m.look_at_place(Vector2(s.x, s.y), 2.0)
+	_mouse(m, m.to_view(Vector2(s.x, s.y)), true)
+	_mouse(m, m.to_view(Vector2(s.x, s.y)), false)
+	eq(got, [3], "a tap chooses")
+	m.free()
+
+func _finger(m: RegionMap, i: int, at: Vector2, down: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = i
+	e.position = at
+	e.pressed = down
+	m._gui_input(e)
+
+func _drag(m: RegionMap, i: int, at: Vector2) -> void:
+	var e := InputEventScreenDrag.new()
+	e.index = i
+	e.position = at
+	m._gui_input(e)
+
+func _mouse(m: RegionMap, at: Vector2, down: bool) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.position = at
+	e.pressed = down
+	m._gui_input(e)
 
 func test_voice() -> void:
 	ok(Voice.clean("The rain found my boots again.\nThen stop leaving them by the door.", "Lin", "Tao").size() == 2, "good lines pass")

@@ -25,7 +25,10 @@ static func slots() -> Dictionary:
 	for n: String in Medal.SKY: out["medals/" + n] = Vector2i(52, 52)
 	for n: String in ICONS: out["icons/" + n] = Vector2i(24, 24)
 	for n: String in SITES: out["sites/" + n] = Vector2i(44, 44)
-	out["sites/seat-demonic"] = Vector2i(44, 44)
+	for n: String in Sects.ALL.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
+	out["region/land"] = Vector2i(RegionMap.SIZE)
+	for n: String in ["party", "walk"]: out["region/" + n] = Vector2i(32, 32)
+	for n: String in Lands.BIOMES: out["lands/" + n] = Vector2i(72, 56)
 	out["banners/demonic"] = Vector2i(24, 18)
 	for n: String in ["stain", "deep", "lost"]: out["marks/" + n] = Vector2i(128, 160)
 	for n: String in Realm.LIST: out["realms/" + n] = Vector2i(RealmMap.SIZE)
@@ -83,6 +86,7 @@ static func problems(dir := "") -> Array[String]:
 		var img := Image.load_from_file(ProjectSettings.globalize_path(DIR + name + ".png"))
 		var px: Vector2i = known[name]
 		if img.get_width() * px.y != img.get_height() * px.x: out.append("%s.png is %d x %d; it has to be %d x %d or a multiple" % [name, img.get_width(), img.get_height(), px.x, px.y])
-		elif img.get_width() > 1024 or img.get_height() > 1280: out.append("%s.png is larger than a phone needs" % name)
+		elif (img.get_width() > 1024 or img.get_height() > 1280) and name != "region/land": out.append("%s.png is larger than a phone needs" % name)
+		elif img.get_width() > 1568: out.append("%s.png is larger than 1568 x 1720" % name)
 		elif not FileAccess.file_exists(DIR + name + ".png.import"): out.append("%s.png: run godot --headless --import and commit the .import file too" % name)
 	return out

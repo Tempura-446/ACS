@@ -1075,7 +1075,12 @@ func show_world() -> void:
 	var info := col([], 8)
 	scroll.add_child(info)
 	modal.set_meta("info", info)
-	var head := row([title("The lands around %s" % g.sect, 22), x])
+	var near := btn("Closer" if map.zoom < 1.5 else "Whole map", func() -> void: pass)
+	near.pressed.connect(func() -> void:
+		var to: Vector2 = Lands.spot(g, map.picked)
+		map.look_at_place(to if map.zoom < 1.5 else RegionMap.SIZE / 2, 2.0 if map.zoom < 1.5 else 1.0))
+	live(near, "text", func() -> String: return "Closer" if map.zoom < 1.5 else "Whole map")
+	var head := row([title("The lands around %s" % g.sect, 22), near, x])
 	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
 	else: back_.add_child(col([head, map, scroll], 6))
