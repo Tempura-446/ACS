@@ -81,7 +81,7 @@ static func alarm(g: Dictionary) -> bool:
 	return false
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
-	if Golden.hidden(d): return false
+	if Golden.hidden(d) or Aegis.holds(g, d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	# Whoever was carried out of the last one steps back sooner in this one.
 	var wary: float = 0.08 * d.scare.get("fight", 0.0)
@@ -317,6 +317,7 @@ static func step(g: Dictionary) -> void:
 			_brace(g)
 			Callings.brace(g)
 			Flags.alarm(g)
+			Aegis.alarm(g)
 		elif g.time >= g.next_thief and Brain.hour(g) >= 23:
 			g.next_thief = g.time + int(Rng.between(g, 7, 12) * Data.DAY / [0.6, 1.0, 1.5][g.hard])
 			if g.goal >= 6 and g.next_raid - g.time > Data.DAY / 2 and not Relics.on(g, "banner"):
@@ -326,6 +327,7 @@ static func step(g: Dictionary) -> void:
 	if Battle.on(g): Battle.tick(g)
 	if int(g.time) % 5 == 0: _survey(g)
 	Flags.step(g)
+	Aegis.step(g)
 	Beasts.watch(g)
 	if g.enemies.is_empty(): return
 	for e: Dictionary in g.enemies.duplicate():
@@ -451,7 +453,7 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	var foe := _prey(g, e)
 	if e.aim == "relic": foe = _keeper(g, e, foe)
-	if foe.is_empty() and g.band.get("kind", "") != "thief":
+	if foe.is_empty() and g.band.get("kind", "") != "thief" and not (Aegis.up(g) and not Aegis.inside(g, e.pos)):
 		_rob(g)
 		return
 	if War.on(g) and War.waits(g, e, foe): return
@@ -468,6 +470,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.aim == "flag" and Flags.by_id(g, e.get("flag", -1)).is_empty():
 		e.aim = e.get("plain", "people")
 		e.erase("goal")
+	if e.aim == "pillar" and (not Aegis.up(g) or Aegis.by_id(g, e.get("pillar", -1)).is_empty()): e.aim = e.get("plain", "people")
+	if Aegis.stops(g, e, foe): return
 	if e.get("astray", 0) > g.time and dist > 1.4:
 		_go(g, e)
 		return
@@ -481,7 +485,10 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				_reached(g, e)
 				return
 			dist = 99.0
-	if dist <= 1.4:
+	if e.aim == "pillar" and dist > 1.4:
+		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
+		dist = 99.0
+	if dist <= 1.4 and foe:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12

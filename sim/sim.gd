@@ -51,6 +51,8 @@ static func upgrade(g: Dictionary) -> void:
 	Furnace.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)
+	Aegis.fresh(g)
+	Justice.fresh(g)
 	Laws.fresh(g)
 	Talisman.fresh(g)
 	Captives.fresh(g)
@@ -190,6 +192,7 @@ static func step(g: Dictionary) -> void:
 		Relics.hourly(g)
 		Dawn.hourly(g)
 		Flags.hourly(g)
+		Aegis.hourly(g)
 		Demonic.hourly(g)
 		Husk.hourly(g)
 		Golden.hourly(g)
@@ -234,6 +237,7 @@ static func step(g: Dictionary) -> void:
 			Laws.daily(g)
 			Flesh.daily(g)
 			Captives.daily(g)
+			Justice.daily(g)
 			Faith.daily(g)
 			Climate.daily(g)
 			Year.daily(g)
@@ -328,7 +332,7 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 ## Tiles a drag from a to b would change. Tools: a floor kind, "wall", an ornament kind, or "erase".
 static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
 	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
-	if Data.DECOR.has(tool) or tool.begins_with("flag_"): rect = Rect2i(b, Vector2i.ZERO)
+	if Data.DECOR.has(tool) or tool.begins_with("flag_") or tool in ["pillar", "unpillar"]: rect = Rect2i(b, Vector2i.ZERO)
 	var out: Array[Vector2i] = []
 	var seen := {}
 	var axis := World.center(g).x * 2
@@ -346,8 +350,10 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 	return {}
 
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
+	if tool == "unpillar": return not Aegis.at(g, p).is_empty() and not g.enemies
+	if tool == "pillar": return Aegis.problem(g, p) == ""
 	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
-	if not Flags.at(g, p).is_empty(): return false
+	if not Flags.at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return false
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
@@ -356,7 +362,8 @@ static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	return g.floors.get(p, "") != tool and not g.walls.has(p)
 
 static func plan_cost(tool: String, n: int) -> Dictionary:
-	if n == 0 or tool == "erase": return {}
+	if n == 0 or tool in ["erase", "unpillar"]: return {}
+	if tool == "pillar": return {"stone": Aegis.COST.stone * n, "spirit": Aegis.COST.spirit * n}
 	if tool.begins_with("flag_"):
 		var each := {}
 		for res: String in Flags.COST: each[res] = Flags.COST[res] * n
@@ -373,7 +380,7 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	pay(g, cost)
 	var hit := {}
 	for p in tiles: hit[p] = true
-	if tool != "erase":
+	if tool not in ["erase", "unpillar"]:
 		for n: Dictionary in g.nodes.duplicate():
 			if hit.has(Vector2i(n.x, n.y)): _clear_node(g, n)
 	for p in tiles:
@@ -383,6 +390,8 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 				g.walls.erase(p)
 				g.decor.erase(decor_at(g, p))
 				Flags.remove(g, Flags.at(g, p))
+			"pillar": Aegis.plant(g, p)
+			"unpillar": Aegis.remove(g, Aegis.at(g, p))
 			"wall":
 				g.floors.erase(p)
 				g.walls[p] = true

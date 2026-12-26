@@ -165,6 +165,9 @@ func go(part: String) -> void:
 	elif part == "hh":
 		await grow(20)
 		await great_hall()
+	elif part == "ii":
+		await grow(20)
+		await guarded()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2865,3 +2868,108 @@ func great_hall() -> void:
 	r.grade = 3
 	await wait(40)
 	await shot("99-immortal")
+
+## The great formation from its heart to a raid beating on it, and a case in the discipline hall.
+func guarded() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.goal = 11
+	for res: String in g.stock: g.stock[res] = 400
+	hud.close_modal()
+	var c := World.center(g)
+	for type: String in ["great", "law"]:
+		if g.rooms.any(func(r: Dictionary) -> bool: return r.type == type and r.done): continue
+		var best := Vector2i(-1, -1)
+		for y in g.h: for x in g.w: if World.place_problem(g, type, x, y) == "" and (best.x < 0 or Vector2(x, y).distance_to(Vector2(c)) < Vector2(best).distance_to(Vector2(c))): best = Vector2i(x, y)
+		print("built: ", Sim.build(g, type, "timber", best.x, best.y))
+		g.rooms[-1].merge({"done": true, "progress": 1.0}, true)
+	hud.aegis.show()
+	await wait(20)
+	await shot("a0-heart")
+	Aegis.lay(g)
+	for i in 5:
+		var want := Aegis.heart(g) + Vector2.from_angle(i * TAU / 5) * 11
+		var at := Vector2i(-99, -99)
+		for y in g.h: for x in g.w: if Vector2(x, y).distance_to(want) < Vector2(at).distance_to(want) and Aegis.problem(g, Vector2i(x, y)) == "": at = Vector2i(x, y)
+		Sim.paint(g, "pillar", [at] as Array[Vector2i])
+	g.aegis.power = 0.9
+	await wait(20)
+	await shot("a1-page")
+	await scroll(700)
+	await shot("a2-lower")
+	hud.start_paint("pillar")
+	await wait(30)
+	main.cam.zoom = Vector2.ONE * 0.36
+	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 250)
+	await wait(6)
+	await shot("a3-place")
+	hud.cancel_place()
+	g.hard = 1
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.raids = 4
+	g.next_raid = g.time
+	for i in 700:
+		if g.event: g.event = {}
+		Sim.step(g)
+		if g.aegis.hits.size() > 4: break
+	hud.toasts.visible = false
+	main.speed = 0
+	await wait(30)
+	main.cam.zoom = Vector2.ONE * 0.36
+	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 150)
+	await wait(6)
+	await shot("a4-raid")
+	main.cam.zoom = Vector2.ONE * 0.8
+	main.cam.position = Art.iso(g.enemies[0].pos if g.enemies else Aegis.heart(g)) + Vector2(0, 60)
+	await wait(6)
+	await shot("a4-rim")
+	print("strike: ", Aegis.back_problem(g))
+	hud.battle.full = true
+	await wait(20)
+	await shot("a5-orders")
+	hud.battle.show()
+	await wait(20)
+	await scroll(900)
+	await shot("a6-plan")
+	hud.close_sheet()
+	g.enemies.clear()
+	g.raiding = false
+	g.next_raid = g.time + 90 * Data.DAY
+	for d: Dictionary in g.disciples: d.loyal = 40.0
+	Aegis.told(g, "iron")
+	g.justice.cases = []
+	g.court.rule = "table"
+	g.sects.iron.rel = -40.0
+	for k: String in ["theft", "leak"]:
+		var one := Justice.accuse(g, k)
+		if one: for i in 3: Justice.probe(g, one, {}, 9)
+	hud.justice.show()
+	await wait(20)
+	await shot("b0-case")
+	if g.justice.cases: hud.justice.open_case = g.justice.cases[0].id
+	await wait(20)
+	await scroll(560)
+	await shot("b1-judge")
+	if g.justice.cases:
+		Justice.judge(g, g.justice.cases[0], "wall")
+		g.justice.past[0].wrong = true
+	g.justice.cases = []
+	await scroll(0)
+	await wait(20)
+	await shot("b2-after")
+	hud.aegis.show()
+	await wait(20)
+	await scroll(9000)
+	await shot("b3-seen")
+	hud.close_sheet()
+	var r := Justice.hall(g)
+	main.cam.zoom = Vector2.ONE * 1.6
+	main.focus_on(Vector2(r.x, r.y) + Vector2(1, 1))
+	for i in 3: g.disciples[i].pos = Vector2(r.x + i, r.y + 2)
+	await wait(40)
+	await shot("b4-inside")

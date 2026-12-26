@@ -7,7 +7,7 @@ const SHIFT := 6.0  ## hours of work a day
 const HALLS := {
 	"cauldron": {"name": "Medicine Hall", "han": "丹堂", "key": "alchemy", "verbs": ["alchemy", "forage", "tend", "treat"], "desc": "Pills, herbs and the sick."},
 	"anvil": {"name": "Forging Hall", "han": "器堂", "key": "forge", "verbs": ["forge", "inscribe"], "desc": "Blades, mail and robes."},
-	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "array"], "desc": "The gate, the night and the hunt."},
+	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "probe", "array"], "desc": "The gate, the night and the hunt."},
 	"scripture": {"name": "Scripture Hall", "han": "经堂", "key": "library", "verbs": ["study", "write", "copy", "teach", "record", "divine", "tutor"], "desc": "Books, copies and lessons."},
 	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play", "tea", "match"], "desc": "Everyone else depends on it."},
 	"works": {"name": "Works Hall", "han": "工堂", "key": "", "verbs": ["build", "gather", "groom"], "desc": "Timber, stone and roofs."},

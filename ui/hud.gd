@@ -78,8 +78,11 @@ var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
 var court := CourtPage.new()
+var aegis := AegisPage.new()
+var justice := JusticePage.new()
 var afoot := AfootPage.new()
 var _tabs_shown: Array = []
+var _pillars := false  ## placing the pillars of the great formation
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
@@ -206,7 +209,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, aegis, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -642,6 +645,8 @@ func follow(text: String, to: int) -> void:
 		_site = -1
 		for m: Dictionary in g.afoot.list: if text.begins_with(Afoot.name_of(g, m)): afoot.pick = m.id
 		show_world()
+	elif to == -20: justice.show()
+	elif to == -21: aegis.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -690,6 +695,8 @@ func _default_opener(kind: String) -> Callable:
 		"peak": return peak.show
 		"outer": return outer.show
 		"court": return court.show
+		"aegis": return aegis.show
+		"justice": return justice.show
 		"roam": return roam.show
 		_: return Callable()
 
@@ -871,11 +878,13 @@ func show_build() -> void:
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
+			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
 		if _build_cat == "All":
 			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
+			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
 			for qb: Button in quick:
 				qb.add_theme_font_size_override("font_size", 15)
 			var qf := flow(quick)
@@ -1224,6 +1233,8 @@ func open_room(id: int) -> void:
 			return
 		body.add_child(lab(def.desc, 17, Look.MUTED))
 		if r.done and r.type == "great": body.add_child(btn("Enter the hall", func() -> void: court.show(), true))
+		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
+		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
 			body.add_child(bar(func() -> float: return r.progress, Look.GOLD, 12))
@@ -1654,13 +1665,15 @@ func start_move(r: Dictionary) -> void:
 
 ## Free building: pick a tool, then drag on the valley.
 func start_paint(tool: String) -> void:
+	_pillars = tool in ["pillar", "unpillar"]
 	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
 	_flagging = flagging
-	if not flagging and tool != "erase":
+	if not flagging and not _pillars and tool != "erase":
 		_paint_cat = UiKit.paint_category_of(tool)
 	main.aim = Vector2i(-1, -1)
 	main.valley.paint_flags = flagging
+	main.valley.paint_pillars = _pillars
 	main.valley.ghost = {}
 	main.tool = tool
 	place.show()
@@ -1673,8 +1686,9 @@ func start_paint(tool: String) -> void:
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
-	var parts: Array = [title("Plant flags" if flagging else "Shape the grounds", 22)]
-	if flagging:
+	var parts: Array = [title("Plant flags" if flagging else ("Place pillars" if _pillars else "Shape the grounds"), 22)]
+	if _pillars: parts.append(flow([chip("Pillar", tool == "pillar", func() -> void: start_paint("pillar")), chip("Remove", tool == "unpillar", func() -> void: start_paint("unpillar"))]))
+	elif flagging:
 		for t: String in Data.ELS.map(func(e: String) -> String: return "flag_" + e) + ["erase"]:
 			var b := chip(names[t], t == tool, func() -> void: start_paint(t))
 			b.add_theme_font_size_override("font_size", 16)
@@ -1707,6 +1721,7 @@ func start_paint(tool: String) -> void:
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var last: Array = []
 	if flagging: last = [chip("Formations", false, flags.show)]
+	elif _pillars: last = [chip("The great formation", false, aegis.show)]
 	else:
 		last = [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
 			main.mirror = not main.mirror
@@ -1719,6 +1734,9 @@ var _note: Label
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
+	if _pillars:
+		_note.text = aegis.note()
+		return
 	if _flagging:
 		_flag_note()
 		return
@@ -1749,6 +1767,7 @@ func cancel_place() -> void:
 	main.casting = {}
 	main.valley.marks = []
 	main.valley.paint_flags = false
+	main.valley.paint_pillars = false
 	main.valley.ghost = {}
 	main.tool = ""
 	main.valley.paint_plan.clear()

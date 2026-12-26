@@ -45,6 +45,7 @@ func inside(r: Dictionary) -> Texture2D:
 		if r.type in ["cellar", "frost", "kiln"] and r.done: WarmView.inside(ci, r.type, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
+		if r.type == "law" and r.done: JusticeView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "great" and r.done: CourtView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.done: GradeView.inside(ci, s.grade, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0), true, 0.4, 24.0)
 

@@ -12,6 +12,7 @@ var lush := PackedFloat32Array()
 var _grounds_sig := ""
 var _slow := 0.0
 var paint_plan: Array[Vector2i] = []
+var paint_pillars := false  ## while the pillars of the great formation are being placed
 var paint_flags := false  ## while flags are being planted
 var paint_ok := true
 var floor_layer := Node2D.new()
@@ -78,7 +79,7 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 	for p: Vector2i in game.get("walls", {}): blocked[p] = true
 	for w_item: Dictionary in game.get("wonders", []): blocked[Vector2i(w_item.x, w_item.y)] = true
 	for dec: Dictionary in game.get("decor", []): blocked[Vector2i(dec.x, dec.y)] = true
-	for fl: Dictionary in game.get("flags", []): blocked[Vector2i(fl.x, fl.y)] = true
+	for fl: Dictionary in game.get("flags", []) + game.get("aegis", {}).get("pillars", []): blocked[Vector2i(fl.x, fl.y)] = true
 	for nd: Dictionary in game.get("nodes", []): blocked[Vector2i(nd.x, nd.y)] = true
 	if game.has("post") and game.post is Vector2i: blocked[game.post] = true
 	var w: int = game.w
@@ -406,6 +407,12 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
 		f.modulate = Color(0.6, 0.6, 0.6) if x.down else (Color(1.12, 1.1, 1.05) if x.until > g.time else Color(0.86, 0.86, 0.86))
 		f.show_as([x.el, x.down])
+	for x: Dictionary in (g.aegis.pillars if Aegis.home(g) else []):
+		var id := "ap%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: AegisView.pillar(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.show_as([x.down, g.aegis.up])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		var id := "g%d" % u.id
@@ -934,6 +941,7 @@ func _banner(at: Vector2) -> void:
 func _draw_over() -> void:
 	if g.is_empty(): return
 	if g.get("flags", []) or paint_flags: _lines()
+	if Aegis.home(g) and (g.aegis.up or paint_pillars): AegisView.dome(over, g, paint_pillars)
 	for r: Dictionary in g.rooms:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)

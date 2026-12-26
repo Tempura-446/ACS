@@ -19,7 +19,7 @@ const GIVES := {
 	"dorm": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "law": ["force", "seat"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)

@@ -86,6 +86,10 @@ static func asks(g: Dictionary) -> Array:
 	for b: Dictionary in Beasts.all(g):
 		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
 	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
+	if g.enemies.is_empty() and Aegis.broken(g): add.call("pillar", "A formation pillar is broken", -21, [["Mend it: %s" % Sim.cost_text(Aegis.MEND), "mend"]] if Sim.can_afford(g, Aegis.MEND) else [])
+	for c: Dictionary in g.justice.cases:
+		var by := Person.find(g, c.who)
+		if by: add.call("case%d" % c.id, "%s is accused" % by.name, -20)
 	if Demonic.astir(g):
 		var sure := Person.find(g, g.dark.sure)
 		if sure: add.call("dark%d" % sure.id, "%s walks the demonic way" % sure.name, -11, [["Say it to their face", "face"]])
@@ -142,6 +146,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"hands": return Outer.call_for(g)
 		"idle": while Outer.idle(g) > 0: Outer._place(g)
 		"flags": return Flags.mend(g)
+		"pillar": return Aegis.mend(g)
 		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
@@ -164,7 +169,7 @@ static func simple(g: Dictionary) -> Array:
 	for a: Dictionary in asks(g):
 		if a.acts.is_empty(): continue
 		match (a.key as String).rstrip("0123456789"):
-			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "jar": out.append([a, a.acts[0][1]])
+			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "pillar", "jar": out.append([a, a.acts[0][1]])
 			"raise": if Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: out.append([a, "yes"])
 			"pray":
 				var how := _pray(g, a)
@@ -304,6 +309,8 @@ const LESSONS := {
 	"raise": ["A higher grade 灵阶", "Buildings can now be raised. Tap one that serves you well and see what the next grade gives it. It stays in use while the builders work. A building in the wrong place can also be moved, at no cost but time.", "build"],
 	"great": ["The great hall 宗门大殿", "Every sect needs a heart. Build a great hall: you hold court in it, guests are received in it, and other buildings can only be raised as high as it stands. There is only ever one, so give it a good place.", "build"],
 	"court": ["Holding court 朝会", "Every three days you can call everyone at home into the great hall: to talk about the Dao, praise somebody, settle a quarrel or give the sect a rule. Raiders in a siege will make straight for this hall, so do not leave it alone.", "court"],
+	"aegis": ["The mountain guarding formation 护山大阵", "Lay its heart beneath the great hall, then place pillars around the sect. It covers what they enclose. When it is up, raiders have to wear it out or bring down a pillar before they can come in. But hiding under it until they leave is not a victory.", "aegis"],
+	"justice": ["The discipline hall 执法堂", "Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.", "justice"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -338,6 +345,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"outer": return Outer.open(g)
 		"great": return g.goal >= 5 and Court.hall(g).is_empty()
 		"court": return Court.grade(g) > 0
+		"aegis": return Aegis.open(g)
+		"justice": return Justice.open(g)
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)

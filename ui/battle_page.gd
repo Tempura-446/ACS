@@ -8,7 +8,7 @@ var g: Dictionary:
 var b: Dictionary:
 	get: return h.g.battle
 
-const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "back": "Does not fight"}
+const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "heart": "Sits under the great hall and holds up the great formation", "back": "Does not fight"}
 
 func show() -> void:
 	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.known.keys(), b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
@@ -23,6 +23,7 @@ func _body() -> void:
 	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
 	for k: String in Battle.FORMS: _form(k)
 	if Flags.open(g): h.body.add_child(h.btn("Formation flags, %d" % g.flags.size(), h.flags.show))
+	if Aegis.open(g): h.body.add_child(h.btn("The great formation", h.aegis.show))
 	h.body.add_child(h.section("Your own hand, once in each raid"))
 	h.body.add_child(h.flow(Battle.ACTS.keys().map(func(k: String) -> Button: return h.chip(Battle.ACTS[k][0], b.act == k, func() -> void: b.act = k))))
 	h.body.add_child(h.lab(Battle.ACTS[b.act][1], 16, Look.MUTED))
@@ -62,7 +63,7 @@ func _form(k: String) -> void:
 
 func _place(d: Dictionary) -> void:
 	var at := Battle.station(g, d)
-	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k != "eye" or k == at or not Flags.figures(g).is_empty())
+	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k == at or (k != "eye" or not Flags.figures(g).is_empty()) and (k != "heart" or g.aegis.laid))
 	var note: String = WHERE[at]
 	if at != "back" and not Combat.wants_to_fight(g, d): note = "Will not fight now"
 	var turn := h.btn(Battle.STATIONS[at], func() -> void:
@@ -95,7 +96,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.spell.ready(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.aegis.sig(), h.spell.ready(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -126,6 +127,8 @@ func _slim(out: Array) -> Array:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_font_size_override("font_size", 16)
 	var all := [line, h.row(last, 6)]
+	var light := h.aegis.bar()
+	if light: all.append(light)
 	var arts := h.spell.bar(2)
 	if arts: all.append(arts)
 	return all
@@ -190,6 +193,8 @@ func _bar() -> Array:
 		c.add_theme_font_size_override("font_size", 16)
 		out.append(c)
 	out.append(h.row(last, 6))
+	var light := h.aegis.bar()
+	if light: out.append(light)
 	var arts := h.spell.bar()
 	if arts: out.append(arts)
 	var papers := Talisman.in_fight(g)

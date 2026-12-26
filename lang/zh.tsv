@@ -7743,3 +7743,181 @@ A treasure there is only one of may hang here. Everyone's mood %+d, and fame gro
 Treasures there is only one of can hang here, once one lies in our stores.	库中若有独一无二的重宝，便可供于此处。
 Enter the hall	进入大殿
 Great hall 宗门大殿	宗门大殿
+The mountain guarding formation 护山大阵	护山大阵
+The mountain guarding formation	护山大阵
+Formation 护山大阵	护山大阵
+The great formation	护山大阵
+One light over the whole sect. Raiders have to break it before they come in.	一阵护全宗。来敌须先破阵，方能入山。
+Lay its heart beneath the great hall, then place pillars around the sect. It covers what they enclose. When it is up, raiders have to wear it out or bring down a pillar before they can come in. But hiding under it until they leave is not a victory.	先于大殿之下埋设阵心，再于宗门四周立下阵柱，柱间所围之地皆受其护。大阵既起，来敌须耗尽阵力或推倒阵柱方能入内。然一味龟守至敌退去，算不得胜。
+It covers what its pillars enclose. While it is up, raiders have to wear it out or bring down a pillar before they come in. Our people can still strike outwards. But a raid that only waits outside until it leaves is not a victory.	阵柱所围之地皆受其护。大阵既起，来敌须耗尽阵力或推倒阵柱方能入内，我方仍可向外出手。然敌人只在阵外守到退去，算不得我方之胜。
+It stands at home.	大阵立于本山。
+Its heart lies beneath the great hall. A higher grade of the hall feeds more pillars and makes the light firmer.	阵心埋于大殿之下。大殿品阶愈高，可供阵柱愈多，光幕亦愈坚。
+Lay the heart: %s	埋设阵心：%s
+It is up, %d%% full	大阵已起，阵力 %d%%
+At rest, %d%% full	大阵未起，阵力 %d%%
+Let it down	收起大阵
+Raise it: %d spirit	开启大阵：灵石%d
+%d of %d buildings are under it.	%d座楼阁已在阵中，共%d座。
+While it is up it takes %d spirit stones every %d hours.	大阵开启时，每隔②小时耗灵石①枚。
+Raise it when a raid comes	敌来即开阵
+It is let down again when it is over	战罢自行收起
+Keep it up in peace too	平日亦不收阵
+Thieves cannot get in, and people under it gather Qi with +%d%%	盗贼无从潜入，阵中之人聚气 +%d%%
+Pillars, %d of %d	阵柱 %d/%d
+Each costs %s. They are its corners, so set them wide enough for every roof and close enough to be firm.	每根需%s。阵柱即大阵之角，宜宽至护住每一处屋檐，又须紧凑方能坚固。
+Place pillars	布设阵柱
+Pillar	阵柱
+Mend a pillar, %d broken: %s	修复阵柱（已毁%d根）：%s
+Bears %d	可承 %d
+The strength of the sect	宗门实力
+A higher grade of the great hall	大殿品阶
+Drawn close	阵势紧凑
+Who holds it up	何人护持
+They sit under the great hall instead of fighting, and pour their own Qi into it.	护持之人不上阵，端坐大殿，以自身灵气灌注阵心。
+%s, %d%% an hour	%s，每小时 %d%%
+Who has seen it	何人见识过此阵
+They go for the pillar it can least do without. Move the pillars, and they have to learn again.	他们会直取最要紧的那根阵柱。挪动阵柱，他们便须重新摸索。
+%d of %d pillars. %s each.	阵柱 %d/%d，每根%s。
+Tap a pillar to take it up.	轻点阵柱即可收回。
+Raise the formation: %d	开启大阵：灵石%d
+Strike back	反震
+Formation %d%%	大阵 %d%%
+The heart has to be laid first	须先埋设阵心
+The hall can feed %d pillars	大殿只可供养%d根阵柱
+Too far from the great hall	离大殿太远
+Too close to another pillar	与另一阵柱太近
+The great hall is down, and the heart with it	大殿已毁，阵心随之而灭
+It needs three standing pillars	至少须有三根完好阵柱
+The great hall has to stand inside	大殿须在阵中
+The heart is cracked. Mended in %d hours	阵心已裂，%d小时后复原
+There is too little in it	阵力不足
+It is not up	大阵未起
+Gathering again	正在蓄势
+Nobody is close enough	近处无敌
+A formation pillar stands here	此处立有阵柱
+The heart of a great formation is set beneath the great hall. Now it needs pillars around the sect.	阵心已埋于大殿之下。如今只待在宗门四周立起阵柱。
+Light runs from pillar to pillar and closes over the roofs. The great formation is up.	灵光自一柱流向一柱，合拢于重檐之上。护山大阵已起！
+The great formation is let down.	护山大阵已收。
+The great formation goes out: %s.	护山大阵熄灭：%s。
+The great formation goes out. There are no spirit stones left to feed it.	护山大阵熄灭，已无灵石可供。
+The great formation hums like a bowl. Somebody has touched it, and is running.	大阵嗡鸣如钵。有人触动光幕，正仓皇逃去。
+The great formation breaks like ice in spring. They are coming in!	护山大阵如春冰崩裂，敌人杀进来了！
+A pillar is down, and the great formation with it: %s.	阵柱倒塌，大阵随之而灭：%s。
+A pillar is down. The great formation reaches less far now.	一根阵柱倒塌，大阵所护之地变小了。
+The great formation gives back what it was given.	大阵将所受之力尽数奉还！
+Their captain points at one of our pillars.	敌首抬手指向我方一根阵柱。
+The great formation was raised	开启护山大阵
+They broke the great formation	敌人攻破护山大阵
+They brought down a pillar	敌人推倒一根阵柱
+The great formation struck back	护山大阵反震
+Under the great formation	身在护山大阵之中
+Holding up the great formation	护持大阵
+Sits under the great hall and holds up the great formation	端坐大殿，护持大阵
+Formation	护阵
+A formation pillar is broken	有阵柱损毁
+Discipline hall	执法堂
+Discipline hall 执法堂	执法堂
+The discipline hall 执法堂	执法堂
+Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands.	凡受指控者皆在此受审。执法弟子查案，由你裁断。有此堂在，门规更严。
+Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.	人多则难免有人伸手。此堂受理指控、查明原委、裁断是非。众人所指未必真凶，务必查实再判。若有执法弟子，自会前去查案。
+The one people point at is not always the one who did it. Wait until you are sure, and then let the sentence fit.	众人所指，未必真凶。查实之后再判，罚当其罪。
+Hear the cases	升堂问案
+Order in the sect 门风	门风
+%d, %s	%d，%s
+Strict and fair	严明公正
+In good order	井然有序
+Slack	松弛
+Everyone does as they please	各行其是
+Good order means fewer cases. At %d and above, what the rule on the wall gives is worth a quarter more. At %d everyone's mood is better for it, and at %d worse.	门风愈正，是非愈少。达到%d，壁上门规之益增加四分之一；达到%d，人人心境更佳；跌至%d，则人人不快。
+The arbiter may judge small things	小事由执法弟子裁断
+Broken rules and fights, once they are clear	犯戒与私斗，查明即判
+We have no arbiter. Open the post in Missions	尚无执法弟子。可在任务页开设此职
+Nobody stands accused.	眼下无人受指控。
+Serving a sentence	正在受罚
+Judged before	过往裁断
+Day %d. %s. It was somebody else.	第%d日。%s。后来查明另有其人。
+Day %d. %s.	第%d日。%s。
+That it was them	确是其人
+If nobody judges, it goes cold in %d days.	若无人裁断，%d日后便成悬案。
+Question them yourself	亲自审问
+Heard today already	今日已审过
+Pass judgement	裁断
+Fits what they are accused of	罚当其罪
+Harder than they would deserve	罚重于罪
+Lighter than they would deserve	罚轻于罪
+Cast %s out?	将%s逐出师门？
+They leave the sect for good, and may come back as an enemy.	此人永离宗门，日后或为仇敌。
+Too small a thing for a fine	事小，不足以罚没
+We are too few	门中人手太少
+Breaking the rule on the wall	犯戒
+Raising a hand against one of ours	私斗
+Taking from the stores	窃库
+Telling others what we guard	通敌
+Not guilty	无罪
+The matter is dropped, and so is the suspicion.	此事作罢，嫌疑尽消。
+Forgive it	赦免
+They did it, and they are forgiven. Some never forget such a day. Others see that it costs nothing.	其罪属实，然赦之。有人终生铭记此恩，也有人觉得犯错不过如此。
+A stern word	训诫
+Said once, before the whole hall.	当堂训斥一番。
+Copy the rules	抄录门规
+A day with brush and paper. They learn something by it.	一日笔墨，亦有所得。
+A fine	罚没
+%d spirit stones out of their own sleeve, and back into the stores.	自掏灵石%d枚，归入库中。
+Three days facing the wall	面壁思过三日
+They sit in the discipline hall. It quiets inner demons, and work waits.	静坐执法堂中，可平心魔，手头事务暂且搁下。
+Cast out of the sect	逐出师门
+They hand back their token and walk down the stair. Some come back with friends.	交还令牌，步下山门。有人日后会带着帮手回来。
+Somebody saw them where they had no business being	有人见其出现在不该去之处
+Their story changes each time they tell it	所言前后不一
+Mud on their boots, of a colour only found there	靴上之泥，唯彼处才有
+They knew something nobody had told them yet	知晓一桩无人告知之事
+Two people swear they were asleep in their bed	有两人发誓其当时正在榻上安睡
+The hand in the accounts is not theirs	账上笔迹并非其所书
+The footprints are a size too large	脚印大了一号
+Whoever says they saw it was not even there	自称目睹之人，当时根本不在场
+Everything points to somebody else after all	种种迹象皆指向另一人
+They let somebody else be judged for it	竟任他人代己受过
+%d spirit stones are missing from the stores. People say it was %s.	库中少了灵石%d枚。众人都说是%s所为。
+The %s know where our flags and pillars stand. People say that %s wrote to them.	%s已知我方阵旗阵柱所在。众人都说是%s暗通书信。
+%s and %s have come to blows. It is said that %s began it.	%s与%s大打出手，据说是%s先动的手。
+%s is said to laugh at the rule on the wall, and to live as if it were not there.	据说%s嘲笑壁上门规，行事全然不放在眼里。
+The case against %s has gone cold. People draw their own conclusions.	指控%s一案已成悬案，众人各有猜测。
+It was not them. Everything points to %s.	并非此人。种种迹象皆指向%s。
+%s leaves the discipline hall with a clean name.	%s清清白白地走出执法堂。
+%s is judged for %s: %s.	%s因%s受罚：%s。
+The missing %d spirit stones are back in the stores.	失窃的%d枚灵石已归还入库。
+%s hands back the token, bows once to the gate, and walks down the stair.	%s交还令牌，向山门一揖，步下石阶。
+It comes out that %s never did what they were judged for. It was %s.	真相大白：%s当初蒙冤受罚，真正所为者乃是%s。
+It comes out that %s never did what they were judged for.	真相大白：%s当初实是蒙冤受罚。
+%s has served their time in the discipline hall.	%s已在执法堂受罚期满。
+%s is accused	%s受到指控
+Looking into a case	查案
+Asked in the discipline hall	于执法堂中审问
+A sect where right is right	门风清正
+Nobody keeps the rules here	门规形同虚设
+They found out that it was not me	他们查明了不是我
+Nobody cared what was done to me	我受了委屈，却无人过问
+They believed me, and they were right to	他们信我，也没有信错
+What was done to me was judged	我所受之屈得了公断
+I was judged, and had earned it	我受了罚，罪有应得
+They judged me harder than I deserved	他们罚我过重
+That sentence was too hard	那一判太重了
+I was forgiven, and will not forget it	我蒙赦免，此恩不忘
+The master knew what I had done, and let me stay	掌门明知我所为，仍将我留下
+I was judged for something I never did	我因未做之事受罚
+They judged me for something I never did	他们因我未做之事罚我
+Told off before everyone	当众受训
+Paid a fine	受了罚没
+They cast out my friend	他们把我的朋友逐出了师门
+At least they know the truth now	如今他们总算知道了真相
+The wall had nothing to say, and I listened	壁不言，而我听之
+it was the sentence	此乃所受之罚
+it was somebody else	另有其人
+%s is gone, and nobody will ever be judged for it.	%s已不在宗门，此案再无人可判。
+They are on the road. The case waits until they are home.	此人外出未归，待其回山再审。
+They are on the road	外出未归
+It has chosen %s, and is willing.	它已择定%s，如今甘愿相随。
+Hold 1 more place beyond the valley.	谷外再占一处。
+Hold 1 more place beyond the valley	谷外再占一处
+The next great gathering is about 1 day away.	下一场盛会，约在明日。
+Chapter one: somebody who thinks they are in chapter nine. Do go on. I was just getting to know your flaws.	第一章：有人自以为身在第九章。接着说。你的毛病，我才摸清一半。
