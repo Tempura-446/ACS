@@ -18,7 +18,7 @@ static func fresh() -> Dictionary:
 # --- what needs a decision ---
 
 ## Everything only the master can decide: {key, text, to, acts: [[label, key]]}.
-## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers.
+## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers, -12 the refining, -13 the golden core.
 static func asks(g: Dictionary) -> Array:
 	var out := []
 	if War.on(g): return out
@@ -70,6 +70,13 @@ static func asks(g: Dictionary) -> Array:
 	for d: Dictionary in Demonic.walkers(g):
 		if not d.fell.allowed: add.call("judge%d" % d.id, "%s waits for judgement" % d.name, -11, [["Go to them", "face"]])
 		elif d.fell.depth >= 85: add.call("deep%d" % d.id, "%s is nearly lost" % d.name, -11, [["Go to them", "face"]])
+	for d: Dictionary in g.disciples:
+		if Golden.near(d) and not d.prep.shut and d.prep.gifts.is_empty() and d.prep.still < 1 and d.qi >= Cultivation.need(d) * 0.3: add.call("prep%d" % d.id, "%s can prepare for a golden core" % d.name, -13)
+		if Flesh.ripe(d):
+			var part := Flesh.fancy(g, d)
+			add.call("bath%d" % d.id, "%s is ready for a medicine bath" % d.name, d.id, [["Temper: %s" % Flesh.PARTS[part][0].to_lower(), "bath"]] if part else [])
+	if g.refine and g.refine.offer: add.call("rune", "The %s wants a rune" % g.refine.thing.name, -12)
+	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -84,6 +91,9 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 	var d := Person.find(g, a.to) if a.to >= 0 else {}
 	match kind:
 		"law": Cultivation.choose_law(g, d, best_law(d))
+		"bath":
+			var part := Flesh.fancy(g, d)
+			return part != "" and Flesh.temper(g, d, part)
 		"leave", "demon": Lives.tell(g, d, "comfort")
 		"raise": Halls.answer_raise(g, d, what == "yes")
 		"rank": Lives.promote(g, d)
@@ -104,7 +114,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 
 static func best_law(d: Dictionary) -> String:
 	var best := "greenwood"
-	for l: String in Data.LAWS: if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+	for l: String in Data.LAWS: if not Data.LAWS[l].has("lost") and d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
 	return best
 
 static func _fit(g: Dictionary) -> Array:
@@ -198,6 +208,11 @@ const LESSONS := {
 	"dark": ["The demonic way 魔道", "Someone here is walking it in secret. Every sign names a few people, and the one who does it is always among them, so look for the name they share. You can have someone watched for a night, ask the friend who knows them best, or say it to their face. If you are wrong, they will not forget it.", "whispers"],
 	"fallen": ["Living with it 默许", "Whoever walks the demonic way gathers Qi faster and hits harder, and sinks a little deeper every day. Comfort and Still heart pills hold them back. At 100 it is no longer them. You can judge them at any time from their page or from Whispers.", "whispers"],
 	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
+	"marks": ["Marks in a law", "Each stage gives a mark to set in the law's tree. One branch is for fighting, the other for the quiet life, and a crown waits above them. Whoever is not told for three days chooses by themselves. Torn pages from ruins and shrines make lost laws whole again.", "person"],
+	"flesh": ["Body cultivation 体修", "There is a second way up, for strong bones and thin roots. Switch it on under Qi. Training, sparring and blows taken temper the body, and each time it is ripe a medicine bath lifts one part of it. Qi comes more slowly beside it.", "person"],
+	"core": ["Nine grades of core 金丹九品", "In late Foundation the grade of the golden core is still open. Take in one essence of each element, a day apart, and close the door for a week of stillness. Pick the season and the hour of their law. The page shows what each thing adds.", "core"],
+	"talisman": ["Drawing talismans 符箓", "Stores has a desk where you draw them yourself with a finger. Keep to the figure, stroke by stroke and without long pauses. Good ones can be thrown in a battle, three at most, or burnt in quiet times.", "talismans"],
+	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -225,6 +240,11 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
+		"marks": return g.lessons.has("law") and g.disciples.any(func(d: Dictionary) -> bool: return Laws.points(d) > 0)
+		"flesh": return g.goal >= 7 and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "yard" and r.done) and g.disciples.any(func(d: Dictionary) -> bool: return Flesh.suits(d))
+		"core": return g.disciples.any(func(d: Dictionary) -> bool: return Golden.near(d))
+		"talisman": return Talisman.open(g) and g.time > 6 * Data.DAY
+		"refine": return Fabao.open(g) and Halls.has_room(g, "forge")
 		"realm": return Realm.open(g)
 		"dark": return Demonic.astir(g)
 		"fallen": return not Demonic.walkers(g).is_empty()

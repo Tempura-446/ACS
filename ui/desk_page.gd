@@ -97,9 +97,12 @@ func _go(id: String, where: String) -> void:
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
 		"whispers": h.dark.show()
+		"core": h.core.show()
+		"talismans": h.talisman.show()
+		"refine": h.refine.show()
 		"person":
 			for d: Dictionary in g.disciples:
-				if id == "law" and not d.law and d.qi >= 40 or id == "break" and Cultivation.can_break(d) or id == "fork" and d.stage >= 4 and not d.path or id == "trib" and d.stage >= 6 or id == "loyal" and d.loyal < 40:
+				if id == "law" and not d.law and d.qi >= 40 or id == "break" and Cultivation.can_break(d) or id == "fork" and d.stage >= 4 and not d.path or id == "trib" and d.stage >= 6 or id == "loyal" and d.loyal < 40 or id == "marks" and Laws.points(d) > 0 or id == "flesh" and Flesh.suits(d):
 					h._tab = "Talk" if id == "loyal" else "Qi"
 					h.open_disciple(d.id)
 					return

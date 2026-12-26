@@ -241,6 +241,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	if s.kind in ["vale", "rift", "shrine"] and Rng.chance(g, 0.75): t.simples = t.get("simples", []) + [Furnace.herb(g, 0.35)]
 	if {"lair": 0.4, "vale": 0.15, "rift": 0.2}.has(s.kind) and Rng.chance(g, {"lair": 0.4, "vale": 0.15, "rift": 0.2}[s.kind]): t.egg = Rng.pick(g, Data.ELS)
 	if s.kind == "lair" and Rng.chance(g, 0.6): t.cores = t.get("cores", []) + [Rng.pick(g, Data.ELS)]
+	if s.kind in ["ruin", "shrine", "rift"] and Rng.chance(g, 0.45): t.pages = t.get("pages", 0) + 1
 	if s.kind == "vein" and Rng.chance(g, 0.4): t.star = t.get("star", 0) + 1
 	if s.kind == "rift" and Rng.chance(g, 0.05):
 		var wild: Array = Data.ELS.filter(func(e: String) -> bool: return not g.flames.has(e))
@@ -302,6 +303,9 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	for el: String in t.get("cores", []):
 		Furnace.add_core(g, el)
 		rare.append(Furnace.core_name(el))
+	if t.get("pages", 0) and Laws.lost(g):
+		Laws.page(g, t.pages)
+		rare.append("%d torn pages of a lost law" % t.pages if t.pages > 1 else "a torn page of a lost law")
 	if t.get("star", 0):
 		g.star += t.star
 		rare.append("star iron")

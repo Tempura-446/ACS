@@ -114,6 +114,7 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
 	for l: Control in fit_line(d, Items.element(it) if it.slot != "manual" else g.arts[it.art].el): v.add_child(l)
 	tale_button(v, it)
+	h.refine.about(v, it)
 	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
@@ -128,7 +129,9 @@ func own_dialog(d: Dictionary, it: Dictionary) -> void:
 		return
 	var secret: bool = it.hidden
 	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
-	if not secret: tale_button(v, it)
+	if not secret:
+		tale_button(v, it)
+		h.refine.about(v, it, d)
 	if Relics.bound(it):
 		v.add_child(h.lab("Nobody owns it, and it cannot be asked for. It chose %s." % Lives.short(d), 16, Look.MUTED))
 		v.add_child(h.btn("Leave them be", h.close_modal))

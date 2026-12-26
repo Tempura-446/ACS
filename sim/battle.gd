@@ -187,6 +187,7 @@ static func tick(g: Dictionary) -> void:
 	if b.auto and g.time >= b.auto_next:
 		b.auto_next = g.time + 40
 		_lead(g, ours)
+		Talisman.lead(g, ours)
 	if foe and head: _command(g, foe, head, ours)
 	# Nobody left who will fight them: the field is theirs, and so are the stores.
 	b.empty = 0 if ours else b.get("empty", 0) + 1

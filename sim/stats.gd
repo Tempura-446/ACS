@@ -64,6 +64,9 @@ static func fresh(d: Dictionary) -> void:
 			var h := _roll(d, "f" + k) % 100
 			d.flair[k] = 3 if h >= 98 else (2 if h >= 90 else (1 if h >= 72 else 0))
 	if not d.has("grown"): d.grown = {}
+	Laws.person(d)
+	Flesh.fresh(d)
+	Golden.fresh(d)
 	if not d.has("obsess"): d.obsess = ""
 	if not d.has("story"): d.story = []
 	for k: Array in [["titles", []], ["title", ""], ["deeds", {}]]: if not d.has(k[0]): d[k[0]] = k[1]
@@ -116,13 +119,13 @@ static func adds(d: Dictionary, key: String) -> float:
 # --- in a fight ---
 
 static func dodge(d: Dictionary) -> float:
-	return clampf(3 + 0.8 * edge(d, "sense") + 0.5 * d.skills.step + (OBSESS.fear.plus.dodge if d.get("obsess", "") == "fear" else 0), 0, 35)
+	return clampf(3 + 0.8 * edge(d, "sense") + 0.5 * d.skills.step + (OBSESS.fear.plus.dodge if d.get("obsess", "") == "fear" else 0) + d.get("sum", {}).get("dodge", 0.0), 0, 40)
 
 static func life() -> Array:
 	return SKILLS.keys().filter(func(k: String) -> bool: return k not in BATTLE)
 
 static func crit(d: Dictionary) -> float:
-	return clampf(5 + 0.7 * edge(d, "luck") + d.skills.combat * 0.2, 1, 40)
+	return clampf(5 + 0.7 * edge(d, "luck") + d.skills.combat * 0.2 + d.get("sum", {}).get("crit", 0.0), 1, 45)
 
 const CRIT := 1.8
 

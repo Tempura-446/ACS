@@ -77,6 +77,7 @@ static func alarm(g: Dictionary) -> bool:
 	return false
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
+	if Golden.hidden(d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	if War.on(g): return d.hp >= Person.max_hp(d) * lerpf(0.28, 0.1, Mind.temper(d).brave)
 	# Brave people fight on when the timid have already fallen back.
@@ -131,6 +132,8 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		else: d.task.path = []
 		return
 	Arts.loose(g, d, foe, best)
+	if not g.enemies.has(foe): return
+	Fabao.act(g, d, foe, best)
 	_thunder(g, d)
 	if not g.enemies.has(foe): return
 	if best <= 1.6:
@@ -144,10 +147,17 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if Relics.has(d, "first") and not d.get("drawn", false):
 				d.drawn = true
 				blow *= 5
+			if not d.get("begun", false):
+				d.begun = true
+				blow *= 1.0 + Person.sum(d, "first")
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
 			var clean := Rng.chance(g, Stats.crit(d) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
-			_hit_enemy(g, foe, blow * (Stats.CRIT if clean else 1.0), d, Elements.strikes(d))
+			blow *= Stats.CRIT if clean else 1.0
+			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
+			if Person.sum(d, "drink"): d.hp = minf(Person.max_hp(d), d.hp + blow * Person.sum(d, "drink"))
+			if Person.sum(d, "wide") and Rng.chance(g, 0.2):
+				for e: Dictionary in g.enemies.duplicate(): if e != foe and e.pos.distance_to(foe.pos) < 2.2: _hit_enemy(g, e, blow * Person.sum(d, "wide"), d, Elements.strikes(d))
 			Beasts.strike(g, d, foe)
 			Person.learn(d, "combat", 0.05)
 	else:
@@ -260,6 +270,7 @@ static func step(g: Dictionary) -> void:
 ## Fighters take what will help them before the first blow.
 static func _brace(g: Dictionary) -> void:
 	for d: Dictionary in g.disciples:
+		if Person.sum(d, "ward") and wants_to_fight(g, d): d.ward += Person.max_hp(d) * Person.sum(d, "ward")
 		if g.pills.vigor > 0 and wants_to_fight(g, d):
 			Furnace.swallow(g, d, "vigor")
 			d.tiger = true
@@ -271,6 +282,9 @@ static func _over(g: Dictionary) -> void:
 		d.slip = 0.0
 		d.drawn = false
 		d.lifted = false
+		d.begun = false
+		d.risen = false
+	Talisman.rest(g)
 
 static func _won(g: Dictionary) -> void:
 	_over(g)
@@ -396,6 +410,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 			if e.get("power", "") == "stagger": foe.cool += 8
 			_hurt(g, foe, blow, e.get("el", ""))
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")
+			if Person.sum(foe, "thorns") and g.enemies.has(e): _hit_enemy(g, e, blow * Person.sum(foe, "thorns"), foe)
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
 	if Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
@@ -534,12 +549,18 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		d.ward -= held
 		dmg -= held
 	d.hp -= dmg
+	Flesh.gain(d, dmg * 0.35)
 	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1})
 	if d.hp > 0: return
 	if Relics.beast_age(d, "bird") >= 3 and not d.get("lifted", false):
 		d.lifted = true
 		d.hp = Person.max_hp(d) * 0.5
 		Sim.say(g, "%s went down in a ring of fire, and stood up in it." % d.name, "good", d.id)
+		return
+	if Person.sum(d, "rise") and not d.get("risen", false):
+		d.risen = true
+		d.hp = Person.max_hp(d) * 0.45
+		Sim.say(g, "%s went down, and got up again as if nobody had told them." % d.name, "good", d.id)
 		return
 	d.hp = 0.0
 	d.downed = true

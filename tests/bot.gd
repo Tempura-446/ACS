@@ -58,6 +58,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
 		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
+		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
 		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
@@ -68,6 +69,40 @@ func run(t: Object, seeds: Array) -> void:
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
 		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
+
+## Marks, bodies, cores, talismans and treasures, as someone would who looks in now and then.
+func _deep(g: Dictionary) -> void:
+	for d: Dictionary in g.disciples:
+		var k := Laws.fancy(d) if d.law else ""
+		if k: Laws.set_mark(g, d, k)
+		if Flesh.suits(d) and not d.flesh.on and g.goal >= 7: Flesh.turn(d, true)
+		if Flesh.ripe(d) and g.stock.herbs > 20:
+			var p := Flesh.fancy(g, d)
+			if p: Flesh.temper(g, d, p)
+		if Golden.near(d):
+			for el: String in Data.ELS: if Golden.take(g, d, el): break
+			if d.qi > Cultivation.need(d) * 0.7 and not d.prep.shut and g.next_raid - g.time > Data.DAY: Golden.shut(d, true)
+			if Trib.ready(g, d): d.waits = d.get("waits", 0) + 1
+	if Laws.lost(g) and g.pages >= Laws.PAGES: Laws.restore(g, Laws.lost(g)[0])
+	if Talisman.open(g):
+		for k: String in Talisman.known(g):
+			if Talisman.count(g, k) < 3 and Talisman.problem(g, k) == "" and g.stock.spirit > 15: Talisman.draw(g, k, Talisman.KINDS[k].strokes.map(func(s: Array) -> PackedVector2Array: return _hand(Talisman.line(s))))
+			if Talisman.KINDS[k].use == "sect" and Talisman.use_problem(g, k) == "": Talisman.use(g, k)
+		for d: Dictionary in g.disciples: if d.demon > 50 and Talisman.use_problem(g, "calm", d.id) == "": Talisman.use(g, "calm", d.id)
+	if g.refine:
+		if g.refine.offer: Fabao.choose(g, g.refine.offer[0])
+	elif Fabao.open(g) and g.stock.spirit > 25:
+		var all := Fabao.things(g)
+		if all and Fabao.makers(g) and g.vault.filter(func(it: Dictionary) -> bool: return Fabao.is_one(it)).size() < 2: Fabao.begin(g, all[g.time % all.size()].key, Fabao.makers(g)[0].id)
+	for d: Dictionary in g.disciples:
+		var it := Fabao.of(d)
+		if it and it.fab.offer: Fabao.etch(g, d, it, it.fab.offer[0])
+
+## A finger that trembles a little.
+func _hand(l: PackedVector2Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in l.size(): out.append(l[i] + Vector2(sin(i * 1.7), cos(i * 2.3)) * 0.02)
+	return out
 
 func _manage(g: Dictionary, built: int) -> int:
 	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):
@@ -91,6 +126,7 @@ func _manage(g: Dictionary, built: int) -> int:
 				Items.give(g, d, it)
 				break
 	_dark(g)
+	_deep(g)
 	_wild(g)
 	_economy(g)
 	_house(g)
@@ -112,10 +148,10 @@ func _manage(g: Dictionary, built: int) -> int:
 		if not d.law:
 			var best := "greenwood"
 			for l: String in Data.LAWS:
-				if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+				if not Data.LAWS[l].has("lost") and d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
 			Cultivation.choose_law(g, d, best)
 		if Cultivation.can_break(d) and Cultivation.odds(g, d, g.pills.foundation > 0).chance >= 60: Cultivation.attempt(g, d, true)
-		if Trib.ready(g, d) and d.hp >= Person.max_hp(d) * 0.95:
+		if Trib.ready(g, d) and d.hp >= Person.max_hp(d) * 0.95 and (d.stage != 6 or Golden.number(Golden.forecast(g, d, true)[0]) <= 5 or d.get("waits", 0) > 40):
 			Trib.start(g, d, true)
 			break
 	var hosts: Array = Sects.ALL.keys()

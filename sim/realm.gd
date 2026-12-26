@@ -643,6 +643,7 @@ static func _gift(g: Dictionary, k: String) -> void:
 			g.seeds += 1
 			r.said = "It is the size of a plum stone, and there is weather inside."
 	r.won = true
+	if t: t.pages = t.get("pages", 0) + 2
 	g.fame += 6
 	here(g).done = true
 	r.mode = "path"

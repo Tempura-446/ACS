@@ -37,6 +37,10 @@ static func slots() -> Dictionary:
 	for e: String in Data.ELS:
 		out["eggs/" + e] = Vector2i(32, 32)
 		out["flags/" + e] = BeastView.FLAG
+	for n: String in Fabao.THINGS: out["things/" + n] = Vector2i(64, 64)
+	for i in 9: out["cores/%d" % (i + 1)] = Vector2i(96, 96)
+	out["body/figure"] = Vector2i(140, 240)
+	out["talismans/paper"] = Vector2i(320, 480)
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

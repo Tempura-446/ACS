@@ -53,6 +53,10 @@ var furnace := FurnacePage.new()
 var beasts := BeastsPage.new()
 var flags := FlagsPage.new()
 var dark := DarkPage.new()
+var law := LawPage.new()
+var core := CorePage.new()
+var talisman := TalismanPage.new()
+var refine := RefinePage.new()
 var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
@@ -175,7 +179,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, law, core, talisman, refine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -340,6 +344,7 @@ func _to(where: String) -> void:
 			_tab = "Qi" if where.begins_with("person") else "Work"
 			open_disciple(int(what))
 		"stores": stores.show(what)
+		"core": core.show(int(what))
 		"board": board.show("Missions")
 		"world":
 			_site = -1
@@ -483,6 +488,10 @@ func follow(text: String, to: int) -> void:
 		beasts.show(them[0].id if them else -1)
 	elif to == -10: flags.show()
 	elif to == -11: dark.show()
+	elif to == -12: refine.show()
+	elif to == -13:
+		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
+		core.show(them[0].id if them else -1)
 	elif text.begins_with("Nobody"): show_people()
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
@@ -677,7 +686,7 @@ func open_disciple(id: int) -> void:
 	if d.is_empty(): return
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
-		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
+		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
 				close_sheet.call_deferred()
@@ -725,9 +734,10 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "Qi %d of %d" % [d.qi, Cultivation.need(d)]))
 		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
 	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
+	if d.stage or d.flesh.on: law.doors(d)
 	if not d.law:
 		body.add_child(section("Choose a law"))
-		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi.", 16, Look.MUTED))
+		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi, and every mark.", 16, Look.MUTED))
 		_laws(d)
 		return
 	if d.stage == 3:
@@ -741,6 +751,11 @@ func _tab_qi(d: Dictionary) -> void:
 		b.disabled = not Cultivation.can_break(d)
 		if b.disabled: b.text = "Fill their Qi first"
 		body.add_child(b)
+	elif Golden.near(d):
+		body.add_child(section("At the gate of the golden core"))
+		var f := Golden.forecast(g, d)
+		body.add_child(lab("Nine grades, and it is still open which. Today: %s." % Golden.grade_text(f[0]), 17))
+		body.add_child(btn("Prepare the golden core", func() -> void: core.show(d.id), true))
 	elif d.stage >= 6 and Cultivation.grows(g, d):
 		body.add_child(section("Heavenly tribulation"))
 		var why := Trib.wards(g, d, _use_pill and g.pills.thunder > 0)
@@ -777,7 +792,7 @@ func _laws(d: Dictionary) -> void:
 	var order: Array = Data.LAWS.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return d.roots[Data.LAWS[a].el] > d.roots[Data.LAWS[b].el])
 	for l: String in order:
-		if l == d.law: continue
+		if l == d.law or not Laws.known(g, l): continue
 		var law: Dictionary = Data.LAWS[l]
 		var into: Control = modal.get_meta("body") if modal else body
 		into.add_child(_card(col([row([lab(law.name, 18, Look.TEXT, true), lab("%s root %d" % [Data.EL_NAME[law.el], d.roots[law.el]], 16, Look.EL[law.el], true, false)]), lab(law.desc, 16, Look.MUTED)], 0), func() -> void:
@@ -786,8 +801,9 @@ func _laws(d: Dictionary) -> void:
 			if modal: close_modal()))
 
 func _law_dialog(d: Dictionary) -> void:
-	_modal("Change law", "%s will lose half of the Qi gathered in this stage." % d.name, true)
+	_modal("Change law", "%s will lose half of the Qi gathered in this stage, and starts the new tree from its root." % d.name, true)
 	_laws(d)
+	law.lost(modal.get_meta("body"))
 	modal.get_meta("body").add_child(btn("Keep %s" % Data.LAWS[d.law].name, close_modal))
 
 func _break(d: Dictionary) -> void:
@@ -1419,7 +1435,7 @@ func _show_trib() -> void:
 	v.add_child(row([p, col([
 		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
 		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),
-		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)], 4)], 12))
+		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)] + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
 	for s: String in Trib.STANCES:
 		var x := Trib.expected(t, s)
 		var can: bool = s != "guard" or t.qi >= 20

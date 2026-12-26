@@ -96,6 +96,7 @@ static func attack(d: Dictionary) -> float:
 	if d.law == "ember": v *= 1.1
 	if d.get("tiger", false): v *= 1.25
 	v *= 1.0 + Demonic.bite(d)
+	if d.sum.get("last", 0.0) and d.hp < max_hp(d) * 0.5: v *= 1.0 + d.sum.last
 	return v * (1.0 + sum(d, "attack") + d.skills.qisense * 0.005 + (d.skills.beast * 0.01 if d.gear.has("beast") else 0.0))
 
 static func armor(d: Dictionary) -> float:

@@ -57,6 +57,12 @@ const LAWS := {
 	"mountain": {"name": "Still Mountain Canon", "el": "earth", "desc": "20% more health, softer tribulation."},
 	"blade": {"name": "White Blade Sutra", "el": "metal", "desc": "Hits 35% harder."},
 	"tide": {"name": "Deep Tide Manual", "el": "water", "desc": "Gains insight 40% faster."},
+	# Lost, and put together again from torn pages. What they give is added up with their marks, see Laws.
+	"herbal": {"name": "Hundred Herb Canon", "el": "wood", "lost": true, "gives": {"brew": 0.3, "pure": 3, "years": 20}, "desc": "Refines pills 30% faster. Pill poison fades sooner, and they live 20 years longer."},
+	"crows": {"name": "Three Crow Scripture", "el": "fire", "lost": true, "gives": {"attack": 0.2, "last": 0.2}, "desc": "Hits 20% harder, and 20% more when below half health."},
+	"springs": {"name": "Yellow Springs Record", "el": "earth", "lost": true, "gives": {"armor": 0.05, "health": 0.12, "drink": 0.04}, "desc": "Tough as clay, and heals a little with every blow it lands."},
+	"rain": {"name": "Sword Rain Canon", "el": "metal", "lost": true, "gives": {"flow": 0.25, "attack": 0.18}, "desc": "Hits 18% harder, and arts come ready a quarter sooner."},
+	"mirror": {"name": "Mirror Moon Art", "el": "water", "lost": true, "gives": {"dodge": 5, "insight": 0.3, "calm": 1}, "desc": "Gains insight 30% faster, dodges more, and inner demons fade."},
 }
 
 const TRAITS := {
@@ -103,6 +109,7 @@ const PILLS := {
 	"vigor": {"name": "Tiger marrow pill", "tier": 1, "cost": {"herbs": 5, "hide": 1}, "work": 90, "diff": 3, "desc": "Taken when enemies come: hits 25% harder until the fight is over."},
 	"foundation": {"name": "Foundation pill", "tier": 2, "cost": {"herbs": 8, "spirit": 2}, "work": 120, "diff": 3, "desc": "Used in a realm breakthrough: +20% to the odds."},
 	"thunder": {"name": "Thunder-ward pill", "tier": 3, "cost": {"herbs": 10, "spirit": 4}, "work": 140, "diff": 5, "desc": "Used at the altar: tribulation strikes hurt 20% less."},
+	"gold": {"name": "Core-forming pill", "tier": 3, "cost": {"herbs": 12, "spirit": 5}, "work": 150, "diff": 6, "desc": "Used at the altar in late Foundation: the golden core forms a grade finer."},
 	"renewal": {"name": "Bone renewal pill", "tier": 3, "cost": {"herbs": 14, "spirit": 5}, "work": 160, "diff": 6, "desc": "Taken by the scarred: one lasting scar heals."},
 }
 
@@ -111,7 +118,7 @@ const REALMS := [
 	["Mortal", "凡人", "Flesh, breath and rice. The first trickle of Qi is the hardest."],
 	["Qi Refining", "炼气", "Nine layers. Qi is drawn in and refined until the body can hold no more."],
 	["Foundation", "筑基", "Qi turns to liquid and the body is laid anew. The breakthrough can fail. Everyone chooses a path here."],
-	["Golden Core", "金丹", "Nine strikes of heaven, and a core that turns by itself. Its grade is set by how the strikes were taken."],
+	["Golden Core", "金丹", "Nine strikes of heaven, and a core that turns by itself. There are nine grades, and most of the grade is won in the days before."],
 	["Nascent Soul", "元婴", "The core opens. Something small and bright sits inside it, and has your face."],
 	["Spirit Transformation", "化神", "The soul leaves the body and comes back when it likes."],
 	["Void Refining", "炼虚", "The empty places between things turn out not to be empty."],
@@ -139,8 +146,12 @@ const STAGES := [
 	{"name": "Crossing Tribulation", "realm": 9, "need": 999999.0},
 ]
 const STEPS := [["early", "初期"], ["middle", "中期"], ["late", "后期"], ["peak", "圆满"]]
-## Golden cores, best to worst: the classic grade, and what it adds to gathering Qi from then on.
-const CORES := {"Flawless": ["first grade", "一品", 24], "Radiant": ["third grade", "三品", 16], "Bright": ["sixth grade", "六品", 8], "Clouded": ["ninth grade", "九品", 0]}
+## Golden cores, best to worst: the grade, what it adds to gathering Qi from then on, and to attack and health.
+const CORES := {
+	"Flawless": ["first grade", "一品", 32, 0.2], "Violet": ["second grade", "二品", 26, 0.16], "Radiant": ["third grade", "三品", 20, 0.13],
+	"Lustrous": ["fourth grade", "四品", 16, 0.1], "Clear": ["fifth grade", "五品", 12, 0.07], "Bright": ["sixth grade", "六品", 8, 0.05],
+	"Dim": ["seventh grade", "七品", 5, 0.03], "Cracked": ["eighth grade", "八品", 2, 0.01], "Clouded": ["ninth grade", "九品", 0, 0.0],
+}
 
 const JOBS := ["build", "farm", "cook", "gather", "alchemy", "study", "train", "meditate", "guard", "forge"]
 const JOB_NAME := {"build": "Build", "farm": "Farm", "cook": "Cook", "gather": "Gather", "alchemy": "Refine pills", "study": "Study", "train": "Train", "meditate": "Meditate", "guard": "Fight raiders", "forge": "Forge and sew"}

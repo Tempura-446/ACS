@@ -142,6 +142,7 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 		"inscribe":
 			g.stock.wood = maxf(0, g.stock.wood - 1)
 			g.charms = mini(CHARMS, g.charms + 1 + int(Rng.chance(g, skill * 0.04)))
+			Talisman.scribble(g, skill)
 		"settle":
 			var a := Person.find(g, t.with)
 			var b := Person.find(g, t.other)
