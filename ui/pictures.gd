@@ -18,8 +18,9 @@ static func slots() -> Dictionary:
 		else: out["relics/" + n] = Vector2i(112, 112)
 	for n: String in RelicArt.FORMS: for step in Relics.GROW.size() + 1: out["beasts/%s-%d" % [n, step]] = Vector2i(128, 96)
 	for n: String in Data.ROOMS:
-		out["buildings/%s-inside" % n] = Studio.room_size({"type": n})
+		for x: String in ["", "-g2", "-g3"]: out["buildings/%s-inside%s" % [n, x]] = Studio.room_size({"type": n})
 		if n in Data.OPEN_AIR: continue
+		for x: String in ["-g2", "-g3"]: out["buildings/%s%s" % [n, x]] = Studio.room_size({"type": n})
 		out["buildings/" + n] = Studio.room_size({"type": n})
 		for m: String in Art.MAT: out["buildings/%s-%s" % [n, m]] = Studio.room_size({"type": n})
 	for n: String in Medal.SKY: out["medals/" + n] = Vector2i(52, 52)

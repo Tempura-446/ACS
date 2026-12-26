@@ -400,11 +400,11 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 				remember(g, d, "talk", "A long talk with %s" % on, 3, o.id)
 				remember(g, o, "talk", "A long talk with %s" % dn, 3, d.id)
 		"spar":
-			var staged: bool = g.rooms.any(func(r: Dictionary) -> bool: return r.type == "stage" and r.done)
+			var staged: float = Works.FORCE[Works.best(g.rooms, "stage")]
 			for x: Dictionary in [d, o]:
-				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
+				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 * staged if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
-				Flesh.gain(x, 14.0 if staged else 9.0)
+				Flesh.gain(x, 14.0 * staged if staged else 9.0)
 				Plans.tried(x)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o

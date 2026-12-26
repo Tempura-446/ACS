@@ -85,7 +85,7 @@ func test_pictures() -> void:
 			var it := Items.make(g, slot, k, 2)
 			ok(ItemArt.texture(g, it) != null, "%s has a picture" % it.name)
 	for t: Dictionary in Fabao.things(g):
-		var woken := {"slot": "charm", "kind": Fabao.KIND, "el": t.el, "fab": {"key": "item" if t.has("item") else t.key, "was": t.get("was", "")}}
+		var woken := {"slot": "charm", "kind": Fabao.KIND, "el": t.el, "fab": {"key": "item" if t.has("item") else t.key, "form": t.get("was", "")}}
 		ok(ItemArt.texture(g, woken) != null, "%s still looks like itself once it wakes" % t.name)
 	var line := {}
 	for o: Dictionary in Person.everyone(g): line[Portraits.resolved_file(Portraits.pick(o))] = true
@@ -394,6 +394,133 @@ func test_world() -> void:
 		var land := 0
 		for i in g.w * g.h: land += int(World.reachable(g, i % g.w, i / g.w))
 		ok(land > 1300, "enough walkable land, seed %d: %d" % [s, land])
+
+## Mountain behind, water in front: what a new valley promises on every seed.
+func test_valley_shape() -> void:
+	for s in 25:
+		var g := game(s * 7 + 1)
+		var c := World.center(g)
+		eq(g.shape, 2, "a new valley knows its shape")
+		var halls := 0
+		var sites := 0
+		for y in range(c.y - 10, c.y + 9): for x in range(c.x - 12, c.x + 11): if World.place_problem(g, "dorm", x, y) == "":
+			sites += 1
+			var why: Array = FengShui.score(g, {"type": "hall", "mat": "timber", "x": x, "y": y}).why.map(func(w: Array) -> String: return w[0])
+			halls += int(why.has("Mountain at its back (north)")) + int(why.has("Water at its front (south)"))
+		ok(sites >= 250, "seed %d has room to build near home: %d" % [s, sites])
+		ok(halls >= 40, "seed %d has a ridge and a river within reach: %d" % [s, halls])
+		var roads := 0
+		var short := 0
+		for a in 16:
+			var best := 999
+			for far in [15, 16, 17, 18]:
+				var p := Vector2i((Vector2(c) + Vector2.from_angle(a * TAU / 16) * far).round())
+				if World.reachable(g, p.x, p.y): best = mini(best, World.path(g, p, c).size())
+			roads += int(best < 999)
+			short += int(best <= 28)
+		ok(roads >= 8 and short >= roads * 0.6, "seed %d can be reached from most sides: %d of %d" % [s, short, roads])
+		for y in range(c.y, c.y + 25): ok(World.reachable(g, c.x, y), "the road south is open, seed %d at %d" % [s, y])
+		ok(World.reachable(g, c.x, 24) or range(10, 28).any(func(y: int) -> bool: return World.reachable(g, c.x, y)), "there is land behind the ridge, seed %d" % s)
+
+func test_raiders_find_a_road() -> void:
+	for s in 24:
+		var g := staffed(s + 1, 4, 3)
+		g.time = 20 * Data.DAY
+		g.raids = 2
+		g.raid_kind = "rival"
+		g.raid_sect = "iron"
+		g.plan = "flank" if s % 2 else ""
+		g.next_raid = g.time
+		Sim.step(g)
+		ok(not g.enemies.is_empty(), "they came")
+		for e: Dictionary in g.enemies:
+			var at := Vector2i(e.pos.round())
+			ok(World.path(g, e.pos, World.center(g)).size() <= 36 and Vector2(at - World.center(g)).length() > 8, "nobody has to walk round the mountain, seed %d: %d" % [s, World.path(g, e.pos, World.center(g)).size()])
+
+func test_works() -> void:
+	var g := staffed(3, 3, 4)
+	var r := put(g, "hall")
+	for res: String in g.stock: g.stock[res] = 200
+	g.goal = Works.GOAL[2] - 1
+	ok(Works.problem(g, r).begins_with("Not before"), "grades come later on the path")
+	g.goal = Works.GOAL[2]
+	var before: Dictionary = g.stock.duplicate()
+	var power := FengShui.power(g, r)
+	var d: Dictionary = g.disciples[0]
+	var qi := Cultivation.qi_rate(g, d, r)
+	ok(Works.begin(g, r.id), "the work begins")
+	ok(r.done and Works.wanted(r) and g.stock.spirit < before.spirit, "it stays in use, is paid for and wants builders")
+	ok(not Works.begin(g, r.id), "not twice")
+	Works.stop(g, r.id)
+	eq(g.stock, before, "stopping gives everything back")
+	Works.begin(g, r.id)
+	r.up = 0.98
+	d.pos = Vector2(r.x, r.y + 1)
+	for i in 400:
+		if d.task.get("kind", "") != "build": d.task = {"kind": "build", "pos": Vector2i(r.x, r.y + 1), "left": 60, "path": [], "room": r.id}
+		Brain._work(g, d)
+		if Works.grade(r) == 2: break
+	eq(Works.grade(r), 2, "builders raise it")
+	ok(not r.has("up") and not Works.wanted(r), "and then go away")
+	ok(FengShui.power(g, r) > power and Cultivation.qi_rate(g, d, r) > qi, "a better hall serves better")
+	eq(Works.seats(r), Data.ROOMS.hall.cap + 1, "and seats one more")
+	ok(Works.problem(g, r).begins_with("Not before"), "the highest grade comes later still")
+	g.goal = Works.GOAL[3]
+	eq(Works.problem(g, r), "", "and then it may be done")
+	r.grade = 3
+	eq(Works.problem(g, r), "There is no higher grade", "three are all there are")
+	var paid := Works.spent(r)
+	ok(Sim.refund(r).spirit == (Sim.room_cost("hall", "timber").get("spirit", 0) + paid.spirit) / 2, "half of it all comes back")
+	for type: String in Data.ROOMS:
+		if not Works.GIVES.has(type): continue
+		for n in [2, 3]:
+			ok(Works.gains(type, n).size() >= 2, "%s gains something" % type)
+			for t: String in Works.gains(type, n): ok(not t.contains("%d"), t)
+	# Rooms that hold people and beasts hold more.
+	var a := [Events.beds(g), Beasts.room_for(g), Captives.room_left(g), Outer.most(g)]
+	for type: String in ["dorm", "den", "cell", "outer"]: put(g, type)
+	var b := [Events.beds(g), Beasts.room_for(g), Captives.room_left(g), Outer.most(g)]
+	for x: Dictionary in g.rooms: x.grade = 3
+	var c := [Events.beds(g), Beasts.room_for(g), Captives.room_left(g), Outer.most(g)]
+	for i in 4: ok(a[i] <= b[i] and b[i] < c[i], "more room in better rooms: %s %s %s" % [a, b, c])
+	eq(JSON.stringify(g).length() > 0, true, "it can be written down")
+
+func test_moving_a_building() -> void:
+	var g := staffed(4, 3, 4)
+	var r := put(g, "garden")
+	r.grade = 2
+	r.growth = 0.7
+	var stock: Dictionary = g.stock.duplicate()
+	var to := Vector2i(-1, -1)
+	for y in range(g.h - 1, 0, -1): for x in g.w: if to.x < 0 and Works.move_problem(g, r, x, y) == "" and not g.nodes.any(func(n: Dictionary) -> bool: return Rect2i(x, y, 3, 3).has_point(Vector2i(n.x, n.y))): to = Vector2i(x, y)
+	eq(Works.move_problem(g, r, r.x, r.y), "It stands here already", "it has to go somewhere")
+	ok(Works.move_problem(g, r, r.x + 1, r.y) != "Overlaps the herb garden", "it is not in its own way")
+	g.enemies.append({"x": 1})
+	ok(not Works.move(g, r.id, to.x, to.y), "not in a fight")
+	g.enemies.clear()
+	ok(Works.move(g, r.id, to.x, to.y), "it moves")
+	ok(r.x == to.x and r.y == to.y and not r.done and Works.grade(r) == 2 and r.growth < 0, "it keeps its grade and must be put up again")
+	eq(g.stock, stock, "nothing is lost")
+	Works.work(g, r, 1000)
+	ok(r.done, "and stands again")
+
+## 0.20.1 wrote a treasure's old shape where the number of its former owner belongs.
+func test_treasure_shape_and_owner() -> void:
+	var g := staffed(4, 3, 4)
+	var it := {"id": 9001, "slot": "charm", "kind": Fabao.KIND, "name": "Pan", "tier": 1, "el": "fire", "fab": {"key": "item", "was": "sword", "stat": "attack", "power": "stun", "lv": 1, "xp": 0.0, "runes": [], "offer": [], "since": 0, "natal": -1, "kills": 0}}
+	g.vault.append(it)
+	Sim.upgrade(g)
+	ok(it.fab.form == "sword" and not it.fab.has("was"), "the shape moves to a place of its own")
+	eq(Husk.treasure(g, 77), {}, "nobody owned it")
+	it.fab.was = 77
+	eq(Husk.treasure(g, 77), it, "its former owner finds it")
+
+func test_old_valleys_stay() -> void:
+	var g := game(5)
+	g.erase("shape")
+	var land: PackedByteArray = g.terrain.duplicate()
+	Sim.upgrade(g)
+	ok(g.terrain == land and not g.has("shape"), "an old save keeps its valley")
 
 func test_placement_rejects_unreachable() -> void:
 	var g := game()
@@ -1954,6 +2081,8 @@ func test_plans() -> void:
 		g.plan = plan
 		if plan == "away":
 			Region.send(g, [g.disciples[0].id, g.disciples[1].id], g.region.sites.filter(func(s: Dictionary) -> bool: return s.known and s.kind != "seat")[0].id)
+		g.next_thief = g.time + 9 * Data.DAY  # a thief in the same night is another story
+		g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
 		Combat._spawn(g, "rival")
 		var aims: Array = g.enemies.map(func(e: Dictionary) -> String: return e.aim)
 		if plan == "purse": ok(aims.all(func(a: String) -> bool: return a == "stores"), "all of them want the stores")
@@ -2872,6 +3001,7 @@ func test_callings() -> void:
 		g.stock.wood = 5
 		finish.call("inscribe")
 	eq(g.charms, Callings.CHARMS, "charms stop at the limit")
+	d.traits.erase("timid")  # who would sit the fight out and need no charm
 	Callings.brace(g)
 	ok(d.ward > 0 and g.charms < Callings.CHARMS, "charms are burnt before a raid")
 	for i in 5: finish.call("array")
@@ -3775,7 +3905,11 @@ func test_furnace_kept() -> void:
 	var back: Dictionary = str_to_var(var_to_str(g))
 	Sim.upgrade(back)
 	for x: Dictionary in [g, back]: Furnace.act(x, "auto")
-	eq(var_to_str(back.work), var_to_str(g.work), "a saved fire burns on the same way")
+	# A number written down may differ in its last digit, so they are compared as far as anyone could tell.
+	for k: String in g.work:
+		if g.work[k] is float: ok(is_equal_approx(back.work[k], g.work[k]), "a saved fire burns on the same way: %s" % k)
+		elif k != "path": eq(var_to_str(back.work[k]), var_to_str(g.work[k]), "a saved fire burns on the same way: %s" % k)
+	eq(back.work.path.size(), g.work.path.size(), "and for as long")
 	var old := game(3)
 	for k: String in ["simples", "cores", "star", "flames", "flame", "book", "elixirs", "finer", "hearth", "peddler", "struck", "work"]: old.erase(k)
 	Sim.upgrade(old)

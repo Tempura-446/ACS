@@ -109,6 +109,11 @@ static func upgrade(g: Dictionary) -> void:
 	Demonic.fresh(g)
 	Souls.fresh(g)
 	Roam.hide(g)
+	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
+	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
+		if it.has("fab") and it.fab.get("was") is String:
+			it.fab.form = it.fab.was
+			it.fab.erase("was")
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -296,7 +301,11 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 	var r := {"id": g.next_id, "type": type, "mat": mat, "x": x, "y": y, "progress": 0.0, "done": false, "growth": -1.0, "cool": 0}
 	g.next_id += 1
 	g.rooms.append(r)
-	# Whatever grows on the plot goes to the stores.
+	settle(g, r)
+	return true
+
+## Whatever grows or lies on the plot goes to the stores.
+static func settle(g: Dictionary, r: Dictionary) -> void:
 	var rect := World.room_rect(r)
 	for n: Dictionary in g.nodes.duplicate():
 		if rect.has_point(Vector2i(n.x, n.y)):
@@ -306,7 +315,6 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 			g.floors.erase(p)
 			g.walls.erase(p)
 			g.edit_n += 1
-	return true
 
 static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 	if n.regrow <= g.time: g.stock[Data.NODES[n.kind].res] += 2
@@ -385,7 +393,12 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 static func refund(r: Dictionary) -> Dictionary:
 	var cost := room_cost(r.type, r.mat)
 	if r.done:
+		var more := Works.spent(r)
+		for res: String in more: cost[res] = cost.get(res, 0) + more[res]
 		for res: String in cost: cost[res] = cost[res] / 2
+	if r.has("up"):
+		var held := Works.cost(r, Works.grade(r) + 1)
+		for res: String in held: cost[res] = cost.get(res, 0) + held[res]
 	return cost
 
 static func demolish(g: Dictionary, id: int) -> void:
@@ -413,7 +426,7 @@ static func alerts(g: Dictionary) -> Array:
 static func unstaffed(g: Dictionary) -> String:
 	var has := func(type: String) -> bool: return g.rooms.any(func(r: Dictionary) -> bool: return r.type == type and r.done)
 	var waiting := {
-		"build": g.rooms.any(func(r: Dictionary) -> bool: return not r.done),
+		"build": g.rooms.any(Works.wanted),
 		"alchemy": has.call("alchemy") and next_order(g) != "",
 		"forge": (has.call("forge") or has.call("loom")) and Items.next_craft(g) != "",
 		"farm": has.call("garden") and g.stock.herbs < 10,
@@ -424,14 +437,14 @@ static func unstaffed(g: Dictionary) -> String:
 	return ""
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
-static func suggest(g: Dictionary, type: String, mat: String) -> Vector2i:
+static func suggest(g: Dictionary, type: String, mat: String, but := -1) -> Vector2i:
 	var c := World.center(g)
 	var best := c
 	var top := -1e9
 	for y in range(c.y - 9, c.y + 10):
 		for x in range(c.x - 9, c.x + 10):
-			if World.place_problem(g, type, x, y): continue
-			var s: float = FengShui.score(g, {"type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
+			if World.place_problem(g, type, x, y, but): continue
+			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
 			if s > top:
 				top = s
 				best = Vector2i(x, y)

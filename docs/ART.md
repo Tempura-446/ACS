@@ -32,6 +32,7 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `beasts/dragon-0.png` and so on | 128 x 96 | The great beasts walking on the map, facing right, feet at (58, 82), transparent. |
 | `buildings/<type>.png` | varies | A building from outside. `buildings/<type>-jade.png` is used only when it is built of jade; without one, `<type>.png` serves for every material. |
 | `buildings/<type>-inside.png` | varies | The floor and furniture, seen when someone is in. Buildings without a roof (field, garden, yard, altar, den, stage, market) have only this one. |
+| `buildings/<type>-g2.png`, `-g3.png` | varies | The same building raised to spirit grade 灵阶 and immortal grade 仙阶. With `-inside` they are `<type>-inside-g2.png` and `-inside-g3.png`. Without them the plain building is shown, with a pennant on each front corner from `ui/grade_view.gd`. |
 | `sprites/<name>.png` | 96 x 128 | Trees, rocks, ornaments, wild beasts, paving and walls. The foot stands at (48, 112). Transparent. |
 | `medals/<skill>.png` | 52 x 52 | The round medallion of a skill, transparent outside the circle. |
 | `items/<kind>-<element>.png` | 80 x 80 | Weapons (sword, spear, hammer, fan, flute) and armour (robe, mail, cloak) in `plain`, `wood`, `fire`, `earth`, `metal`, `water`. Transparent, no frame: the page draws that. |

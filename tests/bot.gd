@@ -167,6 +167,9 @@ func _manage(g: Dictionary, built: int) -> int:
 		if type == "altar": g.targets.spirit = 30
 		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
+	if not OS.has_environment("PLAIN") and not g.rooms.any(Works.wanted):
+		for r: Dictionary in g.rooms:
+			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
 	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
 	g.smith.fine = 1 if g.stock.spirit > 30 else 0
 	if Cup.open(g) and g.cup.who < 0 and g.disciples:

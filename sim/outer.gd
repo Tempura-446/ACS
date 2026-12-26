@@ -30,7 +30,7 @@ static func open(g: Dictionary) -> bool:
 	return _rooms(g).any(func(r: Dictionary) -> bool: return r.type == "outer" and r.done)
 
 static func most(g: Dictionary) -> int:
-	return BEDS * _rooms(g).filter(func(r: Dictionary) -> bool: return r.type == "outer" and r.done).size()
+	return Works.room(_rooms(g), "outer", BEDS, 2)
 
 static func room_left(g: Dictionary) -> int:
 	return maxi(0, most(g) - g.outer.n)

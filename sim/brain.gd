@@ -28,12 +28,15 @@ static func room(g: Dictionary, id: int) -> Dictionary:
 static func _occupied(g: Dictionary, id: int) -> int:
 	var n := 0
 	for d: Dictionary in g.disciples:
-		if d.task.get("room", -1) == id and d.task.kind != "eat": n += 1
+		if d.task.get("room", -1) == id and d.task.kind not in ["eat", "build"]: n += 1
 	return n
+
+static func builders(g: Dictionary, id: int) -> int:
+	return g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("room", -1) == id and d.task.kind == "build").size()
 
 static func _open(g: Dictionary, type: String, d: Dictionary) -> Array:
 	return g.rooms.filter(func(r: Dictionary) -> bool:
-		return r.type == type and r.done and _occupied(g, r.id) - int(d.task.get("room", -1) == r.id) < Data.ROOMS[type].cap)
+		return r.type == type and r.done and _occupied(g, r.id) - int(d.task.get("room", -1) == r.id and d.task.kind != "build") < Works.seats(r))
 
 static func _start(g: Dictionary, d: Dictionary, kind: String, to: Vector2i, left: float, extra := {}) -> void:
 	d.task = {"kind": kind, "pos": to, "left": left, "path": World.path(g, d.pos, to), "room": -1}
@@ -43,9 +46,9 @@ static func _start(g: Dictionary, d: Dictionary, kind: String, to: Vector2i, lef
 ## A standing place in the room, chosen so companions do not overlap.
 static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:
 	var def: Dictionary = Data.ROOMS[r.type]
-	var n := _occupied(g, r.id)
-	var spots := [Vector2i(0, 1), Vector2i(def.w - 1, 1), Vector2i(def.w / 2, def.h - 1), Vector2i(def.w / 2, 0)]
-	return Vector2i(r.x, r.y) + spots[n % 4]
+	var n := _occupied(g, r.id) + builders(g, r.id)
+	var spots := [Vector2i(0, 1), Vector2i(def.w - 1, 1), Vector2i(def.w / 2, def.h - 1), Vector2i(def.w / 2, 0), Vector2i(def.w - 1, def.h - 1), Vector2i(0, 0)]
+	return Vector2i(r.x, r.y) + spots[n % 6]
 
 static func pace(d: Dictionary) -> float:
 	return SPEED * (1.0 + Person.realm(d) * 0.12 + d.skills.step * 0.01)
@@ -83,7 +86,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
 	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
-	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0
+	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")]
 	if d.food <= 0: heal = -0.04
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
 	if d.food <= 0 and d.hp <= 0:
@@ -193,8 +196,8 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	var p: Dictionary = d.prio
 	if p.build:
 		for r: Dictionary in g.rooms:
-			if not r.done and _occupied(g, r.id) < 3:
-				found.append({"kind": "build", "prio": p.build * 1.6, "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
+			if Works.wanted(r) and builders(g, r.id) < 3:
+				found.append({"kind": "build", "prio": p.build * (1.1 if r.done else 1.6), "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
 	if p.farm or hungry:
 		for type: String in ["field", "garden"]:
 			for r: Dictionary in _open(g, type, d):
@@ -279,13 +282,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"build":
-			r.progress += speed / (Data.ROOMS[r.type].units * 10.0)
 			Person.learn(d, "build", 0.006)
-			if r.progress >= 1 and not r.done:
-				r.progress = 1.0
-				r.done = true
-				Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
-			if r.done: t.left = 0
+			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
 		"farm":
 			t.left -= speed
@@ -349,7 +347,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "lore", 0.004)
 			if t.left <= 0: Market.earn(g, "Copies sold", 0.45 * (1 + 0.25 * Halls.grade(d, "scripture") + 0.02 * d.skills.lore))
 		"trade":
-			t.left -= 1
+			t.left -= Works.force(r)
 			if t.left <= 0 and not Market.trade(g, d): Market.earn(g, "Stall rents", 0.4)
 		"letters":
 			t.left -= 1

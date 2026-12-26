@@ -85,7 +85,7 @@ static func offer(g: Dictionary, id: int, kind: String) -> bool:
 	if t.is_empty() or offer_problem(g, t, kind): return false
 	Sim.pay(g, OFFER[kind][1])
 	t.fed = g.time
-	t.peace = minf(100, t.peace + OFFER[kind][2])
+	t.peace = minf(100, t.peace + OFFER[kind][2] * Works.FORCE[Works.best(g.rooms, "ancestral")])
 	var d := _friend(g, t)
 	if d: Person.feel(g, d, "The master remembered %s" % t.name.get_slice(" ", 1), 5, 3)
 	return true
@@ -134,7 +134,7 @@ static func daily(g: Dictionary) -> void:
 ## Once an hour, for everyone at home.
 static func turns(g: Dictionary, d: Dictionary) -> void:
 	if not d.has("past"): return
-	if d.past.step < 4: stir(g, d, 0.2 * (2.0 if Fabao.of(d) and Fabao.of(d).fab.get("was", -1) == d.past.id else 1.0))
+	if d.past.step < 4: stir(g, d, 0.2 * (2.0 if Fabao.of(d) and str(Fabao.of(d).fab.get("was", -1)) == str(d.past.id) else 1.0))
 	elif d.past.get("due", false) and find(g, d.past.id).is_empty(): d.past.due = false
 	elif d.past.get("due", false) and not Saga._busy(g):
 		g.event = {"id": "soul", "tale": "remember", "who": d.id, "t": d.past.id}

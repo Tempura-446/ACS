@@ -46,8 +46,9 @@ you need under **For Claude** or **For Gemini** in your pull request.
 
 ### 0.21.0, mountain behind, water in front 背山面水
 
-- **Claude**: the valley shape Gemini tried in `f1b2b1b`, for new games only, tuned so that raids and building sites stay
-  fair. Buildings that can be raised to a higher grade.
+- **Claude, done**: the valley shape Gemini tried in `f1b2b1b`, for new games only, tuned so that raids and building sites
+  stay fair (`World.generate`; a new valley has `g.shape` 2). Buildings that can be raised to a higher grade or moved
+  (`sim/works.gd`), with pennants as a plain sign of the grade.
 - **Gemini**: the ridge, the river and the shore; the look of each grade; the outer court and the finds on the road.
 - **Gemini**: the music, see [below](#the-music-音律). It touches no other file, so it may go out with whichever version is next
   when it is done.
