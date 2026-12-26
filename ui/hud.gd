@@ -680,6 +680,8 @@ func _default_opener(kind: String) -> Callable:
 		"faith": return faith.show
 		"refine": return refine.show
 		"peak": return peak.show
+		"outer": return outer.show
+		"roam": return roam.show
 		_: return Callable()
 
 func _reset_root() -> void:

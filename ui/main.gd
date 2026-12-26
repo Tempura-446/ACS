@@ -285,7 +285,11 @@ func zoom_step(k: float) -> void:
 func center_sect() -> void:
 	_glide = Vector2.ZERO
 	cam.zoom = Vector2(1.1, 1.1)
-	focus_on(g.away.stand if War.on(g) else Vector2(World.center(g)), true)
+	if Roam.walking(g):
+		_walks = true
+		focus_on(Roam.lead(g).pos, true)
+	else:
+		focus_on(g.away.stand if War.on(g) else Vector2(World.center(g)), true)
 
 func _plan(to: Vector2i) -> void:
 	aim = to
