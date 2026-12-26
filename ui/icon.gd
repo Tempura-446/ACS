@@ -2,6 +2,14 @@ class_name Icon
 extends Control
 ## Small drawn pictograms. All are designed on a 24x24 grid.
 
+const KINDS := [
+	"up", "down", "wood", "stone", "rice", "meals", "herbs", "spirit", "ore", "hide",
+	"build", "people", "world", "stores", "qi", "log", "board", "sight",
+	"pause", "play1", "play2", "play3", "close", "gear",
+	"back", "prev", "next", "chevron", "home", "zoom_in", "zoom_out",
+	"nudge_nw", "nudge_ne", "nudge_sw", "nudge_se", "repeat",
+]
+
 var kind := ""
 var color := Look.TEXT
 
@@ -23,8 +31,43 @@ func _draw() -> void:
 		return
 	var c := color
 	match kind:
-		"up": draw_polyline([Vector2(5, 15), Vector2(12, 8), Vector2(19, 15)], c, 2.6)
-		"down": draw_polyline([Vector2(5, 9), Vector2(12, 16), Vector2(19, 9)], c, 2.6)
+		"up": draw_polyline([Vector2(5, 15), Vector2(12, 8), Vector2(19, 15)], c, 2.6, true)
+		"down": draw_polyline([Vector2(5, 9), Vector2(12, 16), Vector2(19, 9)], c, 2.6, true)
+		"back":
+			draw_line(Vector2(6, 12), Vector2(19, 12), c, 2.4, true)
+			draw_polyline([Vector2(12, 6), Vector2(6, 12), Vector2(12, 18)], c, 2.4, true)
+		"prev": draw_polyline([Vector2(15, 5), Vector2(8, 12), Vector2(15, 19)], c, 2.6, true)
+		"next": draw_polyline([Vector2(9, 5), Vector2(16, 12), Vector2(9, 19)], c, 2.6, true)
+		"chevron": draw_polyline([Vector2(9, 7), Vector2(15, 12), Vector2(9, 17)], c, 2.2, true)
+		"home":
+			Art.poly(self, [Vector2(2, 12), Vector2(6, 10), Vector2(12, 4), Vector2(18, 10), Vector2(22, 12), Vector2(19, 13), Vector2(5, 13)], c)
+			draw_rect(Rect2(7, 13, 10, 7), c)
+			draw_rect(Rect2(10.5, 15, 3, 5), Look.INK)
+			draw_line(Vector2(4, 21), Vector2(20, 21), c, 2.0, true)
+		"zoom_in":
+			draw_arc(Vector2(12, 12), 9, 0, TAU, 24, c, 1.8, true)
+			draw_line(Vector2(7.5, 12), Vector2(16.5, 12), c, 2.4, true)
+			draw_line(Vector2(12, 7.5), Vector2(12, 16.5), c, 2.4, true)
+		"zoom_out":
+			draw_arc(Vector2(12, 12), 9, 0, TAU, 24, c, 1.8, true)
+			draw_line(Vector2(7.5, 12), Vector2(16.5, 12), c, 2.4, true)
+		"nudge_nw":
+			draw_line(Vector2(17, 17), Vector2(7, 7), c, 2.4, true)
+			draw_polyline([Vector2(14, 7), Vector2(7, 7), Vector2(7, 14)], c, 2.4, true)
+		"nudge_ne":
+			draw_line(Vector2(7, 17), Vector2(17, 7), c, 2.4, true)
+			draw_polyline([Vector2(10, 7), Vector2(17, 7), Vector2(17, 14)], c, 2.4, true)
+		"nudge_sw":
+			draw_line(Vector2(17, 7), Vector2(7, 17), c, 2.4, true)
+			draw_polyline([Vector2(7, 10), Vector2(7, 17), Vector2(14, 17)], c, 2.4, true)
+		"nudge_se":
+			draw_line(Vector2(7, 7), Vector2(17, 17), c, 2.4, true)
+			draw_polyline([Vector2(17, 10), Vector2(17, 17), Vector2(10, 17)], c, 2.4, true)
+		"repeat":
+			draw_arc(Vector2(12, 12), 7.5, -2.5, -0.35, 16, c, 2.2, true)
+			draw_polyline([Vector2(15, 6), Vector2(19, 9.5), Vector2(14.5, 11)], c, 2.0, true)
+			draw_arc(Vector2(12, 12), 7.5, 0.65, 2.8, 16, c, 2.2, true)
+			draw_polyline([Vector2(9, 18), Vector2(5, 14.5), Vector2(9.5, 13)], c, 2.0, true)
 		"wood":
 			for p: Vector2 in [Vector2(7, 16), Vector2(17, 16), Vector2(12, 8)]:
 				draw_circle(p, 5, Color("a06d43"))
