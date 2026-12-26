@@ -153,6 +153,9 @@ func go(part: String) -> void:
 	elif part == "dd":
 		await grow(16)
 		await abroad()
+	elif part == "ff":
+		await grow(16)
+		await roads()
 	elif part == "ee":
 		await grow(16)
 		await wilds()
@@ -2634,6 +2637,62 @@ func abroad() -> void:
 	await wait(10)
 	print("dragging moved the map: ", scroll_.middle.distance_to(was) > 5, " at ", scroll_.zoom)
 	await shot("dd-map-moved")
+
+## Who is on the roads of the world map, and the weather over them.
+func roads() -> void:
+	var g: Dictionary = main.g
+	g.goal = maxi(g.goal, 9)
+	g.event = {}
+	for s: Dictionary in g.region.sites: s.known = true
+	var kite := Afoot.seat(g, "kite")
+	var iron := Afoot.seat(g, "iron")
+	g.afoot.list = []
+	Afoot.caravan(g, "reed")
+	var cart := Afoot.add(g, "cart", g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0].id, kite, {"goods": {"ore": 6}, "might": 14.0})
+	Afoot.add(g, "envoy", Afoot.seat(g, "moss"), -1, {"sect": "moss"})
+	g.wars = [{"a": "iron", "b": "kite", "until": g.time + 9 * Data.DAY}]
+	Afoot.add(g, "army", iron, kite, {"sect": "iron", "foe": "kite", "might": 25.0})
+	var den: int = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "lair")[0].id
+	Afoot.add(g, "tide", den, Lands.roads(g, den)[-1], {"beast": "Ash wolf", "way": [den], "left": 2, "might": 40.0})
+	for m: Dictionary in g.afoot.list:
+		m.start = g.time - 6 * Data.HOUR
+		m.at = g.time + 6 * Data.HOUR
+	cart.trouble = g.time + 22 * Data.HOUR
+	main.hud._site = -1
+	main.hud.show_world()
+	await wait(12)
+	await shot("ff-map")
+	var map := main.hud.modal.get_meta("map") as RegionMap
+	var at: Vector2 = map.get_global_transform_with_canvas() * map.to_view(Afoot.pos(g, cart))
+	await touch(at, at)
+	await wait(10)
+	print("a cart chosen by touch: ", main.hud.afoot.pick == cart.id)
+	main.hud._party = [g.disciples[0].id, g.disciples[1].id]
+	main.hud._site_panel()
+	map.look_at_place(Afoot.pos(g, cart), 2.0)
+	await wait(10)
+	await shot("ff-cart")
+	(main.hud.modal.get_meta("info").get_parent() as ScrollContainer).scroll_vertical = 9999
+	await wait(6)
+	await press("Set out")
+	print("sent by touch: ", g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "meet"))
+	main.hud.afoot.choose(g.afoot.list[3].id)
+	await wait(10)
+	await shot("ff-army")
+	var hurt: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0]
+	hurt.hurt = g.time + 3 * Data.DAY
+	main.hud._site = hurt.id
+	main.hud.show_world()
+	await wait(10)
+	await shot("ff-hurt")
+	g.afoot.list = []
+	for t: float in [27.3, 8.4, 22.5]:
+		g.time = int(t * Data.DAY)
+		main.hud._site = -1
+		RegionMap._last = {}
+		main.hud.show_world()
+		await wait(8)
+		await shot("ff-sky-%d" % int(t))
 
 ## Each kind of ground, and what may be found on it.
 func wilds() -> void:

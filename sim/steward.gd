@@ -47,6 +47,11 @@ static func asks(g: Dictionary) -> Array:
 		var party := defenders(g, s)
 		var out_there: bool = g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.aim == "hold" and t.stage == "out")
 		if not out_there: add.call("land%d" % s.id, "%s is threatened" % s.name, -2, [["Send %s, %d%%" % [Region.names(party), Region.odds(g, party, s, "hold")], "send"]] if party else [])
+	for m: Dictionary in Afoot.all_seen(g):
+		if not Afoot.trouble(g, m) or m.met: continue
+		var party := _fit(g).slice(0, 2)
+		if Afoot.problem(g, party.map(func(d: Dictionary) -> int: return d.id), m, "guard"): party = []
+		if party or m.to < 0: add.call("beset%d" % m.id, "%s is beset by bandits" % Afoot.name_of(g, m), -19, [["Send %s, %d%%" % [Region.names(party), Afoot.odds(g, party, m, "guard")], "send"]] if party else [])
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
 		var top := champion(g)
 		add.call("cup%d" % g.cup.next, "Choose a champion", -2, [["Send %s" % Lives.short(top), "send"]] if top else [])
@@ -141,6 +146,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
 		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
+		"beset": return Afoot.send(g, _fit(g).slice(0, 2).map(func(d: Dictionary) -> int: return d.id), int(a.key.trim_prefix("beset")), "guard")
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
 			return Region.send(g, defenders(g, s).map(func(x: Dictionary) -> int: return x.id), s.id, "hold")
