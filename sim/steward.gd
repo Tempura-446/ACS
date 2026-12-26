@@ -386,6 +386,8 @@ const LESSONS := {
 	"charts": ["Formation charts 阵图", "There are many mountain guarding formations, and this world holds only some of them. Sellers, friends and long study give the simple ones. The great ones lie in secret realms, on other sects' mountains, or in the thunder itself. You may keep one of three, and each wants its own materials.", "charts"],
 	"justice": ["The discipline hall 执法堂", "Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.", "justice"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
+	"signs": ["The twelve signs 十二生肖", "Everyone is born under a sign, and each gives a little of its nature. Some signs get on, and people like that become friends sooner and fight better side by side. When somebody's own year comes round, they are in danger, and closer to understanding. Twelve jades lie somewhere in the world, one for each sign.", "signs"],
+	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -414,6 +416,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
+		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
+		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
 		"town": return Roam.walking(g) and Roam.biome(g) == "town"
 		"raise": return g.goal >= Works.GOAL[2]

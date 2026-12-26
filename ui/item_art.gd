@@ -59,6 +59,7 @@ static func make(t: Texture2D, px: float, frame: Color, ground := Look.GOLD) -> 
 static func of(g: Dictionary, it: Dictionary, px := 56.0) -> Control:
 	if it.get("hidden", false): return make(picture("bundle"), px, Look.LINE, Look.MUTED)
 	if it.get("unique", ""): return RelicArt.make(g, it.unique, px)
+	if Zodiac.is_jade(it): return SignSeal.jade(it.jade, int(px))
 	if it.slot == "beast": return BeastView.make(it, int(px * 1.2))
 	var el: String = Items.element(it) if it.slot != "manual" else g.arts[it.art].el
 	return make(texture(g, it), px, Look.item(it), Look.EL.get(el, Look.MUTED))

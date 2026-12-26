@@ -50,6 +50,7 @@ var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
+var signs := SignsPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -217,7 +218,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -727,6 +728,7 @@ func _default_opener(kind: String) -> Callable:
 		"flags": return flags.show
 		"beasts": return beasts.show
 		"treasures": return treasure.show
+		"signs": return signs.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -1649,6 +1651,7 @@ func _site_panel() -> void:
 		realm.panel(into)
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
+		into.add_child(btn("Signs and guardians 四象生肖", signs.show))
 		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
@@ -2057,6 +2060,12 @@ func _show_event() -> void:
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
 		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
+	if g.event.id in ["four", "jade"]:
+		var art := SignSeal.guard(g.event.k) if g.event.id == "four" else SignSeal.jade(g.event.item.jade, 96)
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(art)
+		v.move_child(art, 1)
+		if g.event.id == "four": main.valley.burst("ascend", Aegis.heart(g))
 	if g.event.id == "story":
 		var told: bool = g.event.beat in ["heart", "last", "eve"] or g.event.beat == "told" and g.story.known and g.event.title.begins_with(g.story.name)
 		var art := StoryArt.make(maxi(1, g.story.chapter)) if g.event.beat in ["open", "fate"] else (StoryArt.foe(g) if told else null)

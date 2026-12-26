@@ -746,6 +746,10 @@ func _effect(x: Dictionary) -> void:
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 80), "text": "Night goes by", "color": Color("ffd9a0"), "age": -0.8, "size": 19})
 		"rain": _showers.append({"pos": x.pos, "age": 0.0})
 		"broke", "ascend": burst(x.kind, x.pos)
+		"four":
+			burst("ascend", x.pos)
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Four.LIST[x.k].han, "color": Look.EL[Four.LIST[x.k].el].lightened(0.4), "age": -1.0, "size": 34})
+			_rings.append({"pos": _mid(x.pos), "color": Look.EL[Four.LIST[x.k].el], "age": 0.0, "wide": 150.0})
 		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)

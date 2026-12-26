@@ -45,7 +45,7 @@ static func fit_text(d: Dictionary, el: String) -> String:
 
 ## Where it stands for one person. A strong element is worth up to three grades.
 static func rank_for(d: Dictionary, it: Dictionary) -> float:
-	return rank(it) + (fit(d, element(it)) - 1) * 6
+	return rank(it) + (8.0 if Zodiac.suits(it, d) else (fit(d, element(it)) - 1) * 6)
 
 static func manual(g: Dictionary, art: int) -> Dictionary:
 	var a: Dictionary = g.arts[art]
@@ -55,6 +55,7 @@ static func manual(g: Dictionary, art: int) -> Dictionary:
 static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
+	if Zodiac.is_jade(it): return Zodiac.stats(it, d)
 	if Fabao.is_one(it):
 		var own := Fabao.stats(it, d)
 		for k: String in own: out[k] = own[k] * (fit(d, it.el) if Data.STAT.has(k) else 1.0)
@@ -71,12 +72,16 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
 	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
+	if Zodiac.is_jade(it): return stat_text(stats(it, d)) + (". Twice as strong, for someone born under it" if d and Zodiac.suits(it, d) else ". Twice as strong on a %s" % Zodiac.SIGNS[it.jade].name)
 	if Fabao.is_one(it): return Laws.text(stats(it, d)) + ". " + Fabao.text(it, d)
 	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
 static func stat_text(st: Dictionary) -> String:
 	var out := []
 	for k: String in st:
+		if not Data.STAT.has(k):
+			out.append(Laws.text({k: st[k]}))
+			continue
 		var v: float = st[k]
 		var n := roundi(v * (1 if k in ["qi", "mood"] else 100))
 		if n: out.append(Data.STAT[k] % n)
@@ -123,6 +128,7 @@ static func cap(s: String) -> String:
 	return s[0].to_upper() + s.substr(1)
 
 static func value(it: Dictionary) -> int:
+	if Zodiac.is_jade(it): return 120
 	if it.get("unique", ""): return 900 if it.myth else 260
 	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 

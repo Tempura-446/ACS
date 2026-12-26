@@ -92,6 +92,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")]
 	if d.food <= 0: heal = -0.04
+	if heal > 0 and Four.on(g, "dragon"): heal *= 1.5
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
 	if d.food <= 0 and d.hp <= 0:
 		Sim.say(g, "%s starved to death." % d.name, "bad")
@@ -230,7 +231,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.gather and not Spirits.refuses(d, "gather"):
 		var nearest := {}
 		for n: Dictionary in g.nodes:
-			if n.regrow > g.time: continue
+			if n.regrow > g.time or n.kind == "tree" and Four.vowed(g): continue
 			var res: String = Data.NODES[n.kind].res
 			if g.stock[res] >= Foresight.target(g, res): continue
 			var dist: float = d.pos.distance_squared_to(Vector2(n.x, n.y))
@@ -323,6 +324,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 					if n.id == t.node and n.regrow <= g.time:
 						var def: Dictionary = Data.NODES[n.kind]
 						g.stock[def.res] += maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0)))
+						var more: float = Person.sum(d, "find") * def.yield
+						if more > 0: g.stock[def.res] += int(more) + int(Rng.chance(g, fmod(more, 1.0)))
 						Board.did(g, d, "gather", def.res, def.yield)
 						if hand == "mine" and Rng.chance(g, d.skills.mine * 0.025): g.stock[def.res] += 1
 						if def.has("ore"):
@@ -498,7 +501,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if not Sim.can_afford(g, def.cost): return
 	Sim.pay(g, def.cost)
 	var slow := Relics.on(g, "cauldron")
-	if slow or Rng.chance(g, pill_chance(d, pill) / 100.0):
+	if slow or Rng.chance(g, (pill_chance(d, pill) + (12 if Four.has(g, "bird") else 0)) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
 		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
 		Furnace.store(g, pill, 2 if two else 1, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2))

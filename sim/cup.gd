@@ -106,6 +106,7 @@ static func _champion(g: Dictionary, d: Dictionary) -> void:
 	b.result = "won"
 	g.cup.titles += 1
 	Titles.did(d, "cup")
+	Zodiac.turn_up(g, 45, "With the prize came a small box, and in it lay %s.")
 	g.fame += 20
 	var rare := Relics.prize(g)
 	if rare: Relics.win(g, rare, "Won at the Contest of Five Peaks by %s" % d.name)

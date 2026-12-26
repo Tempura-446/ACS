@@ -15,6 +15,7 @@ const SHELVES := {
 	"things": ["Treasures 宝物", "Gear, runes, talismans, and the things there is only one of"],
 	"beasts": ["Spirit beasts 灵兽", "What they can become"],
 	"charts": ["Great formations 大阵", "The mountain guarding formations of this world"],
+	"signs": ["Signs and guardians 四象生肖", "The twelve signs people are born under, and the four who watch the four sides"],
 	"world": ["The world 天下", "The sects, the festivals of the year and hard times"],
 }
 
@@ -72,6 +73,9 @@ static func _fill(id: String) -> Array:
 			for k: String in Relics.MYTH: out.append(_e("relic:" + k, Relics.MYTH[k].name, [Relics.MYTH[k].story, Relics.MYTH[k].past, _stop(Relics.POWER.get(Relics.MYTH[k].power, ""))], Relics.MYTH[k].han, true))
 		"beasts": for k: String in Beasts.FORMS: out.append(_e("beast:" + k, Beasts.FORMS[k].name, [Beasts.FORMS[k].text, Items.stat_text(Beasts.FORMS[k].get("plus", {}))], Beasts.FORMS[k].han, true))
 		"charts": for k: String in Charts.KINDS: out.append(_e("chart:" + k, Charts.KINDS[k].name, [Data.EL_NAME[Charts.KINDS[k].el], Charts.KINDS[k].text], Charts.KINDS[k].han, k != "plain"))
+		"signs":
+			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
+			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
 		"world":
 			for k: String in Sects.ALL: out.append(_e("sect:" + k, Sects.ALL[k].name, [Data.EL_NAME[Sects.ALL[k].el], Sects.ALL[k].desc]))
 			for k: String in Year.LIST: out.append(_e("year:" + k, Year.LIST[k].name, [_stop(Year.LIST[k].soon)], Year.LIST[k].han))

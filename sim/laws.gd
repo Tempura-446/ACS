@@ -10,7 +10,7 @@ const COST := {"a1": 1, "a2": 1, "a3": 2, "b1": 1, "b2": 1, "b3": 2, "z": 3}
 
 ## What law marks and a tempered body can do beyond the everyday things gear does. %d is the number, times what follows.
 const DEEDS := {
-	"heal": ["Wounds close %d%% faster", 100], "crit": ["Critical blows +%d%%", 1], "dodge": ["Dodges %d%% more blows", 1], "trib": ["Tribulation strikes hurt %d%% less", 1],
+	"find": ["Brings home %d%% more of what they gather", 100], "heal": ["Wounds close %d%% faster", 100], "crit": ["Critical blows +%d%%", 1], "dodge": ["Dodges %d%% more blows", 1], "trib": ["Tribulation strikes hurt %d%% less", 1],
 	"core": ["+%d towards a golden core", 1], "break": ["Breakthrough odds +%d%%", 1], "wide": ["One blow in five also hits everyone near, for %d%%", 100], "drink": ["Heals for %d%% of the damage dealt", 100],
 	"thorns": ["Gives back %d%% of every blow", 100], "ward": ["Starts a fight behind a shield worth %d%% of their health", 100], "flow": ["Arts come ready %d%% sooner", 100], "calm": ["Inner demon -%d a day", 1],
 	"pure": ["Pill poison -%d a day", 1], "brew": ["Refines pills %d%% faster", 100], "years": ["Lives %d years longer", 1], "hunger": ["Needs %d%% less food and sleep", 100], "share": ["Everyone in the same hall gathers Qi %d%% faster", 1],

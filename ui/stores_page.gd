@@ -73,6 +73,7 @@ func _armoury() -> void:
 			h.body.add_child(line)
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
 	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
+	h.body.add_child(h.btn("Signs and guardians 四象生肖", h.signs.show))
 	if g.vault or g.disciples.any(func(d: Dictionary) -> bool: return d.gear.values().any(func(it: Dictionary) -> bool: return it.get("loan", false))):
 		h.body.add_child(h.section("Dress everyone"))
 		h.body.add_child(h.lab("Lends the stores to whoever they do most for. Nobody's own things are touched.", 16, Look.MUTED))

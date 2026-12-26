@@ -7546,3 +7546,229 @@ func test_earlier_saves() -> void:
 	eq(had, [5 * Data.DAY + 5, 4 * Data.DAY + 35, 4 * Data.DAY + 5, 3 * Data.DAY + 5], "three mornings and the save before, newest first")
 	SaveGame.forget_days(p)
 	eq(SaveGame.earlier(p).size(), 1, "a new sect starts without them")
+
+# --- signs and guardians ---
+
+func _starred(s := 7) -> Dictionary:
+	var g := staffed(s)
+	g.goal = 8
+	g.event = {}
+	return g
+
+func test_signs() -> void:
+	var g := game()
+	for d: Dictionary in g.disciples: ok(d.sign == Zodiac.sign_at(g, d.born) and Zodiac.SIGNS.has(d.sign), "everyone is born under the sign of their year")
+	ok(Zodiac.sign_at(g, 0) != Zodiac.sign_at(g, Data.YEAR) and Zodiac.sign_at(g, 0) == Zodiac.sign_at(g, Data.YEAR * 12) and Zodiac.sign_at(g, -Data.YEAR * 12) == Zodiac.sign_at(g, 0), "the signs go round in twelve years")
+	for k: String in Zodiac.ORDER:
+		var all := Zodiac.ORDER.map(func(o: String) -> int: return Zodiac.fit(k, o))
+		ok(all.count(2) == 1 and all.count(1) == 2 and all.count(-1) == 1, "%s has one pair, two of its three and one clash" % k)
+		for o: String in Zodiac.ORDER: ok(Zodiac.fit(k, o) == Zodiac.fit(o, k), "and it goes both ways")
+		for st: String in Zodiac.SIGNS[k].gift.keys() + Zodiac.SIGNS[k].jade.keys(): ok(Data.STAT.has(st) or Laws.DEEDS.has(st), "%s counts somewhere" % st)
+		ok(Data.GEAR.charm.has(Zodiac.SIGNS[k].kind), "its jade is a kind of charm")
+	ok(Zodiac.fit("rat", "ox") == 2 and Zodiac.fit("horse", "goat") == 2 and Zodiac.fit("tiger", "pig") == 2, "六合")
+	ok(Zodiac.fit("monkey", "dragon") == 1 and Zodiac.fit("rat", "horse") == -1, "三合 and 六冲")
+	var d: Dictionary = g.disciples[0]
+	d.sign = "tiger"
+	Arts.tally(g, d)
+	ok(Person.sum(d, "attack") >= 0.05, "a tiger hits harder")
+	var c := {"disciples": [], "zodiac": {"shift": 0, "whole": false}, "time": 0}
+	for k: String in ["rat", "dragon", "monkey", "horse"]: c.disciples.append({"id": c.disciples.size(), "sign": k, "downed": false, "task": {"kind": "fight"}, "pos": Vector2.ZERO})
+	var all: Array = c.disciples
+	eq(Zodiac.beside(c, all[0]), 1.12, "three of a kind stand together")
+	c.disciples = [all[0], all[3]]
+	ok(Zodiac.beside(c, all[0]) < 1, "a clash weakens both")
+	c.disciples = [all[0]]
+	eq(Zodiac.beside(c, all[0]), 1.0, "alone nothing changes")
+
+func test_wheel() -> void:
+	var all := Zodiac.ORDER + ["@dragon", "@bird", "@tiger", "@tortoise", "@qilin"]
+	for k: String in all: eq(SignWheel.at(SignWheel.place(k)), k, "a tap on the wheel finds what is there")
+	for a: String in all: for b: String in all: ok(a == b or SignWheel.place(a).distance_to(SignWheel.place(b)) >= 60, "nothing on the wheel is in the way of anything else")
+
+func test_own_year() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	for o: Dictionary in g.disciples: o.sign = Zodiac.ORDER[(Zodiac.ORDER.find(Zodiac.now(g)) + 1) % 12]
+	var calm := Dawn.pull(g, d)
+	ok(not Zodiac.tie(g), "no thread where nobody needs one")
+	d.sign = Zodiac.now(g)
+	ok(Zodiac.perilous(g, d) and Dawn.pull(g, d) > calm + 1, "their own year is dangerous and close to understanding")
+	g.stock.spirit = 10
+	ok(Zodiac.tie(g) and g.stock.spirit == 10 - Zodiac.THREAD, "a red thread has its price")
+	ok(not Zodiac.perilous(g, d) and Dawn.pull(g, d) > calm + 1, "it takes the danger and leaves the understanding")
+	g.time += 12 * Data.YEAR
+	ok(Zodiac.perilous(g, d), "and holds for that one year only")
+
+func test_jades() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	d.sign = "ox"
+	var ox := Zodiac.make(g, "ox")
+	eq(Items.stats(ox, d).work, Items.stats(ox, {}).work * 2, "a jade is twice as strong on its own sign")
+	ok(Items.rank_for(d, ox) > Items.rank_for(d, Zodiac.make(g, "rat")), "and they would rather wear that one")
+	ok(Items.describe(g, ox, d).contains("born under it") and Items.value(ox) > 60, "it has words and a price")
+	g.vault.append(ox)
+	eq(Zodiac.missing(g).size(), 11, "there is one of each")
+	var got := {}
+	for i in 4000:
+		var it := Zodiac.luck(g, 100)
+		if it.is_empty(): break
+		got[it.jade] = got.get(it.jade, 0) + 1
+		g.vault.append(it)
+	ok(got.size() == 11 and got.values().max() == 1, "none is found twice")
+	Zodiac.settle(g)
+	ok(g.zodiac.whole and Person.sum(d, "work") >= 0.12, "all twelve wake, and every sign gives twice as much")
+	ok(not Zodiac.perilous(g, d), "nobody's own year is dangerous then")
+	g.vault.pop_back()
+	Zodiac.settle(g)
+	ok(not g.zodiac.whole and Zodiac.missing(g).size() == 1, "a lost one can be found again")
+
+func test_pedlar() -> void:
+	for real: bool in [true, false]:
+		for i in 3:
+			var g := _starred()
+			g.stock.spirit = 100
+			g.disciples[0].skills.craft = 20.0
+			g.event = {"id": "jade", "item": Zodiac.make(g, "pig"), "real": real, "price": 30}
+			eq(Events.view(g).options.size(), 3, "a pedlar can be answered three ways")
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "the pedlar goes")
+			if i == 0: ok(g.stock.spirit == 70 and Zodiac.ours(g).has("pig") == real, "what is bought is paid for, real or not")
+			if i == 1 and real: ok(g.stock.spirit == 62 and Zodiac.ours(g).has("pig"), "a real one costs more once we have looked")
+			if i == 2: ok(g.stock.spirit == 100, "nothing is spent")
+
+	var poor := _starred()
+	poor.stock.spirit = 0
+	poor.event = {"id": "jade", "item": Zodiac.make(poor, "pig"), "real": true, "price": 30}
+	ok(Events.view(poor).options[1][2] and Events.view(poor).options[-1][2], "nobody is stuck with him for want of money")
+
+func test_guardians() -> void:
+	var g := _starred()
+	g.stock.rice = 20
+	for k: String in Four.LIST:
+		var n: int = Four.LIST.keys().find(k)
+		var t := _starred()
+		t.time = ([0, 1, 3, 4][n] * Data.SEASON_DAYS + 1) * Data.DAY
+		eq(Four.of_season(t), k, "%s has its season" % k)
+		for i in 3:
+			var o := _starred(11 + i)
+			o.stock.rice = 20
+			o.vault.append(Items.make(o, "weapon", "sword", 3))
+			Four.come(o, k)
+			var v := Events.view(o)
+			ok(v.options.size() >= 2 and v.title.contains(Four.LIST[k].han), "%s sets a trial" % k)
+			var turns := 0
+			while o.event and o.event.k == k and turns < 9:
+				Events.choose(o, mini(i, Events.view(o).options.size() - 1))
+				turns += 1
+			ok(turns < 9, "%s ends" % k)
+			for d: Dictionary in o.disciples: ok(d.hp > 0, "nobody dies of a trial")
+	# The promise.
+	Four.come(g, "dragon")
+	Events.choose(g, 0)
+	ok(Four.vowed(g) and not Four.has(g, "dragon"), "a promise has to be kept first")
+	for d: Dictionary in g.disciples: d.loyal = 90.0
+	g.time += Four.VOW * Data.DAY
+	Four.hourly(g)
+	ok(Four.has(g, "dragon") and not Four.vowed(g), "and then the seal is ours")
+	for k: String in ["bird", "tiger", "tortoise"]: Four._seal(g, k, "")
+	ok(g.four.qilin and g.event.k == "qilin", "four seals bring the Qilin")
+	Events.choose(g, 0)
+	ok(g.event.is_empty() and g.disciples.all(func(d: Dictionary) -> bool: return d.insight >= 30), "and it gives what was asked")
+
+func test_promise_keeps_the_trees() -> void:
+	var g := _starred()
+	g.four.vow = {"until": g.time + Four.VOW * Data.DAY}
+	g.stock.wood = 0
+	var d: Dictionary = g.disciples[0]
+	d.prio.gather = 4
+	for x: Dictionary in g.disciples: x.loyal = 90.0
+	for i in 2 * Data.DAY:
+		Sim.step(g)
+		if g.event: _answer(g)
+		for o: Dictionary in g.disciples:
+			if o.task.get("kind", "") != "gather" or i < Data.DAY / 2: continue
+			for n: Dictionary in g.nodes: if n.id == o.task.node and n.kind == "tree": ok(false, "nobody fells a tree under a promise")
+	ok(true, "two days without an axe")
+
+func test_seals() -> void:
+	var g := raid(5)
+	g.four.seals = {}
+	eq(Four.side(Vector2(9, 0), Vector2.ZERO), "dragon", "the dragon watches the east")
+	eq(Four.side(Vector2(0, -9), Vector2.ZERO), "tortoise", "the tortoise the north")
+	eq(Four.guard(g, Aegis.heart(g) + Vector2(9, 0)), 1.0, "no seal, no guard")
+	g.four.seals = {"dragon": 0}
+	ok(Four.guard(g, Aegis.heart(g) + Vector2(9, 0)) < 0.7 and Four.guard(g, Aegis.heart(g) - Vector2(9, 0)) == 1, "a seal guards its own side")
+	ok(not Four.saves(g, g.disciples[0]), "only the bird gives a life back")
+	g.four.seals.bird = 0
+	ok(Four.saves(g, g.disciples[0]) and not Four.saves(g, g.disciples[0]), "and only once a year")
+
+func test_call() -> void:
+	for k: String in Four.LIST:
+		var g := raid(5)
+		for i in 400:
+			if Battle.on(g) and g.enemies: break
+			Sim.step(g)
+		ok(Battle.on(g) and not g.enemies.is_empty(), "there is a battle")
+		ok(not Four.call_down(g, k), "nobody comes without a seal")
+		g.four.seals[k] = 0
+		for d: Dictionary in g.disciples: d.hp = Person.max_hp(d) * 0.3
+		var foes: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		var us: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0)
+		ok(Four.call_down(g, k), "%s comes when called" % k)
+		var after: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		if k in ["bird", "tiger"]: ok(after < foes, "%s hurts them" % k)
+		if k == "dragon": ok(g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0) > us, "the dragon mends us")
+		if k == "tortoise": ok(g.enemies.all(func(e: Dictionary) -> bool: return e.still > g.time), "the tortoise holds them")
+		ok(not Four.call_down(g, k), "and only once in a battle")
+		g.four.qilin = true
+		ok(Four.call_down(g, k), "twice with the Qilin")
+
+func test_signs_in_an_old_save() -> void:
+	var g := game()
+	run_to(g, 1.0)
+	g.erase("zodiac")
+	g.erase("four")
+	for d: Dictionary in g.disciples: d.erase("sign")
+	Sim.upgrade(g)
+	ok(g.has("four") and g.disciples.all(func(d: Dictionary) -> bool: return d.sign == Zodiac.sign_at(g, d.born)), "an older sect gets its signs")
+
+func test_signs_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	for k: String in Zodiac.ORDER:
+		var s: Dictionary = Zodiac.SIGNS[k]
+		said += ["%s %s" % [s.name, s.han], s.text, "Jade of the %s" % s.name, "Born to it: " + Zodiac.gift_text(k), "Its jade: " + Items.stat_text(s.jade), "The year of the %s begins." % s.name, "The year of the %s" % s.name, "Clashes with the %s." % s.name]
+		for o: String in Zodiac.ORDER: said.append(Zodiac.fit_text({"sign": k}, {"sign": o}))
+	for k: String in Four.LIST:
+		var x: Dictionary = Four.LIST[k]
+		said += ["Its seal: %s." % x.gift, "Called in battle: %s." % x.call, "The %s %s" % [x.name, x.han], "%s. %s. %s." % [x.where, x.season, Data.EL_NAME[x.el]], "Call the %s" % x.name, "The %s comes down over the mountain. %s." % [x.name, x.call]]
+	var g := _starred()
+	g.vault.append(Items.make(g, "weapon", "sword", 3))
+	g.stock.spirit = 100
+	for k: String in Four.LIST.keys() + ["qilin"]:
+		for step in (4 if k == "tortoise" else 1):
+			g.event = {"id": "four", "k": k, "who": g.disciples[0].id, "step": step, "need": 4}
+			var v := Four.view(g)
+			said += [v.title, v.text]
+			for o: Array in v.options: said += [o[0], o[1]]
+	g.event = {"id": "jade", "item": Zodiac.make(g, "pig"), "real": true, "price": 30}
+	var v := Zodiac.view(g)
+	said += [v.title, v.text]
+	for o: Array in v.options: said += [o[0], o[1]]
+	g.event = {}
+	g.log.clear()
+	for d: Dictionary in g.disciples: d.sign = Zodiac.now(g)
+	Zodiac.tie(g)
+	Zodiac.turn_up(g, 100, "One of them dropped something green in the grass: %s.")
+	Zodiac.turn_up(g, 100, "With the prize came a small box, and in it lay %s.")
+	Zodiac.on_road(g, 100, {"party": [g.disciples[0]], "finds": []})
+	var how := {"dragon": "Three days, and not one tree fell. In the morning there is dew on every leaf, and a scale on the altar stone.", "bird": "The fire went out, and in the ash lay a feather that is still warm.",
+		"tiger": "%s came back with torn sleeves and a claw as long as a hand." % g.disciples[0].name, "tortoise": "It opened both eyes, looked at %s, and nodded. There is a black shell on the altar stone." % Lives.short(g.disciples[0])}
+	for k: String in how: Four._seal(g, k, how[k])
+	Four.saves(g, g.disciples[0])
+	for l: Dictionary in g.log: said.append(l.text)
+	for n: int in [5, 6]: said.append("We gave it our word: no tree falls for %d more hours." % n)
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)
