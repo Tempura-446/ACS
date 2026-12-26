@@ -50,6 +50,70 @@ signal burst_at(kind: String)
 var _mist: ColorRect
 var light := Effects.new()
 var _gloom := 0.0  ## how dark a tribulation has made the day
+var ambient := Node2D.new()
+var _season_w := Vector4(1.0, 0.0, 0.0, 0.0)
+var _season_sig := ""
+var _bridges := {}  ## Vector2i -> "ns" | "ew"
+
+static func season_weights(season_name: String) -> Vector4:
+	match season_name:
+		"Spring": return Vector4(1.0, 0.0, 0.0, 0.0)
+		"Summer": return Vector4(0.0, 1.0, 0.0, 0.0)
+		"Late summer": return Vector4(0.0, 0.55, 0.45, 0.0)
+		"Autumn": return Vector4(0.0, 0.0, 1.0, 0.0)
+		"Winter": return Vector4(0.0, 0.0, 0.0, 1.0)
+		_: return Vector4(1.0, 0.0, 0.0, 0.0)
+
+## Detects narrow walkable GRASS fords (1-3 tiles wide) spanning WATER without touching g.floors.
+static func find_bridges(game: Dictionary) -> Dictionary:
+	var out := {}
+	if game.is_empty(): return out
+	var walls: Dictionary = game.get("walls", {})
+	var w: int = game.w
+	var h: int = game.h
+	for y in range(1, h - 1):
+		for x in range(1, w - 1):
+			if World.at(game, x, y) != World.GRASS: continue
+			var p := Vector2i(x, y)
+			if walls.has(p) or World.room_at(game, p): continue
+			# Check east-west water flanking (north-south bridge crossing).
+			var dl := 0
+			for k in range(1, 4):
+				var t := World.at(game, x - k, y)
+				if t == World.WATER:
+					dl = k
+					break
+				if t != World.GRASS: break
+			var dr := 0
+			if dl > 0:
+				for k in range(1, 4):
+					var t := World.at(game, x + k, y)
+					if t == World.WATER:
+						dr = k
+						break
+					if t != World.GRASS: break
+			if dl > 0 and dr > 0 and dl + dr <= 4:
+				out[p] = "ns"
+				continue
+			# Check north-south water flanking (east-west bridge crossing).
+			var du := 0
+			for k in range(1, 4):
+				var t := World.at(game, x, y - k)
+				if t == World.WATER:
+					du = k
+					break
+				if t != World.GRASS: break
+			var dd := 0
+			if du > 0:
+				for k in range(1, 4):
+					var t := World.at(game, x, y + k)
+					if t == World.WATER:
+						dd = k
+						break
+					if t != World.GRASS: break
+			if du > 0 and dd > 0 and du + dd <= 4:
+				out[p] = "ew"
+	return out
 
 func _init() -> void:
 	var noise := FastNoiseLite.new()
@@ -82,13 +146,15 @@ func _ready() -> void:
 	add_child(floor_layer)
 	actors.y_sort_enabled = true
 	add_child(actors)
+	ambient.draw.connect(_draw_ambient)
+	add_child(ambient)
 	glow.material = CanvasItemMaterial.new()
 	(glow.material as CanvasItemMaterial).blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	glow.draw.connect(_draw_glow)
 	add_child(glow)
 	var mist := ColorRect.new()
 	_mist = mist
-	mist.position = Vector2(-10, -10) * T
+	mist.position = Vector2(-18, -18) * T
 	mist.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mist.material = ShaderMaterial.new()
 	(mist.material as ShaderMaterial).shader = preload("res://ui/mist.gdshader")
@@ -115,7 +181,8 @@ func show_game(game: Dictionary) -> void:
 	_wood = {}
 	_shy = {}
 	_talk = {}
-	_mist.size = Vector2(g.w + 20, g.h + 20) * T
+	_bridges = {}
+	_mist.size = Vector2(g.w + 36, g.h + 36) * T
 	_floats.clear()
 	_rings.clear()
 	_bolts.clear()
@@ -123,10 +190,14 @@ func show_game(game: Dictionary) -> void:
 	light.storm = {}
 	selected = -1
 	ghost = {}
+	_season_sig = Cultivation.season(g)[0]
+	_season_w = season_weights(_season_sig)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://ui/ground.gdshader")
 	m.set_shader_parameter("grain", _grain)
 	m.set_shader_parameter("tiles", Vector2(g.w, g.h))
+	m.set_shader_parameter("season_w", _season_w)
+	m.set_shader_parameter("center_tile", Vector2(World.center(g)))
 	ground.material = m
 	ground.size = Vector2(g.w, g.h) * T
 	_grounds_sig = ""
@@ -137,6 +208,7 @@ func _grounds() -> void:
 	var sig := "%d %d %s" % [g.edit_n, g.rooms.size(), g.rooms.map(func(r: Dictionary) -> bool: return r.done)]
 	if sig == _grounds_sig: return
 	_grounds_sig = sig
+	_bridges = find_bridges(g)
 	lush.resize(g.w * g.h)
 	lush.fill(0.0)
 	for r: Dictionary in g.rooms:
@@ -175,6 +247,7 @@ func _regrow() -> void:
 	_busy = {}
 	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
 	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
+	for p: Vector2i in _bridges: _busy[p] = true
 	for r: Dictionary in g.rooms:
 		var rect := World.room_rect(r)
 		for y in range(rect.position.y, rect.end.y):
@@ -198,6 +271,13 @@ func _draw_growth(on: Node2D) -> void:
 
 func _draw_tiles() -> void:
 	if g.is_empty(): return
+	for p: Vector2i in _bridges:
+		if g.floors.has(p): continue
+		Art.sprite(tiles, "bridge_deck", Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+		var o := Vector2(p)
+		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
+			if World.at(g, p.x + e[0].x, p.y + e[0].y) == World.WATER:
+				tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("4d3624"), 2.4)
 	for p: Vector2i in g.floors: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
 	for p: Vector2i in g.floors:
 		# a kerb where the paving meets something else
@@ -241,13 +321,31 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig("o_post", actors, func(ci: Figure) -> void: Art.sprite(ci, "post"))
 		f.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)) + Vector2(0, 4)
 		f.show_as("post")
+		for p: Vector2i in _bridges:
+			if g.floors.has(p): continue
+			var orient: String = _bridges[p]
+			var sides: Array = [Vector2i.LEFT, Vector2i.RIGHT] if orient == "ns" else [Vector2i.UP, Vector2i.DOWN]
+			for s_i in sides.size():
+				var dir: Vector2i = sides[s_i]
+				if World.at(g, p.x + dir.x, p.y + dir.y) != World.WATER: continue
+				if (p.x + p.y) % 2 != 0: continue
+				var pid := "bp%d_%d_%d" % [p.x, p.y, s_i]
+				seen[pid] = true
+				var pf := _fig(pid, actors, func(ci: Figure) -> void: Art.sprite(ci, "bridge_post"))
+				var edge_off := Vector2(dir) * 0.42
+				pf.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5) + edge_off) + Vector2(0, 2)
+				pf.show_as("bridge_post")
 	for p: Vector2i in (g.walls if full else {}):
 		var id := "w%d_%d" % [p.x, p.y]
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
-	_forest(dt)
+	var season_now: String = Cultivation.season(g)[0]
+	var season_changed := season_now != _season_sig
+	if season_changed:
+		_season_sig = season_now
+	_forest(dt, season_changed)
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
@@ -292,7 +390,7 @@ func refresh(dt: float, moving: bool) -> void:
 		f.show_as(sprite_name)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
-		if not seen.has(id) and (full or id[0] not in ["o", "w"]):
+		if not seen.has(id) and (full or not (id[0] in ["o", "w"] or id.begins_with("bp"))):
 			figs[id].queue_free()
 			figs.erase(id)
 	for x: Dictionary in g.fx: _effect(x)
@@ -307,8 +405,14 @@ func refresh(dt: float, moving: bool) -> void:
 		_talk[id][1] += dt
 		if _talk[id][1] > _talk[id][2]: _talk.erase(id)
 	_wet.queue_redraw()
+	ambient.queue_redraw()
 	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
-	(ground.material as ShaderMaterial).set_shader_parameter("sight", sight)
+	var sw_target := season_weights(season_now)
+	var sw_step := dt * 0.8
+	_season_w = Vector4(move_toward(_season_w.x, sw_target.x, sw_step), move_toward(_season_w.y, sw_target.y, sw_step), move_toward(_season_w.z, sw_target.z, sw_step), move_toward(_season_w.w, sw_target.w, sw_step))
+	var gm := ground.material as ShaderMaterial
+	gm.set_shader_parameter("sight", sight)
+	gm.set_shader_parameter("season_w", _season_w)
 	_gloom = move_toward(_gloom, float(not g.trib.is_empty()), dt * 1.5)
 	if g.trib and not g.trib.result:
 		var who := Person.find(g, g.trib.who)
@@ -358,7 +462,7 @@ func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 	var pose := "stand" if f.position.distance_to(before) < 0.25 else "walk%d" % (int(f.bob) % 2)
 	f.show_as([Studio.look_key(c), "back_" + pose if f.away else pose, mini(18, int((g.time - c.since) / float(Data.DAY)))])
 
-func _forest(dt: float) -> void:
+func _forest(dt: float, force_all := false) -> void:
 	var count: int = g.nodes.size()
 	if count != _tree_n:
 		_tree_n = count
@@ -372,9 +476,13 @@ func _forest(dt: float) -> void:
 			if alive.has(id): continue
 			_trees[id].queue_free()
 			_trees.erase(id)
-	for k in mini(60, count):
-		_tree_i = (_tree_i + 1) % count
-		_tree(g.nodes[_tree_i])
+	if force_all:
+		for n: Dictionary in g.nodes:
+			if n.kind == "tree": _tree(n)
+	else:
+		for k in mini(60, count):
+			_tree_i = (_tree_i + 1) % count
+			_tree(g.nodes[_tree_i])
 	_part(dt)
 
 ## Trees grow thin while someone stands behind them, as roofs do.
@@ -396,11 +504,12 @@ func _part(dt: float) -> void:
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)
 	if f == null:
-		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1]))
+		var pos := Vector2i(n.x, n.y)
+		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1], pos, ci.key[2]))
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
 		_trees[n.id] = f
-	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42])
+	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, _season_sig])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
@@ -539,14 +648,75 @@ func _draw_glow() -> void:
 			var size := Vector2(World.room_rect(r).size)
 			var s := Vector2(2, 1.25) * (size.x + size.y) * 26
 			glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(r.x, r.y) + size / 2) - s / 2, s), false, Color(1, 1, 1, k))
+			# Warm amber eave-lantern pool flanking the south doorway of completed enclosed halls.
+			if r.type not in Data.OPEN_AIR and r.type != "tower":
+				var door_pt := Art.iso(Vector2(r.x + size.x * 0.5, r.y + size.y)) - Vector2(0, 14)
+				glow.draw_texture_rect(_glow_tex, Rect2(door_pt - Vector2(72, 46), Vector2(144, 92)), false, Color(1.0, 0.78, 0.42, k * 0.82))
 		for o: Dictionary in g.decor:
 			if o.kind not in ["brazier", "pagoda"]: continue
 			glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) - Vector2(80, 70), Vector2(160, 110)), false, Color(1, 1, 1, k))
+		for id: String in figs:
+			if not id.begins_with("bp"): continue
+			var p: Vector2 = figs[id].position - Vector2(0, 22)
+			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(36, 26), Vector2(72, 52)), false, Color(1.0, 0.78, 0.40, k * 0.7))
 	for d: Dictionary in g.disciples:
 		if d.task.get("kind", "") == "meditate" and d.task.path.is_empty() and figs.has("d%d" % d.id):
 			var p: Vector2 = figs["d%d" % d.id].position - Vector2(0, 20)
 			var s := 74.0 + sin(Time.get_ticks_msec() / 350.0 + d.id) * 7
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
+
+## Lightweight seasonal petals/leaves, night fireflies, and rising wonder/crystal qi motes.
+func _draw_ambient() -> void:
+	if g.is_empty() or not is_inside_tree(): return
+	var t := Time.get_ticks_msec() / 1000.0
+	# World-space rising qi wisps over valley wonders and grown spirit crystals.
+	for w: Dictionary in g.get("wonders", []):
+		var base := Art.iso(Vector2(w.x + 0.5, w.y + 0.5))
+		for i in 3:
+			var u := fposmod(t * 0.24 + i * 0.33 + float(w.x) * 0.13, 1.0)
+			var p := base + Vector2(sin(u * TAU + i * 2.1) * 10.0, -14.0 - u * 44.0)
+			var a := sin(u * PI) * 0.65
+			ambient.draw_circle(p, 2.2 - u * 0.8, Color(0.76, 0.96, 0.88, a))
+	var shown_c := 0
+	for n: Dictionary in g.get("nodes", []):
+		if n.kind != "crystal" or n.regrow > g.time: continue
+		if shown_c >= 14: break
+		shown_c += 1
+		var base := Art.iso(Vector2(n.x + 0.5, n.y + 0.5))
+		var u := fposmod(t * 0.28 + float(n.id) * 0.19, 1.0)
+		var p := base + Vector2(sin(u * 5.0 + float(n.id)) * 7.0, -10.0 - u * 30.0)
+		ambient.draw_circle(p, 1.8, Color(0.56, 0.96, 0.92, sin(u * PI) * 0.55))
+	# Viewport-space drifting seasonal flora & night fireflies.
+	var vp := get_viewport()
+	if vp == null: return
+	var view := vp.get_visible_rect().size
+	if view.x <= 0.0 or view.y <= 0.0: return
+	var inv := vp.get_canvas_transform().affine_inverse()
+	ambient.draw_set_transform_matrix(inv)
+	var season: String = Cultivation.season(g)[0]
+	var sky_now := Sim.weather(g)
+	if sky_now == "clear" and (season == "Spring" or season == "Autumn"):
+		var count := 26
+		for i in count:
+			var h := absi(hash(i * 613 + 17))
+			var speed := 26.0 + float(h % 24)
+			var y := fposmod(float(h / 7 % 1000) + t * speed, view.y + 30.0) - 15.0
+			var x := fposmod(float(h % 1009) * 1.4 + t * (18.0 + float(h % 14)) + sin(t * 1.6 + i) * 18.0, view.x + 30.0) - 15.0
+			var col := (Color(0.98, 0.80, 0.84, 0.78) if i % 3 else Color(0.99, 0.93, 0.88, 0.72)) if season == "Spring" else (Color(0.86, 0.30, 0.19, 0.82) if i % 2 else Color(0.92, 0.68, 0.22, 0.82))
+			var sz := Vector2(3.8, 2.2) if season == "Spring" else Vector2(4.4, 2.8)
+			ambient.draw_rect(Rect2(Vector2(x, y), sz), col)
+	var nk := night()
+	if nk > 0.22 and season != "Winter":
+		var fcount := 18
+		for i in fcount:
+			var h := absi(hash(i * 881 + 31))
+			var x := fposmod(float(h % 1013) * 1.3 + sin(t * 0.55 + i * 1.7) * 34.0, view.x)
+			var y := fposmod(float(h / 11 % 997) * 1.1 + cos(t * 0.45 + i * 2.3) * 26.0, view.y)
+			var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2.4 + i * 1.9))
+			var a := nk * pulse
+			ambient.draw_circle(Vector2(x, y), 4.6, Color(0.96, 0.92, 0.44, a * 0.24))
+			ambient.draw_circle(Vector2(x, y), 1.8, Color(1.0, 0.96, 0.68, a * 0.88))
+	ambient.draw_set_transform(Vector2.ZERO)
 
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:
 	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)

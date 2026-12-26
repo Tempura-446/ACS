@@ -140,3 +140,37 @@ func test_flora_sprites_and_seasonal_dispatch() -> void:
 	ok(autumn_maple > 0, "autumn deciduous trees include crimson maple (%d)" % autumn_maple)
 	var fallback := Art.tree_sprite(5, true, false, Vector2i(30, 50), "Eclipse")
 	ok(fallback in Art.SPRITES, "unknown season falls back cleanly (%s)" % fallback)
+
+func test_valley_season_weights() -> void:
+	for s: String in ["Spring", "Summer", "Late summer", "Autumn", "Winter", "Unknown"]:
+		var w := Valley.season_weights(s)
+		var sum := w.x + w.y + w.z + w.w
+		ok(absf(sum - 1.0) < 0.01, "season_weights(%s) normalized (%s)" % [s, w])
+	eq(Valley.season_weights("Spring"), Vector4(1, 0, 0, 0), "Spring weight")
+	eq(Valley.season_weights("Winter"), Vector4(0, 0, 0, 1), "Winter weight")
+	ok(Valley.season_weights("Autumn").z > 0.9, "Autumn weight dominates z")
+
+func test_valley_bridge_detection() -> void:
+	var g := Sim.new_game(7, "Test")
+	var bridges := Valley.find_bridges(g)
+	ok(bridges.size() >= 6, "generated valley detects stone river bridges (%d tiles)" % bridges.size())
+	eq(g.floors.is_empty(), true, "find_bridges never mutates g.floors")
+	for p: Vector2i in bridges:
+		eq(World.at(g, p.x, p.y), World.GRASS, "bridge tile %s is GRASS" % p)
+		ok(not World.room_at(g, p), "bridge tile %s not inside room" % p)
+		ok(bridges[p] in ["ns", "ew"], "bridge tile %s orientation valid (%s)" % [p, bridges[p]])
+	# Legacy / flat all-grass valley must produce zero phantom bridges.
+	var flat := g.duplicate(true)
+	flat.terrain = PackedByteArray()
+	flat.terrain.resize(g.w * g.h)
+	flat.terrain.fill(World.GRASS)
+	eq(Valley.find_bridges(flat).size(), 0, "flat grass valley has zero bridges")
+
+func test_valley_shader_contracts() -> void:
+	var gs := FileAccess.get_file_as_string("res://ui/ground.gdshader")
+	ok(gs.contains("px = floor("), "ground.gdshader preserves 1-unit isometric texel grid")
+	ok(not gs.contains("col * 15.0"), "ground.gdshader removes 15-level VGA Bayer posterization")
+	ok(gs.contains("uniform vec4 season_w"), "ground.gdshader exposes season_w uniform")
+	ok(gs.contains("uniform vec2 center_tile"), "ground.gdshader exposes center_tile uniform")
+	var ms := FileAccess.get_file_as_string("res://ui/mist.gdshader")
+	ok(ms.contains("0.075, 0.06, 0.045"), "mist.gdshader dissolves to dark lacquer void #130f0b")
