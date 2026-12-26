@@ -25,6 +25,7 @@ var figs := {}
 var _trees := {}  ## node id to figure; checked a few at a time, since a valley has nearly two thousand
 var _tree_i := 0
 var _tree_n := -1
+var _crystals: Array = []  ## the few that glitter, among nearly two thousand trees and stones
 var _wood := {}  ## cell to node, for whatever can stand in front of a person
 var tempo := 1.0  ## below 1 when the world runs slowly, so that people walk evenly instead of in little hops
 var _shy := {}  ## node id to how far it has faded
@@ -33,6 +34,7 @@ var voice: Voice
 var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
 var _chunks: Array[Node2D] = []
 var _wet := Node2D.new()
+var _plan := []
 var _open := {}  ## how far each room has opened, 0 to 1
 var selected := -1
 var sight := 0.0
@@ -195,6 +197,7 @@ func show_game(game: Dictionary) -> void:
 	g = game
 	for f: Node in figs.values(): f.queue_free()
 	figs = {}
+	_built = {}
 	for f: Node in _trees.values(): f.queue_free()
 	_trees = {}
 	_tree_n = -1
@@ -325,7 +328,10 @@ func refresh(dt: float, moving: bool) -> void:
 	if g.is_empty(): return
 	var seen := {}
 	_slow -= dt
-	var full := _slow <= 0
+	# What stands still is looked over a few times a second, and at once when something is built, moved or torn down.
+	var plan := [g.rooms.size(), g.edit_n]
+	var full := _slow <= 0 or plan != _plan
+	_plan = plan
 	if full:
 		_slow = 0.35
 		_grounds()
@@ -380,7 +386,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
 		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r)])
-		if r.done: _raise(r, seen, dt)
+		if r.done: _raise(r, seen, dt, full)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
 		seen[id] = true
@@ -451,7 +457,7 @@ func refresh(dt: float, moving: bool) -> void:
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
-		if not seen.has(id) and (full or not (id[0] in ["o", "w"] or id.begins_with("bp"))):
+		if not seen.has(id) and (full or not (id[0] in ["o", "w", "s"] or id.begins_with("bp") or id[0] == "h" and "_" in id)):
 			figs[id].queue_free()
 			figs.erase(id)
 	for x: Dictionary in g.fx: _effect(x)
@@ -585,6 +591,7 @@ func _forest(dt: float, force_all := false) -> void:
 	if count != _tree_n:
 		_tree_n = count
 		_wood = {}
+		_crystals = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal")
 		var alive := {}
 		for n: Dictionary in g.nodes:
 			alive[n.id] = true
@@ -632,7 +639,9 @@ func _tree(n: Dictionary) -> void:
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
-func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
+var _built := {}  ## room id to how its pieces were last put up
+
+func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	if r.type in Data.OPEN_AIR: return
 	var w: int = Data.ROOMS[r.type].w
 	var h: int = Data.ROOMS[r.type].h
@@ -644,6 +653,10 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 	var hiding := _anyone_behind(area)
 	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
 	_veil[r.id] = veil
+	# A building is many pieces, and most of the time nothing about them changes.
+	var sig := [r.x, r.y, r.mat, Works.grade(r), open, veil]
+	if not full and _built.get(r.id, []) == sig: return
+	_built[r.id] = sig
 	var corner := Vector2(r.x, r.y)
 	var top := Art.iso(corner)
 	for i in w + h:
@@ -765,10 +778,23 @@ func _ink(x: Dictionary) -> Color:
 	return Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2)
 
 ## The element of someone in a fight, as a small seal.
+## The disc and the ring of a seal, made once: in a big fight there are forty of them in every picture.
+static var _seal_tex: Array = []
+
+static func _round(from: float) -> ImageTexture:
+	var img := Image.create(80, 80, false, Image.FORMAT_RGBA8)
+	for y in 80:
+		for x in 80:
+			var r := (Vector2(x, y) - Vector2(39.5, 39.5)).length() / 4.0
+			img.set_pixel(x, y, Color(1, 1, 1, clampf((9.25 - r) * 2 + 0.5, 0, 1) * (clampf((r - from) * 2 + 0.5, 0, 1) if from else 1.0)))
+	return ImageTexture.create_from_image(img)
+
 func _seal(at: Vector2, el: String) -> void:
 	if el == "": return
-	over.draw_circle(at, 8.5, Look.INK)
-	over.draw_arc(at, 8.5, 0, TAU, 20, Look.EL[el], 1.5, true)
+	if not _seal_tex: _seal_tex = [_round(0.0), _round(7.75)]
+	var box := Rect2(at - Vector2(10, 10), Vector2(20, 20))
+	over.draw_texture_rect(_seal_tex[0], box, false, Look.INK)
+	over.draw_texture_rect(_seal_tex[1], box, false, Look.EL[el])
 	_label(at + Vector2(0, 4.5), Elements.HAN[el], 12, Look.EL[el].lightened(0.3))
 
 ## Light at a place on the map, with the sound and the shaking that belong to it.
@@ -841,8 +867,8 @@ func _draw_ambient() -> void:
 			var a := sin(u * PI) * 0.65
 			ambient.draw_circle(p, 2.2 - u * 0.8, Color(0.76, 0.96, 0.88, a))
 	var shown_c := 0
-	for n: Dictionary in g.get("nodes", []):
-		if n.kind != "crystal" or n.regrow > g.time: continue
+	for n: Dictionary in _crystals:
+		if n.regrow > g.time: continue
 		if shown_c >= 14: break
 		shown_c += 1
 		var base := Art.iso(Vector2(n.x + 0.5, n.y + 0.5))

@@ -52,7 +52,7 @@ func _ready() -> void:
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
 	Zh.turn(config.get_value("play", "chinese", true))
-	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
+	Engine.max_fps = Look.SAVING if config.get_value("play", "saver", false) else Look.SMOOTH
 	plain = config.get_value("play", "plain", "auto")
 	SaveGame.spot = clampi(int(config.get_value("play", "place", 0)), 0, SaveGame.SPOTS - 1)
 	WarLight.simple = plain == "on" or Guard.careful
@@ -184,7 +184,7 @@ func save_settings() -> void:
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
 	config.set_value("play", "chinese", Zh.on)
-	config.set_value("play", "saver", Engine.max_fps > 0)
+	config.set_value("play", "saver", Engine.max_fps == Look.SAVING)
 	config.set_value("play", "plain", plain)
 	config.set_value("play", "place", SaveGame.spot)
 	config.save("user://settings.cfg")

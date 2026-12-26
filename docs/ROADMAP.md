@@ -142,7 +142,10 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Claude**: the owner asked for this one: make the game lighter. Measure first, on a real phone with "Copy how it runs": the time from the icon to the
   valley, memory at the title and after loading, frames in the valley, on the big pages and in big fights. Then work on whatever is worst. Places to
   look: pictures kept in memory at full size, everything loaded at the start, the language model, and lists that are built again as a whole.
-- **What we know**: on a computer, 60 to 70 days of play in one sitting do not grow in memory or slow down.
+- **What we know**: on a computer, 60 to 70 days of play in one sitting do not grow in memory or slow down. The owner's phone opens the game in about a second.
+- **Measured on a computer, before and after**: opening pages in Chinese, disciples 44 to 14 ms, building 82 to 26, world 40 to 15, desk 45 to 11. Script work for one picture
+  of a late valley, about 3.3 to 1.6 ms. The first opening of the disciples, 64 to 36 ms.
+  A fight of 20 against 24, 14.0 to 11.5 ms.
 - **Gemini**: pictures no larger than they are ever shown.
 - **Done when**: every number above is written down before and after, and a phone with little memory can load a late game.
 

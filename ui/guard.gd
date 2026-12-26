@@ -67,13 +67,44 @@ static func beat(g: Dictionary) -> void:
 	_next = Time.get_ticks_msec() + 30000
 	mark("day %.1f, %d people, %d fps, %d MB" % [g.time / float(Data.DAY), g.disciples.size(), Engine.get_frames_per_second(), memory()])
 
-## What the whole game holds in memory, as the phone sees it.
+## What the game holds in memory, in MB. Android does not let a game read its own /proc page, so there it is what Android
+## says our own code has asked for, without pictures the graphics chip keeps.
 static func memory() -> int:
+	if OS.has_feature("android") and Engine.has_singleton("JavaClassWrapper"):
+		var debug: Object = Engine.get_singleton("JavaClassWrapper").call("wrap", "android.os.Debug")
+		return int(debug.call("getNativeHeapAllocatedSize")) >> 20 if debug else 0
 	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
 	while f and not f.eof_reached():
 		var l := f.get_line()
 		if l.begins_with("VmRSS"): return l.get_slice(":", 1).strip_edges().to_int() / 1024
 	return 0
+
+## What to copy after a crash. Android's own word on it is asked for only here, when somebody taps the button, so that
+## asking can never be what keeps the game from starting.
+static func full_report() -> String:
+	var why := ended()
+	return report + ("\n--\n" + why if why else "")
+
+const ENDS := ["unknown", "it ended itself", "a signal", "short of memory", "a crash", "a crash in native code", "not answering", "it could not start",
+	"a permission changed", "too much of something", "asked by the user", "stopped by the user", "something it needs ended", "other", "frozen", "the app was changed", "the app was updated"]
+
+## Why Android says the last three starts ended, newest first, or "" anywhere else.
+static func ended() -> String:
+	if not OS.has_feature("android") or not Engine.has_singleton("AndroidRuntime"): return ""
+	var out := PackedStringArray()
+	var app: Object = Engine.get_singleton("AndroidRuntime").call("getApplicationContext")
+	if app == null: return ""
+	var manager: Object = app.call("getSystemService", "activity")
+	if manager == null: return ""
+	var ends: Object = manager.call("getHistoricalProcessExitReasons", app.call("getPackageName"), 0, 3)
+	if ends == null: return ""
+	for i in int(ends.call("size")):
+		var x: Object = ends.call("get", i)
+		if x: out.append(end_line(int(x.call("getReason")), int(x.call("getStatus")), int(x.call("getRss")) / 1024, str(x.call("getDescription"))))
+	return "\n".join(out)
+
+static func end_line(reason: int, status: int, mb: int, more: String) -> String:
+	return "Android: %s, status %d, %d MB%s" % [ENDS[reason] if reason >= 0 and reason < ENDS.size() else "reason %d" % reason, status, mb, ", " + more.replace("\n", " ").left(160) if more and more != "<null>" else ""]
 
 ## The errors in the log of the run before this one.
 static func _errors() -> Array:
