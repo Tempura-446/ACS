@@ -35,7 +35,7 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `sprites/<name>.png` | 96 x 128 | Trees, rocks, ornaments, wild beasts, paving and walls. The foot stands at (48, 112). Transparent. |
 | `medals/<skill>.png` | 52 x 52 | The round medallion of a skill, transparent outside the circle. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
-| `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. |
+| `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |
 
 Buildings are seen from above at a slant: x runs down to the right, y down to the left, and a tile is a diamond 64 wide and
 32 high. The top corner of the floor lies at (tiles deep x 32 + 12, 112). Paint over a photograph of the old one so walls,

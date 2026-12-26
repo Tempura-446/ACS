@@ -113,7 +113,7 @@ static func good_text(g: Dictionary, o: Dictionary) -> String:
 	match o.k:
 		"res": return "Goods for our stores"
 		"pack": return "We carry food for %d now" % g.roam.packs
-		"simple": return "%s %s" % [Furnace.SIMPLES[o.what].han, Furnace.SIMPLES[o.what].text]
+		"simple": return "%s\n%s" % [Furnace.SIMPLES[o.what].han, Furnace.SIMPLES[o.what].text]
 		"pill": return Data.PILLS[o.what].desc if Data.PILLS[o.what].has("desc") else "For our medicine chest"
 		"item": return "%s. %s" % [Items.cap(Items.tier_text(o.item)), Items.describe(g, o.item)]
 		"star": return "A stone that fell from the sky. Smiths dream of it"

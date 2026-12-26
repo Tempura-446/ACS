@@ -361,7 +361,7 @@ func world() -> void:
 	await shot("33-world")
 	var map: Control = main.hud.modal.find_children("*", "RegionMap", true, false)[0] if main.hud.modal.find_children("*", "RegionMap", true, false) else null
 	if map == null: map = _map(main.hud.modal)
-	var tap_site := func(s: Dictionary) -> void: await touch(map.get_global_transform_with_canvas() * (Vector2(s.x, s.y) * map._k()))
+	var tap_site := func(s: Dictionary) -> void: await touch(map.get_global_transform_with_canvas() * map.to_view(Vector2(s.x, s.y)))
 	await tap_site.call(g.region.sites[1])
 	await shot("34-sect")
 	var near: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known and s.kind != "seat" and s.ready <= g.time)[0]
@@ -2624,6 +2624,16 @@ func abroad() -> void:
 	main.hud.show_world()
 	await wait(12)
 	await shot("dd-map")
+	await press("Closer")
+	await wait(30)
+	await shot("dd-map-near")
+	var scroll_ := _map(main.hud.modal) as RegionMap
+	var was: Vector2 = scroll_.middle
+	var c: Vector2 = scroll_.get_global_rect().get_center()
+	await touch(c, c + Vector2(90, -70))
+	await wait(10)
+	print("dragging moved the map: ", scroll_.middle.distance_to(was) > 5, " at ", scroll_.zoom)
+	await shot("dd-map-moved")
 
 ## Each kind of ground, and what may be found on it.
 func wilds() -> void:

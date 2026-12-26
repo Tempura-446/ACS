@@ -69,7 +69,7 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `ui/zh.gd` puts what the rules wrote into Chinese with the sentences in `lang/zh.tsv`.
 `ui/pictures.gd` puts finished pictures from `art/pictures` in the place of drawn ones; `docs/ART.md` has their names and sizes.
 `AGENTS.md` says who works on what.
-`ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
+`ui/region_map.gd` shows the world and `ui/region_art.gd` paints it; `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
 `android-test.keystore` is public and only for personal test builds. A store release needs its own private key.

@@ -3,11 +3,13 @@
 An offline xianxia sect sim for Android, made with Godot 4.8 in typed GDScript. Two assistants work on it at the same
 time: **Gemini does the art, Claude does everything else.** The owner decides. Read the part that is yours before you start.
 
+What comes next, and who holds which file right now, is in [docs/ROADMAP.md](docs/ROADMAP.md).
+
 ## Who owns what
 
 | | Gemini | Claude |
 | --- | --- | --- |
-| Files only you edit | `art/`, `ui/painter.gd`, `ui/house.gd`, `ui/relic_art.gd`, `ui/icon.gd`, `ui/medal.gd` (the painting), `ui/effects.gd`, `ui/*.gdshader`, `tools/bake.gd`, `tools/icon.gd`, `tools/faces.gd`, `docs/ART.md` | `sim/`, `lang/`, `tests/`, every other file in `ui/`, `tools/`, `docs/`, `README.md`, `project.godot`, `export_presets.cfg`, `.github/` |
+| Files only you edit | `art/`, `ui/painter.gd`, `ui/region_art.gd`, `ui/house.gd`, `ui/relic_art.gd`, `ui/icon.gd`, `ui/medal.gd` (the painting), `ui/effects.gd`, `ui/*.gdshader`, `tools/bake.gd`, `tools/icon.gd`, `tools/faces.gd`, `docs/ART.md` | `sim/`, `lang/`, `tests/`, every other file in `ui/`, `tools/`, `docs/`, `README.md`, `project.godot`, `export_presets.cfg`, `.github/` |
 | Branches | `gemini/<topic>` | `claude/<topic>` |
 
 - If your work needs a change in the other's file, do not make it. Write it in the pull request under a heading
