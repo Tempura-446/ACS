@@ -235,6 +235,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 			if f >= 40: why.append(["%s is there" % x.name.get_slice(" ", 1), 1.2])
 			elif f <= -30: why.append(["%s is there" % x.name.get_slice(" ", 1), 0.65])
 	if o.has("pos") and d.rest < 30 and d.pos.distance_to(Vector2(o.pos)) > 14: why.append(["it is a long walk and I am tired", 0.5])
+	Foresight.weigh(g, d, o, why)
 	if o.has("note"): why.append([o.note, 1.0])
 	o.why = why
 	o.score = maxf(0.01, o.prio)
@@ -404,6 +405,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
 				Flesh.gain(x, 14.0 if staged else 9.0)
+				Plans.tried(x)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o
 			var low := o if won else d

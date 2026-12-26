@@ -270,7 +270,7 @@ func _build_top() -> void:
 	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.93), 0, 8))
 	var when := col([
 		live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "%s, day %d" % [Cultivation.season(g)[0], int(g.time / Data.DAY) + 1]),
-		live(lab("", 15, Look.MUTED), "text", func() -> String: return "%02d:00, %s season" % [int(Brain.hour(g)), Data.EL_NAME[Cultivation.season(g)[1]]])], -2)
+		live(lab("", 15, Look.MUTED), "text", func() -> String: return "%02d:00, %d°" % [int(Brain.hour(g)), roundi(Climate.outside(g))])], -2)
 	var first := row([when], 4)
 	for i in 4:
 		var b := Button.new()
@@ -403,7 +403,7 @@ func _tabs_open() -> Array:
 
 func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
-	if main.valley.want_sight: toast("Gold shows ley lines. Numbers are each room's feng shui.", "info")
+	if main.valley.want_sight: toast("Gold shows ley lines. Numbers are each room's feng shui, and how warm it is.", "info")
 
 func _process(dt: float) -> void:
 	if g.is_empty() or not main.playing: return
@@ -594,6 +594,14 @@ func _pass_drag(n: Node) -> void:
 		_pass_drag(c)
 
 ## Words that explain a page. They stay for two days after they are first seen, then wait behind the question mark.
+## Reasons again, in degrees: where it starts, and what is added to it.
+func degrees(why: Array) -> Control:
+	var v := col([], 2)
+	for i: int in why.size():
+		var n: int = why[i][1]
+		v.add_child(row([lab(why[i][0], 16, Look.MUTED), lab("%d°" % n if i == 0 else "%+d°" % n, 16, Look.heat(n) if i == 0 else (Color("ff9a5c") if n > 0 else Color("7cc8ff")), true, false)]))
+	return v
+
 func hint(key: String, text: String) -> void:
 	_hinted = true
 	if not g.hints.has(key): g.hints[key] = g.time
@@ -623,7 +631,7 @@ func show_build() -> void:
 		return
 	if _toggle("build"): return
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
-		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines and the feng shui of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
+		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 		if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 		for type: String in Data.ROOMS:
@@ -700,7 +708,7 @@ func open_disciple(id: int) -> void:
 	if d.is_empty(): return
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
-		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
+		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, d.ill.is_empty(), d.plan.get("kind", ""), d.plan.get("step", 0), _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
 				close_sheet.call_deferred()
@@ -791,7 +799,7 @@ func _tab_qi(d: Dictionary) -> void:
 	elif d.stage == 7:
 		body.add_child(lab("The core turns by itself now. Hunger and sleep barely touch them.", 17))
 	if Cultivation.grows(g, d):
-		var halls: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "hall" and r.done)
+		var halls: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type in Data.SEATS and r.done)
 		var best := {}
 		for r: Dictionary in halls:
 			if best.is_empty() or Cultivation.qi_rate(g, d, r) > Cultivation.qi_rate(g, d, best): best = r
@@ -854,6 +862,20 @@ func _tab_work(d: Dictionary) -> void:
 func _tab_life(d: Dictionary) -> void:
 	for n: Array in [["Food", "food", Look.EL.earth], ["Rest", "rest", Look.EL.water], ["Mood", "mood", Look.MALACHITE]]:
 		body.add_child(row([lab(n[0], 17), bar(func() -> float: return d[n[1]] / 100.0, n[2], 10), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d[n[1]])))]))
+	body.add_child(row([lab("Warmth", 17), live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return "%d°" % roundi(d.warm))]))
+	body.add_child(live(lab("", 16, Look.MUTED), "text", func() -> String: return Climate.text(d)))
+	if d.ill: body.add_child(lab("%s. Better in %d hours. Works slower until then." % [Climate.ILL[d.ill.kind][0], maxi(1, ceili((d.ill.until - g.time) / float(Data.HOUR)))], 16, Look.tone("bad")))
+	if d.plan:
+		body.add_child(section("Has set their heart on 志向"))
+		body.add_child(lab(Plans.name_of(g, d) + ".", 18, Look.GOLD, true))
+		var steps: Array = Plans.KINDS[d.plan.kind].steps
+		for i: int in steps.size():
+			body.add_child(row([lab(steps[i][0], 16, Look.tone("good") if i < d.plan.step else (Look.TEXT if i == d.plan.step else Look.MUTED)), lab("Done" if i < d.plan.step else ("Later" if i > d.plan.step else ""), 16, Look.tone("good") if i < d.plan.step else Look.MUTED, true, false)]))
+			if i == d.plan.step: body.add_child(bar(func() -> float: return clampf(Plans.part(g, d), 0, 1) if d.plan else 1.0, Look.GOLD, 10))
+	var told := Habit.told(d)
+	if told:
+		body.add_child(section("What life has taught them"))
+		for x: Array in told: body.add_child(lab(x[0] + ".", 16, Look.tone(x[1]) if x[1] != "info" else Look.TEXT))
 	if d.wish:
 		body.add_child(section("Today's wish"))
 		body.add_child(lab(d.wish.text + (". Done." if d.wish.done else "."), 17, Look.tone("good") if d.wish.done else Look.TEXT))
@@ -894,6 +916,10 @@ func open_room(id: int) -> void:
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.done:
+			var t := Climate.reading(g, r)
+			body.add_child(section("Warmth %d°, %s" % [roundi(t.at), Climate.word(t.at).to_lower()]))
+			body.add_child(degrees(t.why))
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
@@ -927,7 +953,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, Zh.on]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -943,6 +969,10 @@ func show_log() -> void:
 				main.save_settings()),
 			chip("Save battery", Engine.max_fps > 0, func() -> void:
 				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
+				main.save_settings()),
+			chip("Simple effects", WarLight.simple, func() -> void:
+				WarLight.simple = not WarLight.simple
+				main.plain = "on" if WarLight.simple else "off"
 				main.save_settings()),
 			btn(Zh.other(), _speak),
 			btn("Annals", ties.annals),
@@ -1347,7 +1377,8 @@ func ghost_moved() -> void:
 	place.add_child(col([
 		row([title(Data.ROOMS[r.type].name, 22), cost_row(Sim.room_cost(r.type, r.mat))]),
 		mats,
-		lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
+		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
+			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
 			var p := Sim.suggest(g, r.type, r.mat)

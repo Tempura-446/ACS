@@ -31,6 +31,10 @@ static func tone(t: String) -> Color:
 static func signed_color(v: float) -> Color:
 	return Color("8fd6a8") if v >= 0 else Color("f08a70")
 
+## Blue for cold, green for comfortable, red for heat.
+static func heat(t: float) -> Color:
+	return Color("8fd6a8").lerp(Color("7cc8ff"), clampf((12.0 - t) / 14.0, 0, 1)).lerp(Color("ff9a5c"), clampf((t - 25.0) / 14.0, 0, 1))
+
 static func box(bg: Color, radius := 6, pad := 12, border := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

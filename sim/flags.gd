@@ -226,7 +226,7 @@ static func hourly(g: Dictionary) -> void:
 			for f: Dictionary in x.flags: f.until = g.time + (BURN + 1) * Data.HOUR
 		else:
 			douse(g, x)
-			Sim.say(g, "The %s has gone dark. There are no spirit stones left to feed it." % PATTERNS[x.kind].name, "bad")
+			Sim.say(g, "The %s has gone dark. There are no spirit stones left to feed it." % (PATTERNS[x.kind].name if x.kind else "Formation"), "bad")
 
 # --- in a raid ---
 

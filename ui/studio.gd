@@ -34,6 +34,7 @@ func inside(r: Dictionary) -> Texture2D:
 	if made: return made
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.inside(ci, s)
+		if r.type in ["cellar", "frost", "kiln"] and r.done: WarmView.inside(ci, r.type, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0))
 

@@ -110,6 +110,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if skill == "alchemy" and d.traits.has("emberear"): v *= 1.3
 	if d.mood < 25: v *= 0.7
 	if d.get("spur", 0) > 0: v *= 1.2
+	v *= Climate.work(d)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
 	return v * (1.0 + sum(d, "work"))
 
@@ -183,6 +184,7 @@ static func mingle(g: Dictionary) -> void:
 			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
 				continue
 			var v := click(a, b) * 0.8 - 0.2
+			if Climate.strain(a) > 4 and Climate.strain(b) > 4: v -= 0.25  # heat shortens tempers
 			for t: Dictionary in [a, b]:
 				v += 0.02 * Stats.edge(t, "grace")
 				if t.traits.has("warm"): v += 0.35

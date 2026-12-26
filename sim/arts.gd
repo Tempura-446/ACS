@@ -195,14 +195,18 @@ static func loose(g: Dictionary, d: Dictionary, foe: Dictionary, dist: float) ->
 	Person.learn(d, "arts", 0.4)
 	g.fx.append({"pos": d.pos, "kind": "art", "text": a.name, "el": a.el, "power": a.power})
 	match a.power:
-		"strike": Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
+		"strike":
+			Combat._swing(g, d, foe.pos, a.el, 1.9)
+			Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"bolt":
-			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt", "el": a.el, "with": "blade"})
+			g.fx.append({"pos": d.pos, "to": foe.pos, "kind": "bolt", "el": a.el, "with": Combat.arm(d)})
 			Combat._hit_enemy(g, foe, Person.attack(d) * p, d, a.el)
 		"sweep", "roar":
 			for e: Dictionary in g.enemies.duplicate():
 				if e.pos.distance_to(d.pos) > 3.2: continue
-				if a.power == "sweep": Combat._hit_enemy(g, e, Person.attack(d) * p, d, a.el)
+				if a.power == "sweep":
+					Combat._swing(g, d, e.pos, a.el, 1.3)
+					Combat._hit_enemy(g, e, Person.attack(d) * p, d, a.el)
 				# Nobody is startled twice in a row, or five voices could hold an army still for good.
 				elif g.time - e.get("awed", -999) > 45:
 					e.awed = g.time

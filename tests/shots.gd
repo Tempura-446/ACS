@@ -141,6 +141,12 @@ func go(part: String) -> void:
 	elif part == "aa":
 		await grow(20)
 		await powers()
+	elif part == "speed":
+		await grow(20)
+		await speed()
+	elif part == "cc":
+		await grow(20)
+		await weathers()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2376,3 +2382,132 @@ func powers() -> void:
 		await wait(20)
 		await shot("pow-C-" + id)
 		hud.close_modal()
+
+## Heat and cold, the year, what people want, and what every weapon looks like when it lands.
+func weathers() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	g.goal = 20
+	g.time = (25 + 21) * Data.DAY + 12 * Data.HOUR
+	for k: String in ["next_dream", "next_folk", "next_dawn", "next_realm", "next_sky", "next_leave", "next_event"]: g[k] = g.time + 999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 60
+	main.speed = 0
+	var made := {}
+	for type: String in ["cellar", "frost", "kiln"]:
+		var spot := Sim.suggest(g, type, "stone")
+		made[type] = {"id": g.next_id, "type": type, "mat": "stone", "x": spot.x, "y": spot.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}
+		g.rooms.append(made[type])
+		g.next_id += 1
+	for r: Dictionary in g.rooms: r.erase("air")
+	for type: String in made:
+		var r: Dictionary = made[type]
+		main.focus_on(Vector2(r.x + 1, r.y + 1), true)
+		main.cam.zoom = Vector2(2, 2)
+		hud.open_room(r.id)
+		await wait(40)
+		await shot("yr-1-" + type)
+		down(hud)
+		await wait(8)
+		await shot("yr-1-%s-b" % type)
+		hud.close_sheet()
+	main.cam.zoom = Vector2(1, 1)
+	main.focus_on(Vector2(World.center(g)), true)
+	main.valley.want_sight = true
+	await wait(30)
+	await shot("yr-2-sight")
+	main.valley.want_sight = false
+	hud.desk.show()
+	await wait(20)
+	await shot("yr-3-desk")
+	hud.close_sheet()
+	var d: Dictionary = g.disciples[0]
+	d.plan = {"kind": "gate", "with": -1, "skill": "", "from": 0, "since": g.time, "step": 1, "best": 0.0, "moved": g.time}
+	d.stage = 3
+	d.warm = 1.0
+	d.learnt = {"train": 0.5, "farm": -0.4, "chat": 0.3}
+	d.scare = {"cold": 1.0, "fight": 0.6, "el_fire": 0.6}
+	d.ill = {"kind": "chill", "until": g.time + 700}
+	hud._tab = "Life"
+	hud.open_disciple(d.id)
+	await wait(20)
+	await shot("yr-4-life")
+	down(hud)
+	await wait(8)
+	await shot("yr-4-life-b")
+	for n in 2:
+		down(hud, 330 + n * 330)
+		await wait(8)
+		await shot("yr-4-life-c%d" % n)
+	hud.close_sheet()
+	for id: String in Year.LIST:
+		g.event = {"id": "year", "what": id}
+		await wait(20)
+		await shot("yr-5-" + id)
+		g.event = {}
+		hud.close_modal()
+		await wait(4)
+	for id: String in ["air", "year", "plan"]:
+		hud.desk.teach(id)
+		await wait(20)
+		await shot("yr-6-" + id)
+		hud.close_modal()
+	hud.show_log()
+	await wait(20)
+	await shot("yr-7-log")
+	hud.close_sheet()
+	await wait(4)
+	var c := Vector2(World.center(g)) + Vector2(0, 3)
+	main.focus_on(c + Vector2(1, 0), true)
+	main.cam.zoom = Vector2(2.4, 2.4)
+	var with := ["sword", "spear", "hammer", "fan", "flute", "fist", "claw", "knife"]
+	for i in with.size():
+		for beat in 3:
+			main.valley.war.live.clear()
+			main.valley.war.swing(Art.iso(c) * 1.0 - Vector2(0, 26), Art.iso(c + Vector2(2, 0)) - Vector2(0, 24), WarLight.ink(["metal", "wood", "earth", "fire", "water"][i % 5], false), with[i], 1.4)
+			await wait([4, 9, 15][beat])
+			await shot("yr-8-%s-%d" % [with[i], beat])
+
+## What a big fight costs to work out and to draw, with full and with simple effects. Prints, takes no pictures.
+func speed() -> void:
+	var g: Dictionary = main.g
+	calm(g)
+	g.goal = 20
+	while g.disciples.size() < 12: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples: Admission.season(d, 5)
+	g.raiding = true
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.enemies = []
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.prepare(g)
+	Battle.begin(g)
+	while g.enemies.size() < 14: Combat._spawn(g, "rival")
+	Battle.captain(g)
+	var c := Vector2(World.center(g))
+	for e: Dictionary in g.enemies:
+		e.pos = c + Vector2(4, 0) + Vector2.from_angle(e.id) * 2
+		e.max_hp = 90000.0
+		e.hp = 90000.0
+	main.focus_on(c + Vector2(2, 0), true)
+	for plain: bool in [false, true]:
+		WarLight.simple = plain
+		var t := {"step": 0, "refresh": 0, "all": 0}
+		var calls := 0.0
+		var prims := 0.0
+		for i in 90:
+			for d: Dictionary in g.disciples:
+				d.hp = Person.max_hp(d)
+				d.downed = false
+			if i % 30 == 5: g.battle.joint = {"us": Battle.JOINT, "them": Battle.JOINT}
+			var a := Time.get_ticks_usec()
+			Sim.step(g)
+			var b := Time.get_ticks_usec()
+			main.valley.refresh(1 / 60.0, true)
+			t.refresh += Time.get_ticks_usec() - b
+			t.step += b - a
+			await wait(1)
+			t.all += Time.get_ticks_usec() - a
+			calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
+			prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
+		print("SPEED simple ", plain, " rules %.2f ms, figures %.2f ms, whole frame %.1f ms, draw calls %d, triangles %d, lights %d" % [t.step / 90000.0, t.refresh / 90000.0, t.all / 90000.0, calls / 90, prims / 90, main.valley.war.live.size()])

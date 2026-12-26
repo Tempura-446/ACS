@@ -2,11 +2,13 @@ class_name WarLight
 extends Node2D
 ## What a battle looks like from above. Everyone in a formation stands on a lit seat, lines of light join them in the shape
 ## of the formation, and the array turns under whoever leads it. Arts, spells and treasures cross the field as beams with
-## something flying in them. `under` lies beneath the figures and this lies over them; neither touches the figures.
+## something flying in them, and every weapon leaves its own mark in the air. `under` lies beneath the figures and this lies over them; neither touches the figures.
 
-const LIFE := {"beam": 0.55, "joint": 1.15, "spark": 0.4, "ring": 0.6}
+const LIFE := {"swing": 0.42, "beam": 0.55, "joint": 1.15, "spark": 0.4, "ring": 0.6}
 const THEIRS := Color("ff4a3d")
 const GATHER := 0.4  ## seconds of a joint strike before it leaves
+
+static var simple := false  ## fewer, plainer lights, for phones that cannot keep up
 
 var g := {}
 var under := Node2D.new()
@@ -35,13 +37,17 @@ static func ink(el: String, foe := false) -> Color:
 	if foe: return THEIRS
 	return {"metal": Color("ffe08a"), "wood": Color("5cf08c"), "water": Color("38c8ff"), "fire": Color("ff7a2e"), "earth": Color("e8a94c")}.get(el, Color("6fdcff"))
 
-## Something from one place to another. `with` is what flies in it: a blade, a treasure, or only light.
+## Something from one place to another. `with` is what flies in it: a weapon, a treasure, or only light.
 func beam(a: Vector2, b: Vector2, color: Color, with := "") -> void:
 	_add({"kind": "beam", "a": a, "b": b, "color": color, "with": with})
 
 ## Many as one: light runs from every seat to the leader, and then out.
-func joint(from: Array, lead: Vector2, to: Array, color: Color) -> void:
-	_add({"kind": "joint", "from": from, "a": lead, "to": to, "color": color})
+func joint(from: Array, lead: Vector2, to: Array, color: Color, with := ["sword"]) -> void:
+	_add({"kind": "joint", "from": from, "a": lead, "to": to, "color": color, "with": with})
+
+## One blow with whatever is in their hand.
+func swing(a: Vector2, b: Vector2, color: Color, with: String, big := 1.0) -> void:
+	_add({"kind": "swing", "a": a, "b": b, "color": color, "with": with, "big": big})
 
 func spark(at: Vector2, color: Color, much := 1.0) -> void:
 	_add({"kind": "spark", "a": at, "color": color, "much": much})
@@ -50,7 +56,7 @@ func _add(x: Dictionary) -> void:
 	x.age = 0.0
 	x.seed = randi() % 997
 	live.append(x)
-	if live.size() > 48: live.pop_front()
+	if live.size() > (14 if simple else 48): live.pop_front()
 
 func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 	g = game
@@ -87,7 +93,7 @@ func _ground() -> void:
 		for id: String in spots: if id[0] == side[0] and _in(id): box = Rect2(spots[id], Vector2.ZERO) if box == Rect2() else box.expand(spots[id])
 		if box != Rect2():
 			box = box.grow_individual(150, 95, 150, 95)
-			for k in 2: under.draw_texture_rect(_glow, box, false, Color(0.02, 0.03, 0.09, 0.62 * side[1]))
+			for k in 1 if simple else 2: under.draw_texture_rect(_glow, box, false, Color(0.02, 0.03, 0.09, 0.62 * side[1]))
 	_array(Battle.standing(g, false), "d%d", _lit.us, _was.us, false)
 	_array(Battle.standing(g, true), "e%d", _lit.them, _was.them, true)
 
@@ -144,13 +150,15 @@ func _seat(at: Vector2, c: Color, lit: float, head: bool) -> void:
 	under.draw_polyline(_hex(at, r), Color(c, 0.35 * lit), 6, true)
 	under.draw_polyline(_hex(at, r), Color(c, 0.95 * lit), 2.4, true)
 	under.draw_polyline(_hex(at, r * 0.68), Color(c.lightened(0.4), 0.6 * lit * pulse), 1.2, true)
+	if simple: return
 	# a low wall of light rising from the rim
 	var rim := _hex(at, r)
 	for i in 6: under.draw_polygon(PackedVector2Array([rim[i], rim[i + 1], rim[i + 1] - Vector2(0, 15), rim[i] - Vector2(0, 15)]), PackedColorArray([Color(c, 0.38 * lit), Color(c, 0.38 * lit), Color(c, 0), Color(c, 0)]))
 
 func _link(a: Vector2, b: Vector2, c: Color, lit: float) -> void:
-	under.draw_line(a, b, Color(c, 0.16 * lit), 9, true)
-	under.draw_line(a, b, Color(c, 0.45 * lit), 3.4, true)
+	if not simple:
+		under.draw_line(a, b, Color(c, 0.16 * lit), 9, true)
+		under.draw_line(a, b, Color(c, 0.45 * lit), 3.4, true)
 	under.draw_line(a, b, Color(c.lightened(0.6), 0.8 * lit), 1.2, true)
 	for k in 2:
 		var u := fposmod(_t * 0.7 + k * 0.5 + a.y * 0.01, 1.0)
@@ -167,7 +175,7 @@ func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String) -> vo
 		for i in 49: pts.append(at + Vector2.from_angle(i * TAU / 48) * flat * r * x[0])
 		under.draw_polyline(pts, Color(c, x[2] * lit), x[1], true)
 	var spin := _t * 0.5
-	for i in 24:
+	for i in 0 if simple else 24:
 		var d := Vector2.from_angle(i * TAU / 24 - spin * 0.7)
 		under.draw_line(at + d * flat * r * 0.93, at + d * flat * r, Color(c, 0.6 * lit), 1.2, true)
 	for i in 8:
@@ -211,12 +219,17 @@ func _draw() -> void:
 					var a := 1.0 - maxf(0, k - 0.35) / 0.65
 					for p: Vector2 in x.to:
 						_ray(x.a, (x.a as Vector2).lerp(p, go), x.color, a, 2.6)
-						for i in 3: _blade((x.a as Vector2).lerp(p, clampf(k / 0.3 - i * 0.16, 0, 1)) + Vector2(0, (i - 1) * 9), (p - x.a).angle(), x.color, a, 1.3)
+						# What everybody in the formation carries flies with it.
+						for i in 2 if simple else mini(5, maxi(3, x.with.size())): _thing(x.with[i % x.with.size()], (x.a as Vector2).lerp(p, clampf(k / 0.3 - i * 0.13, 0, 1)) + Vector2(0, (i - 1) * 9), (p - x.a).angle(), x.color, a, 1.35, k)
 						if go >= 1: _burst(p, x.color, clampf((k - 0.2) / 0.8, 0, 1), 2.4, x.seed)
+			"swing": _swing(x, u)
 			"spark": _burst(x.a, x.color, u, x.much, x.seed)
 
 func _ray(a: Vector2, b: Vector2, c: Color, k: float, wide: float) -> void:
 	if a.distance_to(b) < 1: return
+	if simple:
+		draw_line(a, b, Color(c.lightened(0.3), k), 3.4 * wide)
+		return
 	draw_line(a, b, Color(c, 0.2 * k), 13 * wide, true)
 	draw_line(a, b, Color(c, 0.55 * k), 5 * wide, true)
 	draw_line(a, b, Color(c.lightened(0.75), k), 1.9 * wide, true)
@@ -224,7 +237,7 @@ func _ray(a: Vector2, b: Vector2, c: Color, k: float, wide: float) -> void:
 func _flyer(x: Dictionary, go: float) -> void:
 	var at: Vector2 = (x.a as Vector2).lerp(x.b, go)
 	var way: float = (x.b - x.a).angle()
-	if x.with == "blade": _blade(at, way, x.color, 1.0, 1.0)
+	_thing(x.with, at, way, x.color, 1.0, 1.1, go)
 	draw_texture_rect(_glow, Rect2(at - Vector2(15, 15), Vector2(30, 30)), false, Color(x.color.lightened(0.4), 0.9))
 
 ## A sword on its own, point first, with the air behind it still glowing.
@@ -241,12 +254,164 @@ func _burst(at: Vector2, c: Color, u: float, much: float, seed_: int) -> void:
 	var fade := 1.0 - u
 	var r := 15.0 * much * (0.6 + u)
 	draw_texture_rect(_glow, Rect2(at - Vector2(r, r) * 1.4, Vector2(r, r) * 2.8), false, Color(c, 0.75 * fade))
-	for i in int(7 + 5 * much):
+	for i in 5 if simple else int(7 + 5 * much):
 		var way := Vector2.from_angle(fposmod(seed_ * 0.37 + i * 2.399, TAU))
 		var far := (9.0 + fposmod(i * 7.7 + seed_, 15.0)) * much * sqrt(u) * 1.5
 		var p := at + way * far * Vector2(1, 0.75) + Vector2(0, 16 * u * u)
-		draw_line(p, p - way * 5 * fade * much, Color(c.lightened(0.55 if i % 2 else 0.1), fade), 1.8, true)
+		draw_line(p, p - way * 5 * fade * much, Color(c.lightened(0.55 if i % 2 else 0.1), fade), 1.8, not simple)
 	if much > 1.5:
 		var pts := PackedVector2Array()
 		for i in 33: pts.append(at + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * 52 * sqrt(u))
 		draw_polyline(pts, Color(c, fade), 5 * fade + 1, true)
+
+# --- weapons ---
+
+## The weapon itself, made of light, flying point first.
+func _thing(with: String, at: Vector2, way: float, c: Color, k: float, big: float, u: float) -> void:
+	var pale := Color(c.lightened(0.7), k)
+	var mid := Color(c.lightened(0.25), k)
+	match with:
+		"", "light": return
+		"sword", "blade", "knife":
+			_blade(at, way, c, k, big * (0.65 if with == "knife" else 1.0))
+			return
+		"hammer", "orb": draw_set_transform(at, u * 14.0, Vector2.ONE * big)
+		"flute", "fist": draw_set_transform(at, 0, Vector2.ONE * big)
+		_: draw_set_transform(at, way, Vector2.ONE * big)
+	match with:
+		"spear":
+			draw_polygon(PackedVector2Array([Vector2(-62, 0), Vector2(-20, -2.6), Vector2(-20, 2.6)]), PackedColorArray([Color(c, 0), Color(c, 0.7 * k), Color(c, 0.7 * k)]))
+			draw_line(Vector2(-30, 0), Vector2(10, 0), mid, 2.4)
+			draw_colored_polygon(PackedVector2Array([Vector2(27, 0), Vector2(15, -5), Vector2(8, 0), Vector2(15, 5)]), pale)
+			draw_line(Vector2(7, -4), Vector2(1, -9), Color(THEIRS, k), 2)
+			draw_line(Vector2(7, 4), Vector2(1, 9), Color(THEIRS, k), 2)
+		"hammer":
+			draw_line(Vector2(-14, 0), Vector2(6, 0), mid, 3)
+			draw_colored_polygon(PackedVector2Array([Vector2(5, -10), Vector2(18, -10), Vector2(18, 10), Vector2(5, 10)]), pale)
+			draw_polyline(PackedVector2Array([Vector2(5, -10), Vector2(18, -10), Vector2(18, 10), Vector2(5, 10), Vector2(5, -10)]), Color(c, k), 2)
+		"fan":
+			for i in 5:
+				var d := Vector2.from_angle((i - 2) * 0.3)
+				draw_line(d * 3, d * 20, mid if i % 2 else pale, 4)
+			draw_arc(Vector2.ZERO, 20, -0.7, 0.7, 10, pale, 2.4)
+		"flute": for i in 2: _note(Vector2(i * 13 - 7, sin(u * 12 + i * 2) * 6), pale if i else mid)
+		"fist": _palm(Vector2.ZERO, 1.0, c, k)
+		"claw": for i in 3: draw_arc(Vector2(0, (i - 1) * 7), 15, -0.8, 0.8, 8, pale if i == 1 else mid, 2.6)
+		"orb":
+			draw_circle(Vector2.ZERO, 9, mid)
+			draw_circle(Vector2(-2, -2), 5, pale)
+			draw_arc(Vector2.ZERO, 14, 0, 4.4, 16, Color(c, 0.8 * k), 2)
+	draw_set_transform(Vector2.ZERO)
+
+func _note(at: Vector2, c: Color) -> void:
+	draw_circle(at, 3.6, c)
+	draw_line(at + Vector2(3, 0), at + Vector2(3, -14), c, 1.8)
+	draw_line(at + Vector2(3, -14), at + Vector2(9, -10), c, 2.6)
+
+## An open hand, fingers up.
+func _palm(at: Vector2, big: float, c: Color, k: float) -> void:
+	var pale := Color(c.lightened(0.6), 0.85 * k)
+	draw_circle(at + Vector2(0, 2) * big, 25 * big, Color(c, 0.16 * k))
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-8, -1) * big, at + Vector2(8, -1) * big, at + Vector2(7, 9) * big, at + Vector2(3, 14) * big, at + Vector2(-4, 14) * big, at + Vector2(-8, 8) * big]), pale)
+	for i in 4: draw_line(at + Vector2(-6 + i * 4, 0) * big, at + Vector2(-6.6 + i * 4.4, -17 + absf(i - 1.4) * 2.6) * big, pale, 2.9 * big)
+	draw_line(at + Vector2(6, 6) * big, at + Vector2(12, -3) * big, pale, 3.0 * big)
+
+## A sickle of light: the edge of a blade that has already passed. From one angle to another, thickest in the middle.
+func _sickle(at: Vector2, r: float, from: float, to: float, thick: float, c: Color, k: float) -> void:
+	var rim := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in 13:
+		var t := i / 12.0
+		var d := Vector2.from_angle(lerpf(from, to, t)) * Vector2(1, 0.72)
+		rim.append(at + d * r)
+		inner.append(at + d * (r - thick * sin(t * PI)))
+	if absf(to - from) < 0.15: return
+	for i in 12: draw_primitive(PackedVector2Array([rim[i], rim[i + 1], inner[i + 1], inner[i]]), PackedColorArray([Color(c.lightened(0.65), k), Color(c.lightened(0.65), k), Color(c, 0.1 * k), Color(c, 0.1 * k)]), PackedVector2Array())
+	draw_polyline(rim, Color(c.lightened(0.8), k), 2.2, not simple)
+
+func _swing(x: Dictionary, u: float) -> void:
+	var a: Vector2 = x.a
+	var b: Vector2 = x.b
+	var c: Color = x.color
+	var big: float = x.big
+	var way := (b - a).angle()
+	var dir := (b - a).normalized()
+	var side := 1.0 if x.seed % 2 else -1.0
+	var fade := 1.0 - maxf(0, u - 0.4) / 0.6
+	match x.with:
+		"sword":
+			var go := clampf(u / 0.35, 0, 1)
+			_sickle(b - dir * 14, 34 * big, way - 1.5 * side, way + (3.0 * go - 1.5) * side, 15 * big, c, fade)
+			if big > 1.3: _sickle(b - dir * 18, 44 * big, way + 1.3 * side, way + (1.3 - 2.6 * go) * side, 9 * big, c, fade * 0.7)
+		"knife":
+			for s: float in [-1.0, 1.0]:
+				var d := Vector2(1, 0.8 * s).normalized() * 17 * big
+				draw_line(b - d, (b - d).lerp(b + d, clampf(u / 0.25, 0, 1)), Color(c.lightened(0.6), fade), 2.6, not simple)
+		"spear":
+			var tip := a.lerp(b + dir * 20 * big, clampf(u / 0.22, 0, 1))
+			var out := dir.orthogonal()
+			var w := 4.5 * big * fade
+			draw_primitive(PackedVector2Array([a, tip + out * w, tip - out * w]), PackedColorArray([Color(c, 0), Color(c, 0.75 * fade), Color(c, 0.75 * fade)]), PackedVector2Array())
+			draw_line(a.lerp(tip, 0.4), tip, Color(c.lightened(0.75), fade), 2.2 * big, not simple)
+			_thing("spear", tip - dir * 14, way, c, fade, 0.8 * big, u)
+			for i in 1 if simple else 3:
+				var r := (6 + i * 5 + u * 14) * big
+				var ring := PackedVector2Array()
+				for j in 17: ring.append(tip - dir * (4 + i * 15) + (out * sin(j * TAU / 16) + dir * cos(j * TAU / 16) * 0.35) * r)
+				draw_polyline(ring, Color(c.lightened(0.4), fade * (0.8 - i * 0.2)), 1.6, true)
+		"hammer":
+			var foot := b + Vector2(0, 22)
+			if u < 0.3:
+				var k := u / 0.3
+				draw_set_transform(b + Vector2(0, -58 * (1.0 - k * k)) * big, side * (0.9 - k), Vector2.ONE * 1.15 * big)
+				draw_line(Vector2(0, -34), Vector2(0, -6), Color(c.lightened(0.2), k), 4)
+				draw_colored_polygon(PackedVector2Array([Vector2(-15, -8), Vector2(15, -8), Vector2(15, 8), Vector2(-15, 8)]), Color(c.lightened(0.65), k))
+				draw_polyline(PackedVector2Array([Vector2(-15, -8), Vector2(15, -8), Vector2(15, 8), Vector2(-15, 8), Vector2(-15, -8)]), Color(c, k), 2)
+				draw_set_transform(Vector2.ZERO)
+				return
+			var k := (u - 0.3) / 0.7
+			for r: float in [30.0, 48.0]:
+				var ring := PackedVector2Array()
+				for i in 25: ring.append(foot + Vector2.from_angle(i * TAU / 24) * Vector2(1, 0.5) * r * big * sqrt(k))
+				draw_polyline(ring, Color(c.lightened(0.3), 1.0 - k), 4 * (1 - k) + 1, not simple)
+			for i in 3 if simple else 7:
+				# the ground splits
+				var d := Vector2.from_angle(i * TAU / 7 + x.seed) * Vector2(1, 0.5)
+				var m := foot + d * 17 * big + d.orthogonal() * (4 if i % 2 else -4)
+				draw_polyline(PackedVector2Array([foot + d * 5, m, foot + d * 34 * big]), Color(c.lightened(0.6), 1.0 - k), 2)
+				var up := foot + d * (14 + 20 * k) * big - Vector2(0, (26 + i % 3 * 9) * sin(k * PI) * big)
+				draw_rect(Rect2(up - Vector2(2.5, 2.5), Vector2(5, 5)), Color(c.darkened(0.15), 1.0 - k))
+		"fan":
+			for i in 2 if simple else 4:
+				var k := clampf(u * 1.5 - i * 0.13, 0, 1)
+				if k <= 0: continue
+				var at := a.lerp(b + dir * 18, k)
+				_sickle(at - dir * 26, (22 + 26 * k) * big, way - 0.85, way + 0.85, (7 + 4 * k) * big, c, (1.0 - k) * 1.2 if k > 0.2 else k * 4)
+			for i in 0 if simple else 5:
+				var k := fposmod(u * 1.4 + i * 0.17, 1.0)
+				var at := a.lerp(b, k) + dir.orthogonal() * (i - 2) * (5 + 11 * k)
+				draw_line(at, at - dir * 15, Color(c.lightened(0.6), fade * sin(k * PI)), 1.8)
+		"flute":
+			for i in 2 if simple else 4:
+				var k := clampf(u * 1.8 - i * 0.2, 0, 1)
+				if k <= 0: continue
+				var at := a.lerp(b, k)
+				var ring := PackedVector2Array()
+				for j in 21: ring.append(at + Vector2.from_angle(j * TAU / 20) * Vector2(1, 0.85) * (7 + 17 * k) * big)
+				draw_polyline(ring, Color(c.lightened(0.35), minf(0.95, (1.0 - k) * 3) * fade), 2.4, not simple)
+				_note(at + Vector2(0, sin(k * 9 + i) * 9 - 6), Color(c.lightened(0.7), minf(1, (1.0 - k) * 2)))
+		"claw":
+			for i in 3:
+				var from := b + Vector2(-17 * side, -22 + i * 5) * big + Vector2(i * 11 * side, 0) - Vector2(11 * side, 0)
+				var to := from + Vector2(17 * side, 36) * big
+				var k := clampf(u / 0.3 - i * 0.12, 0, 1)
+				if k <= 0: continue
+				var pts := PackedVector2Array()
+				for j in 9: pts.append(from.lerp(to, k * j / 8.0) + Vector2(sin(j / 8.0 * PI) * 7 * side, 0))
+				draw_polyline(pts, Color(c, 0.6 * fade), 6 * big, not simple)
+				draw_polyline(pts, Color(c.lightened(0.7), fade), 2.4 * big, not simple)
+		_:
+			_palm(b - dir * 8 * (1.0 - u), (0.7 + 0.7 * u) * big, c, fade)
+			for i in 4 if simple else 9:
+				var d := Vector2.from_angle(i * TAU / 9 + x.seed)
+				draw_line(b + d * (15 + 14 * u) * big, b + d * (21 + 22 * u) * big, Color(c.lightened(0.5), fade), 2)

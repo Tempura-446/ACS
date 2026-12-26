@@ -8,14 +8,14 @@ class_name Furnace
 const SIMPLES := {
 	"vine": {"name": "Greenthread", "han": "青丝藤", "el": "wood", "heat": -1, "power": 1, "text": "Grows a hand's length while you look away."},
 	"ginseng": {"name": "Old Man Root", "han": "千年参", "el": "wood", "heat": 0, "power": 3, "text": "Has a face. Do not let it see the knife."},
-	"lotus": {"name": "Ember Lotus", "han": "赤焰莲", "el": "fire", "heat": 2, "power": 1, "text": "Opens at noon, and singes the bees."},
-	"crow": {"name": "Suncrow Berry", "han": "金乌果", "el": "fire", "heat": 1, "power": 3, "text": "Ripens on the one branch that never has a shadow."},
+	"lotus": {"name": "Ember Lotus", "han": "赤焰莲", "el": "fire", "air": "hot", "heat": 2, "power": 1, "text": "Opens at noon, and singes the bees."},
+	"crow": {"name": "Suncrow Berry", "han": "金乌果", "el": "fire", "air": "hot", "heat": 1, "power": 3, "text": "Ripens on the one branch that never has a shadow."},
 	"yam": {"name": "Yellow Essence", "han": "黄精", "el": "earth", "heat": 0, "power": 1, "text": "Plain, sweet and patient."},
 	"marrow": {"name": "Stone Marrow", "han": "石髓", "el": "earth", "heat": -1, "power": 3, "text": "Drips from a cave roof once in sixty years."},
 	"frond": {"name": "Silver Frond", "han": "银叶草", "el": "metal", "heat": 1, "power": 1, "text": "Rings faintly in the wind."},
 	"swordgrass": {"name": "Swordheart Grass", "han": "剑心草", "el": "metal", "heat": 1, "power": 3, "text": "Grows only where a blade has been buried."},
-	"orchid": {"name": "Frost Orchid", "han": "寒霜兰", "el": "water", "heat": -2, "power": 1, "text": "Wilts if you breathe on it kindly."},
-	"dew": {"name": "Moon Dew", "han": "月华露", "el": "water", "heat": -1, "power": 3, "text": "Gathered before the cock crows, or not at all."},
+	"orchid": {"name": "Frost Orchid", "han": "寒霜兰", "el": "water", "air": "cold", "heat": -2, "power": 1, "text": "Wilts if you breathe on it kindly."},
+	"dew": {"name": "Moon Dew", "han": "月华露", "el": "water", "air": "cold", "heat": -1, "power": 3, "text": "Gathered before the cock crows, or not at all."},
 }
 ## Pills nobody sells. Two herbs of one element always wash the marrow; what any other pair makes differs from valley to valley.
 const ELIXIRS := {
@@ -51,6 +51,8 @@ const MOVES := {"cool": ["Vent it", -3.0], "bank": ["Bank it", -1.5], "hold": ["
 const ORDER := ["cool", "bank", "hold", "feed", "fan"]
 const BREATHS := 8
 const WIDE := 1.35  ## how far from the right heat still counts
+const COLD := 6.0
+const HOT := 26.0
 const REST := 12  ## hours before the same fire can be worked by hand again
 const LEAST := 30  ## the quality below which there is nothing in the pot
 const GRADE_AT := [30, 50, 70, 90]
@@ -68,12 +70,18 @@ static func add_core(g: Dictionary, el: String, n := 1) -> void:
 	g.cores[el] = g.cores.get(el, 0) + n
 
 ## A rare herb from somewhere. rare: how likely it is one of the great ones.
-static func herb(g: Dictionary, rare: float) -> String:
+## `air`: how warm it is where it grows. The herbs of frost come up only in the cold, those of fire only in the heat.
+static func herb(g: Dictionary, rare: float, air := INF) -> String:
 	var great := Rng.chance(g, rare)
-	return Rng.pick(g, SIMPLES.keys().filter(func(x: String) -> bool: return (SIMPLES[x].power == 3) == great))
+	var pool: Array = SIMPLES.keys().filter(func(x: String) -> bool: return (SIMPLES[x].power == 3) == great)
+	if air != INF:
+		var sort := "cold" if air < COLD else ("hot" if air > HOT else "")
+		var own: Array = pool.filter(func(x: String) -> bool: return sort != "" and SIMPLES[x].get("air", "") == sort)
+		pool = pool.filter(func(x: String) -> bool: return not SIMPLES[x].has("air")) + own + own
+	return Rng.pick(g, pool)
 
-static func gather(g: Dictionary, rare: float) -> String:
-	var k := herb(g, rare)
+static func gather(g: Dictionary, rare: float, air := INF) -> String:
+	var k := herb(g, rare, air)
 	add(g, k)
 	return k
 

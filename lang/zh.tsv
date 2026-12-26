@@ -6501,3 +6501,311 @@ Search the soul of %s?	对%s搜魂？
 Search it	搜魂
 Carry down %s	送去%s
 Command	号令
+Warming up	烤火取暖
+Cooling off	避暑纳凉
+Bringing soup to %s	给%s送汤药
+Bringing soup	送汤药
+A chill 风寒	风寒
+%s has caught a chill, and shivers beside the stove.	%s染了风寒，守着炉子直打哆嗦。
+Heatstroke 中暑	中暑
+%s fell over in the heat. Somebody poured a bucket over them.	%s热得一头栽倒，旁人兜头泼了一桶水。
+Outside	室外
+Walls of %s	%s墙
+The fire inside	室内炉火
+The ice inside	室内寒冰
+Beside the %s	毗邻%s
+The stove is lit	炉火已燃
+Bitter cold	酷寒
+Freezing	冰寒
+Chilly	微寒
+Pleasant	宜人
+Hot	炎热
+Scorching	酷热
+Comfortable	舒适
+Too hot	太热
+Overheated	燥热难当
+%s. They can stand %d° to %d°.	%s。可耐 %d° 至 %d°。
+Weather no longer reaches them.	寒暑不侵。
+Fierce heat feeds a fire law	烈焰滋养火法
+Too cold for a fire law	太冷，不宜火法
+Bitter cold feeds a water law	酷寒滋养水法
+Too hot for a water law	太热，不宜水法
+Too cold to sit still	冷得坐不住
+Too hot to sit still	热得坐不住
+On my feet again	病愈下床
+Frozen to the bone	寒气入骨
+Cold hands	双手冰凉
+Stifling heat	暑气闷人
+Sweat in the eyes	汗流入眼
+A warm room in winter	寒冬暖室
+%s was shivering, and a mending pill put them right.	%s冷得发抖，服下一粒疗伤丹便好了。
+%s went grey in the heat, and a mending pill put them right.	%s热得面色发灰，服下一粒疗伤丹便好了。
+Ill	染病
+There is no timber left for the stoves. The rooms are cold tonight.	炉中无柴，今夜屋里冷如冰窖。
+The heat has got into the stores: %s spoiled in one night. An ice cellar would keep them.	暑气侵入库房：一夜之间坏了%s。若有冰窖，便可保存。
+Ice cellar	冰窖
+Food no longer spoils in the heat. Cools whatever stands beside it.	暑天粮食不再腐坏，还能让相邻屋舍凉下来。
+Frost chamber	寒冰室
+A hall for sitting in bitter cold. Water laws gather Qi best here, and those who temper the body come for the pain.	在酷寒中打坐之所。水属功法在此聚气最佳，炼体之人则专程来受这份苦。
+Fire chamber	离火室
+A hall over a coal bed. Fire laws gather Qi best here. It warms the rooms beside it all winter.	建在炭床之上的静室。火属功法在此聚气最佳，整个冬天都能烘暖相邻屋舍。
+the food will not last	粮食撑不了多久
+the rice is ripe	灵稻熟了
+the woodpile will not see us through the winter	柴垛撑不过这个冬天
+we will need it when they come	敌人来时用得上
+there will be wounds to mend	少不了有人受伤
+there is no time left to build	来不及再盖了
+payday is close and the box is empty	发俸在即，钱匣空空
+the herb jars are empty	药罐见底了
+someone else has better hands for it	有人比我更拿手
+I have the best hands for it	此事数我最拿手
+it is warm in there	那里头暖和
+it is cool in there	那里头凉快
+a little more, and I am through	再差一点就圆满了
+it is bitter out there	外头冷得刺骨
+the sun is at its worst	日头正毒
+it is still cool this early	趁早还凉快
+I cannot feel my hands	手都冻僵了
+my head is swimming	头晕目眩
+they are ill	同门病了
+%s brought me soup when I was ill	我病中时，%s端来了汤药
+Two more days of rice, if we eat like birds.	省着吃，也只够两天的米了。
+Leave that. The bowls come first.	先放下，吃饭要紧。
+That woodpile will not see the snow out.	这垛柴熬不到雪化。
+One more load. You will thank me in the dark.	再背一趟。等天黑了你自会谢我。
+Somebody will need a pill before this is over.	这一仗打完，总有人要用丹药。
+I would rather have it and not need it.	宁可备而不用。
+The pay box rattles. I will see to it.	钱匣晃着直响，我去想办法。
+No stones, no payday.	没有灵石，哪来的月俸。
+Move over. I cannot feel my hands.	挪一挪，我手都没知觉了。
+Five minutes by the fire. Then I will go back.	烤一盏茶的火，我就回去。
+The sun has a hammer today.	今天的日头像在抡锤子。
+Shade. Any shade.	阴凉，有阴凉就行。
+Soup first. Then you may argue.	先喝汤，再顶嘴。
+Stay down. I brought the good bowl.	躺着别动，我端的可是那只好碗。
+Opens at noon, and singes the bees.	正午开花，能燎了蜜蜂的翅。
+Ripens on the one branch that never has a shadow.	只结在终日不见阴影的那根枝上。
+Wilts if you breathe on it kindly.	对它呵口暖气，便会枯萎。
+Gathered before the cock crows, or not at all.	须在鸡鸣前采下，迟了便无。
+it did me good before	上回做了很有益处
+it did me no good last time	上回做了没落着好
+Was ill with cold once. Stays in when it is bitter	曾染风寒，天寒便不肯出门
+Was ill with heat once. Keeps out of the midday sun	曾中过暑，避开正午的日头
+Was carried out of a fight. Steps back sooner now	曾被人抬下战场，如今退得更早
+Was struck down by %s. Leaves such enemies to others	曾败于%s属之手，遇此类敌人便让与他人
+Does better after this: %s	做此事后颇有进益：%s
+Comes away worse after this: %s	做此事后反而不佳：%s
+Take the next step on the Way	再进一层
+Gather Qi until it is full	聚气至圆满
+Walk through the gate of Foundation	叩开筑基之门
+Read until the scrolls make sense	读到经卷豁然开朗
+See a Foundation pill made	等一粒筑基丹出炉
+Go to the gate with a quiet mind	平心静气，叩关而入
+Become really good at one thing	练就一门绝活
+Practise until the hands know it	练到得心应手
+Never be carried off the field again	再不让人抬下战场
+Train until the arms give out	练到双臂脱力
+Try it against a friend	与同门试招
+Win a friend	结一知己
+Spend time with them	多多相处
+See a younger one get further	提携后辈
+Teach them, again and again	一遍一遍地教
+Get rid of the voice	驱除心中之声
+Talk, walk, and burn some incense	谈心，散步，焚一炷香
+Send something home to the family	寄些东西回家
+Put nine spirit stones aside	攒下九枚灵石
+Be ready before the snow	赶在下雪前备妥
+Fill the woodpile	堆满柴垛
+Put food by	囤足粮食
+Win %s as a friend	与%s结为知己
+See %s get further	助%s更进一步
+Become really good at this: %s	精通一艺：%s
+Did what I set my heart on	了却一桩志向
+I set my heart on something, and did it	我立下志向，并且做到了
+My family eats because of this mountain	家人温饱，全仗此山
+%s set their heart on something, and did it: %s. Insight +5.	%s立志有成：%s。悟性 +5。
+I have set my heart on it	此乃我志
+Light the stoves	生炉取暖
+One timber a night for every cold room where people live	每间寒冷的居所，每夜耗木一份
+%s is freezing	%s冻坏了
+%s is overheated	%s热坏了
+%d people are freezing	%d 人冻坏了
+%d people are overheated	%d 人热坏了
+Heat and cold 寒暑	寒暑
+Every room has its own warmth. Walls keep the weather out, a forge or a kitchen warms the rooms beside it, and stoves burn a little timber on cold nights. People far outside what they can stand work slower and fall ill. Robes help, and so does cultivation.	每间屋舍各有冷暖。墙壁可挡风寒，炼器坊与灶房能烘暖邻屋，寒夜里炉子会烧掉些许木材。冷热远超所能承受之人，做事迟缓，还会染病。衣袍可御寒暑，修为亦然。
+The year 四时	四时
+Five seasons of five days. Each has its festival, and some have dangers. The desk says what is coming. Before winter, fill the woodpile.	一年五季，每季五日。季季有节令，有的暗藏凶险。案头会写明将至何事。入冬之前，记得堆满柴垛。
+What they want for themselves	各人之志
+People set their hearts on things and work towards them for days, and what happens to them changes what they do next. Open someone and look under Life.	门人各有志向，会一连数日为之努力；遭遇过什么，也会左右日后所为。点开一人，看「生平」一页。
+The first furrow	春耕
+The terraces wait for the plough	梯田待犁
+Clear and Bright	清明
+A day for graves and kites	扫墓放鸢之日
+Dragon boats	端午龙舟
+The river villages are painting their boats	河边各村正在给龙舟上漆
+The dog days	三伏天
+The worst heat of the year	一年中最热的时候
+The great storm	大雷雨
+The swallows are flying low. Lightning will look for our roofs	燕子低飞，天雷要来寻我们的屋顶了
+Seventh Night	七夕
+Two stars cross a bridge of magpies	双星渡鹊桥
+The full moon	中秋满月
+The biggest moon of the year. Qi runs with it	一年中最大的月亮，灵气随之奔涌
+The harvest fair	秋社
+Carts from every village. Rice sells well	各村车马齐至，灵米好卖
+Climbing the heights	重阳登高
+Up the mountain with dogwood in our sleeves	袖插茱萸，登高望远
+The long night	冬至长夜
+Old things come down from the hills, and the Nian walks in front. They fear fire	老东西要下山了，年兽走在最前头。它们怕火
+New Year's Eve	除夕
+Red paper, a full table, and everyone home	红纸满门，佳肴满桌，人人归家
+Winter comes in three days. The stoves will burn about %d timber, and rice grows at half its pace. We have %d timber.	三日后入冬。炉火约需木材 %d，灵稻只长得一半快。现有木材 %d。
+The ground has gone soft. An old man from the village walks up to lend us his ox, and to see whether we know which end of it is the front.	土地化冻了。村里一位老汉牵着牛上山来借给我们，顺便看看我们分不分得清牛头牛尾。
+All hands to the terraces	全员下田
+Every terrace and garden is planted and a third grown. Everyone is tired	所有梯田药圃尽数种下，已长三成。人人疲惫
+Ask the sky for rain	向天求雨
+Lose 5 rice. Rain today and tomorrow, and everything grows faster	失去 5 灵米。今明两日有雨，万物生长更快
+Let them sleep in	让大家睡个懒觉
+Rain so fine that it does not fall, only hangs. In the lowlands people are sweeping graves, and further up children have let the first kites out.	雨丝细得不肯落下，只悬在半空。山下人家在扫墓，再往上，孩子们放起了头一批纸鸢。
+Sweep the graves	扫墓
+Every tablet gains 20 peace, every inner demon falls by 10	每座灵位安宁 +20，众人心魔 -10
+We have no graves yet. Every inner demon falls by 10	我宗尚无坟茔。众人心魔 -10
+Fly kites	放纸鸢
+Everyone's mood +9, and friends grow closer	人人心境 +9，好友情谊更深
+Walk the wet hills	踏青采药
+Bring home 4 rare herbs	带回 4 株珍稀灵草
+Drums on the river since dawn. Nine villages have a dragon on the water, and there is an empty boat with our name on it, spelled wrong.	天一亮河上便鼓声不断。九村各有一条龙舟下水，还空着一条写了我宗名号，只是写错了字。
+Race them	下水竞渡
+%d%%: fame +4, 8 spirit stones. Otherwise a cold bath and a good story. Rowing: %s	%d%%：名望 +4，灵石 8。否则洗个冷水澡，落个笑谈。划桨者：%s
+Send rice dumplings	送粽子
+Lose 8 rice, fame +2, and every village thinks better of us	失去 8 灵米，名望 +2，各村更敬重我宗
+Hang herbs over the doors	门悬艾草
+Lose 5 herbs. Nobody falls ill with heat or cold before winter	失去 5 灵草。入冬之前，无人因寒暑染病
+The dogs lie flat. The bell rope is too hot to hold, and a line of carters has stopped in the shade of our gate because there is no other.	狗都趴平了。钟绳烫得握不住，一队车夫停在我宗山门的阴影里，因为别处没有阴凉。
+Cold tea for the road	施凉茶
+Lose 4 herbs, fame +4	失去 4 灵草，名望 +4
+Rest through the noon hours	正午歇息
+Everyone is rested, and nobody falls ill for five days	众人精力充沛，五日之内无人染病
+Sweat it out in the yard	伏天苦练
+Everyone's Fighting +0.6, and those who temper the body gain a great deal. All lose a fifth of their health	众人武艺 +0.6，炼体者获益极多。人人损失两成气血
+By noon it is dark. The swallows have gone, the hens have gone, and something is walking up and down behind the clouds, choosing.	才到正午，天已全黑。燕子不见了，母鸡也不见了，云层后头有什么在来回踱步，正在挑选。
+Tie everything down	加固捆牢
+Lose 12 timber. Nothing is damaged	失去 12 木材。一无所损
+Trust the roofs	信得过屋顶
+50%: one building is badly damaged	五成：一座建筑严重损毁
+Let %s stand in it	让%s立于雷中
+65%: insight +20 and a third of a stage of Qi. Otherwise they lose most of their health. One building may be damaged	六成五：悟性 +20，灵气增三成。否则气血大损。或有一座建筑受损
+The Herd Boy and the Weaver Girl meet tonight, on a bridge made of magpies, and then not for another year. Everyone here is pretending not to look up.	今夜牛郎织女鹊桥相会，此后又是一年不见。山上人人都装作没有抬头。
+Lanterns by the stream	溪边放灯
+Lose 3 spirit stones. Everyone who likes someone grows closer to them	失去 3 灵石。凡有好感者，情谊更深
+A contest of needles and fine work	穿针乞巧
+Everyone's Craft +0.6. The best of them wins 4 spirit stones	众人炼器 +0.6，最巧者得灵石 4
+Tell the old story	讲那个老故事
+Everyone's mood +7, Talk +0.4	人人心境 +7，口才 +0.4
+It comes up over the east ridge the size of a cartwheel. The cranes have stopped to look. You can feel the Qi go by, all in one direction, like a river that has remembered something.	它从东岭升起，大如车轮，仙鹤也驻足仰望。你能感到灵气朝着同一处流去，仿佛一条河忽然记起了什么。
+Sit under it all night	彻夜坐于月下
+Everyone gains a tenth of a stage of Qi, and nobody sleeps	众人灵气增一成，彻夜不眠
+Moon cakes	吃月饼
+Lose 8 rice, everyone's mood +12	失去 8 灵米，人人心境 +12
+Gather what it drops	承接月华
+Bring home 2 Moon Dew	得月华露 2
+Carts, pigs, a man on stilts. Every village that can see our lamps has come to sell what it grew and to stare at what we did.	车马，肥猪，还有个踩高跷的。凡望得见我宗灯火的村子都来了，来卖收成，也来瞧瞧我们。
+Sell half of our rice	卖掉一半灵米
+Lose %d rice, gain %d spirit stones	失去 %d 灵米，得 %d 灵石
+A feast for everyone who came	宴请来客
+Lose 12 rice, everyone's mood +12, fame +4	失去 12 灵米，人人心境 +12，名望 +4
+Put food by for the winter	腌制过冬之食
+Turn 12 rice into 11 meals	12 灵米制成 11 份饭食
+Only look around	只逛一逛
+Chrysanthemum wine, dogwood in every sleeve, and the whole mountain walking uphill together. From the top you can see our roofs, and count them.	菊花酒，茱萸插袖，满山的人一同往上走。登上山顶，望得见我宗的屋顶，还能一一数清。
+Climb together	一同登高
+Everyone's insight +5, mood +6	众人悟性 +5，心境 +6
+Honour the eldest	敬老尊贤
+Everyone over fifty, and every elder of ours: loyalty +10. The young ones learn: Will grows	年过五十者与宗门长老：忠诚 +10。年轻人受教：定力增长
+Search the high cliffs	攀崖寻药
+60%%: two great herbs. 40%%: %s falls and loses half their health	六成：得两株大药。四成：%s失足坠崖，损失一半气血
+The longest night of the year. Tracks around the woodshed this morning, too wide apart. The old people in the village say its name softly: the Nian. It hates fire, red cloth and noise, and it is coming down tonight with whatever follows it.	一年中最长的一夜。今早柴房外有一圈脚印，步子迈得太大。村里老人低声说出它的名字：年。它怕火，怕红布，怕响动，今夜要带着跟随它的东西下山来。
+A fire at every door	家家门前生火
+Lose 20 timber. They come a third weaker	失去 20 木材。来敌削弱三成
+Leave food at the gate	在山门摆上吃食
+Lose 14 rice. Half of them eat and go home, but there is less to win	失去 14 灵米。半数吃完便走，但战利也少
+Go out to meet it	出门迎战
+They come as they are. If we win: twice the reward	来敌不减。若胜：战利加倍
+Red paper on every door, and the kitchen has been shouting since noon. Tomorrow the year begins again and everybody is one season older.	门门贴了红纸，灶房从正午吆喝到现在。明日便是新的一年，人人又长一季。
+Red envelopes	发红包
+Lose %d spirit stones. Everyone: loyalty +5, mood +8	失去 %d 灵石。众人忠诚 +5，心境 +8
+One long table	摆一桌团圆饭
+Lose 10 rice, mood +10, and everyone at it grows closer to everyone else	失去 10 灵米，心境 +10，同桌之人情谊更深
+Write to our friends	修书贺岁
+Every sect that does not hate us warms by 5	凡不仇视我宗者，交情 +5
+The first furrow is cut, and it is almost straight.	第一道犁沟开出来了，差不多是直的。
+It began to rain before the incense was out. Nobody says anything about it, but everybody looks pleased.	香还没烧完便下起雨来。谁也没说什么，但人人面带喜色。
+Slept in on the first day of spring	春日里睡了个懒觉
+The graves are swept, and there is fresh willow over the gate.	坟茔已扫，山门上插了新柳。
+Flew a kite	放了纸鸢
+They come down the wet hills with full baskets and ruined shoes.	他们从湿漉漉的山上下来，篓子满了，鞋也毁了。
+We won the boat race	我们赢了龙舟赛
+Our boat came in first by the length of its nose. The nine villages want to see its bottom, in case it has legs.	我宗龙舟以一头之差夺魁。九村都想翻过船底来看看，是不是长了腿。
+Fell in the river laughing	笑着掉进了河里
+Our boat turned over in front of everybody. The villages have never liked us better, but the prize went to Salt Bridge.	我宗龙舟当众翻了个底朝天。各村从没这么喜欢过我们，只是彩头归了盐桥村。
+Dumplings in bamboo leaves, tied with five colours of thread. The baskets come back empty and washed.	竹叶裹粽，五色丝线相系。篮子送回来时已经空了，还洗得干干净净。
+Mugwort and sweet flag over every door. The whole mountain smells like a medicine chest.	家家门悬艾草菖蒲，满山都是药箱的气味。
+From noon to the fourth hour nothing moves on the mountain but the fans.	自午时起一个多时辰，山上只有扇子在动。
+Carters carry news as well as salt. By evening they know in three valleys where the cold tea is.	车夫运盐也传话。到了傍晚，三处山谷都知道哪里有凉茶喝。
+They trained until the stones hissed where the sweat fell.	他们一直练到汗滴石上，嘶嘶作响。
+It walked over us all night, tried every shutter, and went to bother somebody else.	它在头顶踱了一夜，把每扇窗都推了推，然后去折腾别家了。
+It roared, it threw a branch at the gate, and it left. The roofs held.	它吼了几声，往山门甩了根树枝，便走了。屋顶都还在。
+I stood in the storm and it knew my name	我立于雷中，它识得我名
+%s stood on the training stones with both arms out, and the lightning walked round them in a ring.	%s张开双臂站在演武石上，雷电绕其身走了一圈。
+The lightning found me	天雷寻上了我
+The lightning found %s. They are alive, their eyebrows are not.	天雷寻上了%s。人还活着，眉毛没了。
+The stream carried the lanterns out under the wall. %s	溪水载着灯盏从墙下漂出去。%s
+Some of them went two by two.	有几盏是成双成对走的。
+People here do not know each other well enough yet. They stood in a row and coughed.	这里的人还不太相熟，站成一排，只是干咳。
+%s threaded seven needles by moonlight, and won.	%s月下连穿七针，拔得头筹。
+Heard the old story again	又听了一遍老故事
+They sat in rows on the cold stone and let it go through them.	他们一排排坐在冷石上，任月华穿身而过。
+Moon cakes with everyone	与众人同吃月饼
+Two bowls of Moon Dew, and one very cold disciple.	两碗月华露，外加一名冻僵的弟子。
+The rice went before noon, at %d spirit stones for the lot.	灵米不到正午便卖光了，共得灵石 %d。
+The harvest feast	秋收宴
+Dried, salted, pickled and stacked to the ceiling.	晒的晒，腌的腌，一直堆到房顶。
+A day at the fair	逛了一日社集
+Climbed the heights together	一同登高
+They walked at my pace, and carried my cup	他们迁就我的脚步，还替我捧着杯子
+The eldest sat in the best seats and complained about them all afternoon.	长者坐了最好的席位，抱怨了一下午。
+What grows up there has never been picked. Two of them came home with us.	那上头的东西从没人采过，我们带回了两株。
+The ledge was not as wide as it looked. %s is in bed, and furious.	那块岩架没有看上去那么宽。%s卧床不起，正在生闷气。
+There was a red envelope with my name on it	有个红包写着我的名字
+A red envelope	得了红包
+They ate until the lamps went out, and then told stories in the dark.	他们吃到灯油燃尽，又摸黑讲起故事。
+New Year's letters	贺岁书信
+The letters went out with the last light of the year.	书信随着今年最后一缕天光送了出去。
+Lightning hit the %s. It must be repaired.	天雷击中了%s，须得修缮。
+Every door has its fire, and there is red cloth on the gate. Now we wait.	门门有火，山门挂了红布。接下来便是等。
+The food stands steaming at the gate. Nobody looks at it for long.	吃食在山门前冒着热气，谁也不敢多看。
+We will go out and meet it. Somebody is sharpening something that is already sharp.	我们出门迎它。有人在磨一把早已锋利的刀。
+The Nian	年兽
+The dogs stop barking all at once. Something is standing at the edge of the firelight, and it is as big as a cart.	狗忽然全不叫了。火光尽头站着什么，大如车驾。
+We saw the long night out	熬过了长夜
+The night we drove the Nian back up the hill	把年兽赶回山里的那一夜
+The Nian turned at the gate, looked back once, and went up the hill in the first grey light. Fame +%d, %d spirit stones.	年兽在山门前转过身，回望一眼，踏着第一缕灰光上山去了。名望 +%d，灵石 %d。
+Day %d of 5 in %s, year %d. Outside it is %d°: %s.	②第 ① 日（共五日），第 ③ 年。室外 ④°，⑤。
+%s, today. %s.	今日%s。%s。
+The stoves will still burn about %d timber this winter. We have %d.	今冬炉火约还需木材 %d，现有 %d。
+Gold shows ley lines. Numbers are each room's feng shui, and how warm it is.	金色为灵脉。数字是各屋的风水与冷暖。
+Shows ley lines, and the feng shui and warmth of every room.	显示灵脉，以及各屋的风水与冷暖。
+Warmth	冷暖
+%s. Better in %d hours. Works slower until then.	%s。%d 小时后痊愈，其间做事较慢。
+Has set their heart on 志向	志向
+Later	尚早
+What life has taught them	阅历所得
+Warmth %d°, %s	冷暖 %d°，%s
+Simple effects	简化特效
+Simpler effects are on, to keep the fight smooth. Chronicle turns them off.	为使战斗流畅，已开启简化特效。可在「宗史」中关闭。
+Talking	闲谈
+Sparring	切磋
+Teaching	授业
+Tending	照料
+Dressing wounds	包扎伤口
+%s in 1 day. %s.	明日有%s。%s。
