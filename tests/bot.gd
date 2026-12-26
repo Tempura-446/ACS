@@ -79,6 +79,7 @@ func run(t: Object, seeds: Array) -> void:
 		var folk := Person.everyone(g)
 		print("  new year %s ill %s plans done %d now %s learnt %d scares %d" % [g.year.seen.right(60), folk.filter(func(d: Dictionary) -> bool: return not d.ill.is_empty()).size(), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.plans_done, 0), folk.map(func(d: Dictionary) -> String: return d.plan.get("kind", "-")), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.learnt.size(), 0), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.scare.size(), 0)])
 		print("  new casts %d spells %s cell %s in %d faith %s quests %d/%d joint %d/%d" % [g.casts, g.disciples.map(func(d: Dictionary) -> int: return d.spells.size()), g.held, g.cell.size(), [Faith.villages(g).map(func(x: Dictionary) -> int: return int(x.faith)), g.faith.answered, g.faith.missed, g.faith.miracles], g.quest.done, g.quest.missed, struck[0], struck[1]])
+		print("  new roads met %d, tides due day %d, hurt %d" % [g.afoot.met, int(g.afoot.tide / Data.DAY), g.region.sites.filter(func(x: Dictionary) -> bool: return x.has("hurt")).size()])
 		print("  new walks %d towns %d hermits %s hands %d mood %d made %s raised %d places %d" % [g.walks, g.towns.size(), g.hermits.map(func(h: Dictionary) -> int: return h.trust), g.outer.n, g.outer.mood, g.outer.made, g.outer.raised, g.lands.size()])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
@@ -95,6 +96,12 @@ func _walk(g: Dictionary) -> void:
 	if Outer.open(g):
 		if g.stock.spirit > 12: Outer.call_for(g)
 		if g.outer.head < 0 and g.disciples: g.outer.head = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Outer.gift(a) > Outer.gift(b) else b).id
+	for m: Dictionary in Afoot.all_seen(g) if not OS.has_environment("ALONE") else []:
+		var who: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "").slice(0, 2)
+		var how: String = Afoot.ways(g, m)[0]
+		if g.disciples.size() < 6 or who.size() < 2 or g.next_raid - g.time < 1.5 * Data.DAY or Afoot.odds(g, who, m, how) < 60 or Afoot.danger(g, m, how) == 0: continue
+		if Afoot.send(g, who.map(func(d: Dictionary) -> int: return d.id), m.id, how): break
+	for s: Dictionary in g.region.sites: if s.owner == "us" and Afoot.hurt(g, s) and g.stock.rice > 60: Afoot.aid(g, s)
 	if OS.has_environment("STAY") or Roam.on(g) or g.goal < 5 or g.disciples.size() < 5 or g.next_raid - g.time < 5 * Data.DAY or g.time < g.get("bot_walk", 0): return
 	var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "").slice(0, mini(3, g.disciples.size() - 3))
 	var to: Array = Lands.roads(g, -1).filter(func(id: int) -> bool: return id >= 0)
