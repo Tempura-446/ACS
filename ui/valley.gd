@@ -53,6 +53,7 @@ signal burst_at(kind: String)
 
 var _mist: ColorRect
 var light := Effects.new()
+var roam := RoamView.new()
 var war := WarLight.new()
 var _gloom := 0.0  ## how dark a tribulation has made the day
 var ambient := Node2D.new()
@@ -208,10 +209,12 @@ func show_game(game: Dictionary) -> void:
 	_bolts.clear()
 	light.live.clear()
 	war.clear()
+	roam.v = self
+	roam.clear()
 	light.storm = {}
 	selected = -1
 	ghost = {}
-	_season_sig = Cultivation.season(g)[0]
+	_season_sig = RoamView.season(g)
 	_season_w = season_weights(_season_sig)
 	var m := ShaderMaterial.new()
 	m.shader = preload("res://ui/ground.gdshader")
@@ -337,11 +340,14 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
 		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
 		f.show_as(w.kind)
+	roam.things(seen)
+	roam.hands(seen, dt, moving)
 	if full:
-		seen["o_post"] = true
-		var f := _fig("o_post", actors, func(ci: Figure) -> void: Art.sprite(ci, "post"))
-		f.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)) + Vector2(0, 4)
-		f.show_as("post")
+		if not Roam.here(g):
+			seen["o_post"] = true
+			var f := _fig("o_post", actors, func(ci: Figure) -> void: Art.sprite(ci, "post"))
+			f.position = Art.iso(Vector2(g.post) + Vector2(0.5, 0.5)) + Vector2(0, 4)
+			f.show_as("post")
 		for p: Vector2i in _bridges:
 			if g.floors.has(p): continue
 			var orient: String = _bridges[p]
@@ -362,7 +368,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
-	var season_now: String = Cultivation.season(g)[0]
+	var season_now := RoamView.season(g)
 	var season_changed := season_now != _season_sig
 	if season_changed:
 		_season_sig = season_now
@@ -432,6 +438,7 @@ func refresh(dt: float, moving: bool) -> void:
 		if e.get("old", false):
 			f.scale = Vector2.ONE * e.size
 			f.modulate = Color(0.62, 0.8, 1.15)
+		if Roam.here(g) and not e.human: f.scale = Vector2.ONE * e.get("size", 1.0)
 		if Realm.fighting(g) and not e.human:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
@@ -608,7 +615,8 @@ func _part(dt: float) -> void:
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)
 	if f == null:
-		var pos := Vector2i(n.x, n.y)
+		# Bamboo grows on the south eastern slope at home. Out there it has a valley of its own.
+		var pos := Vector2i(n.x, n.y) + (Vector2i(60, 40) if Roam.here(g) and Roam.biome(g) == "bamboo" else Vector2i.ZERO)
 		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1], pos, ci.key[2]))
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
@@ -696,6 +704,7 @@ func sky() -> Color:
 	# No sun reaches a secret realm. It has a light of its own.
 	if Realm.fighting(g): return Color(0.74, 0.74, 0.84).lerp(Look.EL[g.realm.el], 0.34).lerp(Color(1.35, 1.3, 1.2), light.flash())
 	var c := Color.WHITE.lerp(Color(0.42, 0.52, 0.80), night())
+	c *= RoamView.light(g)
 	var h := Brain.hour(g)
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
 	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
@@ -711,6 +720,10 @@ func _effect(x: Dictionary) -> void:
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
 		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
 		"layer": _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": Look.EL[x.el].lightened(0.35), "age": 0.0, "size": 19})
+		"float": _floats.append({"pos": _mid(x.pos) - Vector2(0, 62), "text": x.text, "color": Look.GOLD, "age": -0.6, "size": 17})
+		"camp":
+			burst("rise", x.pos, Color("ffb45a"))
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 80), "text": "Night goes by", "color": Color("ffd9a0"), "age": -0.8, "size": 19})
 		"rain": _showers.append({"pos": x.pos, "age": 0.0})
 		"broke", "ascend": burst(x.kind, x.pos)
 		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
@@ -947,11 +960,13 @@ func _draw_over() -> void:
 			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
-		if figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	roam.over()
 	for w: Dictionary in g.wonders:
 		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
 	for id: int in _talk:
-		if figs.has("d%d" % id): _bubble(figs["d%d" % id].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
+		var key := "d%d" % id if figs.has("d%d" % id) else "g%d" % id
+		if figs.has(key): _bubble(figs[key].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
 	for b in _bolts:
 		var pts := PackedVector2Array([b.a])
 		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))

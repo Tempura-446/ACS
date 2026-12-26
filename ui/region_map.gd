@@ -44,6 +44,14 @@ static func trail_points(a: Vector2, b: Vector2, steps := 14) -> PackedVector2Ar
 		out.append(a * (it * it) + ctrl * (2.0 * it * t) + b * (t * t))
 	return out
 
+## Where a road begins and ends. Parties go out from the gate; whoever walks the world goes from place to place.
+func _ends(t: Dictionary, s: Dictionary) -> Array:
+	if t.stage == "roam":
+		var to := Vector2(s.x, s.y)
+		if Roam.here(g): return [to, to]
+		return [Lands.spot(g, g.roam.from) if g.roam.from >= 0 else Region.HOME, to]
+	return [Region.HOME, Vector2(s.x, s.y)]
+
 static func _trail_at(a: Vector2, b: Vector2, u: float) -> Vector2:
 	var d := b - a
 	var dist := d.length()
@@ -86,7 +94,8 @@ func _draw() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.stage == "kept": continue
 		var s := Region.site(g, t.site)
-		var pts := trail_points(Region.HOME, Vector2(s.x, s.y), 16)
+		var ends := _ends(t, s)
+		var pts := trail_points(ends[0], ends[1], 16)
 		for i in range(pts.size() - 1):
 			if i % 2 == 0:
 				draw_line(pts[i], pts[i + 1], Color(Look.INK, 0.55), 3.6, true)
@@ -129,7 +138,8 @@ func _draw() -> void:
 		var s := Region.site(g, t.site)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
 		if t.stage == "back": u = 1.0 - u
-		var at := _trail_at(Region.HOME, Vector2(s.x, s.y), u)
+		var ends := _ends(t, s)
+		var at := _trail_at(ends[0], ends[1], u)
 		draw_circle(at, 10.0, Color(1.0, 0.78, 0.35, 0.28))
 		draw_circle(at, 6.5, Look.INK)
 		draw_circle(at, 4.8, Look.CINNABAR)

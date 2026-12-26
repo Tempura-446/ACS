@@ -83,6 +83,10 @@ func open() -> bool:
 
 ## Called a few times a second. The bar is rebuilt only when something on it has changed, and never under a finger.
 func refresh() -> void:
+	if h.roam.open():
+		h.roam.refresh()
+		return
+	h.roam._sig = ""
 	var on := open()
 	if h.orders.visible != on:
 		h.orders.visible = on

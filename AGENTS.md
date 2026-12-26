@@ -12,6 +12,10 @@ time: **Gemini does the art, Claude does everything else.** The owner decides. R
 
 - If your work needs a change in the other's file, do not make it. Write it in the pull request under a heading
   **For Claude** or **For Gemini**: which file, what it should do, and why.
+- **While the interface refresh is under way**, the owner has given the look of the screens (`ui/look.gd`, colours, frames,
+  spacing, layout in `ui/`) to Gemini, and Gemini's design wins where the two disagree. Claude adds what new rules need to
+  `ui/` with the shared builders in `ui/hud.gd` and restyles nothing. Gemini keeps the names and arguments of those builders,
+  and leaves what buttons do and every English text as they are, because the tests press buttons by their words.
 - `art/atlas.png` is one binary file and cannot be merged. Only Gemini repaints it.
 - Version numbers, release notes and publishing are Claude's part, so two releases never claim the same number.
 - `android-test.keystore` and the signing lines in `tools/build-apk.sh` must not change, or phones refuse the next update.
@@ -27,8 +31,10 @@ time: **Gemini does the art, Claude does everything else.** The owner decides. R
 
     godot --headless --import                      # after adding files; commit the .import files it makes
     godot --headless -s tests/run.gd               # must end with 0 failed; also checks every picture
+    godot --headless -s tests/portraits_test.gd    # after touching portraits
+    godot --headless -s tests/maps_test.gd         # after touching the valley, the region or the peak
     godot --headless -s tools/slots.gd             # every picture the game can take, and its size
-    godot -s tests/shots.gd -- OUTDIR a            # photographs the real screens (parts a to z, aa, bb, cc; speed measures a big fight); ZH=1 for Chinese
+    godot -s tests/shots.gd -- OUTDIR a            # photographs the real screens (parts a to z, aa to ee; speed measures a big fight); ZH=1 for Chinese, WIDE=1 for landscape
 
 GitHub runs the first two and builds the APK on every pull request.
 

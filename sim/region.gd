@@ -153,6 +153,12 @@ static func hourly(g: Dictionary) -> void:
 	for t: Dictionary in g.region.trips.duplicate():
 		# Behind the gate of a secret realm the hours of the valley do not pass.
 		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
+		if t.stage == "roam":
+			for d: Dictionary in t.party:
+				d.hp = minf(Person.max_hp(d), d.hp + 0.4)
+				Lives.hourly(g, d)
+			Roam.hourly(g, t)
+			continue
 		for d: Dictionary in t.party:
 			d.hp = minf(Person.max_hp(d), d.hp + 0.4)
 			Lives.hourly(g, d)
@@ -327,11 +333,15 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		else:
 			g.stock[res] += t.loot[res]
 			purse[res] = t.loot[res]
-	Sim.say(g, "%s %s home from %s%s." % [names(t.party), "is" if t.party.size() == 1 else "are", s.name, " with " + Sim.cost_text(purse) + " for the stores" if purse else ""], "good")
+	for p: String in t.get("pills", {}): g.pills[p] += t.pills[p]
+	if t.get("hands", 0): Outer.join(g, t.hands, "%d new hands for the outer court.")
+	if t.aim == "roam": Sim.say(g, "The road is behind you%s." % (". On the cart: " + Sim.cost_text(purse) if purse else ""), "good")
+	else: Sim.say(g, "%s %s home from %s%s." % [names(t.party), "is" if t.party.size() == 1 else "are", s.name, " with " + Sim.cost_text(purse) + " for the stores" if purse else ""], "good")
 	for f: Array in t.finds:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
+	Roam.home(g, t)
 	if t.aim not in ["fair", "trade", "war", "realm", "seek"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)

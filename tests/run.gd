@@ -350,7 +350,19 @@ func test_every_tale() -> void:
 				put(g, "dorm")
 				put(g, "dorm")
 				var e := {}
-				if t.at != "home":
+				if t.at == "roam":
+					for d: Dictionary in g.disciples:
+						d.stage = 4
+						d.hp = Person.max_hp(d)
+					g.disciples.append(Person.create(g, Vector2(World.center(g))))
+					var wild: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "ruin")[0]
+					ok(Roam.set_out(g, [g.disciples[0].id, g.disciples[1].id], wild.id, 3, 20), "a journey begins: %s" % Roam.problem(g, [g.disciples[0].id, g.disciples[1].id], 3, 20))
+					Roam.trip(g).road = false
+					Roam.enter(g, wild.id)
+					g.event = {}
+					for res: String in g.stock: Roam.trip(g).loot[res] = 60
+					e = {"trip": g.roam.trip, "site": wild.id, "sect": ""}
+				elif t.at != "home":
 					var kind: String = t.at if t.at != "road" else "ruin"
 					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
 					s.ready = 0
@@ -365,10 +377,11 @@ func test_every_tale() -> void:
 				var v := Events.view(g)
 				ok("{" not in v.title + v.text + str(v.options.map(func(o: Array) -> String: return o[0] + o[1])), "%s has no gaps: %s" % [id, v])
 				ok(v.options[i][2], "%s option %d affordable when rich" % [id, i])
-				var before: int = g.stock.herbs
+				var from: Dictionary = Roam.trip(g).loot if t.at == "roam" else g.stock
+				var before: int = from.herbs
 				Events.choose(g, i)
 				ok(g.event.is_empty(), "%s option %d resolves" % [id, i])
-				if t.options[i].get("gain", {}).get("herbs", 0) < 0: ok(g.stock.herbs == before + t.options[i].gain.herbs, "%s takes what it says" % id)
+				if t.options[i].get("gain", {}).get("herbs", 0) < 0: ok(from.herbs == before + t.options[i].gain.herbs, "%s takes what it says" % id)
 				for d: Dictionary in Person.everyone(g): ok(d.hp > 0 and is_finite(d.mood), "nobody breaks")
 	var g := game()
 	for r: String in g.stock: g.stock[r] = 0
@@ -5513,3 +5526,482 @@ func test_flags_without_a_pattern() -> void:
 	eq(Flags.figures(g)[0].kind, "", "no pattern")
 	Flags.hourly(g)
 	ok(g.log[-1].text.begins_with("The Formation has gone dark"), "it goes dark: %s" % g.log[-1].text)
+
+# --- walking the world 0.19 ---
+
+func ready_to_walk(s: int, stage := 5, hard := 1) -> Dictionary:
+	var g := staffed(s, 8, stage)
+	g.hard = hard
+	g.goal = 10
+	g.time = 40 * Data.DAY
+	for k: String in ["next_event", "next_raid", "next_thief", "next_dawn", "next_realm"]: g[k] = g.time + 9999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 100
+	g.stock.rice = 900
+	for d: Dictionary in g.disciples:
+		d.hp = Person.max_hp(d)
+		d.downed = false
+	return g
+
+func first_four(g: Dictionary) -> Array: return g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id)
+
+## Walks out, and straight to the place.
+func walk_to(g: Dictionary, kind: String) -> Dictionary:
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
+	Roam.set_out(g, first_four(g), s.id, 6, 40)
+	var t := Roam.trip(g)
+	t.road = false
+	g.time = t.at
+	Roam.hourly(g, t)
+	return s
+
+func roam_fight(g: Dictionary) -> int:
+	var n := 0
+	while Roam.here(g) and g.raiding and n < 4000:
+		Sim.step(g)
+		g.fx.clear()
+		n += 1
+	ok(n < 4000, "every fight on the road ends")
+	return n
+
+func settle_event(g: Dictionary) -> void:
+	match g.event.id:
+		"roam": Events.choose(g, Roam.sensible(g))
+		"town": Events.choose(g, Town.sensible(g))
+		_:
+			var v: Array = Events.view(g).options
+			var open_: Array = range(v.size()).filter(func(i: int) -> bool: return v[i][2])
+			Events.choose(g, open_[int(g.told.size()) % open_.size()])
+
+func test_roam_journeys() -> void:
+	for s in (range(int(OS.get_environment("SEED")), int(OS.get_environment("SEED")) + 1) if OS.has_environment("SEED") else range(6)):
+		var g := ready_to_walk(100 + s, 3 + s % 5, s % 3)
+		var to: Array = g.region.sites.filter(func(x: Dictionary) -> bool: return x.known)
+		var people: int = Person.everyone(g).size()
+		var stock: Dictionary = g.stock.duplicate()
+		ok(Roam.set_out(g, first_four(g), to[s % to.size()].id, 4, 20), "they set out")
+		var tally := {"fights": 0, "lost": 0, "places": 0, "tales": 0}
+		var n := 0
+		var was := -5
+		while Roam.on(g) and n < 40000:
+			n += 1
+			if g.event:
+				settle_event(g)
+				continue
+			if Roam.here(g):
+				if g.roam.site != was:
+					was = g.roam.site
+					tally.places += 1
+				if g.raiding:
+					tally.fights += 1
+					roam_fight(g)
+					continue
+				Roam.wander(g)
+			else:
+				if OS.has_environment("LOG") and was != -5: print("  leaves ", was, " day ", g.time / 480.0, " till ", Roam.trip(g).get("at", 0) / 480.0, " purse ", Roam.trip(g).get("loot", {}), " packs ", g.roam.get("packs", 0))
+				was = -5
+			tally.lost = g.roam.lost if Roam.on(g) else tally.lost
+			Sim.step(g)
+			g.fx.clear()
+		if Roam.on(g) and OS.has_environment("LOG"): print("STUCK ", g.event, g.trib, g.bout, " en ", g.enemies.size(), " lost ", g.lost, " trip ", Roam.trip(g).get("stage", "none"), " ", Roam.trip(g).get("at", 0), " now ", g.time, " party ", Roam.trip(g).get("party", []).size(), " home ", g.disciples.size(), " away ", War.on(g), " next ", g.roam.next, g.log.slice(-6).map(func(l: Dictionary) -> String: return l.text))
+		ok(not Roam.on(g) and not War.on(g), "seed %d comes home (%s)" % [s, n])
+		ok(g.walks == 1 or Person.everyone(g).size() < people, "and it counts")
+		if OS.has_environment("LOG"): print("ROAM ", s, " steps ", n, " days ", (g.time - 40 * Data.DAY) / Data.DAY, " ", tally, " people ", people, ">", Person.everyone(g).size(), " gain ", g.stock.keys().map(func(k: String) -> int: return g.stock[k] - stock[k]), " told ", g.told.size(), " herm ", g.hermits.map(func(h: Dictionary) -> int: return h.trust))
+
+func test_lands_can_be_walked() -> void:
+	for s in 10:
+		var g := game(500 + s)
+		var seen := {}
+		var line := [-1]
+		while line:
+			var id: int = line.pop_back()
+			for to: int in Lands.roads(g, id):
+				if to >= 0: ok(Lands.roads(g, to).has(id), "a road that goes there comes back")
+				if to < 0 or seen.has(to): continue
+				seen[to] = true
+				line.append(to)
+		eq(seen.size(), g.region.sites.size(), "every place can be walked to")
+		for x: Dictionary in g.region.sites:
+			var land := Lands.ground(g, x.id)
+			eq(land.terrain, Lands.ground(g, x.id).terrain, "the ground is the same every time")
+			var ways := Lands.exits(g, x.id)
+			ok(ways.size() > 0, "a place has a way out")
+			for to: int in ways: ok(World.reachable(land, ways[to].x, ways[to].y), "%s: the road to %d can be walked" % [Lands.biome(x), to])
+			if Lands.biome(x) == "town": ok(World.reachable(land, 18, 17), "the square is open")
+
+func test_roam_setting_out_and_coming_home() -> void:
+	var g := ready_to_walk(3)
+	eq(Roam.problem(g, []), "Choose who walks with you", "nobody chosen")
+	ok(Roam.problem(g, g.disciples.map(func(d: Dictionary) -> int: return d.id)) != "", "not everybody")
+	ok(Roam.problem(g, first_four(g), 8, 500) != "", "not more stones than there are")
+	var rice: int = g.stock.rice
+	var to: int = Lands.roads(g, -1).filter(func(id: int) -> bool: return id >= 0)[0]
+	var stays: Dictionary = g.disciples[6]
+	ok(Roam.set_out(g, first_four(g), to, 3, 20, stays.id), "out they go")
+	eq(rice - g.stock.rice, 4 * 3 * Roam.PACK, "food is packed")
+	eq(Roam.purse(g), 20, "and stones")
+	eq(g.roam.deputy, stays.id, "the chosen one keeps the seal")
+	eq(g.disciples.size(), 4, "four at home")
+	ok(not Roam.set_out(g, [g.disciples[0].id], to, 0, 0), "one journey at a time")
+	Roam.trip(g).road = false
+	# A question comes up at home: the deputy answers and writes.
+	g.event = {"id": "rain", "who": g.disciples[0].id}
+	for i in 60: Sim.step(g)
+	ok(g.event.is_empty() or not Roam.ordinary(g), "the deputy answers")
+	if g.roam.letters: ok(g.roam.letters[0].did != "", "and says what they did")
+	g.event = {}
+	g.time = Roam.trip(g).at
+	Roam.hourly(g, Roam.trip(g))
+	ok(Roam.walking(g), "they have arrived")
+	eq(g.disciples.size(), 4, "the four stand here")
+	eq(g.away.disciples.size(), 4, "and four are at home")
+	var saved: Dictionary = str_to_var(var_to_str(g))
+	ok(Roam.walking(saved), "a save keeps the journey")
+	eq(Roam.things(saved).size(), Roam.things(g).size(), "and everything on the ground")
+	for i in 100: Sim.step(saved)
+	var at: int = g.time
+	for i in 300: Sim.step(g)
+	eq(g.time, at, "no time goes by while they stand still")
+	ok(Roam.leave_for(g, -1), "home")
+	for i in 3000:
+		if not Roam.here(g): break
+		if g.event: settle_event(g)
+		elif g.raiding: roam_fight(g)
+		else: Sim.step(g)
+	if Roam.here(g): Roam.depart(g, -1)
+	ok(not Roam.here(g) and g.roam.next == -1, "on the way back")
+	for i in 40 * Data.HOUR:
+		if not Roam.on(g): break
+		if g.event: settle_event(g)
+		Sim.step(g)
+	ok(not Roam.on(g), "home again")
+	eq(g.walks, 1, "one journey more")
+
+func test_roam_each_find() -> void:
+	var met := {}
+	for s in 14:
+		var g := ready_to_walk(700 + s, 5)
+		var kinds := ["ruin", "lair", "vale", "vein", "shrine", "rift"]
+		walk_to(g, kinds[s % kinds.size()])
+		g.event = {}
+		for id: int in Roam.things(g).map(func(o: Dictionary) -> int: return o.id):
+			var x := Roam.thing(g, id)
+			if x.done: continue
+			# Every choice, on a copy of the world.
+			var here := var_to_str(g)
+			Roam._show(g, x)
+			Roam.meet(g, x)
+			met[x.k] = true
+			var n: int = Events.view(g).options.size() if g.event else 0
+			for i in n:
+				var w: Dictionary = str_to_var(here)
+				var y := Roam.thing(w, x.id)
+				Roam._show(w, y)
+				Roam.meet(w, y)
+				if w.event.is_empty(): continue
+				var v := Events.view(w)
+				ok(v.title != "" and v.text != "", "%s says something" % x.k)
+				if i >= v.options.size() or not v.options[i][2]: continue
+				Events.choose(w, i)
+				var turns := 0
+				while (w.event or w.raiding) and turns < 60:
+					turns += 1
+					if w.event: settle_event(w)
+					elif w.raiding: roam_fight(w)
+				ok(turns < 60, "%s, choice %d comes to an end" % [x.k, i])
+				for k: String in w.stock: ok(w.stock[k] >= 0, "nobody owes %s" % k)
+			g = str_to_var(here)
+	for k: String in ["way", "herb", "ore", "chest", "cave", "traveller", "shrine", "den", "stele"]: ok(met.has(k), "met: %s" % k)
+
+func test_roam_camp_and_senses() -> void:
+	var g := ready_to_walk(9)
+	walk_to(g, "vale")
+	g.event = {}
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d) * 0.3
+	var hid: Array = Roam.things(g).filter(func(x: Dictionary) -> bool: return not x.seen)
+	ok(hid.size() > 0, "not everything is seen from the gate")
+	var said := Roam.sense(g)
+	ok("feels something" in said, said)
+	eq(Roam.things(g).filter(func(x: Dictionary) -> bool: return x.get("told", false)).size(), 1, "one thing is felt")
+	eq(Roam.camp_problem(g), "", "a camp is possible")
+	var packs: int = g.roam.packs
+	Roam.camp(g)
+	eq(g.roam.packs, packs - 1, "food is eaten")
+	ok(Roam.fit(g) > 0.6, "and everyone mends")
+	ok(Roam.camp_problem(g) != "", "nobody sleeps twice")
+	if g.raiding: roam_fight(g)
+	ok(Roam.night_risk(g) >= 4 and Roam.night_risk(g) <= 45, "the night is never certain")
+
+func test_roam_beaten_come_home() -> void:
+	var lost := 0
+	for s in 6:
+		var g := ready_to_walk(40 + s, 2, 2)
+		walk_to(g, "lair")
+		g.event = {}
+		Roam._brawl(g, "Ash wolf", 6, 3.0, Roam.lead(g).pos + Vector2(3, 0), {"why": "prowl"})
+		roam_fight(g)
+		ok(not g.lost, "a lost fight on the road is not the end of the sect")
+		if Roam.on(g) and g.roam.lost: lost += 1
+		for i in 60 * Data.HOUR:
+			if not Roam.on(g): break
+			if g.event: settle_event(g)
+			if Roam.walking(g): Roam.depart(g, -1)
+			elif Roam.here(g): roam_fight(g)
+			Sim.step(g)
+		ok(not Roam.on(g), "they get home somehow")
+	ok(lost > 3, "such odds are lost: %d" % lost)
+
+func test_hermit_can_be_won_over() -> void:
+	var won := 0
+	for s in 5:
+		var g := ready_to_walk(60 + s, 5)
+		eq(g.hermits.size(), 4, "four of them")
+		var h: Dictionary = g.hermits[s % 4]
+		Region.site(g, h.site).known = true
+		for visit in 9:
+			if h.state == "gone": break
+			if not Roam.on(g): Roam.set_out(g, first_four(g) if g.disciples.size() > 4 else [g.disciples[0].id], h.site, 4, 0)
+			if not Roam.on(g): break
+			Roam.trip(g).road = false
+			g.time = maxi(Roam.trip(g).at, h.at)
+			Roam.trip(g).at = g.time
+			if not Roam.here(g): Roam.enter(g, h.site)
+			h = Roam.hermit(g, h.site) if Roam.hermit(g, h.site) else h
+			g.event = {}
+			for x: Dictionary in Roam.things(g):
+				if x.k != "hermit" or x.done: continue
+				Roam.meet(g, x)
+				break
+			for i in 12:
+				if g.event.is_empty(): break
+				ok(Events.view(g).options.size() > 0, "there is something to say")
+				settle_event(g)
+			if Roam.here(g): Roam.depart(g, h.site if false else -1)
+			g.roam = {}
+			for t: Dictionary in g.region.trips:
+				for d: Dictionary in t.party: if not g.disciples.has(d): g.disciples.append(d)
+			g.region.trips.clear()
+		if h.trust >= 3 or h.state == "gone": won += 1
+	ok(won >= 3, "patience pays: %d" % won)
+
+func in_town(s: int, stones := 60) -> Dictionary:
+	var g := ready_to_walk(s)
+	g.stock.spirit = 100 + stones
+	Roam.set_out(g, first_four(g), g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0].id, 4, stones)
+	Roam.trip(g).road = false
+	Roam.enter(g, g.roam.next)
+	g.event = {}
+	return g
+
+func visit(g: Dictionary, role: String) -> Dictionary:
+	for x: Dictionary in Roam.things(g):
+		if x.get("role", "") == role or role == "board" and x.k == "board":
+			Town.meet(g, x)
+			return Town.here(g) if g.event else {}
+	return {}
+
+func test_town_has_everything() -> void:
+	for s in 8:
+		var g := in_town(80 + s)
+		for r: String in Town.ROLES: ok(Roam.things(g).any(func(x: Dictionary) -> bool: return x.get("role", "") == r), "there is a %s" % r)
+		for x: Dictionary in Roam.things(g):
+			ok(World.reachable(g, x.x, x.y) or World.path(g, Roam.lead(g).pos, Vector2i(x.x, x.y)).size() > 0, "%s can be walked to" % x.get("role", x.k))
+			ok(Roam.touch(g, x.id), "and touched")
+		ok(g.guests.filter(func(u: Dictionary) -> bool: return u.stage == "folk").size() > 2, "people in the street")
+		for u: Dictionary in g.guests: if u.stage == "folk": ok(Town.chat(g, u) != "", "they talk")
+
+func test_shops_buy_and_sell() -> void:
+	for s in 6:
+		var g := in_town(90 + s, 400)
+		for r: String in ["store", "herbs", "smith"]:
+			var p := visit(g, r)
+			ok(p.stock.size() > 1, "%s has something" % r)
+			for turn in 9:
+				var open_: Array = range(p.stock.size()).filter(func(i: int) -> bool: return Town.buy_problem(g, p, p.stock[i]) == "" and p.stock[i].k not in ["pack", "cure"])
+				if open_.is_empty(): break
+				var had := Roam.purse(g)
+				var cost := Town.price(g, p, p.stock[open_[0]])
+				ok(Town.good_name(p.stock[open_[0]]) != "" and Town.good_text(g, p.stock[open_[0]]) != "", "it has a name")
+				ok(Town.buy(g, open_[0]), "bought")
+				eq(had - Roam.purse(g), cost, "for the price it says")
+			g.event = {}
+		# Nobody grows rich by carrying the same thing across the street.
+		var before := Roam.purse(g)
+		for r: String in ["store", "smith", "herbs"]:
+			visit(g, r)
+			for i in 30: if not Town.sell(g, 0): break
+			g.event = {}
+		ok(Roam.purse(g) <= 400, "what is bought here does not sell here at a profit: %d, %d" % [before, Roam.purse(g)])
+
+func test_haggling_is_remembered() -> void:
+	var won := 0
+	var shut := 0
+	for s in 24:
+		var g := in_town(120 + s)
+		var p := visit(g, "store")
+		var was: float = p.regard
+		var full := Town.price(g, p, {"price": 100.0})
+		if Town.haggle(g, s % 3):
+			won += 1
+			ok(Town.price(g, p, {"price": 100.0}) < full, "cheaper today")
+		else: ok(p.regard < was, "they mind")
+		if p.shut > g.time: shut += 1
+		if g.event: ok(not Town.haggle(g, 0), "once a day")
+		p.regard = 60.0
+		ok(Town.rate(p) < 0.9, "friends pay less")
+		p.regard = -39.0
+		ok(Town.rate(p) > 1.05, "and others more")
+	ok(won > 4 and won < 20, "sometimes it works: %d" % won)
+	ok(shut > 0, "and sometimes the door closes")
+
+func test_inn_auction_and_board() -> void:
+	var sold := 0
+	var done := 0
+	for s in 10:
+		var g := in_town(200 + s, 90)
+		var here_: Dictionary = Town.at(g)
+		for k: String in ["bed", "listen", "round", "pack", "hire", "pupil", "wait"]:
+			visit(g, "inn")
+			var all := Town.options(g)
+			for o: Array in all: if o[0] == k and o[3]: Town.act(g, k)
+			ok(g.event.get("said", "x") != "", "the inn answers")
+			g.event = {}
+		ok(Roam.purse(g) >= 0, "nobody drinks on credit")
+		here_.sale.at = g.time
+		Town._lots(g, Roam.place(g), here_)
+		visit(g, "sale")
+		var bids := 0
+		while g.event and bids < 80:
+			bids += 1
+			ok(Events.view(g).options.size() > 1, "one can bid or not")
+			var had: int = Roam.trip(g).finds.size()
+			Events.choose(g, Town.sensible(g))
+			if Roam.trip(g).finds.size() > had: sold += 1
+		ok(bids < 80, "an auction ends")
+		ok(Roam.purse(g) >= 0, "and nobody pays what they have not got")
+		visit(g, "board")
+		var n: int = here_.jobs.size()
+		ok(n > 0, "there is work")
+		for i in n:
+			if g.event and Events.view(g).options[mini(i, n - 1)][2]: Events.choose(g, i)
+		g.event = {}
+		for j: Dictionary in Town.taken(g):
+			ok(Town.job_title(g, j) != "", "it has a title")
+			if j.kind == "letter":
+				var had := Roam.purse(g)
+				Roam.depart(g, j.to)
+				Roam.trip(g).road = false
+				Roam.enter(g, j.to)
+				eq(j.state, "done", "a letter arrives with whoever carries it")
+				eq(Roam.purse(g), had + j.pay, "and is paid")
+				done += 1
+				break
+			if j.kind == "lost":
+				Roam.depart(g, j.to)
+				Roam.trip(g).road = false
+				Roam.enter(g, j.to)
+				ok(Roam.things(g).any(func(x: Dictionary) -> bool: return x.k == "lost" and not x.done), "whoever is looked for is there")
+				done += 1
+				break
+	ok(sold > 0, "something was bought: %d" % sold)
+	ok(done > 2, "errands: %d" % done)
+
+func court(s: int, n := 8) -> Dictionary:
+	var g := ready_to_walk(s, 4)
+	put(g, "outer")
+	put(g, "garden")
+	for d: Dictionary in g.disciples: for j: String in d.prio: d.prio[j] = 0
+	Outer.join(g, n)
+	return g
+
+func test_outer_court_works() -> void:
+	var g := court(5, 3)
+	eq(g.outer.n, 3, "three came")
+	eq(Outer.idle(g), 0, "and were put to work")
+	eq(Outer.join(g, 99), 5, "eight beds to a court")
+	for j: String in Outer.JOBS: while Outer.set_job(g, j, -1): pass
+	eq(Outer.idle(g), 8, "all idle")
+	ok(not Outer.set_job(g, "farm", -1), "never fewer than nobody")
+	for i in 8: ok(Outer.set_job(g, "wood", 1), "to the woods")
+	ok(not Outer.set_job(g, "farm", 1), "never more than there are")
+	g.stock.wood = 0
+	g.stock.rice = 200
+	for i in 48:
+		g.time += Data.HOUR
+		Outer.hourly(g)
+	ok(g.outer.made.get("wood", 0) > 20, "timber: %s" % g.outer.made)
+	ok(g.stock.rice < 200 and g.stock.rice > 175, "they eat: %d" % g.stock.rice)
+	g.stock.wood = 500
+	var made: int = g.outer.made.wood
+	for i in 24:
+		g.time += Data.HOUR
+		Outer.hourly(g)
+	eq(g.outer.made.wood, made, "full stores need no more")
+	Outer.leave(g, 5)
+	eq(g.outer.n, 3, "three stay")
+	eq(Outer.idle(g), 0, "and nobody is counted twice")
+
+func test_outer_mood_and_strike() -> void:
+	var g := court(6)
+	g.stock.rice = 900
+	g.outer.pay = 2
+	g.outer.head = g.disciples[0].id
+	for i in 24 * 4:
+		g.time += Data.HOUR
+		Outer.hourly(g)
+	var happy: float = g.outer.mood
+	var quick := Outer.pace(g)
+	g.outer.pay = 0
+	g.outer.head = -1
+	g.stock.rice = 0
+	g.stock.meals = 0
+	for i in 24 * 4:
+		g.time += Data.HOUR
+		Outer.hourly(g)
+	ok(g.outer.mood < happy - 25, "hunger tells: %.0f, %.0f" % [happy, g.outer.mood])
+	ok(Outer.pace(g) < quick, "and slows the work")
+	g.event = {"id": "outer", "mode": "strike"}
+	for o: Array in Events.view(g).options: ok(o[0] != "", "there is an answer")
+	for i in Events.view(g).options.size():
+		var w: Dictionary = str_to_var(var_to_str(g))
+		w.stock.spirit = 50
+		w.stock.rice = 50
+		if Events.view(w).options[i][2]: Events.choose(w, i)
+		ok(w.stock.spirit >= 0 and w.outer.n >= 0, "answer %d can be lived with" % i)
+
+func test_outer_talent_and_calls() -> void:
+	var g := court(7, 4)
+	eq(Outer.call_problem(g), "", "a crier can go")
+	ok(Outer.call_for(g), "and goes")
+	ok(Outer.call_problem(g) != "", "once")
+	g.time += Data.DAY + 1
+	Outer.hourly(g)
+	ok(g.outer.n > 4, "people come: %d" % g.outer.n)
+	var saw := 0
+	for s in 30:
+		var w := court(300 + s, 8)
+		w.goal = 20
+		for i in 30:
+			w.time += Data.DAY
+			w.stock.rice = 200
+			w.stock.spirit = 50
+			w.event = {}
+			Outer.daily(w)
+			if not w.event: continue
+			if w.event.mode == "talent":
+				saw += 1
+				var folk: int = w.disciples.size()
+				var hands: int = w.outer.n
+				ok(Events.view(w).text != "", "they are described")
+				Events.choose(w, 0)
+				ok(w.disciples.size() + w.outer.n >= folk + hands - 1, "nobody is lost")
+				break
+			else: Events.choose(w, 0)
+	ok(saw > 10 and saw <= 30, "talent shows now and then: %d" % saw)
+
+func test_old_saves_get_a_world_to_walk() -> void:
+	var g := game(11)
+	for k: String in ["roam", "lands", "walks", "hermits", "towns", "outer"]: g.erase(k)
+	Sim.upgrade(g)
+	eq(g.hermits.size(), 4, "hermits hide")
+	eq(g.outer.n, 0, "no hands yet")
+	ok(g.roam.is_empty() and g.towns.is_empty(), "and nobody is on the road")

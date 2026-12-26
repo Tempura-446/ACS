@@ -117,7 +117,7 @@ static func _load() -> void:
 		plain += en.substr(at)
 		var words: Array = _words.search_all(plain.to_lower()).map(func(m: RegExMatch) -> String: return m.get_string())
 		for w: String in words: count[w] = count.get(w, 0) + 1
-		_forms.append({"rx": rx, "zh": zh, "names": names, "words": words, "size": plain.strip_edges().length(), "open": en[-1] != "." and rx.ends_with(")$")})
+		_forms.append({"rx": rx, "zh": zh, "names": names, "words": words, "size": plain.strip_edges().length(), "lines": en.contains("\n"), "open": en[-1] != "." and rx.ends_with(")$")})
 	for f: Dictionary in _forms:
 		var key := ""
 		for w: String in f.words: if key == "" or count[w] < count[key]: key = w
@@ -159,6 +159,10 @@ static func _look(s: String, depth: int) -> Array:
 	if tail != s and _han(tail[0]) and _han(tail[-1]) and not _latin.search(tail):
 		var head := _find(s.left(-tail.length() - 1), depth + 1)
 		if head[1] == 0: return [head[0] if head[0].contains(tail) else tail if head[0][0] == tail[0] else head[0] + " " + tail, 0]
+	# The same at the end of a sentence.
+	if s.length() > 2 and s.ends_with(".") and _han(s[-2]):
+		var head := _find(s.left(-1), depth + 1)
+		if head[1] == 0: return [head[0] + "。", 0]
 	var best: Array = _fit(s, depth, true)
 	if best[1] == 0: return best
 	if s.ends_with("."):
@@ -182,7 +186,9 @@ static func _fit(s: String, depth: int, whole := false) -> Array:
 		if had.has(w): continue
 		had[w] = true
 		some.append_array(_by_word.get(w, []))
-	some = some.filter(func(f: Dictionary) -> bool: return f.size <= s.length() and f.words.all(func(w: String) -> bool: return had.has(w)))
+	# A form of one line does not reach over the end of it.
+	var lines := s.contains("\n")
+	some = some.filter(func(f: Dictionary) -> bool: return (f.lines or not lines) and f.size <= s.length() and f.words.all(func(w: String) -> bool: return had.has(w)))
 	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.size > b.size)
 	var tries := 0
 	for f: Dictionary in some:
