@@ -1,0 +1,64 @@
+class_name Guard
+## Remembers what the game was doing, so that if it closes by itself the next start knows where. That start leaves out
+## what a phone is most likely to choke on, offers an earlier save, and has a report the player can copy. Nothing is
+## ever sent anywhere.
+
+static var path := "user://trail.txt"
+static var logs := "user://logs"
+static var crashed := false  ## the last start ended without saying goodbye
+static var careful := false  ## this start leaves out sound, the language model and the finer lights
+static var times := 0  ## how often in a row
+static var report := ""
+static var _file: FileAccess
+static var _last := ""
+static var _next := 0
+
+const SOON := 300  ## seconds: closing within this counts as failing to start
+
+static func begin(phone := "") -> void:
+	var was := FileAccess.get_file_as_string(path).strip_edges() if FileAccess.file_exists(path) else ""
+	var lines := was.split("\n", false)
+	crashed = lines.size() > 0 and not lines[-1].ends_with(" away") and not lines[-1].ends_with(" closed")
+	times = int(lines[0].get_slice(" ", 1)) + 1 if crashed else 0
+	careful = crashed and (times > 1 or int(lines[-1].get_slice(" ", 0)) < SOON)
+	report = "\n".join(["Cloudroot %s, closed by itself (%d in a row)" % [_version(), times], phone, "--"] + Array(lines).slice(maxi(1, lines.size() - 30)) + ["--"] + _errors()) if crashed else ""
+	_file = FileAccess.open(path, FileAccess.WRITE)
+	_last = ""
+	if _file:
+		_file.store_line("crashes %d" % times)
+		_file.flush()
+	mark("start %s%s" % [_version(), " careful" if careful else ""])
+
+static func _version() -> String: return ProjectSettings.get_setting("application/config/version", "0")
+
+## One line, on the disk before anything else happens.
+static func mark(what: String) -> void:
+	if _file == null or what == _last: return
+	_last = what
+	_file.store_line("%d %s" % [Time.get_ticks_msec() / 1000, what.replace("\n", " ").left(120)])
+	_file.flush()
+
+## Every half minute, how things stand.
+static func beat(g: Dictionary) -> void:
+	if _file == null or Time.get_ticks_msec() < _next: return
+	_next = Time.get_ticks_msec() + 30000
+	mark("day %.1f, %d people, %d fps, %d MB" % [g.time / float(Data.DAY), g.disciples.size(), Engine.get_frames_per_second(), memory()])
+
+## What the whole game holds in memory, as the phone sees it.
+static func memory() -> int:
+	var f := FileAccess.open("/proc/self/status", FileAccess.READ)
+	while f and not f.eof_reached():
+		var l := f.get_line()
+		if l.begins_with("VmRSS"): return l.get_slice(":", 1).strip_edges().to_int() / 1024
+	return 0
+
+## The errors in the log of the run before this one.
+static func _errors() -> Array:
+	if not DirAccess.dir_exists_absolute(logs): return []
+	var names: Array = Array(DirAccess.get_files_at(logs)).filter(func(n: String) -> bool: return n != "godot.log" and n.ends_with(".log"))
+	if names.is_empty(): return []
+	names.sort()
+	var out := []
+	for l: String in FileAccess.get_file_as_string(logs + "/" + str(names[-1])).split("\n"):
+		if l.contains("ERROR") or l.strip_edges().begins_with("at:") or l.contains("FATAL") or l.contains("panicked"): out.append(l.strip_edges().left(200))
+	return out.slice(-16)

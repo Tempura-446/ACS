@@ -728,6 +728,7 @@ func _scroll_top() -> void:
 	if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0)
 
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
+	Guard.mark("page " + kind)
 	cancel_place()
 	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
 		_history.append(_current_opener)
@@ -861,7 +862,8 @@ func _go_back() -> bool:
 
 func back() -> bool:
 	if modal and modal.has_meta("closable"):
-		close_modal()
+		if modal.has_meta("title") and modal.get_meta("title"): show_title(can_go_on)
+		else: close_modal()
 		return true
 	if modal: return false
 	if place.visible:
@@ -1956,6 +1958,7 @@ func close_modal() -> void:
 	_sync_map_bar()
 
 func _modal(head: String, text: String, closable := false) -> VBoxContainer:
+	Guard.mark("window " + head)
 	close_modal()
 	modal = Control.new()
 	modal.theme = root.theme
@@ -2138,6 +2141,7 @@ func show_title(can_continue: bool) -> void:
 		main.playing = true
 		_show_bars()
 		main.resume(), true))
+	if Guard.crashed: v.add_child(btn("The game closed by itself last time", _after_crash))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
@@ -2152,6 +2156,25 @@ func show_title(can_continue: bool) -> void:
 	m.add_child(v)
 	modal.set_meta("front", true)
 	add_child(modal)
+
+## After the game has closed by itself: what this start leaves out, earlier saves, and a report to copy.
+func _after_crash() -> void:
+	var v := _modal("The game closed by itself", "", true)
+	modal.set_meta("title", true)
+	if Guard.careful: v.add_child(lab("This is a careful start: no sound, no language model, and simple effects. If it runs well, close the game and open it again to have everything back.", 17))
+	v.add_child(lab("Your sect is still saved. If it closes at the same place again, open an earlier save.", 17))
+	var list := SaveGame.earlier()
+	for old: Dictionary in list:
+		v.add_child(btn("Go back to day %d, %02d:%02d" % [int(old.time / Data.DAY) + 1, int(Brain.hour(old)), int(fposmod(Brain.hour(old), 1.0) * 60)], func() -> void:
+			main.back_to(old)
+			show_title(true)))
+	if list.is_empty(): v.add_child(lab("There is no earlier save yet. From now on the last three mornings are kept.", 16, Look.MUTED))
+	v.add_child(section("What happened"))
+	v.add_child(lab("A report of what the game was doing. It stays on this phone unless you copy it and send it to somebody.", 16, Look.MUTED))
+	v.add_child(btn("Copy the report", func() -> void:
+		DisplayServer.clipboard_set(Guard.report)
+		toast("Copied. Paste it wherever you want to send it.", "good"), true))
+	v.add_child(btn("Back", func() -> void: show_title(can_go_on)))
 
 func _speak() -> void:
 	Zh.turn(not Zh.on)

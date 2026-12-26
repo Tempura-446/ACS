@@ -8703,3 +8703,13 @@ Changming	长明
 %s, 1 day worked%s	%s，已任事 1 日%s
 bed	床
 beds	床
+The game closed by itself last time	上次游戏意外退出
+The game closed by itself	游戏意外退出
+This is a careful start: no sound, no language model, and simple effects. If it runs well, close the game and open it again to have everything back.	此番为稳妥启动：不开声音，不载语言模型，特效从简。若运行无碍，退出后重新打开，一切便会恢复。
+Your sect is still saved. If it closes at the same place again, open an earlier save.	宗门存档仍在。若仍在同一处退出，可改用较早的存档。
+Go back to day %d, %s	回到第 %d 日，%s
+There is no earlier save yet. From now on the last three mornings are kept.	尚无更早的存档。自此以后，会为你留存最近三日的存档。
+What happened	事发经过
+A report of what the game was doing. It stays on this phone unless you copy it and send it to somebody.	此报告记录游戏退出前的情形。除非你复制并发给他人，否则只留在本机。
+Copy the report	复制报告
+Copied. Paste it wherever you want to send it.	已复制，粘贴到想发送之处即可。

@@ -7343,3 +7343,48 @@ func test_story_chinese() -> void:
 			for line: String in t.split("\n", false): ok(latin.search(Zh.of(line).replace("%", "")) == null, "read in Chinese: %s => %s" % [line, Zh.of(line)])
 		_pages(g, func(_g: Dictionary, o: Array) -> int: return Rng.i(g, 0, mini(2, o.size() - 1)), 1)
 	Zh.turn(false)
+
+func test_guard() -> void:
+	Guard.path = "user://trail_test.txt"
+	Guard.logs = "user://no_logs"
+	DirAccess.remove_absolute(Guard.path)
+	Guard.begin()
+	ok(not Guard.crashed and not Guard.careful, "the first start is an ordinary one")
+	Guard.mark("page people")
+	Guard.begin("A phone")
+	ok(Guard.crashed and Guard.careful and Guard.times == 1, "one that never said goodbye is noticed")
+	ok(Guard.report.contains("page people") and Guard.report.contains("A phone"), "and tells where it was")
+	Guard.begin()
+	eq(Guard.times, 2, "twice in a row")
+	for bye: String in ["away", "closed"]:
+		Guard.mark(bye)
+		Guard.begin()
+		ok(not Guard.crashed and Guard.times == 0 and Guard.report == "", "%s is not a crash" % bye)
+	var f := FileAccess.open(Guard.path, FileAccess.WRITE)
+	f.store_string("crashes 0\n1 start\n4000 page world\n")
+	f.close()
+	Guard.begin()
+	ok(Guard.crashed and not Guard.careful, "after an hour of play the next start leaves nothing out")
+	Guard.begin()
+	ok(Guard.careful, "but a second time it does")
+	f = FileAccess.open(Guard.path, FileAccess.WRITE)
+	f.store_buffer(PackedByteArray([255, 0, 7, 10, 200]))
+	f.close()
+	Guard.begin()
+	ok(Guard.crashed, "a spoiled trail does no harm")
+	Guard.mark("closed")
+
+func test_earlier_saves() -> void:
+	var p := "user://days.save"
+	for x: String in ["", ".old", ".day0", ".day1", ".day2", ".day3"]: DirAccess.remove_absolute(p + x)
+	var g := game()
+	eq(SaveGame.earlier(p).size(), 0, "nothing yet")
+	for day in 6:
+		g.time = day * Data.DAY + 5
+		SaveGame.keep_day(g, p)
+		g.time += 30
+		SaveGame.store(g, p)
+	var had: Array = SaveGame.earlier(p).map(func(x: Dictionary) -> int: return x.time)
+	eq(had, [5 * Data.DAY + 5, 4 * Data.DAY + 35, 4 * Data.DAY + 5, 3 * Data.DAY + 5], "three mornings and the save before, newest first")
+	SaveGame.forget_days(p)
+	eq(SaveGame.earlier(p).size(), 1, "a new sect starts without them")
