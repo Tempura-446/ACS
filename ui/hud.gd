@@ -1238,7 +1238,7 @@ func _sect_panel(into: VBoxContainer, id: String) -> void:
 	var info := col([lab("%s, relations %+d" % [Sects.stance(st), int(st.rel)], 18, Look.signed_color(st.rel), true),
 		lab("Led by %s. Strength %d; ours is %d." % [Sects.ALL[id].leader, int(st.power), int(Sects.my_power(g))], 16)], 2)
 	for n: Array in st.notes.slice(0, 3): info.add_child(lab("%s %+d" % n, 15, Look.signed_color(n[1])))
-	into.add_child(row([Portrait.make(Sects.leader(id), 84), info], 10))
+	into.add_child(row([Portrait.make(Portraits.tag_leader(g, Sects.leader(id)), 84), info], 10))
 	if st.grudge >= 8: into.add_child(lab("They hold a grudge of %d. It fades slowly." % int(st.grudge), 16, Look.tone("bad")))
 	var ties := []
 	for o: String in Sects.ALL:
@@ -1453,7 +1453,7 @@ func _show_event() -> void:
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
 		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
 	if g.event.id == "relic": pass
-	elif g.event.get("sect", ""): face = Sects.leader(g.event.sect)
+	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
@@ -1601,7 +1601,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 		e.text_changed.connect(func(t: String) -> void: _new[key] = t)
 		return e
 	v.add_child(row([col([Portrait.make({"look": _new.look, "law": "", "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 92), btn("Another", func() -> void:
-		_new.look = randi() % 10000
+		_new.look = Portraits.next_look(_new.look)
 		_new_sect(replaces, false))], 4), col([lab("The sect", 16, Look.MUTED), field.call("name", 20), lab("You, its master", 16, Look.MUTED), field.call("me", 18)], 4)], 12))
 	var pick := func(key: String, names: Array) -> void:
 		var ways := row([], 6)

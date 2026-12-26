@@ -73,7 +73,7 @@ static func roof(ci: CanvasItem, x: float, y: float, w: float, d: float, z: floa
 	var inset := minf(w, d) * 0.5 * (0.72 if w > 60 else 1.0)
 	var ra := Vector2(x + inset, y + d / 2)
 	var rb := Vector2(x + w - inset, y + d / 2)
-	var lift := func(u: float) -> float: return 7.0 * pow(absf(2 * u - 1), 3.0) * (0.6 if w < 60 else 1.0)
+	var lift := func(u: float) -> float: return 9.2 * pow(absf(2 * u - 1), 2.7) * (0.65 if w < 60 else 1.0)
 	var top_a := p3(ra.x, ra.y, z + rise)
 	var top_b := p3(rb.x, rb.y, z + rise)
 	var east := func(u: float) -> Vector2: return p3(x1, lerpf(y0, y1, u), z + lift.call(u))
@@ -92,12 +92,24 @@ static func roof(ci: CanvasItem, x: float, y: float, w: float, d: float, z: floa
 		ci.draw_polyline(line, col.darkened(0.35), thick)
 		for k in line.size(): line[k] += Vector2(-0.6, -1)
 		ci.draw_polyline(line, col.lightened(0.3), 1.0)
+	# Sweeping upturned flying-eave corner finials (飞檐) on pavilions, halls, towers, and pagodas (not 12x12 wall pillars).
+	if w >= 24.0:
+		for tip: Array in [[south.call(0.0), Vector2(-4.5, -5.5)], [south.call(1.0), Vector2(0.0, -5.0)], [east.call(0.0), Vector2(4.5, -5.5)]]:
+			var p0: Vector2 = tip[0]
+			var p1: Vector2 = p0 + (tip[1] as Vector2) * (0.75 if w < 60 else 1.0)
+			ci.draw_line(p0, p1, O, 3.6)
+			ci.draw_line(p0, p1, col.lightened(0.22), 1.8)
+			ci.draw_circle(p1, 1.3, Color("e3b85c"))
 	if ra.distance_to(rb) > 2:
 		var a := top_a + Vector2(-2, -1)
 		var b := top_b + Vector2(2, 1)
 		ci.draw_line(a, b, O, 8)
 		ci.draw_line(a, b, col.darkened(0.4), 6)
 		ci.draw_line(a + Vector2(0, -2), b + Vector2(0, -2), col.lightened(0.35), 1.8)
+		# Central golden ridge pearl ornament.
+		var rmid := a.lerp(b, 0.5) + Vector2(0, -4.5)
+		ci.draw_circle(rmid, 3.0, O)
+		ci.draw_circle(rmid, 2.0, Color("e3b85c"))
 		for e: Array in [[a, -1.0], [b, 1.0]]:
 			ci.draw_polyline(PackedVector2Array([e[0], e[0] + Vector2(e[1] * 3, -5), e[0] + Vector2(e[1] * 1, -10)]), O, 5)
 			ci.draw_polyline(PackedVector2Array([e[0], e[0] + Vector2(e[1] * 3, -5), e[0] + Vector2(e[1] * 1, -9)]), Color("d9ae58"), 2.6)
@@ -174,6 +186,14 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 	# a name board over the door
 	var sign: Vector2 = south.call(w / 2 - i, TALL - 9)
 	Art.poly(ci, [sign + Vector2(-9, -9), sign + Vector2(9, 0), sign + Vector2(9, 8), sign + Vector2(-9, -1)], Color("2b3d5c"), Color("e3b85c"), 1.4)
+	# Hanging warm paper lanterns flanking the doorway beneath the south eaves.
+	for sx: float in [-18.0, 18.0]:
+		var lp: Vector2 = south.call(clampf(w / 2 - i + sx, 6.0, w - i * 2 - 6.0), TALL - 11.0)
+		ci.draw_line(lp + Vector2(0, -6), lp + Vector2(0, -2), O, 1.0)
+		Art.oval(ci, lp + Vector2(0, 1), Vector2(3.6, 4.4), O)
+		Art.oval(ci, lp + Vector2(0, 1), Vector2(2.7, 3.5), Color("d6452c"))
+		Art.oval(ci, lp + Vector2(-0.5, 0.6), Vector2(1.4, 2.2), Color("ffd47a"))
+		ci.draw_line(lp + Vector2(0, 4.5), lp + Vector2(0, 7.2), Color("d9ae58"), 1.0)
 
 static func _tower(ci: CanvasItem, w: float, d: float, col: Color) -> void:
 	box(ci, 2, 2, 0, w - 4, d - 4, 6, Color("9b9484"))
