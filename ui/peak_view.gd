@@ -36,13 +36,14 @@ func _process(dt: float) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	if g.is_empty() or g.get("peak", {}).is_empty() or Studio.me == null or size.x <= 0.0 or size.y <= 0.0: return
+	if g.is_empty() or g.get("peak", {}).is_empty() or not is_instance_valid(Studio.me) or size.x <= 0.0 or size.y <= 0.0: return
 	var s := Region.site(g, g.peak.site)
 	if s.is_empty(): return
 	var season: String = Cultivation.season(g)[0]
 	var h := Brain.hour(g)
 	var band := sky_band(h)
-	var tex := Studio.me.paint_smooth("peak2x_%d_%s_%s" % [s.id, season, band], Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: _land(ci, s, season, band))
+	var s_copy := s.duplicate()
+	var tex := Studio.me.paint_smooth("peak2x_%d_%s_%s" % [s.id, season, band], Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: PeakView._land(ci, s_copy, season, band))
 	draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 
 	var t := Time.get_ticks_msec() / 1000.0
@@ -65,12 +66,6 @@ func _draw() -> void:
 	if n >= 7: houses.append(["dorm", Vector2(mid - 100, 176), 0.50])
 	for hd: Array in houses:
 		_house(hd[0], hd[1], hd[2])
-		if dark > 0.12 or band == "dusk":
-			var glow_a := maxf(dark * 0.55, 0.34 if band == "dusk" else 0.0)
-			var lp: Vector2 = hd[1] + Vector2(0, -18.0 * hd[2])
-			Art.oval(self, lp, Vector2(30.0, 14.0) * hd[2], Color(1.0, 0.74, 0.34, glow_a * 0.55))
-			draw_circle(lp + Vector2(-7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.88, 0.56, glow_a))
-			draw_circle(lp + Vector2(7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.88, 0.56, glow_a))
 
 	# Gentle curling hearth / incense smoke above the main hall.
 	for i in 6:
@@ -84,8 +79,18 @@ func _draw() -> void:
 		var y: float = [186, 180, 188, 190, 184, 186][i]
 		draw_texture(ptex, Vector2(x - 48, y - 72))
 
+	# Dim foreground yard/buildings at night BEFORE drawing warm glowing eave lanterns.
 	if dark > 0.0:
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.20, dark * 0.32))
+		draw_rect(Rect2(Vector2(0, size.y * 0.52), Vector2(size.x, size.y * 0.48)), Color(0.05, 0.08, 0.20, dark * 0.28))
+	if dark > 0.12 or band == "dusk":
+		var glow_a := maxf(dark * 0.65, 0.36 if band == "dusk" else 0.0)
+		for hd: Array in houses:
+			if hd[0] not in Data.OPEN_AIR and hd[0] != "tower":
+				var lp: Vector2 = hd[1] + Vector2(0, -18.0 * hd[2])
+				Art.oval(self, lp, Vector2(30.0, 14.0) * hd[2], Color(1.0, 0.74, 0.34, glow_a * 0.55))
+				draw_circle(lp + Vector2(-7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.90, 0.58, glow_a))
+				draw_circle(lp + Vector2(7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.90, 0.58, glow_a))
+
 	draw_rect(Rect2(Vector2.ZERO, size), Look.GOLD.darkened(0.28), false, 2.0)
 	draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(Look.INK, 0.65), false, 1.0)
 
@@ -95,7 +100,7 @@ func _house(type: String, foot: Vector2, k: float) -> void:
 	var px := tex.get_size() * k
 	draw_texture_rect(tex, Rect2(foot - Vector2(px.x / 2, px.y - 8), px), false)
 
-func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -> void:
+static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s.id * 77 + 5
 	var c: Array = LAND.get(s.kind, LAND.vale)
@@ -181,11 +186,13 @@ func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -> void:
 		var hw := 9.0 + step_i * 4.5
 		ci.draw_line(Vector2(189.0 - hw, sy), Vector2(189.0 + hw, sy), path_col.darkened(0.28), 1.0, true)
 
-	# Spirit crystals on vein peaks.
+	# Spirit crystals on vein peaks (muted slightly at night while keeping faint mineral sheen).
 	if s.kind == "vein":
+		var cry_main := Color("56cfc6").darkened(0.22 if band == "night" else 0.0)
+		var cry_hi := Color("aef7ee", 0.7).darkened(0.18 if band == "night" else 0.0)
 		for p: Array in [[24, 150, 26], [36, 156, 18], [356, 136, 24]]:
-			Art.poly(ci, [Vector2(p[0] - 6, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 5, p[1] - p[2] * 0.6), Vector2(p[0] + 7, p[1])], Color("56cfc6"), Color("182422"), 1.2)
-			Art.poly(ci, [Vector2(p[0] - 5, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 1, p[1] - 2)], Color("aef7ee", 0.7))
+			Art.poly(ci, [Vector2(p[0] - 6, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 5, p[1] - p[2] * 0.6), Vector2(p[0] + 7, p[1])], cry_main, Color("182422"), 1.2)
+			Art.poly(ci, [Vector2(p[0] - 5, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 1, p[1] - 2)], cry_hi)
 
 	# Framing seasonal trees (pines, crimson autumn maples, spring blossoms, snowy boughs).
 	for i in 18:
@@ -195,13 +202,16 @@ func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -> void:
 		var k := rng.randf_range(0.85, 1.45)
 		if season == "Autumn" and i % 2 == 0:
 			ci.draw_line(p, p + Vector2(0, -10 * k), Color("3c2618"), 2.0)
-			Art.oval(ci, p + Vector2(0, -14 * k), Vector2(8.5, 6.5) * k, Color("c43b28") if i % 4 else Color("d69e2e"))
+			var mcol := (Color("c43b28") if i % 4 else Color("d69e2e")).darkened(0.32 if band == "night" else 0.0)
+			Art.oval(ci, p + Vector2(0, -14 * k), Vector2(8.5, 6.5) * k, mcol)
 		elif season == "Spring" and i % 3 == 0:
 			ci.draw_line(p, p + Vector2(0, -10 * k), Color("462d20"), 2.0)
-			Art.oval(ci, p + Vector2(0, -14 * k), Vector2(8.5, 6.2) * k, Color("eab0b8"))
+			var bcol := Color("eab0b8").darkened(0.32 if band == "night" else 0.0)
+			Art.oval(ci, p + Vector2(0, -14 * k), Vector2(8.5, 6.2) * k, bcol)
 		else:
 			var tcol := (c[1] as Color).darkened(rng.randf_range(0.15, 0.32)).lerp(tint, much * 0.6)
 			if band == "night": tcol = tcol.darkened(0.32)
 			Art.poly(ci, [p + Vector2(-7.5, 0) * k, p + Vector2(0, -24) * k, p + Vector2(7.5, 0) * k], tcol, Color("172315", 0.75), 0.9)
 			if season == "Winter":
-				Art.poly(ci, [p + Vector2(-4.5, -11) * k, p + Vector2(0, -24) * k, p + Vector2(4.5, -11) * k], Color("eef5fa", 0.85))
+				var scol := Color("eef5fa", 0.85).darkened(0.28 if band == "night" else 0.0)
+				Art.poly(ci, [p + Vector2(-4.5, -11) * k, p + Vector2(0, -24) * k, p + Vector2(4.5, -11) * k], scol)

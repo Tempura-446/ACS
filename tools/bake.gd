@@ -157,9 +157,6 @@ class Cell extends RefCounted:
 						var tone := Color("b9a88a").lightened(((row * 3 + col_i * 5) % 3) * 0.04)
 						sq.call(x0 + 0.5, y0 + 0.5, 15.0, 6.9, tone)
 						ci.draw_line(House.p3(maxf(x0 + 1.0, -15.5), y0 + 0.8), House.p3(minf(x0 + 14.5, 15.5), y0 + 0.8), Color("dfd3b8"), 0.8)
-				# Subtle warm timber runner rails along edges
-				sq.call(-16.0, -16.0, 2.2, 32.0, Color("8a603a"))
-				sq.call(13.8, -16.0, 2.2, 32.0, Color("8a603a"))
 			"bridge_post":
 				shadow(5.5)
 				stone_body([Vector2(-4.5, 1), Vector2(-4.0, -4), Vector2(4.0, -4), Vector2(4.5, 1)], Color("9c9483"))

@@ -8,6 +8,10 @@ var _pictures := {}
 func _enter_tree() -> void:
 	me = self
 
+func _exit_tree() -> void:
+	if me == self:
+		me = null
+
 static func look_key(d: Dictionary) -> String:
 	var st_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
 	var scars: Variant = d.get("scars", [])
@@ -19,7 +23,7 @@ func picture(d: Dictionary, kind: String) -> Texture2D:
 	var who := d.duplicate(true)
 	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
-const PAD := Vector2(12, 112)  ## room left of and above a building's top corner
+const PAD := Vector2(24, 116)  ## room left of and above a building's top corner (fits upturned flying eaves)
 
 static func room_size(r: Dictionary) -> Vector2i:
 	var n: int = Data.ROOMS[r.type].w + Data.ROOMS[r.type].h
@@ -39,8 +43,9 @@ func outside(r: Dictionary) -> Texture2D:
 
 func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]
-	if _pictures.size() > 400: _pictures.clear()
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	if not is_inside_tree(): return tex
+	if _pictures.size() > 400: _pictures.clear()
 	_pictures[key] = tex
 	var v := Pixel.rig(px, origin, scale, fn, edge, dither, levels)
 	add_child(v)
@@ -50,8 +55,9 @@ func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callabl
 ## Paints smoothly at native resolution (e.g. 2x logical size) with mipmaps and no 4-bit VGA dither.
 func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]
-	if _pictures.size() > 400: _pictures.clear()
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	if not is_inside_tree(): return tex
+	if _pictures.size() > 400: _pictures.clear()
 	_pictures[key] = tex
 	var v := SubViewport.new()
 	v.size = px
@@ -67,7 +73,9 @@ func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: 
 	return tex
 
 func _develop(v: SubViewport, tex: ImageTexture) -> void:
-	if not is_inside_tree(): return
+	if not is_inside_tree():
+		v.queue_free()
+		return
 	await RenderingServer.frame_post_draw
 	if not is_instance_valid(self) or not is_instance_valid(v): return
 	await RenderingServer.frame_post_draw

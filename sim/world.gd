@@ -34,9 +34,8 @@ static func generate(g: Dictionary) -> void:
 	river_y.resize(SIZE)
 	for x in SIZE:
 		var yr := c + 12.6 + sin((x - c) * 0.085 + river_phase) * 3.4 + n1.get_noise_2d(x, c + 12.0) * 2.4
-		if absf(x - c) < 12.0:
-			yr = clampf(yr, c + 10.4, c + 15.2)
-		river_y[x] = yr
+		var center_blend := clampf(1.0 - maxf(0.0, absf(x - c) - 9.0) / 6.0, 0.0, 1.0)
+		river_y[x] = lerpf(yr, clampf(yr, c + 10.4, c + 15.2), center_blend)
 	var terrain := PackedByteArray()
 	terrain.resize(SIZE * SIZE)
 	for y in SIZE:
@@ -97,7 +96,8 @@ static func generate(g: Dictionary) -> void:
 	g.terrain = terrain
 	_veins(g, c)
 	_for = ""
-	_scatter(g, c)
+	var wg := {"rng": (int(g.rng) ^ 0x51a7b3c9) & 0xffffffff}
+	_scatter(g, wg, c)
 
 static func _noise(g: Dictionary, freq: float) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
@@ -116,14 +116,17 @@ static func _blob(t: PackedByteArray, cx: float, cy: float, r: float, kind: int)
 static func _veins(g: Dictionary, c: float) -> void:
 	var pts: Array[Vector2] = []
 	for k in 9:
-		var a := Rng.between(g, 0, TAU)
-		var p := Vector2(Rng.between(g, 8, SIZE - 8), Rng.between(g, 8, SIZE - 8))
+		var a := 0.0
+		var p := Vector2.ZERO
 		var steps := 26
 		if k < 2:
 			# Primary dragon veins descend from the northern spine through the central plateau.
 			p = Vector2(c + Rng.between(g, -6.0, 6.0), c - 15.0 + k * 2.0)
 			a = PI * 0.5 + Rng.between(g, -0.25, 0.25)
 			steps = 34
+		else:
+			a = Rng.between(g, 0, TAU)
+			p = Vector2(Rng.between(g, 8, SIZE - 8), Rng.between(g, 8, SIZE - 8))
 		for _i in steps:
 			pts.append(p)
 			if k < 2:
@@ -140,7 +143,7 @@ static func _veins(g: Dictionary, c: float) -> void:
 				vein[i] = maxf(vein[i], exp(-p.distance_squared_to(Vector2(x, y)) / 5.76))
 	g.vein = vein
 
-static func _scatter(g: Dictionary, c: float) -> void:
+static func _scatter(g: Dictionary, wg: Dictionary, c: float) -> void:
 	var grove := _noise(g, 0.12)
 	var ci := int(c)
 	g.nodes = []
@@ -156,7 +159,7 @@ static func _scatter(g: Dictionary, c: float) -> void:
 			if on_ford:
 				continue
 			var d := Vector2(x - c, y - c).length()
-			var r := Rng.f(g)
+			var r := Rng.f(wg)
 			var by_rock := at(g, x - 1, y) == ROCK or at(g, x + 1, y) == ROCK or at(g, x, y - 1) == ROCK
 			var gn := grove.get_noise_2d(x, y)
 			var east_grove := x > ci + 8 and y > ci - 14
@@ -179,10 +182,13 @@ static func _scatter(g: Dictionary, c: float) -> void:
 		var tries := 0
 		while have < want[1] and tries < 5000:
 			tries += 1
-			var p := Vector2i(Rng.i(g, 2, SIZE - 3), Rng.i(g, 2, SIZE - 3))
+			var p := Vector2i(Rng.i(wg, 2, SIZE - 3), Rng.i(wg, 2, SIZE - 3))
 			if used.has(p) or not reachable(g, p.x, p.y) or Vector2(p.x - c, p.y - c).length() < 6.0:
 				continue
 			if absi(p.x - ci) <= 1 and p.y >= ci + 2 and p.y <= ci + 24:
+				continue
+			var on_ford := (at(g, p.x - 1, p.y) == WATER or at(g, p.x - 2, p.y) == WATER) and (at(g, p.x + 1, p.y) == WATER or at(g, p.x + 2, p.y) == WATER)
+			if on_ford:
 				continue
 			used[p] = true
 			_add_node(g, want[0], p.x, p.y)

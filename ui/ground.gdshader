@@ -8,7 +8,7 @@ uniform vec2 tiles = vec2(96.0);
 uniform vec4 season_w = vec4(1.0, 0.0, 0.0, 0.0); // spring, summer, autumn, winter
 uniform vec2 center_tile = vec2(48.0, 48.0);
 
-float speck(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float speck(vec2 p) { vec2 w = mod(p, 256.0); return fract(sin(dot(w, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void fragment() {
 	// One texel per world-unit of the isometric projection so terrain matches 1x pixel sprites seamlessly.

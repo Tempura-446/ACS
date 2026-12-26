@@ -180,7 +180,7 @@ func test_valley_shader_contracts() -> void:
 	ok(gs.contains("uniform vec4 season_w"), "ground.gdshader exposes season_w uniform")
 	ok(gs.contains("uniform vec2 center_tile"), "ground.gdshader exposes center_tile uniform")
 	var ms := FileAccess.get_file_as_string("res://ui/mist.gdshader")
-	ok(ms.contains("0.075, 0.06, 0.045"), "mist.gdshader dissolves to dark lacquer void #130f0b")
+	ok(ms.contains("alpha_out") or ms.contains("1.0 - smoothstep"), "mist.gdshader fades alpha to 0.0 outward so CanvasModulate never seams against clear color")
 
 func test_region_map_smooth_scroll() -> void:
 	var st := Studio.new()
@@ -202,8 +202,14 @@ func test_region_map_smooth_scroll() -> void:
 	rm.size = Vector2.ZERO
 	rm._draw()
 	ok(true, "RegionMap handles empty game and zero size safely")
-	rm.free()
 	st.free()
+	eq(Studio.me, null, "Studio._exit_tree clears Studio.me on free")
+	# Populated game + non-zero size + null Studio.me safety
+	rm.g = Sim.new_game(7, "Test")
+	rm.size = RegionMap.SIZE
+	rm._draw()
+	ok(true, "RegionMap handles null Studio.me with populated game safely")
+	rm.free()
 
 func test_peak_view_smooth_vista() -> void:
 	eq(PeakView.sky_band(6.0), "dawn", "hour 6.0 is dawn")
@@ -218,5 +224,53 @@ func test_peak_view_smooth_vista() -> void:
 	# Empty peak & zero-size safety
 	pv.size = Vector2.ZERO
 	pv._draw()
-	ok(true, "PeakView handles empty peak and zero size safely")
+	# Populated peak + non-zero size + null Studio.me safety
+	g.peak = {"site": g.region.sites[0].id, "name": "Little Test", "lean": "field", "people": g.disciples.duplicate()}
+	pv.size = PeakView.SIZE
+	pv._draw()
+	ok(true, "PeakView handles empty peak, zero size, and null Studio.me safely")
 	pv.free()
+
+func test_review_fixes_and_legacy_saves() -> void:
+	# Important #1: Studio.PAD has enough horizontal room for upturned flying eaves (+/-22.5px).
+	ok(Studio.PAD.x >= 24.0, "Studio.PAD.x >= 24.0 so flying eaves never clip (%s)" % Studio.PAD)
+	# Important #3: Off-tree Studio.paint_smooth does not leak a SubViewport child or cache empty texture.
+	var off := Studio.new()
+	var off_tex := off.paint_smooth("off_tree_key", Vector2i(64, 64), Vector2.ZERO, 1.0, func(_ci: CanvasItem) -> void: pass)
+	ok(off_tex != null, "off-tree paint_smooth returns safe Texture2D")
+	eq(off.get_child_count(), 0, "off-tree paint_smooth leaks zero SubViewport children")
+	eq(off._pictures.has("off_tree_key"), false, "off-tree paint_smooth does not poison _pictures cache")
+	off.free()
+	# Important #5: find_bridges excludes wonders, decor, nodes, and post; works cleanly on real v0.4 & v0.5 saves.
+	var g := Sim.new_game(7, "Test")
+	var b0 := Valley.find_bridges(g)
+	ok(b0.size() > 0, "seed 7 has bridges before obstacle test")
+	if b0.size() > 0:
+		var bp: Vector2i = b0.keys()[0]
+		var g_obs: Dictionary = g.duplicate(true)
+		g_obs.wonders.append({"kind": "stele", "x": bp.x, "y": bp.y})
+		ok(not Valley.find_bridges(g_obs).has(bp), "find_bridges excludes wonder tiles")
+		var g_node: Dictionary = g.duplicate(true)
+		g_node.nodes.append({"id": 99999, "kind": "tree", "x": bp.x, "y": bp.y, "regrow": 0})
+		ok(not Valley.find_bridges(g_node).has(bp), "find_bridges excludes tree/boulder/crystal node tiles")
+	for save_path: String in ["res://tests/v0.4.save", "res://tests/v0.5.save"]:
+		var old := SaveGame.load_game(save_path)
+		ok(not old.is_empty(), "%s loads cleanly" % save_path)
+		var ob := Valley.find_bridges(old)
+		for p: Vector2i in ob:
+			eq(World.at(old, p.x, p.y), World.GRASS, "%s bridge %s is GRASS" % [save_path, p])
+			ok(not World.room_at(old, p), "%s bridge %s not inside room" % [save_path, p])
+	# Important #7: Combat._across finds reachable flanks across cardinal and diagonal raid approaches.
+	for s in 10:
+		var gs := Sim.new_game(s, "Test")
+		var c := World.center(gs)
+		for off_v: Vector2i in [Vector2i(16, 0), Vector2i(-16, 0), Vector2i(0, 16), Vector2i(0, -16), Vector2i(12, 12), Vector2i(-12, 12), Vector2i(12, -12), Vector2i(-12, -12)]:
+			var at := c + off_v
+			var opp := Combat._across(gs, at)
+			ok(World.reachable(gs, opp.x, opp.y), "seed %d Combat._across(%s) -> %s reachable" % [s, at, opp])
+	# Important #6: House.roof gates flying-eave corner finials away from 12x12 rampart pillars.
+	var hs := FileAccess.get_file_as_string("res://ui/house.gd")
+	ok(hs.contains("if w >= 24.0:"), "House.roof gates flying-eave finials on w >= 24.0")
+	# Important #4: PeakView skips dusk/night lanterns over open-air buildings.
+	var ps := FileAccess.get_file_as_string("res://ui/peak_view.gd")
+	ok(ps.contains("not in Data.OPEN_AIR"), "PeakView guards dusk/night lanterns against OPEN_AIR plots")

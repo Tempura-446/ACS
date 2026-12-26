@@ -10,7 +10,6 @@ var picked := -1:
 		picked = v
 		queue_redraw()
 var _press := Vector2.INF
-static var _land: Texture2D
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -72,12 +71,17 @@ func _gui_input(e: InputEvent) -> void:
 	if got >= 0: chosen.emit(got)
 
 func _process(_dt: float) -> void:
-	if g and g.region.trips: queue_redraw()
+	if not g.is_empty() and not g.get("region", {}).get("trips", []).is_empty():
+		queue_redraw()
 
 func _draw() -> void:
-	if g.is_empty() or Studio.me == null or _k() <= 0.0: return
+	if g.is_empty() or not is_instance_valid(Studio.me) or _k() <= 0.0: return
 	draw_set_transform(Vector2.ZERO, 0, Vector2.ONE * _k())
-	var scroll_tex := Studio.me.paint_smooth("land2x_%d" % g.seed, Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: _paint_land(ci))
+	var seed_val: int = int(g.seed)
+	var site_pts: Array[Vector2] = []
+	for s: Dictionary in g.region.sites:
+		site_pts.append(Vector2(s.x, s.y + 4))
+	var scroll_tex := Studio.me.paint_smooth("land2x_%d" % seed_val, Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_land(ci, seed_val, site_pts))
 	draw_texture_rect(scroll_tex, Rect2(Vector2.ZERO, SIZE), false)
 	for t: Dictionary in g.region.trips:
 		var s := Region.site(g, t.site)
@@ -95,7 +99,7 @@ func _draw() -> void:
 			draw_arc(at, 21.5, 0, TAU, 32, Color(Look.INK, 0.7), 4.6, true)
 			draw_arc(at, 21.5, 0, TAU, 32, Look.GOLD, 2.4, true)
 		var icon_kind: String = s.kind if s.known else "mist"
-		var icon := Studio.me.paint_smooth("site2x/" + icon_kind, Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: _paint_site(ci, icon_kind))
+		var icon := Studio.me.paint_smooth("site2x/" + icon_kind, Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_site(ci, icon_kind))
 		draw_texture_rect(icon, Rect2(at - Vector2(22, 30), Vector2(44, 44)), false)
 		if s.known and s.owner:
 			var flag := at + Vector2(11, -24)
@@ -110,7 +114,7 @@ func _draw() -> void:
 			_label(font, at + Vector2(0, 26), s.name, Color("a9ecb4") if st.rel >= 25 else (Color("ffab95") if st.rel <= -15 else Look.TEXT))
 		elif g.peak and g.peak.site == s.id: _label(font, at + Vector2(0, 24), g.peak.name, Look.GOLD)
 		elif s.known and (s.id == picked or s.ready <= g.time): _label(font, at + Vector2(0, 24), Region.KIND[s.kind][0], Look.TEXT)
-	var home_icon := Studio.me.paint_smooth("site2x/home", Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: _paint_site(ci, "home"))
+	var home_icon := Studio.me.paint_smooth("site2x/home", Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_site(ci, "home"))
 	draw_texture_rect(home_icon, Rect2(Region.HOME - Vector2(22, 30), Vector2(44, 44)), false)
 	_label(font, Region.HOME + Vector2(0, 25), g.sect, Look.GOLD)
 	for t: Dictionary in g.region.trips:
@@ -129,9 +133,9 @@ func _label(font: Font, at: Vector2, text: String, col: Color) -> void:
 	draw_string_outline(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Look.INK)
 	draw_string(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, col)
 
-func _paint_land(ci: CanvasItem) -> void:
+static func _paint_land(ci: CanvasItem, seed_val: int, site_pts: Array[Vector2]) -> void:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = g.seed
+	rng.seed = seed_val
 	# Warm aged silk-parchment scroll gradient.
 	for i in 24:
 		var u := i / 23.0
@@ -166,7 +170,7 @@ func _paint_land(ci: CanvasItem) -> void:
 
 	var taken := func(p: Vector2, r: float) -> bool:
 		if p.distance_to(Region.HOME) < r: return true
-		return g.region.sites.any(func(s: Dictionary) -> bool: return Vector2(s.x, s.y + 4).distance_to(p) < r)
+		return site_pts.any(func(sp: Vector2) -> bool: return sp.distance_to(p) < r)
 
 	# Layered blue-green Shan-Shui (青绿山水) mountain peaks, foothills, and ink pine clusters.
 	var marks := []
@@ -219,7 +223,7 @@ func _paint_land(ci: CanvasItem) -> void:
 	Art.poly(ci, [seal + Vector2(0, 7.5), seal + Vector2(2.0, 1.5), seal + Vector2(0, -1.0), seal + Vector2(-2.0, 1.5)], Color("5a1c14"))
 	ci.draw_line(seal + Vector2(-6.5, 0), seal + Vector2(6.5, 0), Color("f2d28b"), 1.0, true)
 
-func _paint_site(ci: CanvasItem, kind: String) -> void:
+static func _paint_site(ci: CanvasItem, kind: String) -> void:
 	var o := Color("1f1411")
 	Art.oval(ci, Vector2(0, 2.5), Vector2(17.5, 6.8), Color(0.10, 0.08, 0.05, 0.36))
 	var pavilion := func(at: Vector2, k: float, roof: Color) -> void:

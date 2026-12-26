@@ -68,14 +68,19 @@ static func season_weights(season_name: String) -> Vector4:
 static func find_bridges(game: Dictionary) -> Dictionary:
 	var out := {}
 	if game.is_empty(): return out
-	var walls: Dictionary = game.get("walls", {})
+	var blocked := {}
+	for p: Vector2i in game.get("walls", {}): blocked[p] = true
+	for w_item: Dictionary in game.get("wonders", []): blocked[Vector2i(w_item.x, w_item.y)] = true
+	for dec: Dictionary in game.get("decor", []): blocked[Vector2i(dec.x, dec.y)] = true
+	for nd: Dictionary in game.get("nodes", []): blocked[Vector2i(nd.x, nd.y)] = true
+	if game.has("post") and game.post is Vector2i: blocked[game.post] = true
 	var w: int = game.w
 	var h: int = game.h
 	for y in range(1, h - 1):
 		for x in range(1, w - 1):
 			if World.at(game, x, y) != World.GRASS: continue
 			var p := Vector2i(x, y)
-			if walls.has(p) or World.room_at(game, p): continue
+			if blocked.has(p) or World.room_at(game, p): continue
 			# Check east-west water flanking (north-south bridge crossing).
 			var dl := 0
 			for k in range(1, 4):
@@ -417,6 +422,8 @@ func refresh(dt: float, moving: bool) -> void:
 	var sw_target := season_weights(season_now)
 	var sw_step := dt * 0.8
 	_season_w = Vector4(move_toward(_season_w.x, sw_target.x, sw_step), move_toward(_season_w.y, sw_target.y, sw_step), move_toward(_season_w.z, sw_target.z, sw_step), move_toward(_season_w.w, sw_target.w, sw_step))
+	var sw_sum := _season_w.x + _season_w.y + _season_w.z + _season_w.w
+	if sw_sum > 0.001: _season_w /= sw_sum
 	var gm := ground.material as ShaderMaterial
 	gm.set_shader_parameter("sight", sight)
 	gm.set_shader_parameter("season_w", _season_w)
@@ -672,7 +679,26 @@ func _draw_glow() -> void:
 			var s := 74.0 + sin(Time.get_ticks_msec() / 350.0 + d.id) * 7
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
-## Lightweight seasonal petals/leaves, night fireflies, and rising wonder/crystal qi motes.
+	if k > 0.22 and is_inside_tree():
+		var season: String = Cultivation.season(g)[0]
+		if season != "Winter":
+			var vp := get_viewport()
+			if vp != null:
+				var view := vp.get_visible_rect().size
+				if view.x > 0.0 and view.y > 0.0:
+					var t := Time.get_ticks_msec() / 1000.0
+					glow.draw_set_transform_matrix(vp.get_canvas_transform().affine_inverse())
+					for i in 18:
+						var h := absi(hash(i * 881 + 31))
+						var x := fposmod(float(h % 1013) * 1.3 + sin(t * 0.55 + i * 1.7) * 34.0, view.x)
+						var y := fposmod(float(h / 11 % 997) * 1.1 + cos(t * 0.45 + i * 2.3) * 26.0, view.y)
+						var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2.4 + i * 1.9))
+						var a := k * pulse
+						glow.draw_circle(Vector2(x, y), 4.8, Color(0.98, 0.90, 0.38, a * 0.30))
+						glow.draw_circle(Vector2(x, y), 1.8, Color(1.0, 0.97, 0.72, a * 0.92))
+					glow.draw_set_transform(Vector2.ZERO)
+
+## Lightweight seasonal petals/leaves and rising wonder/crystal qi motes.
 func _draw_ambient() -> void:
 	if g.is_empty() or not is_inside_tree(): return
 	var t := Time.get_ticks_msec() / 1000.0
@@ -693,7 +719,7 @@ func _draw_ambient() -> void:
 		var u := fposmod(t * 0.28 + float(n.id) * 0.19, 1.0)
 		var p := base + Vector2(sin(u * 5.0 + float(n.id)) * 7.0, -10.0 - u * 30.0)
 		ambient.draw_circle(p, 1.8, Color(0.56, 0.96, 0.92, sin(u * PI) * 0.55))
-	# Viewport-space drifting seasonal flora & night fireflies.
+	# Viewport-space drifting seasonal petals and autumn leaves.
 	var vp := get_viewport()
 	if vp == null: return
 	var view := vp.get_visible_rect().size
@@ -712,17 +738,6 @@ func _draw_ambient() -> void:
 			var col := (Color(0.98, 0.80, 0.84, 0.78) if i % 3 else Color(0.99, 0.93, 0.88, 0.72)) if season == "Spring" else (Color(0.86, 0.30, 0.19, 0.82) if i % 2 else Color(0.92, 0.68, 0.22, 0.82))
 			var sz := Vector2(3.8, 2.2) if season == "Spring" else Vector2(4.4, 2.8)
 			ambient.draw_rect(Rect2(Vector2(x, y), sz), col)
-	var nk := night()
-	if nk > 0.22 and season != "Winter":
-		var fcount := 18
-		for i in fcount:
-			var h := absi(hash(i * 881 + 31))
-			var x := fposmod(float(h % 1013) * 1.3 + sin(t * 0.55 + i * 1.7) * 34.0, view.x)
-			var y := fposmod(float(h / 11 % 997) * 1.1 + cos(t * 0.45 + i * 2.3) * 26.0, view.y)
-			var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2.4 + i * 1.9))
-			var a := nk * pulse
-			ambient.draw_circle(Vector2(x, y), 4.6, Color(0.96, 0.92, 0.44, a * 0.24))
-			ambient.draw_circle(Vector2(x, y), 1.8, Color(1.0, 0.96, 0.68, a * 0.88))
 	ambient.draw_set_transform(Vector2.ZERO)
 
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:

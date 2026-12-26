@@ -92,13 +92,14 @@ static func roof(ci: CanvasItem, x: float, y: float, w: float, d: float, z: floa
 		ci.draw_polyline(line, col.darkened(0.35), thick)
 		for k in line.size(): line[k] += Vector2(-0.6, -1)
 		ci.draw_polyline(line, col.lightened(0.3), 1.0)
-	# Sweeping upturned flying-eave corner finials (飞檐).
-	for tip: Array in [[south.call(0.0), Vector2(-4.5, -5.5)], [south.call(1.0), Vector2(0.0, -5.0)], [east.call(0.0), Vector2(4.5, -5.5)]]:
-		var p0: Vector2 = tip[0]
-		var p1: Vector2 = p0 + (tip[1] as Vector2) * (0.75 if w < 60 else 1.0)
-		ci.draw_line(p0, p1, O, 3.6)
-		ci.draw_line(p0, p1, col.lightened(0.22), 1.8)
-		ci.draw_circle(p1, 1.3, Color("e3b85c"))
+	# Sweeping upturned flying-eave corner finials (飞檐) on pavilions, halls, towers, and pagodas (not 12x12 wall pillars).
+	if w >= 24.0:
+		for tip: Array in [[south.call(0.0), Vector2(-4.5, -5.5)], [south.call(1.0), Vector2(0.0, -5.0)], [east.call(0.0), Vector2(4.5, -5.5)]]:
+			var p0: Vector2 = tip[0]
+			var p1: Vector2 = p0 + (tip[1] as Vector2) * (0.75 if w < 60 else 1.0)
+			ci.draw_line(p0, p1, O, 3.6)
+			ci.draw_line(p0, p1, col.lightened(0.22), 1.8)
+			ci.draw_circle(p1, 1.3, Color("e3b85c"))
 	if ra.distance_to(rb) > 2:
 		var a := top_a + Vector2(-2, -1)
 		var b := top_b + Vector2(2, 1)

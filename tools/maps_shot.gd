@@ -16,15 +16,10 @@ func _valley_vp(g_src: Dictionary, sz: Vector2i, zoom_v: float, center_tile: Vec
 	var vp := SubViewport.new()
 	vp.size = sz
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var bg := ColorRect.new()
-	bg.color = Color(0.075, 0.06, 0.045, 1.0)
-	bg.size = Vector2(sz) * 8.0
-	bg.position = -Vector2(sz) * 4.0
 	var v := Valley.new()
 	var cam := Camera2D.new()
 	cam.position = Art.iso(center_tile)
 	cam.zoom = Vector2.ONE * zoom_v
-	vp.add_child(bg)
 	vp.add_child(v)
 	vp.add_child(cam)
 	root.add_child(vp)
@@ -41,15 +36,18 @@ func _initialize() -> void:
 	_place_room(base, "hall", "jade", c.x - 2, c.y - 3)
 	_place_room(base, "dorm", "timber", c.x - 6, c.y - 1)
 	_place_room(base, "alchemy", "brick", c.x + 3, c.y - 1)
-	# Seed an active Region trip & Daughter Peak for panels 5 and 6.
+	# Seed an active Region trip & Daughter Peak (5 disciples so all 3 peak buildings appear).
 	var target_site: Dictionary = base.region.sites[0]
 	for s: Dictionary in base.region.sites:
 		if s.known and Vector2(s.x, s.y).distance_to(Region.HOME) > 100.0:
 			target_site = s
 			break
-	base.region.trips.append({"id": 9001, "site": target_site.id, "party": [base.disciples[0].id], "start": 0, "at": 100, "stage": "out"})
+	base.region.trips.append({"id": 9001, "site": target_site.id, "party": [base.disciples[0].duplicate(true)], "start": 0, "at": 100, "stage": "out"})
 	var peak_site: Dictionary = base.region.sites[1]
-	base.peak = {"site": peak_site.id, "name": "Little Cloudroot", "head": base.disciples[0].id, "people": base.disciples.slice(0, 5), "lean": "books", "bond": 80.0, "since": 0, "wrote": 0, "next": 999, "grow": 999}
+	var peak_people: Array = base.disciples.duplicate(true)
+	while peak_people.size() < 5:
+		peak_people.append(Person.create(base, Vector2(c)))
+	base.peak = {"site": peak_site.id, "name": "Little Cloudroot", "head": peak_people[0].id, "people": peak_people, "lean": "books", "bond": 80.0, "since": 0, "wrote": 0, "next": 999, "grow": 999}
 
 	var ct := Vector2(c)
 	var v_items := [
