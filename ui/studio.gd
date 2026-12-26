@@ -56,7 +56,6 @@ func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: 
 	var v := SubViewport.new()
 	v.size = px
 	v.transparent_bg = true
-	v.msaa_2d = Viewport.MSAA_4X
 	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	var c := Pixel.Canvas.new()
 	c.fn = fn

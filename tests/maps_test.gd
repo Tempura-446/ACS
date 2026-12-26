@@ -165,6 +165,13 @@ func test_valley_bridge_detection() -> void:
 	flat.terrain.resize(g.w * g.h)
 	flat.terrain.fill(World.GRASS)
 	eq(Valley.find_bridges(flat).size(), 0, "flat grass valley has zero bridges")
+	# Isolated grass spit jutting into a pond (dead end on south side) must not become a stray bridge.
+	for dy in range(-2, 3):
+		for dx in range(-2, 3):
+			flat.terrain[(20 + dy) * g.w + (20 + dx)] = World.WATER
+	flat.terrain[19 * g.w + 20] = World.GRASS
+	flat.terrain[20 * g.w + 20] = World.GRASS
+	ok(not Valley.find_bridges(flat).has(Vector2i(20, 20)), "dead-end grass spit in pond does not spawn stray bridge")
 
 func test_valley_shader_contracts() -> void:
 	var gs := FileAccess.get_file_as_string("res://ui/ground.gdshader")

@@ -64,7 +64,7 @@ static func season_weights(season_name: String) -> Vector4:
 		"Winter": return Vector4(0.0, 0.0, 0.0, 1.0)
 		_: return Vector4(1.0, 0.0, 0.0, 0.0)
 
-## Detects narrow walkable GRASS fords (1-3 tiles wide) spanning WATER without touching g.floors.
+## Detects narrow walkable GRASS fords (1-3 tiles wide) spanning WATER and connecting land on both sides, without touching g.floors.
 static func find_bridges(game: Dictionary) -> Dictionary:
 	var out := {}
 	if game.is_empty(): return out
@@ -93,8 +93,12 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 						break
 					if t != World.GRASS: break
 			if dl > 0 and dr > 0 and dl + dr <= 4:
-				out[p] = "ns"
-				continue
+				# Ensure the crossing connects continuous grass north and south (not a dead-end spit in a pond).
+				var north_ok := World.at(game, x, y - 1) == World.GRASS
+				var south_ok := World.at(game, x, y + 1) == World.GRASS
+				if north_ok and south_ok:
+					out[p] = "ns"
+					continue
 			# Check north-south water flanking (east-west bridge crossing).
 			var du := 0
 			for k in range(1, 4):
@@ -112,7 +116,10 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 						break
 					if t != World.GRASS: break
 			if du > 0 and dd > 0 and du + dd <= 4:
-				out[p] = "ew"
+				var west_ok := World.at(game, x - 1, y) == World.GRASS
+				var east_ok := World.at(game, x + 1, y) == World.GRASS
+				if west_ok and east_ok:
+					out[p] = "ew"
 	return out
 
 func _init() -> void:
