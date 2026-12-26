@@ -1,7 +1,7 @@
 class_name Tales
 ## Stories written as data. Each option lists what it does; the text shown to the player is made from that same list,
 ## so a choice can never say one thing and do another.
-## at: "home", "road", or a kind of place. sect: [lowest, highest] relations of a sect that fits. two: needs a second person.
+## at: "home", "road", "roam" (met on foot by the master), or a kind of place. sect: [lowest, highest] relations of a sect that fits. two: needs a second person.
 ## Effects: gain {res: n}, pill {id: n}, mood [text, n] for everyone, mine [text, n], insight / qi for those present,
 ## learn (one person), hurt %, bond, rel, power, scar, relic, item [slot, tier], beast tier, reveal, recruit, raid, lose_day,
 ## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
@@ -145,6 +145,39 @@ const LIST := {
 		"options": [{"label": "Turn the stone round", "chance": 55, "win": {"insight": 7}, "fail": {"lose_day": 1}}, {"label": "Walk backwards", "mine": ["It worked, do not ask", 5]}, {"label": "Break the array", "chance": "party", "win": {"gain": {"spirit": 5}, "learn": 5}, "fail": {"hurt": 25}}]},
 	"rivalcamp": {"at": "road", "two": true, "title": "Another fire", "text": "There is already a fire where you meant to camp. Two wanderers from nowhere in particular make room, and one of them has a wine jar.",
 		"options": [{"label": "Trade stories", "reveal": 2, "bond": 4}, {"label": "Trade blows, kindly", "learn": 8, "hurt": 10}, {"label": "Finish the jar", "bond": 9, "mine": ["My head", -3]}]},
+	# --- met on foot, when the master walks the world ---
+	"w_tinker": {"at": "roam", "title": "A tinker with one pot", "text": "The tinker has mended the same pot for so long that no part of it is the first pot any more. He would like to know if it is still his.",
+		"options": [{"label": "It is", "insight": 5, "mine": ["We made a tinker happy", 4]}, {"label": "It never was", "insight": 8, "mine": ["The tinker wept a little", -4]}, {"label": "Buy the pot", "gain": {"spirit": -3}, "item": ["charm", 2]}]},
+	"w_bridge": {"at": "roam", "title": "The toll", "text": "Four men have put a rope across the path and call it a gate. The rope is new. The men are not very sure about it either.",
+		"options": [{"label": "Pay the toll", "gain": {"spirit": -2}}, {"label": "Ask to see the permit", "chance": "heart", "win": {"gain": {"spirit": 3}, "bond": 3}, "fail": {"gain": {"spirit": -4}}}, {"label": "Cut the rope", "chance": "party", "win": {"gain": {"spirit": 5}, "learn": 4}, "fail": {"hurt": 25}}]},
+	"w_painter": {"at": "roam", "title": "A painter without a mountain", "text": "She came to paint the mountain, and it has not come out of the clouds for nineteen days. She has painted the clouds.",
+		"options": [{"label": "Wait with her", "lose_day": 1, "insight": 12}, {"label": "Buy the clouds", "gain": {"spirit": -4}, "mood": ["A painting of clouds", 7]}, {"label": "Tell her where the mountain is", "bond": 4, "reveal": 1}]},
+	"w_wounded": {"at": "roam", "sect": [-100, 100], "title": "Grey sleeves, red sleeves", "text": "A young fighter of the {sect} sits against a rock and holds their side with both hands. They reach for the sword when they see us, and miss it.",
+		"options": [{"label": "Bind the wound", "gain": {"herbs": -3}, "rel": 9, "mine": ["We helped a stranger's child", 5]}, {"label": "Carry them down to the road", "lose_day": 1, "rel": 14}, {"label": "Leave water, and go", "rel": 2}, {"label": "Take the sword", "item": ["weapon", 1], "rel": -12, "demon": 8}]},
+	"w_chess": {"at": "roam", "title": "Two old men and a board", "text": "The game has been going on since before the tree was there. The one with black has fallen asleep. The one with white looks at you and moves one eyebrow.",
+		"options": [{"label": "Move for black", "chance": 45, "win": {"insight": 15}, "fail": {"mine": ["Black lost because of me", -5]}}, {"label": "Watch until evening", "insight": 7, "qi": 12}, {"label": "Put a coat over the sleeper", "mine": ["He smiled in his sleep", 5], "bond": 4}]},
+	"w_child": {"at": "roam", "beds": true, "unsure": 0.25, "title": "Somebody up a tree", "text": "\"I live here,\" says {newcomer} from a branch. \"You can come up, if you ask.\" Below the tree lies a bear, which has a headache.",
+		"options": [{"label": "Ask", "recruit": true, "mine": ["We had tea in a tree", 5]}, {"label": "Leave some rice under the tree", "gain": {"rice": -4}, "mood": ["Somebody waved from a tree", 3]}, {"label": "Wish the bear well", "qi": 6}]},
+	"w_medicine": {"at": "roam", "title": "Ten thousand year pills", "text": "\"Ten thousand years!\" says the seller. \"Or one afternoon, it is different for everybody.\" The pills are round, at least.",
+		"options": [{"label": "Buy a handful", "gain": {"spirit": -3}, "chance": 50, "win": {"qi": 45}, "fail": {"hurt": 20, "mine": ["They were rabbit droppings", -6]}}, {"label": "Ask how they are made", "chance": "heart", "win": {"learn": 9}, "fail": {"mine": ["He talked for an hour", -3]}}, {"label": "Walk on", "qi": 5}]},
+	"w_storm": {"at": "roam", "title": "The sky turns green", "text": "The birds stop. Then the wind stops. {who} says, quite calmly, that everyone should be somewhere else.",
+		"options": [{"label": "Under the overhang", "bond": 7}, {"label": "Sit down in it", "chance": 50, "win": {"qi": 40, "insight": 5}, "fail": {"hurt": 35}}, {"label": "Run", "hurt": 8, "learn": 5}]},
+	"w_echo": {"at": "roam", "title": "The echo answers early", "text": "{who} shouts across the valley. The echo comes back before the shout is finished, and corrects a word.",
+		"options": [{"label": "Ask it a question", "insight": 9}, {"label": "Ask it for a place", "reveal": 2}, {"label": "Apologise for the noise", "mine": ["The echo said it was nothing", 6]}]},
+	"w_graves": {"at": "roam", "two": true, "title": "Two names, one stone", "text": "Two friends share this grave. Under their names is a line: \"We argued every day. It was the best thing in the world.\" {who} and {other} read it, and do not look at each other.",
+		"options": [{"label": "Say nothing", "bond": 10}, {"label": "Pour some wine", "gain": {"rice": -2}, "bond": 6, "insight": 4}]},
+	"w_hunter": {"at": "roam", "title": "A hunter who has stopped", "text": "The hunter has not loosed an arrow for three years. \"It looked at me,\" she says. In the hut behind her are more hides than she will ever need.",
+		"options": [{"label": "Buy hides", "gain": {"spirit": -2, "hide": 6}}, {"label": "Ask what looked at her", "chance": 40, "win": {"beast": 1}, "fail": {"insight": 5}}, {"label": "Tell her she did right", "mood": ["The hunter who stopped", 4]}]},
+	"w_scholar": {"at": "roam", "title": "The ninth examination", "text": "A scholar on his way to fail his ninth examination asks {who} to hear him recite. He is very good. That is the trouble, he says.",
+		"options": [{"label": "Hear him out", "learn": 10}, {"label": "Lend him a spirit stone", "gain": {"spirit": -1}, "mine": ["He will pay it back, he says", 4], "insight": 3}, {"label": "Tell him to make a mistake", "insight": 6}]},
+	"w_mirror": {"at": "roam", "title": "Somebody with your face", "text": "On the other bank walks a party that is just like ours, down to {who}'s torn sleeve. They have stopped as well.",
+		"options": [{"label": "Bow", "insight": 6, "qi": 10}, {"label": "Throw a stone", "chance": 50, "win": {"mine": ["Theirs fell in", 8]}, "fail": {"hurt": 12, "mine": ["Mine fell in", -4]}}, {"label": "Do not look back", "bond": 5}]},
+	"w_smuggler": {"at": "roam", "title": "Under the turnips", "text": "The cart is full of turnips, says the driver. The turnips are glowing slightly.",
+		"options": [{"label": "Buy a turnip", "gain": {"spirit": -5}, "chance": 60, "win": {"gain": {"ore": 9}, "learn": 3}, "fail": {"mine": ["It was a turnip", -5]}}, {"label": "Help push the cart", "hurt": 5, "gain": {"spirit": 3}}, {"label": "You have seen nothing", "mine": ["We have seen nothing", 2]}]},
+	"w_well": {"at": "roam", "title": "A bucket with a note", "text": "In the bucket of the old well is a note: \"Please send down bread.\" The rope is dry, and the well is very deep.",
+		"options": [{"label": "Send down bread", "gain": {"rice": -3}, "chance": 65, "win": {"item": ["manual", 1]}, "fail": {"mood": ["The bucket came back empty", 1]}}, {"label": "Send down {who}", "chance": "party", "win": {"gain": {"spirit": 8}, "learn": 6}, "fail": {"hurt": 30}}, {"label": "Write back", "insight": 5}]},
+	"w_lantern": {"at": "roam", "title": "A lantern on the water", "text": "One paper lantern drifts upstream, against the current, at the pace of someone walking. There is no one.",
+		"options": [{"label": "Follow it", "chance": 55, "win": {"reveal": 1, "insight": 7}, "fail": {"hurt": 12, "mine": ["Wet to the neck", -4]}}, {"label": "Light another", "bond": 5, "mine": ["Two lanterns, side by side", 5]}, {"label": "Blow it out", "demon": 12, "gain": {"spirit": 4}}]},
 	# --- places ---
 	"ruin_school": {"at": "ruin", "title": "A lesson still going on", "text": "{place}. Rows of stone desks, and on the wall a problem in chalk that is not quite finished. The chalk is fresh.",
 		"options": [{"label": "Finish it", "chance": "heart", "win": {"item": ["manual", 2]}, "fail": {"learn": 5}}, {"label": "Write a harder one below", "learn": 12}, {"label": "Search the desks", "gain": {"spirit": 5, "ore": 3}}]},
@@ -266,6 +299,7 @@ static func _alone(g: Dictionary, e: Dictionary, who: Dictionary) -> void:
 	_apply(g, e, part)
 
 static func present(g: Dictionary, e: Dictionary) -> Array:
+	if e.has("trip") and Roam.here(g): return g.disciples
 	return Region.trip(g, e.trip).get("party", []) if e.has("trip") else g.disciples
 
 static func _find(g: Dictionary, id: int) -> Dictionary:
@@ -301,8 +335,9 @@ static func view(g: Dictionary) -> Dictionary:
 	return {"title": _words(g, e, t.title), "text": _words(g, e, t.text), "options": opts}
 
 static func can(g: Dictionary, e: Dictionary, o: Dictionary) -> bool:
+	var bag := Roam.bag(g, Region.trip(g, e.get("trip", -1)))
 	for res: String in o.get("gain", {}):
-		if o.gain[res] < 0 and g.stock[res] < -o.gain[res]: return false
+		if o.gain[res] < 0 and bag.get(res, 0) < -o.gain[res]: return false
 	for p: String in o.get("pill", {}):
 		if o.pill[p] < 0 and g.pills[p] < -o.pill[p]: return false
 	return true
@@ -310,7 +345,8 @@ static func can(g: Dictionary, e: Dictionary, o: Dictionary) -> bool:
 static func effect_text(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("chance"):
 		var p := percent(g, e, o)
-		return "%d%%: %s. Otherwise: %s" % [p, _list(g, e, o.win), _list(g, e, o.fail)]
+		var first := _list(g, e, {"gain": o.gain}) if o.has("gain") else ""
+		return ("%s. " % (first[0].to_upper() + first.substr(1)) if first else "") + "%d%%: %s. Otherwise: %s" % [p, _list(g, e, o.win), _list(g, e, o.fail)]
 	var s := _list(g, e, o)
 	return s[0].to_upper() + s.substr(1) if s else "Nothing changes"
 
@@ -374,6 +410,8 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	var won := Rng.chance(g, percent(g, e, o) / 100.0)
 	g.event = {}
+	# What was paid is gone either way.
+	if o.has("gain"): _apply(g, e, {"gain": o.gain})
 	Sim.say(g, "%s: %s." % ["It worked" if won else "It went badly", _list(g, e, o.win if won else o.fail)], "good" if won else "bad", e.who)
 	_apply(g, e, o.win if won else o.fail)
 
@@ -385,7 +423,9 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 	for res: String in o.get("gain", {}):
 		# What a party finds has to be carried home first.
 		if o.gain[res] > 0 and trip: trip.loot[res] = trip.loot.get(res, 0) + o.gain[res]
-		else: g.stock[res] = maxi(0, g.stock[res] + o.gain[res])
+		else:
+			var bag := Roam.bag(g, trip)
+			bag[res] = maxi(0, bag.get(res, 0) + o.gain[res])
 	for p: String in o.get("pill", {}): g.pills[p] = maxi(0, g.pills[p] + o.pill[p])
 	if o.has("rel"): Sects.change(g, e.sect, o.rel, LIST[e.id].title)
 	if o.has("power"): g.sects[e.sect].power = maxf(20, g.sects[e.sect].power + o.power)
@@ -445,7 +485,9 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		var r: Dictionary = e.recruit
 		if trip:
 			r.pos = Vector2(World.center(g))
-			trip.party.append(r)
+			here.append(r)
+			if Roam.here(g): g.disciples.append(r)
+			else: trip.party.append(r)
 		else: g.disciples.append(r)
 		Sim.say(g, "%s joins the sect." % r.name, "good", r.id)
 	if o.has("student") and who:
@@ -466,7 +508,9 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
 	if o.has("house") and g.peak: g.peak.bond = clampf(g.peak.bond + o.house, 0, 100)
 	if o.has("partways") and g.peak: Peak.part(g, o.partways > 0)
-	if o.has("lose_day") and trip: trip.at += o.lose_day * Data.DAY
+	if o.has("lose_day") and trip:
+		if Roam.here(g): g.time += o.lose_day * Data.DAY
+		else: trip.at += o.lose_day * Data.DAY
 
 ## What turns up at home belongs to the sect. What turns up on the road belongs to whoever bent down.
 static func _found(g: Dictionary, it: Dictionary, trip: Dictionary, who: Dictionary) -> void:

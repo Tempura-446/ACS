@@ -74,6 +74,9 @@ func go(part: String) -> void:
 	await press("Begin")
 	await wait(30)
 	await shot("03-start")
+	if OS.has_environment("WIDE"):
+		root.size = Vector2i(936, 432)
+		await wait(20)
 	if part == "a": await early()
 	elif part == "b":
 		await grow(24)
@@ -147,6 +150,12 @@ func go(part: String) -> void:
 	elif part == "cc":
 		await grow(20)
 		await weathers()
+	elif part == "dd":
+		await grow(16)
+		await abroad()
+	elif part == "ee":
+		await grow(16)
+		await wilds()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2511,3 +2520,145 @@ func speed() -> void:
 			calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
 		print("SPEED simple ", plain, " rules %.2f ms, figures %.2f ms, whole frame %.1f ms, draw calls %d, triangles %d, lights %d" % [t.step / 90000.0, t.refresh / 90000.0, t.all / 90000.0, calls / 90, prims / 90, main.valley.war.live.size()])
+
+func _ready_party() -> void:
+	var g: Dictionary = main.g
+	g.standing.teach = false
+	g.goal = maxi(g.goal, 9)
+	g.event = {}
+	for k: String in ["next_event", "next_raid", "next_thief", "next_dawn", "next_realm"]: g[k] = g.time + 999 * Data.DAY
+	while g.disciples.size() < 5: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for res: String in g.stock: g.stock[res] = maxi(g.stock[res], 90)
+	for d: Dictionary in g.disciples:
+		d.hp = Person.max_hp(d)
+		d.downed = false
+	g.enemies.clear()
+	g.raiding = false
+	g.raid_warned = false
+	g.battle.foe = {}
+	g.trib = {}
+	main.hud.close_modal()
+	main.hud.close_sheet()
+
+## Walks out of the gate and stands in a place of this kind of ground at once.
+func _arrive(biome: String) -> void:
+	var g: Dictionary = main.g
+	var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+	if not Roam.on(g):
+		var at: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return Lands.biome(s) == biome)[0]
+		print("before: ", Roam.problem(g, them.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), 6, 60), " ", g.disciples.size(), " ", them.size())
+		print("sets out ", Roam.set_out(g, them.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), at.id, 6, 60))
+	else: Roam.depart(g, g.region.sites.filter(func(s: Dictionary) -> bool: return Lands.biome(s) == biome)[0].id)
+	Roam.trip(g).road = false
+	await wait(10)
+	Roam.enter(g, g.roam.next)
+	await wait(60)
+
+func _meet(k: String, name: String, role := "") -> void:
+	var g: Dictionary = main.g
+	for x: Dictionary in Roam.things(g):
+		if x.k != k or x.done or role and x.get("role", "") != role: continue
+		Roam.meet(g, x)
+		await wait(30)
+		await shot(name)
+		return
+	print("nothing like ", k, role)
+
+func _leave() -> void:
+	main.g.event = {}
+	main.hud.close_modal()
+	await wait(6)
+
+## 0.19: the outer court, setting out, and a town.
+func abroad() -> void:
+	_ready_party()
+	var g: Dictionary = main.g
+	var at := Sim.suggest(g, "outer", "timber")
+	g.rooms.append({"id": g.next_id, "type": "outer", "mat": "timber", "x": at.x, "y": at.y, "progress": 1.0, "done": true, "growth": 0.0, "cool": 0})
+	g.next_id += 1
+	g.edit_n += 1
+	Outer.join(g, 7)
+	g.outer.head = g.disciples[0].id
+	g.time = int(g.time / Data.DAY) * Data.DAY + 9 * Data.HOUR
+	main.focus_on(Vector2(at) + Vector2(2, 2), true)
+	await wait(400)
+	await shot("dd-court")
+	main.hud.outer.show()
+	await wait(12)
+	await shot("dd-outer")
+	main.hud.close_sheet()
+	main.hud.roam._who = g.disciples.slice(1, 4).map(func(d: Dictionary) -> int: return d.id)
+	main.hud.roam.show()
+	await wait(12)
+	await shot("dd-setout")
+	await scroll(600)
+	await shot("dd-setout2")
+	main.hud.close_sheet()
+	await _arrive("town")
+	await shot("dd-town")
+	await _meet("keeper", "dd-shop", "store")
+	await press("Sell")
+	await shot("dd-sell")
+	await press("Haggle")
+	await shot("dd-haggle")
+	await _leave()
+	await _meet("keeper", "dd-inn", "inn")
+	await _leave()
+	Town.at(g).sale.at = g.time
+	Town._lots(g, Roam.place(g), Town.at(g))
+	await _meet("sale", "dd-sale")
+	await _leave()
+	await _meet("board", "dd-board")
+	await _leave()
+	main.hud.roam.roads()
+	await wait(8)
+	await shot("dd-roads")
+	main.hud.close_modal()
+	Roam.depart(g, Lands.roads(g, g.roam.site).filter(func(id: int) -> bool: return id >= 0)[0])
+	await wait(20)
+	main.hud.roam.show()
+	await wait(8)
+	await shot("dd-travel")
+	main.hud.close_sheet()
+	main.hud._site = -1
+	main.hud.show_world()
+	await wait(12)
+	await shot("dd-map")
+
+## Each kind of ground, and what may be found on it.
+func wilds() -> void:
+	_ready_party()
+	var g: Dictionary = main.g
+	for b: String in ["bamboo", "pass", "gorge", "wood", "ruin", "mist"]:
+		await _arrive(b)
+		for x: Dictionary in Roam.things(g): Roam._show(g, x)
+		await wait(20)
+		await shot("ee-" + b)
+		main.cam.zoom = Vector2(0.42, 0.42)
+		main.cam.position = Art.iso(Vector2(g.w, g.h) / 2)
+		main._walks = false
+		await wait(20)
+		await shot("ee-%s-wide" % b)
+		main.cam.zoom = Vector2(1.1, 1.1)
+		for k: String in ["cave", "stele", "den", "hermit", "shrine", "grave", "chest"]:
+			if not main.has_meta(k) and Roam.things(g).any(func(x: Dictionary) -> bool: return x.k == k and not x.done):
+				main.set_meta(k, true)
+				await _meet(k, "ee-ev-" + k)
+				await _leave()
+		if b == "wood":
+			Roam._brawl(g, "Ash wolf", 3, 0.7, Roam.lead(g).pos + Vector2(6, 2), {"why": "prowl"})
+			for i in 60:
+				if g.enemies and g.enemies[0].pos.distance_to(Roam.lead(g).pos) < 3: break
+				await wait(5)
+			await wait(30)
+			await shot("ee-fight")
+			for i in 4000:
+				if not g.raiding: break
+				Sim.step(g)
+			await wait(10)
+
+func scroll(by: int) -> void:
+	var up: Node = main.hud.body
+	while up and not up is ScrollContainer: up = up.get_parent()
+	if up: (up as ScrollContainer).scroll_vertical = by
+	await wait(4)

@@ -541,6 +541,7 @@ static func _defenders(g: Dictionary, id: String, way: String, ready: bool) -> v
 	if g.battle.foe: Battle.chief(g).pos = hall + Vector2(0, 1)
 
 static func step(g: Dictionary) -> void:
+	if Roam.walking(g): return Roam.step(g)
 	g.time += 1
 	var a: Dictionary = g.away
 	var up: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed)
@@ -560,7 +561,7 @@ static func step(g: Dictionary) -> void:
 	a.idle = 0 if ours else a.idle + 1
 	# Where the line stands is where it held last.
 	if ours and g.battle.order not in ["hold", "back"]: a.stand = Battle._middle(ours)
-	for u: Dictionary in g.guests: if g.battle.order not in ["hold", "back"] or g.enemies.any(func(e: Dictionary) -> bool: return e.pos.distance_to(u.pos) < 4): Guests._fight(g, u)
+	for u: Dictionary in g.guests: if u.stage == "fight" and (g.battle.order not in ["hold", "back"] or g.enemies.any(func(e: Dictionary) -> bool: return e.pos.distance_to(u.pos) < 4)): Guests._fight(g, u)
 	if g.enemies.is_empty(): return
 	Battle.tick(g)
 	Flags.step(g)
@@ -605,6 +606,7 @@ static func retreat(g: Dictionary) -> void:
 ## Back to the valley, to the very moment they left it.
 static func _end(g: Dictionary, won: bool, why: String) -> void:
 	if Realm.fighting(g): return Realm.fought(g, won, why)
+	if Roam.here(g): return Roam.fought(g, won, why)
 	var a: Dictionary = g.away
 	var id: String = a.sect
 	var st: Dictionary = g.sects[id]
