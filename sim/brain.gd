@@ -288,7 +288,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		d.task = {}
 		return
 	var hand := "mine" if t.kind == "gather" and g.nodes.any(func(n: Dictionary) -> bool: return n.id == t.node and n.kind != "tree") else "gather"
-	var speed := Person.work_speed(d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
+	var speed := _pace(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"build":
@@ -330,11 +330,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 							Board.did(g, d, "gather", "ore", def.ore)
 						n.regrow = g.time + def.regrow * Data.DAY
 		"alchemy":
-			t.left -= Person.work_speed(d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
+			t.left -= _pace(g, d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
 			Person.learn(d, "alchemy", 0.01)
 			if t.left <= 0: _finish_pill(g, d, t.pill)
 		"forge":
-			t.left -= Person.work_speed(d, "craft") * FengShui.power(g, r)
+			t.left -= _pace(g, d, "craft") * FengShui.power(g, r)
 			Person.learn(d, "craft", 0.01)
 			if t.left <= 0: _finish_craft(g, d, t)
 		"forage":
@@ -512,3 +512,6 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 
 static func pill_chance(d: Dictionary, pill: String) -> int:
 	return clampi(int((85 if d.path == "cauldron" else 75) + (20 if d.traits.has("emberear") else 0) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5 + Stats.edge(d, "sense") * 0.8), 25, 98)
+
+## How fast somebody works, with what fate adds to it.
+static func _pace(g: Dictionary, d: Dictionary, skill: String) -> float: return Person.work_speed(d, skill) * (1.0 + Fate.sum(g, "work") / 100.0)

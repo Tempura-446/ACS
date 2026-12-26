@@ -87,6 +87,8 @@ you need under **For Claude** or **For Gemini** in your pull request.
   later, and an ending of its own.
 - **Gemini**: a painted picture for each chapter and for the great events, portraits for the people in it, and a theme for the enemy and for
   each ending.
+- **State**: Claude's part is built. The names the pictures and themes go by are in [ART.md](ART.md) and in the notes to that
+  version; everything has a stand-in until then.
 - **Done when**: each ending can be reached, and a game without the story still works.
 
 ### 1.0, the finished scroll 功成

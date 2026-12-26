@@ -240,8 +240,8 @@ static func view(g: Dictionary) -> Dictionary:
 			var t := camped(g)
 			title = "At the foot of their mountain"
 			text = "%s lie in the grass below the %s. %s The scouts say they are watching %s most closely%s." % [Region.names(t.party), name, forecast(g, t.party, id) + ".", WAYS[t.said][2], "" if t.sure >= 100 else ", and are %d%% sure of it" % t.sure]
-			if t.line: text += " In the yard they drill the %s %s." % [Battle.FORMS[t.line.said].name, Battle.FORMS[t.line.said].han]
-			if g.sects[id].get("came", {}): text += " They have not forgotten how we came the last time."
+			if t.line: text += "\nIn the yard they drill the %s %s." % [Battle.FORMS[t.line.said].name, Battle.FORMS[t.line.said].han]
+			if g.sects[id].get("came", {}): text += "\nThey have not forgotten how we came the last time."
 		"demand":
 			title = "They think they have won"
 			text = "An envoy of the %s sits down without being asked and reads out what this war has cost them. They would like us to pay for it." % name

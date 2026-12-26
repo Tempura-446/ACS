@@ -186,7 +186,7 @@ static func hook(g: Dictionary, way: String) -> void:
 	if not open(g): return
 	var w: Dictionary = WAYS[way]
 	for k: String in RARE: if w.get(k, 0.0) and Rng.chance(g, w[k]): give(g, k)
-	if Rng.chance(g, w.chance + 0.015 * mini(10, g.charts.dry)): find(g, way)
+	if Rng.chance(g, w.chance + 0.015 * mini(10, g.charts.dry) + Fate.sum(g, "find") / 100.0): find(g, way)
 	else:
 		g.charts.dry += 1
 		if Rng.chance(g, w.get("scrap", 0.0)) and _left(g, "scraps"): _scrap(g, 1)

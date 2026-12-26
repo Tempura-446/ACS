@@ -168,6 +168,9 @@ func go(part: String) -> void:
 	elif part == "ii":
 		await grow(20)
 		await guarded()
+	elif part == "kk":
+		await grow(20)
+		await scrolled()
 	elif part == "jj":
 		await grow(20)
 		await charted()
@@ -3054,3 +3057,96 @@ func charted() -> void:
 func _chart_goods(g: Dictionary, x: Dictionary) -> void:
 	for k: String in x.bill.herbs: g.simples[k] = 9
 	for k: String in x.bill.cores: g.cores[k] = 9
+
+## The long scroll: a new sect, a chapter, a scene, what we know, a card, the last gate and the endings.
+func scrolled() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	Cycle.path = "user://cycle_shots.save"
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle._read = ""
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.next_event = g.time + 90 * Data.DAY
+	g.goal = 14
+	for res: String in g.stock: g.stock[res] = 300
+	hud.close_modal()
+	hud.story.show()
+	await wait(20)
+	await shot("d0-none")
+	Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, "turned")
+	hud.desk.show()
+	await wait(20)
+	await shot("d1-desk")
+	hud.sheet.hide()
+	Story._open(g)
+	await wait(30)
+	await shot("d2-chapter")
+	Events.choose(g, 0)
+	hud.close_modal()
+	for id: String in ["well", "letter"]:
+		g.event = {"id": "story", "beat": "scene", "scene": id, "who": g.disciples[0].id, "bad": false}
+		await wait(30)
+		await shot("d3-" + id)
+		Events.choose(g, 0)
+		hud.close_modal()
+		await wait(30)
+		await shot("d4-" + id)
+		g.event = {}
+		hud.close_modal()
+	g.story.clues = []
+	Story._hear(g)
+	Story._hear(g)
+	Story._clue(g)
+	Story._clue(g)
+	for i in 3: Story._act(g)
+	Fate.take(g, {"id": "rivers", "great": true})
+	Fate.take(g, {"id": "years", "great": false})
+	hud.story.show()
+	await wait(20)
+	await shot("d5-story")
+	for i in 4:
+		await scroll(620 * (i + 1))
+		await wait(8)
+		await shot("d5-story%d" % (i + 1))
+	hud.sheet.hide()
+	Story._due(g)
+	await wait(30)
+	await shot("d6-fate")
+	g.event = {}
+	hud.close_modal()
+	Story.accuse(g, "turned")
+	await wait(30)
+	await shot("d7-named")
+	g.event = {}
+	hud.close_modal()
+	for ch in range(2, 6):
+		g.story.chapter = ch - 1
+		Story._open(g)
+		await wait(30)
+		await shot("d8-chapter%d" % ch)
+		g.event = {}
+		hud.close_modal()
+	for beat: String in ["heart", "eve", "last"]:
+		g.story.chapter = 4 if beat == "heart" else 5
+		g.story.heart = 6
+		g.event = {"id": "story", "beat": beat}
+		await wait(30)
+		await shot("d9-" + beat)
+		g.event = {}
+		hud.close_modal()
+	for how: String in ["friend", "fall"]:
+		g.story.merge({"ending": "", "told": false, "written": false}, true)
+		Story.finish(g, how)
+		await wait(30)
+		await shot("e0-" + how)
+		hud.close_modal()
+	hud.story.show()
+	await wait(20)
+	await shot("e1-after")
+	hud._new_sect(true)
+	await wait(20)
+	await shot("e2-new")
+	DirAccess.remove_absolute(Cycle.path)

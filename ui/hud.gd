@@ -80,6 +80,11 @@ var outer := OuterPage.new()
 var court := CourtPage.new()
 var aegis := AegisPage.new()
 var charts := ChartsPage.new()
+var story := StoryPage.new()
+var _mood_now := "auto"
+var _mood_word := ""
+var _mood_until := 0
+var _dead := -1
 var justice := JusticePage.new()
 var afoot := AfootPage.new()
 var _tabs_shown: Array = []
@@ -210,7 +215,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -347,6 +352,7 @@ func covers(p: Vector2) -> bool:
 func enter_game() -> void:
 	close_modal()
 	_seen_log = g.log_n
+	_dead = -1
 	_goal_open = g.goal < 4
 	_build_top()
 	_build_nav()
@@ -580,9 +586,15 @@ func _process(dt: float) -> void:
 			_build_nav()
 	for line: Dictionary in g.log:
 		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
+		if line.n > _seen_log and line.text.contains(" are married"): _feel("wedding")
+	if _dead >= 0 and g.fallen.size() > _dead: _feel("death")
+	_dead = g.fallen.size()
+	_mood()
 	_seen_log = g.log_n
 	if modal or _hold > 0: return
-	if g.lost: _show_lost()
+	if g.lost and Story.open(g): Story.lost(g)
+	if g.story.on and g.story.ending and not g.story.told and g.event.is_empty() and g.enemies.is_empty() and not War.on(g): story.ending()
+	elif g.lost: _show_lost()
 	elif g.trib: _show_trib()
 	elif g.bout: _show_bout()
 	elif g.event: _show_event()
@@ -650,6 +662,7 @@ func follow(text: String, to: int) -> void:
 	elif to == -21:
 		if text.contains("chart"): charts.show()
 		else: aegis.show()
+	elif to == -22: story.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -700,6 +713,7 @@ func _default_opener(kind: String) -> Callable:
 		"court": return court.show
 		"aegis": return aegis.show
 		"charts": return charts.show
+		"story": return story.show
 		"justice": return justice.show
 		"roam": return roam.show
 		_: return Callable()
@@ -1319,10 +1333,42 @@ func show_log() -> void:
 			day = on
 			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
 
+func _feel(word: String) -> void:
+	_mood_word = word
+	_mood_until = Time.get_ticks_msec() + 45000
+
+func _volume(text: String, what: String) -> Control:
+	var s := HSlider.new()
+	s.max_value = 1.0
+	s.step = 0.05
+	s.value = main.sfx.get(what)
+	s.scrollable = false
+	s.custom_minimum_size = Vector2(0, 44)
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.value_changed.connect(func(v: float) -> void:
+		main.sfx.set(what, v)
+		main.sfx.apply_volumes())
+	s.drag_ended.connect(func(_c: bool) -> void:
+		main.sfx.play("tap")
+		main.save_settings())
+	return row([lab(text, 17), s], 12)
+
+## What the music should be about, when it is about something: a page of the long scroll, a wedding, a death. The first
+## word the musicians know is used, so a theme for one enemy (`foe-elder`) or one ending (`end-seal`) needs no code here.
+func _mood() -> void:
+	var words := []
+	if modal and modal.has_meta("mood"): words = modal.get_meta("mood")
+	elif g.enemies.is_empty() and Time.get_ticks_msec() < _mood_until: words = [_mood_word]
+	var known: Array = words.filter(func(w: String) -> bool: return not main.sfx._mode_by_word(w).is_empty())
+	var want: String = known[0] if known else "auto"
+	if want == _mood_now: return
+	_mood_now = want
+	main.sfx.set_mood(want)
+
 func show_settings(from_log := false) -> void:
 	if not from_log and _toggle("settings"): return
 	if not from_log and not _suppress_push: _reset_root()
-	_open_sheet("settings", "Settings", func() -> String: return str([main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
+	_open_sheet("settings", "Settings", func() -> String: return str([main.sfx.music, main.sfx.effects, main.sfx.ambience, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
 		body.add_child(section("Audio"))
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
@@ -1330,7 +1376,11 @@ func show_settings(from_log := false) -> void:
 				main.save_settings()),
 			chip("Sounds on" if main.sfx.effects else "Sounds off", main.sfx.effects, func() -> void:
 				main.sfx.effects = not main.sfx.effects
+				main.save_settings()),
+			chip("Ambience on" if main.sfx.ambience else "Ambience off", main.sfx.ambience, func() -> void:
+				main.sfx.ambience = not main.sfx.ambience
 				main.save_settings())]))
+		for x: Array in [["Music volume", "music_vol"], ["Effects volume", "effects_vol"], ["Ambience volume", "ambience_vol"]]: body.add_child(_volume(x[0], x[1]))
 		body.add_child(section("Display"))
 		body.add_child(flow([
 			chip("Large text", Look.scale > 1, func() -> void:
@@ -1967,6 +2017,15 @@ func _show_event() -> void:
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
 		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
+	if g.event.id == "story":
+		var told: bool = g.event.beat in ["heart", "last", "eve"] or g.event.beat == "told" and g.story.known and g.event.title.begins_with(g.story.name)
+		var art := StoryArt.make(maxi(1, g.story.chapter)) if g.event.beat in ["open", "fate"] else (StoryArt.foe(g) if told else null)
+		if g.event.beat != "scene": modal.set_meta("mood", (["foe-" + g.story.foe] if g.story.known else []) + ({"heart": ["mourn"], "last": ["tribulation"], "eve": ["night"]}.get(g.event.beat, []) as Array))
+		if g.event.beat == "open" and g.story.chapter == 4: v.add_child(StoryArt.foe(g, "", 104))
+		if art:
+			v.add_child(art)
+			v.move_child(art, 1)
+		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
 	if g.event.id == "relic": pass
 	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
@@ -2102,10 +2161,10 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": ""}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain"}
 
 func _new_sect(replaces: bool, fresh := true) -> void:
-	if fresh: _new = {"hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random()}
+	if fresh: _new = {"hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain"}
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
@@ -2121,16 +2180,25 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 	var pick := func(key: String, names: Array) -> void:
 		var ways := row([], 6)
 		for i in names.size():
-			var c := chip(names[i], int(_new[key]) == i, func() -> void:
-				_new[key] = i if key == "hard" else i == 1
+			var c := chip(names[i], (1 - int(_new[key]) if key == "scroll" else int(_new[key])) == i, func() -> void:
+				_new[key] = i if key == "hard" else (i == 0 if key == "scroll" else i == 1)
 				_new_sect(replaces, false))
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ways.add_child(c)
 		v.add_child(ways)
 	pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
 	v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
-	pick.call("endless", ["Story", "Endless"])
+	pick.call("endless", ["To the Golden Core", "Endless"])
 	v.add_child(lab("No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out." if _new.endless else "Raise the first Golden Core. You can go on without an end after that.", 16, Look.MUTED))
+	pick.call("scroll", ["The long scroll", "No story"])
+	v.add_child(lab("Five chapters, and an enemy drawn by chance. No two games tell the same one." if _new.scroll else "Nobody is behind anything. The sect goes where you take it.", 16, Look.MUTED))
+	var ways: Array = Scroll.STARTS.keys().filter(func(k: String) -> bool: return Scroll.STARTS[k].lock in [""] + Cycle.open())
+	if _new.scroll and ways.size() > 1:
+		v.add_child(lab("How it begins", 17, Look.GOLD, true))
+		v.add_child(flow(ways.map(func(k: String) -> Button: return chip(Scroll.STARTS[k].name, _new.start == k, func() -> void:
+			_new.start = k
+			_new_sect(replaces, false)))))
+		v.add_child(lab(Scroll.STARTS[_new.start].text + ".", 16, Look.MUTED))
 	var was_lost: bool = g.lost
 	v.add_child(row([btn("Back", func() -> void: show_title(replaces and not was_lost)), btn("Begin", func() -> void:
 		_show_bars()
@@ -2138,7 +2206,8 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)
-		Zh.leave([g.sect, g.me.name])
+		if _new.scroll: Story.begin(g, _new.start, Cycle.open(), Cycle.book().last)
+		Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 		main.save(), true)]))
 
 # --- the contest ---

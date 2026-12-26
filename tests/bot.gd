@@ -8,6 +8,7 @@ func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
 	for s: int in seeds:
 		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
+		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0
@@ -18,7 +19,7 @@ func run(t: Object, seeds: Array) -> void:
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
-		while g.time < most * Data.DAY and (g.endless or not g.won) and not g.lost:
+		while g.time < most * Data.DAY and (g.endless or not g.won or Story.open(g)) and not g.lost:
 			Sim.step(g)
 			still = still + 1 if g.time == last_time else 0
 			last_time = g.time
@@ -40,11 +41,13 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "roam": Events.choose(g, Roam.sensible(g))
 			elif g.event.get("id", "") == "town": Events.choose(g, Town.sensible(g))
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
+			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
 			elif g.event:
 				var open_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
 				Events.choose(g, open_[0] if open_ and (open_[0] == 0 or not open_.has(Events.view(g).options.size() - 1)) else Events.view(g).options.size() - 1)
+			if g.won and not marks.has("won"): marks.won = snappedf(g.time / float(Data.DAY), 0.1)
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
 				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
@@ -55,6 +58,7 @@ func run(t: Object, seeds: Array) -> void:
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
 			if Roam.walking(g) and not g.event: Roam.wander(g)
 			if int(g.time) % 40 == 0 and not Roam.here(g): built = _manage(g, built)
+			if int(g.time) % Data.DAY == 0: _suspect(g)
 			if g.trib: _tribulation(g)
 			while g.bout:
 				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
@@ -67,6 +71,8 @@ func run(t: Object, seeds: Array) -> void:
 		print("  money %s wealth %s late %d halls %s" % [money, g.sects.values().map(func(x: Dictionary) -> int: return x.wealth), g.late, g.halls.values().map(func(x: Dictionary) -> int: return x.done)])
 		money = {}
 		print("  %s" % tally)
+		if g.story.on:
+			print("  scroll foe %s ending %s day %.0f chapter %d known %s late %s tried %s clues %d heart %d seal %d might %.0f fates %s acts %s beaten %d scenes %s" % [g.story.foe, g.story.ending, g.story.get("ended", 0) / float(Data.DAY), g.story.chapter, g.story.known, g.story.late, g.story.tried, g.story.clues.size(), g.story.heart, g.story.seal, g.story.foe_might, g.story.fates.map(func(c: Dictionary) -> String: return c.id), g.story.acts.map(func(a: Dictionary) -> String: return a.kind + ("*" if a.foiled else "")), g.story.beaten, g.story.seen])
 		var ids: Array = g.told.keys()
 		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
@@ -89,6 +95,7 @@ func run(t: Object, seeds: Array) -> void:
 			t.ok(not g.lost, "seed %d lasts" % s)
 			continue
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
+		if g.story.on: t.ok(g.story.ending != "", "seed %d comes to the end of the scroll" % s)
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
 		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
@@ -445,3 +452,19 @@ func _charts(g: Dictionary) -> void:
 	var top := {}
 	for x: Dictionary in c.known: if Charts.lay_problem(g, x) == "" and Charts.odds(g, x) >= 45 and Charts.strength(x) > Charts.strength(Charts.now(g)) + 0.05 and (top.is_empty() or Charts.strength(x) > Charts.strength(top)): top = x
 	if top and g.stock.spirit > top.bill.res.spirit + 10: Charts.lay(g, top.kind)
+
+## Turns a page: a different way each time, a name as soon as only one is left, and at the end whatever is open.
+func _page(g: Dictionary) -> void:
+	var opts: Array = Events.view(g).options
+	var open_: Array = range(opts.size()).filter(func(i: int) -> bool: return opts[i][2])
+	if g.event.beat == "last":
+		var want: Array = [[0], [1, 2, 0], [2, 1, 0], [0]][int(g.seed) % 4]
+		for i: int in want: if i in open_: return Events.choose(g, i)
+	if g.event.beat == "fate": return Events.choose(g, int(g.time) % (opts.size() - 1))
+	Events.choose(g, open_[int(g.time / 7) % open_.size()])
+
+func _suspect(g: Dictionary) -> void:
+	if not Story.open(g) or g.story.chapter < 1: return
+	var guess := Story.hunch(g)
+	Story.watch(g, guess.keys().reduce(func(a: String, b: String) -> String: return a if guess[a] >= guess[b] else b))
+	if Story.left(g).size() == 1 and Story.name_problem(g) == "" and g.event.is_empty(): Story.accuse(g, Story.left(g)[0])

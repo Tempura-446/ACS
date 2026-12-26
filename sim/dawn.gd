@@ -54,7 +54,7 @@ static func hourly(g: Dictionary) -> void:
 
 ## Sets out the three doors for one person.
 static func begin(g: Dictionary, d: Dictionary, scene: String) -> Dictionary:
-	g.next_dawn = g.time + int(Rng.between(g, 9, 16) * Data.DAY * (0.35 if Relics.on(g, "blankbook") else 1.0))
+	g.next_dawn = g.time + int(Rng.between(g, 9, 16) * Data.DAY * (0.35 if Relics.on(g, "blankbook") else 1.0) * (0.5 if Fate.has(g, "rope") else 1.0))
 	d.dawned = g.time
 	return {"id": "dawn", "who": d.id, "scene": scene.format({"n": Lives.short(d)}), "gift": _gift(g, d), "boon": _boon(g, d)}
 

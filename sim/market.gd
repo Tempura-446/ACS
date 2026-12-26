@@ -39,6 +39,7 @@ static func good_name(k: String) -> String:
 # --- the purse and the books ---
 
 static func earn(g: Dictionary, what: String, v: float) -> void:
+	if what != "Gifts": v *= 1.0 + Fate.sum(g, "coin") / 100.0
 	g.market.small += v
 	var whole := floori(g.market.small)
 	g.market.small -= whole

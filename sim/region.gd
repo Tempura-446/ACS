@@ -278,7 +278,7 @@ static func _lost(g: Dictionary, t: Dictionary) -> void:
 	var s := site(g, t.site)
 	if g.region.trips.any(func(o: Dictionary) -> bool: return o.site == t.site and o.stage == "out" and o.aim != "meet"): return
 	for d: Dictionary in t.party.duplicate():
-		if Rng.chance(g, 0.3 + 0.15 * g.hard) and not Relics.saves(g, d):
+		if Rng.chance(g, 0.3 + 0.15 * g.hard) and not Relics.saves(g, d) and not Fate.spares(g, d):
 			d.fell_at = s.id
 			Sim.say(g, "%s never came home from %s." % [d.name, s.name], "bad")
 			t.party.erase(d)
