@@ -2919,7 +2919,7 @@ func test_sounds() -> void:
 		ok(top > 3000 and sum / n > 60, "%s is heard: peak %d mean %d" % [name, top, sum / n])
 		ok(full < n / 200, "%s does not clip: %d of %d" % [name, full, n])
 		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED: ok(absi(w.data.decode_s16(n * 2 - 2)) < 1300, "%s ends quietly: %d" % [name, w.data.decode_s16(n * 2 - 2)])
-		else: ok(absi(w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)) < 9000, "%s has no seam: %d" % [name, w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)])
+		else: ok(absi(w.data.decode_s16(0) - w.data.decode_s16(w.loop_end * 2 - 2)) < 9000, "%s has no seam: %d" % [name, w.data.decode_s16(0) - w.data.decode_s16(w.loop_end * 2 - 2)])
 	for m: Dictionary in Sound.MODES.values() + [Sound.BATTLE]:
 		for i in 30:
 			var last := 0.0
