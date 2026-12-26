@@ -126,7 +126,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	# Someone with a place to hold does not leave it for an enemy who is not coming.
 	if post != null and best > 1.6 and foe.pos.distance_to(post) > Battle.reach(g, d):
 		d.cool -= 1
-		if d.pos.distance_to(post) > 1.5:
+		if d.pos.distance_to(post) > (0.8 if g.battle.order in ["hold", "free"] and Battle.station(g, d) == "" else 1.5):
 			if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10: d.task.path = World.path(g, d.pos, Vector2i((post as Vector2).round()))
 			Brain.walk(g, d)
 		else: d.task.path = []
@@ -196,6 +196,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	if e.hp > 0 or not g.enemies.has(e): return
 	Battle.fell(g, e, by)
 	g.enemies.erase(e)
+	Captives.take(g, e, by)
 	if e.get("exile", -1) >= 0: Saga.down(g, e.exile)
 	_give_back(g, e)
 	Relics.fell(g, e, by)
@@ -362,6 +363,7 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 		# On Merciless, people also go for whoever their element beats.
 		elif g.hard == 2 and e.human: dist += Elements.standing(d, e.get("el", "")) * 4
 		if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" and g.battle.foe.mark == d.id: dist = dist * 0.4 - 1
+		if Spells.hidden(g, d): dist += 60
 		if dist < best:
 			best = dist
 			foe = d
@@ -375,6 +377,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		return
 	if War.on(g) and War.waits(g, e, foe): return
 	e.cool -= 1
+	if e.get("still", 0) > g.time: return
 	if foe and Battle.on(g) and Battle.rests(g, e):
 		var from: Vector2 = e.pos - foe.pos
 		if e.path.is_empty() and from.length() < 7: e.path = World.path(g, e.pos, Vector2i((e.pos + from.normalized() * 4).round().clamp(Vector2.ONE, Vector2(g.w - 2, g.h - 2))))
@@ -623,7 +626,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	if g.hard == 0 and what != "thief" or g.raids < 2 and what == "beast": aims = ["people"]
 	var other := _across(g, at) if plan == "flank" else at
 	for i in n:
-		var hp: float = strength(g)[0] * k[0] * band[1]
+		var hp: float = strength(g)[0] * k[0] * band[1] * (0.84 if g.trap and g.trap == g.next_raid else 1.0)
 		g.enemies.append({"id": g.next_id, "kind": kind, "el": el, "pos": Vector2(other if i % 2 else at) + Vector2(0.3 * (i % 3), 0.3 * (i / 3)), "hp": hp, "max_hp": hp, "atk": strength(g)[1] * k[1] * band[1], "human": human, "path": [], "cool": 0, "aim": aims[i % aims.size()], "loot": {}, "item": {}})
 		g.next_id += 1
 	if human and what != "thief":

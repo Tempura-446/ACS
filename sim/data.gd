@@ -42,6 +42,7 @@ const ROOMS := {
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
 	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts live here, eggs are kept warm, and those who feel at home guard it."},
+	"cell": {"name": "Holding cell", "w": 2, "h": 2, "el": "metal", "units": 12, "extra": {"ore": 2}, "cap": 0, "unlock": 8, "desc": "Keeps three raiders taken alive, dry and fed. Without one there is only the woodshed, and its lock is a joke."},
 	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }

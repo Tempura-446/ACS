@@ -21,14 +21,22 @@ func _today() -> void:
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.PLANS[g.plan].sign + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
-	h.body.add_child(h.btn("Battle plan", h.battle.show, g.raid_warned))
+	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), h.btn("Wait for news", _wait)]))
 	if Demonic.stirring(g): h.body.add_child(h.btn("Whispers", h.dark.show))
 	if g.tablets or g.jars or Husk.astir(g): h.body.add_child(h.btn("Ancestral hall", h.soul.show))
+	if Faith.villages(g): h.body.add_child(h.btn("Incense 香火", h.faith.show))
+	if g.cell: h.body.add_child(h.btn("Prisoners", h.cell.show))
+	_quest()
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.asks(g)
 	if list.is_empty(): h.body.add_child(h.lab("Nothing. The mountain can look after itself today.", 17, Look.MUTED))
+	var easy := Steward.simple(g).size()
+	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
+		if Steward.settle_simple(g): h.main.sfx.play("good")
+		h.main.save(), true))
 	for a: Dictionary in list:
+		if a.to == -7: continue
 		var buttons := []
 		for x: Array in a.acts:
 			buttons.append(h.btn(x[0], func() -> void:
@@ -53,6 +61,28 @@ func _coming(el: String) -> void:
 	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor"] and Items.element(it) == Elements.answer(el))
 	aid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	for it: Dictionary in aid.slice(0, 2): h.body.add_child(h.btn("%s in the stores would help" % it.name, func() -> void: h.stores._item(it)))
+
+## What the sect has said it will do, or the three things it might.
+func _quest() -> void:
+	var q: Dictionary = g.quest
+	if q.now:
+		h.body.add_child(h.section("Our undertaking 宏愿"))
+		h.body.add_child(h.row([h.lab(Quest.text(q.now), 18, Look.TEXT, true), h.live(h.lab("", 17, Look.GOLD, true, false), "text", func() -> String: return "%d of %d" % [Quest.done(g), g.quest.now.n] if g.quest.now else "")]))
+		h.body.add_child(h.bar(func() -> float: return Quest.done(g) / float(g.quest.now.n) if g.quest.now else 1.0, Look.GOLD, 10))
+		h.body.add_child(h.lab("%d days left. %s" % [Quest.days_left(g), Quest.gift_text(g, q.now)], 16, Look.MUTED))
+	elif q.offers:
+		h.body.add_child(h.section("Choose an undertaking 宏愿"))
+		h.hint("quest", "Say one of them aloud, and the sect has ten days for it. The other two are forgotten.")
+		for i: int in q.offers.size():
+			var x: Dictionary = q.offers[i]
+			h.body.add_child(h._card(h.col([h.row([h.lab(Quest.KINDS[x.kind].name, 18, Look.TEXT, true)]), h.lab(Quest.text(x) + ".", 16), h.lab(Quest.gift_text(g, x), 16, Look.GOLD)], 0), func() -> void:
+				if Quest.swear(g, i): h.main.sfx.play("gong", 1.1, -6)
+				h.main.save()))
+
+## Lets the days run until there is something only the master can decide.
+func _wait() -> void:
+	h.close_sheet()
+	h.main.wait()
 
 func _orders() -> void:
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
@@ -102,6 +132,9 @@ func _go(id: String, where: String) -> void:
 		"core": h.core.show()
 		"talismans": h.talisman.show()
 		"refine": h.refine.show()
+		"cell": h.cell.show()
+		"faith": h.faith.show()
+		"desk": show()
 		"person":
 			for d: Dictionary in g.disciples:
 				if id == "law" and not d.law and d.qi >= 40 or id == "break" and Cultivation.can_break(d) or id == "fork" and d.stage >= 4 and not d.path or id == "trib" and d.stage >= 6 or id == "loyal" and d.loyal < 40 or id == "marks" and Laws.points(d) > 0 or id == "flesh" and Flesh.suits(d):

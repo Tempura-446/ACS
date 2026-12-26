@@ -40,6 +40,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if Flags.flow(g, d.pos): out.append([Flags.PATTERNS.spring.name, Flags.flow(g, d.pos)])
 	if d.get("severed", ""): out.append(["A bond cut in two", -6])
 	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
+	if Faith.qi(g, d): out.append(["Incense from the villages", Faith.qi(g, d)])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])
 	if Hardship.mod(g, "qi", 0): out.append([Hardship.LIST[g.want.id].name, int(Hardship.mod(g, "qi", 0))])

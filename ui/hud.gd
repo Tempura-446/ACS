@@ -58,6 +58,9 @@ var law := LawPage.new()
 var core := CorePage.new()
 var talisman := TalismanPage.new()
 var refine := RefinePage.new()
+var spell := SpellPage.new()
+var cell := CellPage.new()
+var faith := FaithPage.new()
 var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
@@ -180,7 +183,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -447,7 +450,7 @@ func _process(dt: float) -> void:
 		elif g.report.get("show", false) and not sheet.visible: desk.show()
 
 func _refresh_alerts() -> void:
-	var list := Sim.alerts(g) if place.visible == false else []
+	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) else []
 	var sig := str(list)
 	if sig == _alert_sig: return
 	_alert_sig = sig
@@ -471,7 +474,7 @@ func follow(text: String, to: int) -> void:
 	if to >= 0:
 		if text.contains("promise") or text.contains("rank") or text.contains("leave"): _tab = "Talk"
 		elif text.contains("raise"): _tab = "Work"
-		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break"): _tab = "Qi"
+		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break") or text.contains("spell"): _tab = "Qi"
 		elif text.contains("demon"): _tab = "Life"
 		open_disciple(to)
 	elif to == -2:
@@ -490,6 +493,8 @@ func follow(text: String, to: int) -> void:
 	elif to == -10: flags.show()
 	elif to == -11: dark.show()
 	elif to == -14: soul.show()
+	elif to == -15: cell.show()
+	elif to == -16: faith.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -744,6 +749,7 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
 	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
 	if d.stage or d.flesh.on: law.doors(d)
+	spell.section(d)
 	if not d.law:
 		body.add_child(section("Choose a law"))
 		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi, and every mark.", 16, Look.MUTED))
@@ -889,6 +895,7 @@ func open_room(id: int) -> void:
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
+		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
@@ -1154,6 +1161,8 @@ func _site_panel() -> void:
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
 	_land(into, s)
+	faith.panel(into, s)
+	spell.panel(into, s)
 	var aims := _aims(s)
 	if not aims.has(_aim): _aim = aims[0]
 	into.add_child(section("Send a party, %d hours each way" % Region.hours(s)))
@@ -1296,6 +1305,8 @@ func _flag_note() -> void:
 	_note.text = words + " You have %d stone, %d spirit." % [g.stock.stone, g.stock.spirit]
 
 func cancel_place() -> void:
+	main.casting = {}
+	main.valley.marks = []
 	main.valley.paint_flags = false
 	main.valley.ghost = {}
 	main.tool = ""

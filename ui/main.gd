@@ -23,6 +23,9 @@ var _down_at := 0
 var _drag_ghost := false
 var _glide := Vector2.ZERO
 var config := ConfigFile.new()
+var casting := {}  ## {id, k}: someone is about to cast a spell, and the next tap says where
+var waiting := false  ## the days run fast until something comes up
+var _wait_for := {}
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var _away := false  ## the view is on somebody else's mountain
@@ -105,13 +108,28 @@ func save() -> void:
 	if not playing: return
 	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
 
+const RUSH := 60.0  ## steps a second while waiting for news
+
+## Runs the days quickly until something needs the master: a new matter on the desk, an attack, an event, or the third day.
+func wait() -> void:
+	if g.enemies or War.on(g): return
+	waiting = true
+	speed = maxi(1, speed)
+	_wait_for = {"keys": Steward.asks(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
+
+func _news() -> bool:
+	if g.event or g.trib or g.bout or g.enemies or g.guests or g.lost or War.on(g) or g.time >= _wait_for.until: return true
+	if g.raid_warned and not _wait_for.warned or Person.everyone(g).size() < _wait_for.folk: return true
+	return Steward.asks(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
+
 func set_speed(s: int) -> void:
+	waiting = false
 	if s == 0 and speed != 0: before_pause = speed
 	speed = s
 
 ## Steps of the world in one second of play.
 func steps() -> float:
-	return PACES[pace][1] * SPEEDS[speed]
+	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed]
 
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
@@ -132,12 +150,17 @@ func _process(dt: float) -> void:
 		if _away:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
-	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
+	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
 		while _debt >= 1:
 			_debt -= 1
 			Sim.step(g)
+			if waiting and int(g.time) % 10 == 0 and _news():
+				waiting = false
+				speed = 1
+				_debt = 0
+				hud.toast("Something needs you", "good")
 	if playing:
 		_save_in -= dt
 		if _save_in <= 0:
@@ -251,6 +274,9 @@ func _tap(screen: Vector2) -> void:
 	if valley.ghost:
 		_ghost_to(w)
 		return
+	if casting:
+		hud.spell.fall(w / Art.T)
+		return
 	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
@@ -262,6 +288,11 @@ func _tap(screen: Vector2) -> void:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
+	for p: Dictionary in g.cell:
+		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
+			sfx.play("tap")
+			hud.cell.show(p.id)
+			return
 	var spot := Vector2i((w / Art.T).floor())
 	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1 and not World.room_at(g, spot):
 		sfx.play("tap")

@@ -91,7 +91,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.spell.ready(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -99,6 +99,35 @@ func refresh() -> void:
 		c.queue_free()
 	h.orders.add_child(h.col(_bar(), 6))
 	h._layout.call_deferred()
+
+## All the orders, or only a line about the fight and the few buttons that matter most, so that the fight can be seen.
+var full := false
+
+func _toggle() -> Button:
+	var c := h.chip("Less" if full else "Command", false, func() -> void: full = not full)
+	c.add_theme_font_size_override("font_size", 16)
+	return c
+
+func _slim(out: Array) -> Array:
+	# One line of what is going on: their sign if they gave one, else how the formations meet.
+	var line: Control = out[0] if out else h.lab("They are coming.", 17, Look.MUTED)
+	for c: Control in out: if c is Label and (c.text.begins_with("It draws") or c.text.begins_with("Their captain:")): line = c
+	for c: Control in out: if c != line: c.queue_free()
+	var last := [_toggle()]
+	if not b.used: last.append(h.btn(Battle.ACTS[b.act][0], func() -> void:
+		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if War.on(g): last.append(_leave())
+	elif b.used: last.append(h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto))
+	for c: Control in last:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_theme_font_size_override("font_size", 16)
+	var all := [line, h.row(last, 6)]
+	var arts := h.spell.bar(2)
+	if arts: all.append(arts)
+	return all
+
+func _leave() -> Button:
+	return h.btn("Retreat", func() -> void: h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on"))
 
 func _bar() -> Array:
 	var out := []
@@ -120,6 +149,7 @@ func _bar() -> Array:
 		out.append(h.lab(o[1] % (Lives.short(who) if who else "one of us") if "%s" in o[1] else o[1], 16))
 	elif head: out.append(h.lab("Their captain is watching us.", 17, Look.MUTED))
 	elif foe: out.append(h.lab("Their captain is down. They fight each for themselves.", 17, Look.tone("good")))
+	if not full: return _slim(out)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	for s: String in ["h_separation", "v_separation"]: grid.add_theme_constant_override(s, 6)
@@ -143,10 +173,10 @@ func _bar() -> Array:
 		c.tooltip_text = Battle.ORDERS[k][1]
 		grid.add_child(c)
 	out.append(grid)
-	var last := [h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
+	var last := [_toggle(), h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
 	if not b.used: last.push_front(h.btn(Battle.ACTS[b.act][0], func() -> void:
 		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
-	if War.on(g): last.append(h.btn("Retreat", func() -> void: h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on")))
+	if War.on(g): last.append(_leave())
 	for c: Control in last:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_font_size_override("font_size", 16)
@@ -156,6 +186,8 @@ func _bar() -> Array:
 		c.add_theme_font_size_override("font_size", 16)
 		out.append(c)
 	out.append(h.row(last, 6))
+	var arts := h.spell.bar()
+	if arts: out.append(arts)
 	var papers := Talisman.in_fight(g)
 	if papers and g.fu.thrown < Talisman.THROWN and not b.auto:
 		var line := papers.slice(0, 5).map(func(k: String) -> Button:

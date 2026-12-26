@@ -318,7 +318,7 @@ static func _cut(g: Dictionary, x: Dictionary, foes: Array, p: float) -> void:
 	if bolt and foes and int(g.time) % 40 == 0:
 		var e: Dictionary = foes.filter(func(o: Dictionary) -> bool: return g.enemies.has(o)).reduce(func(a: Variant, b: Dictionary) -> Dictionary: return b if a == null or b.hp > a.hp else a, null) if foes.any(func(o: Dictionary) -> bool: return g.enemies.has(o)) else {}
 		if e:
-			g.fx.append({"pos": x.mid, "to": e.pos, "kind": "bolt"})
+			g.fx.append({"pos": x.mid, "to": e.pos, "kind": "bolt", "el": Flags.by_id(g, x.eye).get("el", "metal")})
 			Combat._hit_enemy(g, e, e.max_hp * 0.13 * bolt, {}, "wood")
 
 static func _cut_us(g: Dictionary, x: Dictionary, foes: Array, p: float) -> void:

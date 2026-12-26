@@ -72,6 +72,7 @@ static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
+	if party.any(func(d: Dictionary) -> bool: return Spells.hidden(g, d)): more += 12
 	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
 	more += Elements.odds(party, Elements.site(s, aim))
 	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
