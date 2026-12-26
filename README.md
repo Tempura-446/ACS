@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.12.0`)
+## Latest Release (`v0.13.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.12.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.12.0/Cloudroot-0.12.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.12.0/Cloudroot-0.12.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.13.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.13.0/Cloudroot-0.13.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.13.0/Cloudroot-0.13.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.13.0, spirit beasts and formations 灵兽与阵法**: Find eggs, keep them warm, and raise what hatches. Beasts change form, and you choose which way; one that trusts a disciple can be bound to them by blood. Plant flags where raids meet us, and their elements become mist, blades of light or thunder. Enemy captains hunt the weak flag, and on their mountains we hunt theirs.
 - **v0.12.0, the pill furnace and the forge 丹炉与器炉**: Work the fire yourself, breath by breath, and open the lid when it is ripe. Find pill recipes nobody has written down and name them, set beast cores into blades, melt old gear for star iron, and look for five fires older than people. The best pills draw lightning, and every pill leaves a little poison.
 - **v0.11.0, secret realms 秘境**: Every couple of weeks a gate opens for three days. Lead up to four people through a map of chambers, past sealed doors, guardians and a rival sect, to the one treasure at the heart, and get out before the air is gone.
 - **v0.10.0, 简体中文**: The whole game in simplified Chinese, written in the language of xianxia novels.
@@ -57,7 +58,7 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `steward.gd` the morning desk, standing orders and explanations, `hardship.gd` hard seasons, `heir.gd` who comes after you,
 `saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain,
 `relics.gd` the things there is only one of, `dawn.gd` sudden revelations, `stats.gd` attributes, skills and obsessions,
-`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `realm.gd` secret realms, `furnace.gd` the pill furnace and the forge, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
+`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `realm.gd` secret realms, `furnace.gd` the pill furnace and the forge, `beasts.gd` spirit beasts, `flags.gd` formations drawn with flags, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
 `ui/zh.gd` puts what the rules wrote into Chinese with the sentences in `lang/zh.tsv`.
 `ui/pictures.gd` puts finished pictures from `art/pictures` in the place of drawn ones; `docs/ART.md` has their names and sizes.
 `AGENTS.md` says who works on what.

@@ -159,7 +159,8 @@ static func _take_off(g: Dictionary, d: Dictionary) -> void:
 	for it: Dictionary in Items.all_of(d):
 		it.loan = false
 		if Relics.bound(it): Relics._grieve(g, d, it.unique, false)
-		elif it.slot != "beast": g.vault.append(it)
+		elif it.slot == "beast": Beasts.join(g, it)
+		else: g.vault.append(it)
 	d.gear = {}
 	d.bag = []
 	Person.remove(g, d, false)

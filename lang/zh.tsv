@@ -2904,7 +2904,7 @@ The next raid is not foretold yet	下次来犯尚未卜得
 %d beasts still growing	尚有 %d 只灵兽在成长
 The formation is %d%% charged: raiders hit %d%% softer, towers %d%% harder	大阵已蓄灵 %d%%：来敌出手轻 %d%%，护山塔重 %d%%
 %d places still in the mist	尚有 %d 处地方隐于雾中
-Bring %d %s	上缴 %d %s
+Gather %d %s	采集 %d %s
 Refine	炼制
 Refine %d %s	炼制 %d %s
 Make %d %s	制作 %d %s
@@ -5042,3 +5042,293 @@ In Stores, under Pills, you can work the furnace by hand. Keep the heat where th
 Bank it	压低炉火
 An iron fan	铁扇
 A jade flute	玉笛
+Bold	勇猛
+Bites a fifth harder, and is hurt more often.	出口重两成，也更易负伤。
+Trusts sooner, and bites a little softer.	更易亲近，出口稍轻。
+Sly	狡黠
+Often slips out of a blow. Steals now and then.	常能卸去来招。偶尔偷嘴。
+Lazy	慵懒
+Eats every other day, and grows a little slower.	隔日一食，成长稍慢。
+Grows faster. Trusts slowly, and will not touch plain rice.	成长更快。不易亲近，且不屑灵米。
+Playful	贪玩
+Whoever plays with it is happier for longer.	与之嬉戏者，欢喜更久。
+Finds its own	自行觅食
+Costs nothing, and adds nothing	无所耗，亦无所益
+Spirit rice	灵米
+1 rice a day. Growth +1	每日灵米一份，成长 +1
+1 herb a day. Growth +2.5	每日灵草一株，成长 +2.5
+Qi pills	聚气丹
+1 Qi gathering pill a day. Growth +5	每日聚气丹一枚，成长 +5
+Flame-mane wolf	焰鬃狼
+Its bites burn: half as much again.	噬咬带火，伤敌再添五成。
+Moon-howl wolf	啸月狼
+Its howl stops whoever it goes for in mid-stride.	一声长啸，所扑之敌为之足僵。
+Shadow lynx	影猞猁
+Hits twice as hard while an enemy is still unhurt.	敌未负伤时，出爪重一倍。
+Cloud-step lynx	踏云猞猁
+Leads its friend out of the way of one blow in eight.	八招之中，能引主人避开一招。
+Iron-tusk boar	铁牙猪
+Knocks enemies off their feet, and breaks formation flags in half the time.	冲撞令敌立足不稳，拔除阵旗只需一半工夫。
+Treasure-nose boar	寻宝猪
+Digs up rare herbs, ore and spirit stones around the valley.	在谷中拱出灵药、矿石与灵石。
+Sword-feather crane	剑羽鹤
+Its wings catch a second enemy standing near the first.	双翼如剑，可波及近旁另一敌。
+Cloud-riding crane	凌云鹤
+Scouts secret realms without using any air, and always comes back.	入秘境探路不耗气息，且必能归来。
+Dark-armour tortoise	玄甲龟
+Takes one blow in four upon its shell.	四招之中，以甲壳代主承受一招。
+River-chart tortoise	洛书龟
+The lines on its back are a chart. Our formations are a sixth stronger.	背上纹路即是洛书。本门阵法威力添一成六。
+Old blood	返祖
+Something much older looks out of its eyes. It fights a third harder.	它眼中似有上古之物在望。战力添三成有余。
+Open mind	通灵
+It understands every word, and answers some. One day it may ask for more.	人言句句皆懂，偶有应答。终有一日，或有所求。
+At their side	随侍左右
+Fights beside them, and scouts secret realms	与主并肩而战，并为秘境探路
+Guards the garden	镇守兽园
+Stays at home and goes for whoever comes near the beast garden, thieves too	留守山门，凡近灵兽园者必扑之，盗贼亦然
+ordinary blood	凡种
+good blood	良种
+rare blood	异种
+%s changed in front of my eyes	%s在我眼前化了形
+A night of light over the beast garden. In the morning %s stands there: %s.	灵兽园上，彻夜灵光。天明时，①立于其间，已是②。
+%s went up to the ridge alone, and came down different: %s.	①独自登上山脊，归来时已然不同：②。
+%s dug up %s and would not let go of it for an hour.	①拱出一株②，叼着半日不肯松口。
+Three measures of rice are gone, and %s has flour on its nose.	少了三斗灵米，而%s鼻尖上沾着米粉。
+%s was gone in the morning. It had not been happy here.	天明时，%s已不见踪影。它在此处并不快活。
+Its own element	与其同属
+%s feeds %s	%s生%s
+%s harms %s: it will be ill	%s克%s：食之必病
+Goes down well enough	尚可入口
+An hour with %s	与%s相伴片刻
+%s came to me first	%s头一个奔向我
+It is at someone's side already	它已随侍他人
+%s has a beast already	%s已有灵兽
+It looks past %s. They are not strong enough for it	它对%s视若无睹。其人修为尚不足以服它
+The master trusted me with %s	掌门将%s托付于我
+They took %s away from me	他们把%s从我身边带走了
+It has to be at someone's side first	须先有人相伴
+They are bound already	血契已成
+It was bound to %s, and will not be bound again	它曾与%s结契，此生不再结第二回
+%s will not cut that finger twice	%s不愿再割一次指尖
+Too young. It has to be of the second order	尚且年幼，须至二阶
+It does not trust them enough yet: %d of %d	信任尚浅：%d/%d
+They are away	其人在外
+Bound in blood	血契初成
+%s and I are one life now	我与%s，从此性命相连
+%s and %s are bound by blood. What happens to one, the other will feel.	%s与%s结下血契。一方有事，另一方必有所感。
+%s stopped at the edge of the trees, looked back once, and was gone.	%s行至林边，回望一眼，便没入林中。
+%s lies down where %s used to sleep, and does not eat for three days. It will never be quite the same.	①卧在②昔日安歇之处，三日不食。它再也不是从前的模样了。
+%s died for me	%s为我而死
+%s is dead. %s sat with it until the lamps burned out. A part of them went with it.	①死了。②守在它身旁，直至灯油燃尽。其心亦有一半随之而去。
+%s threw itself in front of %s, and has to be carried home. It will need four days.	①以身挡在②之前，伤重须人抬回，需将养四日。
+%s smelled them first: thieves!	%s最先嗅出不对：有贼！
+Under %s's coat	藏在%s衣襟之下
+Someone we once let go has left this in the straw	昔日放归山林的故友，将此物留在草窝之中
+%s: an egg, green as moss, and warm.	%s：灵兽蛋一枚，碧若青苔，触手温热。
+%s: an egg, red as a coal, and warm.	%s：灵兽蛋一枚，赤若炭火，触手温热。
+%s: an egg, brown as a field, and warm.	%s：灵兽蛋一枚，褐若田土，触手温热。
+%s: an egg, white as frost, and warm.	%s：灵兽蛋一枚，白若秋霜，触手温热。
+%s: an egg, black as a well, and warm.	%s：灵兽蛋一枚，黑若深井，触手温热。
+%s opened its eyes and looked at me	%s睁开眼，望着我
+The %s egg has hatched. %s blinks at the light.	①属灵兽蛋已破壳。②对着亮光直眨眼。
+The %s egg has hatched. %s blinks at the light, and then at %s.	①属灵兽蛋已破壳。②先对着亮光眨眼，又望向③。
+Still breathing	一息尚存
+When the others had gone, one %s was still lying by the wall. It showed its teeth, but it did not get up.	兽群退去，墙边仍卧着一头%s。它龇着牙，却没能站起来。
+Let %s go to it	让%s上前
+%d%%: it comes home with us. Otherwise %s is bitten	%d%% 可带回山门。否则%s会被咬伤
+Bind the wound and let it go	包扎伤口，放它归山
+Lose 2 herbs, virtue +4. Beasts remember	耗灵草 2，德行 +4。灵兽记恩
+End it quickly	给它个痛快
+Gain a beast core and 2 hides	得妖丹一枚，兽皮 2
+A stranger in the beast garden 化人	灵兽园中的陌生人
+There is a young person sitting in the straw where %s slept. They have its eyes.	%s平日安睡的草窝里，坐着一位少年人，生着它的眼睛。
+"I have listened to all of you for so long," they say.	“我听你们说话，听了好久好久。”那人道。
+"May I stay? As one of you, this time."	“我可以留下么？这一回，做你们中的一个。”
+Welcome them as a disciple	收入门墙
+%s takes human shape and joins the sect	%s化为人形，拜入本门
+Tell them the world is wide	告诉它天地广大
+%s goes to see it. Virtue +10, fame +5	%s去看这天地。德行 +10，声望 +5
+Ask them to wait a little	请它再等一等
+They will ask again	日后还会再问
+%s sat down beside it and talked about nothing until it put its head down. We will call it %s.	①在它身旁坐下，絮絮说些闲话，直到它垂下头来。我们便唤它②。
+It bit %s to the bone, and ran.	它一口咬至%s骨上，转身逃了。
+It limped into the trees without looking back.	它一瘸一拐没入林中，不曾回头。
+%s went to see the world, and waved	%s去看天地了，还挥了挥手
+%s bowed at the gate the way people do, a little too low, and went to see the sea.	%s在山门前学着人的样子作揖，腰弯得低了些，便去看海了。
+%s has hands now, and still leans on me	%s如今有手了，却仍爱靠着我
+%s took human shape. They have chosen the name %s, and keep forgetting to use the stairs.	①化为人形，自取其名曰②，只是总忘了走台阶。
+Born a beast 妖身	妖身
+20% more health. Was a spirit beast once, and still sleeps curled up.	气血添两成。前身乃是灵兽，至今仍蜷身而眠。
+A bond cut in two	血契断绝
+Half of them is gone	半心已逝
+playing with the beasts	与灵兽嬉戏
+Spirit beasts live here, eggs are kept warm, and those who feel at home guard it.	灵兽居所。可温养灵兽蛋，安居于此者自会守园。
+The beast garden	灵兽园
+Bound to %s	与%s结有血契
+At the side of %s	随侍%s
+In the garden	在灵兽园中
+Sleeps in the yard	睡在院中
+About to change form	即将化形
+Unwell for %d more hours	尚需休养 %d 小时
+Beasts grow by what they eat and trust whoever spends time with them. At fifty trust, a beast of the second order and its friend can be bound by blood. Then it fights beside them.	灵兽因食而长，与常伴之人相亲。至二阶且信任达五十，便可与主人结下血契，此后并肩而战。
+Without a beast garden they grow at half the speed, and eggs take twice as long.	没有灵兽园，灵兽成长减半，灵兽蛋孵化亦慢一倍。
+The garden is crowded: %d live where %d would be comfortable. They are losing trust in us.	兽园拥挤：可容 ② 只，今有 ① 只。它们对本门渐生嫌隙。
+No beasts yet. Eggs lie in lairs, vales and secret realms, and after a raid of beasts one of them may still be breathing.	尚无灵兽。兽穴、野谷与秘境中皆有灵兽蛋；妖兽来袭之后，或有一头尚存气息。
+%s egg	%s属灵兽蛋
+%s keeps it warm	由%s温养
+Nobody keeps it warm. Tap to choose someone	无人温养，点此择人
+Hatches in about %d days	约 %d 日后破壳
+Who keeps it warm?	由谁温养？
+It will take whoever it sees first for its own.	它睁眼先见到谁，便认谁为主。
+Grace %d	风仪 %d
+Nobody is free for it.	眼下无人可托。
+All beasts	全部灵兽
+Growth	成长
+Trust	信任
+Fully grown	已然长成
+%d of 100	%d/100
+Its favourite is %s.	它最亲近%s。
+Its favourite	它最亲近之人
+It still looks for %s in the evenings.	每到黄昏，它仍在寻找%s。
+Other things	其他
+Give it another name	另取一名
+Let %s go?	放%s归山？
+It goes back to the mountains for good. Virtue +2, and beasts remember kindness.	它将重归山野，不复返。德行 +2，灵兽亦记恩情。
+The change of form 化形	化形
+The last change 蜕变	蜕变
+It has stopped eating and looks at you. Which way should it go? It cannot be undone.	它停了进食，望着你。该走哪条路？此事无可反悔。
+Whoever keeps it: %s	伴其左右者：%s
+What it eats	喂养
+It is fully grown, and eats for company.	它已长成，进食只为作伴。
+It loves this	它最爱此物
+It will not touch plain rice.	寻常灵米，它不屑一顾。
+It has had something strong today. Tomorrow again.	今日已进大补之物，明日再喂。
+%s. Growth +%d	%s。成长 +%d
+A pill of our own. Growth +%d	本门自创之丹。成长 +%d
+At whose side	随侍何人
+It belongs to nobody. Once it is grown a little, it helps to guard the garden.	尚无主人。稍长之后，便会帮着守园。
+Entrust it to someone	托付于人
+Entrust %s	托付%s
+It keeps all its trust with its favourite, and loses some with anyone else.	托付给它最亲近之人，信任不减；换作旁人，则有所减损。
+Beasts %d	驯兽 %d
+Bound by blood 血契	血契
+They are ready. A drop of blood from each, and it fights beside %s from then on. If one dies, the other will never quite recover.	时机已至。各取一滴心血，此后它便与%s并肩而战。若一方身死，另一方此生难愈。
+Bind them by blood 血契	结下血契
+Bind them?	结下血契？
+%s and %s, for life.	%s与%s，此生不离。
+Bind them	结契
+Take it back to the garden	带回灵兽园
+Take %s back?	带回%s？
+%s will be hurt by it.	%s会因此伤心。
+Its name	它的名字
+Call it this	便唤此名
+See the beasts	查看灵兽
+Spirit beasts, %d	灵兽 %d 只
+%s is about to change form	%s即将化形
+Spirit beasts 灵兽	灵兽
+A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.	灵兽因食而长，与常伴之人相亲。宜为其筑灵兽园。信任既深，人兽可结血契，此后并肩而战。半成之时，灵兽化形，走哪条路由你定夺。
+Send %s ahead	遣%s探路
+No air. Shows the next two rows as they are	不耗气息。照见前方两重虚实
+1 air. Shows the next two rows as they are	耗气息 1。照见前方两重虚实
+No air. Shows the next two rows as they are. One time in six it comes back hurt	不耗气息。照见前方两重虚实。六回中有一回带伤而归
+1 air. Shows the next two rows as they are. One time in six it comes back hurt	耗气息 1。照见前方两重虚实。六回中有一回带伤而归
+%s ran ahead, and came back telling everything with its ears.	%s奔去前方，归来时抖着耳朵，将所见尽数道来。
+%s came back limping, but it came back, and it had seen what lies ahead.	%s一瘸一拐地归来，但终究归来了，前路虚实皆已看清。
+Let %s hold out a hand	让%s伸出手去
+%d%%: one of its young comes with us. Otherwise it wakes, and everyone starts the fight with 15%% less health	%d%% 可带走一只幼兽。否则它便惊醒，人人先损一成半气血再战
+It breathed on %s's palm for a long time. Then something small climbed out from behind it and followed them.	它对着%s的掌心呼吸良久。而后有个小东西自它身后爬出，跟了上来。
+So is the egg it was lying on.	它身下的灵兽蛋亦是温热。
+Five Elements Great Formation	五行大阵
+Half of everything the others do.	兼具诸阵之效，各得其半。
+Killing Ground	绝杀阵
+Blades of light cut whoever comes inside.	光刃纵横，入阵者皆受其伤。
+Thunder Call	引雷阵
+Lightning strikes the strongest enemy inside, again and again.	天雷接连劈向阵中最强之敌。
+Thick Earth Formation	厚土阵
+Our people inside take less from every blow, and the ground holds the enemy's feet.	阵中弟子受创减轻，来敌双足如陷泥淖。
+Lost Path Mist	迷踪阵
+Attackers inside walk slowly, and in circles.	来敌入阵则步履迟滞，原地打转。
+Qi Gathering Formation	聚灵阵
+Qi flows faster for whoever meditates inside, and wounds close by themselves.	阵中打坐者聚气更快，伤口亦自行愈合。
+Not here	此处不可
+We can hold %d flags at once	至多可立阵旗 %d 面
+Nothing can stand here	此处无法立旗
+Too close to another flag	距另一面阵旗过近
+A formation flag stands here	此处立有阵旗
+%d flags	阵旗 %d 面
+An even ring	环列匀称
+An uneven ring	环列不匀
+Elements on their own sides	五行各归其位
+Neighbours feed one another	邻旗相生
+Neighbours fight one another	邻旗相克
+Flags on a ley line	旗立灵脉之上
+Spread thin	布阵过疏
+Our formation master	本门阵师
+The chart on the tortoise's back	龟背洛书
+The great formation is tuned	大阵调校得宜
+The %s has gone dark. There are no spirit stones left to feed it.	%s已然熄灭，再无灵石可供其燃。
+The flags are lit: %s.	阵旗已燃：%s。
+They will remember where our flags stood	他们会记住本门阵旗的方位
+Their captain points at one of our flags.	敌方首领抬手，指向本门一面阵旗。
+We pulled down one of their flags	我等拔去对方一面阵旗
+They pulled down our %s flag	对方拔去本门%s旗
+The %s flag is down. The %s holds, but thinner.	%s旗已倒。%s尚在，威力已减。
+Their %s flag is down. The %s holds, but thinner.	对方%s旗已倒。%s尚在，威力已减。
+The %s flag is down, and the %s with it.	%s旗已倒，%s随之而破。
+Their %s flag is down, and the %s with it.	对方%s旗已倒，%s随之而破。
+%s has set a broken flag upright again.	%s将一面断旗重新立起。
+A formation flag is broken	有阵旗折断
+Mend it: %s	修补：%s
+Formations 阵法	护山阵法
+Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.	相邻立下三面以上阵旗，便连成一阵。五行定其效用，方位匀称与否定其威力。燃阵须耗灵石。敌方首领会寻阵眼所在，并牢记于心。
+Weak flag	阵眼
+Stays by the weak flag of our formation	守在本门阵眼之旁
+Formation flags, %d	阵旗 %d 面
+Two of us break their flags	两人拔旗
+Leave their flags alone	不理敌旗
+Formations	阵法
+Formation flags	阵旗
+Three or more make a formation that fights for us.	三面以上连成一阵，为本门御敌。
+Three or more flags near one another make a formation. It works on whoever stands inside the lines, so plant it where raids meet us. The map shows those places while you plant.	三面以上阵旗相邻，便成一阵，只对线内之人生效，故宜立于来敌交锋之处。立旗之时，图上会标出这些地方。
+Our flags stand at home.	本门阵旗立于山门。
+%d of %d flags	阵旗 %d/%d
+%s each	每面 %s
+Plant flags	立旗
+Mend a flag, %d broken: %s	修补一面，折断 %d：%s
+Light them when a raid comes	来敌之时自行燃阵
+They go out again when it is over	战罢自熄
+%d flags stand alone. They need two others within nine tiles.	%d 面阵旗孤立无援。九格之内须另有两面。
+The patterns	阵图
+Wood belongs in the east, fire in the south, metal in the west, water in the north. Earth is at home anywhere.	木居东，火居南，金居西，水居北。土居中央，随处皆宜。
+Loose flags	散旗
+These %d flags do not make a pattern. See below what each one needs.	此 %d 面阵旗不成阵图。各阵所需，见于下方。
+Power %d%%	威力 %d%%
+Burning	已燃
+Dark	未燃
+The %s flag is its weak point 阵眼. If that one falls, the rest hardly holds. Someone can be told to guard it in the battle plan.	%s旗便是阵眼。此旗一倒，余者难支。可在战阵方略中命人镇守。
+Put it out	熄阵
+Light it: %d spirit	燃阵：灵石 %d
+On the map	图上查看
+It burns %d spirit stones every six hours, until you put it out.	每三个时辰耗灵石 %d，直至熄阵。
+Who has seen them	谁曾见过
+Knows %d%%	已识 %d%%
+They walk around what they know, and bring people for it. Move the flags, and they have to learn again.	既已识破，便会绕行，并带足人手。移动阵旗，他们便须从头学起。
+Weak point	阵眼
+The last raid met us here	上次来敌交锋于此
+%d of %d flags. %s each.	阵旗 %d/%d。每面 %s。
+Tap a flag to take it up.	点选阵旗，即可收起。
+%s, power %d%%.	%s，威力 %d%%。
+%d flags together, but no pattern yet.	%d 面相连，尚不成阵。
+Stands alone so far.	尚孤立一处。
+%s is at home in the east.	%s居东方。
+%s is at home in the south.	%s居南方。
+%s is at home in the west.	%s居西方。
+%s is at home in the north.	%s居北方。
+Earth is at home anywhere.	土随处皆宜。
+You have %d stone, %d spirit.	现有石料 %d，灵石 %d。
+Set it free	放归山林
+Everything they find goes into our stores: +%d %s.	所得尽归本门库房：② +①。
+One person needs about %d days.	一人约需 %d 日。
+Legendary beast, %s	传说灵兽，%s
+Old Reed Shrine	古苇祠

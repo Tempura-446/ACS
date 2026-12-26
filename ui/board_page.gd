@@ -35,10 +35,15 @@ func _paper(m: Dictionary) -> Control:
 	if d: state = "%s is on it" % Lives.short(d)
 	var c := h.col([h.lab(Board.text(g, m), 18, Look.TEXT, true),
 		h.row([h.lab("%s pays %s" % [Board.poster(g, m), Board.pay_text(m).to_lower()] if m.pay or m.item else "%s asks a favour" % Board.poster(g, m), 16, Look.GOLD if m.official else Look.MUTED), h.lab(state, 16, Look.tone("good") if d else Look.MUTED, false, false)])], 2)
+	if m.kind == "gather" and m.official: c.add_child(h.lab(_gain(m), 16, Look.MUTED))
 	if d and m.n > 1: c.add_child(h.bar(func() -> float: return m.have / float(m.n), Look.GOLD, 6))
 	if not m.official: return _frame(c)
 	c.add_child(h.row([h.btn("Take it down", func() -> void: Board.remove(g, m))]))
 	return _frame(c)
+
+## Who ends up with what: the finds are the sect's, the reward is theirs.
+func _gain(m: Dictionary) -> String:
+	return "Everything they find goes into our stores: +%d %s." % [m.n, Data.RES_NAME[m.what].to_lower()]
 
 func _frame(c: Control) -> Control:
 	var p := PanelContainer.new()
@@ -115,12 +120,15 @@ func _compose_body() -> void:
 	var ask: String = Board.KINDS[draft.kind].ask
 	if ask:
 		var picks := []
-		for c: Array in _choices(draft.kind): picks.append(h.chip(c[1], str(c[0]) == str(draft.what), func() -> void: draft.what = c[0]))
+		for c: Array in _choices(draft.kind): picks.append(h.chip(c[1], str(c[0]) == str(draft.what), func() -> void:
+			draft.what = c[0]
+			if ask == "res": draft.n = 6 if c[0] in ["spirit", "ore"] else 20))
 		body.add_child(h.section(PICK[ask]))
 		body.add_child(h.flow(picks) if picks else h.lab("Nothing to choose from right now.", 16, Look.MUTED))
 	if Board.KINDS[draft.kind].text.contains("%d") and (ask != "site"):
 		draft.n = maxi(1, draft.n)
 		body.add_child(h._stepper("", "How much" if ask in ["res", "pill", "slot"] else ("Hours" if ask == "" else "Times"), "", draft, "n", Board.KINDS[draft.kind].step, 100 if ask == "res" else 24))
+	if draft.kind == "gather": body.add_child(h.lab("%s One person needs about %d days." % [_gain(draft), Board.days("gather", draft.what, draft.n)], 16, Look.MUTED))
 	body.add_child(h._stepper("spirit", "Reward", "", draft, "pay", 1, 40))
 	if g.vault:
 		body.add_child(h.lab("Or add something from the stores:", 16, Look.MUTED))

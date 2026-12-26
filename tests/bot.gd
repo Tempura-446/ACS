@@ -56,6 +56,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
+		print("  beasts %s eggs %d changed %d walked %d flags %d down %d lit %s met %d" % [Beasts.all(g).map(func(b: Dictionary) -> String: return "%s%d%s%s" % [b.kind, b.tier, "/" + b.form if b.form else "", "*" if b.pact else ""]), g.eggs.size(), g.changed, g.walked, g.flags.size(), Flags.broken(g).size(), Flags.figures(g).map(func(x: Dictionary) -> Array: return [x.kind, snappedf(x.power, 0.01), g.sects.keys().map(func(id: String) -> float: return snappedf(Flags.known(g, id), 0.1))]), g.met.size()])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -87,6 +88,7 @@ func _manage(g: Dictionary, built: int) -> int:
 			if Items.better(d, it):
 				Items.give(g, d, it)
 				break
+	_wild(g)
 	_economy(g)
 	_house(g)
 	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
@@ -237,3 +239,24 @@ static func _fires(g: Dictionary) -> void:
 	if have.size() >= 2 and g.stock.herbs > 14 and Furnace.light(g, {"kind": "try", "what": "", "mix": have.slice(0, 2), "who": hands[0].id}): return
 	for el: String in Data.ELS:
 		if g.cores.get(el, 0) and g.stock.spirit > 20 and Furnace.light(g, {"kind": "gear", "what": "weapon", "shape": "sword", "mix": [], "core": el, "star": mini(3, g.star), "who": Furnace.masters(g, true)[0].id}): return
+
+## Beasts and formations, the way someone who reads the pages would see to them.
+func _wild(g: Dictionary) -> void:
+	for x: Dictionary in g.eggs: if Person.find(g, x.who).is_empty(): x.who = g.disciples[0].id
+	for b: Dictionary in Beasts.all(g):
+		if Beasts.awaits(b): Beasts.change(g, b, Beasts.roads(b)[b.id % 2])
+		if b.tier < 4 and g.stock.herbs > 25 and b.diet == "rice": b.diet = "herbs"
+		for e: String in Data.ELS: if g.cores.get(e, 0) > 1 and Beasts.core_worth(b, e)[1] > 0: Beasts.feed_core(g, b, e)
+		var d := Beasts.owner(g, b)
+		if d.is_empty(): for o: Dictionary in g.disciples: if Beasts.entrust(g, b, o): break
+		if Beasts.pact_problem(g, b) == "": Beasts.bind(g, b)
+	if not Flags.open(g) or War.on(g) or g.met.is_empty() or g.enemies: return
+	if Flags.broken(g): Flags.mend(g)
+	var els: Array = [["metal", "fire", "metal"], ["water", "wood", "water"], ["earth", "metal", "earth"]][g.seed % 3]
+	if g.flags.size() < 5 and g.stock.stone >= 6 and g.stock.spirit >= 6:
+		var i: int = g.flags.size()
+		var at := Vector2i((Vector2(g.met[0].x, g.met[0].y) + Vector2.from_angle(i * TAU / 5) * 5).round()) if i == 0 else Vector2i((g.flags[0].mid + Vector2.from_angle(i * TAU / 5) * 5).round())
+		for r in 3: for y in range(-r, r + 1): for x in range(-r, r + 1):
+			var p := at + Vector2i(x, y)
+			if g.flags.size() > i or Flags.problem(g, p): continue
+			if Sim.paint(g, "flag_" + els[i % 3], [p]): g.flags[-1].mid = Vector2(g.met[0].x, g.met[0].y) if i == 0 else g.flags[0].mid

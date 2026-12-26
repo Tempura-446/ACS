@@ -3,7 +3,7 @@ class_name Mind
 
 const KEEP := 24
 const SOCIAL := ["chat", "spar", "teach"]
-const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart"]
+const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart", "pet"]
 const AMBITION_JOB := {"ascend": "meditate", "alchemist": "alchemy", "slayer": "train", "friend": "chat", "scholar": "study"}
 
 ## Topic: pairs of [first line, answer]. {o} the listener, {s} the speaker, {x} a third person, {m} a memory.
@@ -164,6 +164,8 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
+	var den := Beasts.garden(g)
+	if den and (g.den or Beasts.of(d)): out.append({"kind": "pet", "prio": 0.2 + t.social * 0.2 + d.skills.beast * 0.02 + (0.3 if Beasts.of(d) else 0.0), "pos": Vector2i(den.x + 1, den.y + 1), "left": 36, "extra": {}})
 	# The board: worth a look twice a day, sooner for the poor and the busy.
 	if d.mission < 0 and g.time - d.get("looked", -9999) > Data.DAY * 0.45 and g.board.any(func(m: Dictionary) -> bool: return m.taken < 0 and not m.order and m.by != d.id):
 		out.append({"kind": "read", "prio": 0.9 + t.driven * 0.6 + (0.3 if d.purse < 3 else 0.0), "pos": g.post + Vector2i(0, 1), "left": 14, "extra": {}})
