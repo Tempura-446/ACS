@@ -1,6 +1,6 @@
 # The road ahead 路线图
 
-The owner has agreed to this order, except where it says *proposed*, and can change it at any time. Gemini and Claude both read it before starting anything.
+The owner has agreed to this order and can change it at any time. Gemini and Claude both read it before starting anything.
 
 ## The idea
 
@@ -12,9 +12,9 @@ Neither waits for the other, and no two people hold the same file.
     Gemini    interface ....  interface done  world map .....   valley & rooms   story pictures
     Gemini                                                      music ........   story themes
 
-Proposed, not agreed yet:
+Next:
 
-    version      0.22.1         0.23.0          0.24.0          0.25.0          0.26.0          0.27.0         1.0
+    version      0.22.2         0.23.0          0.24.0          0.25.0          0.26.0          0.27.0         1.0
     Claude    saves, handbook  will of heaven  teacher & peak  ways of a sect  the wide world  upper realm    balance
     Gemini    story pictures   nine heavens    teaching hall   sect dress      court & banners star terrace   one style
 
@@ -96,9 +96,9 @@ you need under **For Claude** or **For Gemini** in your pull request.
   until then. Gemini's world map went out with it.
 - **Done when**: each ending can be reached, and a game without the story still works.
 
-## Proposed: from 0.22.1 to 1.0
+## From 0.22.1 to 1.0
 
-**The owner has not agreed to this part yet.** It comes from a look at similar games in December 2026, set beside what is in our
+It comes from a look at similar games in December 2026, set beside what is in our
 code. Nobody starts on it before the owner says so. Each version stands by itself, so the order can change and any of them can be left out.
 
 ### What others have and we lack
@@ -123,7 +123,11 @@ Read for this: the TapTap reviews, GamerSky's review, and the Steam pages of sev
 Simulator. TapTap shows about a dozen of its 12,000 reviews, so they tell what goes wrong, not how often. Steam's player reviews could not be read, and what is said
 of RimWorld and Slay the Spire comes from search summaries.
 
-### 0.22.1, a lighter pack 行囊
+### 0.22.1, a careful start
+
+- **Claude**: an urgent answer to the game closing by itself after loading: a start without sound and language model, earlier saves, a report.
+
+### 0.22.2, a lighter pack 行囊
 
 - **Claude**: three places for saves, each with a few earlier days to go back to, and saves that can be copied out of the phone and back. Achievements 功绩
   over all games. Three hours of play without slowing down, and a quick start. A handbook 万法阁 that explains every word the
