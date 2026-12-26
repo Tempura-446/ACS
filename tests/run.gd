@@ -7193,6 +7193,13 @@ func test_story_learns() -> void:
 	g.time += 3 * Data.DAY
 	Story.hourly(g)
 	ok(g.raid_kind == "rival" and g.next_raid - g.time < 2 * Data.DAY, "they are still on their way")
+	# A battle that ends some other way does not leave the story waiting.
+	g.story.march = {"final": true, "led": true, "fell": false, "at": g.time}
+	g.raiding = false
+	g.raid_warned = false
+	g.event = {}
+	Story.hourly(g)
+	ok(g.story.march.is_empty() and g.story.ending == "", "nobody won, and they will be back")
 
 func test_story_fates() -> void:
 	var g := staffed(31, 5, 3)
@@ -7285,3 +7292,33 @@ func test_story_kept() -> void:
 	ok(g.story.ending == "", "nobody has said so yet")
 	Sim.step(g)
 	eq(g.story.ending, "fall", "an empty mountain is an ending")
+
+func _words(v: Variant, key: String, out: Array) -> void:
+	if v is Dictionary: for k: Variant in v: _words(v[k], str(k), out)
+	elif v is Array: for x: Variant in v: _words(x, key, out)
+	elif v is String and key in ["name", "names", "text", "label", "said", "lost", "clue", "alt", "who", "reveal", "heart", "fight", "friend", "seal", "ascend", "fall", "done", "caught", "how", "gift"]: out.append(v)
+
+func test_story_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]{2}|%")
+	var n := 0
+	for book: Variant in [Scroll.CHAPTERS, Scroll.MARKS, Scroll.FOES, Scroll.ACTS, Scroll.WATCH, Scroll.SCENES, Scroll.HEART, Scroll.FATES, Scroll.ENDS, Scroll.STARTS]:
+		var out := []
+		_words(book, "", out)
+		for t: String in out:
+			var said := t.replace("%s", "Xueyi").replace("%d%%", "12%").replace("%d", "12").replace("%%", "%")
+			var zh := Zh.of(said)
+			n += 1
+			ok(latin.search(zh.replace("12%", "")) == null and zh != "", "said in Chinese: %s => %s" % [said, zh])
+	ok(n > 400, "all of it (%d)" % n)
+	var g := staffed(5, 6, 4)
+	Story.begin(g)
+	g.stock.spirit = 100
+	for _i in 60:
+		var t: String = ""
+		if g.event:
+			var v := Events.view(g)
+			t = "\n".join([v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0] + "\n" + o[1]))
+			for line: String in t.split("\n", false): ok(latin.search(Zh.of(line).replace("%", "")) == null, "read in Chinese: %s => %s" % [line, Zh.of(line)])
+		_pages(g, func(_g: Dictionary, o: Array) -> int: return Rng.i(g, 0, mini(2, o.size() - 1)), 1)
+	Zh.turn(false)

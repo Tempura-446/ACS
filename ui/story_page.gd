@@ -34,17 +34,20 @@ func _body() -> void:
 		h.body.add_child(StoryArt.make(maxi(1, s.chapter)))
 		if s.chapter == 0: h.body.add_child(h.lab("The scroll is still rolled up. The first chapter opens once the first thread of Qi is near.", 17))
 		else:
-			h.body.add_child(h.row([h.lab("Chapter %d: %s" % [s.chapter, Scroll.CHAPTERS[s.chapter].name], 20, Look.GOLD, true), h.lab(Scroll.CHAPTERS[s.chapter].han, 18, Look.MUTED, true, false)]))
+			h.body.add_child(h.row([h.lab(Story.heading(g), 20, Look.GOLD, true), _han(Scroll.CHAPTERS[s.chapter].han, 18, Look.MUTED, true, false)]))
 			h.body.add_child(h.lab(Scroll.CHAPTERS[s.chapter].text, 16, Look.MUTED))
 	_foe()
 	if not s.ending: _watch()
 	if s.fates:
 		h.body.add_child(h.section("Our fate 天命"))
-		for c: Dictionary in s.fates: h.body.add_child(h.col([h.row([h.lab(Fate.name(c), 17, Look.GOLD if c.great else Look.TEXT, true), h.lab(Scroll.FATES[c.id].han, 17, Look.MUTED, true, false)]), h.lab(Fate.text(c) + ".", 16, Look.MUTED)], 0))
+		for c: Dictionary in s.fates: h.body.add_child(h.col([h.row([h.lab(Fate.name(c), 17, Look.GOLD if c.great else Look.TEXT, true), _han(Scroll.FATES[c.id].han, 17, Look.MUTED, true, false)]), h.lab(Fate.text(c) + ".", 16, Look.MUTED)], 0))
 	if s.acts:
 		h.body.add_child(h.section("What they have done"))
 		for a: Dictionary in s.acts: h.body.add_child(h.col([h.row([h.lab(Scroll.ACTS[a.kind].name, 16, Look.tone("good" if a.foiled else "bad"), true), h.lab("Day %d" % (int(a.at / Data.DAY) + 1), 16, Look.MUTED, false, false)]), h.lab(a.text, 16, Look.MUTED)], 0))
 	_wheel()
+
+## The Chinese name beside the English one. In Chinese there is only one name.
+func _han(t: String, px: int, c: Color, bold: bool, wrap: bool) -> Label: return h.lab(("×" + t.get_slice("×", 1) if t.contains("×") else "") if Zh.on else t, px, c, bold, wrap)
 
 func _foe() -> void:
 	var s: Dictionary = g.story
@@ -70,7 +73,7 @@ func _foe() -> void:
 		var marks := h.flow(f.marks.map(func(m: String) -> Label:
 			var c: Array = s.clues.filter(func(x: Dictionary) -> bool: return x.mark == m)
 			return h.lab(Scroll.MARKS[m].name, 15, Look.MUTED if c.is_empty() else (Look.tone("good") if c[0].sure else Look.GOLD), false, false)))
-		var card := h.col([h.row([h.lab(f.name, 17, Look.MUTED if out else Look.TEXT, true), h.lab(f.han, 16, Look.MUTED, true, false)]), marks], 2)
+		var card := h.col([h.row([h.lab(f.name, 17, Look.MUTED if out else Look.TEXT, true), _han(f.han, 16, Look.MUTED, true, false)]), marks], 2)
 		if out:
 			card.modulate.a = 0.45
 			h.body.add_child(card)
@@ -101,7 +104,7 @@ func _wheel() -> void:
 	for k: String in Scroll.ENDS:
 		var e: Dictionary = Scroll.ENDS[k]
 		var n: int = b.ends.get(k, 0)
-		h.body.add_child(h.col([h.row([h.lab(e.name, 17, Look.GOLD if n else Look.TEXT, true), h.lab(e.han if not n else "%s ×%d" % [e.han, n], 16, Look.MUTED, true, false)]), h.lab(e.gift + "." if n else e.how + ".", 16, Look.MUTED)], 0))
+		h.body.add_child(h.col([h.row([h.lab(e.name, 17, Look.GOLD if n else Look.TEXT, true), _han(e.han if not n else "%s ×%d" % [e.han, n], 16, Look.MUTED, true, false)]), h.lab(e.gift + "." if n else e.how + ".", 16, Look.MUTED)], 0))
 
 # --- the last page ---
 
@@ -112,6 +115,7 @@ func ending() -> void:
 	var first := Cycle.record(g)
 	var e: Dictionary = Scroll.ENDS[s.ending]
 	var v := h._modal("%s %s" % [e.name, e.han], "")
+	h.modal.set_meta("mood", ["end-" + s.ending, {"friend": "wedding", "fall": "mourn", "fight": "title", "seal": "night", "ascend": "title"}[s.ending]])
 	v.add_child(StoryArt.make(5 if s.ending != "fall" else 4))
 	v.add_child(StoryArt.foe(g, s.foe, 104))
 	v.add_child(h.lab(Story.foe(g)[s.ending], 18))
@@ -122,6 +126,6 @@ func ending() -> void:
 		v.add_child(h.btn("Found a new sect", func() -> void: h._new_sect(false), true))
 		h.main.save()
 		return
-	v.add_child(h.btn("Pick up what is left" if s.ending == "fall" else "Go on", h.close_modal, true))
+	v.add_child(h.btn("Pick up what is left" if s.ending == "fall" else "Continue", h.close_modal, true))
 	if s.ending == "fall": v.add_child(h.btn("Found a new sect", func() -> void: h._new_sect(true)))
 	h.main.save()

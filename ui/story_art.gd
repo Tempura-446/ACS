@@ -43,7 +43,7 @@ static func foe(g: Dictionary, id := "", px := 128.0) -> Control:
 		out = t
 	else: out = Portrait.make(Story.face(g), px)
 	out.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if not known: out.modulate = Color(0.06, 0.05, 0.08)
+	if not known: out.modulate = Color(0.2, 0.17, 0.25)
 	return out
 
 func _draw() -> void:

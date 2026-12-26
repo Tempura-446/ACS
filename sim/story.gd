@@ -9,7 +9,7 @@ const GATES := [0, 4, 7, 10, 13, 16]  ## the goal at which a chapter may open
 const SLOW := 26  ## days after which the next chapter opens all the same
 const BEATS := [0, 3, 3, 3, 4, 1]  ## how many scenes a chapter has
 const TRUE := 0.7  ## how often hearsay is right
-const NEED := 3  ## how well we have to understand them, or how whole the seal has to be, before it can be tried
+const NEED := 5  ## how well we have to understand them, or how whole the seal has to be, before it can be tried
 const KEEP := 0.7  ## how often a kindness comes back as one
 const EVERY := [4.5, 7.5]  ## days between two things they do behind our backs
 const HAND := 0.45  ## how often a named enemy is caught at it
@@ -84,7 +84,7 @@ static func _clue(g: Dictionary) -> void:
 	var free: Array = foe(g).marks.filter(func(m: String) -> bool: return not known.has(m))
 	if free.is_empty() or s.known:
 		# There is nothing left to learn about who; what we find weakens them instead.
-		s.foe_might = maxf(0, s.foe_might - 4)
+		_grow(g, -2)
 		return
 	var m: String = Rng.pick(g, free)
 	s.clues = s.clues.filter(func(c: Dictionary) -> bool: return c.mark != m)
@@ -117,7 +117,7 @@ static func accuse(g: Dictionary, k: String) -> bool:
 	if name_problem(g) or not Scroll.FOES.has(k) or g.story.tried.has(k): return false
 	var s: Dictionary = g.story
 	if k == s.foe:
-		s.foe_might = maxf(0, s.foe_might - edge(g))
+		_grow(g, -edge(g))
 		s.heart += 1
 		s.seal += 1
 		unmask(g, false)
@@ -126,7 +126,7 @@ static func accuse(g: Dictionary, k: String) -> bool:
 		return true
 	s.tried.append(k)
 	s.again = g.time + 4 * Data.DAY
-	s.foe_might += 7
+	_grow(g, 7)
 	g.fame = maxi(0, g.fame - 4)
 	Sim.say(g, "We named %s before everyone, and it was not so. Somewhere, somebody is laughing." % Scroll.FOES[k].name, "bad")
 	return false
@@ -138,6 +138,13 @@ static func unmask(g: Dictionary, late: bool) -> void:
 	s.late = late
 	Sim.say(g, "Now we know whose hand it is: %s, %s." % [s.name, foe(g).name], "bad" if late else "good")
 	if not late and g.event.is_empty(): g.event = {"id": "story", "beat": "told", "title": "%s, %s" % [s.name, foe(g).name], "text": "“%s”" % foe(g).reveal, "well": true}
+
+## They grow with us: whatever is done to them, a later chapter finds them no weaker than this.
+static func least(g: Dictionary) -> float: return 6.0 + 6.0 * g.story.chapter
+
+static func _grow(g: Dictionary, by: float) -> void:
+	var now_: float = g.story.foe_might
+	g.story.foe_might = minf(100, now_ + by) if by > 0 else maxf(minf(now_, least(g)), now_ + by)
 
 # --- behind our backs ---
 
@@ -187,10 +194,10 @@ static func _act(g: Dictionary) -> void:
 	s.acts = s.acts.slice(0, 8)
 	Sim.say(g, line, "good" if foiled else "bad", who.id if who else -1)
 	if foiled:
-		s.foe_might = maxf(0, s.foe_might - 3)
+		_grow(g, -3)
 		if held_: _clue(g)
 		return
-	s.foe_might += 2
+	_grow(g, 3)
 	match k:
 		"steal":
 			g.stock.spirit -= mini(int(g.stock.spirit), 4 + 2 * s.chapter)
@@ -231,7 +238,8 @@ static func hourly(g: Dictionary) -> void:
 	if s.ending or _busy(g): return
 	if s.march:
 		# Something else came over the pass instead of them. They are still on their way.
-		if not s.march.led and g.time > s.march.at + 6 * Data.HOUR: _set_out(g, 1.2)
+		if s.march.led and not g.raiding: after(g, s.march.fell)  # it ended some other way
+		elif not s.march.led and g.time > s.march.at + 6 * Data.HOUR: _set_out(g, 1.2)
 		return
 	if s.due and g.time >= s.next: return _due(g)
 	if g.time < s.next: return
@@ -252,7 +260,7 @@ static func daily(g: Dictionary) -> void:
 	if not on(g): return
 	Fate.daily(g)
 	if not open(g) or g.story.chapter < 1: return
-	g.story.foe_might = minf(100, g.story.foe_might + [0.35, 0.5, 0.65][g.hard])
+	_grow(g, [0.6, 0.9, 1.15][g.hard])
 	if g.time >= g.story.act_next and not War.on(g) and not Roam.on(g) and g.enemies.is_empty() and g.disciples: _act(g)
 
 static func _open(g: Dictionary) -> void:
@@ -300,6 +308,8 @@ static func _scene(g: Dictionary) -> void:
 	s.seen.append(id)
 	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Rng.pick(g, g.disciples).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
 
+static func heading(g: Dictionary) -> String: return "Chapter %s: %s" % [["None", "One", "Two", "Three", "Four", "Five"][g.story.chapter], Scroll.CHAPTERS[g.story.chapter].name]
+
 # --- the event window ---
 
 static func scene(g: Dictionary) -> Dictionary:
@@ -318,7 +328,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"open":
 			var t: String = c.text
 			if s.chapter == 4: t += "\n\n“%s”" % foe(g).reveal
-			return {"title": "Chapter %d: %s" % [s.chapter, c.name], "text": t, "options": [["Turn the page", "The %s is watching" % ("enemy" if s.known else "unseen hand") if s.chapter > 1 else "The story of this sect begins", true]]}
+			return {"title": heading(g), "text": t, "options": [["Turn the page", "The %s is watching" % ("enemy" if s.known else "unseen hand") if s.chapter > 1 else "The story of this sect begins", true]]}
 		"scene":
 			var v := scene(g)
 			return {"title": v.name, "text": _named(g, v.text), "options": v.options.map(func(o: Dictionary) -> Array: return [_named(g, o.label), effect_text(g, o), can(g, o.do), "We do not have enough"])}
@@ -330,7 +340,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"eve": return {"title": "The night before", "text": "%s has set up camp below the pass, and sent up a card with the hour on it. Everybody knows what this is. How shall we spend the night?" % s.name, "options": [
 			["Mend the walls and the seal", "The old seal +1, the great formation filled", true], ["Go down alone, and drink with them", "We understand them better: +1", true], ["Sleep, all of us", "Everyone rested and healed, everyone's mood +6", true]]}
 		"last": return {"title": "One mountain", "text": "%s is at the gate. “%s”" % [s.name, foe(g).reveal], "options": ways(g)}
-		"told": return {"title": g.event.title, "text": g.event.text, "options": [["Go on", g.event.get("note", "Nothing more happens tonight"), true]]}
+		"told": return {"title": g.event.title, "text": g.event.text, "options": [["Continue", g.event.get("note", "Nothing more happens tonight"), true]]}
 	return {"title": "", "text": "", "options": [["Continue", "", true]]}
 
 static func can(g: Dictionary, do: Dictionary) -> bool:
@@ -339,15 +349,18 @@ static func can(g: Dictionary, do: Dictionary) -> bool:
 
 static func effect_text(g: Dictionary, o: Dictionary) -> String:
 	if not o.do.has("pct"): return _list(g, o.do)
-	return "%d%%: %s. Otherwise: %s" % [pct(g, o.do), _low(_list(g, o.do)), _low(_list(g, o.fail))]
+	return "%d%%: %s. Otherwise: %s" % [pct(g, o.do), _raw(g, o.do), _raw(g, o.fail)]
 
-static func _low(t: String) -> String: return t if t == "" else t[0].to_lower() + t.substr(1)
 
 static func pct(g: Dictionary, do: Dictionary) -> int:
 	var who := Person.any(g, g.event.get("who", -1))
 	return clampi(do.pct + (roundi(Stats.edge(who, "luck") * 1.5) if who else 0), 10, 95)
 
 static func _list(g: Dictionary, do: Dictionary) -> String:
+	var t := _raw(g, do)
+	return t[0].to_upper() + t.substr(1) if t else "Nothing changes"
+
+static func _raw(g: Dictionary, do: Dictionary) -> String:
 	var up := {}
 	var down := {}
 	for x: Array in [["stones", "spirit"], ["rice", "rice"], ["wood", "wood"], ["stone", "stone"], ["herbs", "herbs"]]:
@@ -355,7 +368,7 @@ static func _list(g: Dictionary, do: Dictionary) -> String:
 	var out := []
 	if down: out.append("lose " + Sim.cost_text(down))
 	if up: out.append("gain " + Sim.cost_text(up))
-	if do.has("clue"): out.append("a sure clue" if not g.story.known else "they grow weaker by 4")
+	if do.has("clue"): out.append("a sure clue" if not g.story.known else "they grow weaker by 2")
 	if do.has("hear") and not g.story.known: out.append("some hearsay")
 	if do.has("heart"): out.append("we understand them better: +%d" % do.heart)
 	if do.has("seal"): out.append("the old seal +%d" % do.seal)
@@ -368,8 +381,7 @@ static func _list(g: Dictionary, do: Dictionary) -> String:
 	if do.has("chart"): out.append("formation charts")
 	if do.has("hurt"): out.append("%s is badly hurt" % _named(g, "%s"))
 	if do.has("flag"): out.append("this will be remembered")
-	var t := ", ".join(out)
-	return t[0].to_upper() + t.substr(1) if t else "Nothing changes"
+	return ", ".join(out)
 
 static func _do(g: Dictionary, do: Dictionary) -> void:
 	var s: Dictionary = g.story
@@ -378,7 +390,7 @@ static func _do(g: Dictionary, do: Dictionary) -> void:
 	if do.has("clue"): _clue(g)
 	if do.has("hear"): _hear(g)
 	for k: String in ["heart", "seal"]: if do.has(k): s[k] += do[k]
-	if do.has("foe"): s.foe_might = clampf(s.foe_might + do.foe, 0, 100)
+	if do.has("foe"): _grow(g, do.foe)
 	for d: Dictionary in Person.everyone(g):
 		if do.has("mood"): Person.feel(g, d, "What happened that night", do.mood, 4)
 		if do.has("loyal"): Lives.loyalty(g, d, do.loyal, "What the master did")
@@ -439,9 +451,9 @@ static func choose(g: Dictionary, i: int) -> void:
 
 # --- the end ---
 
-static func talk_odds(g: Dictionary) -> int: return clampi(45 + 10 * (g.story.heart - NEED) + (0 if g.story.late else 10), 5, 95)
+static func talk_odds(g: Dictionary) -> int: return clampi(50 + 10 * (g.story.heart - NEED) + (0 if g.story.late else 10), 5, 95)
 
-static func seal_odds(g: Dictionary) -> int: return clampi(45 + 10 * (g.story.seal - NEED) + (10 if g.aegis.laid else 0), 5, 95)
+static func seal_odds(g: Dictionary) -> int: return clampi(50 + 10 * (g.story.seal - NEED) + (10 if g.aegis.laid else 0), 5, 95)
 
 static func risers(g: Dictionary) -> Array: return g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 7)
 
@@ -469,7 +481,7 @@ static func _last(g: Dictionary, i: int) -> void:
 			g.stock.spirit -= 20
 			if Rng.chance(g, seal_odds(g) / 100.0): finish(g, "seal")
 			else:
-				s.foe_might = maxf(0, s.foe_might - 20)
+				_grow(g, -20)
 				Sim.say(g, "The seal closed on a sleeve. %s tore it off, and came on." % s.name, "bad")
 				_march(g, true)
 		3:
@@ -553,7 +565,7 @@ static func fell(g: Dictionary) -> void:
 	if not marching(g): return
 	var s: Dictionary = g.story
 	s.march.fell = true
-	s.foe_might = maxf(0, s.foe_might - 10)
+	_grow(g, -10)
 	Sim.say(g, "%s falls, and does not get up." % s.name if s.march.final else "%s goes down on one knee, laughs, and is not there any more." % (s.name if s.known else "The one in the mask"), "good")
 	if not s.march.final: _clue(g)
 
@@ -573,11 +585,11 @@ static func after(g: Dictionary, won: bool, robbed := false) -> void:
 		elif robbed: finish(g, "fall")
 		else:
 			# Nobody won. They will be back at the gate, and may be spoken to again.
-			s.foe_might = maxf(0, s.foe_might - 5)
+			_grow(g, -5)
 			Sim.say(g, "%s draws off below the pass. It is not over." % s.name, "info")
 			_wait(g, 2.0, 3.0)
 		return
-	if not won: s.foe_might = minf(100, s.foe_might + 6)
+	if not won: _grow(g, 6)
 	_wait(g, 0.6, 1.2)
 
 ## The element most of our fighters strike with.

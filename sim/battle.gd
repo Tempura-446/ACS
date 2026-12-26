@@ -283,7 +283,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	# An art of their own, once, when they are pressed.
 	if g.hard and not foe.acted and head.hp < head.max_hp * 0.6 and g.disciples.any(func(d: Dictionary) -> bool: return not d.downed and d.pos.distance_to(head.pos) < 3):
 		foe.acted = true
-		g.fx.append({"pos": head.pos, "kind": "art", "text": "%s's art" % head.name.get_slice(" ", 0), "el": head.el if head.get("el", "") else "metal", "power": "sweep"})
+		g.fx.append({"pos": head.pos, "kind": "art", "text": "%s's art" % (head.name if head.get("story", false) else head.name.get_slice(" ", 0)), "el": head.el if head.get("el", "") else "metal", "power": "sweep"})
 		for d: Dictionary in g.disciples.duplicate(): if not d.downed and d.pos.distance_to(head.pos) < 3 and not Aegis.takes(g, head.pos, d.pos, head.atk): Combat._hurt(g, d, head.atk * 1.4, head.get("el", ""))
 	var left: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
 	# Nobody sensible dies for a store house.

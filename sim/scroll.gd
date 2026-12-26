@@ -101,7 +101,7 @@ const FATES := {
 	"finder": {"name": "The Dropped Thing", "han": "俯拾皆缘", "text": "Formation charts turn up %d points more often", "do": {"find": 10}, "price": 0, "lock": "", "bright": 1},
 	"veil": {"name": "A Veil Over the Peak", "han": "云遮峰", "text": "The enemy finds something to do to us only half as often", "do": {"veil": 1}, "price": 0, "lock": "", "bright": 0},
 	"guest": {"name": "Somebody Worth Meeting", "han": "贵人登门", "text": "A wandering adept climbs the steps today, and stays", "do": {"guest": 1}, "price": 0, "lock": "", "bright": 0},
-	"still": {"name": "Still Water", "han": "心如止水", "text": "No inner demon in this sect ever grows past 50", "do": {"still": 1}, "price": 0, "lock": "", "bright": 0},
+	"still": {"name": "A Pond Without Wind", "han": "心如止水", "text": "No inner demon in this sect ever grows past 50", "do": {"still": 1}, "price": 0, "lock": "", "bright": 0},
 	"fire": {"name": "Blood for Fire", "han": "以血饲火", "text": "Our blows land 30% harder, and we take 15% more from theirs", "do": {"hit": 30, "take": -15}, "price": 1, "lock": "", "bright": 0},
 	"years": {"name": "Borrowed Years", "han": "借来之年", "text": "Everyone gathers Qi 35% faster, and every inner demon grows by 3 a day", "do": {"qi": 35, "demon": 3}, "price": 1, "lock": "", "bright": 0},
 	"debt": {"name": "A Golden Debt", "han": "金债", "text": "70 spirit stones today, and 2 to pay every morning after", "do": {"stones": 70, "debt": 2}, "price": 1, "lock": "", "bright": 0},

@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.21.3`)
+## Latest Release (`v0.22.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.21.3-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.21.3/Cloudroot-0.21.3-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.21.3/Cloudroot-0.21.3-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.22.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.22.0/Cloudroot-0.22.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.22.0/Cloudroot-0.22.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.22.0, the long scroll 长卷**: One of seven enemies is drawn by chance, and nobody tells you which. Five chapters with scenes drawn from a pool, clues to work out who it is, a card of fate after each chapter, five endings, and something for the next sect in every one of them. Can be left out for a game as before.
 - **v0.21.3, formation charts 阵图**: Thirteen mountain guarding formations in five tiers, and every world holds only some of them. They come from sellers, friends, fallen captains, secret realms, wars and the tribulation itself. You keep one of three, gather what it wants, and hope the last line closes. All music and sounds are new as well.
 - **v0.21.2, the mountain guarding formation 护山大阵**: Lay a heart beneath the great hall, set pillars around the sect, and one dome of light covers everything they enclose. Raiders have to wear it out or bring down a pillar. In the new discipline hall 执法堂 the accused are looked into and judged, and not everyone accused did it.
 - **v0.21.1, the great hall 宗门大殿**: Every sect has one great hall. Hold court in it to speak of the Dao, praise, settle quarrels and give the sect a rule, receive guests there, and hang a treasure where everyone can see it. No other building stands at a higher grade.

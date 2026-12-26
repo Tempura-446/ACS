@@ -45,6 +45,8 @@ func _ready() -> void:
 	config.load("user://settings.cfg")
 	sfx.music = config.get_value("sound", "music", true)
 	sfx.effects = config.get_value("sound", "effects", true)
+	sfx.ambience = config.get_value("sound", "ambience", true)
+	for k: String in ["music_vol", "effects_vol", "ambience_vol"]: sfx.set(k, clampf(float(config.get_value("sound", k, sfx.get(k))), 0, 1))
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
 	Zh.turn(config.get_value("play", "chinese", true))
@@ -146,6 +148,8 @@ func steps() -> float:
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
 	config.set_value("sound", "effects", sfx.effects)
+	config.set_value("sound", "ambience", sfx.ambience)
+	for k: String in ["music_vol", "effects_vol", "ambience_vol"]: config.set_value("sound", k, sfx.get(k))
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
 	config.set_value("play", "chinese", Zh.on)

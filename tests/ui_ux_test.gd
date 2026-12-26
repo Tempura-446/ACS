@@ -160,6 +160,11 @@ func test_new_ui_strings_have_chinese_translations() -> void:
 class FakeSfx extends Node:
 	var music := true
 	var effects := true
+	var ambience := true
+	var music_vol := 0.8
+	var effects_vol := 0.8
+	var ambience_vol := 0.8
+	func apply_volumes() -> void: pass
 	func play(_clip: String, _pitch := 1.0, _db := -8.0) -> void: pass
 
 class FakeValley extends Node2D:

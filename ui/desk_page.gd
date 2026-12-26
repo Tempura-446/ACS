@@ -95,9 +95,11 @@ func _wait() -> void:
 
 ## Where the long scroll stands.
 func _story() -> void:
-	if not Story.open(g): return
+	if not Story.open(g):
+		h.body.add_child(h.btn("The long scroll 长卷", h.story.show))
+		return
 	var s: Dictionary = g.story
-	var line := "The scroll is still rolled up." if s.chapter == 0 else "Chapter %d: %s" % [s.chapter, Scroll.CHAPTERS[s.chapter].name]
+	var line := "The scroll is still rolled up." if s.chapter == 0 else Story.heading(g)
 	var who: String = "%s, %s" % [s.name, Story.foe(g).name] if s.known else "%d clues, and %d people it might be" % [s.clues.size(), Story.left(g).size()]
 	h.body.add_child(h._card(h.col([h.lab("The long scroll 长卷", 18, Look.GOLD, true), h.lab(line, 17), h.lab(who if s.chapter else "Something will come of it.", 16, Look.MUTED)], 0), h.story.show))
 
