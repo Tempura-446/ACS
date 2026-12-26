@@ -23,6 +23,7 @@ func _run() -> void:
 	var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
 	for t: String in tests:
 		call(t)
+	await process_frame
 	print("%d checks, %d failed" % [count, failed])
 	quit(1 if failed else 0)
 
@@ -89,7 +90,7 @@ func test_uikit_nav_counts_actionable_routing() -> void:
 	s0.owner = "us"
 	s0.threat = {"sect": "iron", "until": g.time + Data.DAY}
 	var c3 := UiKit.nav_counts(g)
-	ok(c3.world >= 1, "threatened player site increments World badge")
+	eq(c3.world, 1, "single threatened player site increments World badge exactly once (no double count)")
 	eq(c3.board, 0, "threatened site does not inflate Missions badge")
 
 func test_uikit_build_and_paint_categories() -> void:
@@ -371,4 +372,79 @@ func test_hud_build_paint_mapbar_and_placement_ergonomics() -> void:
 			build_btn2.pressed.emit()
 		ok(not hud.place.visible and hud.main.valley.ghost.is_empty(), "Keep placing exits cleanly when stock runs out")
 	_cleanup_hud(pack)
+
+func _all_buttons(n: Node, out: Array[Button]) -> void:
+	if n is Button: out.append(n as Button)
+	for c in n.get_children():
+		_all_buttons(c, out)
+
+func test_review_regressions() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	hud.root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# #1: Landscape map_bar never overlaps nav or top (even with open drawer)
+	hud.wide = true
+	hud.root.size = Vector2(936, 432)
+	hud._layout()
+	ok(hud.map_bar.visible, "landscape map_bar is visible")
+	var bar_rect := hud.map_bar.get_global_rect()
+	ok(bar_rect.end.y <= hud.nav.position.y, "landscape map_bar ends above nav bar (end.y=%.1f <= %.1f)" % [bar_rect.end.y, hud.nav.position.y])
+	hud.show_build()
+	hud._layout()
+	var bar_open := hud.map_bar.get_global_rect()
+	ok(bar_open.end.y <= hud.nav.position.y, "landscape map_bar with drawer ends above nav")
+	ok(bar_open.position.x >= hud.top.position.x + hud.top.size.x, "landscape map_bar clears top bar horizontally when drawer open")
+	# #2: Landscape disciple sheet keeps pinned compact (only tab rows, ident scrolls in body)
+	var d0: int = g.disciples[0].id
+	hud.open_disciple(d0)
+	eq(hud.pinned.get_child_count(), 1, "landscape disciple sheet pins only tab rows so scroll body has room")
+	# Reset back to portrait 432x936 for remaining checks
+	hud.wide = false
+	hud.root.size = Vector2(432, 936)
+	hud.close_sheet()
+	hud._layout()
+	# #3: Header Back button closes sheet cleanly if all history entries are stale
+	hud.open_disciple(d0)
+	hud.stores.show("Goods")
+	eq(hud._history.size(), 1, "person -> stores pushed 1 history frame")
+	var saved_d: Dictionary = g.disciples[0]
+	g.disciples.remove_at(0)
+	var back_btns: Array[Button] = []
+	_all_buttons(hud.sheet, back_btns)
+	var header_back: Button = null
+	for b: Button in back_btns:
+		if b.tooltip_text == "Back": header_back = b
+	ok(header_back != null, "header Back button exists when history non-empty")
+	if header_back != null: header_back.pressed.emit()
+	ok(not hud.sheet.visible, "stale header Back button closes sheet instead of staying dead")
+	g.disciples.insert(0, saved_d)
+	# #5: Paint -> Floors still renders Mirror toggle so main.mirror is always controllable
+	hud.start_paint("slate")
+	var fl_texts: Array[String] = []
+	_find_texts(hud.place, fl_texts)
+	ok("Mirror off" in fl_texts or "Mirror on" in fl_texts, "Paint -> Floors keeps Mirror toggle visible")
+	# #7: Touch targets >= 44px across Build, Paint, Placement, and Disciple tabs
+	var paint_btns: Array[Button] = []
+	_all_buttons(hud.place, paint_btns)
+	ok(paint_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Paint bar buttons meet >= 44px height")
+	hud.cancel_place()
+	hud.show_build()
+	var build_btns: Array[Button] = []
+	_all_buttons(hud.pinned, build_btns)
+	ok(build_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Build category pills meet >= 44px height")
+	hud.open_disciple(d0)
+	var tab_btns: Array[Button] = []
+	_all_buttons(hud.pinned, tab_btns)
+	ok(tab_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Disciple tab pills meet >= 44px height")
+	hud.start_place("dorm")
+	var place_btns: Array[Button] = []
+	_all_buttons(hud.place, place_btns)
+	ok(place_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Placement bar buttons meet >= 44px height")
+	hud.cancel_place()
+	# #12: map_bar Qi sight button uses toggle_mode for active gold border
+	var sight_btn: Button = hud.map_bar.get_child(0) as Button
+	ok(sight_btn != null and sight_btn.toggle_mode, "map_bar Qi sight button uses toggle_mode for active state")
+	_cleanup_hud(pack)
+
 

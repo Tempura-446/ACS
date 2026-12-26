@@ -31,7 +31,10 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 		elif to in [-3, -4]:
 			out.board += 1
 		elif to == -2:
-			world_keys[str(a.get("key", ""))] = true
+			var k: String = str(a.get("key", ""))
+			if k.begins_with("land"): k = "site" + k.trim_prefix("land")
+			elif k.begins_with("captive"): k = "trip" + k.trim_prefix("captive")
+			world_keys[k] = true
 		elif to in [-8, -9, -12]:
 			out.stores += 1
 		elif to == -10:
