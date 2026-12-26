@@ -1,10 +1,26 @@
 shader_type canvas_item;
+// Layered Shan-Shui cloud-sea curling over the valley borders and fading alpha cleanly to 0.0 outward
+// so the outer rim merges seamlessly into project.godot's unmodulated clear color under any CanvasModulate sky tint.
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+
 void fragment() {
-	float a = texture(grain, UV * 1.3 + vec2(TIME * 0.004, 0.0)).r;
-	float b = texture(grain, UV * 2.3 - vec2(TIME * 0.007, TIME * 0.002)).r;
+	float a = texture(grain, UV * 1.45 + vec2(TIME * 0.0045, -TIME * 0.0015)).r;
+	float b = texture(grain, UV * 2.70 - vec2(TIME * 0.0065, TIME * 0.0025)).r;
+	float puffs = clamp(a * 0.62 + b * 0.48, 0.0, 1.0);
+
+	// Valley ground ends at |UV - 0.5| * 2 == 96 / 132 == 0.727.
 	vec2 q = abs(UV - 0.5) * 2.0;
-	float rim = smoothstep(0.66, 0.80, max(q.x, q.y));
-	float drift = smoothstep(0.55, 0.9, a * 0.6 + b * 0.5);
-	COLOR = vec4(mix(vec3(0.75, 0.82, 0.78), vec3(0.075, 0.06, 0.045), step(0.01, rim)), clamp(rim * (0.7 + a * 0.7) + drift * 0.07 * (1.0 - rim), 0.0, 1.0));
+	float d = max(q.x, q.y) + (puffs - 0.5) * 0.085;
+
+	// Inner cloud bank reaches full opacity BEFORE 0.727 so the straight ground border is 100% hidden.
+	float cloud_in = smoothstep(0.55, 0.67, d);
+	// Outer alpha dissolution fades clouds smoothly to 0.0 so the unmodulated dark lacquer void shows cleanly at all hours.
+	float alpha_out = 1.0 - smoothstep(0.76, 0.94, d);
+
+	vec3 cloud_lit = vec3(0.84, 0.89, 0.86);
+	vec3 cloud_mid = vec3(0.56, 0.65, 0.65);
+	vec3 cloud_col = mix(cloud_mid, cloud_lit, smoothstep(0.28, 0.78, puffs));
+	float interior_wisp = smoothstep(0.58, 0.92, puffs) * 0.055 * (1.0 - cloud_in);
+	float alpha = clamp((cloud_in + interior_wisp) * alpha_out, 0.0, 1.0);
+	COLOR = vec4(cloud_col, alpha);
 }
