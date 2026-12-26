@@ -8,7 +8,7 @@ var g: Dictionary:
 var b: Dictionary:
 	get: return h.g.battle
 
-const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "back": "Does not fight"}
+const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "back": "Does not fight"}
 
 func show() -> void:
 	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.known.keys(), b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
@@ -22,6 +22,7 @@ func _body() -> void:
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
 	for k: String in Battle.FORMS: _form(k)
+	if Flags.open(g): h.body.add_child(h.btn("Formation flags, %d" % g.flags.size(), h.flags.show))
 	h.body.add_child(h.section("Your own hand, once in each raid"))
 	h.body.add_child(h.flow(Battle.ACTS.keys().map(func(k: String) -> Button: return h.chip(Battle.ACTS[k][0], b.act == k, func() -> void: b.act = k))))
 	h.body.add_child(h.lab(Battle.ACTS[b.act][1], 16, Look.MUTED))
@@ -61,7 +62,7 @@ func _form(k: String) -> void:
 
 func _place(d: Dictionary) -> void:
 	var at := Battle.station(g, d)
-	var keys: Array = Battle.STATIONS.keys()
+	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k != "eye" or k == at or not Flags.figures(g).is_empty())
 	var note: String = WHERE[at]
 	if at != "back" and not Combat.wants_to_fight(g, d): note = "Will not fight now"
 	var turn := h.btn(Battle.STATIONS[at], func() -> void:
@@ -71,6 +72,9 @@ func _place(d: Dictionary) -> void:
 	h.body.add_child(h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), turn], 10))
 
 # --- during ---
+
+## The same signs mean something slightly different to those who hold a mountain.
+const SAID := {"lure": "Half of them leave the line to get around us. Charge while they are split.", "brace": "Shoulder to shoulder in the gate, waiting for us to run onto their blades. Hold, and give them nothing."}
 
 var _sig := ""
 
@@ -87,7 +91,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now])
+	var sig := str([full, h.spell.ready(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -95,6 +99,35 @@ func refresh() -> void:
 		c.queue_free()
 	h.orders.add_child(h.col(_bar(), 6))
 	h._layout.call_deferred()
+
+## All the orders, or only a line about the fight and the few buttons that matter most, so that the fight can be seen.
+var full := false
+
+func _toggle() -> Button:
+	var c := h.chip("Less" if full else "Command", false, func() -> void: full = not full)
+	c.add_theme_font_size_override("font_size", 16)
+	return c
+
+func _slim(out: Array) -> Array:
+	# One line of what is going on: their sign if they gave one, else how the formations meet.
+	var line: Control = out[0] if out else h.lab("They are coming.", 17, Look.MUTED)
+	for c: Control in out: if c is Label and (c.text.begins_with("It draws") or c.text.begins_with("Their captain:")): line = c
+	for c: Control in out: if c != line: c.queue_free()
+	var last := [_toggle()]
+	if not b.used: last.append(h.btn(Battle.ACTS[b.act][0], func() -> void:
+		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if War.on(g): last.append(_leave())
+	elif b.used: last.append(h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto))
+	for c: Control in last:
+		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		c.add_theme_font_size_override("font_size", 16)
+	var all := [line, h.row(last, 6)]
+	var arts := h.spell.bar(2)
+	if arts: all.append(arts)
+	return all
+
+func _leave() -> Button:
+	return h.btn("Retreat", func() -> void: h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on"))
 
 func _bar() -> Array:
 	var out := []
@@ -106,14 +139,17 @@ func _bar() -> Array:
 		var good := Battle.beats(us, them)
 		var bad := Battle.beats(them, us)
 		out.append(h.lab("%s against %s" % [Battle.FORMS[us].name if us else "No formation", Battle.FORMS[them].name if them else "no formation"], 16, Look.tone("good") if good else (Look.tone("bad") if bad else Look.TEXT), true))
+	if Realm.drawing(g): out.append(h.lab("It draws breath. Fall back, now!", 18, Look.tone("bad"), true))
 	if foe.get("fled", false): out.append(h.lab("They are leaving.", 17, Look.tone("good"), true))
 	elif head and foe.get("order", ""):
 		var o: Array = Battle.FOE[foe.order]
 		var who := Person.find(g, foe.get("mark", -1))
 		out.append(h.lab("Their captain: %s" % o[0].to_lower(), 18, Look.tone("bad"), true))
+		if War.on(g) and foe.order in SAID: o = [o[0], SAID[foe.order]]
 		out.append(h.lab(o[1] % (Lives.short(who) if who else "one of us") if "%s" in o[1] else o[1], 16))
 	elif head: out.append(h.lab("Their captain is watching us.", 17, Look.MUTED))
 	elif foe: out.append(h.lab("Their captain is down. They fight each for themselves.", 17, Look.tone("good")))
+	if not full: return _slim(out)
 	var grid := GridContainer.new()
 	grid.columns = 3
 	for s: String in ["h_separation", "v_separation"]: grid.add_theme_constant_override(s, 6)
@@ -137,14 +173,35 @@ func _bar() -> Array:
 		c.tooltip_text = Battle.ORDERS[k][1]
 		grid.add_child(c)
 	out.append(grid)
-	var last := [h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
+	var last := [_toggle(), h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
 	if not b.used: last.push_front(h.btn(Battle.ACTS[b.act][0], func() -> void:
 		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if War.on(g): last.append(_leave())
 	for c: Control in last:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_font_size_override("font_size", 16)
+	if Flags.target(g):
+		var on: bool = b.get("flags", true)
+		var c := h.chip("Two of us break their flags" if on else "Leave their flags alone", on, func() -> void: b.flags = not on)
+		c.add_theme_font_size_override("font_size", 16)
+		out.append(c)
 	out.append(h.row(last, 6))
+	var arts := h.spell.bar()
+	if arts: out.append(arts)
+	var papers := Talisman.in_fight(g)
+	if papers and g.fu.thrown < Talisman.THROWN and not b.auto:
+		var line := papers.slice(0, 5).map(func(k: String) -> Button:
+			var c := h.chip("%s %d" % [SHORT[k], Talisman.count(g, k)], false, func() -> void:
+				if Talisman.throw(g, k): h.main.sfx.play("gong", 1.5, -8))
+			c.disabled = Talisman.throw_problem(g, k) != ""
+			c.add_theme_font_size_override("font_size", 16)
+			c.add_theme_color_override("font_color", Look.EL[Talisman.KINDS[k].el])
+			return c)
+		out.append(h.flow(line))
 	return out
+
+## Talismans in one word, for a bar as wide as a phone.
+const SHORT := {"ward": "Guard paper", "flame": "Fire paper", "mend": "Spring paper", "bind": "Binding paper", "thunder": "Thunder paper"}
 
 ## Whoever they are hunting, or else the one of ours who is worst off.
 func _ward() -> Dictionary:
@@ -162,7 +219,7 @@ func report() -> void:
 	b.unseen = false
 	var r: Dictionary = b.report
 	if r.is_empty(): return
-	var v := h._modal("The valley held" if r.won else "They have gone", "%s, day %d" % [r.who, r.day], true)
+	var v := h._modal(("Their gate is open" if r.won else "The gate held") if r.get("war", false) else ("The valley held" if r.won else "They have gone"), "%s, day %d" % [r.who, r.day], true)
 	for l: Array in r.lines: v.add_child(h.lab(l[0], 17, Look.tone(l[1]), true))
 	if r.best:
 		v.add_child(h.section("Who did what"))

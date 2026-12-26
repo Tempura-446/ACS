@@ -35,6 +35,7 @@ const FOE := {
 	"Iron Lotus blade": "blade", "Reed Court sword": "reed_sword",
 	"Cinder Hall adept": "cinder_adept", "Mossback monk": "moss_monk",
 	"Kite Pavilion duellist": "kite_duelist",
+	"Sword shade": "blade", "Star lynx": "lynx",
 }
 const FOE_EL := {"metal": "blade", "water": "reed_sword", "fire": "cinder_adept", "earth": "moss_monk", "wood": "kite_duelist"}
 const CELL := Vector2i(96, 128)
@@ -71,6 +72,10 @@ static func atlas() -> Texture2D:
 	return _atlas
 
 static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
+	var made := Pictures.find("sprites/" + name, CELL)
+	if made:
+		ci.draw_texture_rect(made, Rect2(at - FOOT, CELL), false)
+		return
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 

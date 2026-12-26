@@ -23,7 +23,7 @@ static func stranger(g: Dictionary, sect := "") -> Dictionary:
 
 static func call_allies(g: Dictionary) -> void:
 	for id: String in g.sects:
-		if not g.sects[id].ally: continue
+		if not g.sects[id].ally and not War.bowed(g, id): continue
 		for i in 2: arrive(g, stranger(g, id), Sects.ALL[id].fighter, {})
 		for u: Dictionary in g.guests.slice(-2):
 			u.stage = "fight"

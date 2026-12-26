@@ -47,6 +47,22 @@ var desk := DeskPage.new()
 var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
+var war := WarPage.new()
+var realm := RealmPage.new()
+var furnace := FurnacePage.new()
+var beasts := BeastsPage.new()
+var flags := FlagsPage.new()
+var dark := DarkPage.new()
+var soul := SoulPage.new()
+var law := LawPage.new()
+var core := CorePage.new()
+var talisman := TalismanPage.new()
+var refine := RefinePage.new()
+var spell := SpellPage.new()
+var cell := CellPage.new()
+var faith := FaithPage.new()
+var _tabs_shown: Array = []
+var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
 
@@ -167,7 +183,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -176,6 +192,7 @@ func _ready() -> void:
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sheet.hide()
 	place.hide()
+	place.visibility_changed.connect(func() -> void: if main.playing and g: _build_top())
 	orders.hide()
 	var up := Look.board(Look.LACQUER, 14)
 	orders.add_theme_stylebox_override("panel", up)
@@ -284,10 +301,20 @@ func _build_top() -> void:
 	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
 	goal.pressed.connect(func() -> void:
 		if _covered: close_sheet()
+		elif place.visible: return
 		else: _goal_open = not _goal_open
 		_build_top())
 	var c := col([lab(aim_[0], 18, Look.GOLD, true)], 0)
-	if _goal_open and not _covered: c.add_child(lab(aim_[1], 16))
+	if _goal_open and not _covered and not place.visible:
+		c.add_child(lab(aim_[1], 16))
+		var step := Goals.next(g)
+		goal.set_meta("step", _step_sig(step))
+		if step.get("text", ""): c.add_child(live(lab("", 16, Look.GOLD), "text", func() -> String: return Goals.next(g).get("text", "")))
+		if step.get("to", ""):
+			var b := btn("Show me", func() -> void: _to(Goals.next(g).get("to", "")), true)
+			b.custom_minimum_size = Vector2(130, 44)
+			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			c.add_child(b)
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -309,6 +336,27 @@ func _build_top() -> void:
 	fit.call_deferred()
 	_layout.call_deferred()
 
+func _step_sig(step: Dictionary) -> String:
+	return str(step.get("to", "")) + str(step.get("text", "") != "")
+
+## Opens whatever a goal's next step is done with.
+func _to(where: String) -> void:
+	var what := where.get_slice(":", 1)
+	match where.get_slice(":", 0):
+		"build": start_place(what)
+		"person", "work":
+			_tab = "Qi" if where.begins_with("person") else "Work"
+			open_disciple(int(what))
+		"stores": stores.show(what)
+		"core": core.show(int(what))
+		"board": board.show("Missions")
+		"world":
+			_site = -1
+			show_world()
+		"people": show_people()
+		"battle": battle.show()
+		"me": me.show()
+
 ## Endless goals count down, so the strip is redrawn as they do.
 func _goal_sig() -> String:
 	return str(g.goal) if g.goal < Goals.LIST.size() else str(Goals.now(g))
@@ -316,7 +364,9 @@ func _goal_sig() -> String:
 func _build_nav() -> void:
 	for c in nav.get_children(): c.queue_free()
 	var h := row([], 2)
+	_tabs_shown = _tabs_open()
 	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["log", "Chronicle", show_log]]:
+		if not item[0] in _tabs_shown: continue
 		var b := Button.new()
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.custom_minimum_size.y = 56
@@ -324,6 +374,7 @@ func _build_nav() -> void:
 		b.add_theme_stylebox_override("hover", Look.box(Color.TRANSPARENT, 4, 2))
 		b.pressed.connect(func() -> void:
 			main.sfx.play("tap")
+			g.hints["nav_" + item[0]] = g.time
 			(item[2] as Callable).call())
 		var ic := Icon.make(item[0], 26)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -334,9 +385,21 @@ func _build_nav() -> void:
 		c.offset_top = 4
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
-		live(c, "modulate", func() -> Color: return Look.GOLD if sheet.visible and _sheet_kind == item[0] else Color.WHITE)
+		live(c, "modulate", func() -> Color: 
+			if sheet.visible and _sheet_kind == item[0]: return Look.GOLD
+			# A page that has just opened glows until someone looks at it.
+			if g.hints.get("nav_" + item[0], 0) < 0: return Color.WHITE.lerp(Look.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0))
+			return Color.WHITE)
 		h.add_child(b)
 	nav.add_child(h)
+
+## Pages stay away until there is something on them.
+func _tabs_open() -> Array:
+	var out := ["build", "people"]
+	if Halls.open(g) or g.board: out.append("board")
+	if Region.open(g): out.append("world")
+	if g.goal >= 1: out.append("stores")
+	return out + ["log"]
 
 func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
@@ -367,6 +430,10 @@ func _process(dt: float) -> void:
 			_goal_open = true
 			_build_top()
 			main.sfx.play("good")
+		elif _goal_open and not _covered and not place.visible and top.get_child_count() > 1 and top.get_child(-1).get_meta("step", "") != _step_sig(Goals.next(g)): _build_top()
+		if _tabs_shown != _tabs_open():
+			for t: String in _tabs_open(): if not t in _tabs_shown and not g.hints.has("nav_" + t): g.hints["nav_" + t] = -1
+			_build_nav()
 	for line: Dictionary in g.log:
 		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
 	_seen_log = g.log_n
@@ -383,7 +450,7 @@ func _process(dt: float) -> void:
 		elif g.report.get("show", false) and not sheet.visible: desk.show()
 
 func _refresh_alerts() -> void:
-	var list := Sim.alerts(g) if place.visible == false else []
+	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) else []
 	var sig := str(list)
 	if sig == _alert_sig: return
 	_alert_sig = sig
@@ -407,7 +474,7 @@ func follow(text: String, to: int) -> void:
 	if to >= 0:
 		if text.contains("promise") or text.contains("rank") or text.contains("leave"): _tab = "Talk"
 		elif text.contains("raise"): _tab = "Work"
-		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break"): _tab = "Qi"
+		elif text.contains("fork") or text.contains("law") or text.contains("ready") or text.contains("break") or text.contains("spell"): _tab = "Qi"
 		elif text.contains("demon"): _tab = "Life"
 		open_disciple(to)
 	elif to == -2:
@@ -420,6 +487,18 @@ func follow(text: String, to: int) -> void:
 	elif to == -6: me.heir()
 	elif to == -7: desk.show()
 	elif to == -8: treasure.show()
+	elif to == -9:
+		var them := Beasts.all(g).filter(func(b: Dictionary) -> bool: return Beasts.awaits(b) and text.begins_with(Beasts.call_name(b)))
+		beasts.show(them[0].id if them else -1)
+	elif to == -10: flags.show()
+	elif to == -11: dark.show()
+	elif to == -14: soul.show()
+	elif to == -15: cell.show()
+	elif to == -16: faith.show()
+	elif to == -12: refine.show()
+	elif to == -13:
+		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
+		core.show(them[0].id if them else -1)
 	elif text.begins_with("Nobody"): show_people()
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
@@ -539,10 +618,14 @@ func back() -> bool:
 	return false
 
 func show_build() -> void:
+	if War.on(g):
+		toast("Nobody builds in a secret realm" if Realm.fighting(g) else "Nothing of ours is built on their mountain", "info")
+		return
 	if _toggle("build"): return
 	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
 		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines and the feng shui of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+		if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 		for type: String in Data.ROOMS:
 			var def: Dictionary = Data.ROOMS[type]
 			if not Goals.unlocked(g, type): continue
@@ -598,18 +681,26 @@ func show_people() -> void:
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
-				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "back": "Coming home from", "lost": "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
-		for c: Dictionary in g.children: body.add_child(lab("%s, %d, child of %s" % [c.name, int((g.time - c.since) / float(Data.DAY)), Region.names(c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())) + (" and you" if c.get("mine", false) else "")], 17, Look.MUTED))
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
+
+func _child_line(c: Dictionary) -> String:
+	var them: Array = c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())
+	var years := int((g.time - c.since) / float(Data.DAY))
+	var out := "%s, %d, child of %s" % [c.name, years, Region.names(them) + (" and you" if c.get("mine", false) else "")] if them or c.get("mine", false) else "%s, %d, brought up by all of us" % [c.name, years]
+	if c.get("past", {}).get("name", ""): out += ". Once %s" % c.past.name
+	return out
 
 func open_disciple(id: int) -> void:
 	var d := Person.find(g, id)
 	if d.is_empty(): return
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
-		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
+		return str([_tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
 				close_sheet.call_deferred()
@@ -621,6 +712,7 @@ func open_disciple(id: int) -> void:
 func _person_body(d: Dictionary) -> void:
 	var tabs := row([], 4)
 	for t: String in ["Self", "Qi", "Work", "Ties", "Talk", "Gear", "Life"]:
+		if t == "Gear" and g.goal < 8 and not g.vault and not d.gear and _tab != t: continue
 		var b := chip(t, _tab == t, func() -> void:
 			_tab = t
 			_rebuild(_sheet_sig.call())
@@ -656,9 +748,11 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(live(lab("", 17, Look.TEXT, true), "text", func() -> String: return "Qi %d of %d" % [d.qi, Cultivation.need(d)]))
 		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
 	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
+	if d.stage or d.flesh.on: law.doors(d)
+	spell.section(d)
 	if not d.law:
 		body.add_child(section("Choose a law"))
-		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi.", 16, Look.MUTED))
+		body.add_child(lab("A strong root makes its law much faster. Changing later costs half of the Qi, and every mark.", 16, Look.MUTED))
 		_laws(d)
 		return
 	if d.stage == 3:
@@ -672,6 +766,11 @@ func _tab_qi(d: Dictionary) -> void:
 		b.disabled = not Cultivation.can_break(d)
 		if b.disabled: b.text = "Fill their Qi first"
 		body.add_child(b)
+	elif Golden.near(d):
+		body.add_child(section("At the gate of the golden core"))
+		var f := Golden.forecast(g, d)
+		body.add_child(lab("Nine grades, and it is still open which. Today: %s." % Golden.grade_text(f[0]), 17))
+		body.add_child(btn("Prepare the golden core", func() -> void: core.show(d.id), true))
 	elif d.stage >= 6 and Cultivation.grows(g, d):
 		body.add_child(section("Heavenly tribulation"))
 		var why := Trib.wards(g, d, _use_pill and g.pills.thunder > 0)
@@ -708,7 +807,7 @@ func _laws(d: Dictionary) -> void:
 	var order: Array = Data.LAWS.keys()
 	order.sort_custom(func(a: String, b: String) -> bool: return d.roots[Data.LAWS[a].el] > d.roots[Data.LAWS[b].el])
 	for l: String in order:
-		if l == d.law: continue
+		if l == d.law or not Laws.known(g, l): continue
 		var law: Dictionary = Data.LAWS[l]
 		var into: Control = modal.get_meta("body") if modal else body
 		into.add_child(_card(col([row([lab(law.name, 18, Look.TEXT, true), lab("%s root %d" % [Data.EL_NAME[law.el], d.roots[law.el]], 16, Look.EL[law.el], true, false)]), lab(law.desc, 16, Look.MUTED)], 0), func() -> void:
@@ -717,8 +816,9 @@ func _laws(d: Dictionary) -> void:
 			if modal: close_modal()))
 
 func _law_dialog(d: Dictionary) -> void:
-	_modal("Change law", "%s will lose half of the Qi gathered in this stage." % d.name, true)
+	_modal("Change law", "%s will lose half of the Qi gathered in this stage, and starts the new tree from its root." % d.name, true)
 	_laws(d)
+	law.lost(modal.get_meta("body"))
 	modal.get_meta("body").add_child(btn("Keep %s" % Data.LAWS[d.law].name, close_modal))
 
 func _break(d: Dictionary) -> void:
@@ -765,6 +865,9 @@ func _tab_life(d: Dictionary) -> void:
 		body.add_child(lab("%s. Day %d." % [m.text, int(m.t / Data.DAY) + 1], 16, Look.signed_color(m.val)))
 	body.add_child(section("Ambition: %s" % Data.AMBITIONS[d.ambition][0].to_lower()))
 	body.add_child(lab("Fulfilled. Mood is lifted for good." if d.ambition_done else "%s. Fulfilling it gives 20 insight and a lasting better mood." % Data.AMBITIONS[d.ambition][1], 16, Look.MUTED))
+	if d.get("toxin", 0.0) >= 1:
+		body.add_child(section("Pill poison %d" % d.toxin))
+		body.add_child(lab("Every pill leaves a little behind. It slows Qi, and above 65 it makes people ill. It fades by itself, and they leave everyday pills alone above 40.", 16, Look.MUTED))
 	if d.scars:
 		body.add_child(section("Scars"))
 		for s: String in d.scars: body.add_child(lab("%s. %s" % Data.SCARS[s], 16, Look.tone("bad")))
@@ -774,6 +877,9 @@ func open_room(id: int) -> void:
 	var r := Brain.room(g, id)
 	if r.is_empty(): return
 	var def: Dictionary = Data.ROOMS[r.type]
+	if War.on(g):
+		toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
+		return
 	_open_sheet("room", def.name, func() -> String: return str([r.done, g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
 			close_sheet.call_deferred()
@@ -788,6 +894,11 @@ func open_room(id: int) -> void:
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
+		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
+		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
+		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
+		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
 		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
@@ -816,7 +927,7 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 
 func show_log() -> void:
 	if _toggle("log"): return
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps]), func() -> void:
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, main.sfx.music, main.sfx.effects, main.pace, Look.scale, Engine.max_fps, Zh.on]), func() -> void:
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
 				main.sfx.music = not main.sfx.music
@@ -833,6 +944,7 @@ func show_log() -> void:
 			chip("Save battery", Engine.max_fps > 0, func() -> void:
 				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
 				main.save_settings()),
+			btn(Zh.other(), _speak),
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
 			btn("Updates", updates.show),
@@ -935,13 +1047,14 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "seek": "Look for the child"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
 	var out := []
 	if Region.stranded(g, s.id): out.append("rescue")
 	if s.threat and s.owner == "us": out.append("hold")
+	if Souls.sought(g).any(func(t: Dictionary) -> bool: return Souls.left(g, t).has(s)): out.append("seek")
 	out.append("journey")
 	if Market.takes_trade(g, s): out.append("trade")
 	if s.owner not in ["", "us"] and s.known: out.append("seize")
@@ -986,8 +1099,9 @@ func _news(into: VBoxContainer) -> void:
 	if ours:
 		into.add_child(section("Our land"))
 		for s: Dictionary in ours: into.add_child(lab("%s: %s a day%s" % [s.name, Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "insight", ". The %s is marching on it" % Sects.ALL[s.threat.sect].name if s.threat else ""], 17, Look.tone("bad") if s.threat else Look.TEXT))
+	if g.wars or g.feud: into.add_child(section("At war"))
+	if g.feud: into.add_child(lab("We are, with the %s: %s" % [Sects.ALL[g.feud.sect].name, war.standing()], 17, Look.tone("bad"), true))
 	if g.wars:
-		into.add_child(section("At war"))
 		for w: Dictionary in g.wars: into.add_child(lab("The %s against the %s" % [Sects.ALL[w.a].name, Sects.ALL[w.b].name], 17))
 
 func _land(into: VBoxContainer, s: Dictionary) -> void:
@@ -1023,13 +1137,15 @@ func _site_panel() -> void:
 	(into.get_parent() as ScrollContainer).scroll_vertical = 0
 	_party = _party.filter(func(id: int) -> bool: return not Person.find(g, id).is_empty())
 	for t: Dictionary in g.region.trips:
+		if t.party.is_empty(): continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "to", "back": "home from", "lost": "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		realm.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
 		_news(into)
 		_pass_drag(into)
@@ -1037,11 +1153,16 @@ func _site_panel() -> void:
 	var s := Region.site(g, _site)
 	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
 	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
-	if s.sect: _sect_panel(into, s.sect)
+	if g.realm and g.realm.site == s.id: realm.panel(into)
+	if s.sect:
+		_sect_panel(into, s.sect)
+		war.panel(into, s.sect)
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
 	_land(into, s)
+	faith.panel(into, s)
+	spell.panel(into, s)
 	var aims := _aims(s)
 	if not aims.has(_aim): _aim = aims[0]
 	into.add_child(section("Send a party, %d hours each way" % Region.hours(s)))
@@ -1123,7 +1244,11 @@ func start_place(type: String) -> void:
 
 ## Free building: pick a tool, then drag on the valley.
 func start_paint(tool: String) -> void:
+	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
+	_flagging = flagging
+	main.aim = Vector2i(-1, -1)
+	main.valley.paint_flags = flagging
 	main.valley.ghost = {}
 	main.tool = tool
 	place.show()
@@ -1135,22 +1260,27 @@ func start_paint(tool: String) -> void:
 	var names := {"wall": "Wall", "erase": "Remove"}
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
-	for t: String in Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys() + ["erase"]:
+	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
+	for t: String in (Data.ELS.map(func(e: String) -> String: return "flag_" + e) if flagging else Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys()) + ["erase"]:
 		var b := chip(names[t], t == tool, func() -> void: start_paint(t))
 		b.add_theme_font_size_override("font_size", 16)
 		picks.append(b)
 	_note = lab("", 16, Look.MUTED)
 	var done := btn("Done", cancel_place, true)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	place.add_child(col([title("Shape the grounds", 22), flow(picks), _note, row([chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
+	var last := [chip("Formations", false, flags.show)] if flagging else [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
 		main.mirror = not main.mirror
-		start_paint(main.tool)), done])], 8))
+		start_paint(main.tool))]
+	place.add_child(col([title("Plant flags" if flagging else "Shape the grounds", 22), flow(picks), _note, row(last + [done])], 8))
 	paint_note()
 	_layout()
 var _note: Label
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
+	if _flagging:
+		_flag_note()
+		return
 	var n: int = main.valley.paint_plan.size()
 	var hint := "Drag to draw. Two fingers move the view."
 	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
@@ -1159,7 +1289,25 @@ func paint_note() -> void:
 	var cost := Sim.plan_cost(main.tool, maxi(1, n))
 	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
 
+func _flag_note() -> void:
+	var words := "%d of %d flags. %s each." % [g.flags.size(), Flags.limit(g), Sim.cost_text(Flags.COST)]
+	if main.tool == "erase": words = "Tap a flag to take it up."
+	elif main.aim.x >= 0:
+		var el: String = main.tool.trim_prefix("flag_")
+		var no := Flags.problem(g, main.aim)
+		var x := {} if no else Flags.would(g, el, main.aim)
+		if no and Flags.at(g, main.aim).is_empty(): words = no + "."
+		elif x: words = "%s, power %d%%." % [Flags.PATTERNS[x.kind].name, roundi(x.power * 100)] if x.kind else "%d flags together, but no pattern yet." % x.flags.size()
+		elif not no: words = "Stands alone so far."
+	else:
+		var el: String = main.tool.trim_prefix("flag_")
+		words += " %s is at home in the %s." % [Data.EL_NAME[el], Flags.SIDE_NAME[el]] if Flags.SIDE.has(el) else " Earth is at home anywhere."
+	_note.text = words + " You have %d stone, %d spirit." % [g.stock.stone, g.stock.spirit]
+
 func cancel_place() -> void:
+	main.casting = {}
+	main.valley.marks = []
+	main.valley.paint_flags = false
 	main.valley.ghost = {}
 	main.tool = ""
 	main.valley.paint_plan.clear()
@@ -1248,13 +1396,19 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	fit.call_deferred()
 	return v
 
-func _confirm(head: String, text: String, yes: String, cb: Callable) -> void:
+func _confirm(head: String, text: String, yes: String, cb: Callable, no := "Keep it") -> void:
 	var v := _modal(head, text, true)
-	v.add_child(row([btn("Keep it", close_modal), btn(yes, func() -> void:
+	v.add_child(row([btn(no, close_modal), btn(yes, func() -> void:
 		close_modal()
 		cb.call(), true)]))
 
 func _show_event() -> void:
+	if g.event.id == "realm":
+		realm.inside()
+		return
+	if g.event.id == "work":
+		furnace.fire()
+		return
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)
 	main.sfx.play("good", 0.7)
@@ -1270,6 +1424,7 @@ func _show_event() -> void:
 	if g.event.id == "relic": pass
 	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
@@ -1279,7 +1434,7 @@ func _show_event() -> void:
 		v.move_child(p, 1)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
-		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". You do not have enough.", 16, Look.MUTED)], 0), func() -> void:
+		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". " + (o[3] if o.size() > 3 else "You do not have enough") + ".", 16, Look.MUTED)], 0), func() -> void:
 			if not o[2]: return
 			Events.choose(g, i)
 			close_modal())
@@ -1302,7 +1457,7 @@ func _show_trib() -> void:
 	v.add_child(row([p, col([
 		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
 		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),
-		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)], 4)], 12))
+		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)] + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
 	for s: String in Trib.STANCES:
 		var x := Trib.expected(t, s)
 		var can: bool = s != "guard" or t.qi >= 20
@@ -1382,11 +1537,21 @@ func show_title(can_continue: bool) -> void:
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
 	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
-	v.add_child(up)
+	var tongue := btn(Zh.other(), func() -> void:
+		_speak()
+		show_title(can_go_on))
+	tongue.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
+	v.add_child(row([up, tongue]))
+	for b: Button in [up, tongue]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_theme_constant_override("separation", 10)
 	m.add_child(v)
 	modal.set_meta("front", true)
 	add_child(modal)
+
+func _speak() -> void:
+	Zh.turn(not Zh.on)
+	main.voice.tongue()
+	main.save_settings()
 
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
@@ -1398,7 +1563,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
-		e.text = _new[key]
+		e.text = Zh.of(_new[key])
 		e.max_length = most
 		e.custom_minimum_size.y = 48
 		e.select_all_on_focus = true
@@ -1427,6 +1592,7 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)
+		Zh.leave([g.sect, g.me.name])
 		main.save(), true)]))
 
 # --- the contest ---

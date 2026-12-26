@@ -23,11 +23,16 @@ var _down_at := 0
 var _drag_ghost := false
 var _glide := Vector2.ZERO
 var config := ConfigFile.new()
+var casting := {}  ## {id, k}: someone is about to cast a spell, and the next tap says where
+var waiting := false  ## the days run fast until something comes up
+var _wait_for := {}
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
+var _away := false  ## the view is on somebody else's mountain
 var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
+var aim := Vector2i(-1, -1)  ## where the last stroke ended
 
 func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
@@ -36,6 +41,7 @@ func _ready() -> void:
 	sfx.effects = config.get_value("sound", "effects", true)
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
+	Zh.turn(config.get_value("play", "chinese", true))
 	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
 	add_child(sfx)
 	add_child(Studio.new())
@@ -76,10 +82,17 @@ func _open(game: Dictionary) -> void:
 	if game.is_empty(): return
 	g = game
 	voice.forget()
-	valley.show_game(g)
 	hud.g = g
-	cam.position = Art.iso(Vector2(World.center(g)) + Vector2(1, 1))
+	Zh.leave([g.sect, g.me.name])
+	_look()
 	cam.zoom = Vector2(1.1, 1.1)
+
+## Lays out the ground we stand on now: our valley, or the mountain our people are fighting for.
+func _look() -> void:
+	_away = War.on(g)
+	valley.show_game(g)
+	cam.position = Art.iso((g.away.stand if _away else Vector2(World.center(g))) + Vector2(1, 1))
+	_follow = 0.0 if _away else -1.0
 
 func begin(sect: String, hard := 1) -> void:
 	_open(Sim.new_game(randi() % 1000000, sect, hard))
@@ -95,30 +108,59 @@ func save() -> void:
 	if not playing: return
 	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
 
+const RUSH := 60.0  ## steps a second while waiting for news
+
+## Runs the days quickly until something needs the master: a new matter on the desk, an attack, an event, or the third day.
+func wait() -> void:
+	if g.enemies or War.on(g): return
+	waiting = true
+	speed = maxi(1, speed)
+	_wait_for = {"keys": Steward.asks(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
+
+func _news() -> bool:
+	if g.event or g.trib or g.bout or g.enemies or g.guests or g.lost or War.on(g) or g.time >= _wait_for.until: return true
+	if g.raid_warned and not _wait_for.warned or Person.everyone(g).size() < _wait_for.folk: return true
+	return Steward.asks(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
+
 func set_speed(s: int) -> void:
+	waiting = false
 	if s == 0 and speed != 0: before_pause = speed
 	speed = s
 
 ## Steps of the world in one second of play.
 func steps() -> float:
-	return PACES[pace][1] * SPEEDS[speed]
+	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed]
 
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
 	config.set_value("sound", "effects", sfx.effects)
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
+	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps > 0)
 	config.save("user://settings.cfg")
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
-	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == ""
+	if War.on(g) != _away:
+		hud.close_sheet()
+		_look()
+		_touch.clear()
+		_glide = Vector2.ZERO
+		if _away:
+			speed = 1
+			sfx.play("gong", 0.8, -4)
+	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
 		while _debt >= 1:
 			_debt -= 1
 			Sim.step(g)
+			if waiting and int(g.time) % 10 == 0 and _news():
+				waiting = false
+				speed = 1
+				_debt = 0
+				hud.toast("Something needs you", "good")
 	if playing:
 		_save_in -= dt
 		if _save_in <= 0:
@@ -206,6 +248,7 @@ func _zoom(k: float, at: Vector2) -> void:
 	cam.position = before - (at - centre) / z
 
 func _plan(to: Vector2i) -> void:
+	aim = to
 	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
 	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
 	hud.paint_note()
@@ -231,6 +274,9 @@ func _tap(screen: Vector2) -> void:
 	if valley.ghost:
 		_ghost_to(w)
 		return
+	if casting:
+		hud.spell.fall(w / Art.T)
+		return
 	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
@@ -242,6 +288,11 @@ func _tap(screen: Vector2) -> void:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
+	for p: Dictionary in g.cell:
+		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
+			sfx.play("tap")
+			hud.cell.show(p.id)
+			return
 	var spot := Vector2i((w / Art.T).floor())
 	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1 and not World.room_at(g, spot):
 		sfx.play("tap")
@@ -263,10 +314,10 @@ func _tap(screen: Vector2) -> void:
 			return
 	hud.close_sheet()
 
-func focus_on(pos: Vector2) -> void:
+func focus_on(pos: Vector2, bare := false) -> void:
 	# Keep the subject above the bottom sheet (or beside it in landscape).
 	var view := get_viewport().get_visible_rect().size / cam.zoom.x
-	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * 0.19))
+	cam.position = Art.iso(pos + Vector2(0.5, 0.5)) + (Vector2(view.x * 0.2, 0) if hud.wide else Vector2(0, view.y * (-0.06 if bare else 0.19)))
 
 func _notification(what: int) -> void:
 	match what:

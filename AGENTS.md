@@ -1,0 +1,42 @@
+# Working on Cloudroot (云根)
+
+An offline xianxia sect sim for Android, made with Godot 4.8 in typed GDScript. Two assistants work on it at the same
+time: **Gemini does the art, Claude does everything else.** The owner decides. Read the part that is yours before you start.
+
+## Who owns what
+
+| | Gemini | Claude |
+| --- | --- | --- |
+| Files only you edit | `art/`, `ui/painter.gd`, `ui/house.gd`, `ui/relic_art.gd`, `ui/icon.gd`, `ui/medal.gd` (the painting), `ui/effects.gd`, `ui/*.gdshader`, `tools/bake.gd`, `tools/icon.gd`, `tools/faces.gd`, `docs/ART.md` | `sim/`, `lang/`, `tests/`, every other file in `ui/`, `tools/`, `docs/`, `README.md`, `project.godot`, `export_presets.cfg`, `.github/` |
+| Branches | `gemini/<topic>` | `claude/<topic>` |
+
+- If your work needs a change in the other's file, do not make it. Write it in the pull request under a heading
+  **For Claude** or **For Gemini**: which file, what it should do, and why.
+- `art/atlas.png` is one binary file and cannot be merged. Only Gemini repaints it.
+- Version numbers, release notes and publishing are Claude's part, so two releases never claim the same number.
+- `android-test.keystore` and the signing lines in `tools/build-apk.sh` must not change, or phones refuse the next update.
+
+## How to work without getting in each other's way
+
+1. Start each piece of work from the newest `main`: `git fetch origin && git switch -c gemini/<topic> origin/main`.
+2. Keep a pull request to one subject, and small: one set of pictures, one screen.
+3. Before asking for a merge, bring `main` into your branch (`git merge origin/main`) and run the checks below.
+4. Never force-push `main` or the other's branch, and never merge the other's pull request. The owner merges.
+
+## Checks
+
+    godot --headless --import                      # after adding files; commit the .import files it makes
+    godot --headless -s tests/run.gd               # must end with 0 failed; also checks every picture
+    godot --headless -s tools/slots.gd             # every picture the game can take, and its size
+    godot -s tests/shots.gd -- OUTDIR a            # photographs the real screens (parts a to z, aa, bb); ZH=1 for Chinese
+
+GitHub runs the first two and builds the APK on every pull request.
+
+## Rules of the house
+
+- All names, stories, art and code are original. The Legend of Sword and Fairy (1995) and Amazing Cultivation Simulator are
+  inspirations for mood, never sources to copy or trace.
+- The game works without a connection and fetches nothing except its own updates.
+- The rules in `sim/` know nothing of the screen. They write English; `ui/zh.gd` and `lang/zh.tsv` turn it into Chinese.
+  A new English text needs a line in `lang/zh.tsv`, worded like a xianxia novel.
+- No words inside pictures, so both languages keep working. Seals and single decorative characters are fine.

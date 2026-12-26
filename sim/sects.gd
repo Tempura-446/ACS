@@ -1,11 +1,11 @@
 class_name Sects
-## The five neighbouring sects: what they think of us, how strong they are, and what they do about it.
+## The neighbouring sects, five of them until a sixth wakes (see Demonic): what they think of us, how strong they are, and what they do about it.
 
 const FOUNDING := {
 	"iron": {"name": "Iron Lotus", "side": -1, "el": "metal", "base": -25, "start": -12, "leader": "Gan Tieshan", "look": 1221, "fighter": "Iron Lotus blade", "goods": {"spirit": 4}, "desc": "Conquerors in grey gauntlets. They respect strength and little else."},
 	"reed": {"name": "Reed Court", "side": 1, "el": "water", "base": 20, "start": 15, "leader": "Ye Lianqing", "look": 1144, "fighter": "Reed Court sword", "goods": {"herbs": 10}, "desc": "Healers and scribes on a lake. Slow to anger, slower to forget."},
 	"cinder": {"name": "Cinder Hall", "side": -1, "el": "fire", "base": 5, "start": 5, "leader": "Rong Baiyan", "look": 1326, "fighter": "Cinder Hall adept", "goods": {"spirit": 3, "herbs": 4}, "desc": "Pill makers who will sell to anyone, at a price."},
-	"moss": {"name": "Mossback Grotto", "side": 1, "el": "earth", "base": 10, "start": 0, "leader": "Grandfather Ku", "look": 1035, "fighter": "Mossback monk", "goods": {"stone": 22}, "desc": "Hermits who move once a year and mean it."},
+	"moss": {"name": "Mossback Grotto", "side": 1, "el": "earth", "base": 10, "start": 0, "leader": "Ku Yanshi", "look": 1035, "fighter": "Mossback monk", "goods": {"stone": 22}, "desc": "Hermits who move once a year and mean it."},
 	"kite": {"name": "Kite Pavilion", "side": 0, "el": "wood", "base": -5, "start": -4, "leader": "Fei Qiuyue", "look": 1067, "fighter": "Kite Pavilion duellist", "goods": {"wood": 24}, "desc": "Duellists and pranksters. Your best teapot is not safe."},
 }
 ## Who sits on each of the five peaks now. A sect that falls leaves its place, its trade and its enemies to the next,
@@ -22,10 +22,12 @@ const TEMPERS := [
 ## Puts the names of this game's sects in place. Called whenever a game is made or opened.
 static func wake(g: Dictionary) -> void:
 	ALL = FOUNDING.duplicate(true)
+	if g.sects.has(Demonic.SECT): ALL[Demonic.SECT] = Demonic.VEIL.duplicate(true)
 	for id: String in g.sects: ALL[id].merge(g.sects[id].get("now", {}), true)
 
 static func fresh(g: Dictionary) -> Dictionary:
 	var out := {}
+	ALL = FOUNDING.duplicate(true)  # whatever game was open before this one
 	for id: String in ALL: out[id] = {"rel": float(ALL[id].start), "power": Rng.between(g, 45, 75), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}}
 	return out
 
@@ -63,7 +65,7 @@ static func my_power(g: Dictionary) -> float:
 static func most_hostile(g: Dictionary) -> String:
 	var got := ""
 	for id: String in g.sects:
-		if g.sects[id].rel <= -30 + g.sects[id].grudge * 0.15 and (got == "" or g.sects[id].rel < g.sects[got].rel): got = id
+		if not War.quiet(g, id) and g.sects[id].rel <= -30 + g.sects[id].grudge * 0.15 and (got == "" or g.sects[id].rel < g.sects[got].rel): got = id
 	return got
 
 const GIFT := {"spirit": 5}
@@ -71,6 +73,7 @@ const GIFT := {"spirit": 5}
 ## "" when the player may do this now, otherwise what is missing.
 static func problem(g: Dictionary, id: String, act: String) -> String:
 	var st: Dictionary = g.sects[id]
+	if War.foe(g) == id: return "We are at war with them"
 	match act:
 		"gift":
 			if g.time - st.gift < 3 * Data.DAY: return "They have our last gift still"
@@ -127,8 +130,9 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
 	if g.has("treasures"): Relics.spoils(g, id, by)
+	if War.foe(g) == id: g.feud = {}
 	st.gen = st.get("gen", 0) + 1
-	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0, "seen": {}, "ways": {}}, true)
+	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0, "seen": {}, "ways": {}, "came": {}, "bow": 0, "truce": 0, "struck": -99999}, true)
 	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)
 	g.wars = g.wars.filter(func(w: Dictionary) -> bool: return id not in [w.a, w.b])
 	for s: Dictionary in g.region.sites:
@@ -141,7 +145,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 		g.raid_sect = ""
 		g.raid_kind = "beast"
 	if head: return
-	Sim.say(g, "The %s is no more%s. Before the ashes were cold the %s had raised its banner on the same peak, under %s." % [was, ": the %s has taken what was left" % ALL[by].name if by else ", eaten hollow from the inside", name, chief], "bad")
+	Sim.say(g, "The %s is no more%s. Before the ashes were cold the %s had raised its banner on the same peak, under %s." % [was, ": %s has taken what was left" % ("our own sect" if by == "us" else "the " + ALL[by].name) if by else ", eaten hollow from the inside", name, chief], "bad")
 	if g.event.is_empty() and Admission.free_beds(g) > 0: Tales.begin(g, ["ashes"], {"sect": id, "was": was})
 
 static func weakest(g: Dictionary) -> String:
@@ -159,7 +163,7 @@ static func daily(g: Dictionary) -> void:
 	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
+		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)

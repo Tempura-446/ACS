@@ -3,7 +3,7 @@ class_name Mind
 
 const KEEP := 24
 const SOCIAL := ["chat", "spar", "teach"]
-const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart"]
+const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart", "pet"]
 const AMBITION_JOB := {"ascend": "meditate", "alchemist": "alchemy", "slayer": "train", "friend": "chat", "scholar": "study"}
 
 ## Topic: pairs of [first line, answer]. {o} the listener, {s} the speaker, {x} a third person, {m} a memory.
@@ -164,6 +164,8 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
+	var den := Beasts.garden(g)
+	if den and (g.den or Beasts.of(d)): out.append({"kind": "pet", "prio": 0.2 + t.social * 0.2 + d.skills.beast * 0.02 + (0.3 if Beasts.of(d) else 0.0), "pos": Vector2i(den.x + 1, den.y + 1), "left": 36, "extra": {}})
 	# The board: worth a look twice a day, sooner for the poor and the busy.
 	if d.mission < 0 and g.time - d.get("looked", -9999) > Data.DAY * 0.45 and g.board.any(func(m: Dictionary) -> bool: return m.taken < 0 and not m.order and m.by != d.id):
 		out.append({"kind": "read", "prio": 0.9 + t.driven * 0.6 + (0.3 if d.purse < 3 else 0.0), "pos": g.post + Vector2i(0, 1), "left": 14, "extra": {}})
@@ -173,12 +175,18 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		if trip: out.append({"kind": "depart", "prio": 0.9 + t.curious * 1.3 + t.brave * 0.6 + (0.4 if d.traits.has("reckless") else 0.0), "pos": World.center(g) + Vector2i(0, 5), "left": 4, "extra": {"site": trip.site, "buddy": trip.with, "aim": "journey", "mission": -1}})
 	if _wished(d, "mourn"):
 		var shrine: Array = g.wonders.filter(func(w: Dictionary) -> bool: return w.kind == "shrine")
-		out.append({"kind": "mourn", "prio": 1.0, "pos": Vector2i(shrine[0].x, shrine[0].y + 1) if shrine else World.center(g), "left": 40, "extra": {}})
+		var hall := Souls.hall(g)
+		out.append({"kind": "mourn", "prio": 1.0, "pos": Brain._spot(g, hall) if hall else (Vector2i(shrine[0].x, shrine[0].y + 1) if shrine else World.center(g)), "left": 40, "extra": {"room": hall.id} if hall else {}})
 	return out
 
 static func _free(o: Dictionary) -> bool:
 	if o.downed or o.food < 25 or o.rest < 15: return false
 	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest", "meditate", "build", "forage", "watch", "read", "cook"]
+
+## Whether someone can be stopped for a thing that was promised: work waits, danger does not, and a sleeper who has had most of a night gets up.
+static func reachable(o: Dictionary) -> bool:
+	if o.task.get("kind", "") == "sleep": return not o.downed and o.food >= 15 and o.rest >= 45
+	return not o.downed and o.food >= 15 and o.rest >= 5 and o.task.get("kind", "") not in ["eat", "fight", "flee", "depart", "chat", "spar", "teach"]
 
 ## Multiplies an option by everything that speaks for or against it, and keeps the reasons.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
@@ -205,6 +213,8 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
 		elif quiet < 0.15: why.append(["we have only just talked", 0.3])
 		if d.pos.distance_to(Vector2(o.pos)) < 6: why.append(["they are right here", 1.6])
+	# While the sect is finding its feet, everyone leans towards what it is waiting for.
+	if g.goal == 4 and k == "meditate" or g.goal == 5 and k == "alchemy": why.append(["we are all waiting for this", 2.0])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
 	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
@@ -275,7 +285,7 @@ static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			if t.tries > 12: t.left = 0
 			else: t.path = World.path(g, d.pos, Vector2i(o.pos.round()))
 			return
-		if not _free(o):
+		if not (reachable(o) if t.has("for_mission") else _free(o)):
 			# Wait politely for a moment, unless they are asleep or in trouble.
 			t.left -= 1
 			if o.downed or o.task.get("kind", "") in ["sleep", "fight", "flee"]: t.left = 0
@@ -393,6 +403,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			for x: Dictionary in [d, o]:
 				for k: String in ["combat", "guard", "step"]: Person.learn(x, k, (1.4 if staged else 0.7) * (1.0 if k == "combat" else 0.6))
 				Arts.practise(g, x, false, 5.0)
+				Flesh.gain(x, 14.0 if staged else 9.0)
 			var won: bool = Person.attack(d) * Rng.between(g, 0.7, 1.3) > Person.attack(o) * Rng.between(g, 0.7, 1.3)
 			var top := d if won else o
 			var low := o if won else d

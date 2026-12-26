@@ -65,7 +65,7 @@ func webs(d: Dictionary, six: bool, roots: bool) -> Control:
 
 func tag(t: String) -> Button:
 	var gift: bool = t in Data.TRAITS.keys().slice(Data.BORN)
-	var b := h.btn(Data.TRAITS[t][0], func() -> void: _tell(Data.TRAITS[t][0], Data.TRAITS[t][1] + (" A gift of sudden revelation." if gift else ""), _touch(t)))
+	var b := h.btn(Data.TRAITS[t][0], func() -> void: _tell(Data.TRAITS[t][0], Data.TRAITS[t][1] + (" A gift of sudden revelation." if gift and t not in ["beastborn", "herbborn", "treeborn", "toolborn", "lotusborn", "twicelived"] else ""), _touch(t)))
 	b.custom_minimum_size.y = 40
 	for s: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, Look.box(Look.RAISED, 0, 8, Look.GOLD if gift or t == "prodigy" else Look.LINE, 1))
 	if gift or t == "prodigy": b.add_theme_color_override("font_color", Look.GOLD)
@@ -209,9 +209,9 @@ func compare(a: Dictionary, b: Dictionary) -> void:
 		v.add_child(Versus.make(x[0], x[1], x[2], maxf(maxf(x[1], x[2]), x[3] * 0.5)))
 	for x: Array in [[a, Look.GOLD], [b, WebChart.COOL]]: v.add_child(h.lab("%s: %s." % [Lives.short(x[0]), Elements.person_text(x[0]).to_lower()], 16, x[1]))
 	v.add_child(h.section("Battle skills"))
-	for k: String in Stats.BATTLE: v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	for k: String in Stats.BATTLE: v.add_child(Versus.make(Zh.skill(k), a.skills[k], b.skills[k], 20.0))
 	v.add_child(h.section("Lifestyle skills"))
-	for k: String in Stats.life(): v.add_child(Versus.make(Stats.SKILLS[k].name, a.skills[k], b.skills[k], 20.0))
+	for k: String in Stats.life(): v.add_child(Versus.make(Zh.skill(k), a.skills[k], b.skills[k], 20.0))
 	v.add_child(h.btn("Close", h.close_modal))
 
 # --- finding the right person ---
@@ -221,7 +221,7 @@ func orders() -> Array:
 	var out := [["", "How they came", func(d: Dictionary) -> float: return -d.id, ""], ["realm", "Realm", func(d: Dictionary) -> float: return Cultivation.level(d) + d.qi * 0.00001, ""], ["might", "Strength", func(d: Dictionary) -> float: return Person.might(d), "%d"],
 		["loyal", "Loyalty", func(d: Dictionary) -> float: return d.loyal, "%d"], ["mood", "Mood", func(d: Dictionary) -> float: return d.mood, "%d"], ["demon", "Inner demon", func(d: Dictionary) -> float: return d.demon, "%d"]]
 	for k: String in Stats.SIX: out.append([k, Stats.SIX[k].name, func(d: Dictionary) -> float: return float(Stats.of(d, k)), "%d"])
-	for k: String in Stats.SKILLS: out.append(["s_" + k, Stats.SKILLS[k].name, func(d: Dictionary) -> float: return d.skills[k], "%d"])
+	for k: String in Stats.SKILLS: out.append(["s_" + k, Zh.skill(k), func(d: Dictionary) -> float: return d.skills[k], "%d"])
 	return out
 
 func order(key: String) -> Array:

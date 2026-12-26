@@ -58,7 +58,7 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
-	var out: Array = g.disciples.duplicate()
+	var out: Array = g.disciples + g.get("away", {}).get("disciples", [])
 	for t: Dictionary in g.region.trips: out.append_array(t.party)
 	return out + Peak.here(g)
 
@@ -85,6 +85,7 @@ static func max_hp(d: Dictionary) -> float:
 	if d.traits.has("hardy"): v *= 1.2
 	if d.traits.has("adamant"): v *= 1.25
 	if d.law == "mountain": v *= 1.2
+	if d.traits.has("beastborn"): v *= 1.2
 	return v * (1.0 + sum(d, "health")) * pow(0.9, d.scars.count("limp"))
 
 static func attack(d: Dictionary) -> float:
@@ -94,6 +95,9 @@ static func attack(d: Dictionary) -> float:
 	if d.law == "blade": v *= 1.35
 	if d.law == "ember": v *= 1.1
 	if d.get("tiger", false): v *= 1.25
+	v *= 1.0 + Demonic.bite(d) + Husk.bite(d)
+	if d.traits.has("toolborn"): v *= 1.15
+	if d.sum.get("last", 0.0) and d.hp < max_hp(d) * 0.5: v *= 1.0 + d.sum.last
 	return v * (1.0 + sum(d, "attack") + d.skills.qisense * 0.005 + (d.skills.beast * 0.01 if d.gear.has("beast") else 0.0))
 
 static func armor(d: Dictionary) -> float:
@@ -139,6 +143,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	if sum(d, "mood") >= 1: out.append(["Good things about them", int(sum(d, "mood"))])
 	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
 	if d.feud >= 0: out.append(["A feud", -5])
+	if d.get("severed", ""): out.append(["Half of them is gone", -4])
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
 	return out
@@ -208,7 +213,10 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	Kin.gone(g, d, died)
 	g.disciples.erase(d)
 	Peak.here(g).erase(d)
-	if died: Saga.bury(g, d)
+	Husk.adrift(g, d, died)
+	if died:
+		Saga.bury(g, d)
+		Souls.bury(g, d)
 	# A question about someone who is no longer here does not need an answer.
 	if g.event and d.id in [g.event.get("who", -1), g.event.get("other", -1)]: g.event = {}
 	if g.bout and g.bout.who == d.id: g.bout = {}

@@ -22,7 +22,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	var a := altar(g)
 	var out := []
 	if a: out.append(["Thunder altar", clampi(10 + int(FengShui.score(g, a).score * 0.3), 0, 30)])
-	if pill: out.append(["Thunder-ward pill", 20])
+	if pill: out.append(["Thunder-ward pill", roundi(20 * Furnace.FINER[Furnace.best(g, "thunder")])])
 	if d.law == "mountain": out.append(["Still Mountain Canon", 8])
 	if d.traits.has("serene"): out.append(["Serene", 5])
 	if d.path == "body": out.append(["The Mountain Body", 10])
@@ -32,21 +32,26 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if Relics.has(d, "eel"): out.append(["Lightning knows this skin", 25])
 	if d.get("clear_sky", false): out.append(["The sky knows their name", 35])
 	if Relics.weight(g): out.append(["Heaven counts our treasures", -12 * Relics.weight(g)])
+	if Person.sum(d, "trib"): out.append(["Law, body and runes", roundi(Person.sum(d, "trib"))])
+	if d.stage > 6 and Golden.number(d.core) in [1, 2, 3]: out.append(["A core of the %s" % Data.CORES[d.core][0], 12 - Golden.number(d.core) * 3])
 	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
 	return out
 
-static func start(g: Dictionary, d: Dictionary, pill: bool) -> void:
+static func start(g: Dictionary, d: Dictionary, pill: bool, gold := false) -> void:
 	if not ready(g, d): return
 	pill = pill and g.pills.thunder > 0
 	var ward := 0
 	for w: Array in wards(g, d, pill): ward += w[1]
-	if pill: g.pills.thunder -= 1
+	gold = gold and g.pills.gold > 0 and d.stage == 6
+	var base := Golden.points(g, d, gold) if d.stage == 6 else 0
+	if pill: Furnace.swallow(g, d, "thunder")
+	if gold: Furnace.swallow(g, d, "gold")
 	ward = mini(ward, 85)
 	d.erase("clear_sky")
 	d.task = {}
 	var a := altar(g)
 	d.pos = Vector2(a.x + 1.5, a.y + 1.5).floor()
-	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "stage": d.stage, "ward": ward, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
+	g.trib = {"who": d.id, "hp": d.hp, "max_hp": Person.max_hp(d), "qi": 100, "wave": 0, "temper": 0, "stage": d.stage, "ward": ward, "ready": base, "result": "", "last": "Clouds coil above the altar. The first strike is gathering."}
 
 static func expected(t: Dictionary, stance: String) -> Array:
 	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.12 * (t.get("stage", 6) - 6))
@@ -79,7 +84,6 @@ static func strike(g: Dictionary, stance: String) -> void:
 		Person.remove(g, d, true)
 	elif t.wave >= 9:
 		t.result = "core"
-		var pts: int = t.temper + int(t.hp / t.max_hp * 4)
 		if d.stage > 6:
 			d.stage += 1
 			d.qi = 0.0
@@ -88,8 +92,8 @@ static func strike(g: Dictionary, stance: String) -> void:
 			t.last = "The clouds part. %s has reached %s." % [d.name, Data.STAGES[d.stage].name]
 			Sim.say(g, "%s survived another tribulation and reached %s." % [d.name, Data.STAGES[d.stage].name], "good", d.id)
 			return
-		d.core = "Flawless" if pts >= 7 else ("Radiant" if pts >= 5 else ("Bright" if pts >= 2 else "Clouded"))
 		d.stage = 7
+		Golden.form(g, d, t)
 		d.qi = 0.0
 		d.hp = maxf(t.hp, 1)
 		t.last = "The clouds part. A %s golden core of the %s turns in %s's dantian." % [d.core.to_lower(), Data.CORES[d.core][0], d.name]

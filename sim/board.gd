@@ -6,7 +6,7 @@ const BOSS := -1  ## `by` when the master posted it
 const LASTS := 6  ## days a paper stays up
 ## verb: which deed counts. ask: what the poster must fill in. risk: whether it can hurt.
 const KINDS := {
-	"gather": {"name": "Gather", "verb": "gather", "ask": "res", "n": 20, "step": 5, "text": "Bring %d %s"},
+	"gather": {"name": "Gather", "verb": "gather", "ask": "res", "n": 20, "step": 5, "text": "Gather %d %s"},
 	"brew": {"name": "Refine", "verb": "brew", "ask": "pill", "n": 1, "step": 1, "text": "Refine %d %s"},
 	"craft": {"name": "Forge", "verb": "craft", "ask": "slot", "n": 1, "step": 1, "text": "Make %d %s"},
 	"watch": {"name": "Stand watch", "verb": "watch", "ask": "", "n": 8, "step": 4, "text": "Stand watch for %d hours"},
@@ -30,7 +30,11 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 
 static func make(g: Dictionary, by: int, kind: String, what: Variant, n: int, pay: int, note := "") -> Dictionary:
 	g.next_id += 1
-	return {"id": g.next_id - 1, "by": by, "kind": kind, "what": what, "n": maxi(1, n), "have": 0.0, "pay": pay, "item": {}, "note": note, "taken": -1, "order": false, "official": by == BOSS, "until": g.time + LASTS * Data.DAY}
+	return {"id": g.next_id - 1, "by": by, "kind": kind, "what": what, "n": maxi(1, n), "have": 0.0, "pay": pay, "item": {}, "note": note, "taken": -1, "order": false, "official": by == BOSS, "until": g.time + maxi(LASTS, days(kind, what, n)) * Data.DAY}
+
+## Roughly how many days one person needs for this, with everything else they do. Crystals are few and far apart.
+static func days(kind: String, what: Variant, n: int) -> int:
+	return 4 if kind != "gather" else maxi(4, ceili(n / {"spirit": 0.7, "ore": 0.7, "herbs": 2.0}.get(what, 3.0)))
 
 static func text(g: Dictionary, m: Dictionary) -> String:
 	var t: String = KINDS[m.kind].text
@@ -43,7 +47,7 @@ static func text(g: Dictionary, m: Dictionary) -> String:
 			return t % who if m.kind == "peace" else (t % [m.n, who] if m.n > 1 else {"teach": "Give %s a lesson", "company": "Sit a while with %s", "spar": "Spar with %s"}[m.kind] % who)
 		"site":
 			var s := Region.site(g, m.what)
-			if m.kind == "hold": return t % [s.name, Sects.ALL[s.threat.sect].name if s.threat else "road"]
+			if m.kind == "hold": return t % [s.name, Sects.ALL[s.threat.sect].name] if s.threat else "Hold %s against all comers" % s.name
 			if m.kind == "rescue": return t % [m.note, s.name]
 			return t % (s.name if s.known else "a place lost in mist")
 	return t % m.n if "%d" in t else t
@@ -179,7 +183,7 @@ static func order(g: Dictionary, d: Dictionary, m: Dictionary, insist := false) 
 
 static func _take(g: Dictionary, d: Dictionary, m: Dictionary) -> void:
 	m.taken = d.id
-	m.until = maxi(m.until, g.time + 4 * Data.DAY)
+	m.until = maxi(m.until, g.time + days(m.kind, m.what, m.n) * Data.DAY)
 	d.mission = m.id
 	d.task = {}
 
@@ -238,7 +242,7 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 			if g.wonders: out = {"kind": "visit", "pos": Vector2i(g.wonders[0].x, g.wonders[0].y + 1), "left": 60, "extra": {"wonder": g.wonders[0].kind}}
 		"teach", "company", "spar", "peace":
 			var o := Person.find(g, m.what)
-			if o and Mind._free(o): out = {"kind": KINDS[m.kind].verb, "pos": Vector2i(o.pos.round()), "left": 36, "extra": {"with": o.id, "tries": 0, "peace": m.kind == "peace"}}
+			if o and Mind.reachable(o): out = {"kind": KINDS[m.kind].verb, "pos": Vector2i(o.pos.round()), "left": 36, "extra": {"with": o.id, "tries": 0, "peace": m.kind == "peace"}}
 		"journey", "hold", "rescue":
 			if problem(g, d, m) == "": out = {"kind": "depart", "pos": World.center(g) + Vector2i(0, 6), "left": 4, "extra": {"site": m.what, "aim": KINDS[m.kind].verb, "mission": m.id}}
 	if out:
@@ -246,6 +250,17 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 		out.note = "I gave my word"
 		out.extra.for_mission = m.id
 	return out
+
+## Two people with long days hardly ever finish at the same hour, so whoever gave their word goes over
+## as soon as both are up and about, and leaves other work for later.
+static func meet(g: Dictionary) -> void:
+	if g.enemies or g.raiding: return
+	for m: Dictionary in g.board:
+		if m.taken < 0 or KINDS[m.kind].ask != "person": continue
+		var d := Person.find(g, m.taken)
+		if d.is_empty() or d.task.has("for_mission") or not Mind.reachable(d) or problem(g, d, m): continue
+		var t := task(g, d, m)
+		if t: Brain._start(g, d, t.kind, t.pos, t.left, t.extra)
 
 static func _wild(g: Dictionary, d: Dictionary) -> Vector2i:
 	for _i in 30:

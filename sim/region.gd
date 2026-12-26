@@ -16,7 +16,7 @@ const KIND := {
 	"ruin": ["Ruin", "Old halls, old traps. Treasure and scripture.", 1.15], "lair": ["Beast lair", "Dangerous. Herbs, spirit stones and glory.", 1.3],
 	"vale": ["Wild valley", "Rare herbs, if nothing has eaten them.", 0.75], "vein": ["Spirit vein", "Spirit stones in the rock.", 0.95],
 	"village": ["Village", "People, trade and gossip. Sometimes a new disciple.", 0.5], "shrine": ["Shrine", "Quiet places that give insight.", 0.7],
-	"rift": ["Secret realm", "The most dangerous places, and the best treasures.", 1.7], "seat": ["Sect seat", "Walk in as guests, or as something else.", 1.4],
+	"rift": ["Thin place", "The air is worn through here. Dangerous, with the best finds, and now and then a secret realm opens.", 1.7], "seat": ["Sect seat", "Walk in as guests, or as something else.", 1.4],
 }
 const REST := 9  ## days before a place is worth visiting again
 const PARTY := 3
@@ -72,12 +72,14 @@ static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
+	if party.any(func(d: Dictionary) -> bool: return Spells.hidden(g, d)): more += 12
 	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
 	more += Elements.odds(party, Elements.site(s, aim))
 	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
+	if d.traits.has("treeborn"): return "Rooted here"
 	if d.hp < Person.max_hp(d) * 0.6: return "Wounded"
 	return ""
 
@@ -98,6 +100,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if not Market.takes_trade(g, s): return "Nobody there will trade with us"
 		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
+	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out"): return "A party is already on its way"
 	for id: int in ids:
@@ -131,7 +134,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "trade": " with a loaded cart", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -148,12 +151,18 @@ static func recall(g: Dictionary, id: int) -> void:
 
 static func hourly(g: Dictionary) -> void:
 	for t: Dictionary in g.region.trips.duplicate():
-		if not g.region.trips.has(t): continue
+		# Behind the gate of a secret realm the hours of the valley do not pass.
+		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
 		for d: Dictionary in t.party:
 			d.hp = minf(Person.max_hp(d), d.hp + 0.4)
 			Lives.hourly(g, d)
+		if t.stage == "camp":
+			if g.feud and g.feud.ask == "" or not g.feud: War._turn_back(g, t)
+			continue
 		if t.stage == "lost":
-			if g.time >= t.at: _lost(g, t)
+			if g.time >= t.at:
+				if t.get("captive", ""): War.released(g, t)
+				else: _lost(g, t)
 			continue
 		if t.stage == "back":
 			if g.time >= t.at: _home(g, t)
@@ -165,7 +174,9 @@ static func hourly(g: Dictionary) -> void:
 			_story(g, t, s, "road")
 			return
 		if g.time >= t.at:
-			_arrive(g, t, s)
+			if t.aim == "war": War.arrive(g, t)
+			elif t.aim == "realm": Realm.arrive(g, t)
+			else: _arrive(g, t, s)
 			return
 
 ## A party the master sent asks the master what to do. Those who left by themselves decide by themselves.
@@ -181,6 +192,12 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	t.start = g.time
 	t.at = g.time + road(s, t.party) * Data.HOUR
 	var lost := stranded(g, s.id)
+	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
+		t.well = false
+		for d: Dictionary in t.party: d.hp = maxf(4, d.hp * 0.4)
+		Sects.change(g, lost.captive, -4, "We tried their cellar door")
+		Sim.say(g, "%s got as far as the cellar door of the %s, and no further." % [names(t.party), Sects.ALL[lost.captive].name], "bad")
+		return
 	if lost:
 		g.region.trips.erase(lost)
 		for d: Dictionary in lost.party:
@@ -195,6 +212,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"seek":
+			Souls.arrive(g, t, s)
+			return
 		"fair":
 			Fairs.hold(g, t, s)
 			return
@@ -224,6 +244,14 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
+	if s.kind in ["vale", "rift", "shrine"] and Rng.chance(g, 0.75): t.simples = t.get("simples", []) + [Furnace.herb(g, 0.35)]
+	if {"lair": 0.4, "vale": 0.15, "rift": 0.2}.has(s.kind) and Rng.chance(g, {"lair": 0.4, "vale": 0.15, "rift": 0.2}[s.kind]): t.egg = Rng.pick(g, Data.ELS)
+	if s.kind == "lair" and Rng.chance(g, 0.6): t.cores = t.get("cores", []) + [Rng.pick(g, Data.ELS)]
+	if s.kind in ["ruin", "shrine", "rift"] and Rng.chance(g, 0.45): t.pages = t.get("pages", 0) + 1
+	if s.kind == "vein" and Rng.chance(g, 0.4): t.star = t.get("star", 0) + 1
+	if s.kind == "rift" and Rng.chance(g, 0.05):
+		var wild: Array = Data.ELS.filter(func(e: String) -> bool: return not g.flames.has(e))
+		if wild: t.flame = Rng.pick(g, wild)
 	if Relics.arrive(g, t, s): return
 	if t.own and Dawn.road(g, t.party[0], s): return
 	_story(g, t, s, s.kind)
@@ -274,6 +302,22 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		for o: Dictionary in t.party:
 			if o.id > d.id: Person.change_bond(g, d, o, 10)
 	var purse := {}
+	var rare := []
+	for k: String in t.get("simples", []):
+		Furnace.add(g, k)
+		rare.append(Furnace.SIMPLES[k].name)
+	for el: String in t.get("cores", []):
+		Furnace.add_core(g, el)
+		rare.append(Furnace.core_name(el))
+	if t.get("pages", 0) and Laws.lost(g):
+		Laws.page(g, t.pages)
+		rare.append("%d torn pages of a lost law" % t.pages if t.pages > 1 else "a torn page of a lost law")
+	if t.get("star", 0):
+		g.star += t.star
+		rare.append("star iron")
+	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
+	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
+	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(rare), "good")
 	# A cart that never arrived comes home full.
 	for res: String in t.cargo: g.stock[res] += t.cargo[res]
 	if t.taking: Market.earn(g, "Caravans", t.taking)
@@ -288,7 +332,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		var d := Person.find(g, f[0])
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
-	if t.aim not in ["fair", "trade"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
@@ -383,7 +427,7 @@ static func daily(g: Dictionary) -> void:
 			if free:
 				free[0].owner = id
 				if free[0].known: Sim.say(g, "The %s has raised its banner over %s." % [Sects.ALL[id].name, free[0].name], "info")
-		if st.rel > 10 or not Rng.chance(g, 0.05 + 0.03 * g.hard - st.rel * 0.0012): continue
+		if st.rel > 10 or War.quiet(g, id) or not Rng.chance(g, 0.05 + 0.03 * g.hard - st.rel * 0.0012): continue
 		var ours: Array = held(g).filter(func(s: Dictionary) -> bool: return not s.threat)
 		if ours.is_empty(): continue
 		ours.sort_custom(near)

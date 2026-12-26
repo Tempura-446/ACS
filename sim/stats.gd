@@ -5,7 +5,7 @@ class_name Stats
 ## Ten is ordinary. Every point above or below changes the things named in the text.
 const SIX := {
 	"bone": {"name": "Bone", "han": "根骨", "text": "How much the body can take. Each point above ten: health +2.5%, damage taken -0.4%, and a longer life.", "by": "training and hard labour"},
-	"wit": {"name": "Wit", "han": "悟性", "text": "How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.", "by": "study and writing"},
+	"wit": {"name": "Wit", "han": "慧根", "text": "How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.", "by": "study and writing"},
 	"sense": {"name": "Sense", "han": "神识", "text": "How far the mind reaches. Each point above ten: dodge +0.8%, pills +0.8% and better odds for a party on the road.", "by": "standing watch and working the furnace"},
 	"grace": {"name": "Grace", "han": "风仪", "text": "How gladly others see them come. Each point above ten: friendships grow faster and a cart sells for 0.8% more.", "by": "talking and teaching"},
 	"luck": {"name": "Luck", "han": "气运", "text": "What heaven thinks of them. Each point above ten: critical blows +0.7%, wounds are 5% less often fatal, and revelations come more easily.", "by": "journeys alone"},
@@ -64,6 +64,10 @@ static func fresh(d: Dictionary) -> void:
 			var h := _roll(d, "f" + k) % 100
 			d.flair[k] = 3 if h >= 98 else (2 if h >= 90 else (1 if h >= 72 else 0))
 	if not d.has("grown"): d.grown = {}
+	Laws.person(d)
+	Flesh.fresh(d)
+	Golden.fresh(d)
+	Spells.fresh(d)
 	if not d.has("obsess"): d.obsess = ""
 	if not d.has("story"): d.story = []
 	for k: Array in [["titles", []], ["title", ""], ["deeds", {}]]: if not d.has(k[0]): d[k[0]] = k[1]
@@ -116,13 +120,13 @@ static func adds(d: Dictionary, key: String) -> float:
 # --- in a fight ---
 
 static func dodge(d: Dictionary) -> float:
-	return clampf(3 + 0.8 * edge(d, "sense") + 0.5 * d.skills.step + (OBSESS.fear.plus.dodge if d.get("obsess", "") == "fear" else 0), 0, 35)
+	return clampf(3 + 0.8 * edge(d, "sense") + 0.5 * d.skills.step + (OBSESS.fear.plus.dodge if d.get("obsess", "") == "fear" else 0) + d.get("sum", {}).get("dodge", 0.0), 0, 40)
 
 static func life() -> Array:
 	return SKILLS.keys().filter(func(k: String) -> bool: return k not in BATTLE)
 
 static func crit(d: Dictionary) -> float:
-	return clampf(5 + 0.7 * edge(d, "luck") + d.skills.combat * 0.2, 1, 40)
+	return clampf(5 + 0.7 * edge(d, "luck") + d.skills.combat * 0.2 + d.get("sum", {}).get("crit", 0.0), 1, 45)
 
 const CRIT := 1.8
 

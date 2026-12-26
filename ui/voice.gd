@@ -15,6 +15,13 @@ const EXAMPLES := [
 	["Bao (proud) to Yun (warm). They dislike each other.\nFacts: Bao lost to Yun at practice.\nGist: Bao is cold. Yun answers back.", "You won because the sun was in my eyes.\nIt was raining, but tell it however you like."],
 	["Qiu (reckless) to Lin (serene). They barely know each other.\nFacts: raiders were seen in the pass.\nGist: Qiu warns that trouble is coming. Lin is calm.", "There are torches in the pass. A lot of torches.\nThen eat first. Nobody fights well on an empty stomach."],
 ]
+const SYSTEM_ZH := "你为一座仙山宗门中的两名修士代拟对白。你会得知二人是谁、近来发生何事，以及各自要说的大意。请以仙侠小说的口吻，写出二人各一句台词：半文半白，言简意赅，略带冷幽默，用上事实中的具体细节。可用「弟子」「掌门」「师兄」「道友」「在下」「罢了」「何必」之类的说法，切勿使用现代词语。第一行是第一人对第二人所言，第二行是第二人的回答。只写简体中文。不要描写动作，不要写出说话人的名字。"
+const EXAMPLES_ZH := [
+	["小林（热肠、勤勉）对阿涛（孤傲、惫懒）。是知交。\n事实：正在下雪。小林扫了整日石阶。\n大意：小林抱怨天寒。阿涛打趣。", "这石阶我扫了四回，雪便赢了四回。\n那便输得体面些，进屋罢，水已烧开了。"],
+	["梅儿（怯懦）对老山（粗豪）。是知交。\n事实：梅儿记得老山分过自己最后一碗饭。\n大意：梅儿提起旧事。老山感动，却不肯显露。", "那夜你将饭让与我，我至今未曾道谢。\n我本就不饿。快些用膳，莫要这般看我。"],
+	["阿宝（孤傲）对云儿（热肠）。彼此厌憎。\n事实：阿宝切磋时败给了云儿。\n大意：阿宝言语冷淡。云儿反唇相讥。", "你能胜我，不过是日头晃了我的眼。\n那日分明下着雨，你爱如何说，便如何说罢。"],
+	["小秋（莽撞）对林叔（沉静）。素不相熟。\n事实：有人望见来敌已至山口。\n大意：小秋提醒大敌将至。林叔神色如常。", "山口处尽是火把，来者怕是不善。\n那便先用膳，腹中空空，如何御敌？"],
+]
 const GIST := {
 	"small": ["{a} grumbles about a small chore. {b} teases.", "{a} remarks on the day. {b} answers drily.", "{a} invites {b} to sit for tea. {b} pretends to refuse."],
 	"rain": ["{a} likes the rain. {b} jokes about leaks."], "snow": ["{a} complains of the cold. {b} is unmoved."],
@@ -139,6 +146,12 @@ func _copy() -> void:
 	DirAccess.rename_absolute(PATH + ".part", PATH)
 	switch(true)
 
+## The language of the game has changed: the model has to be told in the new one.
+func tongue() -> void:
+	if not on or not has_file() or state == "loading": return
+	_drop()
+	load_model()
+
 func remove_file() -> void:
 	switch(false)
 	DirAccess.remove_absolute(PATH)
@@ -152,13 +165,13 @@ func load_model() -> void:
 	var c: Variant = null
 	if m:
 		var steps: Object = ClassDB.instantiate(&"NobodyWhoSamplerBuilder")
-		var line := "[A-Z][A-Za-z ,'?!.;-]{10,130}[.!?]"
+		var line := "[一-龥，、；]{5,44}[。！？]" if Zh.on else "[A-Z][A-Za-z ,'?!.;-]{10,130}[.!?]"
 		steps = steps.call("regex", line + "\\n" + line).call("top_k", 40).call("top_p", 0.9, 1).call("temperature", 0.7)
 		var cores := clampi(OS.get_processor_count() / 2, 2, 4)
-		c = await ClassDB.class_call_static(&"NobodyWhoChat", &"create", m, {"n_ctx": 1536, "n_threads": cores, "sampler": steps.call("dist"), "template_variables": {"enable_thinking": false}, "system_prompt": SYSTEM})
+		c = await ClassDB.class_call_static(&"NobodyWhoChat", &"create", m, {"n_ctx": 1536, "n_threads": cores, "sampler": steps.call("dist"), "template_variables": {"enable_thinking": false}, "system_prompt": SYSTEM_ZH if Zh.on else SYSTEM})
 	if c and on:
 		# Read the instructions once now, so the first conversation does not have to wait for it.
-		var stream: Variant = await c.call("complete", _messages("Lin (warm) to Tao (gruff). Friends.\nFacts: it is morning.\nGist: Lin says good morning. Tao grunts."), {})
+		var stream: Variant = await c.call("complete", _messages("小林（热心）对老陶（粗声粗气）。是朋友。\n事实：现在是早晨。\n大意：小林道早安。老陶哼了一声。" if Zh.on else "Lin (warm) to Tao (gruff). Friends.\nFacts: it is morning.\nGist: Lin says good morning. Tao grunts."), {})
 		if stream: await stream.call("completed")
 	_store("loading", false)
 	if not on: return _say_state("")
@@ -193,6 +206,10 @@ static func brief(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) ->
 		if job: facts.append("%s has been %s" % [b, job])
 		facts.append("supper was rice")
 	var gist: String = GIST[t.topic][absi(hash([d.id, o.id, g.time])) % GIST[t.topic].size()]
+	if Zh.on:
+		var told: Array = facts.map(func(x: String) -> String: return Zh.of(x))
+		var meant: String = GIST[t.topic][absi(hash([d.id, o.id, g.time])) % GIST[t.topic].size()]
+		return "%s（%s）对%s（%s）。%s\n事实：%s。\n大意：%s" % [Zh.of(a), Zh.of(who.call(d)), Zh.of(b), Zh.of(who.call(o)), Zh.of("Friends." if f > 25 else ("They dislike each other." if f < -20 else "They barely know each other.")), "。".join(told), Zh.of(meant).format({"a": Zh.of(a), "b": Zh.of(b), "x": Zh.of(t.get("x", "someone")), "m": Zh.of(t.get("m", "the beast"))})]
 	return "%s (%s) to %s (%s). %s\nFacts: %s.\nGist: %s" % [a, who.call(d), b, who.call(o), "Friends." if f > 25 else ("They dislike each other." if f < -20 else "They barely know each other."), ". ".join(facts), gist.format({"a": a, "b": b, "x": t.get("x", "someone"), "m": t.get("m", "the beast")})]
 
 ## The two lines if they are fit to be said aloud, otherwise nothing. Small models narrate, echo and trail off.
@@ -202,6 +219,11 @@ static func clean(text: String, a: String, b: String) -> Array:
 	for i in 2:
 		var l: String = lines[i]
 		var me: String = [a, b][i]
+		if Zh.on:
+			if l.length() < 5 or l.length() > 48 or l[-1] not in ["。", "！", "？"] or l.contains(Zh.of(me)) or l.contains("大意") or l.contains("台词") or l.contains(Zh.of([b, a][i]) + "道") or l.contains(Zh.of([b, a][i]) + "说"): return []
+			for e: Array in EXAMPLES_ZH: for said: String in e[1].split("\n"):
+				if l.similarity(said) > 0.7: return []
+			continue
 		var low := " " + l.to_lower() + " "
 		if l.length() < 10 or l.length() > 110 or l[-1] not in [".", "!", "?"]: return []
 		if low.contains(" " + me.to_lower()) or l.contains("  ") or l.contains(" .") or l.contains("<"): return []
@@ -213,7 +235,7 @@ static func clean(text: String, a: String, b: String) -> Array:
 
 static func _messages(ask: String) -> Array:
 	var msgs := []
-	for e: Array in EXAMPLES:
+	for e: Array in EXAMPLES_ZH if Zh.on else EXAMPLES:
 		msgs.append({"role": "user", "content": e[0]})
 		msgs.append({"role": "assistant", "content": e[1]})
 	msgs.append({"role": "user", "content": ask})
@@ -246,6 +268,7 @@ func answer(d: Dictionary, asked: String, line: String, cb: Callable) -> void:
 	_job = job
 	var a: String = d.name.get_slice(" ", 1)
 	var ask := "Master (calm) to %s (%s). %s is the master's disciple.\nFacts: loyalty to the master is %s.\nGist: The master %s. %s answers: %s" % [a, ", ".join(d.traits) if d.traits else "even-tempered", a, "high" if d.loyal >= 65 else ("low" if d.loyal < 35 else "fair"), asked, a, line]
+	if Zh.on: ask = "掌门（沉稳）对%s（%s）。%s是掌门的弟子。\n事实：对掌门的忠诚%s。\n大意：掌门%s。%s回答：%s" % [Zh.of(a), Zh.of(", ".join(d.traits)) if d.traits else "平和", Zh.of(a), "很高" if d.loyal >= 65 else ("很低" if d.loyal < 35 else "尚可"), Zh.of(asked), Zh.of(a), Zh.of(line)]
 	var stream: Variant = await chat.call("complete", _messages(ask), {})
 	var text: Variant = await stream.call("completed") if stream else null
 	if _job == job: _job = {}
@@ -255,9 +278,9 @@ func answer(d: Dictionary, asked: String, line: String, cb: Callable) -> void:
 	else: refused += 1
 
 func _perform(who: int, with: int, lines: Array, own: bool, names: Array) -> void:
-	var first: float = 2.4 + lines[0].length() * 0.03
+	var first: float = 2.4 + lines[0].length() * (0.08 if Zh.on else 0.03)
 	_queue.append([0.0, who, lines[0], first + 0.6])
-	_queue.append([first, with, lines[1], 3.0 + lines[1].length() * 0.03])
+	_queue.append([first, with, lines[1], 3.0 + lines[1].length() * (0.08 if Zh.on else 0.03)])
 	if not own: return
 	used += 1
 	heard.push_front("%s: %s\n%s: %s" % [names[0], lines[0], names[1], lines[1]])

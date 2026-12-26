@@ -16,7 +16,7 @@ static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := 
 			elif el == "": el = Rng.pick(g, Data.ELS)
 			it.name = "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot][el]) if el else "Plain", def.name]
 	it.el = Data.KIND_EL.get(kind, el)
-	return it
+	return Beasts.fill(g, it) if slot == "beast" else it
 
 # --- elements ---
 
@@ -55,13 +55,23 @@ static func manual(g: Dictionary, art: int) -> Dictionary:
 static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
+	if Fabao.is_one(it):
+		var own := Fabao.stats(it, d)
+		for k: String in own: out[k] = own[k] * (fit(d, it.el) if Data.STAT.has(k) else 1.0)
+		return out
 	var def: Dictionary = Data.GREAT[it.kind] if it.slot == "beast" and Data.GREAT.has(it.kind) else Data.GEAR[it.slot][it.kind]
 	for k: String in Data.STAT:
 		if def.has(k): out[k] = def[k] * mult(it) * fit(d, element(it))
+	if it.slot == "beast":
+		var more := Beasts.extra(it)
+		for k: String in more: out[k] = out.get(k, 0.0) + more[k] * mult(it) * fit(d, element(it))
+	var core := Furnace.core_stats(it)
+	for k: String in core: out[k] = out.get(k, 0.0) + core[k] * fit(d, element(it))
 	return out
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
 	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
+	if Fabao.is_one(it): return Laws.text(stats(it, d)) + ". " + Fabao.text(it, d)
 	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
 static func stat_text(st: Dictionary) -> String:
@@ -114,7 +124,7 @@ static func cap(s: String) -> String:
 
 static func value(it: Dictionary) -> int:
 	if it.get("unique", ""): return 900 if it.myth else 260
-	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)]))
+	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 
 ## Something a place might hold. Harder places hold better things.
 static func find(g: Dictionary, s: Dictionary) -> Dictionary:
@@ -141,7 +151,8 @@ static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	Arts.tally(g, d)
 
 static func _put_away(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
-	if it.loan:
+	if it.slot == "beast" and Beasts.common(it): Beasts.join(g, it)
+	elif it.loan:
 		it.loan = false
 		g.vault.append(it)
 	else: d.bag.append(it)
@@ -231,6 +242,7 @@ static func _offer(g: Dictionary, it: Dictionary) -> void:
 	it.hidden = false
 	it.erase("price")
 	if it.slot == "manual": Arts.shelve(g, it.art)
+	elif it.slot == "beast" and not it.get("unique", ""): Beasts.join(g, it)
 	else: g.vault.append(it)
 
 ## Itemised chance that someone hands over something of theirs when asked.
@@ -238,6 +250,7 @@ static func ask_odds(g: Dictionary, d: Dictionary, it: Dictionary) -> Dictionary
 	var why := [["It is mine", -25], ["Loyalty %d" % d.loyal, roundi(d.loyal * 0.9)], ["Its worth", -4 * it.tier * it.tier]]
 	if d.gear.get(it.slot, {}) == it: why.append(["They use it every day", -18])
 	if it.get("unique", ""): why.append(["There is only one", -20])
+	if Fabao.is_one(it) and it.fab.natal == d.id: why.append(["It is bound to their life", -60])
 	if d.traits.has("warm"): why.append(["Warm", 10])
 	if d.traits.has("proud"): why.append(["Proud", -10])
 	return {"chance": Mind.total(why, 2, 97), "why": why.filter(func(w: Array) -> bool: return w[1] != 0)}
@@ -295,6 +308,7 @@ static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
 	var passed := []
 	for it: Dictionary in all_of(d):
 		if Relics.parted(g, d, it, died): continue
+		if died and it.slot == "beast" and Beasts.orphan(g, d, it): continue
 		if it.loan or it.get("unique", "") and not died or (died and heir.is_empty()):
 			it.loan = false
 			_offer(g, it)

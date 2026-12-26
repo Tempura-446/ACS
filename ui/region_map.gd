@@ -71,7 +71,7 @@ func _gui_input(e: InputEvent) -> void:
 	if got >= 0: chosen.emit(got)
 
 func _process(_dt: float) -> void:
-	if not g.is_empty() and not g.get("region", {}).get("trips", []).is_empty():
+	if not g.is_empty() and (not g.get("region", {}).get("trips", []).is_empty() or not g.get("realm", {}).is_empty()):
 		queue_redraw()
 
 func _draw() -> void:
@@ -84,6 +84,7 @@ func _draw() -> void:
 	var scroll_tex := Studio.me.paint_smooth("land2x_%d" % seed_val, Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_land(ci, seed_val, site_pts))
 	draw_texture_rect(scroll_tex, Rect2(Vector2.ZERO, SIZE), false)
 	for t: Dictionary in g.region.trips:
+		if t.stage == "kept": continue
 		var s := Region.site(g, t.site)
 		var pts := trail_points(Region.HOME, Vector2(s.x, s.y), 16)
 		for i in range(pts.size() - 1):
@@ -95,11 +96,14 @@ func _draw() -> void:
 		var at := Vector2(s.x, s.y)
 		if Relics.here(g, s.id):
 			for i in 3: draw_arc(at, 17 + i * 5, 0, TAU, 32, Color(Look.LEGEND, 0.85 - i * 0.25), 2.2, true)
+		if g.get("realm") and g.realm.site == s.id:
+			for i in 4: draw_arc(at, 15 + fposmod(i * 6 + Time.get_ticks_msec() / 90.0, 24), 0, TAU, 28, Color(Look.EL[g.realm.el].lightened(0.3), 0.75 if g.realm.state != "near" else 0.35), 2.0, true)
 		if s.id == picked:
 			draw_arc(at, 21.5, 0, TAU, 32, Color(Look.INK, 0.7), 4.6, true)
 			draw_arc(at, 21.5, 0, TAU, 32, Look.GOLD, 2.4, true)
-		var icon_kind: String = s.kind if s.known else "mist"
-		var icon := Studio.me.paint_smooth("site2x/" + icon_kind, Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_site(ci, icon_kind))
+		var bell: bool = s.sect != "" and s.sect == Demonic.sect(g)
+		var lair := Pictures.find("sites/seat-demonic", Vector2i(44, 44)) if bell else null
+		var icon := lair if lair else _site_picture(s.kind if s.known else "mist")
 		draw_texture_rect(icon, Rect2(at - Vector2(22, 30), Vector2(44, 44)), false)
 		if s.known and s.owner:
 			var flag := at + Vector2(11, -24)
@@ -110,14 +114,18 @@ func _draw() -> void:
 		if s.kind == "seat":
 			var st: Dictionary = g.sects[s.sect]
 			draw_rect(Rect2(at + Vector2(8, -26), Vector2(12, 9)), Look.INK)
-			draw_rect(Rect2(at + Vector2(9, -25), Vector2(10, 7)), Look.EL[Sects.ALL[s.sect].el])
+			draw_rect(Rect2(at + Vector2(9, -25), Vector2(10, 7)), Color("3a0d18") if bell else Look.EL[Sects.ALL[s.sect].el])
+			if bell:
+				draw_circle(at + Vector2(14, -21.5), 2.2, Look.CINNABAR)
+				var cloth := Pictures.find("banners/demonic", Vector2i(24, 18))
+				if cloth: draw_texture_rect(cloth, Rect2(at + Vector2(8, -26), Vector2(12, 9)), false)
 			_label(font, at + Vector2(0, 26), s.name, Color("a9ecb4") if st.rel >= 25 else (Color("ffab95") if st.rel <= -15 else Look.TEXT))
 		elif g.peak and g.peak.site == s.id: _label(font, at + Vector2(0, 24), g.peak.name, Look.GOLD)
 		elif s.known and (s.id == picked or s.ready <= g.time): _label(font, at + Vector2(0, 24), Region.KIND[s.kind][0], Look.TEXT)
-	var home_icon := Studio.me.paint_smooth("site2x/home", Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_site(ci, "home"))
-	draw_texture_rect(home_icon, Rect2(Region.HOME - Vector2(22, 30), Vector2(44, 44)), false)
+	draw_texture_rect(_site_picture("home"), Rect2(Region.HOME - Vector2(22, 30), Vector2(44, 44)), false)
 	_label(font, Region.HOME + Vector2(0, 25), g.sect, Look.GOLD)
 	for t: Dictionary in g.region.trips:
+		if t.stage == "kept": continue
 		var s := Region.site(g, t.site)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
 		if t.stage == "back": u = 1.0 - u
@@ -128,6 +136,7 @@ func _draw() -> void:
 		draw_circle(at, 2.2, Color("ffe89a"))
 
 func _label(font: Font, at: Vector2, text: String, col: Color) -> void:
+	text = Zh.of(text)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
 	var x := clampf(at.x - w / 2, 4, SIZE.x - w - 4)
 	draw_string_outline(font, Vector2(x, at.y), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, 5, Look.INK)
@@ -202,6 +211,7 @@ static func _paint_land(ci: CanvasItem, seed_val: int, site_pts: Array[Vector2])
 			var tcol := Color("366348") if int(p.x) % 3 else (Color("567d46") if int(p.y) % 2 else Color("9e853c"))
 			Art.poly(ci, [p + Vector2(-4.5, 0) * k, p + Vector2(0, -11.5) * k, p + Vector2(4.5, 0) * k], tcol, Color("1d2b1e", 0.75), 0.7)
 
+<<<<<<< HEAD
 	# Drifting translucent scroll cloud-sea corners.
 	for c_pt: Array in [[24, 24, 46, 16], [SIZE.x - 28, 30, 48, 16], [30, SIZE.y - 26, 44, 15], [SIZE.x - 32, SIZE.y - 24, 52, 18]]:
 		Art.oval(ci, Vector2(c_pt[0], c_pt[1]), Vector2(c_pt[2], c_pt[3]), Color(0.95, 0.93, 0.87, 0.42))
@@ -222,6 +232,10 @@ static func _paint_land(ci: CanvasItem, seed_val: int, site_pts: Array[Vector2])
 	Art.poly(ci, [seal + Vector2(0, -7.5), seal + Vector2(2.2, -1.5), seal + Vector2(0, 1.0), seal + Vector2(-2.2, -1.5)], Color("f7e4b2"))
 	Art.poly(ci, [seal + Vector2(0, 7.5), seal + Vector2(2.0, 1.5), seal + Vector2(0, -1.0), seal + Vector2(-2.0, 1.5)], Color("5a1c14"))
 	ci.draw_line(seal + Vector2(-6.5, 0), seal + Vector2(6.5, 0), Color("f2d28b"), 1.0, true)
+
+static func _site_picture(kind: String) -> Texture2D:
+	var made := Pictures.find("sites/" + kind, Vector2i(44, 44))
+	return made if made else Studio.me.paint_smooth("site2x/" + kind, Vector2i(88, 88), Vector2(44, 60), 2.0, func(ci: CanvasItem) -> void: RegionMap._paint_site(ci, kind))
 
 static func _paint_site(ci: CanvasItem, kind: String) -> void:
 	var o := Color("1f1411")
