@@ -12,10 +12,12 @@ static var report := ""
 static var _file: FileAccess
 static var _last := ""
 static var _next := 0
+static var _born := 0  ## when this start began
 
-const SOON := 300  ## seconds: closing within this counts as failing to start
+const SOON := 300  ## seconds since this start began: closing within this counts as failing to start
 
 static func begin(phone := "") -> void:
+	_born = Time.get_ticks_msec()
 	var was := FileAccess.get_file_as_string(path).strip_edges() if FileAccess.file_exists(path) else ""
 	var lines := was.split("\n", false)
 	crashed = lines.size() > 0 and not lines[-1].ends_with(" away") and not lines[-1].ends_with(" closed")
@@ -35,7 +37,7 @@ static func _version() -> String: return ProjectSettings.get_setting("applicatio
 static func mark(what: String) -> void:
 	if _file == null or what == _last: return
 	_last = what
-	_file.store_line("%d %s" % [Time.get_ticks_msec() / 1000, what.replace("\n", " ").left(120)])
+	_file.store_line("%d %s" % [(Time.get_ticks_msec() - _born) / 1000, what.replace("\n", " ").left(120)])
 	_file.flush()
 
 ## Every half minute, how things stand.
