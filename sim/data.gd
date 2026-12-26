@@ -43,10 +43,14 @@ const ROOMS := {
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
 	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts live here, eggs are kept warm, and those who feel at home guard it."},
 	"cell": {"name": "Holding cell", "w": 2, "h": 2, "el": "metal", "units": 12, "extra": {"ore": 2}, "cap": 0, "unlock": 8, "desc": "Keeps three raiders taken alive, dry and fed. Without one there is only the woodshed, and its lock is a joke."},
+	"cellar": {"name": "Ice cellar", "w": 2, "h": 2, "el": "water", "units": 12, "extra": {}, "cap": 0, "unlock": 6, "desc": "Food no longer spoils in the heat. Cools whatever stands beside it."},
+	"frost": {"name": "Frost chamber", "w": 3, "h": 2, "el": "water", "units": 16, "extra": {"spirit": 4}, "cap": 2, "unlock": 8, "desc": "A hall for sitting in bitter cold. Water laws gather Qi best here, and those who temper the body come for the pain."},
+	"kiln": {"name": "Fire chamber", "w": 3, "h": 2, "el": "fire", "units": 16, "extra": {"spirit": 4}, "cap": 2, "unlock": 8, "desc": "A hall over a coal bed. Fire laws gather Qi best here. It warms the rooms beside it all winter."},
 	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
+const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
 const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:

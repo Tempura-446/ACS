@@ -28,6 +28,8 @@ var waiting := false  ## the days run fast until something comes up
 var _wait_for := {}
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
+var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
+var _slow := 0.0  ## how long a fight has been stuttering
 var _away := false  ## the view is on somebody else's mountain
 var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
@@ -43,6 +45,8 @@ func _ready() -> void:
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
 	Zh.turn(config.get_value("play", "chinese", true))
 	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
+	plain = config.get_value("play", "plain", "auto")
+	WarLight.simple = plain == "on"
 	add_child(sfx)
 	add_child(Studio.new())
 	add_child(voice)
@@ -138,7 +142,18 @@ func save_settings() -> void:
 	config.set_value("play", "large", Look.scale > 1)
 	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps > 0)
+	config.set_value("play", "plain", plain)
 	config.save("user://settings.cfg")
+
+## A fight that stutters for a few seconds turns the lights down by itself, and says so.
+func _watch(dt: float) -> void:
+	if plain != "auto" or WarLight.simple or g.enemies.is_empty() or speed != 1: return
+	_slow = clampf(_slow + (dt if dt > 0.046 else -dt), 0, 5)
+	if _slow < 4: return
+	WarLight.simple = true
+	plain = "on"
+	save_settings()
+	hud.toast("Simpler effects are on, to keep the fight smooth. Chronicle turns them off.", "info")
 
 func _process(dt: float) -> void:
 	if g.is_empty(): return
@@ -166,6 +181,7 @@ func _process(dt: float) -> void:
 		if _save_in <= 0:
 			_save_in = 20
 			save()
+	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(dt, running)

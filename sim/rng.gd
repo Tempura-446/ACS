@@ -20,3 +20,13 @@ static func pick(g: Dictionary, xs: Array) -> Variant:
 
 static func chance(g: Dictionary, p: float) -> bool:
 	return f(g) < p
+
+## A place in a list, likelier the heavier its weight.
+static func weighted(g: Dictionary, weights: Array) -> int:
+	var total := 0.0
+	for w: float in weights: total += w
+	var roll := f(g) * total
+	for k in weights.size():
+		roll -= weights[k]
+		if roll <= 0: return k
+	return weights.size() - 1

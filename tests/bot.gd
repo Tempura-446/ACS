@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "cell", "ancestral", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -73,6 +73,8 @@ func run(t: Object, seeds: Array) -> void:
 		print("  deep cores %s marks %s body %s laws %d pages %d charms %d treasures %s" % [g.disciples.filter(func(d: Dictionary) -> bool: return d.core != "").map(func(d: Dictionary) -> int: return Golden.number(d.core)), g.disciples.map(func(d: Dictionary) -> int: return d.tree.size()), g.disciples.map(func(d: Dictionary) -> int: return Flesh.ranks(d)), g.laws.size(), g.pages, g.fu.good, g.disciples.filter(func(d: Dictionary) -> bool: return not Fabao.of(d).is_empty()).map(func(d: Dictionary) -> int: return Fabao.of(d).fab.lv)])
 		print("  dark judged %d fallen %d book %s creed %s walkers %s veil %s" % [g.dark.judged, g.dark.fallen, g.dark.book, g.creed, Demonic.walkers(g).map(func(d: Dictionary) -> int: return d.fell.depth), g.sects.get("veil", {}).get("rel", "-")])
 		print("  after tablets %s reborn %d whole %d jars %d bodies %d husks %d freed %d taken %d folk %d peace %.2f" % [g.tablets.map(func(x: Dictionary) -> String: return x.state), g.reborn, g.whole, g.jars.size(), g.husk.bodies, g.husk.n, g.husk.freed, g.husk.taken, g.folk, Souls.steady(g)])
+		var folk := Person.everyone(g)
+		print("  new year %s ill %s plans done %d now %s learnt %d scares %d" % [g.year.seen.right(60), folk.filter(func(d: Dictionary) -> bool: return not d.ill.is_empty()).size(), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.plans_done, 0), folk.map(func(d: Dictionary) -> String: return d.plan.get("kind", "-")), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.learnt.size(), 0), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.scare.size(), 0)])
 		print("  new casts %d spells %s cell %s in %d faith %s quests %d/%d joint %d/%d" % [g.casts, g.disciples.map(func(d: Dictionary) -> int: return d.spells.size()), g.held, g.cell.size(), [Faith.villages(g).map(func(x: Dictionary) -> int: return int(x.faith)), g.faith.answered, g.faith.missed, g.faith.miracles], g.quest.done, g.quest.missed, struck[0], struck[1]])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
@@ -145,7 +147,7 @@ func _manage(g: Dictionary, built: int) -> int:
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
 	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
 	g.smith.fine = 1 if g.stock.spirit > 30 else 0
-	if Cup.open(g) and g.cup.who < 0:
+	if Cup.open(g) and g.cup.who < 0 and g.disciples:
 		var top: Dictionary = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Person.might(a) > Person.might(b) else b)
 		g.cup.who = top.id
 	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d) and g.disciples.size() > 3: Endless.ascend(g, d)

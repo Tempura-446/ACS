@@ -64,6 +64,8 @@ static func fresh(d: Dictionary) -> void:
 			var h := _roll(d, "f" + k) % 100
 			d.flair[k] = 3 if h >= 98 else (2 if h >= 90 else (1 if h >= 72 else 0))
 	if not d.has("grown"): d.grown = {}
+	Habit.fresh(d)
+	for k: Array in [["warm", Climate.EVEN], ["ill", {}], ["plan", {}], ["plans_done", 0]]: if not d.has(k[0]): d[k[0]] = k[1]
 	Laws.person(d)
 	Flesh.fresh(d)
 	Golden.fresh(d)

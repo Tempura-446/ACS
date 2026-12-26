@@ -28,7 +28,7 @@ time: **Gemini does the art, Claude does everything else.** The owner decides. R
     godot --headless --import                      # after adding files; commit the .import files it makes
     godot --headless -s tests/run.gd               # must end with 0 failed; also checks every picture
     godot --headless -s tools/slots.gd             # every picture the game can take, and its size
-    godot -s tests/shots.gd -- OUTDIR a            # photographs the real screens (parts a to z, aa, bb); ZH=1 for Chinese
+    godot -s tests/shots.gd -- OUTDIR a            # photographs the real screens (parts a to z, aa, bb, cc; speed measures a big fight); ZH=1 for Chinese
 
 GitHub runs the first two and builds the APK on every pull request.
 

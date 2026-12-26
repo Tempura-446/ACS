@@ -317,6 +317,9 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
 		f.show_as(e.kind)
+		if e.get("old", false):
+			f.scale = Vector2.ONE * e.size
+			f.modulate = Color(0.62, 0.8, 1.15)
 		if Realm.fighting(g) and not e.human:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
@@ -593,10 +596,11 @@ func _effect(x: Dictionary) -> void:
 			sound.emit("hit")
 		"joint":
 			var up := Vector2(0, 26)
-			war.joint(x.from.map(func(p: Vector2) -> Vector2: return _mid(p) - up), _mid(x.pos) - up, x.to.map(func(p: Vector2) -> Vector2: return _mid(p) - up), WarLight.ink(x.el, x.foe))
+			war.joint(x.from.map(func(p: Vector2) -> Vector2: return _mid(p) - up), _mid(x.pos) - up, x.to.map(func(p: Vector2) -> Vector2: return _mid(p) - up), WarLight.ink(x.el, x.foe), x.get("with", ["sword"]))
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 92), "text": x.text, "color": WarLight.ink(x.el, x.foe).lightened(0.3), "age": -0.4, "size": 23})
 			shake = maxf(shake, 0.45)
 			sound.emit("thunder")
+		"swing": war.swing(_mid(x.pos) - Vector2(0, 26), _mid(x.to) - Vector2(0, 24), WarLight.ink(x.el, x.foe) if x.foe or x.el else Color("ffe2a0"), x.with, x.big)
 		"bolt" when x.get("el", ""):
 			war.beam(_mid(x.pos) - Vector2(0, 30), _mid(x.to) - Vector2(0, 22), WarLight.ink(x.el), x.get("with", ""))
 			sound.emit("tap")
@@ -693,7 +697,7 @@ func _draw_weather() -> void:
 	_wet.draw_set_transform_matrix(inv)
 	var t := Time.get_ticks_msec() / 1000.0
 	var pts := PackedVector2Array()
-	for i in 90:
+	for i in 34 if WarLight.simple else 90:
 		var h := absi(hash(i * 977))
 		if sky_now == "rain":
 			var y := fposmod(h / 1000 % 997 + t * (620 + h % 200), view.y + 40) - 20
@@ -731,6 +735,7 @@ func _draw_over() -> void:
 		if sight > 0.5 and r.id != ghost.get("id", -1):
 			var s: int = FengShui.score(g, r).score
 			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
+			if r.done: _label(c + Vector2(0, 24), "%d°" % roundi(Climate.air(g, r)), 17, Look.heat(Climate.air(g, r)))
 	for d: Dictionary in g.disciples:
 		if not figs.has("d%d" % d.id): continue
 		var p: Vector2 = figs["d%d" % d.id].position

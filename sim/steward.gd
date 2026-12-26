@@ -9,12 +9,13 @@ const STANDING := {
 	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
 	"champion": ["Send our strongest to the contest", "Whoever is fit when the entry closes"],
 	"land": ["Defend our land", "Two of our strongest go, if the odds are better than even"],
+	"stoves": ["Light the stoves", "One timber a night for every cold room where people live"],
 	"pray": ["Answer prayers", "With a spell if someone can, or from the stores while we have three times as much"],
 }
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "keep": {}, "report": "new", "teach": true}
+	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true}
 
 # --- what needs a decision ---
 
@@ -102,6 +103,8 @@ static func asks(g: Dictionary) -> Array:
 	if g.refine and g.refine.offer: add.call("rune", "The %s wants a rune" % g.refine.thing.name, -12)
 	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
+	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
+	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
 	if g.stock.rice + g.stock.meals < g.disciples.size(): add.call("food", "Food is running out", -1)
@@ -267,6 +270,9 @@ const LESSONS := {
 	"reborn": ["Born again", "Someone we lost has been born again, as somebody else's child. Every sign names a few places, and the right one is always among them. Send someone there before the child is grown. Later, bit by bit, they may remember.", "souls"],
 	"jar": ["A soul in a jar", "Strong souls do not go when the body does. Feed it spirit stones, let it teach, or grow it a body of lotus root. If you forget it, it may help itself to somebody else's.", "souls"],
 	"husk": ["The wrong soul", "A stray soul has taken one of us, and is pretending. Whoever it is stands in every sign. A friend can test them, and the soul mirror is never wrong. You have about two weeks before the real one is gone.", "souls"],
+	"air": ["Heat and cold 寒暑", "Every room has its own warmth. Walls keep the weather out, a forge or a kitchen warms the rooms beside it, and stoves burn a little timber on cold nights. People far outside what they can stand work slower and fall ill. Robes help, and so does cultivation.", ""],
+	"year": ["The year 四时", "Five seasons of five days. Each has its festival, and some have dangers. The desk says what is coming. Before winter, fill the woodpile.", ""],
+	"plan": ["What they want for themselves", "People set their hearts on things and work towards them for days, and what happens to them changes what they do next. Open someone and look under Life.", "person"],
 	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
 	"beasts": ["Spirit beasts 灵兽", "A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.", "beasts"],
 	"flags": ["Formations 阵法", "Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.", "flags"],
@@ -327,6 +333,9 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"reborn": return not Souls.sought(g).is_empty()
 		"jar": return not g.jars.is_empty()
 		"husk": return Husk.astir(g)
+		"air": return g.goal >= 4 and g.disciples.any(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) > 4)
+		"year": return g.year.seen != ""
+		"plan": return g.disciples.any(func(d: Dictionary) -> bool: return not d.plan.is_empty())
 		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")
 	return false
 

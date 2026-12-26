@@ -53,6 +53,8 @@ static func upgrade(g: Dictionary) -> void:
 	Captives.fresh(g)
 	Faith.fresh(g)
 	Quest.fresh(g)
+	Climate.fresh(g)
+	Year.fresh(g)
 	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
@@ -115,6 +117,7 @@ static func _post(g: Dictionary) -> Vector2i:
 ## The day's weather, settled by the date alone.
 static func weather(g: Dictionary) -> String:
 	if Realm.fighting(g): return "clear"
+	if g.get("year", {}).get("rain", -1) > g.time: return "rain"
 	var roll := absi(hash(int(g.seed) * 7919 + int(g.time / Data.DAY))) % 100
 	var s: String = Cultivation.season(g)[0]
 	if s == "Winter": return "snow" if roll < 45 else "clear"
@@ -146,7 +149,7 @@ static func step(g: Dictionary) -> void:
 		if g.disciples.has(d): Brain.step(g, d)
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
-			var pace := Hardship.mod(g, r.type, 1.0) * (0.5 if Cultivation.season(g)[0] == "Winter" else 1.0) * (1.4 if weather(g) == "rain" else 1.0)
+			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
 			r.growth = minf(1, r.growth + pace * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
 	Combat.step(g)
@@ -156,6 +159,7 @@ static func step(g: Dictionary) -> void:
 		Combat.scout(g)
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
 	if int(g.time) % Data.HOUR == 0:
+		Climate.hourly(g)
 		Person.mingle(g)
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
@@ -171,6 +175,7 @@ static func step(g: Dictionary) -> void:
 		Spells.hourly(g)
 		Faith.hourly(g)
 		Quest.hourly(g)
+		Year.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -206,6 +211,9 @@ static func step(g: Dictionary) -> void:
 			Flesh.daily(g)
 			Captives.daily(g)
 			Faith.daily(g)
+			Climate.daily(g)
+			Year.daily(g)
+			Habit.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
@@ -214,6 +222,7 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.until > g.time)
 	Person.check_ambition(g, d)
 	Mind.hourly(g, d)
+	Plans.hourly(g, d)
 	Lives.hourly(g, d)
 	Halls.hourly(g, d)
 	Dawn.turns(g, d)

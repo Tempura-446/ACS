@@ -8,7 +8,7 @@ const DOING := {
 	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
-	"copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
+	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -115,8 +115,10 @@ static func hour(g: Dictionary) -> float:
 	return float(int(g.time) % Data.DAY) / Data.HOUR
 
 static func _choose(g: Dictionary, d: Dictionary) -> void:
+	Habit.settle(g, d)
+	var ready := Foresight.ready_for(g, d)
 	var c := World.center(g)
-	if d.food < 35 and g.stock.meals + g.stock.rice >= 1:
+	if (d.food < 35 or ready == "eat") and g.stock.meals + g.stock.rice >= 1:
 		var k: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "kitchen" and r.done)
 		var to := c
 		if k: to = _spot(g, k[0])
@@ -125,7 +127,7 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	var h := hour(g)
 	var dark: bool = h >= 22 or h < 5
 	if Halls.works_nights(d): dark = h >= 4 and h < 13
-	if d.rest < 12 or (d.rest < 75 and dark):
+	if d.rest < 12 or (d.rest < 75 and dark) or ready == "sleep" or d.ill and d.rest < 85:
 		var beds := _open(g, "dorm", d)
 		if beds:
 			beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
@@ -140,7 +142,7 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 
 	if Golden.hidden(d):
 		d.why = "a core has to settle"
-		var hall := _open(g, "hall", d)
+		var hall := _seats(g, d)
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
@@ -156,6 +158,9 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	var chore := _best_chore(g, d)
 	if chore: opts.append(chore)
 	var fun := {}
+	for o: Dictionary in Foresight.options(g, d):
+		Mind.weigh(g, d, o)
+		opts.append(o)
 	for o: Dictionary in Mind.options(g, d):
 		Mind.weigh(g, d, o)
 		if fun.is_empty() or o.score > fun.score: fun = o
@@ -166,7 +171,15 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		_start(g, d, "wander", p, 20)
 		return
 	var pickd := Mind.pick(g, d, opts)
+	Habit.begin(g, d, pickd.kind)
 	_start(g, d, pickd.kind, pickd.pos, pickd.left, pickd.extra)
+	Foresight.speak(g, d)
+
+## Places to sit and gather Qi: ordinary halls, and those of frost and fire.
+static func _seats(g: Dictionary, d: Dictionary) -> Array:
+	var out := []
+	for type: String in Data.SEATS: out.append_array(_open(g, type, d))
+	return out
 
 static func _near(d: Dictionary, r: Dictionary) -> float:
 	return d.pos.distance_to(Vector2(r.x + 1, r.y + 1))
@@ -206,15 +219,15 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		for n: Dictionary in g.nodes:
 			if n.regrow > g.time: continue
 			var res: String = Data.NODES[n.kind].res
-			if g.stock[res] >= g.targets[res]: continue
+			if g.stock[res] >= Foresight.target(g, res): continue
 			var dist: float = d.pos.distance_squared_to(Vector2(n.x, n.y))
 			if nearest.has(res) and nearest[res][0] <= dist: continue
 			if g.disciples.any(func(o: Dictionary) -> bool: return o.id != d.id and o.task.get("node", -1) == n.id): continue
 			nearest[res] = [dist, n]
 		for res: String in nearest:
 			var n: Dictionary = nearest[res][1]
-			var lack: float = 1.0 - float(g.stock[res]) / g.targets[res]
-			found.append({"kind": "gather", "note": "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"node": n.id}})
+			var lack: float = 1.0 - float(g.stock[res]) / Foresight.target(g, res)
+			found.append({"kind": "gather", "note": "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": res, "node": n.id}})
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
@@ -242,7 +255,7 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 		if o.kind == "meditate":
 			var hall := {}
 			var best := -1.0
-			for r: Dictionary in _open(g, "hall", d):
+			for r: Dictionary in _seats(g, d):
 				var q := Cultivation.qi_rate(g, d, r)
 				if q > best:
 					best = q
@@ -282,7 +295,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 					if r.type == "field": g.stock.rice += 14 + (4 if Rng.chance(g, d.skills.farm * 0.025) else 0)
 					else:
 						g.stock.herbs += 7
-						if Rng.chance(g, 0.25): _rare(g, d, 0.1)
+						if Rng.chance(g, 0.25): _rare(g, d, 0.1, Climate.air(g, r))
 					r.growth = -1.0
 				else:
 					r.growth = 0.0
@@ -320,7 +333,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "gather", 0.004)
 			if t.left <= 0:
 				g.stock.herbs += 3
-				if Rng.chance(g, 0.35): _rare(g, d, 0.1)
+				if Rng.chance(g, 0.35): _rare(g, d, 0.1, Climate.outside(g))
 				Board.did(g, d, "gather", "herbs", 3)
 		"hunt":
 			t.left -= speed
@@ -401,6 +414,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "qisense", 0.005)
 			if Cultivation.is_full(d) and not Golden.hidden(d): t.left = 0
 		"chat", "spar", "teach": Mind.together(g, d, t)
+		"nurse": Foresight.nurse(g, d, t)
 		"tend":
 			t.left -= 1
 			var o := Person.find(g, t.with)
@@ -457,8 +471,8 @@ static func _depart(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	Region.send(g, party, t.site, t.aim, t.mission < 0)
 
 ## Something in the basket that is not like the others.
-static func _rare(g: Dictionary, d: Dictionary, great: float) -> void:
-	var k := Furnace.gather(g, great)
+static func _rare(g: Dictionary, d: Dictionary, great: float, air := INF) -> void:
+	var k := Furnace.gather(g, great, air)
 	Sim.say(g, "%s found %s among the weeds." % [d.name, Furnace.SIMPLES[k].name], "good", d.id)
 
 static func _finish_craft(g: Dictionary, d: Dictionary, t: Dictionary) -> void:

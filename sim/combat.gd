@@ -12,6 +12,10 @@ const PLANS := {
 }
 
 ## What of ours is worth coming for: legends at home that can be carried off, as {item, who}.
+## What the fighters of each sect carry, and how far each weapon reaches. The rest reach as far as an arm does.
+const ARMS := {"Iron Lotus blade": "sword", "Reed Court sword": "sword", "Cinder Hall adept": "fan", "Mossback monk": "hammer", "Kite Pavilion duellist": "spear", "Drowned Bell shade": "flute", "Thief": "knife"}
+const REACH := {"spear": 2.1, "fan": 3.0, "flute": 3.2}
+
 static func wanted(g: Dictionary) -> Array:
 	var out := []
 	for id: String in Relics.with(g, "ours"):
@@ -79,9 +83,11 @@ static func alarm(g: Dictionary) -> bool:
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
 	if Golden.hidden(d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
-	if War.on(g): return d.hp >= Person.max_hp(d) * lerpf(0.28, 0.1, Mind.temper(d).brave)
+	# Whoever was carried out of the last one steps back sooner in this one.
+	var wary: float = 0.08 * d.scare.get("fight", 0.0)
+	if War.on(g): return d.hp >= Person.max_hp(d) * (lerpf(0.28, 0.1, Mind.temper(d).brave) + wary)
 	# Brave people fight on when the timid have already fallen back.
-	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * lerpf(0.34, 0.12, Mind.temper(d).brave): return false
+	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * (lerpf(0.34, 0.12, Mind.temper(d).brave) + wary): return false
 	return not d.traits.has("timid") or d.prio.guard >= 3
 
 ## Anyone who will not fight keeps away from the enemy, and shelters by a ward tower if there is one.
@@ -109,22 +115,91 @@ static func falls_back(g: Dictionary, d: Dictionary) -> bool:
 	Brain.walk(g, d)
 	return true
 
+## What someone strikes with, for whoever draws it: a kind of weapon, "fist", or "claw".
+static func arm(x: Dictionary) -> String:
+	if x.has("skills"): return x.gear.weapon.kind if x.get("gear", {}).has("weapon") else "fist"
+	if not x.get("human", false): return "claw"
+	return ARMS.get(x.get("kind", ""), "sword")
+
+static func reach(x: Dictionary) -> float:
+	return REACH.get(arm(x), 1.6)
+
+static func _swing(g: Dictionary, x: Dictionary, at: Vector2, el: String, big := 1.0) -> void:
+	var foe: bool = not x.has("skills")
+	if not foe and x.gear.has("weapon"): big *= 1.0 + 0.12 * x.gear.weapon.tier
+	g.fx.append({"kind": "swing", "pos": x.pos, "to": at, "with": arm(x), "el": el, "foe": foe, "big": big})
+
+## Who needs help and who has enough of it, looked at a few times a second. Each enemy gets how badly the friend beside
+## them is doing, and how many of us are on them already.
+static func _survey(g: Dictionary) -> void:
+	var lit: Array = Flags.figures(g).filter(func(x: Dictionary) -> bool: return x.lit) if Flags.ours(g) else []
+	for e: Dictionary in g.enemies:
+		e.inside = lit.any(func(x: Dictionary) -> bool: return Flags.inside(x, e.pos))
+		e.press = 0.0
+		e.crowd = 0
+		for d: Dictionary in g.disciples:
+			if d.downed: continue
+			var far: float = d.pos.distance_to(e.pos)
+			if d.task.get("kind", "") == "fight" and far < 2.0: e.crowd += 1
+			if far > 2.5: continue
+			var left: float = d.hp / Person.max_hp(d)
+			if left < 0.5 and (0.5 - left) * 6.0 > e.press:
+				e.press = (0.5 - left) * 6.0
+				e.pressed = d.id
+
+## How much more someone wants to be at this enemy than the distance says: to get between them and a hurt friend, to stay
+## out of a crowd, to fight where our flags burn, and to leave to others what struck them down before.
+static func judge(d: Dictionary, e: Dictionary) -> float:
+	var v := 0.0
+	if e.get("press", 0.0) > 0 and e.pressed != d.id: v += e.press * (1.0 + clampf(d.bonds.get(e.pressed, 0.0), -30, 100) * 0.01 + (0.8 if e.pressed == d.partner else 0.0))
+	# Our own flags do half the work: whoever has walked into them is the one to hit.
+	if e.get("inside", false): v += 2.5
+	if d.pos.distance_to(e.pos) > 2.0: v -= maxi(0, e.get("crowd", 0) - 2) * 1.6
+	return v - 2.0 * d.scare.get("el_" + e.get("el", ""), 0.0)
+
+## Where flags burn, they stand in the middle of them and let the enemy do the walking.
+static func _lure(g: Dictionary, d: Dictionary, foe: Dictionary) -> bool:
+	if foe.get("inside", false) or foe.get("path", []).is_empty() or not Flags.ours(g): return false
+	for x: Dictionary in Flags.figures(g):
+		if not x.lit or foe.pos.distance_to(x.mid) > 13: continue
+		d.cool -= 1
+		if d.pos.distance_to(x.mid) < 1.6:
+			d.task.path = []
+			return true
+		if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10: d.task.path = World.path(g, d.pos, Vector2i((x.mid as Vector2).round()))
+		Brain.walk(g, d)
+		return true
+	return false
+
+## Whom to go for: finish the wounded first, help whoever is being mobbed, and go for those our element beats.
+static func _pick(g: Dictionary, d: Dictionary) -> Dictionary:
+	var foe := {}
+	var least := 1e9
+	var hit := Elements.strikes(d)
+	var skin := Elements.guards(d)
+	for e: Dictionary in g.enemies:
+		var el: String = e.get("el", "")
+		var worth: float = d.pos.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4 - Battle.pull(g, d, e) - judge(d, e)
+		if worth < least:
+			least = worth
+			foe = e
+	return foe
+
 static func fight(g: Dictionary, d: Dictionary) -> void:
 	if Flags.sent(g, d): return
-	var foe := {}
-	var best := 1e9
-	var post: Variant = Battle.post(g, d)
-	for e: Dictionary in g.enemies:
-		# Finish the wounded first, help whoever is being mobbed, and go for those our element beats.
-		var dist: float = d.pos.distance_to(e.pos)
-		var worth: float = dist - (1.0 - e.hp / e.max_hp) * 2.5 - Elements.standing(d, e.get("el", "")) * 4 - Battle.pull(g, d, e)
-		if worth < best:
-			best = worth
-			foe = e
-	best = d.pos.distance_to(foe.pos)
 	if d.task.get("kind", "") != "fight": d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
+	# Nobody changes their mind at every step: whom to go for and where to stand hold for three.
+	var foe := {}
+	if (int(g.time) + d.id) % 3 and d.task.has("foe"):
+		for e: Dictionary in g.enemies: if e.id == d.task.foe: foe = e
+	if foe.is_empty():
+		foe = _pick(g, d)
+		d.task.foe = foe.id
+		d.task.post = Battle.post(g, d)
+	var post: Variant = d.task.post
+	var best: float = d.pos.distance_to(foe.pos)
 	# Someone with a place to hold does not leave it for an enemy who is not coming.
-	if post != null and best > 1.6 and foe.pos.distance_to(post) > Battle.reach(g, d):
+	if post != null and best > reach(d) and foe.pos.distance_to(post) > Battle.reach(g, d):
 		d.cool -= 1
 		if d.pos.distance_to(post) > (0.8 if g.battle.order in ["hold", "free"] and Battle.station(g, d) == "" else 1.5):
 			if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10: d.task.path = World.path(g, d.pos, Vector2i((post as Vector2).round()))
@@ -133,10 +208,11 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		return
 	Arts.loose(g, d, foe, best)
 	if not g.enemies.has(foe): return
+	if post == null and best > reach(d) + 0.6 and _lure(g, d, foe): return
 	Fabao.act(g, d, foe, best)
 	_thunder(g, d)
 	if not g.enemies.has(foe): return
-	if best <= 1.6:
+	if best <= reach(d):
 		d.task.path = []
 		if d.cool <= 0:
 			d.cool = 10
@@ -154,6 +230,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			var clean := Rng.chance(g, Stats.crit(d) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
 			blow *= Stats.CRIT if clean else 1.0
+			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
 			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
 			if Person.sum(d, "drink"): d.hp = minf(Person.max_hp(d), d.hp + blow * Person.sum(d, "drink"))
 			if Person.sum(d, "wide") and Rng.chance(g, 0.2):
@@ -247,6 +324,7 @@ static func step(g: Dictionary) -> void:
 				_spawn(g, "thief")
 		return
 	if Battle.on(g): Battle.tick(g)
+	if int(g.time) % 5 == 0: _survey(g)
 	Flags.step(g)
 	Beasts.watch(g)
 	if g.enemies.is_empty(): return
@@ -294,7 +372,8 @@ static func _won(g: Dictionary) -> void:
 		Sim.say(g, "The thieves are caught, and everything is back where it belongs." if not g.band.get("lost", false) else "The rest of the thieves are caught.", "good")
 		return
 	Battle.over(g, true)
-	if g.raid_kind == "beast": Beasts.wounded(g)
+	if g.band.get("night", false): Year.seen_out(g)
+	elif g.raid_kind == "beast": Beasts.wounded(g)
 	_turn(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
@@ -411,6 +490,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				e.drawn = true
 				blow *= 2.5
 			if e.get("power", "") == "stagger": foe.cool += 8
+			_swing(g, e, foe.pos, e.get("el", ""), 1.3 if e.get("captain", false) else 1.0)
 			_hurt(g, foe, blow, e.get("el", ""))
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")
 			if Person.sum(foe, "thorns") and g.enemies.has(e): _hit_enemy(g, e, blow * Person.sum(foe, "thorns"), foe)
@@ -567,6 +647,8 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		return
 	d.hp = 0.0
 	d.downed = true
+	Habit.lesson(d, "fight", 0.8)
+	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}
 	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
@@ -636,6 +718,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	if what != "thief" and Relics.home(g, "wind"):
 		for e: Dictionary in g.enemies: e.hp *= 0.75
 		Sim.say(g, "The wind on the pass turned round and looked at them. They arrive bent double.", "good")
+	if Year.tonight(g) and what == "beast": Year.walk(g)
 	g.omen = 1.0
 	g.raiding = true
 	g.raid_ends = g.time + Data.DAY

@@ -248,7 +248,7 @@ static func _joint(g: Dictionary, side: String) -> void:
 	b.joint[side] = 0.0
 	var el: String = lead.get("el", "") if foe else Elements.strikes(lead)
 	var blow: float = us.reduce(func(v: float, x: Dictionary) -> float: return v + (x.atk if foe else Person.attack(x)), 0.0) * STRIKE[form][0]
-	g.fx.append({"kind": "joint", "pos": lead.pos, "from": us.map(func(x: Dictionary) -> Vector2: return x.pos), "to": near.map(func(x: Dictionary) -> Vector2: return x.pos), "el": el, "foe": foe, "text": STRIKE[form][2]})
+	g.fx.append({"kind": "joint", "pos": lead.pos, "from": us.map(func(x: Dictionary) -> Vector2: return x.pos), "to": near.map(func(x: Dictionary) -> Vector2: return x.pos), "el": el, "foe": foe, "text": STRIKE[form][2], "with": us.map(func(x: Dictionary) -> String: return Combat.arm(x)), "lead": Combat.arm(lead)})
 	_mark(g, ("They struck as one: %s" if foe else "We struck as one: %s") % STRIKE[form][2].to_lower())
 	if foe:
 		blow *= [0.5, 0.8, 1.0][g.hard]

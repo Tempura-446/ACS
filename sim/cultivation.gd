@@ -53,6 +53,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	var teacher := Person.any(g, d.master)
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
+	out.append_array(Climate.qi(g, d, room))
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
@@ -143,7 +144,7 @@ static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
 static func best_hall(g: Dictionary) -> int:
 	var best := -1000
 	for r: Dictionary in g.rooms:
-		if r.type == "hall" and r.done:
+		if r.type in Data.SEATS and r.done:
 			best = maxi(best, FengShui.score(g, r).score)
 	return best
 

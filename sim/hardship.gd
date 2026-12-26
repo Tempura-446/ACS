@@ -2,9 +2,9 @@ class_name Hardship
 ## Bad seasons. Each is announced two days ahead, lasts about a week, and can be prepared for.
 
 const LIST := {
-	"drought": {"name": "Drought", "sign": "The stream is a thread, and the frogs have stopped", "text": "Rice grows at a third of its pace", "ready": "Buy rice, cook ahead, and stop selling it", "field": 0.34, "good": "rice", "price": 1.7, "when": ["Spring", "Summer", "Late summer"]},
+	"drought": {"name": "Drought", "air": 4.0, "sign": "The stream is a thread, and the frogs have stopped", "text": "Rice grows at a third of its pace", "ready": "Buy rice, cook ahead, and stop selling it", "field": 0.34, "good": "rice", "price": 1.7, "when": ["Spring", "Summer", "Late summer"]},
 	"blight": {"name": "Blight", "sign": "Grey spots on the undersides of the leaves", "text": "Herb gardens grow at a third of their pace", "ready": "Refine what you need now, and keep herbs back", "garden": 0.34, "good": "herbs", "price": 1.7, "when": ["Spring", "Summer", "Late summer", "Autumn"]},
-	"frost": {"name": "Hard frost", "sign": "Birds are leaving that never leave", "text": "Stoves burn timber every night. Without it people freeze", "ready": "Stack timber: about %d for the whole of it", "good": "wood", "price": 1.5, "when": ["Autumn", "Winter"]},
+	"frost": {"name": "Hard frost", "air": -8.0, "sign": "Birds are leaving that never leave", "text": "Stoves burn timber every night. Without it people freeze", "ready": "Stack timber: about %d for the whole of it", "good": "wood", "price": 1.5, "when": ["Autumn", "Winter"]},
 	"thin": {"name": "Thin veins", "sign": "The crystals have gone dull overnight", "text": "Qi gathers 25% slower and crystals yield half", "ready": "Set spirit stones aside for payday", "qi": -25, "vein": 0.5, "when": ["Spring", "Summer", "Late summer", "Autumn", "Winter"]},
 	"fever": {"name": "Valley fever", "sign": "Two villages have hung red cloth on their doors", "text": "Every night some of us fall ill. A mending pill cures one person", "ready": "Keep mending pills ready", "good": "pills", "price": 1.6, "when": ["Late summer", "Autumn", "Winter"]},
 }
