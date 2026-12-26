@@ -8,6 +8,10 @@ var _pictures := {}
 func _enter_tree() -> void:
 	me = self
 
+func _exit_tree() -> void:
+	if me == self:
+		me = null
+
 static func look_key(d: Dictionary) -> String:
 	var st_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
 	var scars: Variant = d.get("scars", [])
@@ -21,7 +25,7 @@ func picture(d: Dictionary, kind: String) -> Texture2D:
 	var who := d.duplicate(true)
 	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
-const PAD := Vector2(12, 112)  ## room left of and above a building's top corner
+const PAD := Vector2(24, 116)  ## room left of and above a building's top corner (fits upturned flying eaves)
 
 static func room_size(r: Dictionary) -> Vector2i:
 	var n: int = Data.ROOMS[r.type].w + Data.ROOMS[r.type].h
@@ -37,7 +41,7 @@ func inside(r: Dictionary) -> Texture2D:
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.inside(ci, s)
 		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
-		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0))
+		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0), true, 0.4, 24.0)
 
 func outside(r: Dictionary) -> Texture2D:
 	var made := Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
@@ -45,23 +49,50 @@ func outside(r: Dictionary) -> Texture2D:
 	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
 	var el := FengShui.element(r.type, r.mat)
-	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0))
+	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
 
 func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]
-	if _pictures.size() > 400: _pictures.clear()
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	if not is_inside_tree(): return tex
+	if _pictures.size() > 400: _pictures.clear()
 	_pictures[key] = tex
 	var v := Pixel.rig(px, origin, scale, fn, edge, dither, levels)
 	add_child(v)
 	_develop(v, tex)
 	return tex
 
+## Paints smoothly at native resolution (e.g. 2x logical size) with mipmaps and no 4-bit VGA dither.
+func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable) -> Texture2D:
+	if _pictures.has(key): return _pictures[key]
+	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	if not is_inside_tree(): return tex
+	if _pictures.size() > 400: _pictures.clear()
+	_pictures[key] = tex
+	var v := SubViewport.new()
+	v.size = px
+	v.transparent_bg = true
+	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var c := Pixel.Canvas.new()
+	c.fn = fn
+	c.position = origin
+	c.scale = Vector2.ONE * scale
+	v.add_child(c)
+	add_child(v)
+	_develop(v, tex)
+	return tex
+
 func _develop(v: SubViewport, tex: ImageTexture) -> void:
+	if not is_inside_tree():
+		v.queue_free()
+		return
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(self) or not is_instance_valid(v): return
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(self) or not is_instance_valid(v): return
 	var img := v.get_texture().get_image()
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	tex.update(img)
+	if img != null:
+		img.convert(Image.FORMAT_RGBA8)
+		img.generate_mipmaps()
+		tex.update(img)
 	v.queue_free()
