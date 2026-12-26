@@ -1,0 +1,450 @@
+extends SceneTree
+## Headless tests for Cloudroot UI, GUI & UX Overhaul:
+## Look style hierarchy & caching, Icon pictograms, UiKit helpers,
+## Hud navigation/Back stack/Settings/sticky tabs/Build/Paint/MapBar/Placement, and Zh coverage.
+## Run: godot --headless --path . -s tests/ui_ux_test.gd
+
+var failed := 0
+var count := 0
+
+func ok(cond: bool, what: String) -> void:
+	count += 1
+	if not cond:
+		failed += 1
+		printerr("FAIL  ", what)
+
+func eq(a: Variant, b: Variant, what: String) -> void:
+	ok(a == b, "%s (%s, not %s)" % [what, a, b])
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _run() -> void:
+	var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
+	for t: String in tests:
+		call(t)
+	await process_frame
+	print("%d checks, %d failed" % [count, failed])
+	quit(1 if failed else 0)
+
+func test_look_style_hierarchy_and_caching() -> void:
+	var b1 := Look.board(Look.LACQUER, 14)
+	var b2 := Look.board(Look.LACQUER, 14)
+	ok(b1 == b2, "Look.board caches texture stylebox by bg and pad")
+	var b3 := Look.board(Look.LACQUER, 12)
+	ok(b1 != b3, "Look.board distinguishes different padding")
+	var rounded := Look.box(Look.RAISED, 6, 8)
+	eq(rounded.corner_radius_top_left, 6, "Look.box respects non-zero radius")
+	ok(rounded.anti_aliasing, "Look.box enables anti-aliasing when rounded")
+	var square := Look.box(Look.RAISED, 0, 8)
+	eq(square.corner_radius_top_left, 0, "Look.box preserves 0 radius when requested")
+	var card := Look.card_box(false)
+	var card_p := Look.card_box(true)
+	eq(card.border_width_top, 2, "Look.card_box has top bevel highlight")
+	ok(card.bg_color != card_p.bg_color, "Look.card_box pressed state differs visually")
+	var pri := Look.primary_box("normal")
+	eq(pri.bg_color, Look.GOLD, "Look.primary_box normal uses Look.GOLD")
+	ok(Look.primary_box("pressed").bg_color != pri.bg_color, "Look.primary_box pressed darkens gold")
+	var pill_on := Look.pill_box(true)
+	var pill_off := Look.pill_box(false)
+	eq(pill_on.border_color, Look.GOLD, "Look.pill_box active has GOLD border")
+	ok(pill_on.bg_color != pill_off.bg_color, "Look.pill_box distinguishes active vs inactive")
+	var well := Look.well_box()
+	ok(well.bg_color.a < 0.85, "Look.well_box is recessed translucent ink well")
+	var badge := Look.badge_box()
+	ok(badge.corner_radius_top_left >= 8, "Look.badge_box is pill-rounded")
+	var fl_on := Look.float_btn_box(true)
+	var fl_off := Look.float_btn_box(false)
+	eq(fl_on.border_color, Look.GOLD, "Look.float_btn_box active has GOLD rim")
+	ok(fl_on.border_color != fl_off.border_color, "Look.float_btn_box distinguishes active state")
+	var bar_bg := Look.bar_bg()
+	var bar_fill := Look.bar_fill(Look.GOLD)
+	eq(bar_fill.bg_color, Look.GOLD, "Look.bar_fill uses requested fill color")
+	ok(bar_bg.corner_radius_top_left >= 2, "Look.bar_bg is subtly rounded")
+
+func test_icon_new_kinds() -> void:
+	for k: String in ["back", "prev", "next", "chevron", "home", "zoom_in", "zoom_out", "nudge_nw", "nudge_ne", "nudge_sw", "nudge_se", "repeat"]:
+		ok(k in Icon.KINDS, "Icon.KINDS includes %s" % k)
+		var ic := Icon.make(k, 24)
+		eq(ic.kind, k, "Icon.make constructs %s" % k)
+		ic.free()
+
+func test_uikit_nav_counts_actionable_routing() -> void:
+	var g := Sim.new_game(7, "Cloudroot")
+	var base_c := UiKit.nav_counts(g)
+	eq(base_c.board, 0, "fresh game has no phantom Missions badge")
+	eq(base_c.stores, 0, "fresh game has no phantom Stores badge")
+	eq(base_c.build, 0, "fresh game has no phantom Build badge")
+	# Disciple ready to break increments people badge once (deduplicated)
+	var d0: Dictionary = g.disciples[0]
+	d0.law = Data.LAWS.keys()[0]
+	d0.stage = 3
+	d0.qi = Cultivation.need(d0)
+	var c2 := UiKit.nav_counts(g)
+	ok(c2.people >= 1, "ready breakthrough increments Disciples badge")
+	eq(UiKit.badge_label(0), "", "badge_label(0) is empty")
+	eq(UiKit.badge_label(3), "3", "badge_label(3) is 3")
+	eq(UiKit.badge_label(14), "9+", "badge_label(14) caps at 9+")
+	# Threatened player site increments world badge (not board)
+	var s0: Dictionary = g.region.sites[0]
+	s0.owner = "us"
+	s0.threat = {"sect": "iron", "until": g.time + Data.DAY}
+	var c3 := UiKit.nav_counts(g)
+	eq(c3.world, 1, "single threatened player site increments World badge exactly once (no double count)")
+	eq(c3.board, 0, "threatened site does not inflate Missions badge")
+
+func test_uikit_build_and_paint_categories() -> void:
+	var valid := ["Living", "Qi", "Craft", "Defense"]
+	for rtype: String in Data.ROOMS:
+		var cat := UiKit.build_category(rtype)
+		ok(cat in valid, "room %s maps to valid category (%s)" % [rtype, cat])
+		ok(UiKit.room_matches_category(rtype, "All"), "room %s matches All" % rtype)
+		ok(UiKit.room_matches_category(rtype, cat), "room %s matches its category %s" % [rtype, cat])
+	eq(UiKit.build_category("future_room_v99"), "Craft", "unknown future room falls back safely to Craft")
+	ok(UiKit.room_matches_category("future_room_v99", "All"), "unknown future room matches All")
+	ok("slate" in UiKit.paint_tools_for("Floors"), "Floors includes slate")
+	eq(UiKit.paint_tools_for("Walls"), ["wall"] as Array[String], "Walls returns ['wall']")
+	ok("pagoda" in UiKit.paint_tools_for("Decor"), "Decor includes pagoda")
+	eq(UiKit.paint_category_of("wall"), "Walls", "paint_category_of wall is Walls")
+	eq(UiKit.paint_category_of("pagoda"), "Decor", "paint_category_of pagoda is Decor")
+	eq(UiKit.paint_category_of("slate"), "Floors", "paint_category_of slate is Floors")
+
+func test_uikit_material_synergy_and_best_material() -> void:
+	eq(UiKit.material_synergy("dorm", "brick"), 20, "brick (fire) feeds dorm (earth) +20")
+	eq(UiKit.material_synergy("dorm", "stone"), 14, "stone (earth) matches dorm (earth) +14")
+	eq(UiKit.material_synergy("dorm", "timber"), -20, "timber (wood) stifles dorm (earth) -20")
+	eq(UiKit.material_synergy("dorm", "bronze"), -6, "bronze (metal) drains dorm (earth) -6")
+	eq(UiKit.material_synergy("dorm", "jade"), 0, "jade (water) is neutral for dorm (earth)")
+	for m: String in Data.MATS:
+		eq(UiKit.material_synergy("hall", m), 0, "meditation hall has 0 material synergy for %s" % m)
+	var g := Sim.new_game(7, "Cloudroot")
+	g.stock.wood = 40
+	g.stock.stone = 40
+	var picked := UiKit.best_material(g, "dorm", "timber")
+	ok(picked in ["brick", "stone"], "best_material replaces stifling timber with brick/stone when affordable (%s)" % picked)
+	g.stock.stone = 0
+	g.stock.spirit = 0
+	g.stock.ore = 0
+	eq(UiKit.best_material(g, "dorm", "stone"), "timber", "best_material falls back to affordable timber when stone depleted")
+
+func test_uikit_nudge_ghost_and_step_disciple() -> void:
+	var g := Sim.new_game(7, "Cloudroot")
+	var ghost := {"type": "dorm", "mat": "timber", "x": 0, "y": 0}
+	eq(UiKit.nudge_ghost(ghost, Vector2i(-1, 0), g), Vector2i(0, 0), "nudge clamps at west/north edge 0")
+	eq(UiKit.nudge_ghost(ghost, Vector2i(1, 0), g), Vector2i(1, 0), "nudge moves +x by 1")
+	ghost.x = g.w - 3
+	ghost.y = g.h - 3
+	eq(UiKit.nudge_ghost(ghost, Vector2i(1, 1), g), Vector2i(g.w - 3, g.h - 3), "nudge clamps at east/south map bound")
+	eq(UiKit.step_disciple([10, 20, 30], 20, 1, [10, 20, 30]), 30, "step_disciple advances forward")
+	eq(UiKit.step_disciple([10, 20, 30], 30, 1, [10, 20, 30]), 10, "step_disciple wraps forward")
+	eq(UiKit.step_disciple([10, 20, 30], 10, -1, [10, 20, 30]), 30, "step_disciple wraps backward")
+	eq(UiKit.step_disciple([10, 20, 30], 10, 1, [10, 30]), 30, "step_disciple skips missing/dead disciple ID")
+	eq(UiKit.step_disciple([10, 20], 99, 1, []), -1, "step_disciple returns -1 when no live disciples")
+
+func test_new_ui_strings_have_chinese_translations() -> void:
+	var was := Zh.on
+	Zh.turn(true)
+	var latin := RegEx.new()
+	latin.compile("[A-Za-z]")
+	var samples := [
+		"Settings", "Important", "All", "Living", "Qi", "Craft", "Defense", "Grounds",
+		"Floors", "Walls", "Decor", "Keep placing", "Audio", "Display", "Day pace",
+		"Sect & Game", "Upcoming (3)", "Center on sect", "Zoom in", "Zoom out",
+		"No important entries yet.", "Not enough materials for another.",
+	]
+	for s: String in samples:
+		var tr := Zh.of(s)
+		ok(tr != s and latin.search(tr) == null, "zh.tsv translates '%s' -> '%s'" % [s, tr])
+	Zh.turn(was)
+
+class FakeSfx extends Node:
+	var music := true
+	var effects := true
+	func play(_clip: String, _pitch := 1.0, _db := -8.0) -> void: pass
+
+class FakeValley extends Node2D:
+	var selected := -1
+	var want_sight := false
+	var paint_flags := false
+	var paint_plan: Array[Vector2i] = []
+	var ghost := {}
+	var ghost_ok := true
+	var marks: Array = []
+	var shake := 0.0
+	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
+
+class FakeMain extends Node:
+	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
+	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
+	var playing := true
+	var speed := 1
+	var pace := 0
+	var tool := ""
+	var mirror := false
+	var plain := "auto"
+	var aim := Vector2i(-1, -1)
+	var casting := {}
+	var sfx := FakeSfx.new()
+	var valley := FakeValley.new()
+	var centered := 0
+	var zoomed := 0.0
+	func _ready() -> void:
+		add_child(sfx)
+		add_child(valley)
+	func set_speed(s: int) -> void: speed = s
+	func save_settings() -> void: pass
+	func save() -> void: pass
+	func focus_on(_p: Vector2, _bare := false) -> void: pass
+	func world_at(_s: Vector2) -> Vector2: return Vector2(48 * 32, 48 * 32)
+	func zoom_step(k: float) -> void: zoomed = k
+	func center_sect() -> void: centered += 1
+
+func _find_texts(n: Node, out: Array[String]) -> void:
+	if n is Label and (n as Label).text != "": out.append((n as Label).text)
+	elif n is Button and (n as Button).text != "": out.append((n as Button).text)
+	for c in n.get_children():
+		_find_texts(c, out)
+
+func _make_hud() -> Array:
+	var studio := Studio.new()
+	root.add_child(studio)
+	var fm := FakeMain.new()
+	root.add_child(fm)
+	var hud := Hud.new()
+	var g := Sim.new_game(7, "Cloudroot")
+	hud.main = fm
+	hud.g = g
+	root.add_child(hud)
+	hud.enter_game()
+	return [hud, fm, studio, g]
+
+func _cleanup_hud(pack: Array) -> void:
+	for i in [0, 1, 2]:
+		var n: Node = pack[i]
+		if is_instance_valid(n):
+			if n.get_parent(): n.get_parent().remove_child(n)
+			n.free()
+
+func test_hud_navigation_back_stack_settings_and_disciple_cycle() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# Disciples -> Disciple pushes Back stack; hud.back() pops back to Disciples
+	hud.show_people()
+	eq(hud._sheet_kind, "people", "show_people opens people sheet")
+	eq(hud._history.size(), 0, "root sheet starts with empty history")
+	var d0: int = g.disciples[0].id
+	var d1: int = g.disciples[1].id
+	hud.open_disciple(d0)
+	eq(hud._sheet_kind, "person", "open_disciple opens person sheet")
+	eq(hud._history.size(), 1, "drilling from people into disciple pushes 1 history frame")
+	ok(hud.pinned != null and hud.pinned.get_child_count() >= 2, "disciple sheet pins identity + tab grid above scroll")
+	# Cycling disciples does not grow history
+	hud._step_disciple(1)
+	eq(hud._history.size(), 1, "cycling disciple via step_disciple does not push duplicate history")
+	eq(hud.main.valley.selected, d1, "step_disciple(1) moves to next disciple")
+	# Back returns to people sheet
+	ok(hud.back(), "hud.back() pops back to parent sheet")
+	eq(hud._sheet_kind, "people", "hud.back() restored Disciples sheet")
+	eq(hud._history.size(), 0, "history empty after popping back to root")
+	# Chronicle is clean (no 'Save and leave') and Settings has grouped sections
+	hud.show_log()
+	var log_texts: Array[String] = []
+	_find_texts(hud.sheet, log_texts)
+	ok("Important" in log_texts and "Settings" in log_texts, "Chronicle has Important filter and Settings button")
+	ok(not ("Save and leave" in log_texts), "Chronicle no longer dumps Save and leave wall")
+	hud.show_settings(true)
+	eq(hud._sheet_kind, "settings", "show_settings opens settings sheet")
+	eq(hud._history.size(), 1, "Chronicle -> Settings pushes Back frame")
+	var set_texts: Array[String] = []
+	_find_texts(hud.sheet, set_texts)
+	for want: String in ["Audio", "Display", "Day pace", "Sect & Game", "Save and leave"]:
+		ok(want in set_texts, "Settings sheet includes '%s'" % want)
+	ok(hud.back() and hud._sheet_kind == "log", "Back from Settings returns to Chronicle")
+	# Bottom-nav root open clears history
+	hud.open_disciple(d0)
+	hud.show_build()
+	eq(hud._history.size(), 0, "root nav show_build clears Back history")
+	# Stale disciple in Back stack is skipped cleanly without crashing (Review Focus #1)
+	hud.show_people()
+	hud.open_disciple(d0)
+	hud.stores.show("Goods")
+	eq(hud._history.size(), 2, "people -> person -> stores has depth 2")
+	var removed: Dictionary = g.disciples[0]
+	g.disciples.remove_at(0)
+	ok(hud.back() and hud._sheet_kind == "people", "hud.back() skips removed disciple and returns to people")
+	g.disciples.insert(0, removed)
+	# History caps cleanly at depth 8 (Review Focus #3)
+	hud.show_people()
+	for i in 12:
+		if i % 2 == 0: hud.open_disciple(d0)
+		else: hud.stores.show("Goods")
+	ok(hud._history.size() <= 8, "Back history caps at depth 8")
+	_cleanup_hud(pack)
+
+func _find_button(n: Node, label: String) -> Button:
+	if n is Button and (n as Button).text == label: return n as Button
+	for c in n.get_children():
+		var hit := _find_button(c, label)
+		if hit != null: return hit
+	return null
+
+func test_hud_build_paint_mapbar_and_placement_ergonomics() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# Main exposes zoom_step and center_sect for floating map controls
+	var main_script: GDScript = load("res://ui/main.gd")
+	var main_methods: Array = main_script.get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
+	ok("zoom_step" in main_methods, "Main defines zoom_step(k)")
+	ok("center_sect" in main_methods, "Main defines center_sect()")
+	# Floating map_bar visibility, covers(p), and modal/tall-sheet auto-hide (Review Focus #5)
+	hud.root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.root.size = Vector2(432, 936)
+	hud._layout()
+	ok(hud.map_bar != null and hud.map_bar.visible, "map_bar is visible during play")
+	var bar_mid := hud.map_bar.get_global_rect().get_center()
+	ok(hud.covers(bar_mid), "hud.covers absorbs taps inside map_bar")
+	hud.show_build()
+	hud._tall = true
+	hud._layout()
+	ok(not hud.map_bar.visible, "map_bar hides when portrait sheet is expanded tall")
+	hud._tall = false
+	hud.close_sheet()
+	hud._layout()
+	ok(hud.map_bar.visible, "map_bar returns after closing sheet")
+	# Categorized Build + compact quick-action row + collapsible Upcoming (%d)
+	hud.show_build()
+	eq(hud._build_cat, "All", "Build defaults to All category")
+	var b_texts: Array[String] = []
+	_find_texts(hud.sheet, b_texts)
+	ok("Qi sight" in b_texts and "Dormitory" in b_texts, "Build -> All keeps Qi sight and Dormitory immediately visible")
+	ok(b_texts.any(func(s: String) -> bool: return s.begins_with("Upcoming (")), "Locked rooms collapse behind Upcoming (%d)")
+	hud._build_cat = "Defense"
+	hud._rebuild(hud._sheet_sig.call())
+	var def_texts: Array[String] = []
+	_find_texts(hud.sheet, def_texts)
+	ok(not ("Dormitory" in def_texts), "Build -> Defense filters out Living rooms like Dormitory")
+	# Categorized Paint bar: Floors | Walls | Decor
+	hud.start_paint("slate")
+	eq(hud._paint_cat, "Floors", "start_paint('slate') activates Floors category")
+	var p_texts: Array[String] = []
+	_find_texts(hud.place, p_texts)
+	ok("Floors" in p_texts and "Walls" in p_texts and "Decor" in p_texts, "Paint bar renders Floors, Walls, Decor tabs")
+	ok(not ("Pagoda" in p_texts), "Paint -> Floors does not dump Decor tools")
+	hud.cancel_place()
+	# Smart material default, nudge pad, and Keep placing repeat/exit (Review Focus #2)
+	g.stock.wood = 40
+	g.stock.stone = 20
+	hud._mat = "timber"
+	hud.start_place("dorm")
+	ok(hud.main.valley.ghost.mat != "timber", "start_place('dorm') avoids stifling timber when stone is affordable")
+	var p_bar_texts: Array[String] = []
+	_find_texts(hud.place, p_bar_texts)
+	ok("Keep placing" in p_bar_texts, "Placement bar shows Keep placing toggle")
+	var before_x: int = hud.main.valley.ghost.x
+	hud._nudge_place(Vector2i(1, 0))
+	ok(hud.main.valley.ghost.x == mini(g.w - Data.ROOMS.dorm.w, before_x + 1), "nudge shifts ghost within bounds")
+	# Keep placing spawns a second ghost when stock suffices, then exits cleanly when exhausted
+	var one_wood: int = Sim.room_cost("dorm", "timber").wood
+	g.stock.wood = one_wood * 2
+	g.stock.stone = 0
+	hud._mat = "timber"
+	hud.start_place("dorm")
+	var spot := Sim.suggest(g, "dorm", "timber")
+	hud.main.valley.ghost.x = spot.x
+	hud.main.valley.ghost.y = spot.y
+	hud._keep_placing = true
+	hud.ghost_moved()
+	var build_btn := _find_button(hud.place, "Build here")
+	ok(build_btn != null and not build_btn.disabled, "Build here is enabled on valid spot")
+	if build_btn != null:
+		build_btn.pressed.emit()
+		ok(hud.place.visible and not hud.main.valley.ghost.is_empty(), "Keep placing spawns next ghost when materials remain")
+		# Place the second ghost (uses remaining wood) -> stock is now 0, so Keep placing exits cleanly
+		var spot2 := Sim.suggest(g, "dorm", "timber")
+		hud.main.valley.ghost.x = spot2.x
+		hud.main.valley.ghost.y = spot2.y
+		hud.ghost_moved()
+		var build_btn2 := _find_button(hud.place, "Build here")
+		ok(build_btn2 != null and not build_btn2.disabled, "Second Build here is enabled on valid spot")
+		if build_btn2 != null:
+			build_btn2.pressed.emit()
+		ok(not hud.place.visible and hud.main.valley.ghost.is_empty(), "Keep placing exits cleanly when stock runs out")
+	_cleanup_hud(pack)
+
+func _all_buttons(n: Node, out: Array[Button]) -> void:
+	if n is Button: out.append(n as Button)
+	for c in n.get_children():
+		_all_buttons(c, out)
+
+func test_review_regressions() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	hud.root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	# #1: Landscape map_bar never overlaps nav or top (even with open drawer)
+	hud.wide = true
+	hud.root.size = Vector2(936, 432)
+	hud._layout()
+	ok(hud.map_bar.visible, "landscape map_bar is visible")
+	var bar_rect := hud.map_bar.get_global_rect()
+	ok(bar_rect.end.y <= hud.nav.position.y, "landscape map_bar ends above nav bar (end.y=%.1f <= %.1f)" % [bar_rect.end.y, hud.nav.position.y])
+	hud.show_build()
+	hud._layout()
+	var bar_open := hud.map_bar.get_global_rect()
+	ok(bar_open.end.y <= hud.nav.position.y, "landscape map_bar with drawer ends above nav")
+	ok(bar_open.position.x >= hud.top.position.x + hud.top.size.x, "landscape map_bar clears top bar horizontally when drawer open")
+	# #2: Landscape disciple sheet keeps pinned compact (only tab rows, ident scrolls in body)
+	var d0: int = g.disciples[0].id
+	hud.open_disciple(d0)
+	eq(hud.pinned.get_child_count(), 1, "landscape disciple sheet pins only tab rows so scroll body has room")
+	# Reset back to portrait 432x936 for remaining checks
+	hud.wide = false
+	hud.root.size = Vector2(432, 936)
+	hud.close_sheet()
+	hud._layout()
+	# #3: Header Back button closes sheet cleanly if all history entries are stale
+	hud.open_disciple(d0)
+	hud.stores.show("Goods")
+	eq(hud._history.size(), 1, "person -> stores pushed 1 history frame")
+	var saved_d: Dictionary = g.disciples[0]
+	g.disciples.remove_at(0)
+	var back_btns: Array[Button] = []
+	_all_buttons(hud.sheet, back_btns)
+	var header_back: Button = null
+	for b: Button in back_btns:
+		if b.tooltip_text == "Back": header_back = b
+	ok(header_back != null, "header Back button exists when history non-empty")
+	if header_back != null: header_back.pressed.emit()
+	ok(not hud.sheet.visible, "stale header Back button closes sheet instead of staying dead")
+	g.disciples.insert(0, saved_d)
+	# #5: Paint -> Floors still renders Mirror toggle so main.mirror is always controllable
+	hud.start_paint("slate")
+	var fl_texts: Array[String] = []
+	_find_texts(hud.place, fl_texts)
+	ok("Mirror off" in fl_texts or "Mirror on" in fl_texts, "Paint -> Floors keeps Mirror toggle visible")
+	# #7: Touch targets >= 44px across Build, Paint, Placement, and Disciple tabs
+	var paint_btns: Array[Button] = []
+	_all_buttons(hud.place, paint_btns)
+	ok(paint_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Paint bar buttons meet >= 44px height")
+	hud.cancel_place()
+	hud.show_build()
+	var build_btns: Array[Button] = []
+	_all_buttons(hud.pinned, build_btns)
+	ok(build_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Build category pills meet >= 44px height")
+	hud.open_disciple(d0)
+	var tab_btns: Array[Button] = []
+	_all_buttons(hud.pinned, tab_btns)
+	ok(tab_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Disciple tab pills meet >= 44px height")
+	hud.start_place("dorm")
+	var place_btns: Array[Button] = []
+	_all_buttons(hud.place, place_btns)
+	ok(place_btns.all(func(b: Button) -> bool: return b.custom_minimum_size.y >= 44), "all Placement bar buttons meet >= 44px height")
+	hud.cancel_place()
+	# #12: map_bar Qi sight button uses toggle_mode for active gold border
+	var sight_btn: Button = hud.map_bar.get_child(0) as Button
+	ok(sight_btn != null and sight_btn.toggle_mode, "map_bar Qi sight button uses toggle_mode for active state")
+	_cleanup_hud(pack)
+
+

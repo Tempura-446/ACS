@@ -279,6 +279,18 @@ func _zoom(k: float, at: Vector2) -> void:
 	var centre := get_viewport().get_visible_rect().size / 2
 	cam.position = before - (at - centre) / z
 
+func zoom_step(k: float) -> void:
+	_zoom(k, get_viewport().get_visible_rect().size * 0.5)
+
+func center_sect() -> void:
+	_glide = Vector2.ZERO
+	cam.zoom = Vector2(1.1, 1.1)
+	if Roam.walking(g):
+		_walks = true
+		focus_on(Roam.lead(g).pos, true)
+	else:
+		focus_on(g.away.stand if War.on(g) else Vector2(World.center(g)), true)
+
 func _plan(to: Vector2i) -> void:
 	aim = to
 	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)

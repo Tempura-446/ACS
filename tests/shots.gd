@@ -1105,6 +1105,8 @@ func ranks() -> void:
 	await shot("N6-tree")
 	await press("Chronicle")
 	await wait(10)
+	await press("Settings")
+	await wait(5)
 	await press("Long days")
 	await wait(10)
 	await shot("N7-pace")
