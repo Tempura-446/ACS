@@ -7054,6 +7054,21 @@ func test_story_chapters() -> void:
 		told[str(g.story.seen)] = true
 		ok(Events.view(g).options.size() == 4, "four ways are laid out at the end")
 	eq(told.size(), 7, "no two games tell the same story")
+	# A sect with its golden core is not kept waiting for goals it never cared for.
+	var g := staffed(33, 6, 5)
+	Story.begin(g)
+	g.goal = 0
+	g.story.chapter = 4
+	g.story.beats = Story.BEATS[4]
+	g.story.closed = true
+	g.story.known = true
+	g.story.next = g.time
+	g.next_raid = g.time + 9 * Data.DAY
+	Story.hourly(g)
+	eq(g.story.chapter, 4, "without a core the last chapter waits")
+	g.won = true
+	Story.hourly(g)
+	eq(g.story.chapter, 5, "with one it opens, whatever the goals say")
 
 func test_story_endings() -> void:
 	for i in 5:
@@ -7301,6 +7316,12 @@ func _words(v: Variant, key: String, out: Array) -> void:
 func test_story_chinese() -> void:
 	Zh.turn(true)
 	var latin := RegEx.create_from_string("[A-Za-z]{2}|%")
+	# The master's children have the master's house name, and friends use the given one.
+	for full: String in Master.NAMES:
+		for w: String in full.split(" "): ok(latin.search(Zh.of(w)) == null, "%s has its Chinese" % w)
+		ok(Zh.of(full).ends_with(Zh.of(full.get_slice(" ", 1))), "%s is one name" % full)
+	var long := "Lanzhi, Minglu, Zhiyao, Haoran and Kesong lie in the grass below the Drowned Bell. We have the edge. The scouts say they are watching the main stair most closely, and are 70% sure of it.\nIn the yard they drill the Tortoise Formation 玄武阵.\nThey have not forgotten how we came the last time."
+	ok(latin.search(Zh.of(long).replace("70%", "")) == null, "a long report is read to its end: " + Zh.of(long))
 	var n := 0
 	for book: Variant in [Scroll.CHAPTERS, Scroll.MARKS, Scroll.FOES, Scroll.ACTS, Scroll.WATCH, Scroll.SCENES, Scroll.HEART, Scroll.FATES, Scroll.ENDS, Scroll.STARTS]:
 		var out := []

@@ -244,7 +244,7 @@ static func hourly(g: Dictionary) -> void:
 	if s.due and g.time >= s.next: return _due(g)
 	if g.time < s.next: return
 	if s.chapter == 0 or s.beats >= BEATS[s.chapter] and s.get("closed", false):
-		if s.chapter < 5 and (g.goal >= GATES[s.chapter + 1] or s.chapter in [1, 2, 3] and g.time - s.since > SLOW * Data.DAY): _open(g)
+		if s.chapter < 5 and (g.goal >= GATES[s.chapter + 1] or s.chapter in [1, 2, 3] and g.time - s.since > SLOW * Data.DAY or s.chapter == 4 and g.won): _open(g)
 		return
 	if s.beats < BEATS[s.chapter]: _scene(g)
 	elif s.chapter in [2, 4] and not s.get("fought", false):
