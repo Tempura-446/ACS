@@ -20,84 +20,31 @@ static func generate(g: Dictionary) -> void:
 	g.w = SIZE
 	g.h = SIZE
 	var c := SIZE / 2.0
-	var ci := SIZE / 2
-	var n1 := _noise(g, 0.07)
-	var n2 := _noise(g, 0.16)
-	var wet := _noise(g, 0.06)
-	var r_phase := Rng.between(g, 0.0, TAU)
-	var river_phase := Rng.between(g, 0.0, TAU)
-	var pass_w := c - 18.0 + Rng.between(g, -2.5, 2.5)
-	var pass_e := c + 18.0 + Rng.between(g, -2.5, 2.5)
-	var fx_w := ci - 20 + Rng.i(g, -2, 2)
-	var fx_e := ci + 19 + Rng.i(g, -2, 2)
-	var river_y := PackedFloat32Array()
-	river_y.resize(SIZE)
-	for x in SIZE:
-		var yr := c + 12.6 + sin((x - c) * 0.085 + river_phase) * 3.4 + n1.get_noise_2d(x, c + 12.0) * 2.4
-		var center_blend := clampf(1.0 - maxf(0.0, absf(x - c) - 9.0) / 6.0, 0.0, 1.0)
-		river_y[x] = lerpf(yr, clampf(yr, c + 10.4, c + 15.2), center_blend)
+	var n1 := _noise(g, 0.075)
+	var n2 := _noise(g, 0.17)
+	var wet := _noise(g, 0.065)
 	var terrain := PackedByteArray()
-	terrain.resize(SIZE * SIZE)
 	for y in SIZE:
 		for x in SIZE:
+			var d := Vector2(x - c, y - c).length()
 			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
-			var nv1 := n1.get_noise_2d(x, y)
-			var nv2 := n2.get_noise_2d(x, y)
+			var hill := n1.get_noise_2d(x, y) * 0.8 + n2.get_noise_2d(x, y) * 0.35 + (0.06 if y < c else -0.05)
+			if edge < 3:
+				hill += 0.45 - edge * 0.14
 			var t := GRASS
-			# Outer mountain bowl with a southern mountain-gate valley opening.
-			var gate := y > c + 24.0 and absf(x - c) < 10.0 + nv2 * 3.0
-			var rim_w := 4.8 + nv1 * 2.4 + nv2 * 1.0
-			if not gate and float(edge) < rim_w:
+			if hill > 0.29:
 				t = ROCK
-			else:
-				# Curved northern backing ridge band (背山) pierced by east/west alpine passes.
-				var ridge_y := c - 15.2 + sin((x - c) * 0.085 + r_phase) * 2.2 + nv1 * 3.0
-				var in_pass := absf(x - pass_w) < 3.0 or absf(x - pass_e) < 3.0
-				if not in_pass and absf(x - c) < 34.0 and absf(y - ridge_y) < 2.7 + nv2 * 1.2:
-					t = ROCK
-				else:
-					# Natural outer-flank crags and northern rocky outcrops.
-					var hill := nv1 * 0.78 + nv2 * 0.34 + (0.10 if y < c - 18.0 else (-0.06 if y > c + 6.0 else 0.0))
-					if hill > 0.34:
-						t = ROCK
-					elif y < c - 20.0 and absf(x - c) > 22.0 and wet.get_noise_2d(x, y) + nv2 * 0.2 > 0.34:
-						t = WATER
-			# Winding southern jade river (面水).
-			var yr := river_y[x]
-			var rw := 1.75 + (wet.get_noise_2d(x, y) + 1.0) * 0.35
-			if absf(y - yr) <= rw and edge >= 3:
+			elif wet.get_noise_2d(x, y) + n2.get_noise_2d(y, x) * 0.2 > (0.28 if y > c else 0.38):
 				t = WATER
-			# Organic central sect plateau guaranteed buildable.
-			if Vector2((x - c) / 13.5, (y - c) / 9.8).length() < 1.0 + nv2 * 0.14:
-				t = GRASS
-			terrain[y * SIZE + x] = t
-	# Scenic southern lotus basin widening beside the central approach.
-	var b_side := -1 if Rng.chance(g, 0.5) else 1
-	var bx := clampi(ci + b_side * Rng.i(g, 7, 10), 10, SIZE - 11)
-	_blob(terrain, float(bx), river_y[bx] + 0.6, 3.2, WATER)
-	# Guaranteed northern backing crag outcrop within Feng Shui reach north of center.
-	var r_side := -1 if Rng.chance(g, 0.5) else 1
-	_blob(terrain, c + r_side * Rng.i(g, 1, 5), c - 12.2, 2.6, ROCK)
-	# Guarantee no water directly north of center and keep central plateau altar clear.
-	for y in range(ci - 7, ci + 7):
-		for x in range(ci - 6, ci + 7):
-			if terrain[y * SIZE + x] == WATER or (absi(x - ci) <= 4 and absi(y - ci) <= 4):
-				terrain[y * SIZE + x] = GRASS
-	# Carve 3 clean walkable ford/bridge crossings (central gate + east/west flanks).
-	for ford: Array in [[ci - 1, ci + 1], [fx_w, fx_w + 1], [fx_e, fx_e + 1]]:
-		for x in range(ford[0], ford[1] + 1):
-			var cy := int(roundf(river_y[clampi(x, 0, SIZE - 1)]))
-			for y in range(maxi(4, cy - 4), mini(SIZE - 5, cy + 5)):
-				terrain[y * SIZE + x] = GRASS
-	# Keep central southern mountain-gate approach clear down to southern foothills.
-	for y in range(ci, mini(SIZE - 4, ci + 26)):
-		for x in range(ci - 1, ci + 2):
-			terrain[y * SIZE + x] = GRASS
+			terrain.append(GRASS if Vector2((x - c) / 1.15, y - c).length() < 11.5 + n2.get_noise_2d(x * 2, y * 2) * 3 else t)
+	# A crag to the north and a pond to the south, so first rooms can already use them.
+	var side := -1 if Rng.chance(g, 0.5) else 1
+	_blob(terrain, c + Rng.i(g, -3, 3), c + 11.5, 3.2, WATER)
+	_blob(terrain, c + side * Rng.i(g, 2, 6), c - 11, 2.8, ROCK)
 	g.terrain = terrain
 	_veins(g, c)
 	_for = ""
-	var wg := {"rng": (int(g.rng) ^ 0x51a7b3c9) & 0xffffffff}
-	_scatter(g, wg, c)
+	_scatter(g, c)
 
 static func _noise(g: Dictionary, freq: float) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
@@ -116,23 +63,13 @@ static func _blob(t: PackedByteArray, cx: float, cy: float, r: float, kind: int)
 static func _veins(g: Dictionary, c: float) -> void:
 	var pts: Array[Vector2] = []
 	for k in 9:
-		var a := 0.0
-		var p := Vector2.ZERO
-		var steps := 26
-		if k < 2:
-			# Primary dragon veins descend from the northern spine through the central plateau.
-			p = Vector2(c + Rng.between(g, -6.0, 6.0), c - 15.0 + k * 2.0)
-			a = PI * 0.5 + Rng.between(g, -0.25, 0.25)
-			steps = 34
-		else:
-			a = Rng.between(g, 0, TAU)
+		var a := Rng.between(g, 0, TAU)
+		var p := Vector2(c + Rng.between(g, -4, 4), c + Rng.between(g, -4, 4))
+		if k > 0:
 			p = Vector2(Rng.between(g, 8, SIZE - 8), Rng.between(g, 8, SIZE - 8))
-		for _i in steps:
+		for _i in 26:
 			pts.append(p)
-			if k < 2:
-				a = clampf(a + Rng.between(g, -0.32, 0.32), PI * 0.25, PI * 0.75)
-			else:
-				a += Rng.between(g, -0.45, 0.45)
+			a += Rng.between(g, -0.45, 0.45)
 			p += Vector2.from_angle(a) * 0.9
 	var vein := PackedFloat32Array()
 	vein.resize(SIZE * SIZE)
@@ -143,34 +80,22 @@ static func _veins(g: Dictionary, c: float) -> void:
 				vein[i] = maxf(vein[i], exp(-p.distance_squared_to(Vector2(x, y)) / 5.76))
 	g.vein = vein
 
-static func _scatter(g: Dictionary, wg: Dictionary, c: float) -> void:
+static func _scatter(g: Dictionary, c: float) -> void:
 	var grove := _noise(g, 0.12)
-	var ci := int(c)
 	g.nodes = []
 	var used := {}
 	for y in SIZE:
 		for x in SIZE:
-			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 6.0:
-				continue
-			if absi(x - ci) <= 1 and y >= ci + 2 and y <= ci + 24:
-				continue
-			# Leave river ford bridge decks clear of trees/boulders.
-			var on_ford := (at(g, x - 1, y) == WATER or at(g, x - 2, y) == WATER) and (at(g, x + 1, y) == WATER or at(g, x + 2, y) == WATER)
-			if on_ford:
+			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 5:
 				continue
 			var d := Vector2(x - c, y - c).length()
-			var r := Rng.f(wg)
+			var r := Rng.f(g)
 			var by_rock := at(g, x - 1, y) == ROCK or at(g, x + 1, y) == ROCK or at(g, x, y - 1) == ROCK
-			var gn := grove.get_noise_2d(x, y)
-			var east_grove := x > ci + 8 and y > ci - 14
-			var nw_crags := x < ci + 4 and y < ci - 4
-			var south_meadow := y > ci + 16
-			var tree_p := (0.46 if gn > -0.02 else 0.18) if east_grove else ((0.22 if gn > 0.06 else 0.06) if south_meadow else (0.38 if gn > 0.02 else 0.11))
 			var kind := ""
-			if r < tree_p * clampf(d * 0.085 - 0.35, 0.14, 1.0):
+			if r < ((0.42 if grove.get_noise_2d(x, y) > 0.02 else 0.12) * clampf(d * 0.09 - 0.35, 0.12, 1)):
 				kind = "tree"
-			elif by_rock and r > (0.68 if nw_crags else 0.75):
-				kind = "crystal" if r > (0.945 if nw_crags else 0.965) else "boulder"
+			elif by_rock and r > 0.74:
+				kind = "crystal" if r > 0.965 else "boulder"
 			elif r > 0.985:
 				kind = "boulder"
 			if kind:
@@ -182,13 +107,8 @@ static func _scatter(g: Dictionary, wg: Dictionary, c: float) -> void:
 		var tries := 0
 		while have < want[1] and tries < 5000:
 			tries += 1
-			var p := Vector2i(Rng.i(wg, 2, SIZE - 3), Rng.i(wg, 2, SIZE - 3))
-			if used.has(p) or not reachable(g, p.x, p.y) or Vector2(p.x - c, p.y - c).length() < 6.0:
-				continue
-			if absi(p.x - ci) <= 1 and p.y >= ci + 2 and p.y <= ci + 24:
-				continue
-			var on_ford := (at(g, p.x - 1, p.y) == WATER or at(g, p.x - 2, p.y) == WATER) and (at(g, p.x + 1, p.y) == WATER or at(g, p.x + 2, p.y) == WATER)
-			if on_ford:
+			var p := Vector2i(Rng.i(g, 2, SIZE - 3), Rng.i(g, 2, SIZE - 3))
+			if used.has(p) or not reachable(g, p.x, p.y) or Vector2(p.x - c, p.y - c).length() < 6:
 				continue
 			used[p] = true
 			_add_node(g, want[0], p.x, p.y)

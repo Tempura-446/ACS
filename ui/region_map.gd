@@ -211,7 +211,6 @@ static func _paint_land(ci: CanvasItem, seed_val: int, site_pts: Array[Vector2])
 			var tcol := Color("366348") if int(p.x) % 3 else (Color("567d46") if int(p.y) % 2 else Color("9e853c"))
 			Art.poly(ci, [p + Vector2(-4.5, 0) * k, p + Vector2(0, -11.5) * k, p + Vector2(4.5, 0) * k], tcol, Color("1d2b1e", 0.75), 0.7)
 
-<<<<<<< HEAD
 	# Drifting translucent scroll cloud-sea corners.
 	for c_pt: Array in [[24, 24, 46, 16], [SIZE.x - 28, 30, 48, 16], [30, SIZE.y - 26, 44, 15], [SIZE.x - 32, SIZE.y - 24, 52, 18]]:
 		Art.oval(ci, Vector2(c_pt[0], c_pt[1]), Vector2(c_pt[2], c_pt[3]), Color(0.95, 0.93, 0.87, 0.42))

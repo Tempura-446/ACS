@@ -1,20 +1,24 @@
 # Map Design & World Visual Overhaul — Change Log & Handoff Notes
 
 **Branch:** `art/sword-and-fairy-maps`
-**Stacked Base:** `art/sword-and-fairy-characters` (`78a0237`)
-**Scope:** Structured **背山面水** cultivation mountain generation (`sim/world.gd` math-only lines 19–193, previously 19–116) plus full *The Legend of Sword and Fairy* (仙剑奇侠传 / 青绿山水) visual and atmosphere overhaul across all three map views: Sect Valley, Region Scroll Map, and Daughter Peak Vista.
+**Stacked Base:** `art/sword-and-fairy-characters` (merged with `main` v0.17.0)
+**Scope:** Full *The Legend of Sword and Fairy* (仙剑奇侠传 / 青绿山水) visual and atmosphere overhaul across all three map views — Sect Valley, Region Scroll Map, and Daughter Peak Vista — with **zero `sim/` edits** (respecting `AGENTS.md` ownership introduced in v0.10.0).
 
 ---
 
-## Tandem Safety Summary (for Claude's Chinese Translation Work)
+## Tandem Safety Summary (for Claude)
 
-- **Strictly minimal `sim/` footprint:** ONLY `sim/world.gd` lines 19–193 (`generate`, `_noise`, `_blob`, `_veins`, `_scatter`) were edited inside `sim/`.
-  - **Zero English prose strings touched** in `sim/world.gd` (`World.wonders` and `World.place_problem` with its 5 error strings were left completely untouched).
-  - Zero other `sim/` files modified (`git diff --stat art/sword-and-fairy-characters -- sim/` lists only `sim/world.gd`).
-- **Zero new untranslated user-facing English UI strings** added anywhere (the Region Map compass seal is purely geometric, and `Art.tree_sprite` / `Valley.season_weights` match existing `Data.SEASONS` keys `"Spring"`, `"Summer"`, `"Late summer"`, `"Autumn"`, `"Winter"` with safe fallbacks).
-- **Zero `ui/hud.gd` edits** — zero merge conflict with HUD translation work.
-- **Full save compatibility:** `World.SIZE == 96`, `World.GRASS/WATER/ROCK`, `g.terrain` `PackedByteArray`, `g.vein` `PackedFloat32Array`, and `g.floors == {}` at `new_game` remain completely unchanged. Old saves (`v0.4.save`, `v0.5.save`) keep their terrain and automatically gain all new valley visuals, seasonal shaders, stone bridges (where narrow river fords exist), flora, buildings, Region Scroll Map, and Daughter Peak Vista.
-- **Separate test script:** All map-design tests live in `tests/maps_test.gd` rather than editing `tests/run.gd`.
+- **Zero `sim/` edits (`git diff origin/main -- sim/` is empty):** Per `AGENTS.md`, `sim/` is owned by Claude. The visual map overhaul works cleanly on top of `origin/main`'s `sim/world.gd` and passes all v0.17.0 simulation & formation-flag tests with `0 failed`.
+- **Zero new untranslated user-facing English UI strings** added anywhere (the Region Map compass seal is purely geometric, and `Art.tree_sprite` / `Valley.season_weights` match existing `Data.SEASONS` keys `"Spring"`, `"Summer"`, `"Late summer"`, `"Autumn"`, `"Winter"` with safe fallbacks; Region Map labels preserve `Zh.of(...)`).
+- **Zero `ui/hud.gd` edits** beyond the 3 string-free lines inherited from `art/sword-and-fairy-characters`.
+- **Full v0.17.0 & save compatibility:** Preserves `Pictures.find` override hooks in `ui/art.gd`, `ui/studio.gd`, and `ui/region_map.gd`, `CellView`/`HallView` room interiors, v0.11 Secret Realms, v0.13 formation flags (excluded from bridge tiles), v0.14 Demonic seats/banners, and `v0.4.save` / `v0.5.save` compatibility.
+- **Separate test script:** All map-visual tests live in `tests/maps_test.gd` rather than editing `tests/run.gd`.
+
+---
+
+## For Claude (Optional Follow-up in `sim/world.gd`)
+
+We prototyped a structured **背山面水** mountain valley generator in `sim/world.gd` (outer mountain bowl with southern gate opening, curved northern backing ridge pierced by two alpine passes, winding southern jade river + lotus basin with 3 walkable `GRASS` fords for automatic stone bridges, and biome-clustered groves). It is preserved in commit `f1b2b1b` for reference, and was reverted from this PR to respect `AGENTS.md` `sim/` ownership and keep v0.13's `test_formation_in_a_raid` (whose 8-seed damage comparison expects open grass around raid meeting points at radius ~14–16) green. If you'd like to land the structured **背山面水** valley generator inside `sim/`, you can port `generate`/`_veins`/`_scatter` from `f1b2b1b` alongside any formation-test tuning.
 
 ---
 
@@ -22,7 +26,7 @@
 
 | File | Purpose |
 | --- | --- |
-| `tests/maps_test.gd` | Dedicated Godot headless test suite (~40,300+ checks) covering 25-seed structured mountain invariants (determinism, `g.floors` empty, center altar fit, all 4 wonders reachable, all nodes reachable, `>= 3000` reachable tiles, northern backing ridge, southern jade river, unobstructed southern gate approach, northern alpine hinterlands, raid flank & `Combat._across` cardinal+diagonal reachability), legacy save loading (`v0.4.save`, `v0.5.save`), 7 new atlas sprites & seasonal/bamboo `Art.tree_sprite` dispatch, `Studio.PAD` margin & off-tree `paint_smooth` leak guard, `House.roof` pillar guard, `Valley.season_weights`, `Valley.find_bridges` (obstacle, flat-valley & dead-end pond-spit edge cases), `ground.gdshader` / `mist.gdshader` contracts, null-`Studio.me` safe `RegionMap` / `PeakView` draws, and `PeakView` open-air lantern guard. |
+| `tests/maps_test.gd` | Dedicated Godot headless test suite (~46,500+ checks) covering 25-seed terrain invariants, legacy save loading (`v0.4.save`, `v0.5.save`), 7 new atlas sprites & seasonal/bamboo `Art.tree_sprite` dispatch, `Studio.PAD` margin & off-tree `paint_smooth` leak guard, `House.roof` pillar guard, `Valley.season_weights`, `Valley.find_bridges` (obstacle, formation-flag, flat-valley & dead-end pond-spit edge cases), `ground.gdshader` / `mist.gdshader` contracts, null-`Studio.me` safe `RegionMap` / `PeakView` draws, and `PeakView` open-air lantern guard. |
 | `tools/maps_shot.gd` | Offscreen 7-panel visual QA contact sheet generator (Spring full overview with authentic unmodulated clear-color cloud-sea fade, Autumn valley, Winter dusk with lanterns, Feng Shui dragon-vein sight, 2× Shan-Shui RegionMap scroll, 2× PeakView dusk vista with 5 disciples / 3 buildings, and 1.0× hall+bridge close-up). |
 | `docs/superpowers/specs/2026-12-25-sword-and-fairy-map-design.md` | Approved Project 2 design specification. |
 | `docs/superpowers/plans/2026-12-25-sword-and-fairy-map-design.md` | Task-by-task implementation plan. |
@@ -34,8 +38,7 @@
 
 | File | What Changed |
 | --- | --- |
-| `sim/world.gd` | Redesigned `generate(g)`, `_veins(g, c)`, and `_scatter(g, wg, c)` (pure deterministic math, zero English strings touched; `wonders()` and `place_problem()` untouched) to produce classic **背山面水** valleys: outer mountain bowl with southern gate opening, curved northern backing ridge pierced by two alpine passes into walkable northern hinterlands, organic central sect plateau, smoothly blended winding southern jade river + lotus basin with 3 walkable `GRASS` ford crossings, 2 axial dragon-vein ley lines + 7 wild veins, and biome-clustered resource groves (eastern bamboo/forest slope, northwestern crystal/boulder crags, lighter southern foothills) with an unobstructed central southern approach lane and ford-excluding fallback scatter (isolated in sub-RNG `wg` so variable scatter counts never perturb downstream `g.rng`). |
-| `ui/art.gd` | Appended 7 new sprites to `SPRITES` (`bamboo0`, `bamboo1`, `maple`, `pine_snow`, `oak_snow`, `bridge_deck`, `bridge_post`); added `Art.tree_sprite(seed_, grown, lush, pos, season)` (eastern bamboo grove retained in Winter as "Three Friends of Winter", Winter snow pines/oaks, Autumn crimson maples/ginkgos, Spring southern blossoms); extended `Art.node(...)` with backward-compatible optional `pos` and `season` parameters. |
+| `ui/art.gd` | Appended 7 new sprites to `SPRITES` (`bamboo0`, `bamboo1`, `maple`, `pine_snow`, `oak_snow`, `bridge_deck`, `bridge_post`); added `Art.tree_sprite(seed_, grown, lush, pos, season)` (eastern bamboo grove retained in Winter as "Three Friends of Winter", Winter snow pines/oaks, Autumn crimson maples/ginkgos, Spring southern blossoms); extended `Art.node(...)` with backward-compatible optional `pos` and `season` parameters while preserving `Pictures.find` overrides. |
 | `tools/bake.gd` | Added drawing routines for `bamboo0`, `bamboo1`, `maple`, `pine_snow`, `oak_snow`, `bridge_deck` (seamless dressed-stone diamond mask matching `fl_*` with no interior runner stripes across multi-tile bridges), and `bridge_post` (cinnabar bridge lantern post); polished `spring` (miniature stone garden lantern), `stele` (carved dragon-scroll cap & golden Daoist glyphs), `elder` (6 crimson-gold wish ribbons), and `shrine` (flying upturned eaves & hanging lanterns); baked flora, wonders, and bridges with softer `0.4 / 24.0` quantization. |
 | `art/atlas.png` | Re-baked with the 7 new flora/bridge sprites, clean wall caps, and upgraded wonders. |
 | `ui/house.gd` | Enhanced `House.roof()` with deeper sweeping upturned flying-eave corner finials (`飞檐`, guarded to `w >= 24.0` so `12×12` rampart wall pillars stay clean) and golden ridge pearl ornaments; added hanging warm red-and-gold paper lanterns flanking south-facing hall doorways in `House.outside()`. |

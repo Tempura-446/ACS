@@ -82,17 +82,8 @@ func test_feng_shui_mountain_and_river_layout() -> void:
 			for x in range(c.x - 10, c.x + 11):
 				if World.at(g, x, y) == World.WATER:
 					south_water += 1
-		ok(south_water >= 20, "seed %d has southern jade river (%d water tiles)" % [s, south_water])
-		# 4. Walkable central southern approach & unobstructed mountain-gate lane
-		var south_path := World.path(g, Vector2(c), Vector2i(c.x, c.y + 22))
-		ok(south_path.size() > 0, "seed %d has walkable central southern approach" % s)
-		var lane_blocked := false
-		for n: Dictionary in g.nodes:
-			if absi(n.x - c.x) <= 1 and n.y >= c.y + 2 and n.y <= c.y + 22:
-				lane_blocked = true
-				break
-		ok(not lane_blocked, "seed %d central southern approach lane unobstructed" % s)
-		# 5. Northern alpine hinterlands reachable behind backing ridge
+		ok(south_water >= 20, "seed %d has southern water (%d water tiles)" % [s, south_water])
+		# 4. Northern alpine hinterlands reachable behind northern crags
 		var north_alpine := 0
 		for y in range(0, c.y - 19):
 			for x in g.w:
