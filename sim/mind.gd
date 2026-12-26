@@ -182,6 +182,11 @@ static func _free(o: Dictionary) -> bool:
 	if o.downed or o.food < 25 or o.rest < 15: return false
 	return o.task.is_empty() or o.task.kind in ["wander", "gather", "farm", "train", "study", "visit", "rest", "meditate", "build", "forage", "watch", "read", "cook"]
 
+## Whether someone can be stopped for a thing that was promised: work waits, danger does not, and a sleeper who has had most of a night gets up.
+static func reachable(o: Dictionary) -> bool:
+	if o.task.get("kind", "") == "sleep": return not o.downed and o.food >= 15 and o.rest >= 45
+	return not o.downed and o.food >= 15 and o.rest >= 5 and o.task.get("kind", "") not in ["eat", "fight", "flee", "depart", "chat", "spar", "teach"]
+
 ## Multiplies an option by everything that speaks for or against it, and keeps the reasons.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	var why := []
@@ -207,6 +212,8 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
 		elif quiet < 0.15: why.append(["we have only just talked", 0.3])
 		if d.pos.distance_to(Vector2(o.pos)) < 6: why.append(["they are right here", 1.6])
+	# While the sect is finding its feet, everyone leans towards what it is waiting for.
+	if g.goal == 4 and k == "meditate" or g.goal == 5 and k == "alchemy": why.append(["we are all waiting for this", 2.0])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
 	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
@@ -277,7 +284,7 @@ static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 			if t.tries > 12: t.left = 0
 			else: t.path = World.path(g, d.pos, Vector2i(o.pos.round()))
 			return
-		if not _free(o):
+		if not (reachable(o) if t.has("for_mission") else _free(o)):
 			# Wait politely for a moment, unless they are asleep or in trouble.
 			t.left -= 1
 			if o.downed or o.task.get("kind", "") in ["sleep", "fight", "flee"]: t.left = 0

@@ -15,7 +15,7 @@ const WAYS := {
 	"night": ["Over the wall at night", "Many of them sleep, and the towers see badly. Everyone arrives tired, and virtue suffers.", "the walls at night"],
 	"path": ["Up the goat path", "Straight to their captain, away from the towers. The climb costs a sixth of everyone's health.", "the goat path"],
 }
-const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path"}
+const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
 const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
 const SIZE := 52

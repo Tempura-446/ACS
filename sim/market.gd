@@ -11,7 +11,7 @@ const SEASON := {
 	"Winter": {"rice": 1.35, "herbs": 1.3, "wood": 1.25, "hide": 1.25}, "Autumn": {"rice": 0.78, "wood": 1.1}, "Spring": {"herbs": 0.85, "rice": 1.15},
 	"Summer": {"stone": 0.88, "herbs": 0.9}, "Late summer": {"wood": 0.9, "hide": 0.85},
 }
-const MAKES := {"iron": "ore", "reed": "herbs", "cinder": "pills", "moss": "stone", "kite": "wood"}
+const MAKES := {"iron": "ore", "reed": "herbs", "cinder": "pills", "moss": "stone", "kite": "wood", "veil": "hide"}
 const NEWS := [
 	["Floods below Salt Bridge have drowned the rice", "rice", 1.6], ["A bumper harvest: carts are queueing at every mill", "rice", 0.6],
 	["Something large has moved into the forest. Nobody is felling", "wood", 1.6], ["A new seam at Glass Gully has made ore cheap", "ore", 0.6],
@@ -72,7 +72,7 @@ static func pull(g: Dictionary, k: String) -> Array:
 	if SEASON.get(s, {}).has(k): out.append([s, SEASON[s][k]])
 	if g.wars and k in ["ore", "pills", "arms", "hide"]: out.append(["War between sects", {"ore": 1.2, "pills": 1.3, "arms": 1.35, "hide": 1.1}[k]])
 	for id: String in MAKES:
-		if MAKES[id] != k: continue
+		if MAKES[id] != k or not g.sects.has(id): continue
 		var name: String = Sects.ALL[id].name
 		if Sects.at_war(g, id): out.append(["The %s is too busy fighting to trade" % name, 1.25])
 		elif g.sects[id].wealth > 90: out.append(["The %s is selling hard" % name, 0.88])

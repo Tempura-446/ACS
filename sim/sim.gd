@@ -91,6 +91,7 @@ static func upgrade(g: Dictionary) -> void:
 	for k: String in g.get("relics", []): g.vault.append(Items.make(g, "charm", k, 2))
 	g.erase("relics")
 	Beasts.fresh(g)
+	Demonic.fresh(g)
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -155,6 +156,8 @@ static func step(g: Dictionary) -> void:
 		Relics.hourly(g)
 		Dawn.hourly(g)
 		Flags.hourly(g)
+		Demonic.hourly(g)
+		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
 			Halls.daily(g)
@@ -181,6 +184,7 @@ static func step(g: Dictionary) -> void:
 			Stats.daily(g)
 			Titles.daily(g)
 			Kin.daily(g)
+			Demonic.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
@@ -192,6 +196,7 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	Lives.hourly(g, d)
 	Halls.hourly(g, d)
 	Dawn.turns(g, d)
+	Demonic.turns(g, d)
 	if d.get("spur", 0) and d.spur < g.time: d.erase("spur")
 	d.despair = d.despair + 1 if d.mood < 12 else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)

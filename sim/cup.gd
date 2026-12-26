@@ -27,7 +27,7 @@ static func daily(g: Dictionary) -> void:
 		return
 	d.task = {}
 	g.bout = {"who": d.id, "round": 0, "result": "", "foes": []}
-	var left: Array = g.sects.keys()
+	var left: Array = g.sects.keys().filter(func(id: String) -> bool: return id != Demonic.sect(g))  # nobody invites them
 	for i in 3:
 		var sect: String = Rng.pick(g, left)
 		left.erase(sect)

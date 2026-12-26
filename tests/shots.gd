@@ -126,6 +126,9 @@ func go(part: String) -> void:
 	elif part == "w":
 		await grow(20)
 		await beasts()
+	elif part == "x":
+		await grow(20)
+		await whispers()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -140,6 +143,21 @@ func go(part: String) -> void:
 	quit()
 
 func early() -> void:
+	main.g.standing.teach = false
+	await press("Show me")
+	await shot("03b-show")
+	main.hud.cancel_place()
+	await wait(8)
+	for i in [1, 2, 4, 5]:
+		main.g.goal = i
+		main.hud._build_top()
+		main.hud._build_nav()
+		await wait(10)
+		await shot("03c-goal%d" % i)
+	main.g.goal = 0
+	main.hud._build_top()
+	main.hud._build_nav()
+	await wait(8)
 	await press("Build")
 	await shot("04-build")
 	await press("Dormitory")
@@ -1837,6 +1855,99 @@ func beasts() -> void:
 	await wait(16)
 	await shot("YB-forms")
 	hud.close_sheet()
+
+func whispers() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	while g.disciples.size() < 8:
+		var n := Person.create(g, Vector2(World.center(g)))
+		n.stage = 2
+		n.law = "blade"
+		g.disciples.append(n)
+	for d: Dictionary in g.disciples: Demonic.release(d)
+	Demonic._forget(g)
+	g.stock.herbs = 20
+	g.stock.spirit = 30
+	var d: Dictionary = g.disciples[3]
+	d.stage = 4
+	var o: Dictionary = g.disciples[1]
+	d.bonds[o.id] = 40.0
+	g.event = {"id": "dark", "tale": "book", "who": o.id}
+	await wait(20)
+	await shot("Z1-book")
+	Events.choose(g, 1)
+	hud.close_modal()
+	Demonic.take(g, d, "voice")
+	Demonic._sign(g, d)
+	Demonic._sign(g, d)
+	g.dark.cleared.append(Demonic.suspects(g).filter(func(x: Dictionary) -> bool: return x != d).map(func(x: Dictionary) -> int: return x.id)[0] if Demonic.suspects(g).size() > 2 else -1)
+	Demonic.ask(g, d.id)
+	hud.dark.show()
+	await wait(20)
+	await shot("Z2-hunt")
+	await press("Watch them tonight")
+	await wait(12)
+	await shot("Z3-watch")
+	hud.close_modal()
+	Demonic.watch(g, d.id, o.id)
+	g.dark.sure = d.id
+	await wait(30)
+	await shot("Z4-sure")
+	hud.close_sheet()
+	d.fell.depth = 46.0
+	Demonic.confront(g, d.id)
+	await wait(20)
+	await shot("Z5-judge")
+	Events.choose(g, 3)
+	hud.close_modal()
+	hud._tab = "Life"
+	hud.open_disciple(d.id)
+	await wait(20)
+	await shot("Z6-person")
+	d.fell.depth = 88.0
+	g.event = {"id": "dark", "tale": "outbreak", "who": d.id}
+	await wait(20)
+	await shot("Z7-outbreak")
+	g.event = {}
+	hud.close_modal()
+	d.fell.depth = 60.0
+	hud.dark.show()
+	await wait(20)
+	down(hud)
+	await wait(8)
+	await shot("Z8-book")
+	Demonic.turn(g)
+	Demonic.take(g, g.disciples[4], "book", true)
+	hud.dark.show()
+	await wait(20)
+	await shot("Z9-creed")
+	down(hud)
+	await wait(8)
+	await shot("ZA-creed2")
+	hud.close_sheet()
+	hud.desk.show()
+	await wait(16)
+	await press("Whispers")
+	await wait(10)
+	print("whispers from the desk: ", hud._sheet_kind)
+	hud._open_sheet("faces", "Faces", func() -> String: return "", func() -> void:
+		var line: Array = []
+		for i in 3:
+			var x: Dictionary = g.disciples[i].duplicate(true)
+			x.fell = {"since": 0, "depth": [10.0, 50.0, 90.0][i], "how": "voice", "known": true, "allowed": true}
+			line.append(Portrait.make(x, 120))
+		hud.body.add_child(hud.flow(line)))
+	await wait(16)
+	await shot("ZB-faces")
+	hud.close_sheet()
+	await press("World")
+	await wait(30)
+	await shot("ZC-world")
+	hud.close_sheet()
+	g.log = g.log.slice(-1)
+	Goals.next(g)
+	for a: Dictionary in Steward.asks(g): if a.key.begins_with("dark") or a.key.begins_with("sign") or a.key.begins_with("judge") or a.key.begins_with("deep"): print("ASK ", a.key)
 
 func down(hud: Hud) -> void:
 	var up: Node = hud.body

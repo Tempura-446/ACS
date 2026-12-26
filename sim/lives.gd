@@ -70,6 +70,7 @@ static func tell(g: Dictionary, d: Dictionary, what: String) -> String:
 		"comfort":
 			var sad: bool = d.mood < 50 or d.demon > 30 or d.mem.any(func(m: Dictionary) -> bool: return m.kind == "loss")
 			d.demon = maxf(0, d.demon - 15)
+			if Demonic.on(d): d.fell.depth = maxf(1, d.fell.depth - 4)
 			loyalty(g, d, 5 if sad else 0, "The master sat with me")
 			Person.feel(g, d, "The master sat with me", 10 if sad else 3, 2.5)
 			return Rng.pick(g, ["I had not said it aloud until now.", "Stay a little. The tea is still warm."] if sad else ["I am well, master. Are you?", "Is something wrong? You are being gentle."])
@@ -375,6 +376,7 @@ static func _leave(g: Dictionary, d: Dictionary) -> void:
 	d.packing += 1
 	if d.packing < 4 or not Rng.chance(g, 0.35): return
 	var sect: String = Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))
+	if Demonic.on(d) and Demonic.sect(g): sect = Demonic.SECT
 	betray(g, d, sect)
 
 static func betray(g: Dictionary, d: Dictionary, sect: String) -> void:

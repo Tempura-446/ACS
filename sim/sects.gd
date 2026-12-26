@@ -1,5 +1,5 @@
 class_name Sects
-## The five neighbouring sects: what they think of us, how strong they are, and what they do about it.
+## The neighbouring sects, five of them until a sixth wakes (see Demonic): what they think of us, how strong they are, and what they do about it.
 
 const FOUNDING := {
 	"iron": {"name": "Iron Lotus", "side": -1, "el": "metal", "base": -25, "start": -12, "leader": "Gan Tieshan", "look": 1221, "fighter": "Iron Lotus blade", "goods": {"spirit": 4}, "desc": "Conquerors in grey gauntlets. They respect strength and little else."},
@@ -22,10 +22,12 @@ const TEMPERS := [
 ## Puts the names of this game's sects in place. Called whenever a game is made or opened.
 static func wake(g: Dictionary) -> void:
 	ALL = FOUNDING.duplicate(true)
+	if g.sects.has(Demonic.SECT): ALL[Demonic.SECT] = Demonic.VEIL.duplicate(true)
 	for id: String in g.sects: ALL[id].merge(g.sects[id].get("now", {}), true)
 
 static func fresh(g: Dictionary) -> Dictionary:
 	var out := {}
+	ALL = FOUNDING.duplicate(true)  # whatever game was open before this one
 	for id: String in ALL: out[id] = {"rel": float(ALL[id].start), "power": Rng.between(g, 45, 75), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}}
 	return out
 
@@ -161,7 +163,7 @@ static func daily(g: Dictionary) -> void:
 	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base - st.grudge * 0.5, 0.4)
+		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)
