@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -168,8 +168,13 @@ func _manage(g: Dictionary, built: int) -> int:
 		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
 	if not OS.has_environment("PLAIN") and not g.rooms.any(Works.wanted):
-		for r: Dictionary in g.rooms:
+		var line: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "great") + g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "great")
+		for r: Dictionary in line:
 			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
+	if Court.problem(g) == "":
+		var bad := Court.quarrels(g)
+		if bad: Court.begin(g, "settle", bad[0][0].id, bad[0][1].id)
+		else: Court.begin(g, "talk")
 	g.orders.merge({"qi": 2, "heal": 2, "foundation": 1 if g.goal >= 7 else 0, "thunder": 1 if g.goal >= 10 else 0, "calm": 1 if g.goal >= 9 else 0}, true)
 	g.smith.fine = 1 if g.stock.spirit > 30 else 0
 	if Cup.open(g) and g.cup.who < 0 and g.disciples:

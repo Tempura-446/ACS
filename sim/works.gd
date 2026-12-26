@@ -19,7 +19,7 @@ const GIVES := {
 	"dorm": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -62,6 +62,12 @@ static func gains(type: String, n: int) -> Array:
 			"beasts": out.append("Room for %d more beasts" % (2 * (n - 1)))
 			"prisoner": out.append("Room for %d prisoners" % (Captives.EACH + n - 1))
 			"bout": out.append("Bouts here teach %d%% more" % roundi((FORCE[n] - 1) * 100))
+			"court":
+				out.append("Other buildings may be raised to %s" % NAMES[n])
+				out.append("What warms other sects to us works %d%% better" % Court.WELCOME[n])
+				out.append("Those who come to the gate have %d%% better roots" % Court.GIFTED[n])
+				out.append("A talk on the Dao gives +%d%% Qi for a day" % Court.TALK[n])
+				out.append("Up to %d seats for each post" % Court.SEATS[n])
 			"ward": out.append("Softens the lightning by %d points more" % WARD[n])
 	out.append("Takes %d%% more to wreck" % roundi((FIRM[n] - 1) * 100))
 	return out
@@ -82,6 +88,7 @@ static func problem(g: Dictionary, r: Dictionary) -> String:
 	if r.has("up"): return "The work is under way"
 	var n := grade(r) + 1
 	if g.goal < GOAL[n]: return "Not before this: %s" % Goals.LIST[GOAL[n] - 1][0]
+	if r.type != "great" and best(g.rooms, "great") < n: return "The great hall must reach %s first" % NAMES[n] if best(g.rooms, "great") else "Build the great hall first"
 	return short(g, cost(r, n))
 
 static func short(g: Dictionary, price: Dictionary) -> String:

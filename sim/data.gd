@@ -30,6 +30,7 @@ const ROOMS := {
 	"field": {"name": "Rice terrace", "w": 4, "h": 3, "el": "wood", "units": 8, "extra": {}, "cap": 1, "unlock": 1, "desc": "Grows rice. Slower in winter."},
 	"kitchen": {"name": "Kitchen", "w": 3, "h": 2, "el": "fire", "units": 12, "extra": {}, "cap": 1, "unlock": 2, "desc": "Turns rice into meals, which fill more and lift moods."},
 	"hall": {"name": "Meditation hall", "w": 3, "h": 3, "el": "", "units": 16, "extra": {}, "cap": 2, "unlock": 3, "desc": "Gathers Qi. It takes the element of its material, so match it to a disciple's law."},
+	"great": {"name": "Great hall", "w": 5, "h": 4, "el": "earth", "units": 30, "extra": {"spirit": 4}, "cap": 0, "unlock": 4, "desc": "The heart of the sect. You hold court here, guests are received here, and no other building stands at a higher grade."},
 	"garden": {"name": "Herb garden", "w": 3, "h": 3, "el": "wood", "units": 10, "extra": {}, "cap": 1, "unlock": 5, "desc": "Grows spirit herbs for pills."},
 	"alchemy": {"name": "Alchemy room", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"spirit": 2}, "cap": 1, "unlock": 5, "desc": "Refines herbs into pills. Set how many to keep in Stores."},
 	"yard": {"name": "Training yard", "w": 4, "h": 3, "el": "metal", "units": 14, "extra": {}, "cap": 3, "unlock": 6, "desc": "Disciples practise fighting here."},

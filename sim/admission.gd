@@ -17,7 +17,7 @@ static func trials(g: Dictionary) -> int:
 ## Someone off the road. No two are alike: some have no gift at all, some have one great one, a few have everything.
 static func applicant(g: Dictionary) -> Dictionary:
 	var d := Person.create(g, Vector2(World.center(g)))
-	var k := Rng.between(g, 0.6, 1.2)
+	var k: float = Rng.between(g, 0.6, 1.2) * (1.0 + Court.GIFTED[Court.grade(g)] / 100.0)
 	for e: String in d.roots: d.roots[e] = clampi(roundi(d.roots[e] * k), 3, 99)
 	if Rng.chance(g, 0.12) and not d.traits.has("prodigy"): d.traits.append("prodigy")
 	for s: String in d.skills: d.skills[s] = Rng.between(g, 0, 3)

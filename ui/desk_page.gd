@@ -129,6 +129,8 @@ func _go(id: String, where: String) -> void:
 		"posts": h.board.show("Posts")
 		"roam": h.roam.show()
 		"outer": h.outer.show()
+		"build": h.show_build()
+		"court": h.court.show()
 		"market": h.stores.show("Market")
 		"people": h.show_people()
 		"me": h.me.show()

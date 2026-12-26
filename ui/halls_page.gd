@@ -51,7 +51,7 @@ func post_dialog(j: String) -> void:
 	var p: Dictionary = g.posts[j]
 	var v := h._modal(def.name, "%s." % def.desc, true)
 	if Callings.note(g, j): v.add_child(h.lab(Callings.note(g, j) + ".", 16, Look.GOLD))
-	v.add_child(h._stepper("", "Seats", "", p, "seats", 1, 6))
+	v.add_child(h._stepper("", "Seats", "", p, "seats", 1, Court.seats(h.g)))
 	v.add_child(h._stepper("spirit", "Pay each payday", "", p, "pay", 1, 30))
 	var who := Halls.holders(g, j)
 	for d: Dictionary in who:

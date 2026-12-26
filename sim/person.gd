@@ -107,6 +107,7 @@ static func attack(d: Dictionary) -> float:
 	v *= 1.0 + Demonic.bite(d) + Husk.bite(d)
 	if d.traits.has("toolborn"): v *= 1.15
 	if d.sum.get("last", 0.0) and d.hp < max_hp(d) * 0.5: v *= 1.0 + d.sum.last
+	v *= 1.0 + Court.by_rule(d, "attack") / 100.0
 	return v * (1.0 + sum(d, "attack") + d.skills.qisense * 0.005 + (d.skills.beast * 0.01 if d.gear.has("beast") else 0.0))
 
 static func armor(d: Dictionary) -> float:
@@ -119,7 +120,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if skill == "alchemy" and d.traits.has("emberear"): v *= 1.3
 	if d.mood < 25: v *= 0.7
 	if d.get("spur", 0) > 0: v *= 1.2
-	v *= Climate.work(d)
+	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
 	return v * (1.0 + sum(d, "work"))
 
@@ -154,6 +155,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
 	if d.feud >= 0: out.append(["A feud", -5])
 	if d.get("severed", ""): out.append(["Half of them is gone", -4])
+	out.append_array(d.get("court", {}).get("mood", []))
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
 	return out
