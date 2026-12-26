@@ -1,6 +1,6 @@
 # The road ahead 路线图
 
-The owner has agreed to this order and can change it at any time. Gemini and Claude both read it before starting anything.
+**Draft.** The owner decides what is in it and in which order. Gemini and Claude both read it before starting anything.
 
 ## The idea
 
@@ -10,7 +10,6 @@ Neither waits for the other, and no two people hold the same file.
     version      0.19.0       0.19.1          0.20.0            0.21.0           0.22.0
     Claude    walk the world  map made ready  living world      valley terrain   the long story
     Gemini    interface ....  interface done  world map .....   valley & rooms   story pictures
-    Gemini                                                      music ........   story themes
 
 ## Who holds what now
 
@@ -20,9 +19,8 @@ you need under **For Claude** or **For Gemini** in your pull request.
 | Work | Who | Files held | State |
 | --- | --- | --- | --- |
 | Interface refresh | Gemini | `ui/look.gd`, the layout in `ui/hud.gd` and `ui/*_page.gd` | under way, no branch on GitHub yet |
-| Living world, 0.20.0 | Claude | `sim/afoot.gd`, `sim/skies.gd`, `ui/region_map.gd`, `ui/region_signs.gd`, `ui/afoot_page.gd`, `ui/pictures.gd`, `show_world` in `ui/hud.gd` | under way |
-| World map | Gemini | `ui/region_art.gd`, `art/pictures/region`, `sites`, `lands`; `ui/region_signs.gd` once 0.20.0 is on `main` | after the interface refresh |
-| Music | Gemini | `ui/sound.gd`, `art/music` | after the world map |
+| World map made ready | Claude | `ui/region_map.gd`, `ui/pictures.gd`, `show_world` in `ui/hud.gd` | in review |
+| World map | Gemini | `ui/region_art.gd`, `art/pictures/region`, `sites`, `lands` | after the two above |
 
 ## The versions
 
@@ -45,43 +43,22 @@ you need under **For Claude** or **For Gemini** in your pull request.
 - **Claude**: the valley shape Gemini tried in `f1b2b1b`, for new games only, tuned so that raids and building sites stay
   fair. Buildings that can be raised to a higher grade.
 - **Gemini**: the ridge, the river and the shore; the look of each grade; the outer court and the finds on the road.
-- **Gemini**: the music, see [below](#the-music-音律). It touches no other file, so it may go out with whichever version is next
-  when it is done.
 - **Done when**: old saves keep their valley, and a computer player wins as often on the new one as on the old.
 
 ### 0.22.0, the long story 长卷
 
 - **Claude**: a story in chapters through one game, with an enemy who grows alongside the sect, choices that come back
   later, and an ending of its own.
-- **Gemini**: a painted picture for each chapter and for the great events, portraits for the people in it, and a theme for the enemy and for
-  each ending.
+- **Gemini**: a painted picture for each chapter and for the great events, and portraits for the people in it.
 - **Done when**: each ending can be reached, and a game without the story still works.
 
 ### 1.0, the finished scroll 功成
 
-- **Claude**: balance over long games, a gentler first hour, saves that can be copied out of the phone, and smooth battles on
-  the phone.
-- **Gemini**: one pass over everything for a single style, for the ear as well; the icon and the title screen.
+- **Claude**: balance over long games, a gentler first hour, saves that can be copied out of the phone, sound and music,
+  and smooth battles on the phone.
+- **Gemini**: one pass over everything for a single style, the icon and the title screen.
 
 No new systems in 1.0.
-
-## The music 音律
-
-Gemini overhauls the music and the sounds. Today `ui/sound.gd` makes all of it from sums when the game starts: a plucked
-string, a flute, a bell and a drum play short phrases in five notes, one mood for each season and one for battle.
-
-- **Free to change**: everything one hears, and how it is made. Better instruments in code, or recorded pieces in
-  `art/music/` as `.ogg` files that loop.
-- **Moods the game has room for**: the five seasons, day and night, a town, the wilds on foot, a secret realm, a tribulation,
-  a raid, a great battle, a wedding, a death, the title screen. Claude adds one word for what is going on now before Gemini
-  starts, so nobody has to read the rules to choose a piece.
-- **Must stay**: `play(clip, pitch, db)` and `listen(...)` as they are called today, the names of the clips that buttons and
-  halls use, and the two switches for music and effects. `test_sounds` in `tests/run.gd` checks them.
-- **Limits**: every melody is new. Nothing from The Legend of Sword and Fairy, from any other game or from a recording of
-  someone else's, not even slowed down. No download while playing. All recordings together at most 25 MB, and the game
-  may not take longer to open.
-- **Claude**: the switches and volume sliders on the settings page, and measuring that battles stay smooth.
-- **Done when**: an hour of play has no piece one wants to switch off, and it sounds right through a phone's own speaker.
 
 ## The handover
 
@@ -102,5 +79,4 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 | `ui/valley.gd` | Looks move out into files of Gemini's in 0.21.0, as with the map. Until then, ask first. |
 | `ui/pictures.gd`, `tests/` | Claude's. Ask for new names. |
 | `art/atlas.png` | Gemini's alone. It cannot be merged. |
-| `ui/sound.gd` | Gemini's. Claude only calls `play` with a name that exists, and asks for new ones. |
 | `lang/zh.tsv` | Claude's. Gemini writes new English text in the pull request, and Claude adds both. |

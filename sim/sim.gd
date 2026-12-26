@@ -60,7 +60,6 @@ static func upgrade(g: Dictionary) -> void:
 	Roam.fresh(g)
 	Town.fresh(g)
 	Outer.fresh(g)
-	Afoot.fresh(g)
 	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
@@ -121,14 +120,9 @@ static func _post(g: Dictionary) -> Vector2i:
 				return p
 	return c
 
-## The weather where the player is looking.
+## The day's weather, settled by the date alone.
 static func weather(g: Dictionary) -> String:
 	if Realm.fighting(g): return "clear"
-	if g.has("roam") and Roam.here(g) and g.roam.site >= 0: return Skies.plain(g, Lands.spot(g, g.roam.site))
-	return valley_sky(g)
-
-## The day's weather over our own valley, settled by the date alone.
-static func valley_sky(g: Dictionary) -> String:
 	if g.get("year", {}).get("rain", -1) > g.time: return "rain"
 	var roll := absi(hash(int(g.seed) * 7919 + int(g.time / Data.DAY))) % 100
 	var s: String = Cultivation.season(g)[0]
@@ -192,7 +186,6 @@ static func step(g: Dictionary) -> void:
 		Quest.hourly(g)
 		Year.hourly(g)
 		Outer.hourly(g)
-		Afoot.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -232,7 +225,6 @@ static func step(g: Dictionary) -> void:
 			Year.daily(g)
 			Habit.daily(g)
 			Outer.daily(g)
-			Afoot.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)

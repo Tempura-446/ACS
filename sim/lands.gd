@@ -26,16 +26,6 @@ static func spot(g: Dictionary, id: int) -> Vector2:
 	var s := Region.site(g, id)
 	return Vector2(s.x, s.y) if s else Region.HOME
 
-## A point on the way from one spot to another. Roads swing around things.
-static func trail(a: Vector2, b: Vector2, u: float) -> Vector2:
-	var d := b - a
-	var dist := d.length()
-	var perp := Vector2(-d.y, d.x).normalized() if dist > 0.001 else Vector2.ZERO
-	if perp.y > 0.0: perp = -perp
-	var ctrl := a.lerp(b, 0.5) + perp * clampf(dist * 0.16, 10.0, 32.0)
-	var t := clampf(u, 0.0, 1.0)
-	return a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t)
-
 static func hours(g: Dictionary, a: int, b: int) -> int:
 	return maxi(3, roundi(spot(g, a).distance_to(spot(g, b)) * 0.16))
 
