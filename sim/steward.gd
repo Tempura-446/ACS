@@ -9,18 +9,20 @@ const STANDING := {
 	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
 	"champion": ["Send our strongest to the contest", "Whoever is fit when the entry closes"],
 	"land": ["Defend our land", "Two of our strongest go, if the odds are better than even"],
+	"pray": ["Answer prayers", "With a spell if someone can, or from the stores while we have three times as much"],
 }
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "keep": {}, "report": "new", "teach": true}
+	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "keep": {}, "report": "new", "teach": true}
 
 # --- what needs a decision ---
 
 ## Everything only the master can decide: {key, text, to, acts: [[label, key]]}.
-## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master.
+## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers, -12 the refining, -13 the golden core, -14 the ancestral hall, -15 the prisoners, -16 the incense.
 static func asks(g: Dictionary) -> Array:
 	var out := []
+	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
 	for d: Dictionary in g.disciples:
@@ -34,6 +36,9 @@ static func asks(g: Dictionary) -> Array:
 		if d.oath and d.oath.until - g.time < Data.DAY: add.call("oath%d" % d.id, "%s waits for your promise" % n, d.id)
 		if d.demon >= 75: add.call("demon%d" % d.id, "%s's inner demon stirs" % n, d.id, [["Sit with them", "comfort"]] if Lives.can_say(g, d, "comfort") else [])
 		if d.stage >= 4 and not d.path: add.call("fork%d" % d.id, "%s stands at a fork" % n, d.id)
+		if Spells.can_learn(d):
+			var some := Spells.offers(g, d)
+			if some: add.call("spell%d" % d.id, "%s can learn a spell" % n, d.id, [[Spells.KINDS[some[0]].name, "learn"]])
 		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
 		if Lives.may_rise(d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
 	for s: Dictionary in g.region.sites:
@@ -45,6 +50,16 @@ static func asks(g: Dictionary) -> Array:
 		var top := champion(g)
 		add.call("cup%d" % g.cup.next, "Choose a champion", -2, [["Send %s" % Lives.short(top), "send"]] if top else [])
 	if g.fair.kind and not g.fair.ours and g.fair.party.is_empty() and not Fairs.problem(g, g.fair.kind, g.fair.host): add.call("fair%d" % g.fair.at, "An invitation: %s" % Fairs.LIST[g.fair.kind].name, -2)
+	for p: Dictionary in g.faith.prayers:
+		var acts := []
+		var by := Faith.caster(g, p)
+		if by: acts.append(["%s: %s" % [Lives.short(by[0]), Spells.KINDS[by[1]].name], "spell"])
+		if Sim.can_afford(g, Faith.PRAYERS[p.kind].cost): acts.append(["Send %s" % Sim.cost_text(Faith.PRAYERS[p.kind].cost), "give"])
+		add.call("pray%d" % p.id, "A prayer from %s" % Region.site(g, p.site).name, -16, acts)
+	if Faith.villages(g) and Faith.chosen(g).is_empty(): add.call("incense", "Nobody receives the incense", -16)
+	for p: Dictionary in g.cell:
+		if p.sect and not p.kept and not p.searched and g.time - p.since >= Data.DAY: add.call("cell%d" % p.id, "The %s want %s back" % [Sects.ALL[p.sect].name, p.person.name], -15, [["Trade for %d spirit" % Captives.price(p), "sell"], ["Not now", "keep"]])
+	if g.quest.offers and not g.quest.now: add.call("quest%d" % g.quest.done, "Choose an undertaking", -7)
 	var ready: Array = g.market.orders.filter(func(o: Dictionary) -> bool: return o.taken and Market.order_ready(g, o))
 	var open: Array = g.market.orders.filter(func(o: Dictionary) -> bool: return not o.taken)
 	if ready: add.call("ready%d" % ready[0].id, "A paid order is ready", -3, [["Hand it over for %d" % ready[0].fee, "give"]])
@@ -55,6 +70,37 @@ static func asks(g: Dictionary) -> Array:
 	for id: String in Relics.with(g, "ours"):
 		if Relics.is_myth(id) and Relics.entry(g, id).spirit.who >= 0 and Relics.entry(g, id).spirit.trust < 30: add.call("spirit" + id, "%s is unhappy" % Relics.MYTH[id].spirit, -8)
 	if Halls.payday_in(g) <= 2 and Halls.bill(g) > g.stock.spirit: add.call("pay", "Not enough for payday", -4)
+	for t: Dictionary in g.region.trips:
+		if not t.get("captive", ""): continue
+		add.call("captive%d" % t.id, "%s held by the %s" % [Region.names(t.party), Sects.ALL[t.captive].name], -2, [["Pay %d for them" % War.ransom(g, t), "pay"]] if g.stock.spirit >= War.ransom(g, t) else [])
+	if Realm.open(g) and not Realm.coming(g): add.call("realm%d" % g.realms, "%s is open for %d hours" % [Realm.name_of(g), Realm.hours_left(g)], -2)
+	for b: Dictionary in Beasts.all(g):
+		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
+	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
+	if Demonic.astir(g):
+		var sure := Person.find(g, g.dark.sure)
+		if sure: add.call("dark%d" % sure.id, "%s walks the demonic way" % sure.name, -11, [["Say it to their face", "face"]])
+		else: add.call("sign%d" % g.dark.clues.size(), "Someone here walks the demonic way", -11)
+	for d: Dictionary in Demonic.walkers(g):
+		if not d.fell.allowed: add.call("judge%d" % d.id, "%s waits for judgement" % d.name, -11, [["Go to them", "face"]])
+		elif d.fell.depth >= 85: add.call("deep%d" % d.id, "%s is nearly lost" % d.name, -11, [["Go to them", "face"]])
+	if Husk.astir(g):
+		var sure := Person.find(g, g.husk.sure)
+		if sure: add.call("husk%d" % sure.id, "%s is not who they say" % sure.name, -14, [["Ask who they really are", "face"]])
+		else: add.call("face%d" % g.husk.clues.size(), "Someone here is not who they say", -14)
+	for d: Dictionary in Husk.guests(g):
+		if not d.seized.allowed: add.call("stray%d" % d.id, "A stray soul holds %s" % d.name, -14, [["Speak with it", "face"]])
+	for j: Dictionary in g.jars:
+		if j.power < Husk.WEAK and not j.ready: add.call("jar%d" % j.id, "The soul of %s is fading" % Souls.find(g, j.id).name, -14, [["Feed them, %s" % Sim.cost_text(Husk.FEED), "feed"]] if Sim.can_afford(g, Husk.FEED) else [])
+	for t: Dictionary in Souls.sought(g):
+		if not t.life.promise and not t.life.site in t.life.tried and not g.region.trips.any(func(x: Dictionary) -> bool: return x.aim == "seek"): add.call("child%d" % t.id, "%s may have been born again" % t.name, -14)
+	for d: Dictionary in g.disciples:
+		if Golden.near(d) and not d.prep.shut and d.prep.gifts.is_empty() and d.prep.still < 1 and d.qi >= Cultivation.need(d) * 0.3: add.call("prep%d" % d.id, "%s can prepare for a golden core" % d.name, -13)
+		if Flesh.ripe(d):
+			var part := Flesh.fancy(g, d)
+			add.call("bath%d" % d.id, "%s is ready for a medicine bath" % d.name, d.id, [["Temper: %s" % Flesh.PARTS[part][0].to_lower(), "bath"]] if part else [])
+	if g.refine and g.refine.offer: add.call("rune", "The %s wants a rune" % g.refine.thing.name, -12)
+	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
@@ -69,10 +115,24 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 	var d := Person.find(g, a.to) if a.to >= 0 else {}
 	match kind:
 		"law": Cultivation.choose_law(g, d, best_law(d))
+		"bath":
+			var part := Flesh.fancy(g, d)
+			return part != "" and Flesh.temper(g, d, part)
 		"leave", "demon": Lives.tell(g, d, "comfort")
 		"raise": Halls.answer_raise(g, d, what == "yes")
+		"spell": return Spells.learn(g, d, Spells.offers(g, d)[0])
+		"pray": return Faith.answer(g, int(a.key.trim_prefix("pray")), what)
+		"cell":
+			var p := Captives.find(g, int(a.key.trim_prefix("cell")))
+			if what == "sell": return Captives.hand_back(g, p, "sell")
+			p.kept = true
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
+		"flags": return Flags.mend(g)
+		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
+		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
+		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
+		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
 			return Region.send(g, defenders(g, s).map(func(x: Dictionary) -> int: return x.id), s.id, "hold")
@@ -84,9 +144,35 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 				else: g.market.orders.erase(o)
 	return true
 
+## Matters with one sensible answer that costs little: [ask, act]. Everything else stays on the desk.
+static func simple(g: Dictionary) -> Array:
+	var out := []
+	for a: Dictionary in asks(g):
+		if a.acts.is_empty(): continue
+		match (a.key as String).rstrip("0123456789"):
+			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "jar": out.append([a, a.acts[0][1]])
+			"raise": if Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: out.append([a, "yes"])
+			"pray":
+				var how := _pray(g, a)
+				if how: out.append([a, how])
+	return out
+
+## Answers all of those. Returns how many were settled.
+static func settle_simple(g: Dictionary) -> int:
+	var n := 0
+	for x: Array in simple(g): n += int(settle(g, x[0], x[1]))
+	return n
+
+## How a prayer can be answered without anybody missing what it takes, or "".
+static func _pray(g: Dictionary, a: Dictionary) -> String:
+	if a.acts.any(func(x: Array) -> bool: return x[1] == "spell"): return "spell"
+	var p := Faith.prayer(g, int((a.key as String).trim_prefix("pray")))
+	var cost: Dictionary = Faith.PRAYERS[p.kind].cost
+	return "give" if cost.keys().all(func(r: String) -> bool: return g.stock[r] - kept(g, r) >= cost[r] * 3) else ""
+
 static func best_law(d: Dictionary) -> String:
 	var best := "greenwood"
-	for l: String in Data.LAWS: if d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
+	for l: String in Data.LAWS: if not Data.LAWS[l].has("lost") and d.roots[Data.LAWS[l].el] > d.roots[Data.LAWS[best].el]: best = l
 	return best
 
 static func _fit(g: Dictionary) -> Array:
@@ -119,6 +205,9 @@ static func hourly(g: Dictionary) -> void:
 				"ready": if st.work: settle(g, a, "give")
 				"order":
 					if st.work and not (g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)): settle(g, a, "take")
+				"pray":
+					var how := _pray(g, a) if st.pray else ""
+					if how: settle(g, a, how)
 				"cup": if st.champion and Cup.days_left(g) <= 1: settle(g, a, "send")
 				"land":
 					var s := Region.site(g, int(a.key.trim_prefix("land")))
@@ -160,6 +249,7 @@ const LESSONS := {
 	"break": ["A breakthrough", "The way to Foundation can fail. Their page lists what helps and what hurts. Insight, a good meditation hall and a Foundation pill count most.", "person"],
 	"ring": ["The five elements", "Every blow has an element, from the weapon or the art behind it. Every body has one, from its armour or its law. Water beats fire, fire metal, metal wood, wood earth, earth water. The scouts say what is coming, and Today shows who should meet it.", ""],
 	"battle": ["Commanding a battle", "Set a formation, say who stands where, and give orders while they fight. Their captain does the same: a sign over the fight says what they are up to, and each has an answer. They remember how you fight, so change now and then. Or leave it to your steadiest fighter.", "battle"],
+	"war": ["Marching on a mountain", "On the World map, choose a sect and prepare a march. Up to six go, and the valley must do without them. Their captain knows how you fight, and which way you came the last time, so do not do the same thing twice. Win, and you name the terms.", "world"],
 	"scout": ["They have a plan", "Clever enemies look for a weak spot before they come. The scouts tell us what they were looking at, and we have a day to do something about it.", ""],
 	"want": ["Hard times", "Two days' warning, then something runs short for a while. The Market tab buys what we lack, and standing orders can stop us selling it.", "market"],
 	"loyal": ["Loyalty", "Everyone keeps their own opinion of you. It falls when they are ignored, unpaid or passed over. Below 28 they start packing, and some go to other sects.", "person"],
@@ -173,6 +263,25 @@ const LESSONS := {
 	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
 	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
+	"dead": ["Those who died", "Everyone we lose has a tablet. In an ancestral hall you can lay something before it once a day. Dead who are at peace steady the living, speak in dreams, and are born again sooner.", "souls"],
+	"reborn": ["Born again", "Someone we lost has been born again, as somebody else's child. Every sign names a few places, and the right one is always among them. Send someone there before the child is grown. Later, bit by bit, they may remember.", "souls"],
+	"jar": ["A soul in a jar", "Strong souls do not go when the body does. Feed it spirit stones, let it teach, or grow it a body of lotus root. If you forget it, it may help itself to somebody else's.", "souls"],
+	"husk": ["The wrong soul", "A stray soul has taken one of us, and is pretending. Whoever it is stands in every sign. A friend can test them, and the soul mirror is never wrong. You have about two weeks before the real one is gone.", "souls"],
+	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
+	"beasts": ["Spirit beasts 灵兽", "A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.", "beasts"],
+	"flags": ["Formations 阵法", "Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.", "flags"],
+	"dark": ["The demonic way 魔道", "Someone here is walking it in secret. Every sign names a few people, and the one who does it is always among them, so look for the name they share. You can have someone watched for a night, ask the friend who knows them best, or say it to their face. If you are wrong, they will not forget it.", "whispers"],
+	"fallen": ["Living with it 默许", "Whoever walks the demonic way gathers Qi faster and hits harder, and sinks a little deeper every day. Comfort and Still heart pills hold them back. At 100 it is no longer them. You can judge them at any time from their page or from Whispers.", "whispers"],
+	"realm": ["A secret realm 秘境", "On the World map, choose the place that glows and send up to four. Inside you lead them from chamber to chamber, and time stands still at home. Every step costs air, the way out does too, and another sect is after the same heart. Whoever is left behind walks out of the next gate.", "world"],
+	"marks": ["Marks in a law", "Each stage gives a mark to set in the law's tree. One branch is for fighting, the other for the quiet life, and a crown waits above them. Whoever is not told for three days chooses by themselves. Torn pages from ruins and shrines make lost laws whole again.", "person"],
+	"flesh": ["Body cultivation 体修", "There is a second way up, for strong bones and thin roots. Switch it on under Qi. Training, sparring and blows taken temper the body, and each time it is ripe a medicine bath lifts one part of it. Qi comes more slowly beside it.", "person"],
+	"core": ["Nine grades of core 金丹九品", "In late Foundation the grade of the golden core is still open. Take in one essence of each element, a day apart, and close the door for a week of stillness. Pick the season and the hour of their law. The page shows what each thing adds.", "core"],
+	"talisman": ["Drawing talismans 符箓", "Stores has a desk where you draw them yourself with a finger. Keep to the figure, stroke by stroke and without long pauses. Good ones can be thrown in a battle, three at most, or burnt in quiet times.", "talismans"],
+	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
+	"spell": ["Spells 神通", "From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.", "person"],
+	"captive": ["Taken alive 囚徒", "Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.", "cell"],
+	"faith": ["Incense 香火", "Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.", "faith"],
+	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -185,6 +294,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"break": return g.disciples.any(func(d: Dictionary) -> bool: return Cultivation.can_break(d))
 		"ring": return g.raid_warned and g.lessons.has("raid") and Elements.raid(g) != ""
 		"battle": return g.raid_warned and g.raid_kind != "beast" and g.lessons.has("raid")
+		"war": return not g.feud.is_empty() or g.goal >= 9 and g.time > 25 * Data.DAY and g.lessons.has("battle")
 		"scout": return g.plan != "" and g.raid_warned
 		"want": return not g.want.is_empty()
 		"loyal": return g.goal >= 4 and g.disciples.any(func(d: Dictionary) -> bool: return d.loyal < 40)
@@ -199,6 +309,25 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
+		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
+		"captive": return not g.cell.is_empty()
+		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
+		"quest": return not g.quest.offers.is_empty()
+		"marks": return g.lessons.has("law") and g.disciples.any(func(d: Dictionary) -> bool: return Laws.points(d) > 0)
+		"flesh": return g.goal >= 7 and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "yard" and r.done) and g.disciples.any(func(d: Dictionary) -> bool: return Flesh.suits(d))
+		"core": return g.disciples.any(func(d: Dictionary) -> bool: return Golden.near(d))
+		"talisman": return Talisman.open(g) and g.time > 6 * Data.DAY
+		"refine": return Fabao.open(g) and Halls.has_room(g, "forge")
+		"realm": return Realm.open(g)
+		"dark": return Demonic.astir(g)
+		"fallen": return not Demonic.walkers(g).is_empty()
+		"beasts": return not Beasts.all(g).is_empty() and g.goal >= 9 or not g.eggs.is_empty()
+		"flags": return Flags.open(g) and g.lessons.has("battle")
+		"dead": return not Souls.here(g).is_empty() and Goals.unlocked(g, "ancestral")
+		"reborn": return not Souls.sought(g).is_empty()
+		"jar": return not g.jars.is_empty()
+		"husk": return Husk.astir(g)
+		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")
 	return false
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.

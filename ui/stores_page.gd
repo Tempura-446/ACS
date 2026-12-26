@@ -10,10 +10,14 @@ var tab := "Goods"
 func show(at := "") -> void:
 	if at: tab = at
 	elif h._toggle("stores"): return
-	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
+	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.elixirs.size(), g.star, g.cores, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
 
 func _body() -> void:
-	h.body.add_child(h.tabs(["Goods", "Market", "Pills", "Armoury", "Arts"], tab, func(t: String) -> void: tab = t))
+	# Shelves that are still empty, and cannot be filled yet, are not shown.
+	var open := {"Goods": true, "Market": Halls.open(g), "Pills": Goals.unlocked(g, "alchemy"), "Armoury": Goals.unlocked(g, "forge") or not g.vault.is_empty(), "Arts": Goals.unlocked(g, "library") or g.arts.size() > 0}
+	if not open[tab]: tab = "Goods"
+	var names: Array = open.keys().filter(func(t: String) -> bool: return open[t])
+	if names.size() > 1: h.body.add_child(h.tabs(names, tab, func(t: String) -> void: tab = t))
 	match tab:
 		"Goods": _goods()
 		"Market": h.halls.market()
@@ -24,6 +28,8 @@ func _body() -> void:
 func _goods() -> void:
 	h.body.add_child(h.section("Gather until we have"))
 	for res: String in g.targets: h.body.add_child(h._stepper(res, Data.RES_NAME[res], "", g.targets, res, 10 if res != "spirit" else 5, 200))
+	if Beasts.all(g) or g.eggs: h.body.add_child(h.btn("Spirit beasts, %d" % Beasts.all(g).size(), func() -> void: h.beasts.show()))
+	if Talisman.open(g): h.body.add_child(h.btn("Talismans, %d ready" % Talisman.total(g), h.talisman.show))
 	h.body.add_child(h.section("Craft materials"))
 	for r: Array in [["ore", "Turns up in boulders, spirit veins and ruins"], ["hide", "From beasts we defeat, lairs and vales"]]:
 		h.body.add_child(h.row([Icon.make(r[0], 24), h.col([h.lab(Data.RES_NAME[r[0]], 17, Look.TEXT, true), h.lab(r[1], 16, Look.MUTED)], 0), h.lab(str(int(g.stock[r[0]])), 19, Look.TEXT, true, false)]))
@@ -33,15 +39,20 @@ func _pills() -> void:
 	if not Goals.unlocked(g, "alchemy"):
 		h.body.add_child(h.lab("Pills appear here once you can build an alchemy room.", 17, Look.MUTED))
 		return
+	h.body.add_child(h.btn("Work the furnace by hand", h.furnace.show, true))
+	h.furnace.own_pills()
+	h.body.add_child(h.section("Orders"))
 	h.body.add_child(h.lab("Alchemists refine until each number is met.", 16, Look.MUTED))
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
 	for p: String in Data.PILLS:
 		var def: Dictionary = Data.PILLS[p]
 		h.body.add_child(h.col([h.row([h.lab(def.name, 18, Look.TIER[def.tier], true), h.lab("%s %s" % Data.PILL_TIERS[def.tier], 16, Look.TIER[def.tier], true, false)]),
-			h.lab(def.desc, 16, Look.MUTED), h._stepper("", "Keep ready", "have %d" % g.pills[p], g.orders, p, 1, 9), h.cost_row(def.cost)], 0))
+			h.lab(def.desc, 16, Look.MUTED), h._stepper("", "Keep ready", ("have %d, best %s" % [g.pills[p], Furnace.grade_text(Furnace.best(g, p))]) if Furnace.best(g, p) else "have %d" % g.pills[p], g.orders, p, 1, 9), h.cost_row(def.cost)], 0))
 
 func _armoury() -> void:
 	if Goals.unlocked(g, "forge"):
+		h.body.add_child(h.btn("Work the forge by hand", func() -> void: h.furnace.show(true), true))
+		if Fabao.open(g): h.body.add_child(h.btn("Wake a treasure" if g.refine.is_empty() else "The %s in the fire" % g.refine.thing.name, h.refine.show, not g.refine.is_empty() and not g.refine.offer.is_empty()))
 		h.body.add_child(h.section("Keep spare"))
 		for s: String in Data.CRAFT:
 			h.body.add_child(h._stepper("", Data.CRAFT[s].name, "have %d" % g.vault.filter(func(it: Dictionary) -> bool: return it.slot == s).size(), g.smith, s, 1, 6))
@@ -74,8 +85,9 @@ func _armoury() -> void:
 		for s: Array in sale: h.body.add_child(h.person.item_card(s[1], "%s asks %d" % [Lives.short(s[0]), s[1].price], func() -> void: h.person.own_dialog(s[0], s[1])))
 
 func _item(it: Dictionary) -> void:
-	var v := h._modal(it.name, "%s. %s.%s" % [Items.full_tier(it), Items.describe(g, it), " Made by %s." % it.maker if it.maker else ""], true)
+	var v := h._modal(it.name, "%s. %s.%s" % [Items.cap(Items.tier_text(it)) if Zh.on else Items.full_tier(it), Items.describe(g, it), " Made by %s." % it.maker if it.maker else ""], true)
 	h.person.tale_button(v, it)
+	h.refine.about(v, it)
 	var el := Items.element(it) if it.slot != "manual" else g.arts[it.art].el as String
 	if el: v.add_child(h.lab("%s. Those with a strong %s root get more from it, and stand first here." % [Items.element_text(el), Items.element_text(el).to_lower()] if el != "any" else "It takes the element of whoever holds it.", 16, Look.EL.get(el, Look.TEXT)))
 	var line: Array = g.disciples.duplicate()
@@ -86,6 +98,7 @@ func _item(it: Dictionary) -> void:
 			Items.give(g, d, it)
 			h.main.sfx.play("good")
 			h.close_modal()))
+	h.furnace.set_row(v, it)
 	v.add_child(h.btn("Sell it for %d spirit stones" % Items.sale(g, it), func() -> void:
 		Items.sell(g, it)
 		h.close_modal()))

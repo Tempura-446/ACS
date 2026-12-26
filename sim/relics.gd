@@ -786,7 +786,11 @@ static func fell(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
 static func spoils(g: Dictionary, low: String, top: String) -> void:
 	for id: String in with(g, "sect"):
 		if entry(g, id).sect != low: continue
-		if top:
+		if top == "us":
+			win(g, id, "Taken from the %s when we ended it" % Sects.ALL[low].name)
+			g.vault.append(piece(g, id))
+			Sim.say(g, "%s is ours now." % name_of(g, id), "good")
+		elif top:
 			goes(g, id, top, "Taken from the %s when their war was lost" % Sects.ALL[low].name)
 			Sim.say(g, "The %s carried %s home over the snow." % [Sects.ALL[top].name, name_of(g, id)], "info")
 		else: adrift(g, id, _place(g, ["ruin", "shrine"]), "Lost when the %s fell" % Sects.ALL[low].name)

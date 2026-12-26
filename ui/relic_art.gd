@@ -25,11 +25,15 @@ static func make(g: Dictionary, what: String, px := 72.0, shade := false) -> Rel
 	return r
 
 static func picture(what: String, form: String, step: int) -> Texture2D:
+	var made := Pictures.find("relics/" + (what if what not in FORMS.values() else "%s-%d" % [what, step]), Vector2i(112, 112)) if GLOW.has(what) else null
+	if made: return made
 	var key := "relic/%s/%s/%d" % [what if GLOW.has(what) else "made", form, step]
 	return Studio.me.paint(key, Vector2i(112, 112), Vector2(56, 56), 1.0, func(ci: CanvasItem) -> void: scene(ci, what, form, step), false)
 
 ## A legendary beast as it walks on the map.
 static func walker(form: String, step: int) -> Texture2D:
+	var made := Pictures.find("beasts/%s-%d" % [form, step], Vector2i(128, 96))
+	if made: return made
 	return Studio.me.paint("greatbeast/%s/%d" % [form, step], Vector2i(128, 96), Vector2(58, 82), 0.5 + 0.085 * step, func(ci: CanvasItem) -> void:
 		Painter.soft(ci, Vector2(0, 0), Vector2(34, 11), Color.BLACK, 0.5)
 		ci.draw_set_transform(Vector2(0, -34))

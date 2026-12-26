@@ -114,6 +114,7 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
 	for l: Control in fit_line(d, Items.element(it) if it.slot != "manual" else g.arts[it.art].el): v.add_child(l)
 	tale_button(v, it)
+	h.refine.about(v, it)
 	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
@@ -123,9 +124,14 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	v.add_child(h.btn("Keep it in the stores", h.close_modal))
 
 func own_dialog(d: Dictionary, it: Dictionary) -> void:
+	if it.slot == "beast" and Beasts.of(d) == it:
+		h.beasts.show(it.id)
+		return
 	var secret: bool = it.hidden
 	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
-	if not secret: tale_button(v, it)
+	if not secret:
+		tale_button(v, it)
+		h.refine.about(v, it, d)
 	if Relics.bound(it):
 		v.add_child(h.lab("Nobody owns it, and it cannot be asked for. It chose %s." % Lives.short(d), 16, Look.MUTED))
 		v.add_child(h.btn("Leave them be", h.close_modal))
@@ -169,6 +175,9 @@ func fork(d: Dictionary) -> void:
 
 func family(d: Dictionary) -> void:
 	var body := h.body
+	if Demonic.openly(d): h.dark.bar(d)
+	if Husk.openly(d): h.soul.bar(d)
+	if d.has("past"): h.soul.past(d)
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
 	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
 	if d.demon >= 10:

@@ -15,7 +15,9 @@ static func look_key(d: Dictionary) -> String:
 
 ## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
 func picture(d: Dictionary, kind: String) -> Texture2D:
-	if kind == "bust": return Portraits.texture(Portraits.pick(d))
+	if kind == "bust":
+		var face := Pictures.face(d)
+		return face if face else Portraits.texture(Portraits.pick(d))
 	var who := d.duplicate(true)
 	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
@@ -30,9 +32,17 @@ static func room_origin(r: Dictionary) -> Vector2:
 
 func inside(r: Dictionary) -> Texture2D:
 	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2)}
-	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.inside(ci, s))
+	var made := Pictures.find("buildings/%s-inside" % r.type, room_size(r)) if r.done else null
+	if made: return made
+	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
+		House.inside(ci, s)
+		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
+		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0))
 
 func outside(r: Dictionary) -> Texture2D:
+	var made := Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
+	if not made: made = Pictures.find("buildings/" + r.type, room_size(r))
+	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
 	var el := FengShui.element(r.type, r.mat)
 	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0))

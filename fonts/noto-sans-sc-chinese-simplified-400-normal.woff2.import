@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://b7ojk8qugspol"
-path="res://.godot/imported/noto-serif-sc-tiers.woff2-ec580255b5fde69c4f49da1df58076db.fontdata"
+uid="uid://coauunufnvn10"
+path="res://.godot/imported/noto-sans-sc-chinese-simplified-400-normal.woff2-bcc6f30f1fe79a5d33b44519a7eb2322.fontdata"
 
 [deps]
 
-source_file="res://fonts/noto-serif-sc-tiers.woff2"
-dest_files=["res://.godot/imported/noto-serif-sc-tiers.woff2-ec580255b5fde69c4f49da1df58076db.fontdata"]
+source_file="res://fonts/noto-sans-sc-chinese-simplified-400-normal.woff2"
+dest_files=["res://.godot/imported/noto-sans-sc-chinese-simplified-400-normal.woff2-bcc6f30f1fe79a5d33b44519a7eb2322.fontdata"]
 
 [params]
 

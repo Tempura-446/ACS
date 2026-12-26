@@ -17,6 +17,10 @@ static func make(k: String, px := 24.0, c := Look.TEXT) -> Icon:
 func _draw() -> void:
 	var s := minf(size.x, size.y) / 24.0
 	draw_set_transform((size - Vector2(24, 24) * s) / 2, 0, Vector2(s, s))
+	var made := Pictures.find("icons/" + kind, Vector2i(24, 24)) if kind in Pictures.ICONS else null
+	if made:
+		draw_texture(made, Vector2.ZERO)
+		return
 	var c := color
 	match kind:
 		"up": draw_polyline([Vector2(5, 15), Vector2(12, 8), Vector2(19, 15)], c, 2.6)

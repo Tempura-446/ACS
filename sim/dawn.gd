@@ -144,6 +144,7 @@ static func settle(g: Dictionary, d: Dictionary, e: Dictionary, i: int) -> void:
 			g.fame += 5
 	d.dawns = d.get("dawns", 0) + 1
 	g.dawns += 1
+	d.marks += 1
 	Person.feel(g, d, "The world opened", 18, 8)
 	Mind.remember(g, d, "pride", "For one moment I understood all of it", 10)
 	Lives.loyalty(g, d, 5, "The master kept the yard quiet for me")

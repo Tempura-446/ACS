@@ -35,19 +35,24 @@ const MEET := {
 	"press": {"": [1.06, 1.12], "hold": [1.25, 1.02], "captain": [1.35, 0.9], "back": [1.0, 1.25]},
 	"hunt": {"": [1.0, 1.08], "protect": [1.1, 0.88], "charge": [1.0, 1.15]},
 }
+const JOINT := 80.0  ## steps a formation has to hold together before it strikes as one 合击
+## How much of everyone's blow goes into it, at how many of the others, and what it is called.
+const STRIKE := {
+	"tortoise": [0.3, 1, "Shell of the tortoise"], "sword": [0.75, 1, "Ten thousand swords"], "crane": [0.3, 3, "Beat of the wings"], "five": [0.36, 2, "Wheel of the five"],
+}
 const ACTS := {
 	"sword": ["A sword from the peak", "Strikes the captain, and everyone near them, for a third of their strength."],
 	"bell": ["The mountain bell", "They stop for two breaths, and lose their orders."],
 	"spring": ["Breath of spring", "Everyone still standing recovers a third of their health."],
 }
-const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "back": "Stay back"}
-const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane"}
+const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "back": "Stay back"}
+const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane", "veil": "crane"}
 const SKILL := [0.2, 0.6, 0.9]  ## how often a sect prepares for what it has seen, by difficulty
 const STUDY := 60.0  ## the formation master's work for one new formation
 
 static func fresh() -> Dictionary:
 	return {"stations": {}, "form": "tortoise", "choose": "", "known": {"tortoise": 20.0}, "study": 0.0, "auto": true, "order": "free", "ward": -1, "act": "sword", "used": false,
-		"foe": {}, "now": {}, "tally": {}, "marks": [], "start": 0, "report": {}, "unseen": false, "auto_next": 0, "held": "", "strength": 0.0}
+		"foe": {}, "now": {}, "tally": {}, "marks": [], "start": 0, "report": {}, "unseen": false, "auto_next": 0, "held": "", "strength": 0.0, "joint": {"us": 0.0, "them": 0.0}}
 
 static func on(g: Dictionary) -> bool:
 	return g.raiding and not g.enemies.is_empty() and g.band.get("kind", "") != "thief"
@@ -104,7 +109,7 @@ static func problem(g: Dictionary, form: String) -> String:
 	return ""
 
 static func station(g: Dictionary, d: Dictionary) -> String:
-	return g.battle.stations.get(d.id, "")
+	return "" if War.on(g) else g.battle.stations.get(d.id, "")
 
 ## Another sect counts our fighters from the ridge before it marches, and sends enough for a real fight if it can:
 ## more people first, then better ones. A sect we have beaten often has fewer to send. Returns [how many, how much better].
@@ -125,11 +130,12 @@ static func _weigh(g: Dictionary, n: int) -> float:
 	var hit := 0.0
 	var hp := 0.0
 	for d: Dictionary in line(g):
-		hit += Person.attack(d) * 1.2
+		hit += Person.attack(d) * 1.2 + Beasts.might(Beasts.beside(g, d)) * 0.5
 		hp += d.hp / (1.0 - Person.armor(d))
 	var foe := Combat.strength(g)
 	for r: Dictionary in g.rooms: if r.type == "tower" and r.done: hit += 6
-	return sqrt(maxf(0.01, hit * hp) / maxf(1.0, n * foe[0] * n * foe[1]))
+	# What they remember of our flags, they bring people for.
+	return sqrt(maxf(0.01, hit * hp) / maxf(1.0, n * foe[0] * n * foe[1])) * (1.0 + 0.3 * Flags.known(g, g.raid_sect))
 
 static func forecast(g: Dictionary) -> String:
 	var v := balance(g)
@@ -138,6 +144,7 @@ static func forecast(g: Dictionary) -> String:
 # --- the fight ---
 
 static func begin(g: Dictionary) -> void:
+	g.battle.joint = {"us": 0.0, "them": 0.0}
 	var b: Dictionary = g.battle
 	b.merge({"order": "free", "ward": -1, "used": false, "tally": {}, "marks": [], "start": g.time, "now": {}, "auto_next": 0, "held": "", "strength": 0.0, "empty": 0}, true)
 	b.form = b.choose if b.choose and problem(g, b.choose) == "" else pick_form(g)
@@ -183,13 +190,17 @@ static func tick(g: Dictionary) -> void:
 	if b.now.us:
 		b.held = b.now.us
 		b.known[b.now.us] = minf(100, b.known.get(b.now.us, 0.0) + 0.03)
+	_joint(g, "us")
+	_joint(g, "them")
 	if b.auto and g.time >= b.auto_next:
 		b.auto_next = g.time + 40
 		_lead(g, ours)
+		Talisman.lead(g, ours)
+		Spells.lead(g, ours)
 	if foe and head: _command(g, foe, head, ours)
 	# Nobody left who will fight them: the field is theirs, and so are the stores.
 	b.empty = 0 if ours else b.get("empty", 0) + 1
-	if b.empty > 25 and g.hard and foe and not foe.get("won", false):
+	if b.empty > 25 and not War.on(g) and g.hard and foe and not foe.get("won", false):
 		foe.won = true
 		_mark(g, "Nobody was left to stand in their way")
 		Sim.say(g, "Nobody stands in their way. They walk to our stores.", "bad")
@@ -199,6 +210,70 @@ static func tick(g: Dictionary) -> void:
 			e.erase("goal")
 	if b.order == "back":
 		for d: Dictionary in ours: d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * 0.0015)
+
+# --- as one ---
+
+## Those who stand in the formation, on one side.
+static func standing(g: Dictionary, foe: bool) -> Array:
+	var all: Array = g.enemies if foe else g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight")
+	var mid := _middle(all)
+	return all.filter(func(x: Dictionary) -> bool: return x.pos.distance_to(mid) < 6.5)
+
+## Whoever the array turns under: their captain, or the strongest of ours.
+static func leads(all: Array) -> Dictionary:
+	var best := {}
+	for x: Dictionary in all:
+		if x.get("captain", false): return x
+		if best.is_empty() or (Person.might(x) > Person.might(best) if x.has("stage") else x.hp > best.hp): best = x
+	return best
+
+## A formation that holds together gathers light, and lets it go in one blow. It works the same for both sides.
+static func _joint(g: Dictionary, side: String) -> void:
+	var b: Dictionary = g.battle
+	var form: String = b.now[side]
+	if form == "":
+		b.joint[side] = maxf(0, b.joint[side] - 2)
+		return
+	b.joint[side] = minf(JOINT, b.joint[side] + 1)
+	if b.joint[side] < JOINT: return
+	var foe := side == "them"
+	var us := standing(g, foe)
+	if us.size() < 3: return
+	var lead := leads(us)
+	var near: Array = (g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and not Spells.hidden(g, d)) if foe else g.enemies).filter(func(x: Dictionary) -> bool: return x.pos.distance_to(lead.pos) < 9)
+	if near.is_empty(): return
+	var first: Callable = func(x: Dictionary) -> float: return x.pos.distance_to(lead.pos) - (4.0 if x.get("captain", false) or foe and x.id == b.foe.get("mark", -1) else 0.0)
+	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return first.call(x) < first.call(y))
+	near = near.slice(0, STRIKE[form][1])
+	b.joint[side] = 0.0
+	var el: String = lead.get("el", "") if foe else Elements.strikes(lead)
+	var blow: float = us.reduce(func(v: float, x: Dictionary) -> float: return v + (x.atk if foe else Person.attack(x)), 0.0) * STRIKE[form][0]
+	g.fx.append({"kind": "joint", "pos": lead.pos, "from": us.map(func(x: Dictionary) -> Vector2: return x.pos), "to": near.map(func(x: Dictionary) -> Vector2: return x.pos), "el": el, "foe": foe, "text": STRIKE[form][2]})
+	_mark(g, ("They struck as one: %s" if foe else "We struck as one: %s") % STRIKE[form][2].to_lower())
+	if foe:
+		blow *= [0.5, 0.8, 1.0][g.hard]
+		if form == "tortoise": for x: Dictionary in us: x.hp = minf(x.max_hp, x.hp + x.max_hp * 0.05)
+		for d: Dictionary in near: if g.disciples.has(d): Combat._hurt(g, d, blow, el)
+	else:
+		blow *= much(g)
+		if form == "tortoise": for d: Dictionary in us: d.ward = maxf(d.ward, Person.max_hp(d) * 0.1)
+		for e: Dictionary in near: if g.enemies.has(e): Combat._hit_enemy(g, e, blow, lead, Elements.answer(e.get("el", "")) if form == "five" and e.get("el", "") else el)
+
+## Where in the figure someone stands, from the middle of it. `way` points at the enemy.
+static func seat(g: Dictionary, d: Dictionary, way: Vector2) -> Vector2:
+	var all := line(g)
+	var n := all.size()
+	if n < 3 or problem(g, g.battle.form): return Vector2.ZERO
+	var i := 0
+	for k in n: if all[k].id == d.id: i = k
+	way = way.normalized() if way.length() > 0.1 else Vector2.DOWN
+	var side := way.orthogonal()
+	var arm := (i + 1) / 2
+	var left := 1.0 if i % 2 else -1.0
+	match g.battle.form:
+		"sword": return way * (2.0 - arm * 1.4) + side * left * minf(arm, 1.0) * 0.9
+		"crane": return way * (arm * 1.1 - 1.0) + side * left * arm * 1.7
+	return Vector2.from_angle(way.angle() + i * TAU / n) * (1.7 + n * 0.12)
 
 # --- their captain ---
 
@@ -212,6 +287,7 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	# Nobody sensible dies for a store house.
 	if g.hard and not foe.fled and left < g.battle.strength * 0.28 and g.enemies.size() > 1:
 		foe.fled = true
+		if War.on(g): return
 		for e: Dictionary in g.enemies:
 			e.aim = "away"
 			e.erase("goal")
@@ -229,7 +305,10 @@ static func _command(g: Dictionary, foe: Dictionary, head: Dictionary, ours: Arr
 	foe.order = order
 	for i: int in g.enemies.size():
 		var e: Dictionary = g.enemies[i]
-		if e.aim == "away" or e.get("captain", false): continue
+		if e.aim in ["away", "flag"] or e.get("captain", false): continue
+		if War.on(g):
+			e.sally = order == "lure" and i % 2 == 1
+			continue
 		if not e.has("plain"): e.plain = e.aim
 		var turned := "stores" if order == "lure" and i % 2 else ("people" if order in ["brace", "screen", "press", "hunt"] else e.plain as String)
 		if turned != e.aim:
@@ -382,20 +461,32 @@ static func act(g: Dictionary) -> bool:
 static func post(g: Dictionary, d: Dictionary) -> Variant:
 	if not on(g): return null
 	var b: Dictionary = g.battle
-	var c := Vector2(World.center(g))
+	var c: Vector2 = g.away.stand if War.on(g) else Vector2(World.center(g))
 	if b.order == "protect":
 		var w := Person.find(g, b.ward)
 		if w and w.id != d.id: return w.pos
 	if b.order == "back":
+		if War.on(g): return g.away.camp
 		var t: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
 		return Vector2(t[0].x, t[0].y + 2) if t else c
 	if b.order == "charge": return null
 	if station(g, d) == "stores":
 		for type: String in ["treasury", "kitchen"]: for r: Dictionary in g.rooms: if r.type == type and r.done: return Vector2(r.x, r.y + 1)
 		return c
+	if station(g, d) == "eye" and b.order == "free":
+		for x: Dictionary in Flags.figures(g): if x.lit:
+			var f := Flags.by_id(g, x.eye)
+			if f: return Flags.where(f)
 	if b.order == "hold" or station(g, d) == "gate" and b.order == "free":
-		return c + (_middle(g.enemies) - c).limit_length(5)
+		var at: Vector2 = c if War.on(g) else c + (_middle(g.enemies) - c).limit_length(5)
+		return _seat(g, d, at)
+	# Left to themselves, people still take their places while the enemy is on the way.
+	if b.order == "free" and not War.on(g) and station(g, d) == "" and line(g).size() >= 3 and _middle(g.enemies).distance_to(c) > 8: return _seat(g, d, c + (_middle(g.enemies) - c).limit_length(4))
 	return null
+
+static func _seat(g: Dictionary, d: Dictionary, at: Vector2) -> Vector2:
+	var to := at + seat(g, d, _middle(g.enemies) - at)
+	return to if World.reachable(g, roundi(to.x), roundi(to.y)) else at
 
 ## How far from their place they will go for an enemy.
 static func reach(g: Dictionary, d: Dictionary) -> float:
@@ -456,6 +547,7 @@ static func study(g: Dictionary, d: Dictionary, skill: float) -> void:
 static func over(g: Dictionary, won: bool) -> void:
 	var b: Dictionary = g.battle
 	if g.band.get("kind", "") == "thief" or not b.start: return
+	if g.raid_kind != "beast": Flags.remember(g, g.raid_sect)
 	var best: Array = b.tally.values()
 	best.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.hit > y.hit)
 	var human: bool = g.raid_kind != "beast"

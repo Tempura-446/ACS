@@ -70,6 +70,7 @@ static func tell(g: Dictionary, d: Dictionary, what: String) -> String:
 		"comfort":
 			var sad: bool = d.mood < 50 or d.demon > 30 or d.mem.any(func(m: Dictionary) -> bool: return m.kind == "loss")
 			d.demon = maxf(0, d.demon - 15)
+			if Demonic.on(d): d.fell.depth = maxf(1, d.fell.depth - 4)
 			loyalty(g, d, 5 if sad else 0, "The master sat with me")
 			Person.feel(g, d, "The master sat with me", 10 if sad else 3, 2.5)
 			return Rng.pick(g, ["I had not said it aloud until now.", "Stay a little. The tea is still warm."] if sad else ["I am well, master. Are you?", "Is something wrong? You are being gentle."])
@@ -148,16 +149,16 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.traits.has("stillwater"): v -= 1.0
 	v -= 0.012 * Stats.edge(d, "will")
 	if d.partner >= 0: v -= 0.08
+	v -= Person.sum(d, "calm") / 24.0
 	d.demon = clampf(d.demon + v + 0.06 * d.scars.count("demon"), 0, 100)
 	d.demon = minf(100, d.demon + Endless.mod(g, "demon", 0.0))
 	if d.demon > 55 and g.pills.calm > 0:
-		g.pills.calm -= 1
-		d.demon -= 40
+		d.demon = maxf(0, d.demon - 40 * Furnace.swallow(g, d, "calm"))
 	if d.demon >= 100 and g.disciples.has(d) and g.event.is_empty() and g.trib.is_empty() and g.bout.is_empty() and g.enemies.is_empty():
 		d.demon = 60.0
 		Tales.begin(g, ["demon"], {"who": d.id})
 	if d.scars and g.pills.renewal > 0:
-		g.pills.renewal -= 1
+		Furnace.swallow(g, d, "renewal")
 		Sim.say(g, "%s took a bone renewal pill. The %s is gone." % [d.name, Data.SCARS[d.scars[-1]][0].to_lower()], "good", d.id)
 		d.scars.pop_back()
 	if d.oath and g.time > d.oath.until:
@@ -199,7 +200,7 @@ static func spark(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if absi(hash(mini(a.look, b.look) * 7919 + maxi(a.look, b.look) * 13)) % 100 >= 45: return false
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
-	if a.master == b.id or b.master == a.id: return false
+	if a.master == b.id or b.master == a.id or Souls.bars(g, a, b): return false
 	for x: Dictionary in [a, b]: if x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
 	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
 
@@ -279,7 +280,9 @@ static func _child(g: Dictionary, a: Dictionary, b: Dictionary) -> void:
 ## Roots run in families, and the children of cultivators start ahead: the higher the parents stand, the further.
 static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	var c := Person.create(g, a.pos)
-	c.name = "%s %s" % [(a if Rng.chance(g, 0.5) else b).name.get_slice(" ", 0), short(c)]
+	var house: String = (a if Rng.chance(g, 0.5) else b).name
+	# A master named in Chinese has no space between surname and name.
+	c.name = "%s %s" % [house[0] if house.length() < 5 and house.unicode_at(0) > 0x2fff else house.get_slice(" ", 0), short(c)]
 	c.since = g.time
 	c.purse = 0.0
 	c.loyal = 65.0
@@ -293,6 +296,7 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
 	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
 	g.children.append(c)
+	Souls.enter(g, c)
 	return c
 
 # --- teachers ---
@@ -346,7 +350,7 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 
 ## How long someone may expect to live.
 static func lifespan(d: Dictionary) -> int:
-	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")))
+	return roundi(Data.LIFESPAN[Person.realm(d)] * (1.5 if d.traits.has("longbreath") else 1.0) * (6.0 if d.traits.has("treeborn") else 1.0) * (1.0 + 0.01 * Stats.edge(d, "bone")) + Person.sum(d, "years"))
 
 static func _years(g: Dictionary, d: Dictionary) -> bool:
 	var left: int = lifespan(d) - age(g, d)
@@ -374,6 +378,7 @@ static func _leave(g: Dictionary, d: Dictionary) -> void:
 	d.packing += 1
 	if d.packing < 4 or not Rng.chance(g, 0.35): return
 	var sect: String = Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))
+	if Demonic.on(d) and Demonic.sect(g): sect = Demonic.SECT
 	betray(g, d, sect)
 
 static func betray(g: Dictionary, d: Dictionary, sect: String) -> void:

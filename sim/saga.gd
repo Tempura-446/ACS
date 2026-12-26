@@ -22,9 +22,11 @@ static func _why(d: Dictionary) -> String:
 ## Called just before someone goes. mood: "foe" for those who left angry, "friend" for those who left well.
 static func leave(g: Dictionary, d: Dictionary, sect: String, mood: String) -> void:
 	if g.exiles.size() >= MOST or d.get("spouse", false): return
+	# Those who go in anger with nowhere to go hear the bell.
+	if mood == "foe" and not sect: sect = Demonic.sect(g)
 	var p := d.duplicate(true)
 	for k: Array in [["task", {}], ["job", {}], ["gear", {}], ["bag", []], ["mission", -1], ["partner", -1], ["master", -1], ["student", -1], ["feud", -1], ["heart", -1], ["oath", {}], ["downed", false], ["hall", ""], ["packing", 0], ["demon", 0.0], ["despair", 0]]: p[k[0]] = k[1]
-	g.exiles.append({"id": d.id, "person": p, "sect": sect, "mood": mood, "why": _why(d), "since": g.time, "at": g.time + Rng.i(g, 9, 20) * Data.DAY, "state": "away", "times": 0})
+	g.exiles.append({"id": d.id, "person": p, "sect": sect, "mood": mood, "why": _why(d), "since": g.time, "at": g.time + Rng.i(g, 9, 20) * Data.DAY, "state": "away", "times": 0, "flags": Flags.marks(g), "form": g.battle.form})
 
 static func find(g: Dictionary, id: int) -> Dictionary:
 	for x: Dictionary in g.exiles: if x.id == id: return x
@@ -46,6 +48,7 @@ static func _home(g: Dictionary, x: Dictionary, loyal: float) -> void:
 	var d: Dictionary = x.person
 	g.exiles.erase(x)
 	d.erase("spouse")
+	if Demonic.on(d): d.fell.merge({"depth": 40.0, "known": true, "allowed": false}, true)
 	d.loyal = loyal
 	d.mood = 55.0
 	d.moodlets = []
@@ -80,7 +83,7 @@ static func daily(g: Dictionary) -> void:
 	if _busy(g): return
 	for x: Dictionary in g.exiles:
 		if x.state != "away" or g.time < x.at: continue
-		if x.mood == "foe" and x.sect and x.times == 0 and not g.raid_warned and Rng.chance(g, 0.45):
+		if x.mood == "foe" and x.sect and x.times < (2 if x.sect == Demonic.sect(g) else 1) and not g.raid_warned and Rng.chance(g, 0.8 if x.sect == Demonic.sect(g) else 0.45):
 			_lead(g, x)
 			return
 		x.times += 1
@@ -106,6 +109,12 @@ static func _lead(g: Dictionary, x: Dictionary) -> void:
 	g.raid_sect = x.sect
 	g.next_raid = g.time + int(1.4 * Data.DAY)
 	Sim.say(g, "A letter nailed to the gate, in a hand we know. %s is coming back, and not alone. “%s”" % [x.person.name, LINES[x.why]], "bad")
+	if Flags.told(g, x.sect, x.get("flags", [])): Sim.say(g, "%s helped to plant our flags, and knows where they stand. Flags moved since then will surprise them." % x.person.name, "bad")
+	# Nor have they forgotten how we like to stand.
+	if x.get("form", ""):
+		var st: Dictionary = g.sects[x.sect]
+		if not st.has("seen"): st.seen = {}
+		st.seen[x.form] = st.seen.get(x.form, 0.0) + 1.5
 
 static func leader(g: Dictionary) -> Dictionary:
 	for x: Dictionary in g.exiles: if x.state == "march" and x.sect == g.raid_sect: return x

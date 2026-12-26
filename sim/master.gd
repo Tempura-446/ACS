@@ -22,7 +22,7 @@ static func fresh(g: Dictionary) -> Dictionary:
 static func face(g: Dictionary) -> Dictionary:
 	var el: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if g.me.roots[a] >= g.me.roots[b] else b)
 	var law: String = g.me.get("law", "")
-	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el: law = l
+	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el and not Data.LAWS[l].has("lost"): law = l
 	return {"look": g.me.look, "law": law, "stage": maxi(5, g.me.get("stage", 5)), "mood": 60, "scars": [], "focus": "balanced"}
 
 static func them(g: Dictionary, h: Dictionary) -> Dictionary:
@@ -48,7 +48,7 @@ static func meet(g: Dictionary, sect: String) -> Dictionary:
 
 ## Whether one of our own may be courted: grown, free, of rank, and no family of the house.
 static func may_court(g: Dictionary, d: Dictionary) -> bool:
-	return d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
+	return d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and not d.get("past", {}).get("raised", false) and not d.traits.has("herbborn") and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
 
 static func notice(g: Dictionary, d: Dictionary) -> void:
 	if may_court(g, d): g.me.hearts.append({"who": d.id, "person": {}, "bond": clampf(d.loyal * 0.3, 5, 28), "state": "met", "since": g.time, "secret": false})

@@ -66,6 +66,7 @@ func _draw() -> void:
 		var e := Kin.entry(g, k)
 		if k == id: draw_rect(Rect2(_at[k] - Vector2(28, 34), Vector2(56, 68)), Look.GOLD, false, 2)
 		for l: Array in [["You" if k == Kin.ME else e.name.get_slice(" ", 1), 47, 15, Look.GOLD if k == id else Look.TEXT], ["" if k == Kin.ME else Kin.years(g, e), 61, 13, Look.MUTED]]:
+			l[0] = Zh.of(l[0])
 			var w := font.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2]).x
 			draw_string_outline(font, _at[k] + Vector2(-w / 2, l[1]), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], 5, Look.LACQUER)
 			draw_string(font, _at[k] + Vector2(-w / 2, l[1]), l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, l[2], l[3])

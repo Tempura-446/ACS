@@ -12,7 +12,7 @@ const HID := 10
 const SIZE := (IN + 1) * HID + (HID + 1) * 5
 
 ## What each sect leans towards, whatever the situation. It keeps them from fighting alike.
-const TEMPER := {"iron": {"press": 0.5}, "reed": {"lure": 0.5}, "cinder": {"hunt": 0.5}, "moss": {"brace": 0.5}, "kite": {"lure": 0.3, "hunt": 0.3}}
+const TEMPER := {"iron": {"press": 0.5}, "reed": {"lure": 0.5}, "cinder": {"hunt": 0.5}, "moss": {"brace": 0.5}, "kite": {"lure": 0.3, "hunt": 0.3}, "veil": {"hunt": 0.4, "lure": 0.2}}
 
 ## How they expect us to act next: what we do now, mixed with what we did after it in raids they have seen.
 static func expect(g: Dictionary) -> Array:

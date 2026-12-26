@@ -95,8 +95,9 @@ func _ensure_children() -> void:
 func sync_portrait() -> void:
 	_ensure_children()
 	_params = overlay_params(d)
+	var face := Pictures.face(d)
 	var entry := Portraits.pick(d)
-	_art.texture = Portraits.texture(entry)
+	_art.texture = face if face else Portraits.texture(entry)
 	var ec: Color = _params.el_color
 	var rc: Color = _params.realm_color
 	_mat.set_shader_parameter("el_color", Vector3(ec.r, ec.g, ec.b))
@@ -122,11 +123,27 @@ func _draw_frame() -> void:
 		return
 	if _params.is_empty():
 		_params = overlay_params(d)
+	# What the demonic way does to a face, once everyone knows. Until there is a picture for it, a stain rises from below.
+	var stained: bool = Demonic.openly(d)
+	if stained:
+		var deep := Demonic.deep(d)
+		var mark := Pictures.find("marks/" + ["stain", "deep", "lost"][deep], Vector2i(128, 160))
+		var at := Rect2(Vector2(2, 2), s - Vector2(4, 4))
+		if mark:
+			_overlay.draw_texture_rect(mark, at, false)
+		else:
+			var up: float = at.size.y * [0.25, 0.45, 0.7][deep]
+			var low: float = at.end.y - up
+			_overlay.draw_polygon(
+				PackedVector2Array([Vector2(at.position.x, low), Vector2(at.end.x, low), at.end, Vector2(at.position.x, at.end.y)]),
+				PackedColorArray([Color(0.35, 0.0, 0.08, 0.0), Color(0.35, 0.0, 0.08, 0.0), Color(0.35, 0.0, 0.08, 0.75), Color(0.35, 0.0, 0.08, 0.75)]))
 	var tier: int = int(_params.realm_tier)
 	var has_el: bool = bool(_params.has_el)
 	var el_col: Color = _params.el_color
 	var border_col: Color = Look.LINE
-	if tier == 2:
+	if stained:
+		border_col = Look.CINNABAR
+	elif tier == 2:
 		border_col = Color("9abeb6") if not has_el else el_col.lerp(Color("d6dfd8"), 0.55)
 	elif tier == 3:
 		border_col = frame
@@ -148,7 +165,7 @@ func _draw_frame() -> void:
 		return
 
 	# Inner hairline for refined lacquer depth
-	var inner_col := Color(border_col, 0.45) if tier >= 2 else Color(Look.LINE, 0.35)
+	var inner_col := Color(border_col, 0.45) if tier >= 2 or stained else Color(Look.LINE, 0.35)
 	_overlay.draw_rect(Rect2(Vector2(4.0, 4.0), s - Vector2(8.0, 8.0)), inner_col, false, 1.0)
 
 	# Ornate corner brackets for Foundation (2), Golden Core (3), and Endless celestial (4+)

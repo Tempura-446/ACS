@@ -12,6 +12,7 @@ var lush := PackedFloat32Array()
 var _grounds_sig := ""
 var _slow := 0.0
 var paint_plan: Array[Vector2i] = []
+var paint_flags := false  ## while flags are being planted
 var paint_ok := true
 var floor_layer := Node2D.new()
 var actors := Node2D.new()
@@ -37,8 +38,11 @@ var sight := 0.0
 var want_sight := false
 var ghost := {}
 var ghost_ok := false
+var marks: Array = []  ## where a spell could fall
+var mark_ink := Color.WHITE
 var _floats: Array[Dictionary] = []
 var _bolts: Array[Dictionary] = []
+var _showers: Array[Dictionary] = []  ## rain that somebody called
 var _rings: Array[Dictionary] = []  ## Qi spreading out from an art
 var _grain: NoiseTexture2D
 var _glow_tex: GradientTexture2D
@@ -49,6 +53,7 @@ signal burst_at(kind: String)
 
 var _mist: ColorRect
 var light := Effects.new()
+var war := WarLight.new()
 var _gloom := 0.0  ## how dark a tribulation has made the day
 
 func _init() -> void:
@@ -80,6 +85,7 @@ func _ready() -> void:
 	add_child(growth)
 	add_child(tiles)
 	add_child(floor_layer)
+	add_child(war.under)
 	actors.y_sort_enabled = true
 	add_child(actors)
 	glow.material = CanvasItemMaterial.new()
@@ -102,6 +108,7 @@ func _ready() -> void:
 	add_child(_wet)
 	add_child(tint)
 	add_child(light)
+	add_child(war)
 
 func show_game(game: Dictionary) -> void:
 	g = game
@@ -120,6 +127,7 @@ func show_game(game: Dictionary) -> void:
 	_rings.clear()
 	_bolts.clear()
 	light.live.clear()
+	war.clear()
 	light.storm = {}
 	selected = -1
 	ghost = {}
@@ -270,7 +278,17 @@ func refresh(dt: float, moving: bool) -> void:
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
 		f.show_as([Studio.look_key(d), pose])
-		if d.gear.has("beast"): _beast(d, seen, dt, moving)
+		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
+	if not War.on(g): _garden(seen, dt, moving)
+	for x: Dictionary in g.get("flags", []):
+		var id := "f%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			if ci.key[1]: ci.draw_set_transform(Vector2(10, 0), 1.25, Vector2(1, 1))
+			ci.draw_texture(BeastView.flag_picture(ci.key[0]), Vector2(-24, -66)))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.modulate = Color(0.6, 0.6, 0.6) if x.down else (Color(1.12, 1.1, 1.05) if x.until > g.time else Color(0.86, 0.86, 0.86))
+		f.show_as([x.el, x.down])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		var id := "g%d" % u.id
@@ -282,6 +300,16 @@ func refresh(dt: float, moving: bool) -> void:
 		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
+	if not War.on(g):
+		for p: Dictionary in g.cell:
+			var id := "p%d" % p.id
+			seen[id] = true
+			var fresh := not figs.has(id)
+			var f := _fig(id, actors, func(ci: Figure) -> void:
+				Art.sprite(ci, "shadow")
+				ci.draw_texture(Studio.me.picture(p.person, ci.key), Vector2(-48, -72)))
+			_place(f, p.pos, dt, fresh, false, false)
+			f.show_as("stand")
 	for e: Dictionary in g.enemies:
 		var id := "e%d" % e.id
 		seen[id] = true
@@ -290,6 +318,9 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, ci.key))
 		f.show_as(sprite_name)
+		if Realm.fighting(g) and not e.human:
+			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
+			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
 	for id: String in figs.keys():
 		if not seen.has(id) and (full or id[0] not in ["o", "w"]):
@@ -302,6 +333,8 @@ func refresh(dt: float, moving: bool) -> void:
 	for q in _rings: q.age += dt
 	_rings = _rings.filter(func(q: Dictionary) -> bool: return q.age < 0.5)
 	for b in _bolts: b.age += dt
+	for r in _showers: r.age += dt
+	_showers = _showers.filter(func(r: Dictionary) -> bool: return r.age < 3.0)
 	_bolts = _bolts.filter(func(b: Dictionary) -> bool: return b.age < 0.25)
 	for id: int in _talk.keys():
 		_talk[id][1] += dt
@@ -315,6 +348,7 @@ func refresh(dt: float, moving: bool) -> void:
 		if who: light.storm = {"pos": Art.iso(who.pos + Vector2(0.5, 0.5)), "wave": g.trib.wave}
 	else: light.storm = {}
 	light.tick(dt)
+	war.tick(dt, g, figs)
 	tint.color = sky()
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
@@ -332,9 +366,61 @@ func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 			return
 		var k: float = 0.55 + ci.key[1] * 0.09
 		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
-		Art.sprite(ci, ci.key[0]))
+		BeastView.paint(ci, ci.key))
 	_place(f, d.pos + Vector2(-0.75, 0.55), dt * 0.45, fresh, moving and not d.task.is_empty() and not d.task.path.is_empty(), false)
-	f.show_as([b.kind, b.tier])
+	f.show_as([b.kind, b.tier, b.get("form", ""), b.get("rise", "")])
+
+## Those who belong to nobody, or were told to stay, wander about the beast garden and go for whoever comes near it.
+func _garden(seen: Dictionary, dt: float, moving: bool) -> void:
+	var r := Beasts.garden(g)
+	var mid := Vector2(r.x + 1.5, r.y + 1.0) if r else Vector2(World.center(g)) + Vector2(3, 3)
+	var them: Array = g.den.duplicate()
+	for d: Dictionary in g.disciples: if Beasts.of(d).get("duty", "") == "guard": them.append(d.gear.beast)
+	for b: Dictionary in them:
+		var id := "m%d" % b.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			var k: float = 0.55 + ci.key[1] * 0.09
+			ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
+			BeastView.paint(ci, ci.key))
+		var turn: float = floorf(g.time / 90.0 + b.id * 0.37) * 2.4 + b.id
+		var leaping: bool = g.time - b.get("leap", -99) < 12 and b.has("at")
+		var at: Vector2 = b.at if leaping else mid + Vector2(cos(turn) * 2.6, sin(turn) * 2.1)
+		_place(f, at, dt * (1.0 if leaping else 0.14), fresh, moving, false)
+		f.show_as([b.kind, b.tier, b.form, b.rise])
+	for x: Dictionary in g.eggs:
+		if Person.find(g, x.who): continue
+		var id := "n%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			ci.draw_set_transform(Vector2(0, -8), 0, Vector2(0.7, 0.7))
+			BeastView._egg(ci, Look.EL[ci.key]))
+		f.position = Art.iso(mid + Vector2(-0.4 + x.id % 3 * 0.5, 0.5))
+		f.show_as(x.el)
+
+## The lines between the flags of a formation, brighter while it burns, and a ring around its weak point.
+func _lines() -> void:
+	var planting: bool = paint_flags
+	for x: Dictionary in Flags.figures(g):
+		var pts := PackedVector2Array()
+		for p: Vector2 in x.hull: pts.append(Art.iso(p + Vector2(0.5, 0.5)))
+		var c: Color = {"kill": Look.EL.metal, "thunder": Look.EL.fire, "wall": Look.EL.earth, "mist": Look.EL.water, "spring": Look.EL.wood, "five": Look.GOLD}.get(x.kind, Look.MUTED)
+		if pts.size() > 3 and (x.lit or planting): over.draw_colored_polygon(pts.slice(0, -1), Color(c, (0.07 + 0.03 * sin(Time.get_ticks_msec() / 500.0)) if x.lit else 0.06))
+		over.draw_polyline(pts, Color(c.lightened(0.25), 0.8 if x.lit else (0.5 if planting else 0.22)), 2.2 if x.lit else 1.4, true)
+		var eye := Flags.by_id(g, x.eye)
+		if eye and x.kind and (planting or g.enemies) and (not War.on(g) or g.away.get("eye", false)):
+			var at := Art.iso(Flags.where(eye) + Vector2(0.5, 0.5))
+			var ring := PackedVector2Array()
+			for i in 25: ring.append(at + Vector2.from_angle(i * TAU / 24) * Vector2(20, 10))
+			over.draw_polyline(ring, Look.CINNABAR.lightened(0.2), 2.2, true)
+			_label(at + Vector2(0, 22), "Weak point", 14, Look.CINNABAR.lightened(0.35))
+	if not planting: return
+	for i: int in g.met.size():
+		var m: Dictionary = g.met[i]
+		var at := Art.iso(Vector2(m.x, m.y) + Vector2(0.5, 0.5))
+		for s: float in [-1.0, 1.0]: over.draw_line(at - Vector2(12, 6 * s), at + Vector2(12, 6 * s), Color(Look.CINNABAR, 0.85), 3, true)
+		if i == 0: _label(at + Vector2(0, 30), "The last raid met us here", 15, Look.CINNABAR.lightened(0.4))
 
 ## Children play around whichever parent is home, and grow a little every day.
 func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
@@ -410,7 +496,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
 	var area := Rect2(World.room_rect(r))
-	var busy: bool = not tower and (r.id == selected or g.disciples.any(func(d: Dictionary) -> bool: return area.has_point(d.pos + Vector2(0.5, 0.5))))
+	var busy: bool = not tower and (r.id == selected or g.disciples.any(func(d: Dictionary) -> bool: return area.has_point(d.pos + Vector2(0.5, 0.5))) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
 	var hiding := _anyone_behind(area)
@@ -480,6 +566,8 @@ func night() -> float:
 	return clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.5, 21.5, h), 0, 1)
 
 func sky() -> Color:
+	# No sun reaches a secret realm. It has a light of its own.
+	if Realm.fighting(g): return Color(0.74, 0.74, 0.84).lerp(Look.EL[g.realm.el], 0.34).lerp(Color(1.35, 1.3, 1.2), light.flash())
 	var c := Color.WHITE.lerp(Color(0.42, 0.52, 0.80), night())
 	var h := Brain.hour(g)
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
@@ -496,6 +584,7 @@ func _effect(x: Dictionary) -> void:
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
 		"rise": burst("great" if x.big else "rise", x.pos, Look.EL[x.el].lightened(0.3))
 		"layer": _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": Look.EL[x.el].lightened(0.35), "age": 0.0, "size": 19})
+		"rain": _showers.append({"pos": x.pos, "age": 0.0})
 		"broke", "ascend": burst(x.kind, x.pos)
 		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
 		"art":
@@ -503,10 +592,23 @@ func _effect(x: Dictionary) -> void:
 			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 78), "text": x.text, "color": col, "age": 0.0, "size": 19})
 			_rings.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)), "color": col, "age": 0.0, "wide": {"sweep": 90.0, "roar": 100.0, "ward": 34.0, "mend": 60.0, "strike": 44.0}.get(x.power, 26.0)})
 			sound.emit("hit")
+		"joint":
+			var up := Vector2(0, 26)
+			war.joint(x.from.map(func(p: Vector2) -> Vector2: return _mid(p) - up), _mid(x.pos) - up, x.to.map(func(p: Vector2) -> Vector2: return _mid(p) - up), WarLight.ink(x.el, x.foe))
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 92), "text": x.text, "color": WarLight.ink(x.el, x.foe).lightened(0.3), "age": -0.4, "size": 23})
+			shake = maxf(shake, 0.45)
+			sound.emit("thunder")
+		"bolt" when x.get("el", ""):
+			war.beam(_mid(x.pos) - Vector2(0, 30), _mid(x.to) - Vector2(0, 22), WarLight.ink(x.el), x.get("with", ""))
+			sound.emit("tap")
 		"bolt":
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
 			sound.emit("tap")
-		_: _floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": _ink(x), "age": 0.0, "size": 21 if x.get("el", "") else (13 if x.get("weak", false) else 16)})
+		_:
+			if x.kind == "hit" and not x.get("weak", false) and (x.text as String).is_valid_int(): war.spark(_mid(x.pos) - Vector2(0, 24), WarLight.ink(x.get("el", "")) if x.get("el", "") else Color("ffcf7a"), 0.8 if x.get("el", "") else 0.55)
+			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": _ink(x), "age": 0.0, "size": 21 if x.get("el", "") else (13 if x.get("weak", false) else 16)})
+
+static func _mid(p: Vector2) -> Vector2: return Art.iso(p + Vector2(0.5, 0.5))
 
 ## A blow that beats the other element is written large in its own colour; one that is beaten, small and grey.
 func _ink(x: Dictionary) -> Color:
@@ -532,6 +634,9 @@ func float_text(pos: Vector2, text: String, color: Color) -> void:
 
 func _draw_glow() -> void:
 	if g.is_empty(): return
+	for x: Dictionary in g.get("flags", []):
+		if x.down or x.until <= g.time: continue
+		glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(x.x + 0.5, x.y + 0.5)) - Vector2(38, 70), Vector2(76, 84)), false, Color(Look.EL[x.el].lightened(0.2), 0.8))
 	var k := night()
 	if k > 0.05:
 		for r: Dictionary in g.rooms:
@@ -549,6 +654,7 @@ func _draw_glow() -> void:
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:
+	text = Zh.of(text)
 	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)
 	var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 	over.draw_string_outline(font, at - Vector2(w / 2, 0), text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, 5, Color(Look.INK, 0.85))
@@ -560,9 +666,12 @@ func _bubble(at: Vector2, text: String, a: float) -> void:
 	if z < 0.55: return
 	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
 	var lines := PackedStringArray([""])
-	for word: String in text.split(" "):
-		if lines[-1] and font.get_string_size(lines[-1] + " " + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
-		else: lines[-1] += (" " if lines[-1] else "") + word
+	# Chinese breaks between any two characters, but never before a full stop or a comma.
+	text = Zh.of(text)
+	var gap := "" if Zh.on else " "
+	for word: String in Zh.words(text) if Zh.on else text.split(" "):
+		if lines[-1] and font.get_string_size(lines[-1] + gap + word, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x > 158: lines.append(word)
+		else: lines[-1] += (gap if lines[-1] else "") + word
 	var w := 0.0
 	for l in lines: w = maxf(w, font.get_string_size(l, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x)
 	var box := Vector2(w + 14, lines.size() * 16 + 9)
@@ -612,21 +721,9 @@ func _banner(at: Vector2) -> void:
 	over.draw_colored_polygon(cloth, Look.CINNABAR)
 	over.draw_polyline(cloth, Look.INK, 1.2, true)
 
-## A faint line around those who fight as one.
-func _formed(all: Array, mark: String, tint: Color) -> void:
-	var pts := PackedVector2Array()
-	for x: Dictionary in all:
-		if not figs.has(mark % x.id): continue
-		for i in 8: pts.append(figs[mark % x.id].position + Vector2.from_angle(i * TAU / 8) * Vector2(30, 15))
-	if pts.size() < 24: return
-	var hull := Geometry2D.convex_hull(pts)
-	over.draw_colored_polygon(hull.slice(0, -1), Color(tint, 0.07))
-	over.draw_polyline(hull, Color(tint, 0.55), 1.6, true)
-
 func _draw_over() -> void:
 	if g.is_empty(): return
-	if g.enemies and g.battle.now.get("us", ""): _formed(g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight"), "d%d", Look.EL.water)
-	if g.enemies and g.battle.now.get("them", ""): _formed(g.enemies, "e%d", Look.CINNABAR)
+	if g.get("flags", []) or paint_flags: _lines()
 	for r: Dictionary in g.rooms:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
@@ -662,12 +759,27 @@ func _draw_over() -> void:
 		for i in range(1, 5): pts.append((b.a as Vector2).lerp(b.b, i / 5.0) + Vector2(randf_range(-6, 6), randf_range(-6, 6)))
 		pts.append(b.b)
 		over.draw_polyline(pts, Color("bff8f2", 1 - b.age * 4), 2.5, true)
+	for r in _showers:
+		var a := clampf(minf(r.age * 3, (3.0 - r.age) * 2), 0, 1)
+		var c := Art.iso(r.pos + Vector2(0.5, 0.5))
+		for i in 7: over.draw_circle(c + Vector2((i - 3) * 38, -150 + absf(i - 3) * 6 + sin(r.age * 2 + i) * 3), 34 - absf(i - 3) * 4, Color(0.5, 0.56, 0.64, 0.3 * a))
+		for i in 90:
+			var x := fposmod(i * 71.3, 260.0) - 130
+			var fall := fposmod(i * 37.7 + r.age * 420, 150.0)
+			var at := c + Vector2(x - fall * 0.12, -140 + fall + sqrt(maxf(0, 1 - pow(x / 130, 2))) * (fposmod(i * 13.1, 120.0) - 60))
+			over.draw_line(at, at + Vector2(-1.4, 11), Color(0.75, 0.87, 0.97, 0.6 * a), 1.4)
 	for q in _rings:
 		var u: float = q.age / 0.5
 		var pts := PackedVector2Array()
 		for i in 33: pts.append(q.pos + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * q.wide * sqrt(u))
 		over.draw_polyline(pts, Color(q.color, 1 - u), 5 * (1 - u) + 1, true)
 	for f in _floats: _label(f.pos - Vector2(0, f.age * 26), f.text, f.get("size", 16), Color(f.color, 1.2 - f.age))
+	for at: Vector2 in marks:
+		var c := Art.iso(at + Vector2(0.5, 0.5))
+		var pts := PackedVector2Array()
+		var wide := 22.0 + 3.0 * sin(Time.get_ticks_msec() / 160.0)
+		for i in 33: pts.append(c + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * wide)
+		over.draw_polyline(pts, mark_ink, 3, true)
 	for p in paint_plan: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE), Color(Look.GOLD if paint_ok else Look.CINNABAR, 0.5))
 	if ghost:
 		var at := Vector2(ghost.x, ghost.y)
