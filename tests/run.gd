@@ -39,6 +39,9 @@ func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
 	return {}
 
 func test_chinese() -> void:
+	Zh.turn(true)
+	for k: String in Furnace.SIMPLES: ok(RegEx.create_from_string("[A-Za-z]").search(Zh.of(Furnace.SIMPLES[k].text)) == null, "Chinese for the words about %s" % k)
+	Zh.turn(false)
 	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
 	Zh.on = true
 	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为知交。"], ["%s", "%s"],
