@@ -92,7 +92,7 @@ func _open(game: Dictionary) -> void:
 	g = game
 	voice.forget()
 	hud.g = g
-	Zh.leave([g.sect, g.me.name])
+	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
 	cam.zoom = Vector2(1.1, 1.1)
 

@@ -29,6 +29,7 @@ func _today() -> void:
 	if Roam.on(g): h.body.add_child(h.btn("Our own journey 云游", h.roam.show))
 	if g.cell: h.body.add_child(h.btn("Prisoners", h.cell.show))
 	_quest()
+	_story()
 	h.body.add_child(h.section("The year 四时"))
 	h.body.add_child(h.live(h.lab("", 16), "text", func() -> String: return Year.text(g)))
 	var soon := Year.next(g)
@@ -92,6 +93,14 @@ func _wait() -> void:
 	h.close_sheet()
 	h.main.wait()
 
+## Where the long scroll stands.
+func _story() -> void:
+	if not Story.open(g): return
+	var s: Dictionary = g.story
+	var line := "The scroll is still rolled up." if s.chapter == 0 else "Chapter %d: %s" % [s.chapter, Scroll.CHAPTERS[s.chapter].name]
+	var who: String = "%s, %s" % [s.name, Story.foe(g).name] if s.known else "%d clues, and %d people it might be" % [s.clues.size(), Story.left(g).size()]
+	h.body.add_child(h._card(h.col([h.lab("The long scroll 长卷", 18, Look.GOLD, true), h.lab(line, 17), h.lab(who if s.chapter else "Something will come of it.", 16, Look.MUTED)], 0), h.story.show))
+
 func _orders() -> void:
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
 	for k: String in Steward.STANDING:
@@ -133,6 +142,7 @@ func _go(id: String, where: String) -> void:
 		"court": h.court.show()
 		"aegis": h.aegis.show()
 		"charts": h.charts.show()
+		"story": h.story.show()
 		"justice": h.justice.show()
 		"market": h.stores.show("Market")
 		"people": h.show_people()

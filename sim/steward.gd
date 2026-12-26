@@ -52,6 +52,7 @@ static func asks(g: Dictionary) -> Array:
 		var party := _fit(g).slice(0, 2)
 		if Afoot.problem(g, party.map(func(d: Dictionary) -> int: return d.id), m, "guard"): party = []
 		if party or m.to < 0: add.call("beset%d" % m.id, "%s is beset by bandits" % Afoot.name_of(g, m), -19, [["Send %s, %d%%" % [Region.names(party), Afoot.odds(g, party, m, "guard")], "send"]] if party else [])
+	if Story.open(g) and Story.left(g).size() == 1 and Story.name_problem(g) == "": add.call("story", "We could name the one behind it all", -22)
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
 		var top := champion(g)
 		add.call("cup%d" % g.cup.next, "Choose a champion", -2, [["Send %s" % Lives.short(top), "send"]] if top else [])
@@ -263,6 +264,7 @@ static func _lay(g: Dictionary) -> void:
 
 ## id: [title, what it means, where to go]. In the order in which they would matter.
 const LESSONS := {
+	"story": ["Somebody is behind this", "Whoever is working against us has four marks out of eight, and every clue is one of them. Decide what to keep watch over: whatever they try there is caught, and leaves a certain clue. Name them early, and you have the better of them for the rest of the story.", "story"],
 	"law": ["Choosing a law", "A disciple who has gathered enough Qi needs a law to go further. Each law follows one element. Pick the one that matches their strongest root: the number beside the element is how well they will do.", "person"],
 	"raid": ["Something is coming", "Attackers are a day away. People fight if Guard is switched on in their Work tab, and ward towers shoot by themselves. Anyone below a third of their health falls back.", "people"],
 	"world": ["Beyond the pass", "World shows the lands around us and five other sects. Send up to three people to explore, and watch the odds. Gifts and trade make friends, and friends send fighters.", "world"],
@@ -320,6 +322,7 @@ const LESSONS := {
 
 static func _due(g: Dictionary, id: String) -> bool:
 	match id:
+		"story": return Story.open(g) and g.story.chapter >= 1 and not g.story.clues.is_empty() and not g.story.known
 		"law": return g.disciples.any(func(d: Dictionary) -> bool: return not d.law and d.qi >= 40)
 		"raid": return g.raid_warned
 		"world": return Region.open(g)

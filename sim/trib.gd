@@ -32,6 +32,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if d.traits.has("skyfriend"): out.append(["Friend of thunder", 20])
 	if Relics.has(d, "eel"): out.append(["Lightning knows this skin", 25])
 	if d.get("clear_sky", false): out.append(["The sky knows their name", 35])
+	if Fate.sum(g, "ward"): out.append(["Our fate", int(Fate.sum(g, "ward"))])
 	if Relics.weight(g): out.append(["Heaven counts our treasures", -12 * Relics.weight(g)])
 	if Person.sum(d, "trib"): out.append(["Law, body and runes", roundi(Person.sum(d, "trib"))])
 	if d.stage > 6 and Golden.number(d.core) in [1, 2, 3]: out.append(["A core of the %s" % Data.CORES[d.core][0], 12 - Golden.number(d.core) * 3])

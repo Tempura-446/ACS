@@ -266,14 +266,15 @@ static func _thunder(g: Dictionary, d: Dictionary) -> void:
 static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "") -> void:
 	var k := Elements.edge(el, e.get("el", ""))
 	if by and Battle.evens(g): k = maxf(k, 1.0)
-	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) if by else 1.0)
+	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
 	if e.hp > 0 or not g.enemies.has(e): return
 	Battle.fell(g, e, by)
 	g.enemies.erase(e)
-	Captives.take(g, e, by)
+	if e.get("story", false): Story.fell(g)
+	else: Captives.take(g, e, by)
 	if e.get("exile", -1) >= 0: Saga.down(g, e.exile)
 	_give_back(g, e)
 	Relics.fell(g, e, by)
@@ -396,6 +397,7 @@ static func _won(g: Dictionary) -> void:
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, 1)
 	_schedule(g)
+	Story.after(g, true)
 
 static func _schedule(g: Dictionary) -> void:
 	g.raiding = false
@@ -419,7 +421,7 @@ static func _schedule(g: Dictionary) -> void:
 			g.raid_kind = "rival"
 	if g.raid_sect and g.sects[g.raid_sect].rel <= -45 and g.time > [40, 26, 16][g.hard] * Data.DAY and Rng.chance(g, 0.45): g.raid_kind = "siege"
 
-static func _leave(g: Dictionary, text: String) -> void:
+static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 	for e: Dictionary in g.enemies.duplicate():
 		if e.get("loot", {}) or e.get("item", {}): g.band.lost = true
 		Relics.stolen(g, e.get("item", {}), g.band.get("kind", ""))
@@ -432,6 +434,7 @@ static func _leave(g: Dictionary, text: String) -> void:
 	if g.band.get("kind", "") == "thief": g.raiding = false
 	else: _schedule(g)
 	Sim.say(g, text, "info")
+	Story.after(g, false, robbed)
 
 ## Where an attacker is heading: a person, the stores, a building, or away with what they took.
 static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
@@ -621,12 +624,12 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 static func _rob(g: Dictionary) -> void:
 	if War.on(g): return
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
-	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.")
+	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.", true)
 
 static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	var k := Elements.edge(el, Elements.guards(d))
 	if Battle.evens(g): k = minf(k, 1.0)
-	raw *= k * Battle.theirs(g, d) * (Battle.PACE if Battle.on(g) else 1.0)
+	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d) * (Battle.PACE if Battle.on(g) else 1.0)
 	if g.disciples.any(func(o: Dictionary) -> bool: return not o.downed and Relics.has(o, "gate") and o.pos.distance_to(d.pos) < 5.5): raw *= 0.6
 	if d.slip > 0 and Rng.chance(g, d.slip):
 		d.slip = maxf(0, d.slip - 0.25)
@@ -663,7 +666,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}
-	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d):
+	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d) and not Fate.spares(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
 		g.band.dead = g.band.get("dead", 0) + 1
 		Sim.say(g, ("%s died in the secret realm." if Realm.fighting(g) else "%s died on the road, far from home." if Roam.here(g) else "%s was killed on their mountain." if War.on(g) else "%s was killed defending the sect.") % d.name, "bad")
@@ -675,7 +678,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g))
+	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g)
 
 ## Raiders talk. A sect that buried people is left with less worth taking; on Merciless, one that never bleeds draws bigger bands.
 static func _turn(g: Dictionary) -> void:
@@ -754,6 +757,10 @@ static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 
 ## Someone we used to know, walking in front.
 static func _head(g: Dictionary, at: Vector2i, n: int) -> void:
+	_old_friend(g)
+	Story.head(g)
+
+static func _old_friend(g: Dictionary) -> void:
 	var x := Saga.leader(g)
 	if x.is_empty() or g.enemies.any(func(e: Dictionary) -> bool: return e.get("exile", -1) == x.id): return
 	var d: Dictionary = x.person

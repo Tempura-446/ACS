@@ -6971,3 +6971,317 @@ func test_old_saves_get_a_world_to_walk() -> void:
 	eq(g.hermits.size(), 4, "hermits hide")
 	eq(g.outer.n, 0, "no hands yet")
 	ok(g.roam.is_empty() and g.towns.is_empty(), "and nobody is on the road")
+
+# --- the long scroll ---
+
+const SCROLL_DO := ["stones", "rice", "wood", "stone", "herbs", "clue", "hear", "heart", "seal", "foe", "mood", "loyal", "insight", "demon", "fame", "chart", "hurt", "flag", "pct"]
+
+## Turns the pages without waiting for the days in between. `pick` answers an event with a number. Stops at the last gate.
+func _pages(g: Dictionary, pick: Callable, most := 400) -> void:
+	for _i in most:
+		if g.story.ending or g.event.get("beat", "") == "last": return
+		if g.event:
+			var opts: Array = Events.view(g).options
+			for o: Array in opts: ok(o[0] != "" and not o[0].contains("%s") and not o[1].contains("%s") and not o[1].contains("%d"), "a choice reads well: %s / %s" % [o[0], o[1]])
+			ok(not Events.view(g).text.contains("%"), "a page reads well: %s" % Events.view(g).text)
+			var i: int = pick.call(g, opts)
+			if not opts[i][2]: i = range(opts.size()).filter(func(k: int) -> bool: return opts[k][2])[0]
+			Events.choose(g, i)
+			continue
+		if g.story.march:
+			g.story.march.led = true
+			g.battle.held = "sword"
+			Story.fell(g)
+			Story.after(g, true)
+		g.raid_warned = false
+		g.next_raid = g.time + 9 * Data.DAY
+		g.time = maxi(g.time + Data.HOUR, g.story.next)
+		g.goal = 20
+		Story.hourly(g)
+
+func test_story_words() -> void:
+	var sets := {}
+	for k: String in Scroll.FOES:
+		var f: Dictionary = Scroll.FOES[k]
+		eq(f.marks.size(), 4, "%s has four marks" % k)
+		var key: Array = f.marks.duplicate()
+		key.sort()
+		ok(not sets.has(str(key)), "%s cannot be taken for another once everything is known" % k)
+		sets[str(key)] = k
+		for m: String in f.marks: ok(Scroll.MARKS.has(m), "mark %s exists" % m)
+		for a: String in f.acts: ok(Scroll.ACTS.has(a), "act %s exists" % a)
+		ok(Battle.FORMS.has(f.form) and f.el in Data.ELS, "%s can fight" % k)
+	var flags := {}
+	for k: String in Scroll.SCENES:
+		var v: Dictionary = Scroll.SCENES[k]
+		for side: Dictionary in [v] + ([v.bad] if v.has("bad") else []):
+			eq(side.options.size(), 3, "%s offers three ways" % k)
+			for o: Dictionary in side.options:
+				for part: Dictionary in [o.do, o.get("fail", {})]: for x: String in part: ok(x in SCROLL_DO, "%s: %s means something" % [k, x])
+				eq(o.do.has("pct"), o.has("fail"), "%s: a gamble can go wrong" % k)
+				if o.do.has("flag"): flags[o.do.flag] = v.ch
+	for k: String in Scroll.SCENES:
+		var need: String = Scroll.SCENES[k].get("need", "letter")
+		ok(need == "letter" or flags.get(need, 9) < Scroll.SCENES[k].ch, "%s can come back" % k)
+	for ch in range(1, 5): ok(Scroll.SCENES.values().filter(func(v: Dictionary) -> bool: return v.ch == ch and not v.has("need")).size() >= Story.BEATS[ch], "chapter %d never runs dry" % ch)
+	for k: String in Scroll.FATES: ok(not Fate.text({"id": k, "great": true}).contains("%d"), "card %s reads well" % k)
+
+func test_story_off() -> void:
+	var g := staffed(5, 5, 3)
+	g.next_event = g.time + 99 * Data.DAY
+	run_to(g, 5)
+	ok(not Story.on(g), "there is no story unless it is asked for")
+	ok(g.event.get("id", "") != "story", "and nothing of it ever comes up")
+	var old := game(3)
+	old.erase("story")
+	Sim.upgrade(old)
+	ok(not Story.on(old) and not Story.open(old), "an older sect goes on without one")
+
+func test_story_chapters() -> void:
+	var told := {}
+	for s in 7:
+		var foe: String = Scroll.FOES.keys()[s]
+		var g := staffed(20 + s, 6, 5)
+		Story.begin(g, "plain", ["fight"] if foe == "echo" else [], {"master": "Old Name", "look": 77} if foe == "echo" else {}, foe)
+		g.stock.spirit = 200
+		_pages(g, func(_g: Dictionary, opts: Array) -> int: return Rng.i(g, 0, mini(2, opts.size() - 1)))
+		eq(g.event.get("beat", ""), "last", "%s comes to the gate" % foe)
+		eq(g.story.chapter, 5, "after five chapters")
+		eq(g.story.fates.size(), 4, "with four cards of fate in our hands")
+		ok(g.story.known, "and everybody knows who it is")
+		eq(g.story.beaten, 2, "they were beaten twice on the way")
+		if foe == "echo": eq(g.story.name, "Old Name", "the former master has the name of the last one")
+		told[str(g.story.seen)] = true
+		ok(Events.view(g).options.size() == 4, "four ways are laid out at the end")
+	eq(told.size(), 7, "no two games tell the same story")
+
+func test_story_endings() -> void:
+	for i in 5:
+		var g := staffed(40 + i, 6, 5)
+		Story.begin(g)
+		g.stock.spirit = 400
+		_pages(g, func(_g: Dictionary, _o: Array) -> int: return 0)
+		var n := Person.everyone(g).size()
+		g.story.heart = 14
+		g.story.seal = 14
+		g.stock.spirit = 100
+		if i == 3:
+			Admission.season(g.disciples[0], 7)
+			g.disciples[0].core = "gold"
+		var open_: Array = Events.view(g).options
+		ok(open_[3][2] == (i == 3), "only a golden core can rise")
+		match i:
+			0, 4:
+				Events.choose(g, 0)
+				ok(g.story.march.final, "they come with everything")
+				Sim.step(g)
+				ok(g.raid_warned, "and the scouts know it at once")
+				g.next_raid = g.time
+				Combat.step(g)
+				var head: Array = g.enemies.filter(func(e: Dictionary) -> bool: return e.get("story", false))
+				eq(head.size(), 1, "one of them walks in front")
+				ok(Story.final(g) and head[0].hp > strength_of(g) * 1.4, "and is stronger than the rest")
+				if i == 0:
+					for e: Dictionary in g.enemies.duplicate(): Combat._hit_enemy(g, e, 1e6, g.disciples[0])
+					Combat.step(g)
+				else: Combat._rob(g)
+			1, 2: while not g.story.ending:
+				if g.event.is_empty(): g.event = {"id": "story", "beat": "last"}
+				g.stock.spirit = 100
+				g.story.march = {}
+				Events.choose(g, i)
+			3: Events.choose(g, 3)
+		var want: String = ["fight", "friend", "seal", "ascend", "fall"][i]
+		eq(g.story.ending, want, "the story ends: %s" % want)
+		eq(g.story.march, {}, "nobody is on the way any more")
+		if i == 1: ok(Person.everyone(g).any(func(d: Dictionary) -> bool: return d.name == g.story.name), "the enemy has moved in")
+		if i == 3: ok(g.risen == 1 and Person.everyone(g).size() == n - 1 and Story.weight(g) > 1.0, "one rose, and the world is harder")
+		g.event = {}
+		for _d in 40:
+			g.time += Data.DAY
+			Story.hourly(g)
+			Story.daily(g)
+		eq(g.event, {}, "nothing follows after the end")
+
+func strength_of(g: Dictionary) -> float: return Combat.strength(g)[0]
+
+func test_story_clues() -> void:
+	var right := 0
+	var hearsay := [0, 0]
+	for s in 60:
+		var g := staffed(100 + s, 4, 2)
+		Story.begin(g)
+		g.story.chapter = 1
+		ok(Story.name_problem(g) != "", "nobody is accused out of nothing")
+		eq(Story.left(g).size(), 6, "six people it might be")
+		for _i in 2: Story._hear(g)
+		for c: Dictionary in g.story.clues: hearsay[int(c.mark in Story.foe(g).marks)] += 1
+		eq(Story.left(g).size(), 6, "hearsay clears nobody")
+		for _i in 4: Story._clue(g)
+		eq(Story.left(g), [g.story.foe], "four marks leave one name")
+		eq(Story.sure(g).size(), 4, "and they are the right marks")
+		var wrong: String = Story.suspects(g).filter(func(k: String) -> bool: return k != g.story.foe)[0]
+		var might: float = g.story.foe_might
+		ok(not Story.accuse(g, wrong) and g.story.foe_might > might, "a wrong name helps them")
+		ok(not Story.accuse(g, g.story.foe), "and nobody listens for some days")
+		g.time += 5 * Data.DAY
+		might = g.story.foe_might
+		if Story.accuse(g, g.story.foe): right += 1
+		ok(g.story.known and g.story.foe_might < might and g.story.heart == 1, "the right one sets them back")
+		eq(g.event.get("beat", ""), "told", "and they answer")
+	eq(right, 60, "every enemy can be named")
+	ok(hearsay[1] > hearsay[0] * 1.5 and hearsay[0] > 10, "hearsay is right more often than not %s" % [hearsay])
+
+func test_story_acts() -> void:
+	var caught := 0
+	for k: String in Scroll.ACTS:
+		var seen := [false, false]
+		for s in 60:
+			var g := staffed(200 + s, 6, 3)
+			Story.begin(g)
+			g.story.chapter = 2
+			g.stock.spirit = 40
+			g.stock.rice = 60
+			Story.watch(g, Scroll.ACTS[k].at)
+			if s % 2: Story.watch(g, "land" if Scroll.ACTS[k].at != "land" else "stores")
+			g.story.clues = []
+			Story._act(g)
+			if g.story.acts.is_empty(): continue
+			var a: Dictionary = g.story.acts[0]
+			ok(not a.text.contains("%s") and not a.text.contains("%%"), "what happened reads well: %s" % a.text)
+			if a.kind != k: continue
+			seen[int(a.foiled)] = true
+			eq(a.foiled, Scroll.ACTS[k].at == g.story.watch, "whoever is watched for is caught")
+			if a.foiled:
+				caught += 1
+				eq(g.story.clues.filter(func(c: Dictionary) -> bool: return c.sure).size(), 1, "and leaves a clue")
+			elif k == "steal": ok(g.stock.spirit < 40, "stones are gone")
+			elif k == "poison": ok(g.stock.rice < 60, "rice is gone")
+			elif k == "sap": ok(Story.sapped(g) and Cultivation.qi_reasons(g, g.disciples[0], {}).any(func(r: Array) -> bool: return r[0] == "Pegs in the ley line"), "the mountain breathes less")
+		ok(seen[0] and seen[1], "%s can happen, and can be caught" % k)
+	var g := staffed(9, 4, 2)
+	Story.begin(g)
+	eq(Story.hunch(g).values().reduce(func(a: int, b: int) -> int: return a + b, 0) / 10, 10, "where they may strike adds up")
+
+func test_story_learns() -> void:
+	var g := staffed(12, 6, 4)
+	Story.begin(g)
+	g.story.chapter = 2
+	g.story.march = {"final": false, "led": true, "fell": false, "at": 0}
+	g.battle.held = "sword"
+	Story.after(g, true)
+	eq(g.story.learnt.form, "sword", "they remember what beat them")
+	g.hard = 1
+	Story._march(g, false)
+	eq(Story.form(g, "sword"), Battle.answer("sword"), "and come with the answer to it")
+	Battle.prepare(g)
+	eq(g.battle.foe.form, Battle.answer("sword"), "in the field as well")
+	g.next_raid = g.time
+	Combat.step(g)
+	var e: Dictionary = g.enemies.filter(func(x: Dictionary) -> bool: return x.get("story", false))[0]
+	eq(e.name, "The one in the mask", "nobody knows them yet")
+	if g.story.learnt.el: ok(Elements.edge(g.story.learnt.el, e.el) < 1.0, "dressed against our blows")
+	Combat._hit_enemy(g, e, 1e6, g.disciples[0])
+	ok(g.story.ending == "" and g.cell.is_empty(), "they are neither dead nor taken")
+	# A raid of beasts gets in first: they set out again.
+	Story._march(g, false)
+	g.enemies = []
+	g.raiding = false
+	g.event = {}
+	g.raid_kind = "beast"
+	g.next_raid = g.time + 9 * Data.DAY
+	g.time += 3 * Data.DAY
+	Story.hourly(g)
+	ok(g.raid_kind == "rival" and g.next_raid - g.time < 2 * Data.DAY, "they are still on their way")
+
+func test_story_fates() -> void:
+	var g := staffed(31, 5, 3)
+	Story.begin(g, "plain", ["fall", "seal", "ascend", "friend", "fight"], {"master": "A", "look": 1, "foe": "elder"})
+	ok(g.story.foe != "elder", "not the same enemy twice running")
+	for k: String in Scroll.FATES:
+		var before := g.duplicate(true)
+		Fate.take(before, {"id": k, "great": Scroll.FATES[k].bright})
+		eq(Fate.held(before).size(), 1, "%s is held" % k)
+		before.time += Data.DAY
+		Sim.upgrade(before)
+		Fate.daily(before)
+		for d: Dictionary in before.disciples: Fate.demon(before, d)
+	var d: Dictionary = g.disciples[0]
+	var plain: Array = [Cultivation.qi_rate(g, d, {}), Cultivation.odds(g, d, false).chance, Brain._pace(g, d, "craft")]
+	for k: String in ["rivers", "doors", "hands", "debt", "ashes", "still"]: Fate.take(g, {"id": k, "great": false})
+	ok(Cultivation.qi_rate(g, d, {}) > plain[0] and Cultivation.odds(g, d, false).chance > plain[1] and Brain._pace(g, d, "craft") > plain[2], "fate can be felt")
+	var had: int = g.stock.spirit
+	Fate.daily(g)
+	eq(g.stock.spirit, had - 2, "a debt is paid every morning")
+	g.stock.spirit = 0
+	Fate.daily(g)
+	eq(g.stock.spirit, 0, "as long as there is something to pay with")
+	g.story.chapter = 2
+	ok(Fate.spares(g, d) and not Fate.spares(g, d), "the ashes save one in a chapter")
+	g.story.chapter = 3
+	ok(Fate.spares(g, d), "and another in the next")
+	d.demon = 90.0
+	Fate.demon(g, d)
+	eq(d.demon, 50.0, "still water")
+	for _i in 40:
+		var cards := Fate.deal(g)
+		eq(cards.size(), 3, "three cards")
+		ok(cards.all(func(c: Dictionary) -> bool: return not Fate.held(g).any(func(x: Dictionary) -> bool: return x.id == c.id)), "none we have")
+		ok(cards.filter(func(c: Dictionary) -> bool: return Scroll.FATES[c.id].price > 0).size() <= 1, "one with a price at most")
+	var shut := staffed(32, 3)
+	Story.begin(shut)
+	for _i in 40: ok(Fate.deal(shut).all(func(c: Dictionary) -> bool: return Scroll.FATES[c.id].lock == ""), "some cards wait for another life")
+
+func test_story_cycle() -> void:
+	var was := Cycle.path
+	Cycle.path = "user://cycle_test.save"
+	DirAccess.remove_absolute(Cycle.path)
+	eq(Cycle.open(), [], "the first life opens nothing")
+	var g := staffed(3, 4, 3)
+	Story.begin(g)
+	Story.finish(g, "fall")
+	ok(Cycle.record(g) and not Cycle.record(g), "an ending is written down once")
+	Cycle._read = ""
+	eq(Cycle.open(), ["fall"], "and read again")
+	eq(Cycle.book().last.sect, g.sect, "with the name of the sect")
+	var f := FileAccess.open(Cycle.path, FileAccess.WRITE)
+	f.store_string("not a book at all, only words")
+	f.close()
+	Cycle._read = ""
+	eq(Cycle.open(), [], "a spoiled book is an empty one")
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.path = was
+	Cycle._read = ""
+	for k: String in Scroll.STARTS:
+		var n := game(8)
+		var had: int = n.disciples.size()
+		var purse: int = n.stock.spirit
+		Story.begin(n, k)
+		match k:
+			"ashes": ok(n.disciples[0].stage == 2 and n.disciples[0].insight == 40, "someone remembers")
+			"pupil": ok(n.disciples.size() == had + 1 and n.disciples[-1].loyal >= 80, "a fourth")
+			"five": eq(Fate.deal(n).size(), 5, "five cards")
+			"above":
+				eq(n.stock.spirit, purse + 10, "a gift from above")
+				n.time = n.story.next
+				Story.hourly(n)
+				eq(n.event.get("beat", ""), "fate", "and a card at once")
+				Events.choose(n, 0)
+				ok(n.story.fates.size() == 1 and n.story.chapter == 0, "before the first chapter")
+
+func test_story_kept() -> void:
+	var g := staffed(77, 5, 4)
+	Story.begin(g)
+	_pages(g, func(_g: Dictionary, o: Array) -> int: return mini(1, o.size() - 1), 25)
+	var path := "user://story_test.save"
+	ok(SaveGame.store(g, path), "a story is saved")
+	var back := SaveGame.load_game(path)
+	eq(back.story, g.story, "and comes back as it was")
+	eq(back.event, g.event, "at the same page")
+	DirAccess.remove_absolute(path)
+	# The last disciple becoming the master is not the end of the sect; everyone being gone is.
+	g.event = {}
+	for d: Dictionary in g.disciples.duplicate(): Person.remove(g, d, false)
+	ok(g.story.ending == "", "nobody has said so yet")
+	Sim.step(g)
+	eq(g.story.ending, "fall", "an empty mountain is an ending")

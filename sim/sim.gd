@@ -53,6 +53,7 @@ static func upgrade(g: Dictionary) -> void:
 	Flags.fresh(g)
 	Aegis.fresh(g)
 	Charts.fresh(g)
+	Story.fresh(g)
 	Justice.fresh(g)
 	Laws.fresh(g)
 	Talisman.fresh(g)
@@ -161,7 +162,9 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
-	if g.lost: return
+	if g.lost:
+		Story.lost(g)
+		return
 	# While the master walks the world, whoever holds the seal answers what anybody could answer.
 	if g.event and Roam.on(g) and not Roam.here(g) and Roam.ordinary(g): Roam.decide(g)
 	if g.event or g.trib or g.bout: return
@@ -201,6 +204,7 @@ static func step(g: Dictionary) -> void:
 		Spells.hourly(g)
 		Faith.hourly(g)
 		Quest.hourly(g)
+		Story.hourly(g)
 		Year.hourly(g)
 		Outer.hourly(g)
 		Afoot.hourly(g)
@@ -213,6 +217,7 @@ static func step(g: Dictionary) -> void:
 			Realm.daily(g)
 			Furnace.daily(g)
 			Charts.daily(g)
+			Story.daily(g)
 			Region.daily(g)
 			Lives.daily(g)
 			Board.daily(g)

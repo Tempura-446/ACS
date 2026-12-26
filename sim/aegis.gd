@@ -127,7 +127,7 @@ static func reasons(g: Dictionary) -> Array:
 	return out
 
 static func most(g: Dictionary) -> float:
-	return maxf(60, reasons(g).reduce(func(v: float, x: Array) -> float: return v + x[1], 0.0))
+	return (1.0 + Fate.sum(g, "aegis") / 100.0) * maxf(60, reasons(g).reduce(func(v: float, x: Array) -> float: return v + x[1], 0.0))
 
 # --- raising it ---
 
