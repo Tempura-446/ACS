@@ -1,7 +1,7 @@
 class_name Tales
 ## Stories written as data. Each option lists what it does; the text shown to the player is made from that same list,
 ## so a choice can never say one thing and do another.
-## at: "home", "road", "roam" (met on foot by the master), or a kind of place. sect: [lowest, highest] relations of a sect that fits. two: needs a second person.
+## then: [tale, days] calls another one later. at: "home", "early" (the first weeks at home), "after" (called by another tale), "road", "roam" (met on foot by the master), or a kind of place. sect: [lowest, highest] relations of a sect that fits. two: needs a second person.
 ## Effects: gain {res: n}, pill {id: n}, mood [text, n] for everyone, mine [text, n], insight / qi for those present,
 ## learn (one person), hurt %, bond, rel, power, scar, relic, item [slot, tier], beast tier, reveal, recruit, raid, lose_day,
 ## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
@@ -10,6 +10,47 @@ class_name Tales
 ## Tales marked "called" never come by chance: something in the rules begins them.
 
 const LIST := {
+	# --- the first weeks: once each, and what comes of them ---
+	"oldstep": {"at": "early", "once": true, "title": "The forty-first step", "text": "{who} counts the stair every morning. Yesterday it had forty steps. Today there are forty-one, and the new one is worn smooth in the middle.",
+		"options": [{"label": "Lift it and look", "chance": 60, "win": {"gain": {"spirit": 4}, "then": ["oldstep2", 5]}, "fail": {"hurt": 20, "then": ["oldstep2", 5]}}, {"label": "Bow to it, and step over", "insight": 3, "then": ["oldstep2", 5]}, {"label": "Use the stone for the walls", "gain": {"stone": 10}}]},
+	"oldstep2": {"at": "after", "once": true, "title": "The step comes to supper", "text": "An old man none of us know is sitting where the step used to be. He says forty was always too few, and asks {who} what is for supper.",
+		"options": [{"label": "Give him a full bowl", "gain": {"rice": -3}, "learn": 8, "mood": ["The old man of the stair laughed", 5]}, {"label": "Ask what he is guarding", "chance": "heart", "win": {"reveal": 2, "learn": 4}, "fail": {"mine": ["He would not say", -4]}}, {"label": "Ask him to go", "gain": {"stone": 8}, "mine": ["The stair feels longer now", -4]}]},
+	"fox": {"at": "early", "once": true, "title": "Something ate the rice", "text": "Small wet footprints lead from the rice jar to the edge of the wood. They stop in the middle of open grass.",
+		"options": [{"label": "Leave a bowl out tonight", "gain": {"rice": -2}, "then": ["fox2", 4]}, {"label": "{who} keeps watch", "chance": 55, "win": {"gain": {"hide": 3}, "mine": ["I caught the rice thief", 5]}, "fail": {"mine": ["Up all night for nothing", -5], "then": ["fox3", 4]}}, {"label": "Put a stone on the lid", "mood": ["We laughed about the thief", 2]}]},
+	"fox2": {"at": "after", "once": true, "title": "Paid in full", "text": "The bowl by the wood has been washed. Beside it lie herbs tied with a red hair, and one of them does not grow within a hundred li.",
+		"options": [{"label": "Fill the bowl again", "gain": {"herbs": 6, "rice": -2}, "then": ["fox4", 7]}, {"label": "Brew them for everyone", "qi": 14}, {"label": "Keep them, and put the bowl away", "gain": {"herbs": 9}}]},
+	"fox3": {"at": "after", "once": true, "title": "The thief is offended", "text": "Every left shoe in the sect is up a tree. On the lowest branch hangs {who}'s hat, with a bite out of it.",
+		"options": [{"label": "Say sorry to the wood", "gain": {"rice": -2}, "then": ["fox4", 6]}, {"label": "Climb up, all of us", "mood": ["The morning of the shoes", 7], "hurt": 10}]},
+	"fox4": {"at": "after", "once": true, "title": "A guest with a tail", "text": "Someone small in a borrowed robe stands at the gate and says they are certainly a person. The robe has a tail.",
+		"options": [{"label": "Let them stay with {who}", "beast": 1, "mood": ["The fox at the gate", 5]}, {"label": "Ask for a gift, and let them go", "item": ["charm", 1]}, {"label": "Agree that they are a person", "insight": 5, "mood": ["The master kept a straight face", 6]}]},
+	"fieldbell": {"at": "early", "once": true, "goal": 1, "title": "A bell under the field", "text": "The hoe rang. {who} has cleared a hand's width of green bronze and says it is still humming.",
+		"options": [{"label": "Dig for a day", "gain": {"rice": -3}, "then": ["fieldbell2", 3]}, {"label": "Ring it with the hoe again", "chance": 45, "win": {"qi": 16}, "fail": {"mood": ["The ringing would not stop", -4]}}, {"label": "Plant around it", "insight": 2}]},
+	"fieldbell2": {"at": "after", "once": true, "title": "What the bell says", "text": "It is out of the ground and as tall as a child. Two lines are cut into it, and the second has been scratched away by someone in a hurry.",
+		"options": [{"label": "Hang it, and ring it at dawn", "mood": ["Our own bell at dawn", 9]}, {"label": "Study the scratches", "chance": "heart", "win": {"item": ["manual", 1]}, "fail": {"learn": 3}}, {"label": "Melt it for ore", "gain": {"ore": 7}}]},
+	"bet": {"at": "early", "once": true, "two": true, "title": "The bucket wager", "text": "{who} says a true cultivator can carry two full buckets up the stair without spilling. {other} says a true cultivator would build a well.",
+		"options": [{"label": "Let them race", "chance": 50, "win": {"pair": ["The bucket race", 8], "bond": 14}, "fail": {"pair": ["Wet to the bone", -3], "bond": 8}}, {"label": "Carry a pair yourself", "mood": ["The master carried water", 6], "loyal": 2}, {"label": "Tell them to build the well", "gain": {"stone": -6}, "mood": ["Water without the stair", 8]}]},
+	"lamp": {"at": "early", "once": true, "goal": 2, "title": "A light across the valley", "text": "For three nights a lamp has burned on the far slope, where nobody lives. Tonight it moved when {who} waved.",
+		"options": [{"label": "Answer it with a lamp of ours", "gain": {"wood": -3}, "then": ["lamp2", 4]}, {"label": "Send {who} across", "chance": 60, "win": {"reveal": 1, "learn": 4}, "fail": {"hurt": 25}}, {"label": "Put out the fires tonight", "mood": ["A dark and quiet night", -2], "insight": 2}]},
+	"lamp2": {"at": "after", "once": true, "title": "The one with the lamp", "text": "They have come over the river, thin as a reed, lamp in hand. They were waiting to see whether anybody up here was kind before they asked for anything.",
+		"options": [{"label": "There is always room", "recruit": true}, {"label": "Give rice for the road", "gain": {"rice": -4}, "mood": ["We were kind to the one with the lamp", 6], "reveal": 1}, {"label": "Ask for the lamp", "item": ["charm", 1], "mood": ["We took a lamp from someone cold", -8]}]},
+	"snore": {"at": "early", "once": true, "title": "The mountain snores", "text": "It is not {who}. We checked. It comes from under the floor, slow as the tide, and it stops when anyone says so.",
+		"options": [{"label": "Breathe along with it", "chance": "heart", "win": {"qi": 18, "insight": 2}, "fail": {"mine": ["I fell asleep sitting up", -2]}}, {"label": "Sing it a lullaby", "mood": ["We sang to the mountain", 6]}, {"label": "Stamp on the floor", "chance": 40, "win": {"gain": {"stone": 14}}, "fail": {"mood": ["It snored louder", -3], "hurt": 8}}]},
+	"letterseat": {"at": "early", "once": true, "goal": 1, "title": "A letter to the last master", "text": "The letter is addressed to the master of this mountain and is ninety years old. The carrier apologises for the delay.",
+		"options": [{"label": "Read it aloud", "insight": 3, "then": ["letterseat2", 6]}, {"label": "Write an answer", "gain": {"spirit": -1}, "then": ["letterseat2", 6]}, {"label": "Burn it unread", "mine": ["Some things are finished", 4]}]},
+	"letterseat2": {"at": "after", "once": true, "title": "Ninety years of interest", "text": "A clerk with ink on both sleeves lays an abacus on our table. The last master lent them something. They would like to pay it back before the sum has a name.",
+		"options": [{"label": "Take it in stones", "gain": {"spirit": 9}}, {"label": "Take it in books", "item": ["manual", 1]}, {"label": "Forgive the debt", "loyal": 4, "insight": 4, "mood": ["The master let ninety years go", 7]}]},
+	"cookoff": {"at": "early", "once": true, "goal": 2, "two": true, "title": "Two spoons, one pot", "text": "{who} and {other} have both salted the soup, each believing the other never would.",
+		"options": [{"label": "Everyone finishes their bowl", "mood": ["The soup of two spoons", -3], "bond": 16}, {"label": "Give it to the pigs of the village", "gain": {"rice": -3, "hide": 2}}, {"label": "Name it after them both", "pair": ["A soup with our names", 9], "bond": 8}]},
+	"kite": {"at": "early", "once": true, "goal": 1, "title": "Kite without a string", "text": "A paper kite has hung above the roof since noon with no wind and no string. Something is written on its belly.",
+		"options": [{"label": "{who} climbs up to read it", "chance": 60, "win": {"learn": 7}, "fail": {"hurt": 22, "learn": 3}}, {"label": "Tie a string to it", "mood": ["A kite of our own", 6]}, {"label": "Send a question up beside it", "gain": {"wood": -2}, "reveal": 1}]},
+	"sword": {"at": "early", "once": true, "goal": 3, "title": "A sword in the ice cellar", "text": "A sword stands in the block the river left, point down. {who} says it was not there yesterday, and that it is warm.",
+		"options": [{"label": "Melt it out slowly", "gain": {"wood": -8}, "then": ["sword2", 3]}, {"label": "Break the ice", "chance": 45, "win": {"item": ["weapon", 1]}, "fail": {"hurt": 30}}, {"label": "Leave it to whoever left it", "insight": 4}]},
+	"sword2": {"at": "after", "once": true, "title": "It wants a name", "text": "The ice is water now. The sword will not leave the floor for anyone except {who}, and then only to the height of a knee.",
+		"options": [{"label": "Name it together", "item": ["weapon", 2], "mine": ["It let me lift it", 8]}, {"label": "Let {who} sleep beside it", "learn": 9, "demon": 4}, {"label": "Give it back to the river", "qi": 20}]},
+	"tax": {"at": "early", "once": true, "goal": 3, "title": "The tax on clouds", "text": "A man in an official hat has measured our clouds and finds that we owe for eleven. The hat is a little too large.",
+		"options": [{"label": "Pay for one, as a sample", "gain": {"spirit": -1}, "mood": ["The cloud tax", 6]}, {"label": "Ask to see the ruler", "chance": 65, "win": {"gain": {"spirit": 4}, "learn": 3}, "fail": {"gain": {"herbs": -2}}}, {"label": "Tax him for the stair", "chance": 50, "win": {"gain": {"spirit": 3}, "mood": ["We taxed the taxman", 7]}, "fail": {"mood": ["He wrote it all down", -3]}}]},
+	"rainroof": {"at": "early", "once": true, "goal": 1, "two": true, "title": "One dry corner", "text": "The roof leaks everywhere but in one corner. {who} and {other} both got there first.",
+		"options": [{"label": "Mend the roof tonight", "gain": {"wood": -6}, "mood": ["Dry beds", 7]}, {"label": "Everyone into the corner", "bond": 18, "mood": ["All of us in one corner", 3]}, {"label": "Meditate in the rain", "qi": 12, "mood": ["The master and the rain", -3]}]},
 	# --- at home ---
 	"envoy": {"at": "home", "sect": [-14, 59], "guest": "Envoy", "goal": 3, "title": "A letter with a ribbon", "text": "An envoy of the {sect} bows exactly as low as manners require. {leader} would like to know what kind of neighbours we are.",
 		"options": [{"label": "Pour the good tea", "gain": {"herbs": -3}, "rel": 12}, {"label": "Offer a trade of small gifts", "gain": {"wood": -12, "spirit": 3}, "rel": 4}, {"label": "Ask about the roads", "reveal": 2}]},
@@ -393,6 +434,7 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("house"): out.append("closeness %+d" % o.house)
 	if o.has("partways"): out.append("they become a sect of their own, %s" % ("and a friend" if o.partways > 0 else "and no friend of ours"))
 	if o.has("lose_day"): out.append("a day's delay")
+	if o.has("then"): out.append("something may come of it")
 	return ", ".join(out)
 
 static func choose(g: Dictionary, i: int) -> void:
@@ -508,6 +550,7 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
 	if o.has("house") and g.peak: g.peak.bond = clampf(g.peak.bond + o.house, 0, 100)
 	if o.has("partways") and g.peak: Peak.part(g, o.partways > 0)
+	if o.has("then"): g.later.append({"id": o.then[0], "at": g.time + int(o.then[1] * Rng.between(g, 0.8, 1.3) * Data.DAY), "who": e.who})
 	if o.has("lose_day") and trip:
 		if Roam.here(g): g.time += o.lose_day * Data.DAY
 		else: trip.at += o.lose_day * Data.DAY

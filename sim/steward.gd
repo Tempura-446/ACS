@@ -15,7 +15,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true}
+	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -210,6 +210,74 @@ static func defenders(g: Dictionary, s: Dictionary) -> Array:
 	var party := _fit(g).filter(func(d: Dictionary) -> bool: return d.id != g.cup.who).slice(0, 2)
 	return party if party and Region.problem(g, party.map(func(d: Dictionary) -> int: return d.id), s, "hold") == "" else []
 
+# --- a word to everyone ---
+
+## What the whole sect can be told at once 传令: [name, what they do, the focus it means].
+const CALLS := {
+	"arms": ["To arms", "Everyone trains, and meets raiders first", "guard"],
+	"doors": ["Closed doors", "Everyone meditates and studies", "cultivate"],
+	"harvest": ["All hands", "Everyone builds, farms and gathers", "labor"],
+}
+
+## Tells everyone at home, and remembers what each was doing. "" sends them back to it. Whoever has been told something
+## else since keeps to that.
+static func call_all(g: Dictionary, k: String) -> void:
+	var now: Dictionary = g.standing.call
+	if now:
+		for d: Dictionary in Person.everyone(g):
+			if not now.was.has(d.id) or d.focus != CALLS[now.kind][2]: continue
+			d.focus = now.was[d.id][0]
+			d.prio = now.was[d.id][1].duplicate()
+	g.standing.call = {}
+	if not k: return
+	var was := {}
+	for d: Dictionary in g.disciples:
+		was[d.id] = [d.focus, d.prio.duplicate()]
+		Person.set_focus(d, CALLS[k][2])
+	g.standing.call = {"kind": k, "was": was}
+
+# --- someone else at the desk ---
+
+## Who could keep the desk: anyone at home who has begun to cultivate, the most trusted and best spoken first.
+static func aides(g: Dictionary) -> Array:
+	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.loyal + a.rank * 20 > b.loyal + b.rank * 20)
+	return out
+
+## Whoever keeps the desk, when they are here and fit to. {} otherwise, and everything waits for the master again.
+static func aide(g: Dictionary) -> Dictionary:
+	for d: Dictionary in g.disciples: if d.id == g.standing.aide and not d.downed: return d
+	return {}
+
+static func set_aide(g: Dictionary, id: int) -> void:
+	g.standing.aide = id
+	var d := aide(g)
+	if d.is_empty(): return
+	Person.feel(g, d, "Trusted with the desk", 6, 3)
+	Sim.say(g, "%s keeps the desk from today." % d.name, "good", d.id)
+
+## The small matters, answered without the master. Each is written down, to be read later.
+static func _aided(g: Dictionary) -> void:
+	if aide(g).is_empty(): return
+	var list := simple(g)
+	for a: Dictionary in asks(g):
+		var kind: String = (a.key as String).rstrip("0123456789")
+		if a.acts and (kind == "idle" or kind == "order" and not _big(g, a)): list.append([a, a.acts[0][1]])
+	for x: Array in list:
+		var how: String = x[0].acts.filter(func(y: Array) -> bool: return y[1] == x[1])[0][0]
+		if settle(g, x[0], x[1]): g.standing.did.append({"t": g.time, "text": x[0].text, "how": how})
+	while g.standing.did.size() > 30: g.standing.did.remove_at(0)
+
+## What was settled at the desk within the last day, the newest first.
+static func did(g: Dictionary) -> Array:
+	var out: Array = g.standing.did.filter(func(x: Dictionary) -> bool: return g.time - x.t < Data.DAY)
+	out.reverse()
+	return out
+
+## An order for gear in numbers takes the forge for days, so nobody accepts it but the master.
+static func _big(g: Dictionary, a: Dictionary) -> bool:
+	return g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)
+
 # --- standing orders ---
 
 ## How much of something is never sold, whoever asks.
@@ -226,7 +294,7 @@ static func hourly(g: Dictionary) -> void:
 				"rank": if st.rank: settle(g, a, "yes")
 				"ready": if st.work: settle(g, a, "give")
 				"order":
-					if st.work and not (g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)): settle(g, a, "take")
+					if st.work and not _big(g, a): settle(g, a, "take")
 				"pray":
 					var how := _pray(g, a) if st.pray else ""
 					if how: settle(g, a, how)
@@ -235,6 +303,7 @@ static func hourly(g: Dictionary) -> void:
 					var s := Region.site(g, int(a.key.trim_prefix("land")))
 					var party := defenders(g, s)
 					if st.land and party and g.disciples.size() > 3 and not g.enemies and Region.odds(g, party, s, "hold") > 50: settle(g, a, "send")
+	_aided(g)
 	if int(g.time / Data.HOUR) % 24 == HOUR: _lay(g)
 
 static func a_raise(g: Dictionary, id: int) -> int:

@@ -1312,7 +1312,7 @@ func test_every_tale() -> void:
 					g.event = {}
 					for res: String in g.stock: Roam.trip(g).loot[res] = 60
 					e = {"trip": g.roam.trip, "site": wild.id, "sect": ""}
-				elif t.at != "home":
+				elif not t.at in ["home", "early", "after"]:
 					var kind: String = t.at if t.at != "road" else "ruin"
 					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
 					s.ready = 0
@@ -6203,6 +6203,56 @@ func test_seats() -> void:
 				seen[l[1]] = true
 			eq(seen.size(), n, form + " leaves nobody out")
 
+## Somebody else can keep the desk: small things are answered and written down, great ones are not, and it stops when they go.
+func test_aide() -> void:
+	var g := game(5)
+	g.goal = 12
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	d.stage = 1
+	d.law = "greenwood"
+	o.law = ""
+	o.qi = 60.0
+	ok(Steward.aides(g).has(d) and not Steward.aides(g).has(o), "only those who cultivate can keep the desk")
+	Steward.hourly(g)
+	ok(not o.law, "nothing is settled while nobody keeps it")
+	Steward.set_aide(g, d.id)
+	Steward.hourly(g)
+	ok(o.law != "", "a law is chosen for them")
+	ok(Steward.did(g).any(func(x: Dictionary) -> bool: return "law" in x.text), "and it is written down: %s" % [g.standing.did])
+	o.stage = 4
+	o.path = ""
+	Steward.hourly(g)
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "fork%d" % o.id), "a fork in the way still waits for the master")
+	d.downed = true
+	ok(Steward.aide(g).is_empty(), "nobody keeps the desk from a sickbed")
+	d.downed = false
+	Person.remove(g, d, false)
+	o.law = ""
+	o.stage = 0
+	Steward.hourly(g)
+	ok(not o.law and Steward.aide(g).is_empty(), "it stops when they are gone")
+
+## A tale of the first weeks can call another one some days later, and never comes twice.
+func test_later_tales() -> void:
+	var g := game(9)
+	put(g, "dorm")
+	Tales.begin(g, ["fox"], {})
+	var who: int = g.event.who
+	Tales.choose(g, 0)
+	ok(g.later.size() == 1 and g.later[0].id == "fox2", "a bowl of rice is remembered")
+	ok("fox" not in Tales.pool(g, "early"), "and it is not told twice")
+	g.time = g.later[0].at + 1
+	g.next_event = 0
+	g.enemies = []
+	Events.step(g)
+	ok(g.event.get("id", "") == "fox2" and g.event.who == who and g.later.is_empty(), "the answer comes some days later: %s" % [g.event])
+	var old := game(9)
+	old.time = 40 * Data.DAY
+	old.next_event = 0
+	Events.step(old)
+	ok(old.next_event - old.time >= 1.8 * Data.DAY, "later the days have their old pace")
+
 func test_settle_simple() -> void:
 	var g := staffed(3, 4, 2)
 	for d: Dictionary in g.disciples: d.spells = {}
@@ -7372,7 +7422,106 @@ func test_guard() -> void:
 	f.close()
 	Guard.begin()
 	ok(Guard.crashed, "a spoiled trail does no harm")
+	var g := game()
+	g.enemies = [{}, {}]
+	Guard.beat(g)
+	g.enemies = []
+	Guard.beat(g)
+	ok("fight of %d" % (g.disciples.size() + 2) in Guard.so_far(), "a fight is measured: %s" % Guard.so_far())
 	Guard.mark("closed")
+
+## The stores can be lent to everyone at once, for a purpose, and collected again. Nobody loses anything of their own.
+func test_outfit() -> void:
+	var g := game(8)
+	var sword := Items.make(g, "weapon", "sword", 3)
+	var flute := Items.make(g, "weapon", "flute", 1)
+	var own := Items.make(g, "weapon", "spear", 0)
+	Items.receive(g, g.disciples[0], own)
+	g.vault.append_array([sword, flute, Items.make(g, "armor", "mail", 2), Items.make(g, "charm", "mirror", 2)])
+	var all: int = g.vault.size() + 1
+	var count := func() -> int: return g.vault.size() + g.disciples.reduce(func(v: int, d: Dictionary) -> int: return v + d.gear.size() + d.bag.size(), 0)
+	ok(Items.outfit(g, "battle") >= 2, "battle gear is lent out")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.gear.get("weapon", {}) == sword) and sword.loan, "the best sword among it")
+	eq(count.call(), all, "nothing is lost")
+	Items.outfit(g, "quiet")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.gear.get("charm", {}).get("kind", d.gear.get("charm", {}).get("shape", "")) == "mirror"), "a mirror for those who sit")
+	eq(count.call(), all, "still nothing is lost")
+	Items.outfit(g)
+	ok(g.vault.size() == all - 1 and g.disciples[0].gear.weapon == own, "all of it comes back, and their own spear is in their hand")
+
+func test_call_all() -> void:
+	var g := game(8)
+	Person.set_focus(g.disciples[1], "alchemy")
+	var was: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio.duplicate()])
+	Steward.call_all(g, "arms")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
+	Steward.call_all(g, "doors")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
+	Steward.call_all(g, "")
+	eq(g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio]), was, "and back to what each was doing")
+	Steward.call_all(g, "arms")
+	Person.set_focus(g.disciples[0], "labor")
+	Steward.call_all(g, "")
+	eq(g.disciples[0].focus, "labor", "whoever was told something else keeps to it")
+
+## Every page of the handbook can be read in both languages, the secret ones stay shut until met, and names are found in text.
+func test_codex() -> void:
+	Ledger.path = "user://ledger_test.save"
+	DirAccess.remove_absolute(Ledger.path)
+	var ids := {}
+	var n := 0
+	for s: String in Codex.SHELVES:
+		ok(Codex.shelf(s).size() > 2, "%s has something on it" % s)
+		for e: Dictionary in Codex.shelf(s):
+			n += 1
+			ok(not ids.has(e.id) and e.name and e.text and not e.text.any(func(t: String) -> bool: return "%" in t.replace("% ", "").replace("%.", "").replace("%,", "").replace("%;", "") or "{" in t), "%s reads well: %s" % [e.id, e.text])
+			ids[e.id] = true
+	print("  pages in the handbook: %d" % n)
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]{2,}")
+	for s: String in Codex.SHELVES:
+		for t: String in Codex.SHELVES[s]: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+		for e: Dictionary in Codex.shelf(s): for t: String in [e.name] + e.text: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+	for id: String in Ledger.DEEDS: for t: String in Ledger.DEEDS[id]: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+	ok(Codex.named(Zh.of("Greenwood Breathing"), true).any(func(e: Dictionary) -> bool: return e.id == "law:greenwood"), "a law is found by its Chinese name")
+	Zh.turn(false)
+	var got := Codex.named("They sat in the Meditation hall with Greenwood Breathing")
+	ok(got.any(func(e: Dictionary) -> bool: return e.id == "law:greenwood") and got.any(func(e: Dictionary) -> bool: return e.id == "room:hall"), "two names in one sentence")
+	ok(Codex.named("nothing of note").is_empty(), "and none where there is none")
+	var g := game(4)
+	var secret := Codex.find("relic:snowless")
+	ok(Codex.closed(secret) and Codex.named("Snowless").is_empty(), "a treasure nobody has met stays a blank page")
+	g.treasures.list.snowless.at = "ours"
+	put(g, "dorm")
+	put(g, "kitchen")
+	var new: Array = Ledger.look(g)
+	ok("roof" in new and "legend" in new and "core" not in new, "deeds are noticed: %s" % [new])
+	ok(not Codex.closed(secret), "and its page fills in")
+	eq(Ledger.look(g), [], "each only once")
+	Ledger._read = ""
+	ok(Ledger.done("roof") and Ledger.met("relic:snowless"), "they are kept for the next game")
+	for id: String in Ledger.DEEDS: Ledger._did(g, id)
+
+func test_save_places() -> void:
+	var was := SaveGame.spot
+	SaveGame.spot = 1
+	ok(SaveGame.at() == "user://sect2.save" and SaveGame.at(0) == "user://sect.save", "the first place is where the save always was")
+	for x: String in ["", ".old", ".day1", ".day2", ".day3"]: DirAccess.remove_absolute(SaveGame.at() + x)
+	eq(SaveGame.places()[1], {}, "nothing stands there")
+	var g := game(3)
+	g.sect = "Second"
+	ok(SaveGame.store(g) and SaveGame.load_game().sect == "Second" and SaveGame.places()[1].sect == "Second", "a sect is kept in the place in use")
+	ok(SaveGame.free_spot() != 1, "which is no longer free")
+	var bytes := SaveGame.pack(g)
+	ok(SaveGame.unpack(bytes) == g, "a copy is the same sect, in %d KB" % (bytes.size() / 1024))
+	for bad: PackedByteArray in [PackedByteArray(), PackedByteArray([1, 2, 3]), bytes.slice(0, 200), "CLOUDROOT1".to_ascii_buffer(), SaveGame.pack({"v": 1})]: eq(SaveGame.unpack(bad), {}, "anything else is not opened")
+	var huge := bytes.duplicate()
+	huge.encode_u32(10, 0xffffffff)
+	eq(SaveGame.unpack(huge), {}, "nor one that claims to be enormous")
+	g.v = Data.SAVE_VERSION + 1
+	eq(SaveGame.unpack(SaveGame.pack(g)), {}, "nor one from a newer game")
+	DirAccess.remove_absolute(SaveGame.at())
+	SaveGame.spot = was
 
 func test_earlier_saves() -> void:
 	var p := "user://days.save"
