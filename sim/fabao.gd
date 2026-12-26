@@ -54,7 +54,7 @@ static func things(g: Dictionary) -> Array:
 		for x: String in WORTH: if Data.GEAR[it.slot][it.kind].has(x): st = x if it.slot == "charm" else st
 		if it.slot == "armor": st = "armor"
 		var el := Items.element(it)
-		out.append({"key": "item_%d" % it.id, "name": it.name, "stat": st, "power": "cover" if st == "armor" else ("mend" if st == "health" else ("sweep" if it.kind in ["fan", "spear", "bell"] else ("stun" if it.kind in ["hammer", "gourd"] else "strike"))), "el": el if el in Data.ELS else "earth", "soul": it.tier * 0.4 + Items.grade(it) * 0.08, "item": it.id})
+		out.append({"key": "item_%d" % it.id, "name": it.name, "stat": st, "power": "cover" if st == "armor" else ("mend" if st == "health" else ("sweep" if it.kind in ["fan", "spear", "bell"] else ("stun" if it.kind in ["hammer", "gourd"] else "strike"))), "el": el if el in Data.ELS else "earth", "soul": it.tier * 0.4 + Items.grade(it) * 0.08, "item": it.id, "was": it.kind})
 	return out
 
 static func thing(g: Dictionary, key: String) -> Dictionary:
@@ -174,7 +174,7 @@ static func _finish(g: Dictionary) -> void:
 	var tier := tier_for(d, t, r.star, Rng.between(g, -0.25, 0.45)) if d else 2
 	var it := {"id": g.next_id, "slot": "charm", "kind": KIND, "tier": tier, "grade": Items.roll_grade(g, d.skills.craft + r.star * 3 if d else 6.0), "maker": d.name if d else "", "loan": false, "hidden": false, "el": t.el,
 		"name": t.name if t.has("item") else "%s %s" % [Rng.pick(g, Arts.WORDS[t.el][0]), t.name],
-		"fab": {"key": t.key if not t.has("item") else "item", "stat": t.stat, "power": t.power, "lv": 1, "xp": 0.0, "runes": r.runes, "offer": [], "since": 0, "natal": -1, "kills": 0}}
+		"fab": {"key": t.key if not t.has("item") else "item", "form": t.get("was", ""), "stat": t.stat, "power": t.power, "lv": 1, "xp": 0.0, "runes": r.runes, "offer": [], "since": 0, "natal": -1, "kills": 0}}
 	g.next_id += 1
 	g.vault.append(it)
 	g.crafted += 1

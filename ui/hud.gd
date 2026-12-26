@@ -77,7 +77,12 @@ var faith := FaithPage.new()
 var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
+var court := CourtPage.new()
+var aegis := AegisPage.new()
+var justice := JusticePage.new()
+var afoot := AfootPage.new()
 var _tabs_shown: Array = []
+var _pillars := false  ## placing the pillars of the great formation
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
 var orders := PanelContainer.new()  ## what we tell our people while a raid is on
@@ -204,7 +209,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer]: p.h = self
+	for p: RefCounted in [board, court, aegis, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -294,7 +299,7 @@ func _layout() -> void:
 		sheet.size.y = s.y - 64 - b - from
 	alerts.position = Vector2(l + 8, top.position.y + top.get_combined_minimum_size().y + 6)
 	toasts.position = Vector2(l + 8, alerts.position.y + (alerts.get_combined_minimum_size().y + 6 if alerts.visible else 0.0))
-	toasts.size.x = top.size.x - 16
+	toasts.size.x = top.size.x - 16 - (0.0 if wide else 48.0)  # the map buttons stand beside them
 	orders.size = Vector2(side, 0)
 	var tall := orders.get_combined_minimum_size().y
 	orders.size.y = tall
@@ -473,6 +478,7 @@ func _to(where: String) -> void:
 		"board": board.show("Missions")
 		"world":
 			_site = -1
+			afoot.pick = -1
 			show_world()
 		"people": show_people()
 		"battle": battle.show()
@@ -616,6 +622,7 @@ func follow(text: String, to: int) -> void:
 		open_disciple(to)
 	elif to == -2:
 		_site = -1
+		afoot.pick = -1
 		for s: Dictionary in g.region.sites: if text.begins_with(s.name): _site = s.id
 		show_world()
 	elif to == -3: board.show("Orders")
@@ -634,6 +641,12 @@ func follow(text: String, to: int) -> void:
 	elif to == -16: faith.show()
 	elif to == -17: roam.show()
 	elif to == -18: outer.show()
+	elif to == -19:
+		_site = -1
+		for m: Dictionary in g.afoot.list: if text.begins_with(Afoot.name_of(g, m)): afoot.pick = m.id
+		show_world()
+	elif to == -20: justice.show()
+	elif to == -21: aegis.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -681,6 +694,9 @@ func _default_opener(kind: String) -> Callable:
 		"refine": return refine.show
 		"peak": return peak.show
 		"outer": return outer.show
+		"court": return court.show
+		"aegis": return aegis.show
+		"justice": return justice.show
 		"roam": return roam.show
 		_: return Callable()
 
@@ -862,11 +878,13 @@ func show_build() -> void:
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
+			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
 		if _build_cat == "All":
 			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
+			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
 			for qb: Button in quick:
 				qb.add_theme_font_size_override("font_size", 15)
 			var qf := flow(quick)
@@ -1181,6 +1199,27 @@ func _tab_life(d: Dictionary) -> void:
 		for s: String in d.scars: body.add_child(lab("%s. %s" % Data.SCARS[s], 16, Look.tone("bad")))
 	ties.story(d)
 
+## The grade of a building, and what the next one would bring.
+func _grade_part(r: Dictionary) -> void:
+	body.add_child(section(Works.title(r)))
+	if Works.grade(r) > 1: for t: String in Works.gains(r.type, Works.grade(r)): body.add_child(lab(t + ".", 16, Look.MUTED))
+	if r.has("up"):
+		body.add_child(lab("Being raised to %s. It stays in use meanwhile." % Works.NAMES[Works.grade(r) + 1], 17))
+		body.add_child(bar(func() -> float: return r.get("up", 1.0), Look.tone("good"), 12))
+		body.add_child(btn("Stop, returns %s" % Sim.cost_text(Works.cost(r, Works.grade(r) + 1)), func() -> void: Works.stop(g, r.id)))
+		return
+	if not r.done or Works.grade(r) >= Works.TOP: return
+	var next := Works.grade(r) + 1
+	var no := Works.problem(g, r)
+	var c := col([row([lab("Raise it to %s" % Works.NAMES[next], 18, Look.GOLD, true), cost_row(Works.cost(r, next))])] + Works.gains(r.type, next).map(func(t: String) -> Control: return lab(t, 16, Look.MUTED)), 4)
+	body.add_child(c)
+	var b := btn(no if no else "Raise it", func() -> void:
+		if Works.begin(g, r.id):
+			main.sfx.play("good", 0.75)
+			toast("Marked for raising. Disciples will do the work."), true)
+	b.disabled = no != ""
+	body.add_child(b)
+
 func open_room(id: int) -> void:
 	var r := Brain.room(g, id)
 	if r.is_empty(): return
@@ -1188,16 +1227,20 @@ func open_room(id: int) -> void:
 	if War.on(g):
 		if not Roam.here(g): toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
 		return
-	_open_sheet("room", def.name, func() -> String: return str([r.done, g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
+	_open_sheet("room", def.name, func() -> String: return str([r.done, Works.grade(r), r.has("up"), g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
 			if not _go_back(): close_sheet.call_deferred()
 			return
 		body.add_child(lab(def.desc, 17, Look.MUTED))
+		if r.done and r.type == "great": body.add_child(btn("Enter the hall", func() -> void: court.show(), true))
+		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
+		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
 			body.add_child(bar(func() -> float: return r.progress, Look.GOLD, 12))
 		elif r.type in ["field", "garden"]:
 			body.add_child(live(lab("", 17), "text", func() -> String: return "Waiting to be planted" if r.growth < 0 else ("Ready to harvest" if r.growth >= 1 else "Growing, %d%%" % (r.growth * 100))))
+		if Works.GIVES.has(r.type): _grade_part(r)
 		var s := FengShui.score(g, r)
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
@@ -1215,6 +1258,7 @@ func open_room(id: int) -> void:
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
 		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
+		if r.done: body.add_child(btn("Move it somewhere else", func() -> void: start_move(r)))
 		var back := Sim.cost_text(Sim.refund(r))
 		body.add_child(btn("Take down, returns %s" % back if r.done else "Cancel, returns %s" % back, func() -> void:
 			_confirm("Take down the %s?" % def.name.to_lower(), "You get back %s." % back, "Take down", func() -> void:
@@ -1379,7 +1423,14 @@ func show_world() -> void:
 		_aim = ""
 		_site = id
 		map.picked = id
+		map.mover = -1
+		afoot.pick = -1
 		_site_panel())
+	map.mover = afoot.pick
+	map.met.connect(func(id: int) -> void:
+		main.sfx.play("tap")
+		afoot.choose(id))
+	modal.set_meta("map", map)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1494,15 +1545,19 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
+	if afoot.panel(into):
+		_pass_drag(into)
+		return
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		realm.panel(into)
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
+		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
 		return
@@ -1516,6 +1571,7 @@ func _site_panel() -> void:
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
+	afoot.place(into, s)
 	_land(into, s)
 	faith.panel(into, s)
 	spell.panel(into, s)
@@ -1598,15 +1654,26 @@ func start_place(type: String) -> void:
 	main.focus_on(Vector2(main.valley.ghost.x + d.w / 2.0, main.valley.ghost.y + d.h / 2.0))
 	ghost_moved()
 
+## The same strip as for a new building, but for one that stands already.
+func start_move(r: Dictionary) -> void:
+	close_sheet()
+	main.valley.ghost = {"type": r.type, "mat": r.mat, "x": r.x, "y": r.y, "done": true, "growth": 0.6, "id": r.id, "grade": Works.grade(r)}
+	place.show()
+	nav.hide()
+	main.focus_on(Vector2(World.room_rect(r).get_center()))
+	ghost_moved()
+
 ## Free building: pick a tool, then drag on the valley.
 func start_paint(tool: String) -> void:
+	_pillars = tool in ["pillar", "unpillar"]
 	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
 	_flagging = flagging
-	if not flagging and tool != "erase":
+	if not flagging and not _pillars and tool != "erase":
 		_paint_cat = UiKit.paint_category_of(tool)
 	main.aim = Vector2i(-1, -1)
 	main.valley.paint_flags = flagging
+	main.valley.paint_pillars = _pillars
 	main.valley.ghost = {}
 	main.tool = tool
 	place.show()
@@ -1619,8 +1686,9 @@ func start_paint(tool: String) -> void:
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
-	var parts: Array = [title("Plant flags" if flagging else "Shape the grounds", 22)]
-	if flagging:
+	var parts: Array = [title("Plant flags" if flagging else ("Place pillars" if _pillars else "Shape the grounds"), 22)]
+	if _pillars: parts.append(flow([chip("Pillar", tool == "pillar", func() -> void: start_paint("pillar")), chip("Remove", tool == "unpillar", func() -> void: start_paint("unpillar"))]))
+	elif flagging:
 		for t: String in Data.ELS.map(func(e: String) -> String: return "flag_" + e) + ["erase"]:
 			var b := chip(names[t], t == tool, func() -> void: start_paint(t))
 			b.add_theme_font_size_override("font_size", 16)
@@ -1653,6 +1721,7 @@ func start_paint(tool: String) -> void:
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var last: Array = []
 	if flagging: last = [chip("Formations", false, flags.show)]
+	elif _pillars: last = [chip("The great formation", false, aegis.show)]
 	else:
 		last = [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
 			main.mirror = not main.mirror
@@ -1665,6 +1734,9 @@ var _note: Label
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
+	if _pillars:
+		_note.text = aegis.note()
+		return
 	if _flagging:
 		_flag_note()
 		return
@@ -1695,6 +1767,7 @@ func cancel_place() -> void:
 	main.casting = {}
 	main.valley.marks = []
 	main.valley.paint_flags = false
+	main.valley.paint_pillars = false
 	main.valley.ghost = {}
 	main.tool = ""
 	main.valley.paint_plan.clear()
@@ -1713,7 +1786,11 @@ func _nudge_place(delta: Vector2i) -> void:
 func ghost_moved() -> void:
 	var r: Dictionary = main.valley.ghost
 	if r.is_empty(): return
-	var problem := Sim.build_problem(g, r.type, r.mat, r.x, r.y)
+	var old := Brain.room(g, r.get("id", -1))
+	if r.has("id") and old.is_empty():
+		cancel_place()
+		return
+	var problem := Works.move_problem(g, old, r.x, r.y) if old else Sim.build_problem(g, r.type, r.mat, r.x, r.y)
 	main.valley.ghost_ok = problem == ""
 	for c in place.get_children():
 		place.remove_child(c)
@@ -1767,7 +1844,8 @@ func ghost_moved() -> void:
 		_keep_placing = not _keep_placing
 		ghost_moved())
 	rep.add_theme_font_size_override("font_size", 15)
-	nudge_items.append(rep)
+	if old: rep.queue_free()
+	else: nudge_items.append(rep)
 	var ok := btn("Build here" if not problem else problem, func() -> void:
 		var name: String = Data.ROOMS[r.type].name
 		var rtype: String = r.type
@@ -1788,19 +1866,27 @@ func ghost_moved() -> void:
 			else:
 				cancel_place()
 				toast("%s marked out. Disciples will build it." % name), true)
+	if old:
+		mats.queue_free()
+		ok.queue_free()
+		ok = btn("Move here" if not problem else problem, func() -> void:
+			if Works.move(g, old.id, r.x, r.y):
+				main.sfx.play("good", 0.75)
+				cancel_place()
+				toast("%s taken apart. Disciples will put it up again here." % Data.ROOMS[r.type].name), true)
 	ok.disabled = problem != ""
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var list := reasons(why.slice(0, 4))
 	list.custom_minimum_size.y = 56 if not wide else 0
 	place.add_child(col([
-		row([title(Data.ROOMS[r.type].name, 22), cost_row(Sim.room_cost(r.type, r.mat))]),
-		mats,
+		row([title(Data.ROOMS[r.type].name, 22), lab("Moving costs only time", 16, Look.MUTED) if old else cost_row(Sim.room_cost(r.type, r.mat))]),
+		lab("Now %+d where it stands." % FengShui.score(g, old).score, 16, Look.MUTED) if old else mats,
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
 		row(nudge_items, 4),
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
-			var p := Sim.suggest(g, r.type, r.mat)
+			var p := Sim.suggest(g, r.type, r.mat, r.get("id", -1))
 			r.x = p.x
 			r.y = p.y
 			main.focus_on(Vector2(p.x + 1, p.y + 1))

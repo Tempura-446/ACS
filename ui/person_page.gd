@@ -58,7 +58,7 @@ func item_card(it: Dictionary, note: String, cb: Callable, d := {}) -> Control:
 	if it.get("unique", ""):
 		foot = h.col([h.lab(Relics.power_text(it) + ".", 16, Look.TEXT), h.row([h.lab(Items.stat_text(Items.stats(it, d)) + ".", 16, Look.MUTED), h.lab(note, 16, Look.GOLD, true, false)])], 0)
 		return h._card(h.row([RelicArt.make(g, it.unique, 64), h.col([head, foot] + fit_line(d, el), 0)], 10), cb)
-	return h._card(h.col([head, foot] + fit_line(d, el), 0), cb)
+	return h._card(h.row([ItemArt.of(g, it), h.col([head, foot] + fit_line(d, el), 0)], 10), cb)
 
 ## A button to the story of a thing there is only one of.
 func tale_button(v: VBoxContainer, it: Dictionary) -> void:
@@ -68,8 +68,8 @@ func tale_button(v: VBoxContainer, it: Dictionary) -> void:
 	if who: v.add_child(h.lab("Its spirit chose %s. With anyone else, its power sleeps." % who.name, 16, Look.GOLD))
 
 func art_card(a: Dictionary, note: String, cb: Callable, d := {}) -> Control:
-	return h._card(h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true)] + el_tag(a.el) + [h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
-		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a, d) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + fit_line(d, a.el) + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0), cb)
+	return h._card(h.row([ItemArt.art(a), h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true)] + el_tag(a.el) + [h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
+		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a, d) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + fit_line(d, a.el) + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0)], 10), cb)
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
@@ -82,7 +82,7 @@ func gear(d: Dictionary) -> void:
 	if d.bag:
 		body.add_child(h.section("Keeps"))
 		for it: Dictionary in d.bag:
-			if it.hidden: body.add_child(h._card(h.lab("Something wrapped in cloth. They would rather not say.", 17), func() -> void: own_dialog(d, it)))
+			if it.hidden: body.add_child(h._card(h.row([ItemArt.of(g, it), h.lab("Something wrapped in cloth. They would rather not say.", 17)], 10), func() -> void: own_dialog(d, it)))
 			else: body.add_child(item_card(it, "For sale, %d" % it.price if it.has("price") else "Theirs", func() -> void: own_dialog(d, it), d))
 	var spare: Array = g.vault.duplicate()
 	if spare:
@@ -112,6 +112,7 @@ func gear(d: Dictionary) -> void:
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})
 	var v := h._modal(it.name, "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
+	if not Fabao.is_one(it): v.add_child(ItemArt.of(g, it, 104))
 	for l: Control in fit_line(d, Items.element(it) if it.slot != "manual" else g.arts[it.art].el): v.add_child(l)
 	tale_button(v, it)
 	h.refine.about(v, it)
@@ -129,6 +130,7 @@ func own_dialog(d: Dictionary, it: Dictionary) -> void:
 		return
 	var secret: bool = it.hidden
 	var v := h._modal("Something in cloth" if secret else it.name, "%s came home with this and has not mentioned it." % Lives.short(d) if secret else "%s. %s." % [Items.full_tier(it), Items.describe(g, it, d)], true)
+	if not Fabao.is_one(it): v.add_child(ItemArt.of(g, it, 104))
 	if not secret:
 		tale_button(v, it)
 		h.refine.about(v, it, d)

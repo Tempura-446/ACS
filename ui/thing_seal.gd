@@ -7,13 +7,8 @@ var key := ""
 var el := "earth"
 
 static func make(k: String, el_: String, px: int) -> Control:
-	var made := Pictures.find("things/" + k, Vector2i(px, px)) if HAN.has(k) else null
-	if made:
-		var r := TextureRect.new()
-		r.texture = made
-		r.custom_minimum_size = Vector2(px, px)
-		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		return r
+	var made := Pictures.find("things/" + k, Vector2i(64, 64)) if HAN.has(k) else null
+	if made: return ItemArt.make(made, px, Look.LINE, Look.EL.get(el_, Look.GOLD))
 	var s := ThingSeal.new()
 	s.key = k
 	s.el = el_ if Look.EL.has(el_) else "earth"

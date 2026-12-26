@@ -43,6 +43,7 @@ static func stance(st: Dictionary) -> String:
 ## Every change is noted, so the player can always see why a sect feels as it does.
 static func change(g: Dictionary, id: String, v: float, note: String) -> void:
 	var st: Dictionary = g.sects[id]
+	if v > 0: v *= Court.welcome(g)
 	st.rel = clampf(st.rel + v, -100, 100)
 	st.notes.push_front([note, roundi(v)])
 	st.notes = st.notes.slice(0, 5)
@@ -169,9 +170,7 @@ static func daily(g: Dictionary) -> void:
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)
 		if st.pact and g.time >= st.caravan:
 			st.caravan = g.time + 4 * Data.DAY
-			var goods: Dictionary = ALL[id].goods
-			for res: String in goods: g.stock[res] += goods[res]
-			Sim.say(g, "A caravan from the %s brings %s." % [ALL[id].name, Sim.cost_text(goods)], "good")
+			Afoot.caravan(g, id)
 	if g.goal < 3: return
 	_wars(g)
 	if g.event: return

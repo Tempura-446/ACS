@@ -23,7 +23,7 @@ static func cells(g: Dictionary) -> Array:
 	return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "cell" and r.done)
 
 static func room_left(g: Dictionary) -> int:
-	return maxi(1, cells(g).size() * EACH) - g.cell.size()
+	return maxi(1, Works.room(g.rooms, "cell", EACH, 1)) - g.cell.size()
 
 ## Called when a human enemy goes down: some of them are still breathing.
 static func take(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
@@ -75,6 +75,7 @@ static func ask_odds(g: Dictionary, p: Dictionary) -> Dictionary:
 	var by := asker(g)
 	var why := [["They are tired of it", roundi(100 - p.will)], ["They trust us", roundi(p.trust * 0.4)]]
 	if by: why.append(["%s's way with words" % Lives.short(by), roundi(by.skills.talk * 1.5 + Stats.edge(by, "grace"))])
+	if Justice.open(g): why.append(["Asked in the discipline hall", 10])
 	if p.captain: why.append(["Somebody others follow", -15])
 	return {"chance": Mind.total(why, 5, 95, 10), "why": why}
 

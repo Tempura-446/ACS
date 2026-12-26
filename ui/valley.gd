@@ -12,6 +12,7 @@ var lush := PackedFloat32Array()
 var _grounds_sig := ""
 var _slow := 0.0
 var paint_plan: Array[Vector2i] = []
+var paint_pillars := false  ## while the pillars of the great formation are being placed
 var paint_flags := false  ## while flags are being planted
 var paint_ok := true
 var floor_layer := Node2D.new()
@@ -78,7 +79,7 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 	for p: Vector2i in game.get("walls", {}): blocked[p] = true
 	for w_item: Dictionary in game.get("wonders", []): blocked[Vector2i(w_item.x, w_item.y)] = true
 	for dec: Dictionary in game.get("decor", []): blocked[Vector2i(dec.x, dec.y)] = true
-	for fl: Dictionary in game.get("flags", []): blocked[Vector2i(fl.x, fl.y)] = true
+	for fl: Dictionary in game.get("flags", []) + game.get("aegis", {}).get("pillars", []): blocked[Vector2i(fl.x, fl.y)] = true
 	for nd: Dictionary in game.get("nodes", []): blocked[Vector2i(nd.x, nd.y)] = true
 	if game.has("post") and game.post is Vector2i: blocked[game.post] = true
 	var w: int = game.w
@@ -378,7 +379,7 @@ func refresh(dt: float, moving: bool) -> void:
 		seen[id] = true
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2)])
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r)])
 		if r.done: _raise(r, seen, dt)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
@@ -406,6 +407,12 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
 		f.modulate = Color(0.6, 0.6, 0.6) if x.down else (Color(1.12, 1.1, 1.05) if x.until > g.time else Color(0.86, 0.86, 0.86))
 		f.show_as([x.el, x.down])
+	for x: Dictionary in (g.aegis.pillars if Aegis.home(g) else []):
+		var id := "ap%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: AegisView.pillar(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.show_as([x.down, g.aegis.up])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		var id := "g%d" % u.id
@@ -640,7 +647,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 	var corner := Vector2(r.x, r.y)
 	var top := Art.iso(corner)
 	for i in w + h:
-		var id := "h%d_%d" % [r.id, i]
+		var id := "h%d_%d_%d_%d" % [r.id, i, r.x, r.y]  # one that has moved is drawn afresh
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			var tex := Studio.me.outside(r)
@@ -652,7 +659,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float) -> void:
 			ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, 0) - org + top - ci.position, Vector2(x1 - x0, tex.get_height())), Rect2(x0, 0, x1 - x0, tex.get_height())))
 		var foot := Vector2(i + 0.5, h) if i < w else Vector2(w, h - (i - w) - 0.5)
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
-		f.show_as(r.mat)
+		f.show_as([r.mat, Works.grade(r)])
 		f.visible = open < 1
 		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
 	if tower: return
@@ -934,10 +941,12 @@ func _banner(at: Vector2) -> void:
 func _draw_over() -> void:
 	if g.is_empty(): return
 	if g.get("flags", []) or paint_flags: _lines()
+	if Aegis.home(g) and (g.aegis.up or paint_pillars): AegisView.dome(over, g, paint_pillars)
 	for r: Dictionary in g.rooms:
 		var size := Vector2(World.room_rect(r).size)
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
 		if not r.done: _bar(c, r.progress, Look.GOLD)
+		elif r.has("up"): _bar(c, r.up, Look.tone("good"))
 		if r.id == selected: over.draw_polyline(_diamond(Vector2(r.x, r.y), size), Look.GOLD, 2)
 		if sight > 0.5 and r.id != ghost.get("id", -1):
 			var s: int = FengShui.score(g, r).score

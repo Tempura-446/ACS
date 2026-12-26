@@ -32,7 +32,7 @@ static func weak_spots(g: Dictionary) -> Dictionary:
 		"night": 34 - 20 * Halls.holders(g, "nightwatch").size() - 7 * towers,
 		"purse": g.stock.spirit * 0.5 + g.vault.size() * 2 - (18 if Halls.has_room(g, "treasury") else 0) - 8 * Halls.holders(g, "guard").size(),
 		"wounded": hurt * 14, "flank": 30 - 11 * towers, "fire": g.rooms.size() * 1.3 - 6 * towers, "away": away * 13,
-		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size(),
+		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size() + (20 if Court.hung(g) else 0),
 	}
 
 static func sign_text(g: Dictionary) -> String:
@@ -81,7 +81,7 @@ static func alarm(g: Dictionary) -> bool:
 	return false
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
-	if Golden.hidden(d): return false
+	if Golden.hidden(d) or Aegis.holds(g, d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	# Whoever was carried out of the last one steps back sooner in this one.
 	var wary: float = 0.08 * d.scare.get("fight", 0.0)
@@ -317,6 +317,7 @@ static func step(g: Dictionary) -> void:
 			_brace(g)
 			Callings.brace(g)
 			Flags.alarm(g)
+			Aegis.alarm(g)
 		elif g.time >= g.next_thief and Brain.hour(g) >= 23:
 			g.next_thief = g.time + int(Rng.between(g, 7, 12) * Data.DAY / [0.6, 1.0, 1.5][g.hard])
 			if g.goal >= 6 and g.next_raid - g.time > Data.DAY / 2 and not Relics.on(g, "banner"):
@@ -326,6 +327,7 @@ static func step(g: Dictionary) -> void:
 	if Battle.on(g): Battle.tick(g)
 	if int(g.time) % 5 == 0: _survey(g)
 	Flags.step(g)
+	Aegis.step(g)
 	Beasts.watch(g)
 	if g.enemies.is_empty(): return
 	for e: Dictionary in g.enemies.duplicate():
@@ -451,7 +453,7 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	var foe := _prey(g, e)
 	if e.aim == "relic": foe = _keeper(g, e, foe)
-	if foe.is_empty() and g.band.get("kind", "") != "thief":
+	if foe.is_empty() and g.band.get("kind", "") != "thief" and not (Aegis.up(g) and not Aegis.inside(g, e.pos)):
 		_rob(g)
 		return
 	if War.on(g) and War.waits(g, e, foe): return
@@ -468,6 +470,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.aim == "flag" and Flags.by_id(g, e.get("flag", -1)).is_empty():
 		e.aim = e.get("plain", "people")
 		e.erase("goal")
+	if e.aim == "pillar" and (not Aegis.up(g) or Aegis.by_id(g, e.get("pillar", -1)).is_empty()): e.aim = e.get("plain", "people")
+	if Aegis.stops(g, e, foe): return
 	if e.get("astray", 0) > g.time and dist > 1.4:
 		_go(g, e)
 		return
@@ -481,7 +485,10 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				_reached(g, e)
 				return
 			dist = 99.0
-	if dist <= 1.4:
+	if e.aim == "pillar" and dist > 1.4:
+		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
+		dist = 99.0
+	if dist <= 1.4 and foe:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12
@@ -536,13 +543,17 @@ static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
 		var f := Flags.by_id(g, e.get("flag", -1))
 		return Vector2i(f.x, f.y) if f else World.center(g)
 	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type != "altar"))
+	var seat := Court.hall(g)
 	if e.aim == "stores":
+		if g.plan == "relic" and Court.hung(g): return Vector2i(seat.x + 2, seat.y + 1)
 		var store: Array = done.filter(func(r: Dictionary) -> bool: return r.type == "treasury")
 		if store.is_empty(): store = done.filter(func(r: Dictionary) -> bool: return r.type == "kitchen")
 		if store: return Vector2i(store[0].x, store[0].y + 1)
 		return World.center(g)
 	done.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return e.pos.distance_squared_to(Vector2(a.x, a.y)) < e.pos.distance_squared_to(Vector2(b.x, b.y)))
 	if done.is_empty(): return World.center(g)
+	# Whoever lays siege wants the heart of the sect.
+	if g.raid_kind == "siege" and seat and seat.done: done[0] = seat
 	e.room = done[0].id
 	return Vector2i(done[0].x + 1, done[0].y + 1)
 
@@ -576,7 +587,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 					g.vault.erase(f.item)
 					_carry(g, e, f.item)
 					return
-			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (3.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "treasury" and r.done) else 1.0)
+			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] if Works.best(g.rooms, "treasury") else 1.0)
 			e.loot = {}
 			for res: String in ["spirit", "herbs", "rice", "ore"]:
 				var n := int(g.stock[res] * part + 0.5)
@@ -597,11 +608,12 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 				return
 			r.harm = r.get("harm", 0.0) + e.atk * 1.4
 			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
-			if r.harm < Data.ROOMS[r.type].units * 9.0: return
+			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)]: return
 			r.harm = 0.0
 			r.done = false
 			r.progress = 0.45
 			Sim.say(g, "They have wrecked the %s. It must be rebuilt." % Data.ROOMS[r.type].name.to_lower(), "bad")
+			if r.type == "great": Court.wrecked(g)
 			for d: Dictionary in g.disciples: if d.task.get("room", -1) == r.id: d.task = {}
 			e.erase("goal")
 
@@ -685,7 +697,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var at := Vector2i.ZERO
 	for _i in 3000:
 		var p := Vector2i(Rng.i(g, 1, g.w - 2), Rng.i(g, 1, g.h - 2))
-		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19:
+		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19 and _road(g, p) <= 28:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
 	if at == Vector2i.ZERO: at = World.center(g)
@@ -726,6 +738,9 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	Sim.say(g, "%s! %d %s in the valley." % ["The %s %s" % [Sects.ALL[g.raid_sect].name, "lays siege to us" if what == "siege" else "attacks"] if human else "Beasts attack", n, kind if n == 1 else {"Ash wolf": "Ash wolves", "Mist lynx": "Mist lynxes"}.get(kind, kind + "s")], "bad")
 	g.fx.append({"pos": Vector2(at), "kind": "raid"})
 
+## Steps from a place to the middle of the valley, round ridges and over fords.
+static func _road(g: Dictionary, p: Vector2i) -> int: return World.path(g, p, World.center(g)).size()
+
 ## The far side of the valley from where the first of them stand.
 static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 	var c := World.center(g)
@@ -733,7 +748,7 @@ static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 	var best := at
 	for y in range(want.y - 6, want.y + 7):
 		for x in range(want.x - 6, want.x + 7):
-			if World.reachable(g, x, y) and Vector2(x - want.x, y - want.y).length() < Vector2(best - want).length(): best = Vector2i(x, y)
+			if World.reachable(g, x, y) and Vector2(x - want.x, y - want.y).length() < Vector2(best - want).length() and _road(g, Vector2i(x, y)) <= 34: best = Vector2i(x, y)
 	return best
 
 ## Someone we used to know, walking in front.

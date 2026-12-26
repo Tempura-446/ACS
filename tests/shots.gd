@@ -153,9 +153,21 @@ func go(part: String) -> void:
 	elif part == "dd":
 		await grow(16)
 		await abroad()
+	elif part == "ff":
+		await grow(16)
+		await roads()
 	elif part == "ee":
 		await grow(16)
 		await wilds()
+	elif part == "gg":
+		await grow(20)
+		await building()
+	elif part == "hh":
+		await grow(20)
+		await great_hall()
+	elif part == "ii":
+		await grow(20)
+		await guarded()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -212,6 +224,7 @@ func grow(days: int) -> void:
 		main.g.fx.clear()
 		if main.g.event: Events.choose(main.g, 0 if Events.view(main.g).options[0][2] else Events.view(main.g).options.size() - 1)
 		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
+	while main.g.disciples.size() < 4: main.g.disciples.append(Person.create(main.g, Vector2(World.center(main.g))))
 	main.hud._seen_log = main.g.log_n
 	main.g.standing.teach = false
 	main.g.standing.report = "never"
@@ -265,6 +278,7 @@ func late() -> void:
 	main.hud._tab = "Qi"
 	main.hud.open_disciple(d.id)
 	await shot("16-ready")
+	await reach("Prepare the golden core")
 	await reach("Face the tribulation")
 	await wait(20)
 	await press("Embrace")
@@ -1018,7 +1032,8 @@ func seat() -> void:
 	await shot("D9-map")
 	await shut()
 	for t: String in ["foe", "friend", "caught"]:
-		var d: Dictionary = g.disciples[-1]
+		g.exiles = []
+		var d: Dictionary = g.disciples.filter(func(o: Dictionary) -> bool: return not o.get("spouse", false))[-1]
 		Saga.leave(g, d, "kite", "friend" if t == "friend" else "foe")
 		Person.remove(g, d, false)
 		g.event = {"id": "saga", "tale": t, "x": d.id, "recruit": g.exiles[-1].person}
@@ -1193,8 +1208,8 @@ func relics() -> void:
 	d.pos = Vector2(World.center(g))
 	d.task = {}
 	Items.wear(g, g.disciples[1], Relics.piece(g, "dragonling"))
-	Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
-	for i in 3:
+	if g.disciples.size() > 2: Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
+	for i in mini(3, g.disciples.size()):
 		g.disciples[i].pos = Vector2(World.center(g)) + Vector2(i * 2 - 2, 2 - i * 2)
 		g.disciples[i].task = {}
 		g.disciples[i].gear.beast.tier = 3
@@ -1393,7 +1408,7 @@ func ring() -> void:
 	await wait(4)
 	await shot("T3-compare")
 	main.hud.close_modal()
-	g.bout = {"who": g.disciples[0].id, "round": 0, "result": "", "foes": [{"sect": "cinder", "name": "Ziyan, the Unbeaten", "look": 12, "might": 30.0}]}
+	g.bout = {"who": g.disciples[0].id, "round": 0, "result": "", "foes": [{"sect": "cinder", "name": "Feiyan, the Unbeaten", "look": 12, "might": 30.0}]}
 	Cup._open(g)
 	main.hud._show_bout()
 	await wait(12)
@@ -2637,6 +2652,62 @@ func abroad() -> void:
 	print("dragging moved the map: ", scroll_.middle.distance_to(was) > 5, " at ", scroll_.zoom)
 	await shot("dd-map-moved")
 
+## Who is on the roads of the world map, and the weather over them.
+func roads() -> void:
+	var g: Dictionary = main.g
+	g.goal = maxi(g.goal, 9)
+	g.event = {}
+	for s: Dictionary in g.region.sites: s.known = true
+	var kite := Afoot.seat(g, "kite")
+	var iron := Afoot.seat(g, "iron")
+	g.afoot.list = []
+	Afoot.caravan(g, "reed")
+	var cart := Afoot.add(g, "cart", g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0].id, kite, {"goods": {"ore": 6}, "might": 14.0})
+	Afoot.add(g, "envoy", Afoot.seat(g, "moss"), -1, {"sect": "moss"})
+	g.wars = [{"a": "iron", "b": "kite", "until": g.time + 9 * Data.DAY}]
+	Afoot.add(g, "army", iron, kite, {"sect": "iron", "foe": "kite", "might": 25.0})
+	var den: int = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "lair")[0].id
+	Afoot.add(g, "tide", den, Lands.roads(g, den)[-1], {"beast": "Ash wolf", "way": [den], "left": 2, "might": 40.0})
+	for m: Dictionary in g.afoot.list:
+		m.start = g.time - 6 * Data.HOUR
+		m.at = g.time + 6 * Data.HOUR
+	cart.trouble = g.time + 22 * Data.HOUR
+	main.hud._site = -1
+	main.hud.show_world()
+	await wait(12)
+	await shot("ff-map")
+	var map := main.hud.modal.get_meta("map") as RegionMap
+	var at: Vector2 = map.get_global_transform_with_canvas() * map.to_view(Afoot.pos(g, cart))
+	await touch(at, at)
+	await wait(10)
+	print("a cart chosen by touch: ", main.hud.afoot.pick == cart.id)
+	main.hud._party = [g.disciples[0].id, g.disciples[1].id]
+	main.hud._site_panel()
+	map.look_at_place(Afoot.pos(g, cart), 2.0)
+	await wait(10)
+	await shot("ff-cart")
+	(main.hud.modal.get_meta("info").get_parent() as ScrollContainer).scroll_vertical = 9999
+	await wait(6)
+	await press("Set out")
+	print("sent by touch: ", g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "meet"))
+	main.hud.afoot.choose(g.afoot.list[3].id)
+	await wait(10)
+	await shot("ff-army")
+	var hurt: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0]
+	hurt.hurt = g.time + 3 * Data.DAY
+	main.hud._site = hurt.id
+	main.hud.show_world()
+	await wait(10)
+	await shot("ff-hurt")
+	g.afoot.list = []
+	for t: float in [27.3, 8.4, 22.5]:
+		g.time = int(t * Data.DAY)
+		main.hud._site = -1
+		RegionMap._last = {}
+		main.hud.show_world()
+		await wait(8)
+		await shot("ff-sky-%d" % int(t))
+
 ## Each kind of ground, and what may be found on it.
 func wilds() -> void:
 	_ready_party()
@@ -2674,3 +2745,231 @@ func scroll(by: int) -> void:
 	while up and not up is ScrollContainer: up = up.get_parent()
 	if up: (up as ScrollContainer).scroll_vertical = by
 	await wait(4)
+
+## The new valley from above, a building raised twice, and one carried to another place.
+func building() -> void:
+	calm(main.g)
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	for res: String in g.stock: g.stock[res] = 300
+	hud.close_sheet()
+	await wait(20)
+	await shot("80-home")
+	var old: Vector2 = main.cam.zoom
+	main.cam.zoom = old * 0.28
+	await wait(30)
+	await shot("81-valley")
+	main.cam.zoom = old
+	g.goal = 11
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "hall" and x.done)[0]
+	hud.open_room(r.id)
+	await wait(20)
+	await shot("82-room")
+	await press("Raise it")
+	r.up = 0.6
+	await wait(20)
+	await shot("83-raising")
+	r.erase("up")
+	var n := 0
+	for x: Dictionary in g.rooms:
+		x.grade = 2 + n % 2
+		n += 1
+	hud.close_sheet()
+	await wait(40)
+	await shot("84-grades")
+	hud.open_room(r.id)
+	await wait(20)
+	await shot("85-highest")
+	await scroll(400)
+	await shot("86-lower")
+	await press("Move it somewhere else")
+	await shot("87-move")
+	var spot := Vector2i(r.x, r.y)
+	for y in range(r.y - 12, r.y + 12): for x in range(r.x - 12, r.x + 12): if spot == Vector2i(r.x, r.y) and Works.move_problem(g, r, x, y) == "": spot = Vector2i(x, y)
+	main.valley.ghost.x = spot.x
+	main.valley.ghost.y = spot.y
+	hud.ghost_moved()
+	main.focus_on(Vector2(spot) + Vector2(1.5, 1.5))
+	await wait(20)
+	await shot("88-there")
+	await press("Move here")
+	await wait(30)
+	print("moved: ", r.x == spot.x and not r.done)
+	await shot("89-moved")
+	hud.show_build()
+	await wait(20)
+
+## The great hall: from the build menu to an audience.
+func great_hall() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.goal = 11
+	for res: String in g.stock: g.stock[res] = 400
+	hud.close_modal()
+	g.rooms = g.rooms.filter(func(x: Dictionary) -> bool: return x.type != "great")
+	hud.show_build()
+	await wait(20)
+	await shot("90-build")
+	hud.close_sheet()
+	var c := World.center(g)
+	var best := Vector2i(-1, -1)
+	for y in g.h: for x in g.w: if World.place_problem(g, "great", x, y) == "" and (best.x < 0 or Vector2(x, y).distance_to(Vector2(c)) < Vector2(best).distance_to(Vector2(c))): best = Vector2i(x, y)
+	print("built: ", Sim.build(g, "great", "timber", best.x, best.y))
+	var r := Court.hall(g)
+	r.done = true
+	r.progress = 1.0
+	g.time = int(g.time / Data.DAY) * Data.DAY + 9 * Data.HOUR
+	Court.hourly(g)
+	hud.open_room(r.id)
+	await wait(30)
+	await shot("91-room")
+	await press("Enter the hall")
+	await shot("92-hall")
+	for k: String in ["praise", "settle", "rule"]:
+		if k == "settle":
+			g.disciples[0].bonds[g.disciples[1].id] = -45.0
+			g.disciples[1].bonds[g.disciples[0].id] = -45.0
+		hud.court.kind = k
+		hud.court.rule = "table"
+		await wait(20)
+		await shot("93-" + k)
+	await scroll(500)
+	await shot("94-lower")
+	g.vault.append({"id": 9100, "slot": "charm", "kind": "x", "name": "Ninth Star", "tier": 4, "unique": Relics.with(g, "rumour")[0] if Relics.with(g, "rumour") else "x"})
+	Court.hang(g, g.vault[-1].unique)
+	g.court.rule = "blade"
+	await wait(20)
+	await shot("95-show")
+	hud.court.kind = "talk"
+	for d: Dictionary in g.disciples: d.task = {}
+	print("begun: ", Court.begin(g, "talk"), " ", Court.problem(g))
+	for i in 60: Sim.step(g)
+	await wait(20)
+	await scroll(0)
+	await shot("96-on")
+	hud.close_sheet()
+	main.cam.zoom = Vector2.ONE * 1.4
+	hud.toasts.visible = false
+	main.focus_on(Vector2(best) + Vector2(-4, -5))
+	for d: Dictionary in g.disciples: d.pos = Vector2(d.task.pos) if d.task.get("kind", "") == "court" else d.pos
+	await wait(40)
+	await shot("97-inside")
+	g.court.on = {}
+	for d: Dictionary in g.disciples:
+		d.task = {}
+		d.pos = Vector2(best) + Vector2(2, 9)
+	main.valley.selected = -1
+	await wait(40)
+	await shot("98-outside")
+	r.grade = 3
+	await wait(40)
+	await shot("99-immortal")
+
+## The great formation from its heart to a raid beating on it, and a case in the discipline hall.
+func guarded() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.goal = 11
+	for res: String in g.stock: g.stock[res] = 400
+	hud.close_modal()
+	var c := World.center(g)
+	for type: String in ["great", "law"]:
+		if g.rooms.any(func(r: Dictionary) -> bool: return r.type == type and r.done): continue
+		var best := Vector2i(-1, -1)
+		for y in g.h: for x in g.w: if World.place_problem(g, type, x, y) == "" and (best.x < 0 or Vector2(x, y).distance_to(Vector2(c)) < Vector2(best).distance_to(Vector2(c))): best = Vector2i(x, y)
+		print("built: ", Sim.build(g, type, "timber", best.x, best.y))
+		g.rooms[-1].merge({"done": true, "progress": 1.0}, true)
+	hud.aegis.show()
+	await wait(20)
+	await shot("a0-heart")
+	Aegis.lay(g)
+	for i in 5:
+		var want := Aegis.heart(g) + Vector2.from_angle(i * TAU / 5) * 11
+		var at := Vector2i(-99, -99)
+		for y in g.h: for x in g.w: if Vector2(x, y).distance_to(want) < Vector2(at).distance_to(want) and Aegis.problem(g, Vector2i(x, y)) == "": at = Vector2i(x, y)
+		Sim.paint(g, "pillar", [at] as Array[Vector2i])
+	g.aegis.power = 0.9
+	await wait(20)
+	await shot("a1-page")
+	await scroll(700)
+	await shot("a2-lower")
+	hud.start_paint("pillar")
+	await wait(30)
+	main.cam.zoom = Vector2.ONE * 0.36
+	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 250)
+	await wait(6)
+	await shot("a3-place")
+	hud.cancel_place()
+	g.hard = 1
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.raids = 4
+	g.next_raid = g.time
+	for i in 700:
+		if g.event: g.event = {}
+		Sim.step(g)
+		if g.aegis.hits.size() > 4: break
+	hud.toasts.visible = false
+	main.speed = 0
+	await wait(30)
+	main.cam.zoom = Vector2.ONE * 0.36
+	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 150)
+	await wait(6)
+	await shot("a4-raid")
+	main.cam.zoom = Vector2.ONE * 0.8
+	main.cam.position = Art.iso(g.enemies[0].pos if g.enemies else Aegis.heart(g)) + Vector2(0, 60)
+	await wait(6)
+	await shot("a4-rim")
+	print("strike: ", Aegis.back_problem(g))
+	hud.battle.full = true
+	await wait(20)
+	await shot("a5-orders")
+	hud.battle.show()
+	await wait(20)
+	await scroll(900)
+	await shot("a6-plan")
+	hud.close_sheet()
+	g.enemies.clear()
+	g.raiding = false
+	g.next_raid = g.time + 90 * Data.DAY
+	for d: Dictionary in g.disciples: d.loyal = 40.0
+	Aegis.told(g, "iron")
+	g.justice.cases = []
+	g.court.rule = "table"
+	g.sects.iron.rel = -40.0
+	for k: String in ["theft", "leak"]:
+		var one := Justice.accuse(g, k)
+		if one: for i in 3: Justice.probe(g, one, {}, 9)
+	hud.justice.show()
+	await wait(20)
+	await shot("b0-case")
+	if g.justice.cases: hud.justice.open_case = g.justice.cases[0].id
+	await wait(20)
+	await scroll(560)
+	await shot("b1-judge")
+	if g.justice.cases:
+		Justice.judge(g, g.justice.cases[0], "wall")
+		g.justice.past[0].wrong = true
+	g.justice.cases = []
+	await scroll(0)
+	await wait(20)
+	await shot("b2-after")
+	hud.aegis.show()
+	await wait(20)
+	await scroll(9000)
+	await shot("b3-seen")
+	hud.close_sheet()
+	var r := Justice.hall(g)
+	main.cam.zoom = Vector2.ONE * 1.6
+	main.focus_on(Vector2(r.x, r.y) + Vector2(1, 1))
+	for i in 3: g.disciples[i].pos = Vector2(r.x + i, r.y + 2)
+	await wait(40)
+	await shot("b4-inside")

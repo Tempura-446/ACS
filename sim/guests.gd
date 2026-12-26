@@ -14,6 +14,8 @@ static func edge(g: Dictionary) -> Vector2:
 static func arrive(g: Dictionary, person: Dictionary, title: String, event: Dictionary) -> void:
 	var at := edge(g)
 	var to := World.center(g) + Vector2i(Rng.i(g, -1, 1), 2)
+	var seat := Court.hall(g)
+	if seat and seat.done: to = Vector2i(seat.x + 2, seat.y + 2)
 	g.guests.append({"id": g.next_id, "person": person, "title": title, "pos": at, "path": World.path(g, at, to), "stage": "in", "event": event, "cool": 0})
 	g.next_id += 1
 

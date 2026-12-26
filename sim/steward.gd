@@ -47,6 +47,11 @@ static func asks(g: Dictionary) -> Array:
 		var party := defenders(g, s)
 		var out_there: bool = g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.aim == "hold" and t.stage == "out")
 		if not out_there: add.call("land%d" % s.id, "%s is threatened" % s.name, -2, [["Send %s, %d%%" % [Region.names(party), Region.odds(g, party, s, "hold")], "send"]] if party else [])
+	for m: Dictionary in Afoot.all_seen(g):
+		if not Afoot.trouble(g, m) or m.met: continue
+		var party := _fit(g).slice(0, 2)
+		if Afoot.problem(g, party.map(func(d: Dictionary) -> int: return d.id), m, "guard"): party = []
+		if party or m.to < 0: add.call("beset%d" % m.id, "%s is beset by bandits" % Afoot.name_of(g, m), -19, [["Send %s, %d%%" % [Region.names(party), Afoot.odds(g, party, m, "guard")], "send"]] if party else [])
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
 		var top := champion(g)
 		add.call("cup%d" % g.cup.next, "Choose a champion", -2, [["Send %s" % Lives.short(top), "send"]] if top else [])
@@ -81,6 +86,10 @@ static func asks(g: Dictionary) -> Array:
 	for b: Dictionary in Beasts.all(g):
 		if Beasts.awaits(b): add.call("beast%d" % b.id, "%s is about to change form" % Beasts.call_name(b), -9)
 	if Flags.broken(g) and g.enemies.is_empty(): add.call("flags", "A formation flag is broken", -10, [["Mend it: %s" % Sim.cost_text(Flags.MEND), "mend"]] if Sim.can_afford(g, Flags.MEND) else [])
+	if g.enemies.is_empty() and Aegis.broken(g): add.call("pillar", "A formation pillar is broken", -21, [["Mend it: %s" % Sim.cost_text(Aegis.MEND), "mend"]] if Sim.can_afford(g, Aegis.MEND) else [])
+	for c: Dictionary in g.justice.cases:
+		var by := Person.find(g, c.who)
+		if by: add.call("case%d" % c.id, "%s is accused" % by.name, -20)
 	if Demonic.astir(g):
 		var sure := Person.find(g, g.dark.sure)
 		if sure: add.call("dark%d" % sure.id, "%s walks the demonic way" % sure.name, -11, [["Say it to their face", "face"]])
@@ -137,10 +146,12 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"hands": return Outer.call_for(g)
 		"idle": while Outer.idle(g) > 0: Outer._place(g)
 		"flags": return Flags.mend(g)
+		"pillar": return Aegis.mend(g)
 		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
 		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
+		"beset": return Afoot.send(g, _fit(g).slice(0, 2).map(func(d: Dictionary) -> int: return d.id), int(a.key.trim_prefix("beset")), "guard")
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
 			return Region.send(g, defenders(g, s).map(func(x: Dictionary) -> int: return x.id), s.id, "hold")
@@ -158,7 +169,7 @@ static func simple(g: Dictionary) -> Array:
 	for a: Dictionary in asks(g):
 		if a.acts.is_empty(): continue
 		match (a.key as String).rstrip("0123456789"):
-			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "jar": out.append([a, a.acts[0][1]])
+			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "pillar", "jar": out.append([a, a.acts[0][1]])
 			"raise": if Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: out.append([a, "yes"])
 			"pray":
 				var how := _pray(g, a)
@@ -295,6 +306,11 @@ const LESSONS := {
 	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
 	"roam": ["Out of the gate 云游", "You can walk the world yourself. Choose up to four people, somebody to keep the seal, food and a few stones, and go from place to place on foot. Tap the ground to walk, and tap a seal to see what is there. What nobody has seen yet, sharp ears find.", "roam"],
 	"town": ["A town 坊市", "Shops buy and sell from what you carry. Keepers remember: an errand done or a round of drinks brings prices down, and haggling too hard puts them up. The inn knows what is going on, and every few days there is an auction.", ""],
+	"raise": ["A higher grade 灵阶", "Buildings can now be raised. Tap one that serves you well and see what the next grade gives it. It stays in use while the builders work. A building in the wrong place can also be moved, at no cost but time.", "build"],
+	"great": ["The great hall 宗门大殿", "Every sect needs a heart. Build a great hall: you hold court in it, guests are received in it, and other buildings can only be raised as high as it stands. There is only ever one, so give it a good place.", "build"],
+	"court": ["Holding court 朝会", "Every three days you can call everyone at home into the great hall: to talk about the Dao, praise somebody, settle a quarrel or give the sect a rule. Raiders in a siege will make straight for this hall, so do not leave it alone.", "court"],
+	"aegis": ["The mountain guarding formation 护山大阵", "Lay its heart beneath the great hall, then place pillars around the sect. It covers what they enclose. When it is up, raiders have to wear it out or bring down a pillar before they can come in. But hiding under it until they leave is not a victory.", "aegis"],
+	"justice": ["The discipline hall 执法堂", "Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.", "justice"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -325,7 +341,12 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"dawn": return g.dawns > 0
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
 		"town": return Roam.walking(g) and Roam.biome(g) == "town"
+		"raise": return g.goal >= Works.GOAL[2]
 		"outer": return Outer.open(g)
+		"great": return g.goal >= 5 and Court.hall(g).is_empty()
+		"court": return Court.grade(g) > 0
+		"aegis": return Aegis.open(g)
+		"justice": return Justice.open(g)
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)

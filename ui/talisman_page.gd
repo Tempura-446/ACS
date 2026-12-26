@@ -30,7 +30,7 @@ func _kind(k: String) -> void:
 	draw.disabled = no != ""
 	var acts := [draw]
 	if Talisman.count(g, k) and def.use != "fight" or k == "mend" and Talisman.count(g, k): acts.append(h.btn("Burn one", func() -> void: _use(k)))
-	h.body.add_child(h.col([h.row([h.lab(def.name, 18, Look.EL[def.el], true)] + have), h.lab(Talisman.does(k, q) + ".", 16, Look.MUTED),
+	h.body.add_child(h.col([h.row([ItemArt.talisman(k), h.col([h.row([h.lab(def.name, 18, Look.EL[def.el], true)] + have), h.lab(Talisman.does(k, q) + ".", 16, Look.MUTED)], 0)], 10),
 		h.row([h.flow(acts), h.cost_row(def.cost)])] + ([h.lab(no, 16, Look.tone("bad"))] if no else []), 4))
 
 func _use(k: String) -> void:

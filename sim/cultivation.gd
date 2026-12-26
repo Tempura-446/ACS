@@ -19,6 +19,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	else:
 		var s: int = FengShui.score(g, room).score
 		if s: out.append(["Hall feng shui", s])
+		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
 		if law:
 			var h := FengShui.harmony(FengShui.element(room.type, room.mat), Data.LAWS[law].el)
 			if h: out.append(["Hall element and law", h])
@@ -40,6 +41,8 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if Flags.flow(g, d.pos): out.append([Flags.PATTERNS.spring.name, Flags.flow(g, d.pos)])
 	if d.get("severed", ""): out.append(["A bond cut in two", -6])
 	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
+	out.append_array(Court.qi(g, d))
+	if Aegis.up(g) and Aegis.inside(g, d.pos): out.append(["Under the great formation", Aegis.QI])
 	if Faith.qi(g, d): out.append(["Incense from the villages", Faith.qi(g, d)])
 	if g.risen: out.append(["Those who ascended", g.risen * 6])
 	if Endless.mod(g, "qi", 0): out.append([Endless.AGES[g.age.id].name, int(Endless.mod(g, "qi", 0))])

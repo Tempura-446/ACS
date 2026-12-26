@@ -53,9 +53,10 @@ static func _oval(ci: CanvasItem, at: Vector2, r: Vector2, c: Color) -> void:
 static func _ring(ci: CanvasItem, at: Vector2, r: Vector2, c: Color) -> void:
 	ci.draw_polyline(PackedVector2Array(range(25).map(func(i: int) -> Vector2: return at + Vector2.from_angle(i * TAU / 24) * r)), c, 1.6, true)
 
-static func egg(el: String) -> TextureRect:
+static func egg(el: String) -> Control:
 	var pic := Pictures.find("eggs/" + el, Vector2i(32, 32))
-	return _rect(pic if pic else Studio.me.paint("egg/" + el, Vector2i(32, 32), Vector2(16, 16), 1.0, func(ci: CanvasItem) -> void: _egg(ci, Look.EL[el]), false), Vector2(32, 32))
+	if pic: return ItemArt.make(pic, 48, Look.LINE, Look.EL[el])
+	return _rect(Studio.me.paint("egg/" + el, Vector2i(32, 32), Vector2(16, 16), 1.0, func(ci: CanvasItem) -> void: _egg(ci, Look.EL[el]), false), Vector2(32, 32))
 
 static func _rect(tex: Texture2D, px: Vector2) -> TextureRect:
 	var r := TextureRect.new()

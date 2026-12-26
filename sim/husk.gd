@@ -25,7 +25,7 @@ static func fresh(g: Dictionary) -> void:
 static func treasure(g: Dictionary, id: int) -> Dictionary:
 	var all: Array = g.vault.duplicate()
 	for d: Dictionary in Person.everyone(g): all.append_array(Items.all_of(d))
-	for it: Dictionary in all: if Fabao.is_one(it) and (it.fab.natal == id or it.fab.get("was", -1) == id): return it
+	for it: Dictionary in all: if Fabao.is_one(it) and (it.fab.natal == id or str(it.fab.get("was", -1)) == str(id)): return it
 	return {}
 
 ## The chance that a soul gets out, in percent.

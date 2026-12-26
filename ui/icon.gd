@@ -27,6 +27,7 @@ func _draw() -> void:
 	draw_set_transform((size - Vector2(24, 24) * s) / 2, 0, Vector2(s, s))
 	var made := Pictures.find("icons/" + kind, Vector2i(24, 24)) if kind in Pictures.ICONS else null
 	if made:
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		draw_texture(made, Vector2.ZERO)
 		return
 	var c := color

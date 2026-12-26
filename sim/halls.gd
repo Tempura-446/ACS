@@ -7,7 +7,7 @@ const SHIFT := 6.0  ## hours of work a day
 const HALLS := {
 	"cauldron": {"name": "Medicine Hall", "han": "丹堂", "key": "alchemy", "verbs": ["alchemy", "forage", "tend", "treat"], "desc": "Pills, herbs and the sick."},
 	"anvil": {"name": "Forging Hall", "han": "器堂", "key": "forge", "verbs": ["forge", "inscribe"], "desc": "Blades, mail and robes."},
-	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "array"], "desc": "The gate, the night and the hunt."},
+	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "probe", "array"], "desc": "The gate, the night and the hunt."},
 	"scripture": {"name": "Scripture Hall", "han": "经堂", "key": "library", "verbs": ["study", "write", "copy", "teach", "record", "divine", "tutor"], "desc": "Books, copies and lessons."},
 	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play", "tea", "match"], "desc": "Everyone else depends on it."},
 	"works": {"name": "Works Hall", "han": "工堂", "key": "", "verbs": ["build", "gather", "groom"], "desc": "Timber, stone and roofs."},
@@ -317,7 +317,7 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			if out.is_empty() and g.stock.herbs < 30: out = _fetch(g, d, "herbs")
 		"builder", "gatherer":
 			if d.job.id == "builder": for r: Dictionary in g.rooms:
-				if out.is_empty() and not r.done: out = {"kind": "build", "pos": Brain._spot(g, r), "left": 60, "extra": {"room": r.id}}
+				if out.is_empty() and Works.wanted(r) and Brain.builders(g, r.id) < 3: out = {"kind": "build", "pos": Brain._spot(g, r), "left": 60, "extra": {"room": r.id}}
 			var need := ["wood", "stone", "spirit"]
 			need.sort_custom(func(a: String, b: String) -> bool: return g.stock[a] / float(g.targets[a] + 1) < g.stock[b] / float(g.targets[b] + 1))
 			for res: String in need: if out.is_empty() and g.stock[res] < maxi(80, g.targets[res] * 2): out = _fetch(g, d, res)

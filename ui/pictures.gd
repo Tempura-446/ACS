@@ -18,8 +18,9 @@ static func slots() -> Dictionary:
 		else: out["relics/" + n] = Vector2i(112, 112)
 	for n: String in RelicArt.FORMS: for step in Relics.GROW.size() + 1: out["beasts/%s-%d" % [n, step]] = Vector2i(128, 96)
 	for n: String in Data.ROOMS:
-		out["buildings/%s-inside" % n] = Studio.room_size({"type": n})
+		for x: String in ["", "-g2", "-g3"]: out["buildings/%s-inside%s" % [n, x]] = Studio.room_size({"type": n})
 		if n in Data.OPEN_AIR: continue
+		for x: String in ["-g2", "-g3"]: out["buildings/%s%s" % [n, x]] = Studio.room_size({"type": n})
 		out["buildings/" + n] = Studio.room_size({"type": n})
 		for m: String in Art.MAT: out["buildings/%s-%s" % [n, m]] = Studio.room_size({"type": n})
 	for n: String in Medal.SKY: out["medals/" + n] = Vector2i(52, 52)
@@ -27,7 +28,8 @@ static func slots() -> Dictionary:
 	for n: String in SITES: out["sites/" + n] = Vector2i(44, 44)
 	for n: String in Sects.ALL.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
 	out["region/land"] = Vector2i(RegionMap.SIZE)
-	for n: String in ["party", "walk"]: out["region/" + n] = Vector2i(32, 32)
+	for n: String in ["party", "walk", "cart", "envoy", "army", "tide"]: out["region/" + n] = Vector2i(32, 32)
+	for n: String in Skies.KINDS: out["region/sky-" + n] = Vector2i(128, 128)
 	for n: String in Lands.BIOMES: out["lands/" + n] = Vector2i(72, 56)
 	out["banners/demonic"] = Vector2i(24, 18)
 	for n: String in ["stain", "deep", "lost"]: out["marks/" + n] = Vector2i(128, 160)
@@ -46,6 +48,8 @@ static func slots() -> Dictionary:
 	out["body/figure"] = Vector2i(140, 240)
 	out["hall/altar"] = Vector2i(388, 236)
 	out["talismans/paper"] = Vector2i(320, 480)
+	for n: String in ItemArt.names(): out["items/" + n] = ItemArt.PX
+	for slot: String in ["weapon", "armor"]: for k: String in Data.GEAR[slot]: out["relics/made-" + k] = Vector2i(112, 112)
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

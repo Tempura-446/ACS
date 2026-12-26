@@ -16,32 +16,52 @@ static func at(g: Dictionary, x: int, y: int) -> int:
 static func center(g: Dictionary) -> Vector2i:
 	return Vector2i(g.w / 2, g.h / 2)
 
+## A mountain behind and water in front 背山面水, after a design by Gemini: a ridge to the north with two passes, a level
+## shelf to build on, a river to the south with three fords, and a gap in the outer hills where the road comes in.
 static func generate(g: Dictionary) -> void:
 	g.w = SIZE
 	g.h = SIZE
-	var c := SIZE / 2.0
-	var n1 := _noise(g, 0.075)
-	var n2 := _noise(g, 0.17)
-	var wet := _noise(g, 0.065)
-	var terrain := PackedByteArray()
+	g.shape = 2  ## saves without it have the older, scattered valley
+	var c := SIZE / 2
+	var broad := _noise(g, 0.07)
+	var fine := _noise(g, 0.16)
+	var wet := _noise(g, 0.06)
+	var bend := Rng.between(g, 0, TAU)
+	var flow := Rng.between(g, 0, TAU)
+	var passes := [c - 17 + Rng.i(g, -2, 2), c + 17 + Rng.i(g, -2, 2)]
+	var fords := [c, c - 20 + Rng.i(g, -2, 2), c + 20 + Rng.i(g, -2, 2)]
+	var bank := PackedFloat32Array()
+	for x in SIZE:
+		var y := c + 12.6 + sin((x - c) * 0.085 + flow) * 3.4 + broad.get_noise_2d(x, c + 12) * 2.4
+		# Before the shelf it neither floods the building land nor wanders out of sight.
+		bank.append(lerpf(y, clampf(y, c + 11.4, c + 14.5), clampf((15 - absf(x - c)) / 6.0, 0, 1)))
+	var t := PackedByteArray()
 	for y in SIZE:
 		for x in SIZE:
-			var d := Vector2(x - c, y - c).length()
+			var n := broad.get_noise_2d(x, y)
+			var m := fine.get_noise_2d(x, y)
 			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
-			var hill := n1.get_noise_2d(x, y) * 0.8 + n2.get_noise_2d(x, y) * 0.35 + (0.06 if y < c else -0.05)
-			if edge < 3:
-				hill += 0.45 - edge * 0.14
-			var t := GRASS
-			if hill > 0.29:
-				t = ROCK
-			elif wet.get_noise_2d(x, y) + n2.get_noise_2d(y, x) * 0.2 > (0.28 if y > c else 0.38):
-				t = WATER
-			terrain.append(GRASS if Vector2((x - c) / 1.15, y - c).length() < 11.5 + n2.get_noise_2d(x * 2, y * 2) * 3 else t)
-	# A crag to the north and a pond to the south, so first rooms can already use them.
-	var side := -1 if Rng.chance(g, 0.5) else 1
-	_blob(terrain, c + Rng.i(g, -3, 3), c + 11.5, 3.2, WATER)
-	_blob(terrain, c + side * Rng.i(g, 2, 6), c - 11, 2.8, ROCK)
-	g.terrain = terrain
+			var road := y > c + 24 and absf(x - c) < 10 + m * 3
+			var ridge := c - 15.2 + sin((x - c) * 0.085 + bend) * 2.2 + n * 3
+			var kind := GRASS
+			if edge < 4.8 + n * 2.4 + m and not road: kind = ROCK
+			elif absi(x - c) < 34 and absf(y - ridge) < 2.7 + m * 1.2 and passes.all(func(p: int) -> bool: return absi(x - p) > 2): kind = ROCK
+			elif n * 0.78 + m * 0.34 + (0.1 if y < c - 18 else (-0.06 if y > c + 6 else 0.0)) > 0.34: kind = ROCK
+			elif y < c - 20 and absi(x - c) > 22 and wet.get_noise_2d(x, y) + m * 0.2 > 0.34: kind = WATER
+			if absf(y - bank[x]) <= 1.75 + (wet.get_noise_2d(x, y) + 1) * 0.35 and edge >= 3: kind = WATER
+			if Vector2((x - c) / 14.0, (y - c) / 10.2).length() < 1 + m * 0.1: kind = GRASS
+			t.append(kind)
+	# A lotus pool where the river slows, and a crag close behind the shelf, so first rooms can already use them.
+	var pool := c + (-1 if Rng.chance(g, 0.5) else 1) * Rng.i(g, 5, 9)
+	_blob(t, pool, bank[pool] + 0.4, 2.8, WATER)
+	_blob(t, c + (-1 if Rng.chance(g, 0.5) else 1) * Rng.i(g, 2, 6), c - 11.6, 2.6, ROCK)
+	for x: int in fords:
+		for dx in ([-1, 0, 1] if x == c else [0, 1]):
+			for y in range(int(bank[x]) - 5, mini(SIZE - 5, int(bank[x]) + 6)): t[y * SIZE + x + dx] = GRASS
+	for y in range(c, SIZE - 3): for x in [c - 1, c, c + 1]: t[y * SIZE + x] = GRASS
+	for x: int in passes:
+		for dx in [-1, 0, 1]: for y in range(c - 22, c - 7): t[y * SIZE + x + dx] = GRASS
+	g.terrain = t
 	_veins(g, c)
 	_for = ""
 	_scatter(g, c)
@@ -63,13 +83,17 @@ static func _blob(t: PackedByteArray, cx: float, cy: float, r: float, kind: int)
 static func _veins(g: Dictionary, c: float) -> void:
 	var pts: Array[Vector2] = []
 	for k in 9:
+		# The dragon comes down from the ridge: two ley lines run from it across the shelf.
+		var home := k < 2
 		var a := Rng.between(g, 0, TAU)
-		var p := Vector2(c + Rng.between(g, -4, 4), c + Rng.between(g, -4, 4))
-		if k > 0:
-			p = Vector2(Rng.between(g, 8, SIZE - 8), Rng.between(g, 8, SIZE - 8))
-		for _i in 26:
+		var p := Vector2(Rng.between(g, 8, SIZE - 8), Rng.between(g, 8, SIZE - 8))
+		if home:
+			a = PI / 2
+			p = Vector2(c + (k * 2 - 1) * Rng.between(g, 1, 8), c - 15)
+		for _i in 32 if home else 26:
 			pts.append(p)
 			a += Rng.between(g, -0.45, 0.45)
+			if home: a = clampf(a, PI * 0.2, PI * 0.8)
 			p += Vector2.from_angle(a) * 0.9
 	var vein := PackedFloat32Array()
 	vein.resize(SIZE * SIZE)
@@ -86,7 +110,7 @@ static func _scatter(g: Dictionary, c: float) -> void:
 	var used := {}
 	for y in SIZE:
 		for x in SIZE:
-			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 5:
+			if not reachable(g, x, y) or Vector2(x - c, y - c).length() < 5 or _way(g, x, y, int(c)):
 				continue
 			var d := Vector2(x - c, y - c).length()
 			var r := Rng.f(g)
@@ -108,11 +132,16 @@ static func _scatter(g: Dictionary, c: float) -> void:
 		while have < want[1] and tries < 5000:
 			tries += 1
 			var p := Vector2i(Rng.i(g, 2, SIZE - 3), Rng.i(g, 2, SIZE - 3))
-			if used.has(p) or not reachable(g, p.x, p.y) or Vector2(p.x - c, p.y - c).length() < 6:
+			if used.has(p) or not reachable(g, p.x, p.y) or Vector2(p.x - c, p.y - c).length() < 6 or _way(g, p.x, p.y, int(c)):
 				continue
 			used[p] = true
 			_add_node(g, want[0], p.x, p.y)
 			have += 1
+
+## Ground that stays open: the road from the south, and the fords.
+static func _way(g: Dictionary, x: int, y: int, c: int) -> bool:
+	if absi(x - c) <= 1 and y > c: return true
+	return (at(g, x - 1, y) == WATER or at(g, x - 2, y) == WATER) and (at(g, x + 1, y) == WATER or at(g, x + 2, y) == WATER)
 
 ## Four old places, one in each quarter of the valley, within a walk of home.
 static func wonders(g: Dictionary) -> void:
@@ -180,7 +209,8 @@ static func path(g: Dictionary, a: Vector2, b: Vector2i) -> Array:
 	var p := _astar.get_id_path(from, b)
 	return Array(p.slice(1))
 
-static func place_problem(g: Dictionary, type: String, x: int, y: int) -> String:
+## `but` is a room that is about to move away, so it is not in its own way.
+static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1) -> String:
 	var d: Dictionary = Data.ROOMS[type]
 	if x < 0 or y < 0 or x + d.w > g.w or y + d.h > g.h:
 		return "Outside the valley"
@@ -195,12 +225,13 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int) -> String
 				return "Nobody can walk here"
 	var rect := Rect2i(x, y, d.w, d.h)
 	for r: Dictionary in g.rooms:
-		if rect.intersects(room_rect(r)):
+		if r.id != but and rect.intersects(room_rect(r)):
 			return "Overlaps the %s" % Data.ROOMS[r.type].name.to_lower()
 	for o: Dictionary in g.get("decor", []):
 		if rect.has_point(Vector2i(o.x, o.y)):
 			return "Overlaps the %s" % Data.DECOR[o.kind].name.to_lower()
 	for f: Dictionary in g.get("flags", []): if rect.has_point(Vector2i(f.x, f.y)): return "A formation flag stands here"
+	for f: Dictionary in g.get("aegis", {}).get("pillars", []): if rect.has_point(Vector2i(f.x, f.y)): return "A formation pillar stands here"
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name

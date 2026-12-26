@@ -49,7 +49,10 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Court.fresh(g)
 	Flags.fresh(g)
+	Aegis.fresh(g)
+	Justice.fresh(g)
 	Laws.fresh(g)
 	Talisman.fresh(g)
 	Captives.fresh(g)
@@ -60,6 +63,7 @@ static func upgrade(g: Dictionary) -> void:
 	Roam.fresh(g)
 	Town.fresh(g)
 	Outer.fresh(g)
+	Afoot.fresh(g)
 	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
@@ -108,6 +112,11 @@ static func upgrade(g: Dictionary) -> void:
 	Demonic.fresh(g)
 	Souls.fresh(g)
 	Roam.hide(g)
+	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
+	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
+		if it.has("fab") and it.fab.get("was") is String:
+			it.fab.form = it.fab.was
+			it.fab.erase("was")
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -120,9 +129,14 @@ static func _post(g: Dictionary) -> Vector2i:
 				return p
 	return c
 
-## The day's weather, settled by the date alone.
+## The weather where the player is looking.
 static func weather(g: Dictionary) -> String:
 	if Realm.fighting(g): return "clear"
+	if g.has("roam") and Roam.here(g) and g.roam.site >= 0: return Skies.plain(g, Lands.spot(g, g.roam.site))
+	return valley_sky(g)
+
+## The day's weather over our own valley, settled by the date alone.
+static func valley_sky(g: Dictionary) -> String:
 	if g.get("year", {}).get("rain", -1) > g.time: return "rain"
 	var roll := absi(hash(int(g.seed) * 7919 + int(g.time / Data.DAY))) % 100
 	var s: String = Cultivation.season(g)[0]
@@ -169,6 +183,7 @@ static func step(g: Dictionary) -> void:
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
 	if int(g.time) % Data.HOUR == 0:
 		Climate.hourly(g)
+		Court.hourly(g)
 		Person.mingle(g)
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
@@ -177,6 +192,7 @@ static func step(g: Dictionary) -> void:
 		Relics.hourly(g)
 		Dawn.hourly(g)
 		Flags.hourly(g)
+		Aegis.hourly(g)
 		Demonic.hourly(g)
 		Husk.hourly(g)
 		Golden.hourly(g)
@@ -186,6 +202,7 @@ static func step(g: Dictionary) -> void:
 		Quest.hourly(g)
 		Year.hourly(g)
 		Outer.hourly(g)
+		Afoot.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -220,11 +237,13 @@ static func step(g: Dictionary) -> void:
 			Laws.daily(g)
 			Flesh.daily(g)
 			Captives.daily(g)
+			Justice.daily(g)
 			Faith.daily(g)
 			Climate.daily(g)
 			Year.daily(g)
 			Habit.daily(g)
 			Outer.daily(g)
+			Afoot.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
@@ -275,6 +294,7 @@ static func build_problem(g: Dictionary, type: String, mat: String, x: int, y: i
 	if Roam.here(g): return "Not out here"
 	if War.on(g): return "Not in there" if Realm.fighting(g) else "Not on their mountain"
 	if not Goals.unlocked(g, type): return "Not learned yet"
+	if type == "great" and Court.hall(g): return "A sect has only one great hall"
 	var p := World.place_problem(g, type, x, y)
 	if p: return p
 	var cost := room_cost(type, mat)
@@ -288,7 +308,11 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 	var r := {"id": g.next_id, "type": type, "mat": mat, "x": x, "y": y, "progress": 0.0, "done": false, "growth": -1.0, "cool": 0}
 	g.next_id += 1
 	g.rooms.append(r)
-	# Whatever grows on the plot goes to the stores.
+	settle(g, r)
+	return true
+
+## Whatever grows or lies on the plot goes to the stores.
+static func settle(g: Dictionary, r: Dictionary) -> void:
 	var rect := World.room_rect(r)
 	for n: Dictionary in g.nodes.duplicate():
 		if rect.has_point(Vector2i(n.x, n.y)):
@@ -298,7 +322,6 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 			g.floors.erase(p)
 			g.walls.erase(p)
 			g.edit_n += 1
-	return true
 
 static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 	if n.regrow <= g.time: g.stock[Data.NODES[n.kind].res] += 2
@@ -309,7 +332,7 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 ## Tiles a drag from a to b would change. Tools: a floor kind, "wall", an ornament kind, or "erase".
 static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
 	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
-	if Data.DECOR.has(tool) or tool.begins_with("flag_"): rect = Rect2i(b, Vector2i.ZERO)
+	if Data.DECOR.has(tool) or tool.begins_with("flag_") or tool in ["pillar", "unpillar"]: rect = Rect2i(b, Vector2i.ZERO)
 	var out: Array[Vector2i] = []
 	var seen := {}
 	var axis := World.center(g).x * 2
@@ -327,8 +350,10 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 	return {}
 
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
+	if tool == "unpillar": return not Aegis.at(g, p).is_empty() and not g.enemies
+	if tool == "pillar": return Aegis.problem(g, p) == ""
 	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
-	if not Flags.at(g, p).is_empty(): return false
+	if not Flags.at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return false
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
@@ -337,7 +362,8 @@ static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	return g.floors.get(p, "") != tool and not g.walls.has(p)
 
 static func plan_cost(tool: String, n: int) -> Dictionary:
-	if n == 0 or tool == "erase": return {}
+	if n == 0 or tool in ["erase", "unpillar"]: return {}
+	if tool == "pillar": return {"stone": Aegis.COST.stone * n, "spirit": Aegis.COST.spirit * n}
 	if tool.begins_with("flag_"):
 		var each := {}
 		for res: String in Flags.COST: each[res] = Flags.COST[res] * n
@@ -354,7 +380,7 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	pay(g, cost)
 	var hit := {}
 	for p in tiles: hit[p] = true
-	if tool != "erase":
+	if tool not in ["erase", "unpillar"]:
 		for n: Dictionary in g.nodes.duplicate():
 			if hit.has(Vector2i(n.x, n.y)): _clear_node(g, n)
 	for p in tiles:
@@ -364,6 +390,8 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 				g.walls.erase(p)
 				g.decor.erase(decor_at(g, p))
 				Flags.remove(g, Flags.at(g, p))
+			"pillar": Aegis.plant(g, p)
+			"unpillar": Aegis.remove(g, Aegis.at(g, p))
 			"wall":
 				g.floors.erase(p)
 				g.walls[p] = true
@@ -377,7 +405,12 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 static func refund(r: Dictionary) -> Dictionary:
 	var cost := room_cost(r.type, r.mat)
 	if r.done:
+		var more := Works.spent(r)
+		for res: String in more: cost[res] = cost.get(res, 0) + more[res]
 		for res: String in cost: cost[res] = cost[res] / 2
+	if r.has("up"):
+		var held := Works.cost(r, Works.grade(r) + 1)
+		for res: String in held: cost[res] = cost.get(res, 0) + held[res]
 	return cost
 
 static func demolish(g: Dictionary, id: int) -> void:
@@ -405,7 +438,7 @@ static func alerts(g: Dictionary) -> Array:
 static func unstaffed(g: Dictionary) -> String:
 	var has := func(type: String) -> bool: return g.rooms.any(func(r: Dictionary) -> bool: return r.type == type and r.done)
 	var waiting := {
-		"build": g.rooms.any(func(r: Dictionary) -> bool: return not r.done),
+		"build": g.rooms.any(Works.wanted),
 		"alchemy": has.call("alchemy") and next_order(g) != "",
 		"forge": (has.call("forge") or has.call("loom")) and Items.next_craft(g) != "",
 		"farm": has.call("garden") and g.stock.herbs < 10,
@@ -416,14 +449,14 @@ static func unstaffed(g: Dictionary) -> String:
 	return ""
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
-static func suggest(g: Dictionary, type: String, mat: String) -> Vector2i:
+static func suggest(g: Dictionary, type: String, mat: String, but := -1) -> Vector2i:
 	var c := World.center(g)
 	var best := c
 	var top := -1e9
 	for y in range(c.y - 9, c.y + 10):
 		for x in range(c.x - 9, c.x + 10):
-			if World.place_problem(g, type, x, y): continue
-			var s: float = FengShui.score(g, {"type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
+			if World.place_problem(g, type, x, y, but): continue
+			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
 			if s > top:
 				top = s
 				best = Vector2i(x, y)

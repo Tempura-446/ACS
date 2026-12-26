@@ -9,18 +9,24 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.19.0`)
+## Latest Release (`v0.21.2`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.19.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.19.0/Cloudroot-0.19.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.19.0/Cloudroot-0.19.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.21.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.21.2/Cloudroot-0.21.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.21.2/Cloudroot-0.21.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.21.2, the mountain guarding formation 护山大阵**: Lay a heart beneath the great hall, set pillars around the sect, and one dome of light covers everything they enclose. Raiders have to wear it out or bring down a pillar. In the new discipline hall 执法堂 the accused are looked into and judged, and not everyone accused did it.
+- **v0.21.1, the great hall 宗门大殿**: Every sect has one great hall. Hold court in it to speak of the Dao, praise, settle quarrels and give the sect a rule, receive guests there, and hang a treasure where everyone can see it. No other building stands at a higher grade.
+- **v0.21.0, mountain behind, water in front 背山面水**: New games begin in a valley with a ridge to the north, a river with fords to the south and two passes. Buildings can be raised to spirit grade and immortal grade, and moved to a better place at no cost but time.
+- **v0.20.1, everything we own 百物新绘**: A picture for every weapon, robe, pill, herb, talisman, manual and treasure in the style of The Legend of Sword and Fairy, on every page that shows one, framed in the colour of its rank. Nobody joins with a face the sect already has.
+- **v0.20.0, the living world 行路众生**: Carts, envoys, war bands and beast tides cross the World map, and what they do has consequences: prices move, land changes hands, villages are trampled. Send a party to guard, rob, join, harry or hunt them, and see raiders coming before they reach the gate. Rain, storms, snow and fog drift over the land and slow whoever is under them.
+- **v0.19.1, a new interface 新貌**: Lacquered pages with gilded edges, a back arrow that remembers the way, Settings on a page of their own, map buttons for one thumb, rooms sorted by purpose with a suggested material, and a World map that can be dragged and brought closer.
 - **v0.19.0, the open road, towns and the outer court 云游、坊市、外院**: Leave the valley to a deputy and walk the world yourself with up to four people, over real maps of forests, snowy passes and ruins, with camps, ambushes, caves and masters in hiding. Shops haggle and remember, the inn has rumours, and the auction hall has rivals. At home an outer court of mortals farms, hauls and cooks, and now and then one of them is more than they seem.
 - **v0.18.1, painted faces and a new valley 国风立绘、青绿山水**: 63 painted portraits in the style of The Legend of Sword and Fairy, framed by realm and touched by element, mood and scars. Six hairstyles on the map match the portraits, and each rival sect has a raider figure of its own. The valley has seasons, bamboo, maples and stone bridges, and the world map is a blue-green scroll.
 - **v0.18.0, thinking ahead, weapons, heat and cold, and the year 志向、兵刃、寒暑、四时**: People look ahead, follow plans of their own for days, learn from what happens to them and cover each other in a fight. Every kind of weapon strikes with its own light. Rooms and people feel the weather, food spoils and stoves burn timber. Eleven festivals and dangers give the year its shape, with the Nian in the longest night of winter.

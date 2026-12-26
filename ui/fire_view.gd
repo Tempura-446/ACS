@@ -149,13 +149,16 @@ static func _pot(ci: CanvasItem, kind: String) -> void:
 	ci.draw_circle(Vector2(5, -71), 1.8, o)
 
 ## A small picture of a rare herb, a core, star iron or a flame.
-static func thing(kind: String) -> TextureRect:
+static func thing(kind: String) -> Control:
 	var r := TextureRect.new()
 	var made := Pictures.find(("flames/" + kind.trim_prefix("flame_")) if kind.begins_with("flame_") else "simples/" + kind, Vector2i(32, 32))
+	if made and not kind.begins_with("flame_"):
+		var el: String = kind.trim_prefix("core_") if kind.begins_with("core_") else Furnace.SIMPLES[kind].el if Furnace.SIMPLES.has(kind) else "metal"
+		return ItemArt.make(made, 44, Look.LINE, Look.EL[el])
 	r.texture = made if made else Studio.me.paint("thing/" + kind, Vector2i(32, 32), Vector2(16, 16), 1.0, func(ci: CanvasItem) -> void: _thing(ci, kind), false)
 	r.custom_minimum_size = Vector2(32, 32)
 	r.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if made else CanvasItem.TEXTURE_FILTER_NEAREST
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
