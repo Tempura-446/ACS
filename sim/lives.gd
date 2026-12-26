@@ -284,6 +284,8 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	# A master named in Chinese has no space between surname and name.
 	c.name = "%s %s" % [house[0] if house.length() < 5 and house.unicode_at(0) > 0x2fff else house.get_slice(" ", 0), short(c)]
 	c.since = g.time
+	c.sign = Zodiac.now(g)
+	Arts.tally(g, c)
 	c.purse = 0.0
 	c.loyal = 65.0
 	c.mem = []

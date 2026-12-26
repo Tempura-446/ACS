@@ -37,6 +37,8 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `medals/<skill>.png` | 52 x 52 | The round medallion of a skill, transparent outside the circle. |
 | `items/<kind>-<element>.png` | 80 x 80 | Weapons (sword, spear, hammer, fan, flute) and armour (robe, mail, cloak) in `plain`, `wood`, `fire`, `earth`, `metal`, `water`. Transparent, no frame: the page draws that. |
 | `items/<name>.png` | 80 x 80 | Treasures (needle, mirror, bell, scale, gourd, brush, root), `pill-<kind>`, `heart-<element>` and `form-<element>` for manuals, `talisman-<kind>`, and bundle, map, page, ration, satchel. |
+| `signs/<sign>.png` | 80 x 80 | The twelve jades: rat, ox, tiger, rabbit, dragon, snake, horse, goat, monkey, rooster, dog, pig. Transparent, like the items. |
+| `guards/<name>.png` | 388 x 236 | dragon, bird, tiger, tortoise and qilin, as they stand before the gate. With their own background. |
 | `things/<name>.png` | 64 x 64 | Everyday things that may wake as a treasure. |
 | `story/chapter-1.png` to `-5.png` | 388 x 200 | The painting that opens a chapter of the long scroll: mist rises, undercurrents, cracks, the unrolled map, one mountain. 4 is also shown when the mountain falls, 5 with every other ending. |
 | `story/foe-<id>.png` | 128 x 160 | The enemies, head and shoulders with their own background: elder, demon, thief, turned, mask, exile, echo. Who they are is in `sim/scroll.gd` under `FOES`. The game shows them as a dark shape until they are named, so the outline should not give them away. Without one, a borrowed face. |

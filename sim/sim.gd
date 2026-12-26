@@ -43,6 +43,8 @@ static func upgrade(g: Dictionary) -> void:
 		["standing", {}], ["report", {}], ["want", {}], ["last_want", ""], ["next_want", g.time + (8 + absi(int(g.seed)) % 6) * Data.DAY], ["plan", ""], ["omen", 1.0], ["exiles", []], ["vows", []], ["line", []], ["sky", []], ["next_sky", 0], ["next_leave", maxi(g.time + 5 * Data.DAY, 22 * Data.DAY)], ["peak", {}], ["hints", {}], ["returned", 0], ["tide", 0.0], ["next_plea", 0], ["annals", []], ["chapters", 0], ["charms", 0], ["foretold", false], ["array", 0.0], ["raid_beast", ""], ["battle", Battle.fresh()], ["kin", {}], ["next_dawn", g.time + 5 * Data.DAY], ["dawns", 0], ["housed", not g.get("peak", {}).is_empty()], ["feud", {}], ["away", {}], ["realm", {}], ["next_realm", maxi(g.time + 3 * Data.DAY, 11 * Data.DAY)], ["realms", 0], ["seeds", 0], ["work", {}], ["refine", {}]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("treasures"): Relics.setup(g)
+	if not g.has("zodiac"): Zodiac.setup(g)
+	if not g.has("four"): Four.setup(g)
 	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -100,6 +102,7 @@ static func upgrade(g: Dictionary) -> void:
 			d.fork = 0
 		Halls.fresh(d)
 		Stats.fresh(d)
+		Zodiac.mark(g, d, d.get("since", g.time) if g.children.has(d) else d.get("born", g.time))
 		if not d.skills.has("craft"): d.skills.craft = Rng.between(g, 0, 4)
 		if not d.prio.has("forge"): d.prio.forge = Data.FOCI[d.focus].prio[-1] if Data.FOCI.has(d.focus) else 1
 		if d.get("relic", ""): d.gear.charm = Items.make(g, "charm", d.relic, 2)
@@ -195,6 +198,8 @@ static func step(g: Dictionary) -> void:
 		Realm.hourly(g)
 		Relics.hourly(g)
 		Dawn.hourly(g)
+		Zodiac.hourly(g)
+		Four.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)

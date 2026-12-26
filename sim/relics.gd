@@ -266,7 +266,7 @@ static func saves(g: Dictionary, d: Dictionary) -> bool:
 			note(g, id, "Gave up a tail for %s" % d.name)
 			Sim.say(g, "%s should be dead. %s is one tail short, and will not discuss it." % [d.name, it.name], "good", d.id)
 			return true
-	return false
+	return Four.saves(g, d)
 
 static func power_text(it: Dictionary) -> String:
 	return POWER.get(it.get("power", ""), "")
@@ -541,7 +541,7 @@ static func brought(g: Dictionary, d: Dictionary, it: Dictionary, own: bool) -> 
 
 static func hourly(g: Dictionary) -> void:
 	rouse(g)
-	g.treasures.rain = (2.0 if on(g, "seed") else 1.0) * (1.25 if g.disciples.any(func(d: Dictionary) -> bool: return beast_age(d, "dragon") >= 3) else 1.0)
+	g.treasures.rain = (2.0 if on(g, "seed") else 1.0) * (1.25 if Four.has(g, "dragon") else 1.0) * (1.25 if g.disciples.any(func(d: Dictionary) -> bool: return beast_age(d, "dragon") >= 3) else 1.0)
 	for d: Dictionary in g.disciples:
 		var fox := beast_age(d, "fox")
 		if fox >= 0: d.demon = maxf(0, d.demon - 0.08 * (fox + 1))

@@ -14,9 +14,9 @@ Neither waits for the other, and no two people hold the same file.
 
 Next:
 
-    version      0.22.2         0.23.0          0.24.0          0.25.0          0.26.0          0.27.0         1.0
-    Claude    saves, handbook  will of heaven  teacher & peak  ways of a sect  the wide world  upper realm    balance
-    Gemini    story pictures   nine heavens    teaching hall   sect dress      court & banners star terrace   one style
+    version      0.23.0           0.24.0          0.25.0          0.26.0          0.27.0          0.28.0         1.0
+    Claude    signs, guardians  will of heaven  teacher & peak  ways of a sect  the wide world  upper realm    balance
+    Gemini    guardians, jades  nine heavens    teaching hall   sect dress      court & banners star terrace   one style
 
 ## Who holds what now
 
@@ -149,7 +149,16 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Gemini**: pictures no larger than they are ever shown.
 - **Done when**: every number above is written down before and after, and a phone with little memory can load a late game.
 
-### 0.23.0, the will of heaven 天道
+### 0.23.0, four guardians and twelve signs 四象生肖
+
+- **Claude, done**, at the owner's wish: birth signs, own years and red threads, twelve jades (`sim/zodiac.gd`), the four guardians,
+  their trials, seals and calls, and the Qilin (`sim/four.gd`). One page for all of it (`ui/signs_page.gd`, `ui/sign_wheel.gd`), with
+  carved characters where pictures will be (`ui/sign_seal.gd`).
+- **Gemini**: `guards/dragon`, `bird`, `tiger`, `tortoise` and `qilin` (388 x 236), shown when one comes to the gate; `signs/rat` to
+  `signs/pig` (80 x 80), the jades. How a guardian comes down in a battle is the effect `four` in `ui/valley.gd`. A cry for each would do a lot.
+- **Done when**: a guardian is a sight worth waiting a year for.
+
+### 0.24.0, the will of heaven 天道
 
 - **Claude**: choose who watches over a game: a heaven that tests steadily 天道有常, one that leaves long rests 天道无为, or one that throws dice
   天道无常. Nine heavens 九重天 to climb after a first win: each adds one hard rule to all before it, and a better pick of fate cards.
@@ -160,7 +169,7 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Gemini**: a sign for each heaven and a seal for each step won.
 - **Done when**: the computer player wins easily on the first step and seldom on the ninth, and loses to its own mistakes rather than to one bad roll.
 
-### 0.24.0, teacher and pupil 师承
+### 0.25.0, teacher and pupil 师承
 
 - **Claude**: a teaching hall 传功堂, where the master or an elder teaches many at once and what is heard depends on the hearer. Lines of teaching: a pupil
   takes a teacher, inherits part of an art, and a line has a name, a manner and a quarrel with the next one. Elders open peaks of
@@ -168,7 +177,7 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Gemini**: the teaching hall, a banner for each peak, and a family tree of teachers.
 - **Done when**: after three generations one can tell from a fighter who taught their teacher.
 
-### 0.25.0, ways of a sect 道统
+### 0.26.0, ways of a sect 道统
 
 - **Claude**: a sect swears to a way made of a few beliefs, drawn and chosen by chance and deed. Beliefs change rules, feasts, dress, who
   wants to join and who takes offence. New beginnings that play differently: a sword sect that lives by its duels, a sect of beasts in human form 妖宗,
@@ -176,7 +185,7 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Gemini**: robes, gates and hall ornaments for each kind of sect.
 - **Done when**: two games with different ways ask for different buildings, people and fights.
 
-### 0.26.0, the wide world 天下大势
+### 0.27.0, the wide world 天下大势
 
 - **Claude**: spirit veins that all sects want, leagues of several sects, small sects that serve us or somebody else and send tribute, a meeting of
   all sects every few years where things are settled by votes, favours and duels, and a mortal court 朝廷 that taxes, begs, and falls. A guest court 迎客院
@@ -184,7 +193,7 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Gemini**: borders and banners on the world map, the meeting ground and the mortal capital.
 - **Done when**: one can win a game without a war, and lose one without a raid.
 
-### 0.27.0, the upper realm 上界
+### 0.28.0, the upper realm 上界
 
 - **Claude**: a star terrace 观星台 to read and turn what is coming, and gates to a small upper realm for those past the Golden Core: a second place with its
   own ground, dangers and old faces who rose before. What is won there comes home, and people can choose to stay.

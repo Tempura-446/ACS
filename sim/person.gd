@@ -35,9 +35,11 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	Halls.fresh(d)
 	Stats.fresh(d)
 	d.made = g.time
+	Zodiac.mark(g, d, d.born)
 	g.next_id += 1
 	set_focus(d, "balanced")
 	Mind.remember(g, d, "home", "The day I found this mountain", 5)
+	Arts.tally(g, d)
 	d.hp = max_hp(d)
 	return d
 
@@ -194,7 +196,7 @@ static func mingle(g: Dictionary) -> void:
 			var b: Dictionary = g.disciples[j]
 			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
 				continue
-			var v := click(a, b) * 0.8 - 0.2
+			var v := click(a, b) * 0.8 - 0.2 + Zodiac.warmth(a, b)
 			if Climate.strain(a) > 4 and Climate.strain(b) > 4: v -= 0.25  # heat shortens tempers
 			for t: Dictionary in [a, b]:
 				v += 0.02 * Stats.edge(t, "grace")

@@ -602,6 +602,7 @@ static func _found(g: Dictionary, t: Dictionary, more: float) -> String:
 	var tier := _tier(g, more)
 	var it := Items.manual(g, Arts.invent(g, "form", g.realm.el, tier, "")) if slot == "manual" else Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, "", -1, g.realm.el if slot in ["weapon", "armor"] else "")
 	t.finds.append([Rng.pick(g, t.party).id, it])
+	Zodiac.on_road(g, 12, t)
 	return "%s (%s)" % [it.name, Items.tier_text(it)]
 
 static func _offer(g: Dictionary) -> void:

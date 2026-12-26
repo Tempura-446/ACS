@@ -267,6 +267,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	var k := Elements.edge(el, e.get("el", ""))
 	if by and Battle.evens(g): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
+	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0)
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
@@ -381,6 +382,7 @@ static func _won(g: Dictionary) -> void:
 	_turn(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
+	if g.raid_kind in ["rival", "siege"]: Zodiac.turn_up(g, 14, "One of them dropped something green in the grass: %s.")
 	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
 	var fought: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
 	for d: Dictionary in fought: Titles.did(d, "raid")
@@ -640,6 +642,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		Person.learn(d, "step", 0.4)
 		return
 	if g.raiding: raw *= 1.0 - g.array * 0.0015
+	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0)
 	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)

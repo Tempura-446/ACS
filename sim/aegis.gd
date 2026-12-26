@@ -230,7 +230,7 @@ static func stops(g: Dictionary, e: Dictionary, foe: Dictionary) -> bool:
 static func takes(g: Dictionary, from: Vector2, to: Vector2, blow: float) -> bool:
 	if not up(g) or inside(g, from) or not inside(g, to): return false
 	_hit(g, to.move_toward(from, edge(g, to)))
-	wear(g, blow * 0.5 * Charts.soften(g, ""))
+	wear(g, blow * 0.5 * Charts.soften(g, "") * Four.guard(g, from))
 	return true
 
 static func wear(g: Dictionary, much: float) -> void:
