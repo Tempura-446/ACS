@@ -36,7 +36,7 @@ func _body() -> void:
 	var no := Aegis.raise_problem(g)
 	if a.up: h.body.add_child(h.btn("Let it down", func() -> void: Aegis.lower(g)))
 	else:
-		var b := h.btn("Raise it: %d spirit" % Aegis.price(g), func() -> void: if Aegis.raise(g): h.main.sfx.play("gong", 1.0, -6), true)
+		var b := h.btn("Raise it: %d spirit" % Aegis.price(g), func() -> void: Aegis.raise(g), true)
 		b.disabled = no != ""
 		h.body.add_child(b)
 		if no: h.body.add_child(h.lab(no + ".", 16, Look.tone("bad")))
@@ -91,7 +91,8 @@ func bar() -> Control:
 	if not Aegis.home(g) or not a.laid: return null
 	var no := Aegis.back_problem(g) if a.up else Aegis.raise_problem(g)
 	var b := h.btn("Strike back" if a.up else "Raise the formation: %d" % Aegis.price(g), func() -> void:
-		if Aegis.strike(g) if a.up else Aegis.raise(g): h.main.sfx.play("gong", 1.0, -6), a.up)
+		if not a.up: Aegis.raise(g)
+		elif Aegis.strike(g): h.main.sfx.play("aegis_strike", 1.0, -5), a.up)
 	b.disabled = no != ""
 	if no: b.text = no
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
