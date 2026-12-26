@@ -27,7 +27,8 @@ const SPRITES := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "
 	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",
 	"tuft0", "tuft1", "tuft2", "tuft3", "reed", "pagoda", "blossom", "lion",
 	"brazier", "basin", "wolf", "boar", "lynx", "blade", "shadow", "spring", "stele", "elder", "shrine", "post", "crane", "tortoise",
-	"reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
+	"reed_sword", "cinder_adept", "moss_monk", "kite_duelist",
+	"bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "bridge_deck", "bridge_post"]
 const FLOORS := ["slate", "jade", "sand", "carpet", "timber", "brick", "stone", "bronze"]
 const FOE := {
 	"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx",
@@ -73,13 +74,31 @@ static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 
-static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, lush: bool) -> void:
-	var h := hash(seed_ * 7 + 3)
+static func tree_sprite(seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> String:
+	if not grown:
+		return "stump"
+	var h := absi(hash(seed_ * 7 + 3))
+	# Eastern bamboo slope stays emerald even in Winter ("Three Friends of Winter").
+	if pos.x > 54 and pos.y > 32 and h % 100 < 45:
+		return "bamboo0" if (h / 100) % 2 == 0 else "bamboo1"
+	if lush:
+		return "pale"
+	var pick := (h / 41) % 8
+	var is_pine := pick in [0, 1, 2, 4, 7]
+	if season == "Winter":
+		return "pine_snow" if is_pine else "oak_snow"
+	if season == "Autumn":
+		if not is_pine:
+			return "maple" if (h / 17) % 10 < 6 else "autumn"
+		return ["pine0", "pine1", "pine2"][(h / 13) % 3]
+	if season == "Spring" and not is_pine and pos.y > 58 and (h / 19) % 5 == 0:
+		return "blossom"
+	return ["pine0", "pine1", "pine2", "oak0", "pine0", "oak1", "autumn", "pine1"][pick]
+
+static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> void:
+	var h := absi(hash(seed_ * 7 + 3))
 	match kind:
-		"tree":
-			if not grown: sprite(ci, "stump")
-			elif lush: sprite(ci, "pale")
-			else: sprite(ci, ["pine0", "pine1", "pine2", "oak0", "pine0", "oak1", "autumn", "pine1"][h / 41 % 8])
+		"tree": sprite(ci, tree_sprite(seed_, grown, lush, pos, season))
 		"boulder": sprite(ci, ["boulder0", "boulder1"][h % 2] if grown else "rubble")
 		"crystal": sprite(ci, "crystal" if grown else "shard")
 

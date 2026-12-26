@@ -54,6 +54,44 @@ class Cell extends RefCounted:
 	func stone_body(pts: Array, col: Color) -> void:
 		Art.poly(ci, pts, col, Color("1c1712"), 1.2)
 
+	func bamboo(stalks: Array) -> void:
+		shadow(11)
+		for st: Array in stalks:
+			var bx: float = st[0]
+			var h: float = st[1]
+			var lean: float = st[2]
+			var col: Color = st[3]
+			var segs := 5
+			var prev := Vector2(bx, 0)
+			for i in range(1, segs + 1):
+				var u := i / float(segs)
+				var nxt := Vector2(bx + lean * u * u, -h * u)
+				ci.draw_line(prev, nxt, Color("142416"), 3.8)
+				ci.draw_line(prev, nxt, col.darkened(0.18 * (1.0 - u)), 2.4)
+				ci.draw_line(prev + Vector2(-0.5, 0), nxt + Vector2(-0.5, 0), col.lightened(0.24), 0.9)
+				ci.draw_line(nxt + Vector2(-1.8, 0.2), nxt + Vector2(1.8, -0.2), Color("b7de94"), 1.0)
+				if i >= 2:
+					var dir := -1.0 if (i + int(absf(bx))) % 2 == 0 else 1.0
+					for k in 3:
+						var ang := (-0.55 - k * 0.34) if dir > 0 else (PI + 0.55 + k * 0.34)
+						var len := rng.randf_range(5.5, 9.0)
+						var tip := nxt + Vector2.from_angle(ang) * len
+						var mid := nxt.lerp(tip, 0.5) + Vector2(0, -1.6)
+						var lcol := col.lightened(0.16 if k == 0 else -0.06 * k)
+						Art.poly(ci, [nxt, mid + Vector2(0, -1.1), tip, mid + Vector2(0, 1.1)], lcol, Color("142618"), 0.5)
+				prev = nxt
+
+	func pine_snow_tree(h: float, w: float) -> void:
+		pine(h, w, Color("2f4f42"))
+		var tiers := 5
+		for i in tiers:
+			var u := i / float(tiers)
+			var y := -h * (0.18 + u * 0.70)
+			var tw := w * (1.0 - u * 0.78)
+			var pts := [Vector2(0, y - h * 0.23), Vector2(tw * 0.82, y - 0.5), Vector2(tw * 0.2, y - 2.6), Vector2(-tw * 0.3, y - 1.2), Vector2(-tw * 0.85, y - 0.8)]
+			Art.poly(ci, pts, Color("e6eff5"), Color("8ca5b8"), 0.6)
+			Art.poly(ci, [Vector2(0, y - h * 0.23), Vector2(tw * 0.35, y - 3.6), Vector2(-tw * 0.65, y - 1.8)], Color("f7fbff"))
+
 	func paint(on: CanvasItem) -> void:
 		ci = on
 		rng.seed = hash(kind)
@@ -67,18 +105,71 @@ class Cell extends RefCounted:
 			House.segment(ci, kind[1], kind.substr(3))
 			return
 		match kind:
-			"pine0": pine(46, 13, Color("4a6b2c"))
-			"pine1": pine(50, 11, Color("3a5f34"))
-			"pine2": pine(38, 14, Color("667a2a"))
-			"oak0", "oak1", "autumn", "pale":
-				var base: Color = {"oak0": Color("6b8f33"), "oak1": Color("4f7c35"), "autumn": Color("b89a2c"), "pale": Color("9fd0a0")}[kind]
+			"pine0": pine(46, 13, Color("3e6632"))
+			"pine1": pine(50, 11, Color("2f5938"))
+			"pine2": pine(38, 14, Color("537330"))
+			"pine_snow": pine_snow_tree(48, 13)
+			"bamboo0":
+				bamboo([
+					[-6.0, 44.0, -4.5, Color("458a4f")],
+					[-1.5, 50.0, 2.5, Color("5da65e")],
+					[4.5, 42.0, 5.5, Color("3b7844")],
+					[1.5, 34.0, -2.0, Color("6cb569")],
+				])
+			"bamboo1":
+				bamboo([
+					[-5.0, 48.0, -5.5, Color("569e58")],
+					[0.5, 40.0, 1.5, Color("3a7846")],
+					[5.5, 47.0, 4.8, Color("4c9152")],
+				])
+			"oak0", "oak1", "autumn", "pale", "maple", "oak_snow":
+				var base: Color = {
+					"oak0": Color("658c38"), "oak1": Color("4a7838"), "autumn": Color("c79b30"),
+					"pale": Color("9ad4a8"), "maple": Color("c93d2b"), "oak_snow": Color("ccdbe6"),
+				}[kind]
 				shadow(13)
 				Art.poly(ci, [Vector2(-2.4, 1), Vector2(2.4, 1), Vector2(1.6, -13), Vector2(-1.6, -13)], Color("4a3320"), Color("1d140c"), 0.8)
 				ci.draw_line(Vector2(0, -8), Vector2(7, -16), Color("3a2817"), 1.8)
+				ci.draw_line(Vector2(0, -10), Vector2(-6, -16), Color("3a2817"), 1.5)
 				leafy(Vector2(-7, -16), 8.5, base, 90)
 				leafy(Vector2(7, -18), 8.5, base, 90)
 				leafy(Vector2(0, -25), 10, base, 130)
-				if kind == "pale": for i in 26: ci.draw_circle(Vector2(rng.randf_range(-14, 14), rng.randf_range(-33, -11)), 0.9, Color("f0a69a"))
+				if kind == "pale":
+					for i in 26: ci.draw_circle(Vector2(rng.randf_range(-14, 14), rng.randf_range(-33, -11)), 0.9, Color("f0a69a"))
+				elif kind == "maple":
+					for i in 22: ci.draw_circle(Vector2(rng.randf_range(-14, 13), rng.randf_range(-34, -12)), 1.1, Color("f29338") if i % 2 else Color("e85636"))
+				elif kind == "oak_snow":
+					for p: Vector2 in [Vector2(-7, -20), Vector2(6, -22), Vector2(0, -30)]:
+						Art.oval(ci, p, Vector2(6.2, 3.0), Color("f5f9fc"))
+			"bridge_deck":
+				# Dressed warm-stone & timber isometric bridge decking matching fl_* diamond mask.
+				var sq := func(x: float, y: float, w: float, d: float, col: Color) -> void:
+					var x1 := minf(x + w, 16.4)
+					var y1 := minf(y + d, 16.4)
+					x = maxf(x, -16.4)
+					y = maxf(y, -16.4)
+					if x1 > x and y1 > y: House.quad(ci, House.p3(x, y), House.p3(x1, y), House.p3(x1, y1), House.p3(x, y1), col, false)
+				sq.call(-18, -18, 36, 36, Color("665a4a"))
+				for row in 4:
+					var y0 := -16.0 + row * 8.0
+					for col_i in 2:
+						var x0 := -16.0 + col_i * 16.0 + (row % 2) * 4.0 - 2.0
+						var tone := Color("b9a88a").lightened(((row * 3 + col_i * 5) % 3) * 0.04)
+						sq.call(x0 + 0.5, y0 + 0.5, 15.0, 6.9, tone)
+						ci.draw_line(House.p3(maxf(x0 + 1.0, -15.5), y0 + 0.8), House.p3(minf(x0 + 14.5, 15.5), y0 + 0.8), Color("dfd3b8"), 0.8)
+				# Subtle warm timber runner rails along edges
+				sq.call(-16.0, -16.0, 2.2, 32.0, Color("8a603a"))
+				sq.call(13.8, -16.0, 2.2, 32.0, Color("8a603a"))
+			"bridge_post":
+				shadow(5.5)
+				stone_body([Vector2(-4.5, 1), Vector2(-4.0, -4), Vector2(4.0, -4), Vector2(4.5, 1)], Color("9c9483"))
+				Art.poly(ci, [Vector2(-2.5, -4), Vector2(-2.2, -16), Vector2(2.2, -16), Vector2(2.5, -4)], Color("9c2e22"), Color("1e100d"), 0.9)
+				ci.draw_line(Vector2(-0.8, -5), Vector2(-0.8, -15), Color("cc4d3b"), 0.9)
+				Art.poly(ci, [Vector2(-3.8, -16), Vector2(-3.8, -18), Vector2(3.8, -18), Vector2(3.8, -16)], Color("d9ae58"), Color("1e100d"), 0.7)
+				Art.oval(ci, Vector2(0, -21), Vector2(3.4, 3.6), Color("1e100d"))
+				Art.oval(ci, Vector2(0, -21), Vector2(2.6, 2.8), Color("e66530"))
+				Art.oval(ci, Vector2(-0.4, -21.3), Vector2(1.4, 1.8), Color("ffe084"))
+				Art.poly(ci, [Vector2(-4.6, -24), Vector2(0, -27.5), Vector2(4.6, -24)], Color("476b63"), Color("16201e"), 0.8)
 			"wolf", "boar", "lynx", "blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist":
 				shadow(13)
 				Painter.enemy(ci, kind)
@@ -120,9 +211,9 @@ class Cell extends RefCounted:
 				shadow(15)
 				ci.draw_polyline([Vector2(-1, 1), Vector2(-3, -9), Vector2(2, -17), Vector2(0, -24)], Color("4b3022"), 4)
 				ci.draw_line(Vector2(-2, -11), Vector2(-10, -18), Color("4b3022"), 2.4)
-				leafy(Vector2(-9, -20), 9, Color("d98d92"), 110)
-				leafy(Vector2(9, -23), 9.5, Color("d98d92"), 120)
-				leafy(Vector2(0, -31), 11, Color("e6a3a2"), 170)
+				leafy(Vector2(-9, -20), 9, Color("df8f98"), 110)
+				leafy(Vector2(9, -23), 9.5, Color("e49ba2"), 120)
+				leafy(Vector2(0, -31), 11, Color("f2b7ba"), 170)
 			"lion":
 				shadow(11)
 				ci.draw_rect(Rect2(-9, -6, 18, 7), Color("6f6a5e"))
@@ -138,18 +229,29 @@ class Cell extends RefCounted:
 				ci.draw_line(Vector2(6, -18.8), Vector2(9.8, -19), k, 0.8)
 				ci.draw_circle(Vector2(5, -23), 0.9, k)
 			"spring":
-				Art.oval(ci, Vector2(0, -2), Vector2(26, 13), Color("4a453c"))
-				for i in 13: stone_body([Vector2(-4, 1), Vector2(-3, -4), Vector2(2, -5), Vector2(4.5, 0)].map(func(p: Vector2) -> Vector2: return p + Vector2.from_angle(i * TAU / 13) * Vector2(24, 11.5) + Vector2(0, -1)), Color("7d786a").darkened(0.12 if i % 2 else 0.0))
-				Art.oval(ci, Vector2(0, -2.5), Vector2(20, 9), Color("2f8f98"))
-				Art.oval(ci, Vector2(-3, -3.5), Vector2(13, 5), Color("6fd0c8"))
-				for i in 5: ci.draw_arc(Vector2(-10 + i * 5, -12 - (i % 3) * 5), 3.4, PI * 0.6, PI * 1.7, 8, Color(0.93, 0.98, 0.96, 0.8), 1.8)
+				Art.oval(ci, Vector2(0, -2), Vector2(27, 13.5), Color("454138"))
+				for i in 14: stone_body([Vector2(-4, 1), Vector2(-3, -4.5), Vector2(2, -5.2), Vector2(4.5, 0)].map(func(p: Vector2) -> Vector2: return p + Vector2.from_angle(i * TAU / 14) * Vector2(24.5, 11.8) + Vector2(0, -1)), Color("827d6e").darkened(0.14 if i % 2 else 0.0))
+				Art.oval(ci, Vector2(0, -2.5), Vector2(20.5, 9.2), Color("267d8a"))
+				Art.oval(ci, Vector2(-2.5, -3.5), Vector2(14, 5.5), Color("66cfc8"))
+				Art.oval(ci, Vector2(-4, -4.2), Vector2(7, 2.6), Color("b8f6ee"))
+				# Miniature carved stone garden lantern on the rim.
+				stone_body([Vector2(15, -6), Vector2(15, -15), Vector2(19, -15), Vector2(19, -6)], Color("9b9586"))
+				ci.draw_rect(Rect2(15.6, -19, 2.8, 3.6), Color("ffcf6a"))
+				stone_body([Vector2(13, -19), Vector2(17, -23), Vector2(21, -19)], Color("737065"))
+				for i in 6: ci.draw_arc(Vector2(-11 + i * 4.5, -12 - (i % 3) * 5.5), 3.6, PI * 0.55, PI * 1.65, 8, Color(0.94, 0.99, 0.97, 0.78), 1.8)
 			"stele":
-				shadow(13)
-				stone_body([Vector2(-12, 1), Vector2(-10, -5), Vector2(10, -5), Vector2(12, 1)], Color("6b675c"))
-				stone_body([Vector2(-8, -5), Vector2(-8.6, -30), Vector2(-4, -36), Vector2(5, -35), Vector2(8.4, -29), Vector2(7.6, -5)], Color("8d897c"))
-				Art.poly(ci, [Vector2(4, -5), Vector2(4.6, -34), Vector2(8.4, -29), Vector2(7.6, -5)], Color("605c52"))
-				for i in 6: for x: float in [-5, -1.4, 2]: ci.draw_line(Vector2(x - 1, -28 + i * 3.6), Vector2(x + 1, -27.4 + i * 3.6 + (i % 2)), Color("3b382f"), 0.9)
-				leafy(Vector2(-8, -3), 4, Color("5f7a34"), 24)
+				shadow(14)
+				stone_body([Vector2(-13, 1), Vector2(-11, -5.5), Vector2(11, -5.5), Vector2(13, 1)], Color("6b675c"))
+				stone_body([Vector2(-8.2, -5), Vector2(-8.8, -31), Vector2(-5.5, -37), Vector2(5.5, -37), Vector2(8.6, -31), Vector2(7.8, -5)], Color("949082"))
+				Art.poly(ci, [Vector2(4, -5), Vector2(4.6, -35), Vector2(8.6, -31), Vector2(7.8, -5)], Color("625e54"))
+				# Carved dragon-scroll cap + golden Daoist seal glyphs.
+				stone_body([Vector2(-10, -33), Vector2(-6, -40), Vector2(0, -42), Vector2(6, -40), Vector2(10, -33), Vector2(0, -31)], Color("7b7669"))
+				ci.draw_circle(Vector2(0, -36.5), 2.0, Color("e6bd5c"))
+				for i in 6:
+					for x: float in [-4.8, -1.2, 2.2]:
+						var col := Color("e6bd5c") if x == -1.2 else Color("3b382f")
+						ci.draw_line(Vector2(x - 1, -28 + i * 3.6), Vector2(x + 1, -27.4 + i * 3.6 + (i % 2)), col, 1.0)
+				leafy(Vector2(-8.5, -3), 4.2, Color("567a34"), 24)
 			"post":
 				shadow(19)
 				for x: float in [-15, 15]: Art.poly(ci, [Vector2(x - 2, 1), Vector2(x - 2, -34), Vector2(x + 2, -34), Vector2(x + 2, 1)], Color("7d2620"), Color("20100c"), 1)
@@ -178,22 +280,26 @@ class Cell extends RefCounted:
 				Art.poly(ci, [Vector2(-13, -2), Vector2(-11, -10), Vector2(-4, -15), Vector2(4, -15), Vector2(10, -10), Vector2(12, -2)], Color("36424f"), Color("171c22"), 1.1)
 				for p: Vector2 in [Vector2(-6, -8), Vector2(1, -10), Vector2(7, -7)]: Art.poly(ci, [p + Vector2(-3, 0), p + Vector2(-1, -3), p + Vector2(2, -3), p + Vector2(3, 0), p + Vector2(0, 2.4)], Color("56687a"), Color("222b34"), 0.8)
 			"elder":
-				shadow(24)
-				Art.poly(ci, [Vector2(-9, 2), Vector2(-4, -4), Vector2(-5, -18), Vector2(5, -18), Vector2(5, -4), Vector2(11, 1.4), Vector2(3, 0)], Color("5d4329"), Color("1d140c"), 1)
-				for x: float in [-2, 1.6]: ci.draw_line(Vector2(x, -17), Vector2(x - 1, -2), Color("382616"), 1)
-				for p: Array in [[-14, -24, 11], [14, -26, 11], [-7, -34, 12], [8, -37, 12], [0, -28, 13]]: leafy(Vector2(p[0], p[1]), p[2], Color("6a8f3a"), 130)
-				for x: float in [-13, -5, 6, 14]:
-					ci.draw_line(Vector2(x, -19), Vector2(x + 0.6, -11), Color("d8412f"), 1.6)
-					ci.draw_circle(Vector2(x + 0.6, -10.4), 1.1, Color("e9b93f"))
+				shadow(25)
+				Art.poly(ci, [Vector2(-10, 2), Vector2(-4.5, -4), Vector2(-5.5, -19), Vector2(5.5, -19), Vector2(5.5, -4), Vector2(12, 1.4), Vector2(3, 0)], Color("5d4329"), Color("1d140c"), 1)
+				for x: float in [-2.2, 1.8]: ci.draw_line(Vector2(x, -18), Vector2(x - 1, -2), Color("382616"), 1)
+				for p: Array in [[-15, -24, 11.5], [15, -26, 11.5], [-7, -35, 12.5], [8, -38, 12.5], [0, -29, 13.5]]: leafy(Vector2(p[0], p[1]), p[2], Color("5f8b3c"), 135)
+				for x: float in [-14, -8, -3, 4, 10, 15]:
+					ci.draw_line(Vector2(x, -19), Vector2(x + 1.0, -9.5), Color("db3d2a"), 1.7)
+					ci.draw_circle(Vector2(x + 1.0, -8.8), 1.2, Color("f2c64d"))
 			"shrine":
-				shadow(17)
-				Art.poly(ci, [Vector2(-15, 0), Vector2(0, 5), Vector2(15, 0), Vector2(15, -4), Vector2(0, 1), Vector2(-15, -4)], Color("6b675c"), Color("231e18"), 0.9)
-				Art.poly(ci, [Vector2(-11, -3), Vector2(-11, -19), Vector2(11, -19), Vector2(11, -3), Vector2(0, 0)], Color("8a2f22"), Color("20100c"), 1)
-				Art.poly(ci, [Vector2(-5, -2), Vector2(-5, -15), Vector2(5, -15), Vector2(5, -2)], Color("2a1512"))
-				ci.draw_circle(Vector2(0, -8), 2.6, Color("e9b93f"))
-				Art.poly(ci, [Vector2(-18, -18), Vector2(-9, -26), Vector2(-7, -31), Vector2(7, -31), Vector2(9, -26), Vector2(18, -18), Vector2(0, -15.5)], Color("3f6b62"), Color("15211e"), 1)
-				for i in 9: ci.draw_line(Vector2(-6 + i * 1.5, -30), Vector2(-14 + i * 3.5, -17.5), Color("2b4b45"), 0.8)
-				for x: float in [-9, 9]: ci.draw_circle(Vector2(x, -14), 1.8, Color("ffb95a"))
+				shadow(18)
+				Art.poly(ci, [Vector2(-16, 0), Vector2(0, 5.5), Vector2(16, 0), Vector2(16, -4.5), Vector2(0, 1), Vector2(-16, -4.5)], Color("736e62"), Color("231e18"), 0.9)
+				Art.poly(ci, [Vector2(-11.5, -3), Vector2(-11.5, -20), Vector2(11.5, -20), Vector2(11.5, -3), Vector2(0, 0)], Color("942f22"), Color("20100c"), 1)
+				Art.poly(ci, [Vector2(-5.5, -2), Vector2(-5.5, -15.5), Vector2(5.5, -15.5), Vector2(5.5, -2)], Color("2a1512"))
+				ci.draw_circle(Vector2(0, -8.5), 3.0, Color("ffd166"))
+				# Sweeping upturned flying-eave roof + golden pearl finial.
+				Art.poly(ci, [Vector2(-21, -21), Vector2(-16, -18), Vector2(-9, -27), Vector2(-7, -32), Vector2(7, -32), Vector2(9, -27), Vector2(16, -18), Vector2(21, -21), Vector2(18, -17.5), Vector2(0, -15.5), Vector2(-18, -17.5)], Color("396c64"), Color("15211e"), 1)
+				ci.draw_circle(Vector2(0, -34.5), 2.4, Color("e6bd5c"))
+				for i in 9: ci.draw_line(Vector2(-6 + i * 1.5, -31), Vector2(-14 + i * 3.5, -17.5), Color("264a44"), 0.8)
+				for x: float in [-10, 10]:
+					Art.oval(ci, Vector2(x, -14), Vector2(2.2, 2.8), Color("d64228"))
+					ci.draw_circle(Vector2(x, -14.2), 1.3, Color("ffd97d"))
 			"brazier":
 				shadow(9)
 				for x: float in [-5, 5]: ci.draw_line(Vector2(x * 0.7, -9), Vector2(x, 0), Color("3a2f22"), 2)
@@ -209,8 +315,10 @@ class Cell extends RefCounted:
 				ci.draw_circle(Vector2(-4, -7), 1.4, Color("f2b8c0"))
 
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
-	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25}
+	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25,
+	"bamboo0": 1.9, "bamboo1": 1.95, "maple": 1.95, "pine_snow": 1.95, "oak_snow": 1.95, "bridge_deck": 1.0, "bridge_post": 1.55}
 const RAIDERS := ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
+const SOFT_BAKE := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "blossom", "bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "spring", "stele", "elder", "shrine", "bridge_deck", "bridge_post", "boulder0", "boulder1", "crystal"]
 
 func _initialize() -> void:
 	var all := Art.cells()
@@ -221,14 +329,18 @@ func _initialize() -> void:
 		c.kind = name
 		var grow: float = GROW[name] if GROW.has(name) else (1.0 if "_" in name or name.begins_with("wall") or name in ["pagoda", "shadow"] else 1.95)
 		var is_raider := name in RAIDERS
-		var v := Pixel.rig(Art.CELL, Art.FOOT, grow, func(ci: CanvasItem) -> void: c.paint(ci), not (name.begins_with("fl_") or name.begins_with("tuft") or name == "reed"), 0.35 if is_raider else 0.8, 24.0 if is_raider else 17.0)
+		var is_soft := name in SOFT_BAKE
+		var dither := 0.35 if is_raider else (0.4 if is_soft else 0.8)
+		var levels := 24.0 if (is_raider or is_soft) else 17.0
+		var edge := not (name.begins_with("fl_") or name == "bridge_deck" or name.begins_with("tuft") or name == "reed")
+		var v := Pixel.rig(Art.CELL, Art.FOOT, grow, func(ci: CanvasItem) -> void: c.paint(ci), edge, dither, levels)
 		root.add_child(v)
 		rigs.append(v)
 	for i in 4: await process_frame
 	for i in all.size():
 		var img: Image = rigs[i].get_texture().get_image()
 		img.convert(Image.FORMAT_RGBA8)
-		if all[i].begins_with("fl_"):
+		if all[i].begins_with("fl_") or all[i] == "bridge_deck":
 			# cut to an exact diamond so neighbouring tiles meet without a seam
 			for y in Art.CELL.y:
 				for x in Art.CELL.x:

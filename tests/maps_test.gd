@@ -111,3 +111,32 @@ func test_feng_shui_mountain_and_river_layout() -> void:
 				if found:
 					break
 			ok(found, "seed %d raid flank near (%d,%d) reachable" % [s, want.x, want.y])
+
+func test_flora_sprites_and_seasonal_dispatch() -> void:
+	for s: String in ["bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "bridge_deck", "bridge_post"]:
+		ok(s in Art.SPRITES, "Art.SPRITES includes %s" % s)
+	eq(Art.tree_sprite(1, false, false, Vector2i(60, 50), "Winter"), "stump", "unregrown tree is stump")
+	eq(Art.tree_sprite(1, true, true, Vector2i(40, 40), "Spring"), "pale", "lush spring tree is pale")
+	var east_bamboo_spring := 0
+	var east_bamboo_winter := 0
+	var winter_snow := 0
+	var autumn_maple := 0
+	for i in 40:
+		var sp := Art.tree_sprite(i + 1, true, false, Vector2i(65, 50), "Spring")
+		if sp in ["bamboo0", "bamboo1"]:
+			east_bamboo_spring += 1
+		var wi := Art.tree_sprite(i + 1, true, false, Vector2i(65, 50), "Winter")
+		if wi in ["bamboo0", "bamboo1"]:
+			east_bamboo_winter += 1
+		else:
+			ok(wi in ["pine_snow", "oak_snow"], "winter non-bamboo tree %d is snow variant (%s)" % [i, wi])
+			winter_snow += 1
+		var au := Art.tree_sprite(i + 1, true, false, Vector2i(30, 50), "Autumn")
+		if au == "maple":
+			autumn_maple += 1
+	ok(east_bamboo_spring >= 10, "eastern spring grove produces bamboo (%d)" % east_bamboo_spring)
+	eq(east_bamboo_winter, east_bamboo_spring, "eastern bamboo stays frost-green in Winter")
+	ok(winter_snow > 0, "winter swaps non-bamboo trees to snow variants (%d)" % winter_snow)
+	ok(autumn_maple > 0, "autumn deciduous trees include crimson maple (%d)" % autumn_maple)
+	var fallback := Art.tree_sprite(5, true, false, Vector2i(30, 50), "Eclipse")
+	ok(fallback in Art.SPRITES, "unknown season falls back cleanly (%s)" % fallback)

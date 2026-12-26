@@ -30,12 +30,12 @@ static func room_origin(r: Dictionary) -> Vector2:
 
 func inside(r: Dictionary) -> Texture2D:
 	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2)}
-	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.inside(ci, s))
+	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.inside(ci, s), true, 0.4, 24.0)
 
 func outside(r: Dictionary) -> Texture2D:
 	var def: Dictionary = Data.ROOMS[r.type]
 	var el := FengShui.element(r.type, r.mat)
-	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0))
+	return paint("out/%s/%s/%s" % [r.type, r.mat, el], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
 
 func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
 	if _pictures.has(key): return _pictures[key]
