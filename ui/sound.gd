@@ -1,57 +1,214 @@
 class_name Sound
 extends Node
-## All audio is made here from sums and noise when the game starts, off the main thread: no recordings.
-## Music follows the season, the hour and the danger. Halls are heard when people work in them and they are on the screen.
+## Procedural Guofeng audio engine: 24 kHz Chinese instruments, structured pentatonic
+## music across all gameplay moods, dedicated AudioServer buses with mountain reverb,
+## layered seasonal/weather ambience, and spatial hall work sounds.
 
-const RATE := 22050
-## steps: the scale in semitones. root: its first note in Hz. beat: seconds. lead: what carries the tune.
+const RATE := GuofengSynth.RATE
+
+## Seasonal daytime modes. steps: pentatonic scale in semitones. root: tonic Hz. beat: seconds.
 const MODES := {
-	"Spring": {"steps": [0, 2, 4, 7, 9], "root": 196.0, "beat": 0.5, "lead": "flute", "rest": [2.0, 5.0]},
-	"Summer": {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.36, "lead": "pluck", "rest": [1.5, 4.0]},
-	"Late summer": {"steps": [0, 2, 5, 7, 10], "root": 196.0, "beat": 0.48, "lead": "pluck", "rest": [2.0, 5.0]},
-	"Autumn": {"steps": [0, 3, 5, 7, 10], "root": 174.6, "beat": 0.62, "lead": "flute", "rest": [3.0, 6.0]},
-	"Winter": {"steps": [0, 2, 3, 7, 8], "root": 164.8, "beat": 0.8, "lead": "bell", "rest": [3.5, 7.0]},
+	"Spring": {"steps": [0, 2, 4, 7, 9], "root": 196.0, "beat": 0.50, "lead": "flute", "support": "pluck", "rest": [2.0, 4.5]},
+	"Summer": {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.38, "lead": "pipa", "support": "pluck", "rest": [1.5, 3.8]},
+	"Late summer": {"steps": [0, 2, 5, 7, 10], "root": 196.0, "beat": 0.48, "lead": "pluck", "support": "erhu", "rest": [2.0, 4.5]},
+	"Autumn": {"steps": [0, 3, 5, 7, 10], "root": 174.6, "beat": 0.62, "lead": "erhu", "support": "xiao", "rest": [2.8, 5.5]},
+	"Winter": {"steps": [0, 2, 3, 7, 8], "root": 164.8, "beat": 0.78, "lead": "bell", "support": "xiao", "rest": [3.2, 6.2]},
 }
-const BATTLE := {"steps": [0, 3, 5, 7, 10], "root": 130.8, "beat": 0.27, "lead": "pluck", "rest": [0.2, 0.6]}
-## What each kind of room sounds like when someone is at work in it: [clip, pitch, seconds between].
+const BATTLE := {"steps": [0, 3, 5, 7, 10], "root": 130.8, "beat": 0.26, "lead": "pipa", "support": "erhu", "rest": [0.15, 0.45], "drums": true}
+const TITLE := {"steps": [0, 2, 4, 7, 9], "root": 196.0, "beat": 0.58, "lead": "erhu", "support": "pluck", "rest": [2.4, 4.8]}
+const NIGHT := {"steps": [0, 3, 5, 7, 10], "root": 164.8, "beat": 0.74, "lead": "xiao", "support": "bell", "rest": [3.2, 6.0]}
+const ROAM := {"steps": [0, 2, 4, 7, 9], "root": 196.0, "beat": 0.44, "lead": "flute", "support": "pipa", "rest": [1.8, 4.0]}
+const TOWN := {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.36, "lead": "pipa", "support": "flute", "rest": [1.2, 3.0]}
+const REALM := {"steps": [0, 2, 5, 7, 10], "root": 164.8, "beat": 0.66, "lead": "xiao", "support": "bell", "rest": [2.6, 5.2]}
+const TRIBULATION := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.32, "lead": "erhu", "support": "bell", "rest": [0.3, 0.8], "drums": true}
+const WEDDING := {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.38, "lead": "flute", "support": "pipa", "rest": [1.0, 2.4]}
+const MOURN := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.82, "lead": "erhu", "support": "xiao", "rest": [3.6, 6.8]}
+
+## What each room sounds like when someone works in it: [clip, pitch, seconds between].
 const HALLS := {
-	"forge": ["anvil", 1.0, 0.9], "loom": ["clack", 1.0, 0.7], "alchemy": ["bubble", 1.0, 0.8], "kitchen": ["sizzle", 1.0, 1.6], "library": ["page", 1.0, 2.4],
-	"yard": ["thwack", 1.0, 1.0], "hall": ["bowl", 1.0, 6.0], "field": ["splash", 1.0, 1.8], "garden": ["page", 1.4, 2.2], "infirmary": ["bubble", 1.5, 2.6], "market": ["coin", 1.0, 1.7], "build": ["thwack", 0.7, 0.9],
+	"forge": ["anvil", 1.0, 0.9], "loom": ["clack", 1.0, 0.7], "alchemy": ["bubble", 1.0, 0.8],
+	"kitchen": ["sizzle", 1.0, 1.6], "library": ["page", 1.0, 2.4], "yard": ["thwack", 1.0, 1.0],
+	"hall": ["bowl", 1.0, 6.0], "field": ["splash", 1.0, 1.8], "garden": ["page", 1.4, 2.2],
+	"infirmary": ["bubble", 1.5, 2.6], "market": ["coin", 1.0, 1.7], "build": ["thwack", 0.7, 0.9],
+	"outer": ["chime", 1.0, 5.5], "frost": ["frost", 1.0, 3.2], "kiln": ["ember", 1.0, 2.2],
+	"altar": ["bowl", 1.25, 6.5], "ancestral": ["chime", 0.85, 7.0], "den": ["thwack", 0.65, 2.8],
+	"law": ["clack", 0.82, 4.5], "great": ["chime", 0.92, 7.5],
 }
-var music := true
-var effects := true
+
+const LEAD_DB := {"flute": -21.0, "xiao": -20.5, "erhu": -21.5, "pluck": -17.5, "pipa": -18.5, "bell": -23.0}
+
+var music := true:
+	set(v):
+		music = v
+		if _buses_ready: apply_volumes()
+var effects := true:
+	set(v):
+		effects = v
+		if _buses_ready: apply_volumes()
+var ambience := true:
+	set(v):
+		ambience = v
+		if _buses_ready: apply_volumes()
+var music_vol := 0.85:
+	set(v):
+		music_vol = clampf(v, 0.0, 1.0)
+		if _buses_ready: apply_volumes()
+var effects_vol := 0.90:
+	set(v):
+		effects_vol = clampf(v, 0.0, 1.0)
+		if _buses_ready: apply_volumes()
+var ambience_vol := 0.75:
+	set(v):
+		ambience_vol = clampf(v, 0.0, 1.0)
+		if _buses_ready: apply_volumes()
+
 var _clips := {}
-var _pool: Array[AudioStreamPlayer] = []
-var _air := AudioStreamPlayer.new()
+var _music_pool: Array[AudioStreamPlayer] = []
+var _sfx_pool: Array[AudioStreamPlayer] = []
+var _amb_pool: Array[AudioStreamPlayer] = []
+var _air: AudioStreamPlayer
+var _buses_ready := false
 var _task := -1
 var _rng := RandomNumberGenerator.new()
-var _tune: Array = []  ## notes still to play: [seconds until it, clip, pitch, dB]
+var _tune: Array = []  ## queued notes: [seconds until play, clip, pitch, dB]
 var _motif: Array = []
-var _next := 1.5
+var _next := 1.2
+var _nature_cd := 6.0
 var _near := {}
-var mode := MODES.Spring
-var soft := 0.0  ## how much quieter the hour asks for
+var _mood_override := ""
+var mode: Dictionary = TITLE
+var soft := 0.0  ## quiet hours attenuation in dB
 var danger := false
 
 func _ready() -> void:
-	for i in 14:
-		var p := AudioStreamPlayer.new()
-		add_child(p)
-		_pool.append(p)
+	_setup_buses()
+	for _i in 12:
+		var mp := AudioStreamPlayer.new()
+		mp.bus = &"Music"
+		add_child(mp)
+		_music_pool.append(mp)
+	for _i in 12:
+		var sp := AudioStreamPlayer.new()
+		sp.bus = &"SFX"
+		add_child(sp)
+		_sfx_pool.append(sp)
+	for _i in 2:
+		var ap := AudioStreamPlayer.new()
+		ap.bus = &"Ambience"
+		add_child(ap)
+		_amb_pool.append(ap)
+	_air = AudioStreamPlayer.new()
+	_air.bus = &"Ambience"
 	add_child(_air)
+	apply_volumes()
 	_task = WorkerThreadPool.add_task(_make)
 
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task)
 
-func ready_now() -> bool: return _clips.size() > 0
+func ready_now() -> bool:
+	return _clips.size() > 0
+
+## Idempotently ensures Master limiter and Music / Ambience / SFX buses exist.
+func _setup_buses() -> void:
+	var has_lim := false
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectLimiter:
+			has_lim = true
+			break
+	if not has_lim:
+		var lim := AudioEffectLimiter.new()
+		lim.ceiling_db = -0.5
+		lim.threshold_db = -4.0
+		AudioServer.add_bus_effect(0, lim)
+	_ensure_bus("Music", true, 0.65, 0.45, 0.85, 0.22, 4.0, 1.15, 0.20)
+	_ensure_bus("Ambience", true, 0.55, 0.50, 0.90, 0.16, 5.0, 1.10, 0.25)
+	_ensure_bus("SFX", false, 0.28, 0.60, 0.70, 0.08, 0.0, 1.0, 0.0)
+	_buses_ready = true
+
+func _ensure_bus(bus_name: String, with_stereo: bool, room: float, damp: float, spread: float, wet: float, pull_ms: float, pan: float, surr: float) -> int:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx >= 0: return idx
+	idx = AudioServer.bus_count
+	AudioServer.add_bus(idx)
+	AudioServer.set_bus_name(idx, bus_name)
+	AudioServer.set_bus_send(idx, &"Master")
+	var rev := AudioEffectReverb.new()
+	rev.room_size = room
+	rev.damping = damp
+	rev.spread = spread
+	rev.wet = wet
+	rev.dry = 0.95 if with_stereo else 1.0
+	AudioServer.add_bus_effect(idx, rev)
+	if with_stereo:
+		var st := AudioEffectStereoEnhance.new()
+		st.pan_pullout = pan
+		st.time_pullout_ms = minf(6.0, pull_ms)
+		st.surround = surr
+		AudioServer.add_bus_effect(idx, st)
+	return idx
+
+## Applies mute flags and 0..1 volume levels immediately to the AudioServer buses.
+func apply_volumes() -> void:
+	if not _buses_ready: _setup_buses()
+	_apply_bus("Music", music, music_vol)
+	_apply_bus("SFX", effects, effects_vol)
+	_apply_bus("Ambience", ambience and effects, ambience_vol)
+	if not music or music_vol <= 0.001:
+		_tune.clear()
+
+func _apply_bus(bus_name: String, on: bool, vol: float) -> void:
+	var idx := AudioServer.get_bus_index(bus_name)
+	if idx < 0: return
+	var v := clampf(vol, 0.0, 1.0)
+	var muted := (not on) or v <= 0.001
+	AudioServer.set_bus_mute(idx, muted)
+	AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(0.001, v)))
+
+## Optional explicit one-word mood override (for story/event hooks); pass "" or "auto" to resume auto selection.
+func set_mood(word: String) -> void:
+	var k := word.strip_edges().to_lower()
+	_mood_override = "" if k in ["", "auto"] else k
+
+func _mode_by_word(word: String) -> Dictionary:
+	match word:
+		"title": return TITLE
+		"spring": return MODES.Spring
+		"summer": return MODES.Summer
+		"late_summer", "late summer": return MODES["Late summer"]
+		"autumn": return MODES.Autumn
+		"winter": return MODES.Winter
+		"night": return NIGHT
+		"town": return TOWN
+		"roam", "wilds": return ROAM
+		"realm": return REALM
+		"tribulation": return TRIBULATION
+		"raid", "battle": return BATTLE
+		"wedding": return WEDDING
+		"death", "mourn": return MOURN
+		_: return {}
+
+func select_mode(g: Dictionary, playing: bool, running: bool) -> Dictionary:
+	if _mood_override != "":
+		var forced := _mode_by_word(_mood_override)
+		if not forced.is_empty(): return forced
+	if not playing or g.is_empty(): return TITLE
+	if not g.get("trib", {}).is_empty(): return TRIBULATION
+	if running and not g.get("enemies", []).is_empty() and Combat.alarm(g): return BATTLE
+	if Realm.fighting(g): return REALM
+	if Roam.here(g) and Roam.biome(g) == "town": return TOWN
+	if Roam.walking(g): return ROAM
+	var h := Brain.hour(g)
+	if h >= 20.0 or h < 5.0: return NIGHT
+	var season: String = Cultivation.season(g)[0]
+	return MODES.get(season, MODES.Spring)
 
 func play(clip: String, pitch := 1.0, db := -8.0) -> void:
-	if effects: _play(clip, pitch, db)
+	if effects: _play_on(_sfx_pool, clip, pitch, db)
 
-func _play(clip: String, pitch: float, db: float) -> void:
-	if not _clips.has(clip): return
-	for p in _pool:
+func _play_on(pool: Array[AudioStreamPlayer], clip: String, pitch: float, db: float) -> void:
+	if not _clips.has(clip) or pool.is_empty(): return
+	for p in pool:
 		if p.playing: continue
 		p.stream = _clips[clip]
 		p.pitch_scale = pitch
@@ -59,14 +216,22 @@ func _play(clip: String, pitch: float, db: float) -> void:
 		p.play()
 		return
 
-## Tells the music and the halls what the valley is doing. at: the middle of the screen, reach: how far it shows, in tiles.
-func listen(g: Dictionary, at: Vector2, reach: float, running: bool, dt: float) -> void:
-	danger = running and Combat.alarm(g) if g.enemies else false
-	mode = BATTLE if danger else MODES[Cultivation.season(g)[0]]
-	var h := Brain.hour(g)
-	soft = 0.0 if danger or h > 6 and h < 20 else 5.0
-	_weather(g, dt, running)
-	if not effects or not running: return
+## Tells the music, ambience and halls what the valley is doing.
+func listen(g: Dictionary, at: Vector2, reach: float, running: bool, dt: float, playing := true) -> void:
+	var was_danger := danger
+	danger = playing and running and not g.is_empty() and not g.get("enemies", []).is_empty() and Combat.alarm(g)
+	var next_mode := select_mode(g, playing, running)
+	if next_mode != mode:
+		var urgent := (next_mode == BATTLE or next_mode == TRIBULATION) or (was_danger and not danger)
+		mode = next_mode
+		if urgent:
+			_tune.clear()
+			_next = minf(_next, 0.12)
+	var h := Brain.hour(g) if playing and not g.is_empty() else 12.0
+	soft = 0.0 if (danger or not playing or (h > 6.0 and h < 20.0)) else 4.0
+	_weather(g, dt, running, playing)
+	_nature(g, reach, dt, running, playing)
+	if not effects or not running or not playing or g.is_empty(): return
 	var loud := {}
 	for d: Dictionary in g.disciples:
 		if d.task.is_empty() or d.task.path or d.task.kind in ["sleep", "eat", "rest", "chat"]: continue
@@ -80,60 +245,120 @@ func listen(g: Dictionary, at: Vector2, reach: float, running: bool, dt: float) 
 		if _near[what] > 0: continue
 		var s: Array = HALLS[what]
 		_near[what] = s[2] * _rng.randf_range(0.7, 1.5)
-		_play(s[0], s[1] * _rng.randf_range(0.94, 1.06), -17.0 - 12.0 * loud[what] / reach - maxf(0, reach - 14) * 0.4)
+		_play_on(_sfx_pool, s[0], s[1] * _rng.randf_range(0.94, 1.06), -17.0 - 12.0 * loud[what] / reach - maxf(0, reach - 14) * 0.4)
 
-func _weather(g: Dictionary, dt: float, running: bool) -> void:
-	var sky := Sim.weather(g)
-	var want := "rain" if sky == "rain" else ("wind" if Cultivation.season(g)[0] in ["Winter", "Autumn"] else "")
-	var on := effects and running and want != "" and _clips.has(want)
+func _weather(g: Dictionary, dt: float, running: bool, playing: bool) -> void:
+	if _air == null: return
+	var want := ""
+	var target_db := -30.0
+	if playing and running and not g.is_empty():
+		var sky := Sim.weather(g)
+		var season: String = Cultivation.season(g)[0]
+		var h := Brain.hour(g)
+		if sky == "rain":
+			want = "rain"; target_db = -26.0
+		elif season in ["Winter", "Autumn"]:
+			want = "wind"; target_db = -31.0
+		elif h >= 20.0 or h < 5.0:
+			want = "night_air"; target_db = -33.0
+		else:
+			want = "stream"; target_db = -33.0
+	var on := effects and ambience and playing and running and want != "" and _clips.has(want)
 	if on and _air.stream != _clips[want]:
 		_air.stream = _clips[want]
-		_air.volume_db = -60
+		_air.volume_db = -60.0
 		_air.play()
-	elif on and not _air.playing: _air.play()
-	_air.volume_db = move_toward(_air.volume_db, (-27.0 if want == "rain" else -31.0) if on else -60.0, dt * 24)
-	if _air.volume_db <= -59 and _air.playing and not on: _air.stop()
+	elif on and not _air.playing:
+		_air.play()
+	_air.volume_db = move_toward(_air.volume_db, target_db if on else -60.0, dt * 24.0)
+	if _air.volume_db <= -59.0 and _air.playing and not on:
+		_air.stop()
+
+func _nature(g: Dictionary, reach: float, dt: float, running: bool, playing: bool) -> void:
+	if not (effects and ambience and playing and running) or danger or g.is_empty() or reach > 18.0: return
+	if Sim.weather(g) == "rain": return
+	_nature_cd -= dt
+	if _nature_cd > 0.0: return
+	_nature_cd = _rng.randf_range(5.5, 11.5)
+	var season: String = Cultivation.season(g)[0]
+	var h := Brain.hour(g)
+	if h >= 6.0 and h <= 18.0 and season in ["Spring", "Summer", "Late summer"]:
+		_play_on(_amb_pool, "bird", _rng.randf_range(0.92, 1.16), _rng.randf_range(-27.0, -23.0))
+	elif (h >= 20.0 or h < 5.0) and season in ["Summer", "Late summer", "Autumn"]:
+		_play_on(_amb_pool, "cricket", _rng.randf_range(0.95, 1.06), _rng.randf_range(-29.0, -25.0))
+	elif season in ["Autumn", "Winter"]:
+		_play_on(_amb_pool, "chime", _rng.randf_range(0.94, 1.08), _rng.randf_range(-28.0, -24.0))
 
 func _process(dt: float) -> void:
-	if not music or _clips.is_empty(): return
+	if not music or music_vol <= 0.001 or _clips.is_empty(): return
 	for n: Array in _tune: n[0] -= dt
-	while _tune and _tune[0][0] <= 0:
+	while _tune and _tune[0][0] <= 0.0:
 		var n: Array = _tune.pop_front()
-		_play(n[1], n[2], n[3] - soft)
+		_play_on(_music_pool, n[1], n[2], n[3] - soft)
 	if _tune: return
 	_next -= dt
-	if _next > 0: return
+	if _next > 0.0: return
 	_next = _rng.randf_range(mode.rest[0], mode.rest[1])
 	_tune = phrase(mode)
 
 func _pitch(m: Dictionary, step: int) -> float:
 	var steps: Array = m.steps
-	return pow(2.0, (steps[posmod(step, steps.size())] + 12 * floori(step / float(steps.size()))) / 12.0) * m.root / 196.0
+	var p := pow(2.0, (steps[posmod(step, steps.size())] + 12 * floori(step / float(steps.size()))) / 12.0) * float(m.root) / 196.0
+	# Keep every emitted pitch strictly inside (0.21, 4.9) via octave wrap (preserves scale degree exactly).
+	while p >= 4.9: p *= 0.5
+	while p <= 0.21: p *= 2.0
+	return p
 
-## One phrase: a short motif, answered by itself a little changed, over a low note that holds it together.
+## Structured Qichengzhuanhe (起承转合) pentatonic phrase with bass/pad anchor,
+## lead melody, guzheng/pipa counter-voice, and rhythmic accents.
 func phrase(m: Dictionary) -> Array:
 	var out := []
-	if _motif.is_empty() or _rng.randf() < 0.45:
+	if _motif.is_empty() or _rng.randf() < 0.42:
 		_motif = []
 		var at := _rng.randi_range(2, 5)
-		for i in _rng.randi_range(4, 7):
-			_motif.append([at, [0.5, 1.0, 1.0, 1.5, 2.0][_rng.randi_range(0, 4)]])
-			at = clampi(at + [-2, -1, -1, 1, 1, 2][_rng.randi_range(0, 5)], 0, 9)
+		var lengths := [0.5, 1.0, 1.0, 1.5, 2.0]
+		for _i in _rng.randi_range(4, 6):
+			_motif.append([at, lengths[_rng.randi_range(0, lengths.size() - 1)]])
+			at = clampi(at + [-2, -1, -1, 1, 1, 2][_rng.randi_range(0, 5)], 0, 8)
 	var lead: String = m.lead
+	var support: String = m.get("support", "pluck")
+	var beat: float = float(m.beat)
+	var has_drums: bool = m.get("drums", false)
+	var lead_db: float = LEAD_DB.get(lead, -20.0)
 	var t := 0.0
 	for turn in 2:
-		out.append([t, "pluck", _pitch(m, 0) / 2.0, -20.0])
-		if m == BATTLE:
-			for i in 8: out.append([t + i * m.beat * 2, "drum", [1.0, 0.8, 1.3, 0.8][i % 4], -13.0 if i % 4 == 0 else -19.0])
+		# Anchor bass & soft cloud-sea fifth pad on each half-phrase
+		out.append([t, "pluck", _pitch(m, -5), -20.5])
+		if not has_drums and turn == 0:
+			out.append([t, "pad", _pitch(m, 0), -26.5])
+		elif not has_drums and turn == 1:
+			out.append([t, "pad", _pitch(m, 3), -27.5])
+		if has_drums:
+			for i in 8:
+				var dt_off := i * beat * 2.0
+				out.append([t + dt_off, "drum", [1.0, 0.82, 1.25, 0.85][i % 4], -13.5 if i % 4 == 0 else -19.5])
 		for i in _motif.size():
 			var n: Array = _motif[i]
-			var step: int = n[0] + (_rng.randi_range(-1, 1) if turn else 0)
-			if turn and i == _motif.size() - 1: step = 5
-			out.append([t, lead, _pitch(m, step), {"flute": -22.0, "pluck": -17.0, "bell": -23.0}[lead] + _rng.randf_range(-2, 1)])
-			if lead != "pluck" and _rng.randf() < 0.3: out.append([t + m.beat * 0.5, "pluck", _pitch(m, step - 2), -23.0])
-			t += n[1] * m.beat
-		t += m.beat
-	out.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+			var step: int = int(n[0])
+			if turn == 1:
+				# Turn (转) lifts near the middle, Resolution (合) settles cleanly on tonic or fifth
+				if i == _motif.size() - 1:
+					step = 5 if _rng.randf() < 0.65 else 0
+				elif i == _motif.size() / 2:
+					step = clampi(step + 1, 0, 8)
+				else:
+					step = clampi(step + _rng.randi_range(-1, 1), 0, 8)
+			var dur: float = float(n[1])
+			var arch := 1.5 * sin(PI * float(i + 1) / float(_motif.size() + 1))
+			out.append([t, lead, _pitch(m, step), lead_db + arch + _rng.randf_range(-1.2, 0.8)])
+			# Accompaniment: gentle guzheng/pipa arpeggio or delicate bell echo on longer notes
+			if dur >= 1.0 and _rng.randf() < 0.45:
+				out.append([t + beat * 0.5, support, _pitch(m, step - 2), -23.5])
+			if not has_drums and dur >= 1.5 and _rng.randf() < 0.35:
+				out.append([t + beat * 0.75, "bell", _pitch(m, step + 5), -26.5])
+			t += dur * beat
+		t += beat
+	out.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	return out
 
 # --- making the sounds ---
@@ -143,138 +368,4 @@ func _make() -> void:
 	(func() -> void: _clips = c).call_deferred()
 
 func clips() -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = 5
-	return {
-		"pluck": _pluck(r, 196.0, 3.0), "tap": _tone(720.0, 0.07, 60.0), "hit": _tone(260.0, 0.12, 34.0), "good": _pluck(r, 523.0, 1.6), "bad": _pluck(r, 98.0, 1.6), "thunder": _thunder(r),
-		"flute": _flute(r), "bell": _partials(196.0, 2.8, [[1.0, 1.0, 1.6], [2.0, 0.5, 2.4], [3.0, 0.35, 4.0], [4.2, 0.2, 7.0]]), "bowl": _partials(174.6, 4.0, [[1.0, 1.0, 0.9], [1.006, 0.7, 0.9], [2.71, 0.3, 2.0]]),
-		"gong": _partials(65.4, 4.5, [[1.0, 1.0, 0.8], [1.48, 0.6, 1.1], [2.13, 0.5, 1.4], [2.95, 0.35, 2.2], [4.4, 0.2, 3.4]]),
-		"drum": _drum(r, 74.0, 0.45), "thwack": _drum(r, 190.0, 0.12), "clack": _partials(620.0, 0.09, [[1.0, 0.7, 55.0], [2.3, 0.4, 70.0]]),
-		"anvil": _partials(880.0, 0.9, [[1.0, 0.7, 7.0], [2.76, 0.5, 9.0], [5.4, 0.3, 14.0]]), "coin": _partials(2100.0, 0.35, [[1.0, 0.5, 16.0], [1.5, 0.5, 20.0]]),
-		"bubble": _bubble(r), "sizzle": _hiss(r, 0.9, 0.75, 3.0), "page": _hiss(r, 0.28, 0.5, 12.0), "splash": _hiss(r, 0.4, 0.25, 9.0),
-		"rise": _rise(), "rain": _loop(r, 0.55, 0.0), "wind": _loop(r, 0.045, 0.7),
-	}
-
-func _wav(v: PackedFloat32Array) -> AudioStreamWAV:
-	var b := PackedByteArray()
-	b.resize(v.size() * 2)
-	for i in v.size(): b.encode_s16(i * 2, int(clampf(v[i], -1, 1) * 32000))
-	var w := AudioStreamWAV.new()
-	w.format = AudioStreamWAV.FORMAT_16_BITS
-	w.mix_rate = RATE
-	w.data = b
-	return w
-
-func _pluck(r: RandomNumberGenerator, hz: float, secs: float) -> AudioStreamWAV:
-	var n := int(RATE / hz)
-	var ring := PackedFloat32Array()
-	for i in n: ring.append(r.randf_range(-0.6, 0.6))
-	var out := PackedFloat32Array()
-	out.resize(int(RATE * secs))
-	for i in out.size():
-		var a := ring[i % n]
-		ring[i % n] = (a + ring[(i + 1) % n]) * 0.4985
-		out[i] = a * minf(1.0, (out.size() - i) / 4000.0)
-	return _wav(out)
-
-func _tone(hz: float, secs: float, decay: float) -> AudioStreamWAV:
-	return _partials(hz, secs, [[1.0, 0.6, decay]])
-
-## Struck metal and glass: a few tones that do not quite agree, each fading at its own pace. [ratio, loudness, decay]
-func _partials(hz: float, secs: float, list: Array) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	out.resize(int(RATE * secs))
-	var sum := 0.0
-	for p: Array in list: sum += p[1]
-	for p: Array in list:
-		var w: float = TAU * hz * p[0] / RATE
-		var k: float = exp(-p[2] / RATE)
-		var a: float = p[1] / maxf(1.0, sum) * 0.7
-		for i in out.size():
-			out[i] += sin(w * i) * a
-			a *= k
-	for i in mini(800, out.size()): out[out.size() - 1 - i] *= i / 800.0
-	return _wav(out)
-
-func _flute(r: RandomNumberGenerator) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	var n := int(RATE * 1.5)
-	out.resize(n)
-	var breath := 0.0
-	var at := 0.0
-	for i in n:
-		var t := float(i) / RATE
-		at += TAU * 196.0 * (1.0 + 0.006 * sin(t * 32.0) * minf(1, t * 2)) / RATE
-		breath = lerpf(breath, r.randf_range(-1, 1), 0.3)
-		out[i] = (sin(at) + 0.28 * sin(at * 2) + 0.1 * sin(at * 3) + breath * 0.12) * 0.5 * minf(1.0, t * 12) * minf(1.0, (1.5 - t) * 1.7)
-	return _wav(out)
-
-func _drum(r: RandomNumberGenerator, hz: float, secs: float) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	var at := 0.0
-	for i in int(RATE * secs):
-		var t := float(i) / RATE
-		at += TAU * hz * (1.0 + 1.6 * exp(-t * 40)) / RATE
-		out.append((sin(at) * exp(-t * 3.2 / secs) + r.randf_range(-1, 1) * exp(-t * 90) * 0.5) * 0.8 * minf(1.0, (secs - t) * 60))
-	return _wav(out)
-
-func _bubble(r: RandomNumberGenerator) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	out.resize(int(RATE * 0.7))
-	for k in 4:
-		var from := int(r.randf_range(0, 0.5) * RATE)
-		var hz := r.randf_range(300, 520)
-		var at := 0.0
-		for i in int(RATE * 0.11):
-			var t := i / float(RATE)
-			at += TAU * hz * (1 + t * 7) / RATE
-			out[from + i] += sin(at) * sin(PI * t / 0.11) * 0.4
-	return _wav(out)
-
-func _hiss(r: RandomNumberGenerator, secs: float, bright: float, decay: float) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	var low := 0.0
-	for i in int(RATE * secs):
-		var t := float(i) / RATE
-		low = lerpf(low, r.randf_range(-1, 1), bright)
-		out.append(low * minf(1.0, t * 50) * exp(-t * decay) * 0.5 * minf(1.0, (secs - t) * 40))
-	return _wav(out)
-
-## Qi going up: a chord that climbs and opens.
-func _rise() -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	out.resize(int(RATE * 2.6))
-	for k in 5:
-		var hz: float = 196.0 * [1.0, 1.25, 1.5, 2.0, 3.0][k]
-		var from := int(k * 0.16 * RATE)
-		for i in out.size() - from:
-			var t := float(i) / RATE
-			out[from + i] += sin(TAU * hz * t) * minf(1, t * 6) * exp(-t * 1.5) * 0.17
-	for i in 2000: out[out.size() - 1 - i] *= i / 2000.0
-	return _wav(out)
-
-## Weather without a seam: the end is folded over the beginning.
-func _loop(r: RandomNumberGenerator, bright: float, sway: float) -> AudioStreamWAV:
-	var n := RATE * 3
-	var over := RATE / 2
-	var raw := PackedFloat32Array()
-	var low := 0.0
-	for i in n + over:
-		low = lerpf(low, r.randf_range(-1, 1), bright)
-		raw.append(low * (0.55 if bright > 0.2 else 2.4) * (1.0 - sway * 0.5 + sway * 0.5 * sin(TAU * i / n)))
-	var out := PackedFloat32Array()
-	out.resize(n)
-	for i in n: out[i] = raw[i] if i >= over else lerpf(raw[n + i], raw[i], i / float(over))
-	var w := _wav(out)
-	w.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	w.loop_end = n
-	return w
-
-func _thunder(r: RandomNumberGenerator) -> AudioStreamWAV:
-	var out := PackedFloat32Array()
-	var low := 0.0
-	for i in int(RATE * 1.8):
-		var t := float(i) / RATE
-		low = lerpf(low, r.randf_range(-1, 1), 0.06 + 0.5 * exp(-t * 14))
-		out.append(low * exp(-t * 2.2) * 2.2)
-	return _wav(out)
+	return GuofengSynth.build_all()

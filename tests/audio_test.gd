@@ -71,3 +71,92 @@ func test_guofeng_synth_all_clips_quality_and_seams() -> void:
 			eq(w.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s is one-shot" % name)
 			var tail := absi(w.data.decode_s16(n * 2 - 2))
 			ok(tail < 1300, "%s ends quietly (%d < 1300)" % [name, tail])
+
+func test_sound_composer_buses_modes_and_halls() -> void:
+	var s := Sound.new()
+	s._clips = s.clips()
+	ok(s.ready_now(), "Sound.clips() populates _clips")
+	eq(s._clips.size(), 36, "Sound.clips() exposes all 36 clips")
+	# All 14 modes produce valid, monotonic, strictly-in-scale phrases inside (0.2, 5.0)
+	var all_modes: Array = Sound.MODES.values() + [
+		Sound.BATTLE, Sound.TITLE, Sound.NIGHT, Sound.ROAM,
+		Sound.TOWN, Sound.REALM, Sound.TRIBULATION, Sound.WEDDING, Sound.MOURN,
+	]
+	for m: Dictionary in all_modes:
+		for _iter in 25:
+			var ph: Array = s.phrase(m)
+			ok(ph.size() >= 6, "phrase has rich multi-note structure (%d)" % ph.size())
+			var last := 0.0
+			for n: Array in ph:
+				ok(n[0] >= last and s._clips.has(n[1]) and n[2] > 0.2 and n[2] < 5.0, "playable note: %s" % [n])
+				if n[1] != "drum":
+					var semi: float = 12.0 * log(float(n[2]) * 196.0 / float(m.root)) / log(2.0)
+					ok(m.steps.any(func(x: int) -> bool: return absf(fposmod(semi - x + 0.5, 12.0) - 0.5) < 0.01), "note in scale: %s" % semi)
+				last = float(n[0])
+	# Every HALLS entry maps to a valid Data.ROOMS key (or "build") and existing clip
+	for k: String in Sound.HALLS:
+		ok(s._clips.has(Sound.HALLS[k][0]) and (k == "build" or Data.ROOMS.has(k)), "HALLS[%s] valid" % k)
+	for want_hall: String in ["outer", "frost", "kiln", "altar", "ancestral", "den", "law", "great"]:
+		ok(Sound.HALLS.has(want_hall), "HALLS includes v0.19-0.21 room '%s'" % want_hall)
+	# Mood routing via select_mode & set_mood
+	var g := Sim.new_game(19, "Cloudroot")
+	g.time = 10 * Data.HOUR  # Spring 10:00
+	eq(s.select_mode(g, false, true), Sound.TITLE, "not playing selects TITLE mode")
+	eq(s.select_mode(g, true, true), Sound.MODES.Spring, "Spring daytime selects Spring mode")
+	g.time = 22 * Data.HOUR  # 22:00 night
+	eq(s.select_mode(g, true, true), Sound.NIGHT, "nighttime selects NIGHT mode")
+	g.trib = {"who": g.disciples[0].id}
+	eq(s.select_mode(g, true, true), Sound.TRIBULATION, "active tribulation selects TRIBULATION mode")
+	g.trib = {}
+	# Explicit mood override (for Claude's one-word mood API)
+	s.set_mood("wedding")
+	eq(s.select_mode(g, true, true), Sound.WEDDING, "set_mood('wedding') selects WEDDING")
+	s.set_mood("death")
+	eq(s.select_mode(g, true, true), Sound.MOURN, "set_mood('death') selects MOURN")
+	s.set_mood("realm")
+	eq(s.select_mode(g, true, true), Sound.REALM, "set_mood('realm') selects REALM")
+	s.set_mood("auto")
+	eq(s.select_mode(g, true, true), Sound.NIGHT, "set_mood('auto') restores automatic mode")
+	# Instant battle interrupt clears queued peaceful phrase
+	s._tune = [[1.5, "flute", 1.0, -20.0], [2.5, "pluck", 1.0, -20.0]]
+	s._next = 4.0
+	s.danger = false
+	g.enemies = [{"id": 999, "pos": Vector2(g.w / 2.0, g.h / 2.0), "hp": 100.0, "max_hp": 100.0, "atk": 10.0}]
+	s.listen(g, Vector2(g.w / 2.0, g.h / 2.0), 12.0, true, 0.05, true)
+	ok(s.danger and s.mode == Sound.BATTLE, "enemy alarm switches immediately to BATTLE")
+	ok(s._tune.is_empty() and s._next <= 0.2, "entering BATTLE interrupts peaceful phrase immediately")
+	# Bus idempotency & volume/mute mapping
+	s.apply_volumes()
+	var s2 := Sound.new()
+	s2.apply_volumes()
+	var music_bus := AudioServer.get_bus_index("Music")
+	var amb_bus := AudioServer.get_bus_index("Ambience")
+	var sfx_bus := AudioServer.get_bus_index("SFX")
+	ok(music_bus > 0 and amb_bus > 0 and sfx_bus > 0, "Music, Ambience, SFX buses created")
+	var lim_count := 0
+	for i in AudioServer.get_bus_effect_count(0):
+		if AudioServer.get_bus_effect(0, i) is AudioEffectLimiter: lim_count += 1
+	eq(lim_count, 1, "Master bus has exactly 1 AudioEffectLimiter (idempotent)")
+	for bus_idx: int in [music_bus, amb_bus]:
+		for i in AudioServer.get_bus_effect_count(bus_idx):
+			var fx := AudioServer.get_bus_effect(bus_idx, i)
+			if fx is AudioEffectStereoEnhance:
+				ok((fx as AudioEffectStereoEnhance).time_pullout_ms <= 6.0, "stereo enhance time_pullout_ms <= 6ms for mono safety")
+	s.music = false
+	s.ambience = false
+	s.effects = false
+	s.apply_volumes()
+	ok(AudioServer.is_bus_mute(music_bus) and AudioServer.is_bus_mute(amb_bus) and AudioServer.is_bus_mute(sfx_bus), "mute flags mute AudioServer buses")
+	s.music = true; s.ambience = true; s.effects = true
+	s.music_vol = 0.5; s.ambience_vol = 2.0; s.effects_vol = -0.2
+	s.apply_volumes()
+	ok(not AudioServer.is_bus_mute(music_bus), "unmuting restores Music bus")
+	ok(absf(AudioServer.get_bus_volume_db(music_bus) - linear_to_db(0.5)) < 0.1, "music_vol 0.5 maps accurately to bus dB")
+	ok(absf(AudioServer.get_bus_volume_db(amb_bus) - 0.0) < 0.1, "ambience_vol > 1.0 clamps cleanly to 0 dB")
+	ok(AudioServer.is_bus_mute(sfx_bus) or AudioServer.get_bus_volume_db(sfx_bus) <= -59.0, "effects_vol <= 0 silences SFX bus")
+	# Restore defaults so later tests aren't affected
+	s.music_vol = 0.85; s.effects_vol = 0.9; s.ambience_vol = 0.75
+	s.apply_volumes()
+	s2.free()
+	s.free()
+
