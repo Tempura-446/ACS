@@ -135,6 +135,9 @@ func go(part: String) -> void:
 	elif part == "y":
 		await grow(20)
 		await depths()
+	elif part == "z":
+		await grow(20)
+		await afterlife()
 	elif part == "t":
 		await campaign()
 		await command()
@@ -1955,10 +1958,10 @@ func whispers() -> void:
 	Goals.next(g)
 	for a: Dictionary in Steward.asks(g): if a.key.begins_with("dark") or a.key.begins_with("sign") or a.key.begins_with("judge") or a.key.begins_with("deep"): print("ASK ", a.key)
 
-func down(hud: Hud) -> void:
+func down(hud: Hud, to := 9999) -> void:
 	var up: Node = hud.body
 	while not up is ScrollContainer: up = up.get_parent()
-	up.scroll_vertical = 9999
+	up.scroll_vertical = to
 
 ## Law trees, bodies, cores, talismans and treasures.
 func depths() -> void:
@@ -2095,3 +2098,121 @@ func depths() -> void:
 	hud.close_modal()
 	g.log = g.log.slice(-1)
 	for a: Dictionary in Steward.asks(g): print("ASK ", a.key)
+
+## Tablets, a child who remembers, a soul in a jar, the wrong face, and those who were not born people.
+func afterlife() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	calm(g)
+	g.goal = 20
+	for k: String in ["next_dream", "next_folk", "next_dawn", "next_realm", "next_sky", "next_leave"]: g[k] = g.time + 999 * Data.DAY
+	for res: String in g.stock: g.stock[res] = 200
+	g.time = 40 * Data.DAY
+	main.speed = 0
+	while g.disciples.size() < 13:
+		var x := Person.create(g, Vector2(World.center(g)))
+		Admission.season(x, 2 + g.disciples.size() % 5)
+		g.disciples.append(x)
+	var spot := Sim.suggest(g, "ancestral", "timber")
+	var r := {"id": g.next_id, "type": "ancestral", "mat": "timber", "x": spot.x, "y": spot.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}
+	g.next_id += 1
+	g.rooms.append(r)
+	for i in 7:
+		var d: Dictionary = g.disciples[-1]
+		Person.change_bond(g, d, g.disciples[0], 60)
+		d.stage = mini(d.stage, 6)
+		g.time += Data.DAY
+		Person.remove(g, d, true)
+		Souls.find(g, d.id).peace = 12.0 + i * 13
+	g.husk.queue.clear()
+	hud.open_room(r.id)
+	await wait(20)
+	await shot("after-1-hall")
+	hud.close_sheet()
+	main.focus_on(Vector2(r.x + 1, r.y + 1))
+	await wait(30)
+	await shot("after-2-yard")
+	Souls.offer(g, g.tablets[-1].id, "paper")
+	hud.soul.show()
+	await wait(20)
+	await shot("after-3-tablets")
+	var t: Dictionary = g.tablets[2]
+	Souls._reborn(g, t)
+	if t.state != "born":
+		t.state = "rest"
+		g.children.clear()
+		for o: Dictionary in g.disciples: o.partner = -1
+		Souls._reborn(g, t)
+	Souls.sign_of(g, t)
+	Souls.sign_of(g, t)
+	g.time += 6 * Data.DAY
+	await wait(20)
+	down(hud, 700)
+	await wait(8)
+	await shot("after-4-signs")
+	hud.soul._send(Souls.left(g, t)[0])
+	await wait(12)
+	await shot("after-5-send")
+	hud.close_modal()
+	hud.close_sheet()
+	g.event = {"id": "soul", "tale": "found" if Region.site(g, t.life.site).kind != "seat" else "robe", "t": t.id, "who": g.disciples[0].id, "face": t.life.child}
+	await wait(20)
+	await shot("after-6-child")
+	Events.choose(g, 0)
+	hud.close_modal()
+	g.event = {}
+	var old: Dictionary = g.disciples[1]
+	old.stage = 8
+	Person.remove(g, old, true)
+	Husk.hourly(g)
+	await wait(20)
+	await shot("after-7-soul")
+	Events.choose(g, 0)
+	hud.close_modal()
+	hud.soul.show()
+	await wait(10)
+	down(hud, 2000)
+	await wait(8)
+	await shot("after-8-jar")
+	var host: Dictionary = g.disciples[2]
+	Husk.seize(g, host, "Gu Canyang", -1, 7, 2)
+	for i in 2: Husk._sign(g, host)
+	Husk.ask(g, Husk.suspects(g)[0].id)
+	hud.close_sheet()
+	hud.soul.show()
+	await wait(20)
+	await shot("after-9-hunt")
+	Husk.confront(g, host.id)
+	await wait(20)
+	await shot("after-A-caught")
+	Events.choose(g, 2)
+	hud.close_modal()
+	hud._tab = "Life"
+	hud.open_disciple(host.id)
+	await wait(20)
+	await shot("after-B-two")
+	hud.close_sheet()
+	for tale: String in ["treefolk", "herbling"]:
+		Spirits._begin(g, {"id": "soul", "tale": tale})
+		await wait(20)
+		await shot("after-C-" + tale)
+		Events.choose(g, 0)
+		hud.close_modal()
+	g.event = {"id": "soul", "tale": "dream", "t": Souls.here(g)[-1].id, "who": g.disciples[0].id, "kind": "road", "face": Souls.here(g)[-1].face}
+	await wait(20)
+	await shot("after-D-dream")
+	Events.choose(g, 0)
+	hud.close_modal()
+	var c := Person.create(g, Vector2(World.center(g)))
+	Souls._carry(g, Souls.here(g)[0], c)
+	Admission.season(c, 2)
+	g.disciples.append(c)
+	Souls.stir(g, c, 60)
+	hud._tab = "Life"
+	hud.open_disciple(c.id)
+	await wait(20)
+	await shot("after-E-past")
+	hud.close_sheet()
+	hud.desk.show()
+	await wait(20)
+	await shot("after-F-desk")

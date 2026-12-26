@@ -18,7 +18,7 @@ static func fresh() -> Dictionary:
 # --- what needs a decision ---
 
 ## Everything only the master can decide: {key, text, to, acts: [[label, key]]}.
-## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers, -12 the refining, -13 the golden core.
+## `to` says where to look: a disciple's id, or -1 stores, -2 world, -3 orders, -4 posts, -5 the gate, -6 the master, -11 the whispers, -12 the refining, -13 the golden core, -14 the ancestral hall.
 static func asks(g: Dictionary) -> Array:
 	var out := []
 	if War.on(g): return out
@@ -70,6 +70,16 @@ static func asks(g: Dictionary) -> Array:
 	for d: Dictionary in Demonic.walkers(g):
 		if not d.fell.allowed: add.call("judge%d" % d.id, "%s waits for judgement" % d.name, -11, [["Go to them", "face"]])
 		elif d.fell.depth >= 85: add.call("deep%d" % d.id, "%s is nearly lost" % d.name, -11, [["Go to them", "face"]])
+	if Husk.astir(g):
+		var sure := Person.find(g, g.husk.sure)
+		if sure: add.call("husk%d" % sure.id, "%s is not who they say" % sure.name, -14, [["Ask who they really are", "face"]])
+		else: add.call("face%d" % g.husk.clues.size(), "Someone here is not who they say", -14)
+	for d: Dictionary in Husk.guests(g):
+		if not d.seized.allowed: add.call("stray%d" % d.id, "A stray soul holds %s" % d.name, -14, [["Speak with it", "face"]])
+	for j: Dictionary in g.jars:
+		if j.power < Husk.WEAK and not j.ready: add.call("jar%d" % j.id, "The soul of %s is fading" % Souls.find(g, j.id).name, -14, [["Feed them, %s" % Sim.cost_text(Husk.FEED), "feed"]] if Sim.can_afford(g, Husk.FEED) else [])
+	for t: Dictionary in Souls.sought(g):
+		if not t.life.promise and not t.life.site in t.life.tried and not g.region.trips.any(func(x: Dictionary) -> bool: return x.aim == "seek"): add.call("child%d" % t.id, "%s may have been born again" % t.name, -14)
 	for d: Dictionary in g.disciples:
 		if Golden.near(d) and not d.prep.shut and d.prep.gifts.is_empty() and d.prep.still < 1 and d.qi >= Cultivation.need(d) * 0.3: add.call("prep%d" % d.id, "%s can prepare for a golden core" % d.name, -13)
 		if Flesh.ripe(d):
@@ -100,6 +110,8 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"cup": g.cup.who = champion(g).id
 		"flags": return Flags.mend(g)
 		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
+		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
+		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
 		"captive": return War.buy_back(g, Region.trip(g, int(a.key.trim_prefix("captive"))).captive)
 		"land":
 			var s := Region.site(g, int(a.key.trim_prefix("land")))
@@ -202,6 +214,10 @@ const LESSONS := {
 	"sky": ["Those above", "The ones who ascended have not forgotten us. What comes down depends on how they left: help from those who loved this place, trouble from those who did not.", ""],
 	"peak": ["A second mountain", "We are enough people to found a daughter house on land we hold. It lives by its own head, sends its yield home, and can grow away from us if nobody writes.", "peak"],
 	"relic": ["Something there is only one of", "A trail has two or three stops, and the last one is guarded. Send your best to it before the trail goes cold, or another sect will. The World map rings the next stop in red.", "treasures"],
+	"dead": ["Those who died", "Everyone we lose has a tablet. In an ancestral hall you can lay something before it once a day. Dead who are at peace steady the living, speak in dreams, and are born again sooner.", "souls"],
+	"reborn": ["Born again", "Someone we lost has been born again, as somebody else's child. Every sign names a few places, and the right one is always among them. Send someone there before the child is grown. Later, bit by bit, they may remember.", "souls"],
+	"jar": ["A soul in a jar", "Strong souls do not go when the body does. Feed it spirit stones, let it teach, or grow it a body of lotus root. If you forget it, it may help itself to somebody else's.", "souls"],
+	"husk": ["The wrong soul", "A stray soul has taken one of us, and is pretending. Whoever it is stands in every sign. A friend can test them, and the soul mirror is never wrong. You have about two weeks before the real one is gone.", "souls"],
 	"furnace": ["Working the fire", "In Stores, under Pills, you can work the furnace by hand. Keep the heat where the work wants it, and open the lid when it is ripe. Two rare herbs together may become a pill nobody has written down.", "stores"],
 	"beasts": ["Spirit beasts 灵兽", "A beast grows by what it eats, and trusts whoever spends time with it. Build a beast garden for them. When it trusts someone enough, the two can be bound by blood, and it will fight beside them. Half grown, it changes form, and you choose which way.", "beasts"],
 	"flags": ["Formations 阵法", "Plant three or more flags near each other and they join into a formation. Their elements decide what it does, and how evenly they stand decides how well. Lit, it burns spirit stones. Captains look for the weak flag, and remember where it stood.", "flags"],
@@ -250,6 +266,10 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"fallen": return not Demonic.walkers(g).is_empty()
 		"beasts": return not Beasts.all(g).is_empty() and g.goal >= 9 or not g.eggs.is_empty()
 		"flags": return Flags.open(g) and g.lessons.has("battle")
+		"dead": return not Souls.here(g).is_empty() and Goals.unlocked(g, "ancestral")
+		"reborn": return not Souls.sought(g).is_empty()
+		"jar": return not g.jars.is_empty()
+		"husk": return Husk.astir(g)
 		"furnace": return g.simples.values().any(func(n: int) -> bool: return n > 0) and Halls.has_room(g, "alchemy")
 	return false
 

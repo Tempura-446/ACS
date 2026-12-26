@@ -55,6 +55,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "work": return Furnace.view(g)
 	if e.id == "beast": return Beasts.view(g)
 	if e.id == "dark": return Demonic.view(g)
+	if e.id == "soul": return Souls.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -115,6 +116,9 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	if g.event.id == "dark":
 		Demonic.choose(g, i)
+		return
+	if g.event.id == "soul":
+		Souls.choose(g, i)
 		return
 	if g.event.id == "realm":
 		Realm.choose(g, i)

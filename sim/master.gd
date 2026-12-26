@@ -48,7 +48,7 @@ static func meet(g: Dictionary, sect: String) -> Dictionary:
 
 ## Whether one of our own may be courted: grown, free, of rank, and no family of the house.
 static func may_court(g: Dictionary, d: Dictionary) -> bool:
-	return d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
+	return d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and not d.get("past", {}).get("raised", false) and not d.traits.has("herbborn") and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
 
 static func notice(g: Dictionary, d: Dictionary) -> void:
 	if may_court(g, d): g.me.hearts.append({"who": d.id, "person": {}, "bond": clampf(d.loyal * 0.3, 5, 28), "state": "met", "since": g.time, "secret": false})

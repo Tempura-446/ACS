@@ -53,6 +53,7 @@ var furnace := FurnacePage.new()
 var beasts := BeastsPage.new()
 var flags := FlagsPage.new()
 var dark := DarkPage.new()
+var soul := SoulPage.new()
 var law := LawPage.new()
 var core := CorePage.new()
 var talisman := TalismanPage.new()
@@ -179,7 +180,7 @@ func section(text: String) -> Label:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, law, core, talisman, refine]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -488,6 +489,7 @@ func follow(text: String, to: int) -> void:
 		beasts.show(them[0].id if them else -1)
 	elif to == -10: flags.show()
 	elif to == -11: dark.show()
+	elif to == -14: soul.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -678,8 +680,15 @@ func show_people() -> void:
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
 				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
-		for c: Dictionary in g.children: body.add_child(lab("%s, %d, child of %s" % [c.name, int((g.time - c.since) / float(Data.DAY)), Region.names(c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())) + (" and you" if c.get("mine", false) else "")], 17, Look.MUTED))
+		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
+
+func _child_line(c: Dictionary) -> String:
+	var them: Array = c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())
+	var years := int((g.time - c.since) / float(Data.DAY))
+	var out := "%s, %d, child of %s" % [c.name, years, Region.names(them) + (" and you" if c.get("mine", false) else "")] if them or c.get("mine", false) else "%s, %d, brought up by all of us" % [c.name, years]
+	if c.get("past", {}).get("name", ""): out += ". Once %s" % c.past.name
+	return out
 
 func open_disciple(id: int) -> void:
 	var d := Person.find(g, id)
@@ -879,6 +888,7 @@ func open_room(id: int) -> void:
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
@@ -1030,13 +1040,14 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "seek": "Look for the child"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
 	var out := []
 	if Region.stranded(g, s.id): out.append("rescue")
 	if s.threat and s.owner == "us": out.append("hold")
+	if Souls.sought(g).any(func(t: Dictionary) -> bool: return Souls.left(g, t).has(s)): out.append("seek")
 	out.append("journey")
 	if Market.takes_trade(g, s): out.append("trade")
 	if s.owner not in ["", "us"] and s.known: out.append("seize")
@@ -1402,7 +1413,7 @@ func _show_event() -> void:
 	if g.event.id == "relic": pass
 	elif g.event.get("sect", ""): face = Sects.leader(g.event.sect)
 	elif g.event.id == "seat": face = Master.face(g)
-	elif g.event.id == "dark": face = Person.any(g, g.event.who)
+	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
@@ -1412,7 +1423,7 @@ func _show_event() -> void:
 		v.move_child(p, 1)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
-		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". You do not have enough.", 16, Look.MUTED)], 0), func() -> void:
+		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". " + (o[3] if o.size() > 3 else "You do not have enough") + ".", 16, Look.MUTED)], 0), func() -> void:
 			if not o[2]: return
 			Events.choose(g, i)
 			close_modal())

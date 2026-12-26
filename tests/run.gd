@@ -4587,3 +4587,349 @@ func test_old_save_6() -> void:
 	eq(Golden.number(g.disciples[0].core), 3, "old cores have a number")
 	run_to(g, 6)
 	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.tree.size() > 0), "and goes on")
+
+# --- after death ---
+
+func buried(s := 5, n := 7) -> Array:
+	var g := staffed(s, n, 5)
+	g.time = 40 * Data.DAY
+	for k: String in ["next_raid", "next_event", "next_leave", "next_dream", "next_folk", "next_dawn", "next_realm", "next_sky"]: g[k] = g.time + 999 * Data.DAY
+	g.husk.next = g.next_raid
+	g.dark.next = g.next_raid
+	put(g, "ancestral")
+	var d: Dictionary = g.disciples[0]
+	d.skills.craft = 15.0
+	d.roots.fire = 90
+	for o: Dictionary in g.disciples: o.bonds.clear()
+	Person.change_bond(g, d, g.disciples[1], 70)
+	Person.change_bond(g, d, g.disciples[2], -50)
+	Person.remove(g, d, true)
+	return [g, d, Souls.find(g, d.id)]
+
+func test_tablets() -> void:
+	var b := buried()
+	var g: Dictionary = b[0]
+	var t: Dictionary = b[2]
+	ok(t.name == b[1].name and t.state == "rest" and t.person.skills.craft == 15.0, "everyone who dies has a tablet")
+	var was: float = t.peace
+	g.stock.herbs = 5
+	ok(Souls.offer(g, t.id, "incense") and t.peace > was and g.stock.herbs == 4, "incense brings peace")
+	ok(not Souls.offer(g, t.id, "incense"), "once a day")
+	t.peace = 90.0
+	ok(Souls.steady(g) > 0.8 and Souls.ward(g) == 9, "the dead steady the living")
+	var why: Array = Cultivation.odds(g, grown(g, 0, 3), false).why
+	ok(why.any(func(w: Array) -> bool: return w[0] == "The ancestors stand behind them" and w[1] == 9), "also at a breakthrough")
+	g.rooms = g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "ancestral")
+	eq(Souls.ward(g), 0, "not without a hall")
+	ok(not Souls.offer(g, t.id, "supper"), "nor can anything be offered")
+	var quiet: Dictionary = g.disciples[-1]
+	Person.remove(g, quiet, false)
+	ok(Souls.find(g, quiet.id).is_empty(), "whoever only leaves has none")
+
+## The signs always include the right place, and together they lead to it.
+func test_born_again() -> void:
+	var found := 0
+	for s in 12:
+		var b := buried(s + 1)
+		var g: Dictionary = b[0]
+		var t: Dictionary = b[2]
+		g.region.trips.clear()
+		eq(Souls.chance(g, t), 0, "not at once")
+		g.time += 8 * Data.DAY
+		ok(Souls.chance(g, t) > 0, "but after a while")
+		for o: Dictionary in g.disciples: o.partner = -1
+		Souls._reborn(g, t)
+		eq(t.state, "born", "born somewhere")
+		ok(t.life.child.roots.fire >= 72, "with the old roots")
+		for i in 5: Souls.sign_of(g, t)
+		ok(t.life.signs.all(func(x: Dictionary) -> bool: return t.life.site in x.ids), "the right place is in every sign")
+		ok(Souls.left(g, t).any(func(p: Dictionary) -> bool: return p.id == t.life.site), "and is never ruled out")
+		if Souls.left(g, t).size() == 1: found += 1
+		var who: Dictionary = g.disciples[0]
+		g.time += 5 * Data.DAY
+		who.hp = Person.max_hp(who)
+		ok(Region.send(g, [who.id], t.life.site, "seek"), "someone goes to look")
+		var n := 0
+		while g.event.get("id", "") != "soul" and n < 60:
+			n += 1
+			if g.event: Events.choose(g, 0)
+			g.time += Data.HOUR
+			Region.hourly(g)
+		ok(g.event.get("tale", "") in ["found", "robe"], "and finds them")
+		g.stock.spirit = 50
+		var kid: Dictionary = t.life.child
+		Events.choose(g, 0 if g.event.tale == "found" else 1)
+		ok(g.children.has(kid) and t.state == "home" and kid.past.id == t.id, "the child comes home")
+	ok(found >= 9, "five signs are nearly always enough: %d of 12" % found)
+
+func test_wrong_door() -> void:
+	var b := buried()
+	var g: Dictionary = b[0]
+	var t: Dictionary = b[2]
+	Souls._reborn(g, t)
+	Souls.sign_of(g, t)
+	var wrong: Dictionary = Souls.left(g, t).filter(func(s: Dictionary) -> bool: return s.id != t.life.site)[0]
+	var trip := {"id": 1, "party": [g.disciples[0]], "well": true}
+	Souls.arrive(g, trip, wrong)
+	ok(not wrong in Souls.left(g, t) and g.event.is_empty() and not trip.well, "a wrong door is ruled out")
+	# The child grows up elsewhere.
+	t.life.promise = true
+	g.time += 19 * Data.DAY
+	t.life.site = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "village")[0].id
+	Souls._growing(g, t)
+	eq(g.event.get("tale", ""), "gate", "someone who was promised a place comes by themselves")
+	Events.choose(g, 0)
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.has("past") and not d.past.raised), "and joins, grown")
+
+func test_memories_come_back() -> void:
+	var b := buried()
+	var g: Dictionary = b[0]
+	var t: Dictionary = b[2]
+	Souls._reborn(g, t)
+	g.time += 19 * Data.DAY
+	Souls.fetch(g, t)
+	var c: Dictionary = g.disciples[-1]
+	c.skills.craft = 0.0
+	ok(c.has("past") and Souls.qi(c) == 0, "nothing yet")
+	Souls.stir(g, c, 26)
+	ok(c.past.step == 1 and c.skills.craft >= 6.0 and Souls.qi(c) == 10, "old habits come first")
+	var friend: Dictionary = g.disciples[0]
+	Souls.stir(g, c, 25)
+	ok(c.bonds.get(friend.id, 0.0) >= 30 and c.bonds.get(g.disciples[1].id, 0.0) <= -20, "then old friends and old quarrels")
+	Souls.stir(g, c, 60)
+	ok(c.past.step == 4 and c.past.due, "then all of it")
+	Souls.turns(g, c)
+	eq(g.event.get("tale", ""), "remember", "which is a moment of its own")
+	var twin := g.duplicate(true)
+	Events.choose(g, 0)
+	ok(c.name == t.name and c.traits.has("twicelived") and c.skills.craft >= 15.0 and Souls.find(g, t.id).is_empty(), "they take the old name back")
+	Events.choose(twin, 1)
+	var c2 := Person.find(twin, c.id)
+	ok(c2.name != t.name and not Souls.find(twin, t.id).is_empty(), "or keep the new one")
+	ok(Souls.qi(c) == 40, "and climb faster to where they stood")
+	c.stage = c.past.stage
+	eq(Souls.qi(c), 0, "but no further")
+
+## Whoever watched somebody grow up is family.
+func test_no_love_across_lives() -> void:
+	var b := buried()
+	var g: Dictionary = b[0]
+	var t: Dictionary = b[2]
+	Souls._reborn(g, t)
+	Souls.fetch(g, t)
+	var c: Dictionary = g.children[-1]
+	c.born = g.time - 22 * Data.YEAR
+	var o: Dictionary = g.disciples[0]
+	o.born = g.time - 30 * Data.YEAR
+	ok(Souls.bars(g, c, o) and Souls.bars(g, o, c) and not Lives._drawn(g, c, o), "no romance with someone they grew up under")
+	c.rank = 3
+	c.parents = []
+	ok(not Master.may_court(g, c), "nor with the master")
+
+func test_soul_slips_out() -> void:
+	var g: Dictionary = buried()[0]
+	var d: Dictionary = g.disciples[0]
+	d.stage = 8
+	eq(Husk.slips(d), 100, "a nascent soul always gets out")
+	Person.remove(g, d, true)
+	Husk.hourly(g)
+	eq(g.event.get("tale", ""), "slip", "and asks for shelter")
+	g.stock.spirit = 100
+	g.stock.herbs = 100
+	Events.choose(g, 0)
+	ok(g.jars.size() == 1 and g.stock.spirit == 94, "a jar costs a little")
+	var j: Dictionary = g.jars[0]
+	var pupil: Dictionary = g.disciples[0]
+	Souls.find(g, d.id).person.skills.lore = 18.0
+	pupil.skills.lore = 0.0
+	j.teach = pupil.id
+	Husk.daily(g)
+	ok(pupil.skills.lore > 1 and j.power < 80, "it teaches, and fades")
+	ok(Husk.feed(g, d.id) and j.power > 95, "and can be fed")
+	ok(Husk.grow_body(g, d.id) and not Husk.grow_body(g, d.id), "a body takes herbs and time")
+	g.time = j.ready
+	Husk.hourly(g)
+	var back := Person.find(g, d.id)
+	ok(back and back.stage == 6 and back.traits.has("lotusborn") and g.jars.is_empty() and Souls.find(g, d.id).is_empty(), "they rise, younger and lower")
+	eq(Lives.age(g, back), 20, "twenty again")
+	ok(back.name not in g.fallen and Kin.entry(g, d.id).how == "", "and nobody calls them dead")
+	run_to(g, 3)
+	ok(true, "life goes on")
+	# A bound treasure opens for its owner.
+	var x: Dictionary = g.disciples[1]
+	x.stage = 4
+	eq(Husk.slips(x), 0, "at Foundation a soul goes")
+	x.gear.charm = _wok(x.id, 5)
+	eq(Husk.slips(x), 60, "unless there is a treasure to hide in")
+
+func _wok(owner: int, lv: int) -> Dictionary:
+	return {"id": 9000 + owner, "slot": "charm", "kind": "fabao", "tier": 3, "grade": 1, "maker": "", "loan": false, "hidden": false, "el": "fire", "name": "Test Wok", "fab": {"key": "wok", "stat": "attack", "power": "strike", "lv": lv, "xp": 0.0, "runes": ["swift", "echo", "heavy"], "offer": [], "since": 0, "natal": owner, "kills": 0}}
+
+func test_forgotten_soul_takes_a_body() -> void:
+	var stolen := 0
+	for s in 6:
+		var g: Dictionary = buried(s + 1)[0]
+		var d: Dictionary = g.disciples[0]
+		d.stage = 8
+		Person.remove(g, d, true)
+		g.husk.queue.clear()
+		var t := Souls.find(g, d.id)
+		Husk._keep(g, t, 80.0)
+		for i in 28:
+			g.time += Data.DAY
+			Husk.daily(g)
+			if Husk.culprit(g): break
+		if Husk.culprit(g).is_empty(): continue
+		stolen += 1
+		ok(t.state == "thief" and g.jars.is_empty() and Husk.culprit(g).seized.own == d.id, "it is one of our own")
+		var host := Husk.culprit(g)
+		ok(Husk.confront(g, host.id) and g.event.tale == "caught", "found out")
+		g.stock.herbs = 100
+		g.stock.spirit = 100
+		Events.choose(g, 1)
+		ok(not Husk.on(host) and Person.find(g, d.id) and g.tablets.all(func(x: Dictionary) -> bool: return x.id != d.id), "a body for each settles it")
+	ok(stolen >= 4, "most forgotten souls get desperate: %d of 6" % stolen)
+
+func test_wrong_soul_leaves_signs() -> void:
+	var found := 0
+	for s in 10:
+		var g: Dictionary = buried(s + 1, 9)[0]
+		var host: Dictionary = g.disciples[3]
+		Husk.seize(g, host, "Yin Jiuge")
+		for i in 4: Husk._sign(g, host)
+		ok(g.husk.clues.all(func(c: Dictionary) -> bool: return host.id in c.ids), "always among the names")
+		ok(Husk.suspects(g).has(host), "never cleared by the signs")
+		if Husk.suspects(g).size() == 1: found += 1
+		g.stock.spirit = 20
+		ok(Husk.mirror(g, host.id) and g.husk.sure == host.id, "the mirror knows")
+		ok(not Husk.mirror(g, host.id), "and rests")
+	ok(found >= 5, "four signs often suffice: %d of 10" % found)
+
+func test_what_to_do_with_it() -> void:
+	var out := 0
+	for s in 16:
+		var g: Dictionary = buried(s + 1)[0]
+		var d: Dictionary = g.disciples[1]
+		Husk.seize(g, d, "Gu Canyang", -1, 7, 2)
+		Husk.confront(g, d.id)
+		Events.choose(g, 0)
+		if not Husk.on(d): out += 1
+		else: ok(d.seized.hold > 20 and d.seized.known, "a failed night digs it in")
+	ok(out >= 5 and out <= 14, "driving it out is a risk: %d of 16" % out)
+	var g: Dictionary = buried(4)[0]
+	var d: Dictionary = g.disciples[1]
+	var might := Person.attack(d)
+	Husk.seize(g, d, "Gu Canyang", -1, 7, 2)
+	Husk.confront(g, d.id)
+	Events.choose(g, 2)
+	ok(d.seized.allowed and Person.attack(d) > might * 1.1, "sharing makes them stronger")
+	for i in 400: Husk.turns(g, d)
+	ok(g.disciples.has(d) and d.seized.hold < 20, "and holds")
+	Husk.confront(g, d.id)
+	ok(not Events.view(g).options[2][2], "it cannot be agreed twice")
+	g.stock.herbs = 60
+	g.stock.spirit = 60
+	Events.choose(g, 1)
+	ok(g.disciples.any(func(o: Dictionary) -> bool: return o.name == "Gu Canyang" and o.traits.has("lotusborn")) and not Husk.on(d), "an old ghost with new hands")
+	# Left alone, it wins.
+	var x: Dictionary = g.disciples[2]
+	Husk.seize(g, x, "Mei Suhan", -1, 7, 4)
+	for i in 700: if g.disciples.has(x): Husk.turns(g, x)
+	ok(not g.disciples.has(x) and Souls.find(g, x.id).state == "rest" and g.husk.taken == 1, "too late")
+
+func test_mistaken_for_a_ghost() -> void:
+	var g: Dictionary = buried()[0]
+	Husk.seize(g, g.disciples[1], "Yin Jiuge")
+	Husk._sign(g, g.disciples[1])
+	var o: Dictionary = g.disciples[2]
+	var was: float = o.loyal
+	ok(Husk.confront(g, o.id) and o.loyal < was and g.event.is_empty() and o.id in g.husk.cleared, "a wrong guess hurts, and rules them out")
+
+func test_dreams() -> void:
+	for kind: String in ["thief", "child", "page", "road", "insight"]:
+		var b := buried()
+		var g: Dictionary = b[0]
+		var t: Dictionary = b[2]
+		var d: Dictionary = g.disciples[0]
+		if kind == "thief": Husk.seize(g, g.disciples[2], "Yin Jiuge")
+		var lost := t.duplicate(true)
+		if kind == "child":
+			lost.id = 7777
+			g.tablets.append(lost)
+			Souls._reborn(g, lost)
+			Souls.sign_of(g, lost)
+		var known: int = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size()
+		var insight: float = d.insight
+		g.event = {"id": "soul", "tale": "dream", "t": t.id, "who": d.id, "kind": kind, "face": t.face}
+		var twin := g.duplicate(true)
+		Events.choose(g, 0)
+		ok({"thief": g.husk.clues.size() == 1 and g.husk.clues[0].ids.size() == 2 and g.disciples[2].id in g.husk.clues[0].ids if kind == "thief" else true, "child": lost.life.get("signs", []).size() == 2, "page": g.pages > twin.pages or g.laws.size() > twin.laws.size(),
+			"road": g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size() == known + 1, "insight": d.insight >= insight + 17}[kind], "the dream keeps its word: " + kind)
+		var was: float = Souls.find(twin, t.id).peace
+		Events.choose(twin, 1)
+		eq(Souls.find(twin, t.id).peace, was + 25, "or a talk")
+
+func test_spirit_folk() -> void:
+	var g: Dictionary = buried()[0]
+	var r := put(g, "garden")
+	r.old = 40
+	Spirits._begin(g, {"id": "soul", "tale": "steps", "room": r.id})
+	g.stock.meals = 3
+	Events.choose(g, 0)
+	Spirits._begin(g, {"id": "soul", "tale": "herbling"})
+	var kid: Dictionary = g.event.recruit
+	Events.choose(g, 0)
+	ok(g.children.has(kid) and kid.traits.has("herbborn"), "the root is a child first")
+	g.time += 12 * Data.DAY
+	Lives._children(g)
+	ok(g.disciples.has(kid), "and grows up")
+	kid.prio.cook = 3
+	ok(Spirits.refuses(kid, "cook") and not Spirits.refuses(kid, "gather"), "who never cooks")
+	var had: int = g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)
+	Spirits._nature(g, kid)
+	ok(g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0) == had + 1, "and leaves something on the sill")
+	Spirits._begin(g, {"id": "soul", "tale": "treefolk"})
+	Events.choose(g, 0)
+	var tree: Dictionary = g.disciples[-1]
+	ok(tree.traits.has("treeborn") and Region.can_go(tree) == "Rooted here" and Lives.lifespan(tree) > Lives.age(g, tree) + 50, "the elder tree stays, and has time")
+	var d: Dictionary = g.disciples[0]
+	d.gear.charm = _wok(d.id, 9)
+	var it: Dictionary = d.gear.charm
+	var e := {"id": "soul", "tale": "toolfolk", "who": d.id, "item": it.id}
+	Spirits._begin(g, e)
+	var twin := g.duplicate(true)
+	Events.choose(g, 0)
+	var tool: Dictionary = g.disciples[-1]
+	ok(tool.traits.has("toolborn") and not d.gear.has("charm") and d.bonds[tool.id] >= 80, "a treasure steps out")
+	var a: float = Items.stats(twin.disciples[0].gear.charm, twin.disciples[0]).attack
+	Events.choose(twin, 1)
+	ok(Items.stats(twin.disciples[0].gear.charm, twin.disciples[0]).attack > a * 1.1 and twin.disciples[0].gear.charm.fab.asked, "or stays, and gives more")
+	# They cannot lie, and cannot keep quiet either.
+	Husk.seize(g, g.disciples[2], "Yin Jiuge")
+	Husk._sign(g, g.disciples[2])
+	for i in 40: if g.husk.sure < 0: Spirits._truth(g, tool)
+	eq(g.husk.sure, g.disciples[2].id, "a sword says who it is")
+
+## Every page these events show has words and a way out, also for somebody who has gone.
+func test_soul_events_render() -> void:
+	for tale: String in ["slip", "caught", "steps", "herbling", "treefolk", "toolfolk", "found", "robe", "gate", "dream", "remember"]:
+		var g: Dictionary = buried()[0]
+		g.event = {"id": "soul", "tale": tale, "t": -5, "who": -5, "item": -5, "kind": "road", "recruit": g.disciples[0], "face": g.disciples[0]}
+		g.event.recruit.was = "a teapot"
+		var v := Events.view(g)
+		ok(v.title != "" and v.options.size() > 0 and v.options.any(func(o: Array) -> bool: return o[2]), tale + " can be shown")
+		for i in v.options.size(): if g.event and v.options[i][2]: Events.choose(g, i)
+		ok(g.event.is_empty(), tale + " can be left")
+
+func test_old_save_7() -> void:
+	var g := staffed(2, 6, 4)
+	Kin.daily(g)
+	var d: Dictionary = g.disciples[0]
+	Kin.gone(g, d, true)
+	g.disciples.erase(d)
+	for k: String in ["tablets", "jars", "reborn", "whole", "next_dream", "next_folk", "folk", "folk_said", "husk"]: g.erase(k)
+	Sim.upgrade(g)
+	ok(g.tablets.size() == 1 and g.tablets[0].name == d.name and Souls.chance(g, g.tablets[0]) == 0, "the dead of old saves have tablets too")
+	put(g, "ancestral")
+	run_to(g, 6)
+	ok(g.time > 5 * Data.DAY, "and time goes on")

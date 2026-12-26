@@ -113,6 +113,7 @@ static func succeed(g: Dictionary, how: String) -> bool:
 	var up := standing(g, d)
 	var gift: String = d.path if GIFTS.has(d.path) else ""
 	g.line.append({"name": was.name, "look": was.look, "law": Master.face(g).law, "from": was.get("since", 0), "to": g.time, "how": how, "age": age(g)})
+	if how == "age": Souls.master(g, was.name, {"look": was.look, "law": g.line[-1].law, "stage": was.get("stage", 0), "mood": 60, "scars": [], "focus": "balanced"})
 	# Old loves are widowed, not forgotten.
 	for h: Dictionary in was.hearts:
 		var x := Person.any(g, h.who)

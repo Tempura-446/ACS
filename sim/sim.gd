@@ -23,6 +23,7 @@ static func new_game(seed_: int, sect: String, hard := 1) -> Dictionary:
 ## People the sect knows who are not in it now: at the gate, courted, gone elsewhere, or above. Children too.
 static func _elsewhere(g: Dictionary) -> Array:
 	var out: Array = g.children.duplicate()
+	for t: Dictionary in g.get("tablets", []): out.append_array([t.person, t.life.get("child", {})])
 	for x: Dictionary in g.exiles + g.sky + g.me.hearts: out.append(x.get("person", {}))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
@@ -94,6 +95,7 @@ static func upgrade(g: Dictionary) -> void:
 	g.erase("relics")
 	Beasts.fresh(g)
 	Demonic.fresh(g)
+	Souls.fresh(g)
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -159,6 +161,7 @@ static func step(g: Dictionary) -> void:
 		Dawn.hourly(g)
 		Flags.hourly(g)
 		Demonic.hourly(g)
+		Husk.hourly(g)
 		Golden.hourly(g)
 		Fabao.hourly(g)
 		Board.meet(g)
@@ -189,6 +192,9 @@ static func step(g: Dictionary) -> void:
 			Titles.daily(g)
 			Kin.daily(g)
 			Demonic.daily(g)
+			Souls.daily(g)
+			Husk.daily(g)
+			Spirits.daily(g)
 			Laws.daily(g)
 			Flesh.daily(g)
 		Steward.hourly(g)
@@ -203,6 +209,9 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	Halls.hourly(g, d)
 	Dawn.turns(g, d)
 	Demonic.turns(g, d)
+	Husk.turns(g, d)
+	if not g.disciples.has(d): return
+	Souls.turns(g, d)
 	if d.get("spur", 0) and d.spur < g.time: d.erase("spur")
 	d.despair = d.despair + 1 if d.mood < 12 else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)
