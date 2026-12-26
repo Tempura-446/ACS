@@ -778,10 +778,23 @@ func _ink(x: Dictionary) -> Color:
 	return Color("fff1c4") if x.kind == "hit" else Look.CINNABAR.lightened(0.2)
 
 ## The element of someone in a fight, as a small seal.
+## The disc and the ring of a seal, made once: in a big fight there are forty of them in every picture.
+static var _seal_tex: Array = []
+
+static func _round(from: float) -> ImageTexture:
+	var img := Image.create(80, 80, false, Image.FORMAT_RGBA8)
+	for y in 80:
+		for x in 80:
+			var r := (Vector2(x, y) - Vector2(39.5, 39.5)).length() / 4.0
+			img.set_pixel(x, y, Color(1, 1, 1, clampf((9.25 - r) * 2 + 0.5, 0, 1) * (clampf((r - from) * 2 + 0.5, 0, 1) if from else 1.0)))
+	return ImageTexture.create_from_image(img)
+
 func _seal(at: Vector2, el: String) -> void:
 	if el == "": return
-	over.draw_circle(at, 8.5, Look.INK)
-	over.draw_arc(at, 8.5, 0, TAU, 20, Look.EL[el], 1.5, true)
+	if not _seal_tex: _seal_tex = [_round(0.0), _round(7.75)]
+	var box := Rect2(at - Vector2(10, 10), Vector2(20, 20))
+	over.draw_texture_rect(_seal_tex[0], box, false, Look.INK)
+	over.draw_texture_rect(_seal_tex[1], box, false, Look.EL[el])
 	_label(at + Vector2(0, 4.5), Elements.HAN[el], 12, Look.EL[el].lightened(0.3))
 
 ## Light at a place on the map, with the sound and the shaking that belong to it.

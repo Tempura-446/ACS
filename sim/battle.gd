@@ -99,8 +99,7 @@ static func line(g: Dictionary) -> Array:
 	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Combat.wants_to_fight(g, d))
 
 ## Why a formation cannot be used, or "".
-static func problem(g: Dictionary, form: String) -> String:
-	var who := line(g)
+static func problem(g: Dictionary, form: String, who := line(g)) -> String:
 	if who.size() < 3: return "Needs three who will fight"
 	if form == "five":
 		var els := {}
@@ -265,7 +264,7 @@ static func _joint(g: Dictionary, side: String) -> void:
 static func seat(g: Dictionary, d: Dictionary, way: Vector2) -> Vector2:
 	var all := line(g)
 	var n := all.size()
-	if n < 3 or problem(g, g.battle.form): return Vector2.ZERO
+	if n < 3 or problem(g, g.battle.form, all): return Vector2.ZERO
 	var i := 0
 	for k in n: if all[k].id == d.id: i = k
 	way = way.normalized() if way.length() > 0.1 else Vector2.DOWN
@@ -483,7 +482,7 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 		var at: Vector2 = c if War.on(g) else c + (_middle(g.enemies) - c).limit_length(5)
 		return _seat(g, d, at)
 	# Left to themselves, people still take their places while the enemy is on the way.
-	if b.order == "free" and not War.on(g) and station(g, d) == "" and line(g).size() >= 3 and _middle(g.enemies).distance_to(c) > 8: return _seat(g, d, c + (_middle(g.enemies) - c).limit_length(4))
+	if b.order == "free" and not War.on(g) and station(g, d) == "" and _middle(g.enemies).distance_to(c) > 8 and line(g).size() >= 3: return _seat(g, d, c + (_middle(g.enemies) - c).limit_length(4))
 	return null
 
 static func _seat(g: Dictionary, d: Dictionary, at: Vector2) -> Vector2:

@@ -558,6 +558,23 @@ func toggle_sight() -> void:
 
 func _input(e: InputEvent) -> void: codex.input(e)
 
+## The faces of our own people are read from the disk ahead of time, one after another and beside the game, so that the
+## first page that shows them all does not stop to do it.
+var _faces := {}  ## file to whether it has been read
+var _face := ""  ## the one being read
+
+func _meet() -> void:
+	if _face:
+		if ResourceLoader.load_threaded_get_status(_face) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		_faces[_face] = ResourceLoader.load_threaded_get(_face)
+		_face = ""
+	for d: Dictionary in g.disciples:
+		var file := Portraits.resolved_file(Portraits.pick(d))
+		if _faces.has(file): continue
+		_faces[file] = null
+		if ResourceLoader.load_threaded_request(file) == OK: _face = file
+		return
+
 func _process(dt: float) -> void:
 	codex.tick(dt)
 	if g.is_empty() or not main.playing: return
@@ -566,6 +583,7 @@ func _process(dt: float) -> void:
 	if _tick > 0: return
 	_tick = 0.15
 	_nav_counts = UiKit.nav_counts(g)
+	_meet()
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
 	for x: Array in _live:
 		var v: Variant = x[2].call()
@@ -2194,7 +2212,7 @@ func _after_crash() -> void:
 	v.add_child(section("What happened"))
 	v.add_child(lab("A report of what the game was doing. It stays on this phone unless you copy it and send it to somebody.", 16, Look.MUTED))
 	v.add_child(btn("Copy the report", func() -> void:
-		DisplayServer.clipboard_set(Guard.report)
+		DisplayServer.clipboard_set(Guard.full_report())
 		toast("Copied. Paste it wherever you want to send it.", "good"), true))
 	v.add_child(btn("Back", func() -> void: show_title(can_go_on)))
 

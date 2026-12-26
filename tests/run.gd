@@ -7404,6 +7404,9 @@ func test_guard() -> void:
 	Guard.begin("A phone")
 	ok(Guard.crashed and Guard.careful and Guard.times == 1, "one that never said goodbye is noticed")
 	ok(Guard.report.contains("page people") and Guard.report.contains("A phone"), "and tells where it was")
+	eq(Guard.full_report(), Guard.report, "away from Android there is nothing to add")
+	eq(Guard.end_line(5, 11, 512, "crash\nin audio"), "Android: a crash in native code, status 11, 512 MB, crash in audio", "why Android says it ended")
+	eq(Guard.end_line(99, 0, 0, "<null>"), "Android: reason 99, status 0, 0 MB", "even for a reason we do not know")
 	Guard.begin()
 	eq(Guard.times, 2, "twice in a row")
 	for bye: String in ["away", "closed"]:
