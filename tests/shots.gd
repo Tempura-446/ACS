@@ -162,6 +162,9 @@ func go(part: String) -> void:
 	elif part == "gg":
 		await grow(20)
 		await building()
+	elif part == "hh":
+		await grow(20)
+		await great_hall()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2792,3 +2795,73 @@ func building() -> void:
 	await shot("89-moved")
 	hud.show_build()
 	await wait(20)
+
+## The great hall: from the build menu to an audience.
+func great_hall() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.goal = 11
+	for res: String in g.stock: g.stock[res] = 400
+	hud.close_modal()
+	g.rooms = g.rooms.filter(func(x: Dictionary) -> bool: return x.type != "great")
+	hud.show_build()
+	await wait(20)
+	await shot("90-build")
+	hud.close_sheet()
+	var c := World.center(g)
+	var best := Vector2i(-1, -1)
+	for y in g.h: for x in g.w: if World.place_problem(g, "great", x, y) == "" and (best.x < 0 or Vector2(x, y).distance_to(Vector2(c)) < Vector2(best).distance_to(Vector2(c))): best = Vector2i(x, y)
+	print("built: ", Sim.build(g, "great", "timber", best.x, best.y))
+	var r := Court.hall(g)
+	r.done = true
+	r.progress = 1.0
+	g.time = int(g.time / Data.DAY) * Data.DAY + 9 * Data.HOUR
+	Court.hourly(g)
+	hud.open_room(r.id)
+	await wait(30)
+	await shot("91-room")
+	await press("Enter the hall")
+	await shot("92-hall")
+	for k: String in ["praise", "settle", "rule"]:
+		if k == "settle":
+			g.disciples[0].bonds[g.disciples[1].id] = -45.0
+			g.disciples[1].bonds[g.disciples[0].id] = -45.0
+		hud.court.kind = k
+		hud.court.rule = "table"
+		await wait(20)
+		await shot("93-" + k)
+	await scroll(500)
+	await shot("94-lower")
+	g.vault.append({"id": 9100, "slot": "charm", "kind": "x", "name": "Ninth Star", "tier": 4, "unique": Relics.with(g, "rumour")[0] if Relics.with(g, "rumour") else "x"})
+	Court.hang(g, g.vault[-1].unique)
+	g.court.rule = "blade"
+	await wait(20)
+	await shot("95-show")
+	hud.court.kind = "talk"
+	for d: Dictionary in g.disciples: d.task = {}
+	print("begun: ", Court.begin(g, "talk"), " ", Court.problem(g))
+	for i in 60: Sim.step(g)
+	await wait(20)
+	await scroll(0)
+	await shot("96-on")
+	hud.close_sheet()
+	main.cam.zoom = Vector2.ONE * 1.4
+	hud.toasts.visible = false
+	main.focus_on(Vector2(best) + Vector2(-4, -5))
+	for d: Dictionary in g.disciples: d.pos = Vector2(d.task.pos) if d.task.get("kind", "") == "court" else d.pos
+	await wait(40)
+	await shot("97-inside")
+	g.court.on = {}
+	for d: Dictionary in g.disciples:
+		d.task = {}
+		d.pos = Vector2(best) + Vector2(2, 9)
+	main.valley.selected = -1
+	await wait(40)
+	await shot("98-outside")
+	r.grade = 3
+	await wait(40)
+	await shot("99-immortal")

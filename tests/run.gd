@@ -444,6 +444,10 @@ func test_works() -> void:
 	g.goal = Works.GOAL[2] - 1
 	ok(Works.problem(g, r).begins_with("Not before"), "grades come later on the path")
 	g.goal = Works.GOAL[2]
+	eq(Works.problem(g, r), "Build the great hall first", "the great hall leads the way")
+	var seat := put(g, "great")
+	ok("great hall" in Works.problem(g, r) and Works.problem(g, seat) == "", "it is raised before the others")
+	seat.grade = 2
 	var before: Dictionary = g.stock.duplicate()
 	var power := FengShui.power(g, r)
 	var d: Dictionary = g.disciples[0]
@@ -466,6 +470,8 @@ func test_works() -> void:
 	eq(Works.seats(r), Data.ROOMS.hall.cap + 1, "and seats one more")
 	ok(Works.problem(g, r).begins_with("Not before"), "the highest grade comes later still")
 	g.goal = Works.GOAL[3]
+	ok("great hall" in Works.problem(g, r), "but nothing stands above the great hall")
+	seat.grade = 3
 	eq(Works.problem(g, r), "", "and then it may be done")
 	r.grade = 3
 	eq(Works.problem(g, r), "There is no higher grade", "three are all there are")
@@ -484,6 +490,99 @@ func test_works() -> void:
 	var c := [Events.beds(g), Beasts.room_for(g), Captives.room_left(g), Outer.most(g)]
 	for i in 4: ok(a[i] <= b[i] and b[i] < c[i], "more room in better rooms: %s %s %s" % [a, b, c])
 	eq(JSON.stringify(g).length() > 0, true, "it can be written down")
+
+func test_great_hall() -> void:
+	var g := staffed(5, 6, 4)
+	g.time = 20 * Data.DAY + 9 * Data.HOUR
+	for res: String in g.stock: g.stock[res] = 300
+	eq(Court.problem(g), "Needs a great hall", "court needs a hall")
+	var fame: int = g.fame
+	var r := put(g, "great")
+	# On level ground near the middle, where people can walk to it.
+	var c := Vector2(World.center(g))
+	var spot := Vector2i(-99, -99)
+	for y in range(1, g.h - 5): for x in range(1, g.w - 6):
+		if World.place_problem(g, "great", x, y, r.id) == "" and World.path(g, c, Vector2i(x + 2, y + 2)) and Vector2(x, y).distance_to(c) < Vector2(spot).distance_to(c): spot = Vector2i(x, y)
+	r.x = spot.x
+	r.y = spot.y
+	ok(Sim.build_problem(g, "great", "timber", 1, 1) == "A sect has only one great hall", "there is only one")
+	Court.hourly(g)
+	Court.hourly(g)
+	eq(g.fame, fame + Court.FAME[1], "it is talked about once")
+	r.grade = 3
+	Court.hourly(g)
+	eq(g.fame, fame + Court.FAME[1] + Court.FAME[2] + Court.FAME[3], "and again when it is raised")
+	g.raid_warned = true
+	for d: Dictionary in g.disciples:
+		d.food = 100.0
+		d.rest = 100.0
+		d.hp = Person.max_hp(d)
+	# A talk: everyone comes by themselves and listens.
+	eq(Court.problem(g), "", "the hall is ready by day")
+	ok(Court.begin(g, "talk") and not Court.begin(g, "talk"), "one audience at a time")
+	var insight: float = g.disciples[0].insight
+	for i in (Court.LONG + Court.LATE + 1) * Data.HOUR:
+		if g.event: g.event = {}
+		Sim.step(g)
+		if not g.court.on: break
+	ok(g.court.on.is_empty() and g.court.held == 1, "it ends by itself")
+	ok(g.disciples.filter(func(d: Dictionary) -> bool: return d.get("heard", 0) > g.time).size() >= 4, "most of them were there")
+	ok(g.disciples[0].insight > insight, "and learned something")
+	ok(Cultivation.qi_reasons(g, g.disciples[0], {}).any(func(x: Array) -> bool: return x[1] == Court.TALK[3]), "Qi comes faster for a day")
+	ok(Court.problem(g).begins_with("Again in"), "and not again at once")
+	# The rest, with everybody in place.
+	var at := func(kind: String, a := -1, b := -1, rule := "") -> bool:
+		g.court.next = 0
+		g.court.on = {}
+		g.time = int(g.time / Data.DAY) * Data.DAY + 9 * Data.HOUR
+		for d: Dictionary in g.disciples: d.task = {}
+		if not Court.begin(g, kind, a, b, rule): return false
+		for d: Dictionary in g.disciples: d.pos = Vector2(r.x + 1, r.y + 1)
+		Court._close(g)
+		return g.court.next > g.time
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	var loyal: float = a.loyal
+	ok(at.call("praise", a.id) and (a.loyal > loyal or a.loyal >= 100), "praise is heard")
+	ok(not at.call("praise", 987654), "nobody is not praised")
+	a.bonds[b.id] = -60.0
+	b.bonds[a.id] = -60.0
+	a.feud = b.id
+	b.feud = a.id
+	eq(Court.quarrels(g)[0].slice(0, 2).map(func(d: Dictionary) -> int: return d.id), [mini(a.id, b.id), maxi(a.id, b.id)], "the worst quarrel comes first")
+	ok(at.call("settle", a.id, b.id) and a.bonds[b.id] > -40 and a.feud < 0 and b.feud < 0, "a quarrel is settled")
+	var blow := Person.attack(a)
+	var pace := Person.work_speed(a, "build")
+	ok(at.call("rule", -1, -1, "blade") and Person.attack(a) > blow, "a rule changes how they fight")
+	ok(not at.call("rule", -1, -1, "blade"), "the same rule is not given twice")
+	ok(at.call("rule", -1, -1, "early") and Person.work_speed(a, "build") > pace and is_equal_approx(Person.attack(a), blow), "a new one takes the place of the old")
+	ok(at.call("rule") and is_equal_approx(Person.work_speed(a, "build"), pace), "and it can be lifted")
+	# On show, and brought down.
+	var mood := Person.mood_target(a)
+	var it: String = Relics.with(g, "rumour")[0] if Relics.with(g, "rumour") else Relics.LEGEND.keys()[0]
+	var thing := {"id": 9100, "slot": "charm", "kind": "x", "name": "A thing", "tier": 4, "unique": it}
+	g.vault.append(thing)
+	Court.hang(g, it)
+	ok(Court.hung(g) == thing and Person.mood_reasons(a).any(func(x: Array) -> bool: return x[1] == Court.HUNG), "a treasure on show lifts everyone")
+	g.vault.erase(thing)
+	Court.hourly(g)
+	ok(Court.hung(g).is_empty() and is_equal_approx(Person.mood_target(a), mood), "until it is taken away")
+	g.raid_kind = "siege"
+	eq(Combat._mark(g, {"aim": "rooms", "pos": Vector2(1, 1)}), Vector2i(r.x + 1, r.y + 1), "a siege goes for the hall")
+	r.done = false
+	Court.wrecked(g)
+	ok(Person.mood_reasons(a).any(func(x: Array) -> bool: return x[1] == Court.RUIN), "losing it hurts")
+	eq(Sim.build_problem(g, "great", "timber", 1, 1), "A sect has only one great hall", "it is rebuilt, not built twice")
+	r.done = true
+	Court.hourly(g)
+	ok(not g.court.ruin and not Person.mood_reasons(a).any(func(x: Array) -> bool: return x[1] == Court.RUIN), "until it stands again")
+	var rel: float = g.sects.iron.rel
+	Sects.change(g, "iron", 10, "x")
+	ok(is_equal_approx(g.sects.iron.rel, rel + 11.5), "guests think better of us")
+	# Older saves.
+	g.erase("court")
+	Sim.upgrade(g)
+	ok(g.court.on.is_empty() and Court.problem(g) != "x", "an older save gets one too")
 
 func test_moving_a_building() -> void:
 	var g := staffed(4, 3, 4)

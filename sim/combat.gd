@@ -32,7 +32,7 @@ static func weak_spots(g: Dictionary) -> Dictionary:
 		"night": 34 - 20 * Halls.holders(g, "nightwatch").size() - 7 * towers,
 		"purse": g.stock.spirit * 0.5 + g.vault.size() * 2 - (18 if Halls.has_room(g, "treasury") else 0) - 8 * Halls.holders(g, "guard").size(),
 		"wounded": hurt * 14, "flank": 30 - 11 * towers, "fire": g.rooms.size() * 1.3 - 6 * towers, "away": away * 13,
-		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size(),
+		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size() + (20 if Court.hung(g) else 0),
 	}
 
 static func sign_text(g: Dictionary) -> String:
@@ -536,13 +536,17 @@ static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
 		var f := Flags.by_id(g, e.get("flag", -1))
 		return Vector2i(f.x, f.y) if f else World.center(g)
 	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type != "altar"))
+	var seat := Court.hall(g)
 	if e.aim == "stores":
+		if g.plan == "relic" and Court.hung(g): return Vector2i(seat.x + 2, seat.y + 1)
 		var store: Array = done.filter(func(r: Dictionary) -> bool: return r.type == "treasury")
 		if store.is_empty(): store = done.filter(func(r: Dictionary) -> bool: return r.type == "kitchen")
 		if store: return Vector2i(store[0].x, store[0].y + 1)
 		return World.center(g)
 	done.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return e.pos.distance_squared_to(Vector2(a.x, a.y)) < e.pos.distance_squared_to(Vector2(b.x, b.y)))
 	if done.is_empty(): return World.center(g)
+	# Whoever lays siege wants the heart of the sect.
+	if g.raid_kind == "siege" and seat and seat.done: done[0] = seat
 	e.room = done[0].id
 	return Vector2i(done[0].x + 1, done[0].y + 1)
 
@@ -602,6 +606,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 			r.done = false
 			r.progress = 0.45
 			Sim.say(g, "They have wrecked the %s. It must be rebuilt." % Data.ROOMS[r.type].name.to_lower(), "bad")
+			if r.type == "great": Court.wrecked(g)
 			for d: Dictionary in g.disciples: if d.task.get("room", -1) == r.id: d.task = {}
 			e.erase("goal")
 

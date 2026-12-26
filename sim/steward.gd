@@ -302,6 +302,8 @@ const LESSONS := {
 	"roam": ["Out of the gate 云游", "You can walk the world yourself. Choose up to four people, somebody to keep the seal, food and a few stones, and go from place to place on foot. Tap the ground to walk, and tap a seal to see what is there. What nobody has seen yet, sharp ears find.", "roam"],
 	"town": ["A town 坊市", "Shops buy and sell from what you carry. Keepers remember: an errand done or a round of drinks brings prices down, and haggling too hard puts them up. The inn knows what is going on, and every few days there is an auction.", ""],
 	"raise": ["A higher grade 灵阶", "Buildings can now be raised. Tap one that serves you well and see what the next grade gives it. It stays in use while the builders work. A building in the wrong place can also be moved, at no cost but time.", "build"],
+	"great": ["The great hall 宗门大殿", "Every sect needs a heart. Build a great hall: you hold court in it, guests are received in it, and other buildings can only be raised as high as it stands. There is only ever one, so give it a good place.", "build"],
+	"court": ["Holding court 朝会", "Every three days you can call everyone at home into the great hall: to talk about the Dao, praise somebody, settle a quarrel or give the sect a rule. Raiders in a siege will make straight for this hall, so do not leave it alone.", "court"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -334,6 +336,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"town": return Roam.walking(g) and Roam.biome(g) == "town"
 		"raise": return g.goal >= Works.GOAL[2]
 		"outer": return Outer.open(g)
+		"great": return g.goal >= 5 and Court.hall(g).is_empty()
+		"court": return Court.grade(g) > 0
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)

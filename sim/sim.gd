@@ -49,6 +49,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Court.fresh(g)
 	Flags.fresh(g)
 	Laws.fresh(g)
 	Talisman.fresh(g)
@@ -180,6 +181,7 @@ static func step(g: Dictionary) -> void:
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
 	if int(g.time) % Data.HOUR == 0:
 		Climate.hourly(g)
+		Court.hourly(g)
 		Person.mingle(g)
 		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
@@ -288,6 +290,7 @@ static func build_problem(g: Dictionary, type: String, mat: String, x: int, y: i
 	if Roam.here(g): return "Not out here"
 	if War.on(g): return "Not in there" if Realm.fighting(g) else "Not on their mountain"
 	if not Goals.unlocked(g, type): return "Not learned yet"
+	if type == "great" and Court.hall(g): return "A sect has only one great hall"
 	var p := World.place_problem(g, type, x, y)
 	if p: return p
 	var cost := room_cost(type, mat)

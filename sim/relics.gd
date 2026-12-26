@@ -712,7 +712,7 @@ static func trust_text(v: float) -> String:
 
 ## A sect that wants what we have sends somebody to say so.
 static func _covet(g: Dictionary) -> void:
-	g.treasures.ask = g.time + Rng.i(g, 22, 34) * Data.DAY
+	g.treasures.ask = g.time + (Rng.i(g, 22, 34) - (10 if Court.hung(g) else 0)) * Data.DAY
 	var ours: Array = with(g, "ours").filter(func(id: String) -> bool: return def(g, id).slot != "beast" and not is_myth(id) and find(g, id).get("where", "") in ["vault", "worn"] and (find(g, id).who.is_empty() or g.disciples.has(find(g, id).who)))
 	var keen: Array = g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally and g.sects[s].rel < 40 and with(g, "sect").all(func(id: String) -> bool: return entry(g, id).sect != s))
 	if ours.is_empty() or keen.is_empty() or g.disciples.is_empty(): return

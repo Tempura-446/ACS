@@ -43,6 +43,7 @@ static func stance(st: Dictionary) -> String:
 ## Every change is noted, so the player can always see why a sect feels as it does.
 static func change(g: Dictionary, id: String, v: float, note: String) -> void:
 	var st: Dictionary = g.sects[id]
+	if v > 0: v *= Court.welcome(g)
 	st.rel = clampf(st.rel + v, -100, 100)
 	st.notes.push_front([note, roundi(v)])
 	st.notes = st.notes.slice(0, 5)

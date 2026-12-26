@@ -77,6 +77,7 @@ var faith := FaithPage.new()
 var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
+var court := CourtPage.new()
 var afoot := AfootPage.new()
 var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
@@ -205,7 +206,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -688,6 +689,7 @@ func _default_opener(kind: String) -> Callable:
 		"refine": return refine.show
 		"peak": return peak.show
 		"outer": return outer.show
+		"court": return court.show
 		"roam": return roam.show
 		_: return Callable()
 
@@ -1221,6 +1223,7 @@ func open_room(id: int) -> void:
 			if not _go_back(): close_sheet.call_deferred()
 			return
 		body.add_child(lab(def.desc, 17, Look.MUTED))
+		if r.done and r.type == "great": body.add_child(btn("Enter the hall", func() -> void: court.show(), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
 			body.add_child(bar(func() -> float: return r.progress, Look.GOLD, 12))

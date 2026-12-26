@@ -54,6 +54,13 @@ you need under **For Claude** or **For Gemini** in your pull request.
   when it is done.
 - **Done when**: old saves keep their valley, and a computer player wins as often on the new one as on the old.
 
+### 0.21.1, the great hall 宗门大殿
+
+- **Claude, done**, at the owner's wish: one great hall for each sect (`sim/court.gd`, `ui/court_page.gd`), with a plain look in
+  `ui/court_view.gd`.
+- **Gemini**: the great hall itself, outside and inside, at all three grades. It is the largest building and may be the
+  grandest. The big scenes of the story will play in it.
+
 ### 0.22.0, the long story 长卷
 
 - **Claude**: a story in chapters through one game, with an enemy who grows alongside the sect, choices that come back
