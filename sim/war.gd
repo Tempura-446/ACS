@@ -624,6 +624,7 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 	_turn_back(g, t)
 	if won:
 		g.fame += 6
+		Charts.hook(g, "war")
 		if a.way == "gate":
 			g.fame += 5
 			for o: String in g.sects: if o != id: Sects.change(g, o, 3, "We took a gate by daylight")

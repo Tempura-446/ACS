@@ -166,6 +166,7 @@ class FakeValley extends Node2D:
 	var selected := -1
 	var want_sight := false
 	var paint_flags := false
+	var paint_pillars := false
 	var paint_plan: Array[Vector2i] = []
 	var ghost := {}
 	var ghost_ok := true

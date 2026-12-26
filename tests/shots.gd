@@ -168,6 +168,9 @@ func go(part: String) -> void:
 	elif part == "ii":
 		await grow(20)
 		await guarded()
+	elif part == "jj":
+		await grow(20)
+		await charted()
 	elif part == "bb":
 		await grow(20)
 		await arrays()
@@ -2924,6 +2927,15 @@ func guarded() -> void:
 	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 150)
 	await wait(6)
 	await shot("a4-raid")
+	# The dome takes the colour of its formation.
+	var laid: String = g.charts.now
+	for k: String in ["swords", "flame", "stars", "spring"]:
+		if Charts.of(g, k).is_empty(): g.charts.known.append(Charts.copy(g, k))
+		g.charts.now = k
+		g.aegis.merge({"up": true, "power": 1.0}, true)
+		await wait(6)
+		await shot("a4-" + k)
+	g.charts.now = laid
 	main.cam.zoom = Vector2.ONE * 0.8
 	main.cam.position = Art.iso(g.enemies[0].pos if g.enemies else Aegis.heart(g)) + Vector2(0, 60)
 	await wait(6)
@@ -2973,3 +2985,72 @@ func guarded() -> void:
 	for i in 3: g.disciples[i].pos = Vector2(r.x + i, r.y + 2)
 	await wait(40)
 	await shot("b4-inside")
+
+## Formation charts: one of three, the seller, what a high one takes, and the places to look.
+func charted() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	g.standing.teach = false
+	g.event = {}
+	g.enemies.clear()
+	g.next_raid = g.time + 90 * Data.DAY
+	g.goal = 11
+	for res: String in g.stock: g.stock[res] = 300
+	hud.close_modal()
+	var c := World.center(g)
+	var best := Vector2i(-1, -1)
+	for y in g.h: for x in g.w: if World.place_problem(g, "great", x, y) == "" and (best.x < 0 or Vector2(x, y).distance_to(Vector2(c)) < Vector2(best).distance_to(Vector2(c))): best = Vector2i(x, y)
+	if Court.hall(g).is_empty():
+		print("built: ", Sim.build(g, "great", "timber", best.x, best.y))
+		g.rooms[-1].merge({"done": true, "progress": 1.0}, true)
+	hud.aegis.show()
+	await wait(20)
+	Aegis.lay(g)
+	Charts.find(g, "realm")
+	hud.aegis.show()
+	await wait(20)
+	await shot("c0-aegis")
+	hud.charts.show()
+	await wait(20)
+	await shot("c1-choose")
+	Charts.take(g, g.charts.offers[0].id, 0)
+	for i in 200: if g.charts.ware.is_empty(): Charts.daily(g)
+	g.charts.offers = []
+	for k: String in Charts.KINDS: if Charts.of(g, k).is_empty() and g.charts.known.size() < 9: g.charts.known.append(Charts.copy(g, k))
+	for i in 9: g.charts.known[i].merge({"quirk": Charts.QUIRKS.keys()[i], "whole": i % 3}, true)
+	g.sects.kite.rel = 80.0
+	g.charts.scraps = 4
+	g.charts.jade = 1
+	for el: String in Data.ELS: g.cores[el] = 1
+	await wait(20)
+	await scroll(0)
+	await shot("c2-seller")
+	await scroll(1100)
+	await shot("c3-known")
+	g.charts.ware = {"what": "herb", "key": "dew", "price": 12, "until": g.time + Data.DAY}
+	await scroll(0)
+	await wait(20)
+	await shot("c8-herb")
+	g.charts.ware = {"what": "core", "key": "fire", "price": 16, "until": g.time + Data.DAY}
+	await wait(20)
+	await shot("c9-core")
+	for x: Dictionary in g.charts.known: if Charts.tier(x) == 2 and x.kind == "swords": _chart_goods(g, x)
+	await scroll(9000)
+	await shot("c4-where")
+	await scroll(2600)
+	await shot("c5-more")
+	hud._confirm("Lay the %s?" % Charts.KINDS.swords.name, "%s draws it, and succeeds in %d of 100 tries. If it fails, half of the materials burn, %s is hurt, and the next try is surer. Jade and star sand are not lost." % [g.disciples[0].name, 61, Lives.short(g.disciples[0])], "Lay it", func() -> void: pass)
+	await wait(20)
+	await shot("c6-sure")
+	hud.close_modal()
+	hud.close_sheet()
+	for t: Array in [["failed", 0], ["well", 1]]: Charts._scrap(g, t[1] + 1)
+	Charts.give(g, "jade")
+	Sim.say(g, "The %s lies under the great hall%s." % [Charts.KINDS.void.name, ", drawn as if in one breath. It bears a tenth more"], "good")
+	Sim.say(g, "The last line would not close. Half of what the %s needed is ash, and we know better how not to do it." % Charts.KINDS.stars.name, "bad")
+	await wait(10)
+	await shot("c7-said")
+
+func _chart_goods(g: Dictionary, x: Dictionary) -> void:
+	for k: String in x.bill.herbs: g.simples[k] = 9
+	for k: String in x.bill.cores: g.cores[k] = 9

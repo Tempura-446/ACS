@@ -328,6 +328,7 @@ static func step(g: Dictionary) -> void:
 	if int(g.time) % 5 == 0: _survey(g)
 	Flags.step(g)
 	Aegis.step(g)
+	Charts.step(g)
 	Beasts.watch(g)
 	if g.enemies.is_empty(): return
 	for e: Dictionary in g.enemies.duplicate():

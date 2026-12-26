@@ -38,6 +38,8 @@ var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
 var aim := Vector2i(-1, -1)  ## where the last stroke ended
 
+var _dome := -1  # whether the great formation was up a moment ago, -1 when nobody has looked yet
+
 func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
 	config.load("user://settings.cfg")
@@ -85,6 +87,7 @@ func _fit() -> void:
 	hud.set_wide.call_deferred(wide)
 
 func _open(game: Dictionary) -> void:
+	_dome = -1
 	if game.is_empty(): return
 	g = game
 	voice.forget()
@@ -160,6 +163,15 @@ func _watch(dt: float) -> void:
 	save_settings()
 	hud.toast("Simpler effects are on, to keep the fight smooth. Chronicle turns them off.", "info")
 
+## The great formation is heard whoever raises it, and when it breaks. Letting it down is quiet.
+func _dome_sound() -> void:
+	var now: bool = g.aegis.up
+	if _dome == int(now): return
+	if _dome >= 0:
+		if now: sfx.play("aegis_raise", 1.0, -6)
+		elif g.aegis.crack > g.time: sfx.play("aegis_break", 1.0, -4)
+	_dome = int(now)
+
 func _process(dt: float) -> void:
 	if g.is_empty(): return
 	if War.on(g) != _away:
@@ -190,7 +202,8 @@ func _process(dt: float) -> void:
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(dt, running)
-	if playing: sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt)
+	sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt, playing)
+	if playing: _dome_sound()
 	if not _touch.is_empty() or g.enemies.is_empty(): _follow = -1.0
 	elif _follow >= 0 and hud.orders.visible:
 		# First where they came in, then with the fight, in the part of the screen the orders leave free.
