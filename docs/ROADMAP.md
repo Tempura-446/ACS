@@ -34,10 +34,15 @@ you need under **For Claude** or **For Gemini** in your pull request.
 ### 0.20.0, rivers and mountains 山河
 
 - **Gemini**: the world map: land, six kinds of ground, a seat for each sect, towns, roads and everybody on them. It goes
-  out as 0.20.1 when it is done.
+  out as 0.20.2 when it is done.
 - **Claude**, done: things worth watching on it: caravans, sects that move and fight each other, beast tides that travel,
   weather and seasons over the land. Each arrives in `RegionMap.facts` with a plain sign first.
 - **Done when**: a glance at the map tells who is moving, who is in danger and where to go next.
+
+### 0.20.1, everything we own 百物新绘, done
+
+- **Claude**, at the owner's wish: a picture for every item, painted by `tools/items`, and a frame for them on every page
+  (`ui/item_art.gd`). Gemini may replace any of them with a better one; see [ART.md](ART.md).
 
 ### 0.21.0, mountain behind, water in front 背山面水
 

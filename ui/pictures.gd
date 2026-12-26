@@ -47,6 +47,8 @@ static func slots() -> Dictionary:
 	out["body/figure"] = Vector2i(140, 240)
 	out["hall/altar"] = Vector2i(388, 236)
 	out["talismans/paper"] = Vector2i(320, 480)
+	for n: String in ItemArt.names(): out["items/" + n] = ItemArt.PX
+	for slot: String in ["weapon", "armor"]: for k: String in Data.GEAR[slot]: out["relics/made-" + k] = Vector2i(112, 112)
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

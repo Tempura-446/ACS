@@ -89,7 +89,7 @@ static func problem(g: Dictionary, d: Dictionary, part: String) -> String:
 	if g.enemies: return "Not while there is fighting"
 	if not Sim.can_afford(g, cost(d, part)): return "Short of materials"
 	var el := core_for(g, d, part)
-	if el and g.cores.get(el, 0) < 1: return "Needs a %s" % Furnace.core_name(el).to_lower() if PARTS[part][1] else "Needs a beast core"
+	if el and g.cores.get(el, 0) < 1: return "Needs %s" % Furnace.a_core(el) if PARTS[part][1] else "Needs a beast core"
 	return ""
 
 static func temper(g: Dictionary, d: Dictionary, part: String) -> bool:

@@ -215,6 +215,7 @@ func grow(days: int) -> void:
 		main.g.fx.clear()
 		if main.g.event: Events.choose(main.g, 0 if Events.view(main.g).options[0][2] else Events.view(main.g).options.size() - 1)
 		if int(main.g.time) % 40 == 0: built = bot._manage(main.g, built)
+	while main.g.disciples.size() < 4: main.g.disciples.append(Person.create(main.g, Vector2(World.center(main.g))))
 	main.hud._seen_log = main.g.log_n
 	main.g.standing.teach = false
 	main.g.standing.report = "never"
@@ -268,6 +269,7 @@ func late() -> void:
 	main.hud._tab = "Qi"
 	main.hud.open_disciple(d.id)
 	await shot("16-ready")
+	await reach("Prepare the golden core")
 	await reach("Face the tribulation")
 	await wait(20)
 	await press("Embrace")
@@ -1021,7 +1023,8 @@ func seat() -> void:
 	await shot("D9-map")
 	await shut()
 	for t: String in ["foe", "friend", "caught"]:
-		var d: Dictionary = g.disciples[-1]
+		g.exiles = []
+		var d: Dictionary = g.disciples.filter(func(o: Dictionary) -> bool: return not o.get("spouse", false))[-1]
 		Saga.leave(g, d, "kite", "friend" if t == "friend" else "foe")
 		Person.remove(g, d, false)
 		g.event = {"id": "saga", "tale": t, "x": d.id, "recruit": g.exiles[-1].person}
@@ -1196,8 +1199,8 @@ func relics() -> void:
 	d.pos = Vector2(World.center(g))
 	d.task = {}
 	Items.wear(g, g.disciples[1], Relics.piece(g, "dragonling"))
-	Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
-	for i in 3:
+	if g.disciples.size() > 2: Items.wear(g, g.disciples[2], Relics.piece(g, "embers"))
+	for i in mini(3, g.disciples.size()):
 		g.disciples[i].pos = Vector2(World.center(g)) + Vector2(i * 2 - 2, 2 - i * 2)
 		g.disciples[i].task = {}
 		g.disciples[i].gear.beast.tier = 3
@@ -1396,7 +1399,7 @@ func ring() -> void:
 	await wait(4)
 	await shot("T3-compare")
 	main.hud.close_modal()
-	g.bout = {"who": g.disciples[0].id, "round": 0, "result": "", "foes": [{"sect": "cinder", "name": "Ziyan, the Unbeaten", "look": 12, "might": 30.0}]}
+	g.bout = {"who": g.disciples[0].id, "round": 0, "result": "", "foes": [{"sect": "cinder", "name": "Feiyan, the Unbeaten", "look": 12, "might": 30.0}]}
 	Cup._open(g)
 	main.hud._show_bout()
 	await wait(12)

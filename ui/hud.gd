@@ -295,7 +295,7 @@ func _layout() -> void:
 		sheet.size.y = s.y - 64 - b - from
 	alerts.position = Vector2(l + 8, top.position.y + top.get_combined_minimum_size().y + 6)
 	toasts.position = Vector2(l + 8, alerts.position.y + (alerts.get_combined_minimum_size().y + 6 if alerts.visible else 0.0))
-	toasts.size.x = top.size.x - 16
+	toasts.size.x = top.size.x - 16 - (0.0 if wide else 48.0)  # the map buttons stand beside them
 	orders.size = Vector2(side, 0)
 	var tall := orders.get_combined_minimum_size().y
 	orders.size.y = tall

@@ -91,7 +91,7 @@ func body(d: Dictionary) -> void:
 		if on and n < Flesh.TOP:
 			var need := h.cost_row(Flesh.cost(d, _part))
 			var el := Flesh.core_for(g, d, _part)
-			if el: need.add_child(h.lab("and a %s" % Furnace.core_name(el).to_lower() if def[1] else "and any beast core", 16, Look.TEXT if g.cores.get(el, 0) else Look.tone("bad"), false, false))
+			if el: need.add_child(h.lab("and %s" % Furnace.a_core(el) if def[1] else "and any beast core", 16, Look.TEXT if g.cores.get(el, 0) else Look.tone("bad"), false, false))
 			v.add_child(need)
 			var no := Flesh.problem(g, d, _part)
 			var go := h.btn(no if no else "Prepare the bath", func() -> void:

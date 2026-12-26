@@ -30,6 +30,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
 		"mem": [], "wish": {}, "last": [], "why": "",
 	}
+	_own_face(g, d)
 	d.merge(Lives.fresh(g))
 	Halls.fresh(d)
 	Stats.fresh(d)
@@ -39,6 +40,14 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	Mind.remember(g, d, "home", "The day I found this mountain", 5)
 	d.hp = max_hp(d)
 	return d
+
+## Nobody arrives with the face of someone who is here already, as long as there are faces left.
+static func _own_face(g: Dictionary, d: Dictionary) -> void:
+	var seen := {}
+	for o: Dictionary in everyone(g): seen[Portraits.resolved_file(Portraits.pick(o))] = true
+	for _i in 60:
+		if not seen.has(Portraits.resolved_file(Portraits.pick(d))): return
+		d.look = (d.look + 1) % 10000
 
 static func set_focus(d: Dictionary, focus: String) -> void:
 	d.focus = focus

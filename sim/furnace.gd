@@ -47,7 +47,7 @@ const FLAMES := {
 }
 ## What a beast's core does in a blade or a robe, for a mortal tool. It grows with the tier like everything else.
 const CORES := {"wood": {"health": 0.05}, "fire": {"attack": 0.05}, "earth": {"armor": 0.025}, "metal": {"attack": 0.025, "armor": 0.012}, "water": {"qi": 4.0}}
-const MOVES := {"cool": ["Vent it", -3.0], "bank": ["Bank it", -1.5], "hold": ["Hold it", 0.0], "feed": ["Feed it", 1.5], "fan": ["Fan it", 3.0]}
+const MOVES := {"cool": ["Vent it", -3.0], "bank": ["Bank it", -1.5], "hold": ["Hold it steady", 0.0], "feed": ["Feed it", 1.5], "fan": ["Fan it", 3.0]}
 const ORDER := ["cool", "bank", "hold", "feed", "fan"]
 const BREATHS := 8
 const WIDE := 1.35  ## how far from the right heat still counts
@@ -565,6 +565,10 @@ static func set_core(g: Dictionary, it: Dictionary, el: String) -> void:
 
 static func core_name(el: String) -> String:
 	return "%s beast core" % Data.EL_NAME[el]
+
+## "a wood beast core", "an earth beast core", for the middle of a sentence.
+static func a_core(el: String) -> String:
+	return ("an " if el == "earth" else "a ") + core_name(el).to_lower()
 
 static func core_stats(it: Dictionary) -> Dictionary:
 	var out := {}

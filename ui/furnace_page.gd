@@ -70,7 +70,7 @@ func _pot() -> void:
 	h.body.add_child(h.flow([_chip("A pill we know", _p.kind == "pill", func() -> void: _p.kind = "pill"), _chip("Something of our own", _p.kind == "try", func() -> void: _p.kind = "try")]))
 	if _p.kind == "pill":
 		h.body.add_child(h.flow(Data.PILLS.keys().map(func(k: String) -> Button: return _chip(Data.PILLS[k].name, _p.what == k, func() -> void: _p.what = k))))
-		h.body.add_child(h.lab(Data.PILLS[_p.what].desc, 16, Look.MUTED))
+		h.body.add_child(h.row([ItemArt.pill(_p.what, Data.PILLS[_p.what].tier, 56), h.lab(Data.PILLS[_p.what].desc, 16, Look.MUTED)], 10))
 	else: h.body.add_child(h.lab("The elements of the first two herbs decide what comes out. A third only lends its strength. Two of one element wash the marrow; the rest is for us to find.", 16, Look.MUTED))
 	h.body.add_child(h.section("In the pot, %d of 3" % _p.mix.size()))
 	if _p.mix: h.body.add_child(h.flow(_p.mix.map(func(k: String) -> Button: return _chip("%s  ×" % Furnace.SIMPLES[k].name, true, func() -> void: _p.mix.erase(k)))))
@@ -135,10 +135,10 @@ func melt(it: Dictionary) -> void:
 
 ## For the page of a piece in the stores.
 func set_row(v: VBoxContainer, it: Dictionary) -> void:
-	if it.get("core", ""): v.add_child(h.row([FireView.thing("core_" + it.core), h.lab("A %s is set in it." % Furnace.core_name(it.core).to_lower(), 16, Look.EL[it.core])]))
+	if it.get("core", ""): v.add_child(h.row([FireView.thing("core_" + it.core), h.lab(Items.cap(Furnace.a_core(it.core)) + " is set in it.", 16, Look.EL[it.core])]))
 	if Furnace.can_set(it):
 		for e: String in Data.ELS.filter(func(x: String) -> bool: return g.cores.get(x, 0) > 0):
-			v.add_child(h.btn("Set a %s in it" % Furnace.core_name(e).to_lower(), func() -> void:
+			v.add_child(h.btn("Set %s in it" % Furnace.a_core(e), func() -> void:
 				Furnace.set_core(g, it, e)
 				h.main.sfx.play("anvil")
 				h.stores._item(it)))
@@ -150,8 +150,8 @@ func own_pills() -> void:
 	if g.elixirs.is_empty(): return
 	h.body.add_child(h.section("Pills of our own"))
 	for e: Dictionary in g.elixirs:
-		h.body.add_child(h._card(h.col([h.row([h.lab(e.name, 18, Look.TIER[e.grade], true), h.lab(Furnace.stamp(e.grade), 17, Look.TIER[e.grade], true, false)]),
-			h.row([h.lab(Furnace.does(e.kind, e.el, e.grade), 16, Look.MUTED), h.lab("Give", 16, Look.GOLD, true, false)])], 0), func() -> void: _give(e)))
+		h.body.add_child(h._card(h.row([ItemArt.pill(e.kind, e.grade), h.col([h.row([h.lab(e.name, 18, Look.TIER[e.grade], true), h.lab(Furnace.stamp(e.grade), 17, Look.TIER[e.grade], true, false)]),
+			h.row([h.lab(Furnace.does(e.kind, e.el, e.grade), 16, Look.MUTED), h.lab("Give", 16, Look.GOLD, true, false)])], 0)], 10), func() -> void: _give(e)))
 
 func _give(e: Dictionary) -> void:
 	var v := h._modal(e.name, "%s. %s." % [Furnace.does(e.kind, e.el, e.grade), Items.cap(Furnace.grade_text(e.grade))], true)
@@ -181,7 +181,7 @@ func _book() -> void:
 		var r: Dictionary = g.book[key]
 		var two := key.split("+")
 		var head := h.row([h.lab(r.name, 17, Look.TEXT if r.kind != "slag" else Look.MUTED, true)] + h.person.el_tag(two[0]) + h.person.el_tag(two[1]))
-		h.body.add_child(h._card(h.col([head, h.lab(Furnace.does(r.kind, two[0], 1), 16, Look.MUTED)], 0), func() -> void: if r.kind != "slag": _rename(key)))
+		h.body.add_child(h._card(h.row([ItemArt.pill(r.kind, 0), h.col([head, h.lab(Furnace.does(r.kind, two[0], 1), 16, Look.MUTED)], 0)], 10), func() -> void: if r.kind != "slag": _rename(key)))
 
 func _rename(key: String) -> void:
 	var v := h._modal("What shall we call it?", Furnace.does(g.book[key].kind, key.get_slice("+", 0), 1) + ".", true)

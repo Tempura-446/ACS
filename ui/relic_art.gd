@@ -27,6 +27,9 @@ static func make(g: Dictionary, what: String, px := 72.0, shade := false) -> Rel
 static func picture(what: String, form: String, step: int) -> Texture2D:
 	var made := Pictures.find("relics/" + (what if what not in FORMS.values() else "%s-%d" % [what, step]), Vector2i(112, 112)) if GLOW.has(what) else null
 	if made: return made
+	if not GLOW.has(what):
+		made = Pictures.find("relics/made-" + form, Vector2i(112, 112))
+		if made: return made
 	var key := "relic/%s/%s/%d" % [what if GLOW.has(what) else "made", form, step]
 	return Studio.me.paint(key, Vector2i(112, 112), Vector2(56, 56), 1.0, func(ci: CanvasItem) -> void: scene(ci, what, form, step), false)
 
@@ -40,7 +43,7 @@ static func walker(form: String, step: int) -> Texture2D:
 		beast(ci, form, step))
 
 func _draw() -> void:
-	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST_WITH_MIPMAPS
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	draw_rect(Rect2(Vector2.ZERO, size), Look.INK)
 	draw_texture_rect(picture(id, kind, age), Rect2(Vector2(2, 2), size - Vector2(4, 4)), false, Color(0.34, 0.32, 0.4) if dim else Color.WHITE)
 	draw_rect(Rect2(Vector2(0.75, 0.75), size - Vector2(1.5, 1.5)), Look.LINE if dim else (Look.MYTH if Relics.is_myth(id) else Look.GOLD), false, 1.5)

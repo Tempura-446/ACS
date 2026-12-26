@@ -34,6 +34,11 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `buildings/<type>-inside.png` | varies | The floor and furniture, seen when someone is in. Buildings without a roof (field, garden, yard, altar, den, stage, market) have only this one. |
 | `sprites/<name>.png` | 96 x 128 | Trees, rocks, ornaments, wild beasts, paving and walls. The foot stands at (48, 112). Transparent. |
 | `medals/<skill>.png` | 52 x 52 | The round medallion of a skill, transparent outside the circle. |
+| `items/<kind>-<element>.png` | 80 x 80 | Weapons (sword, spear, hammer, fan, flute) and armour (robe, mail, cloak) in `plain`, `wood`, `fire`, `earth`, `metal`, `water`. Transparent, no frame: the page draws that. |
+| `items/<name>.png` | 80 x 80 | Treasures (needle, mirror, bell, scale, gourd, brush, root), `pill-<kind>`, `heart-<element>` and `form-<element>` for manuals, `talisman-<kind>`, and bundle, map, page, ration, satchel. |
+| `things/<name>.png` | 64 x 64 | Everyday things that may wake as a treasure. |
+| `simples/<name>.png`, `eggs/<element>.png` | 32 x 32 | Rare herbs, `core_<element>`, `star` iron, and eggs. |
+| `relics/made-<kind>.png` | 112 x 112 | A masterwork of our own smiths, with its own background. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
 | `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |
 
@@ -44,6 +49,14 @@ garden to the code unless that is what you want.
 
 Any new kind of picture (a title painting, scenes for events, weapons in the armoury) needs a place in the game first. Ask
 for it under **For Claude**.
+
+## The items
+
+Every item is painted by `python3 tools/items/paint.py`, which needs numpy and Pillow. A part of a name paints only those:
+`paint.py sword pill-`. `brush.py` holds the light, the ink and the small grid, so a change there changes them all.
+They follow The Legend of Sword and Fairy: deep shade, one dark outline, few colours, a visible grain. To replace one,
+put a file of the same name in its place, and take its name out of `paint.py` so nobody paints over it. All of them are original;
+keep it that way.
 
 ## A first piece of work
 
