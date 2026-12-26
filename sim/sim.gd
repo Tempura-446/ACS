@@ -25,6 +25,8 @@ static func _elsewhere(g: Dictionary) -> Array:
 	var out: Array = g.children.duplicate()
 	for t: Dictionary in g.get("tablets", []): out.append_array([t.person, t.life.get("child", {})])
 	for x: Dictionary in g.exiles + g.sky + g.me.hearts + g.get("cell", []): out.append(x.get("person", {}))
+	for h: Dictionary in g.get("hermits", []): out.append(h.person)
+	out.append_array(Town.people_of(g) + Outer.people_of(g))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
 ## Gives a sect saved by an older version whatever has been added since.
@@ -55,6 +57,9 @@ static func upgrade(g: Dictionary) -> void:
 	Quest.fresh(g)
 	Climate.fresh(g)
 	Year.fresh(g)
+	Roam.fresh(g)
+	Town.fresh(g)
+	Outer.fresh(g)
 	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
@@ -102,6 +107,7 @@ static func upgrade(g: Dictionary) -> void:
 	Beasts.fresh(g)
 	Demonic.fresh(g)
 	Souls.fresh(g)
+	Roam.hide(g)
 
 ## A free spot near the middle for the mission board.
 static func _post(g: Dictionary) -> Vector2i:
@@ -140,7 +146,10 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
-	if g.lost or g.event or g.trib or g.bout: return
+	if g.lost: return
+	# While the master walks the world, whoever holds the seal answers what anybody could answer.
+	if g.event and Roam.on(g) and not Roam.here(g) and Roam.ordinary(g): Roam.decide(g)
+	if g.event or g.trib or g.bout: return
 	if War.on(g):
 		War.step(g)
 		return
@@ -176,6 +185,7 @@ static func step(g: Dictionary) -> void:
 		Faith.hourly(g)
 		Quest.hourly(g)
 		Year.hourly(g)
+		Outer.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -214,6 +224,7 @@ static func step(g: Dictionary) -> void:
 			Climate.daily(g)
 			Year.daily(g)
 			Habit.daily(g)
+			Outer.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
@@ -261,6 +272,7 @@ static func cost_text(cost: Dictionary) -> String:
 
 ## "" when the room can be placed, otherwise what stops it.
 static func build_problem(g: Dictionary, type: String, mat: String, x: int, y: int) -> String:
+	if Roam.here(g): return "Not out here"
 	if War.on(g): return "Not in there" if Realm.fighting(g) else "Not on their mountain"
 	if not Goals.unlocked(g, type): return "Not learned yet"
 	var p := World.place_problem(g, type, x, y)
@@ -385,7 +397,9 @@ static func next_order(g: Dictionary) -> String:
 
 ## Things only the player can decide, for the alert chips: [text, where to look]. See Steward.asks.
 static func alerts(g: Dictionary) -> Array:
-	return Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to])
+	var road := []
+	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
+	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to])
 
 ## A job that has work waiting but that no disciple's priorities allow.
 static func unstaffed(g: Dictionary) -> String:

@@ -57,6 +57,9 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "dark": return Demonic.view(g)
 	if e.id == "soul": return Souls.view(g)
 	if e.id == "year": return Year.view(g)
+	if e.id == "roam": return Roam.view(g)
+	if e.id == "town": return Town.view(g)
+	if e.id == "outer": return Outer.view(g)
 	var d := _who(g, e)
 	var n: String = d.get("name", "A disciple")
 	var s: Dictionary = g.stock
@@ -91,6 +94,9 @@ static func choose(g: Dictionary, i: int) -> void:
 	if Tales.LIST.has(g.event.id):
 		Tales.choose(g, i)
 		return
+	if g.event.id == "roam": return Roam.choose(g, i)
+	if g.event.id == "town": return Town.choose(g, i)
+	if g.event.id == "outer": return Outer.choose(g, i)
 	if g.event.id == "fair":
 		Fairs.choose(g, i)
 		return

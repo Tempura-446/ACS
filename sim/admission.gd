@@ -51,6 +51,11 @@ static func daily(g: Dictionary) -> void:
 		var n := clampi(4 + g.fame / 25 + Rng.i(g, 0, 2), 4, 10)
 		var people := []
 		for i in n: people.append(applicant(g))
+		var own: Dictionary = Outer.reader(g)
+		if own:
+			people.append(own)
+			n += 1
+			Sim.say(g, "%s has washed their only shirt, and stands in the line with the others." % own.name, "good")
 		g.gate = {"people": people, "seen": {}, "trials": trials(g), "until": g.time + Data.DAY, "taken": 0}
 		for i in mini(4, n): Guests.arrive(g, people[i].duplicate(true), "Hopeful", {})
 		Sim.say(g, "Admission day. %d people stand at the gate, and it closes at midnight." % n, "good")
@@ -94,6 +99,7 @@ static func _close(g: Dictionary) -> void:
 		g.sects[to].power += 4 if left[0].traits.has("prodigy") else 1
 		text += " %s was last seen climbing towards the %s%s." % [left[0].name, Sects.ALL[to].name, ", who are calling them a prodigy" if left[0].traits.has("prodigy") else ""]
 	Sim.say(g, text, "info")
+	Outer.turned_away(g, left.size() - 1)
 
 static func worth(d: Dictionary) -> float:
 	return d.roots[best_root(d)] + (40 if d.traits.has("prodigy") else 0) + d.stage * 10

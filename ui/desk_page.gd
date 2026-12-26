@@ -25,6 +25,8 @@ func _today() -> void:
 	if Demonic.stirring(g): h.body.add_child(h.btn("Whispers", h.dark.show))
 	if g.tablets or g.jars or Husk.astir(g): h.body.add_child(h.btn("Ancestral hall", h.soul.show))
 	if Faith.villages(g): h.body.add_child(h.btn("Incense 香火", h.faith.show))
+	if Outer.open(g): h.body.add_child(h.btn("The outer court 外院", h.outer.show))
+	if Roam.on(g): h.body.add_child(h.btn("Our own journey 云游", h.roam.show))
 	if g.cell: h.body.add_child(h.btn("Prisoners", h.cell.show))
 	_quest()
 	h.body.add_child(h.section("The year 四时"))
@@ -125,6 +127,8 @@ func _go(id: String, where: String) -> void:
 			h._site = -1
 			h.show_world()
 		"posts": h.board.show("Posts")
+		"roam": h.roam.show()
+		"outer": h.outer.show()
 		"market": h.stores.show("Market")
 		"people": h.show_people()
 		"me": h.me.show()

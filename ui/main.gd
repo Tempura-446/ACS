@@ -30,6 +30,8 @@ var tool := ""  ## what a finger lays down in free building; "" when not paintin
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
 var _slow := 0.0  ## how long a fight has been stuttering
+var _walks := true  ## the view keeps to whoever leads a journey, until a finger moves it
+var _fought := false
 var _away := false  ## the view is on somebody else's mountain
 var _follow := -1.0  ## seconds the view has kept to a fight; below zero once a finger has moved it
 var _painting := false  ## a second finger cancels the stroke
@@ -97,6 +99,7 @@ func _look() -> void:
 	valley.show_game(g)
 	cam.position = Art.iso((g.away.stand if _away else Vector2(World.center(g))) + Vector2(1, 1))
 	_follow = 0.0 if _away else -1.0
+	_walks = true
 
 func begin(sect: String, hard := 1) -> void:
 	_open(Sim.new_game(randi() % 1000000, sect, hard))
@@ -133,6 +136,8 @@ func set_speed(s: int) -> void:
 
 ## Steps of the world in one second of play.
 func steps() -> float:
+	# On foot in a strange place nobody waits for the days: a step is a step, at any length of day.
+	if Roam.walking(g): return 13.0 * [0.0, 1.0, 1.6, 2.2][speed]
 	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed]
 
 func save_settings() -> void:
@@ -195,6 +200,16 @@ func _process(dt: float) -> void:
 			var mid: Vector2 = all.reduce(func(v: Vector2, x: Dictionary) -> Vector2: return v + x.pos, Vector2.ZERO) / all.size()
 			var low := Vector2.ZERO if hud.wide else Vector2(0, 90 / cam.zoom.y)
 			cam.position = cam.position.lerp(Art.iso(mid + Vector2(0.5, 0.5)) + low, minf(1, dt * 1.5))
+	# An ambush is worth looking at, wherever the view was.
+	if g.raiding and not _fought and Roam.here(g):
+		_walks = true
+		_follow = 2.0
+	_fought = g.raiding
+	if Roam.walking(g) and _touch.is_empty() and _walks:
+		# The lead stays in the part of the screen the bar leaves free.
+		var l := Roam.lead(g)
+		var low := Vector2.ZERO if hud.wide else Vector2(0, 60 / cam.zoom.y)
+		cam.position = cam.position.lerp(Art.iso(l.pos + Vector2(0.5, 0.5)) + low, minf(1, dt * 2.5))
 	if _touch.is_empty():
 		cam.position += _glide * dt
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))
@@ -250,6 +265,7 @@ func _input(e: InputEvent) -> void:
 		elif _drag_ghost:
 			_ghost_to(world_at(e.position))
 		elif _moved > 8:
+			_walks = false
 			cam.position -= e.relative / cam.zoom.x
 			_glide = -e.velocity / cam.zoom.x * 0.6
 	elif e is InputEventMouseButton and e.pressed and playing and not hud.covers(e.position):
@@ -301,6 +317,9 @@ func _tap(screen: Vector2) -> void:
 	if casting:
 		hud.spell.fall(w / Art.T)
 		return
+	if Roam.walking(g):
+		_stroll(w, c)
+		return
 	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
@@ -337,6 +356,36 @@ func _tap(screen: Vector2) -> void:
 			hud.toast("%s. %s." % [Data.WONDERS[o.kind].name, Data.WONDERS[o.kind].desc])
 			return
 	hud.close_sheet()
+
+## A tap in a strange place: on a find or a person, to go and see; on one of ours, to look at them; anywhere else, to go there.
+func _stroll(w: Vector2, c: Vector2) -> void:
+	hud.close_sheet()
+	_walks = true
+	var best := 40.0
+	var want := -1
+	for x: Dictionary in Roam.things(g):
+		if x.done or not (x.seen or x.get("told", false)): continue
+		var at := Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		var far := minf(minf(at.distance_to(c), (at - Vector2(0, 30)).distance_to(c)), (at - Vector2(0, 62)).distance_to(c) + 6)
+		if far < best:
+			best = far
+			want = x.id
+	for u: Dictionary in g.guests:
+		if u.stage != "folk" or not valley.figs.has("g%d" % u.id): continue
+		if (valley.figs["g%d" % u.id].position - Vector2(0, 28)).distance_to(c) < minf(best, 28):
+			sfx.play("tap")
+			valley.speak(u.id, Town.chat(g, u), 5.0)
+			return
+	if want >= 0:
+		sfx.play("tap")
+		if not Roam.touch(g, want): hud.toast("There is no way through", "bad")
+		return
+	for d: Dictionary in g.disciples:
+		if (valley.figs["d%d" % d.id].position - Vector2(0, 28)).distance_to(c) < 20:
+			sfx.play("tap")
+			hud.open_disciple(d.id)
+			return
+	if not Roam.go(g, Vector2i((w / Art.T).floor())): hud.toast("There is no way through", "bad")
 
 func focus_on(pos: Vector2, bare := false) -> void:
 	# Keep the subject above the bottom sheet (or beside it in landscape).

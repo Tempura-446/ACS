@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -37,6 +37,8 @@ func run(t: Object, seeds: Array) -> void:
 				var way: int = int(g.time / Data.DAY) % ways.size()
 				Events.choose(g, way if ways[way][2] else ways.size() - 1)
 			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
+			elif g.event.get("id", "") == "roam": Events.choose(g, Roam.sensible(g))
+			elif g.event.get("id", "") == "town": Events.choose(g, Town.sensible(g))
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
@@ -51,7 +53,8 @@ func run(t: Object, seeds: Array) -> void:
 			if g.fair.kind and not g.fair.party and g.disciples.size() > 4 and Fairs.problem(g, g.fair.kind, g.fair.host) == "": g.fair.party = g.disciples.slice(1, 3).map(func(d: Dictionary) -> int: return d.id)
 			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
-			if int(g.time) % 40 == 0: built = _manage(g, built)
+			if Roam.walking(g) and not g.event: Roam.wander(g)
+			if int(g.time) % 40 == 0 and not Roam.here(g): built = _manage(g, built)
 			if g.trib: _tribulation(g)
 			while g.bout:
 				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
@@ -76,6 +79,7 @@ func run(t: Object, seeds: Array) -> void:
 		var folk := Person.everyone(g)
 		print("  new year %s ill %s plans done %d now %s learnt %d scares %d" % [g.year.seen.right(60), folk.filter(func(d: Dictionary) -> bool: return not d.ill.is_empty()).size(), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.plans_done, 0), folk.map(func(d: Dictionary) -> String: return d.plan.get("kind", "-")), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.learnt.size(), 0), folk.reduce(func(v: int, d: Dictionary) -> int: return v + d.scare.size(), 0)])
 		print("  new casts %d spells %s cell %s in %d faith %s quests %d/%d joint %d/%d" % [g.casts, g.disciples.map(func(d: Dictionary) -> int: return d.spells.size()), g.held, g.cell.size(), [Faith.villages(g).map(func(x: Dictionary) -> int: return int(x.faith)), g.faith.answered, g.faith.missed, g.faith.miracles], g.quest.done, g.quest.missed, struck[0], struck[1]])
+		print("  new walks %d towns %d hermits %s hands %d mood %d made %s raised %d places %d" % [g.walks, g.towns.size(), g.hermits.map(func(h: Dictionary) -> int: return h.trust), g.outer.n, g.outer.mood, g.outer.made, g.outer.raised, g.lands.size()])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -85,6 +89,17 @@ func run(t: Object, seeds: Array) -> void:
 		for d: Dictionary in g.disciples:
 			t.ok(is_finite(d.hp) and is_finite(d.mood) and is_finite(d.qi), "numbers stay finite")
 		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
+
+## Hands for the outer court, and a walk in the world every fifteen days.
+func _walk(g: Dictionary) -> void:
+	if Outer.open(g):
+		if g.stock.spirit > 12: Outer.call_for(g)
+		if g.outer.head < 0 and g.disciples: g.outer.head = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Outer.gift(a) > Outer.gift(b) else b).id
+	if OS.has_environment("STAY") or Roam.on(g) or g.goal < 5 or g.disciples.size() < 5 or g.next_raid - g.time < 5 * Data.DAY or g.time < g.get("bot_walk", 0): return
+	var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "").slice(0, mini(3, g.disciples.size() - 3))
+	var to: Array = Lands.roads(g, -1).filter(func(id: int) -> bool: return id >= 0)
+	if them.is_empty() or g.stock.rice < 40: return
+	if Roam.set_out(g, them.map(func(d: Dictionary) -> int: return d.id), to[int(g.time / Data.DAY) % to.size()], 4, mini(10, int(g.stock.spirit / 3))): g.bot_walk = g.time + 15 * Data.DAY
 
 ## Marks, bodies, cores, talismans and treasures, as someone would who looks in now and then.
 func _deep(g: Dictionary) -> void:
@@ -167,6 +182,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	_powers(g)
 	_economy(g)
 	_house(g)
+	_walk(g)
 	if g.goal >= 12 and g.board.size() < 3 and g.stock.spirit > 15: Board.post(g, Board.make(g, Board.BOSS, "gather", "stone", 10, 2))
 	for s: Dictionary in g.region.sites:
 		if s.threat and s.owner == "us":

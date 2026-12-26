@@ -57,6 +57,9 @@ static func asks(g: Dictionary) -> Array:
 		if by: acts.append(["%s: %s" % [Lives.short(by[0]), Spells.KINDS[by[1]].name], "spell"])
 		if Sim.can_afford(g, Faith.PRAYERS[p.kind].cost): acts.append(["Send %s" % Sim.cost_text(Faith.PRAYERS[p.kind].cost), "give"])
 		add.call("pray%d" % p.id, "A prayer from %s" % Region.site(g, p.site).name, -16, acts)
+	if Outer.open(g):
+		if g.outer.n == 0 and g.outer.waiting.is_empty() and Outer.call_problem(g) == "": add.call("hands", "The outer court stands empty", -18, [["Send a crier, 3 spirit stones", "call"]])
+		elif Outer.idle(g) > 0: add.call("idle", "%d hands have nothing to do" % Outer.idle(g), -18, [["Put them where they are needed", "place"]])
 	if Faith.villages(g) and Faith.chosen(g).is_empty(): add.call("incense", "Nobody receives the incense", -16)
 	for p: Dictionary in g.cell:
 		if p.sect and not p.kept and not p.searched and g.time - p.since >= Data.DAY: add.call("cell%d" % p.id, "The %s want %s back" % [Sects.ALL[p.sect].name, p.person.name], -15, [["Trade for %d spirit" % Captives.price(p), "sell"], ["Not now", "keep"]])
@@ -131,6 +134,8 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 			p.kept = true
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
+		"hands": return Outer.call_for(g)
+		"idle": while Outer.idle(g) > 0: Outer._place(g)
 		"flags": return Flags.mend(g)
 		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
@@ -288,6 +293,9 @@ const LESSONS := {
 	"captive": ["Taken alive 囚徒", "Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.", "cell"],
 	"faith": ["Incense 香火", "Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.", "faith"],
 	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
+	"roam": ["Out of the gate 云游", "You can walk the world yourself. Choose up to four people, somebody to keep the seal, food and a few stones, and go from place to place on foot. Tap the ground to walk, and tap a seal to see what is there. What nobody has seen yet, sharp ears find.", "roam"],
+	"town": ["A town 坊市", "Shops buy and sell from what you carry. Keepers remember: an errand done or a round of drinks brings prices down, and haggling too hard puts them up. The inn knows what is going on, and every few days there is an auction.", ""],
+	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -315,6 +323,9 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
 		"dawn": return g.dawns > 0
+		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
+		"town": return Roam.walking(g) and Roam.biome(g) == "town"
+		"outer": return Outer.open(g)
 		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)

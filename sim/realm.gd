@@ -704,14 +704,18 @@ static func _friend(g: Dictionary, id: String, at: Vector2) -> void:
 	g.next_id += 1
 
 ## Who stands there. All of them together are worth `much`, measured in blows given and taken against what we could give and take.
-static func _stand(g: Dictionary, much: int, sect: String) -> void:
-	var f := Combat.strength(g)
+## What our people here are worth in a fight, counted in ordinary enemies of the strength `f`.
+static func worth(g: Dictionary, f: Array) -> float:
 	var hit := 0.0
 	var hp := 0.0
 	for d: Dictionary in g.disciples:
 		hit += Person.attack(d) * 1.2 * Arts.worth(g, d) * (1.0 + Stats.crit(d) / 100.0 * (Stats.CRIT - 1.0)) + Beasts.might(Beasts.beside(g, d)) * 0.5
 		hp += Person.max_hp(d) / (1.0 - Person.armor(d)) / (1.0 - minf(0.5, Stats.dodge(d) / 100.0))
-	var all: float = sqrt(hit * hp / (f[0] * f[1])) * much / maxf(1, Region.might(g.disciples)) * weight[g.hard] * (CREW if sect else 1.0)
+	return sqrt(hit * hp / (f[0] * f[1]))
+
+static func _stand(g: Dictionary, much: int, sect: String) -> void:
+	var f := Combat.strength(g)
+	var all: float = worth(g, f) * much / maxf(1, Region.might(g.disciples)) * weight[g.hard] * (CREW if sect else 1.0)
 	var r: Dictionary = g.realm
 	var c := here(g)
 	var add := func(kind: String, life: float, blow: float, at: Vector2) -> Dictionary:

@@ -74,6 +74,9 @@ var refine := RefinePage.new()
 var spell := SpellPage.new()
 var cell := CellPage.new()
 var faith := FaithPage.new()
+var roam := RoamPage.new()
+var town := TownPage.new()
+var outer := OuterPage.new()
 var _tabs_shown: Array = []
 var _flagging := false  ## planting flags, and not shaping the grounds
 var can_go_on := false  ## there is a sect to continue
@@ -201,7 +204,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith]: p.h = self
+	for p: RefCounted in [board, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -629,6 +632,8 @@ func follow(text: String, to: int) -> void:
 	elif to == -14: soul.show()
 	elif to == -15: cell.show()
 	elif to == -16: faith.show()
+	elif to == -17: roam.show()
+	elif to == -18: outer.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -834,7 +839,7 @@ func back() -> bool:
 
 func show_build() -> void:
 	if War.on(g):
-		toast("Nobody builds in a secret realm" if Realm.fighting(g) else "Nothing of ours is built on their mountain", "info")
+		toast("Nobody builds in a secret realm" if Realm.fighting(g) else ("You are a long way from home" if Roam.here(g) else "Nothing of ours is built on their mountain"), "info")
 		return
 	if _toggle("build"): return
 	if not _suppress_push: _reset_root()
@@ -936,7 +941,7 @@ func show_people() -> void:
 		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
-				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "roam": "Walking the world with you, on the way to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
 
@@ -1179,7 +1184,7 @@ func open_room(id: int) -> void:
 	if r.is_empty(): return
 	var def: Dictionary = Data.ROOMS[r.type]
 	if War.on(g):
-		toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
+		if not Roam.here(g): toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
 		return
 	_open_sheet("room", def.name, func() -> String: return str([r.done, g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
@@ -1201,6 +1206,7 @@ func open_room(id: int) -> void:
 			body.add_child(degrees(t.why))
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
+		if r.done and r.type == "outer": body.add_child(btn("See the outer court", func() -> void: outer.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
@@ -1380,7 +1386,12 @@ func show_world() -> void:
 	var info := col([], 8)
 	scroll.add_child(info)
 	modal.set_meta("info", info)
-	var head := row([title("The lands around %s" % g.sect, 22), x])
+	var near := btn("Closer" if map.zoom < 1.5 else "Whole map", func() -> void: pass)
+	near.pressed.connect(func() -> void:
+		var to: Vector2 = Lands.spot(g, map.picked)
+		map.look_at_place(to if map.zoom < 1.5 else RegionMap.SIZE / 2, 2.0 if map.zoom < 1.5 else 1.0))
+	live(near, "text", func() -> String: return "Closer" if map.zoom < 1.5 else "Whole map")
+	var head := row([title("The lands around %s" % g.sect, 22), near, x])
 	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
 	else: back_.add_child(col([head, map, scroll], 6))
@@ -1479,7 +1490,7 @@ func _site_panel() -> void:
 	(into.get_parent() as ScrollContainer).scroll_vertical = 0
 	_party = _party.filter(func(id: int) -> bool: return not Person.find(g, id).is_empty())
 	for t: Dictionary in g.region.trips:
-		if t.party.is_empty(): continue
+		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
 		var line := lab("%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
 		into.add_child(row([line, btn("Recall", func() -> void:
@@ -1488,6 +1499,7 @@ func _site_panel() -> void:
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		realm.panel(into)
+		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
 		_news(into)
 		_pass_drag(into)
@@ -1846,6 +1858,10 @@ func _show_event() -> void:
 		return
 	if g.event.id == "work":
 		furnace.fire()
+		return
+	if g.event.id == "town" and g.event.mode == "shop":
+		main.sfx.play("good", 0.7)
+		town.open()
 		return
 	var e := Events.view(g)
 	var v := _modal(e.title, e.text)

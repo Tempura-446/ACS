@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.18.1`)
+## Latest Release (`v0.19.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.18.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.18.1/Cloudroot-0.18.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.18.1/Cloudroot-0.18.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.19.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.19.0/Cloudroot-0.19.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.19.0/Cloudroot-0.19.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.19.0, the open road, towns and the outer court 云游、坊市、外院**: Leave the valley to a deputy and walk the world yourself with up to four people, over real maps of forests, snowy passes and ruins, with camps, ambushes, caves and masters in hiding. Shops haggle and remember, the inn has rumours, and the auction hall has rivals. At home an outer court of mortals farms, hauls and cooks, and now and then one of them is more than they seem.
 - **v0.18.1, painted faces and a new valley 国风立绘、青绿山水**: 63 painted portraits in the style of The Legend of Sword and Fairy, framed by realm and touched by element, mood and scars. Six hairstyles on the map match the portraits, and each rival sect has a raider figure of its own. The valley has seasons, bamboo, maples and stone bridges, and the world map is a blue-green scroll.
 - **v0.18.0, thinking ahead, weapons, heat and cold, and the year 志向、兵刃、寒暑、四时**: People look ahead, follow plans of their own for days, learn from what happens to them and cover each other in a fight. Every kind of weapon strikes with its own light. Rooms and people feel the weather, food spoils and stoves burn timber. Eleven festivals and dangers give the year its shape, with the Nian in the longest night of winter.
 - **v0.17.0, battles of light, spells, prisoners and incense 合击、神通、囚徒、香火**: Formations stand on lit seats joined by lines of light and strike as one, and so do the enemy's. Your people cast ten kinds of spells where you tap. Raiders are taken alive, villages burn incense and pray, and the sect can swear to an undertaking every ten days.
@@ -64,11 +65,11 @@ the world outside, `tales.gd` the stories, `board.gd` missions, `halls.gd` posts
 `steward.gd` the morning desk, standing orders and explanations, `hardship.gd` hard seasons, `heir.gd` who comes after you,
 `saga.gd` people who leave and return, `above.gd` the ascended, `peak.gd` the second mountain,
 `relics.gd` the things there is only one of, `dawn.gd` sudden revelations, `stats.gd` attributes, skills and obsessions,
-`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `realm.gd` secret realms, `spells.gd` spells, `climate.gd` heat and cold, `year.gd` the festivals, `foresight.gd` what people see coming, `plans.gd` what they set their hearts on, `habit.gd` what experience teaches them, `captives.gd` prisoners, `faith.gd` villages, prayers and miracles, `quest.gd` undertakings, `furnace.gd` the pill furnace and the forge, `souls.gd` tablets and rebirth, `husk.gd` souls without a body, `spirits.gd` roots, trees and treasures in human form, `beasts.gd` spirit beasts, `flags.gd` formations drawn with flags, `demonic.gd` the demonic path, `laws.gd` law trees and lost laws, `flesh.gd` body cultivation, `golden.gd` the nine grades of golden core, `talisman.gd` talismans drawn by finger, `fabao.gd` things refined into treasures, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
+`elements.gd` which element beats which, `battle.gd` formations and orders, `captain.gd` the mind of an enemy captain (trained with `tests/train.gd` and `tools/train-captain.py`), `war.gd` wars on other mountains, `realm.gd` secret realms, `spells.gd` spells, `lands.gd` the maps out in the world, `roam.gd` journeys on foot, `town.gd` shops, inns and auctions, `outer.gd` the outer court, `climate.gd` heat and cold, `year.gd` the festivals, `foresight.gd` what people see coming, `plans.gd` what they set their hearts on, `habit.gd` what experience teaches them, `captives.gd` prisoners, `faith.gd` villages, prayers and miracles, `quest.gd` undertakings, `furnace.gd` the pill furnace and the forge, `souls.gd` tablets and rebirth, `husk.gd` souls without a body, `spirits.gd` roots, trees and treasures in human form, `beasts.gd` spirit beasts, `flags.gd` formations drawn with flags, `demonic.gd` the demonic path, `laws.gd` law trees and lost laws, `flesh.gd` body cultivation, `golden.gd` the nine grades of golden core, `talisman.gd` talismans drawn by finger, `fabao.gd` things refined into treasures, `titles.gd` earned names, `kin.gd` the family book, `callings.gd` the chronicler, storyteller and other posts that make nothing you can stack. `ui/` draws and takes touches.
 `ui/zh.gd` puts what the rules wrote into Chinese with the sentences in `lang/zh.tsv`.
 `ui/pictures.gd` puts finished pictures from `art/pictures` in the place of drawn ones; `docs/ART.md` has their names and sizes.
 `AGENTS.md` says who works on what.
-`ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
+`ui/region_map.gd` shows the world and `ui/region_art.gd` paints it; `ui/painter.gd` paints people and `ui/house.gd` buildings; `ui/pixel.gd` turns drawings into pixel art.
 `ui/studio.gd` does that while playing, `tools/bake.gd` ahead of time for trees, walls and paving.
 
 `android-test.keystore` is public and only for personal test builds. A store release needs its own private key.
