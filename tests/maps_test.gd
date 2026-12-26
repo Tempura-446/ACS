@@ -174,3 +174,26 @@ func test_valley_shader_contracts() -> void:
 	ok(gs.contains("uniform vec2 center_tile"), "ground.gdshader exposes center_tile uniform")
 	var ms := FileAccess.get_file_as_string("res://ui/mist.gdshader")
 	ok(ms.contains("0.075, 0.06, 0.045"), "mist.gdshader dissolves to dark lacquer void #130f0b")
+
+func test_region_map_smooth_scroll() -> void:
+	var st := Studio.new()
+	root.add_child(st)
+	var tex := st.paint_smooth("test_scroll", Vector2i(784, 860), Vector2.ZERO, 2.0, func(_ci: CanvasItem) -> void: pass)
+	ok(tex != null, "Studio.paint_smooth returns Texture2D")
+	if tex != null:
+		eq(tex.get_size(), Vector2(784, 860), "Studio.paint_smooth creates exact 784x860 texture")
+	var rm := RegionMap.new()
+	eq(rm.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, "RegionMap uses LINEAR_WITH_MIPMAPS")
+	var pts := RegionMap.trail_points(Vector2(100, 100), Vector2(300, 260), 14)
+	eq(pts.size(), 15, "trail_points returns steps + 1 points")
+	eq(pts[0], Vector2(100, 100), "trail_points starts at a")
+	eq(pts[14], Vector2(300, 260), "trail_points ends at b")
+	var mid_straight := Vector2(100, 100).lerp(Vector2(300, 260), 0.5)
+	ok(pts[7].distance_to(mid_straight) > 4.0, "trail_points arches gracefully off the straight chord")
+	# Zero-size and empty-game safety checks
+	rm.g = {}
+	rm.size = Vector2.ZERO
+	rm._draw()
+	ok(true, "RegionMap handles empty game and zero size safely")
+	rm.free()
+	st.free()

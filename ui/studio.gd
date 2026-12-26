@@ -47,11 +47,35 @@ func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callabl
 	_develop(v, tex)
 	return tex
 
+## Paints smoothly at native resolution (e.g. 2x logical size) with mipmaps and no 4-bit VGA dither.
+func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable) -> Texture2D:
+	if _pictures.has(key): return _pictures[key]
+	if _pictures.size() > 400: _pictures.clear()
+	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
+	_pictures[key] = tex
+	var v := SubViewport.new()
+	v.size = px
+	v.transparent_bg = true
+	v.msaa_2d = Viewport.MSAA_4X
+	v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	var c := Pixel.Canvas.new()
+	c.fn = fn
+	c.position = origin
+	c.scale = Vector2.ONE * scale
+	v.add_child(c)
+	add_child(v)
+	_develop(v, tex)
+	return tex
+
 func _develop(v: SubViewport, tex: ImageTexture) -> void:
+	if not is_inside_tree(): return
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(self) or not is_instance_valid(v): return
 	await RenderingServer.frame_post_draw
+	if not is_instance_valid(self) or not is_instance_valid(v): return
 	var img := v.get_texture().get_image()
-	img.convert(Image.FORMAT_RGBA8)
-	img.generate_mipmaps()
-	tex.update(img)
+	if img != null:
+		img.convert(Image.FORMAT_RGBA8)
+		img.generate_mipmaps()
+		tex.update(img)
 	v.queue_free()
