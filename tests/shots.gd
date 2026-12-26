@@ -2927,6 +2927,15 @@ func guarded() -> void:
 	main.cam.position = Art.iso(Aegis.heart(g)) + Vector2(0, 150)
 	await wait(6)
 	await shot("a4-raid")
+	# The dome takes the colour of its formation.
+	var laid: String = g.charts.now
+	for k: String in ["swords", "flame", "stars", "spring"]:
+		if Charts.of(g, k).is_empty(): g.charts.known.append(Charts.copy(g, k))
+		g.charts.now = k
+		g.aegis.merge({"up": true, "power": 1.0}, true)
+		await wait(6)
+		await shot("a4-" + k)
+	g.charts.now = laid
 	main.cam.zoom = Vector2.ONE * 0.8
 	main.cam.position = Art.iso(g.enemies[0].pos if g.enemies else Aegis.heart(g)) + Vector2(0, 60)
 	await wait(6)
