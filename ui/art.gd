@@ -26,14 +26,33 @@ static func iso(tile: Vector2) -> Vector2:
 const SPRITES := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "stump",
 	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",
 	"tuft0", "tuft1", "tuft2", "tuft3", "reed", "pagoda", "blossom", "lion",
-	"brazier", "basin", "wolf", "boar", "lynx", "blade", "shadow", "spring", "stele", "elder", "shrine", "post", "crane", "tortoise"]
+	"brazier", "basin", "wolf", "boar", "lynx", "blade", "shadow", "spring", "stele", "elder", "shrine", "post", "crane", "tortoise",
+	"reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
 const FLOORS := ["slate", "jade", "sand", "carpet", "timber", "brick", "stone", "bronze"]
-const FOE := {"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx", "Iron Lotus blade": "blade", "Sword shade": "blade", "Star lynx": "lynx"}
+const FOE := {
+	"Ash wolf": "wolf", "Stone boar": "boar", "Mist lynx": "lynx",
+	"Iron Lotus blade": "blade", "Reed Court sword": "reed_sword",
+	"Cinder Hall adept": "cinder_adept", "Mossback monk": "moss_monk",
+	"Kite Pavilion duellist": "kite_duelist",
+	"Sword shade": "blade", "Star lynx": "lynx",
+}
+const FOE_EL := {"metal": "blade", "water": "reed_sword", "fire": "cinder_adept", "earth": "moss_monk", "wood": "kite_duelist"}
 const CELL := Vector2i(96, 128)
 const FOOT := Vector2(48, 112)  ## where a sprite stands inside its cell
 const COLS := 10
 static var _atlas: Texture2D
 static var _index := {}
+
+## Resolves an enemy's atlas sprite name safely even for Endless risen sects or translated fighter names.
+static func foe_sprite(e: Dictionary) -> String:
+	var kind: String = str(e.get("kind", ""))
+	if FOE.has(kind):
+		return FOE[kind]
+	if e.get("human", false):
+		var el: String = str(e.get("el", ""))
+		if FOE_EL.has(el):
+			return FOE_EL[el]
+	return "blade"
 
 ## Every cell of art/atlas.png in order: sprites, paving, room walls, outer walls.
 static func cells() -> Array[String]:

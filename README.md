@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.18.0`)
+## Latest Release (`v0.18.1`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.18.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.18.0/Cloudroot-0.18.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.18.0/Cloudroot-0.18.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.18.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.18.1/Cloudroot-0.18.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.18.1/Cloudroot-0.18.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.18.1, painted faces 国风立绘**: 63 painted portraits in the style of The Legend of Sword and Fairy, framed by realm and touched by element, mood and scars. Six hairstyles on the map match the portraits, and each rival sect has a raider figure of its own.
 - **v0.18.0, thinking ahead, weapons, heat and cold, and the year 志向、兵刃、寒暑、四时**: People look ahead, follow plans of their own for days, learn from what happens to them and cover each other in a fight. Every kind of weapon strikes with its own light. Rooms and people feel the weather, food spoils and stoves burn timber. Eleven festivals and dangers give the year its shape, with the Nian in the longest night of winter.
 - **v0.17.0, battles of light, spells, prisoners and incense 合击、神通、囚徒、香火**: Formations stand on lit seats joined by lines of light and strike as one, and so do the enemy's. Your people cast ten kinds of spells where you tap. Raiders are taken alive, villages burn incense and pray, and the sect can swear to an undertaking every ten days.
 - **v0.16.0, life after death 祠堂、转世、夺舍、化形**: Tend the tablets of your dead in an ancestral hall. Follow signs to the child who was once one of yours, and watch the old life come back. Shelter a soul that lost its body, or find out which disciple is being worn by one. Old roots, trees and treasures may take human form.

@@ -7,7 +7,7 @@ class Canvas extends Node2D:
 	var fn: Callable
 	func _draw() -> void: fn.call(self)
 
-static func rig(px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8) -> SubViewport:
+static func rig(px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> SubViewport:
 	var big := SubViewport.new()
 	big.size = px * K
 	big.transparent_bg = true
@@ -29,6 +29,7 @@ static func rig(px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge 
 	m.set_shader_parameter("src", big.get_texture())
 	m.set_shader_parameter("edge", edge)
 	m.set_shader_parameter("dither", dither)
+	m.set_shader_parameter("levels", levels)
 	r.material = m
 	small.add_child(r)
 	return small

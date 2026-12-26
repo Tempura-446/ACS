@@ -79,7 +79,7 @@ class Cell extends RefCounted:
 				leafy(Vector2(7, -18), 8.5, base, 90)
 				leafy(Vector2(0, -25), 10, base, 130)
 				if kind == "pale": for i in 26: ci.draw_circle(Vector2(rng.randf_range(-14, 14), rng.randf_range(-33, -11)), 0.9, Color("f0a69a"))
-			"wolf", "boar", "lynx", "blade":
+			"wolf", "boar", "lynx", "blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist":
 				shadow(13)
 				Painter.enemy(ci, kind)
 			"stump":
@@ -209,7 +209,8 @@ class Cell extends RefCounted:
 				ci.draw_circle(Vector2(-4, -7), 1.4, Color("f2b8c0"))
 
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
-	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25}
+	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25}
+const RAIDERS := ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
 
 func _initialize() -> void:
 	var all := Art.cells()
@@ -218,8 +219,9 @@ func _initialize() -> void:
 	for name in all:
 		var c := Cell.new()
 		c.kind = name
-		var grow: float = 1.0 if "_" in name or name.begins_with("wall") or name in ["pagoda", "shadow"] else GROW.get(name, 1.95)
-		var v := Pixel.rig(Art.CELL, Art.FOOT, grow, func(ci: CanvasItem) -> void: c.paint(ci), not (name.begins_with("fl_") or name.begins_with("tuft") or name == "reed"))
+		var grow: float = GROW[name] if GROW.has(name) else (1.0 if "_" in name or name.begins_with("wall") or name in ["pagoda", "shadow"] else 1.95)
+		var is_raider := name in RAIDERS
+		var v := Pixel.rig(Art.CELL, Art.FOOT, grow, func(ci: CanvasItem) -> void: c.paint(ci), not (name.begins_with("fl_") or name.begins_with("tuft") or name == "reed"), 0.35 if is_raider else 0.8, 24.0 if is_raider else 17.0)
 		root.add_child(v)
 		rigs.append(v)
 	for i in 4: await process_frame

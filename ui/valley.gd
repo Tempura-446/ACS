@@ -314,9 +314,10 @@ func refresh(dt: float, moving: bool) -> void:
 		var id := "e%d" % e.id
 		seen[id] = true
 		var fresh := not figs.has(id)
+		var sprite_name := Art.foe_sprite(e)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
-			Art.sprite(ci, Art.FOE.get(e.kind, "blade")))
-		f.show_as(e.kind)
+			Art.sprite(ci, ci.key))
+		f.show_as(sprite_name)
 		if e.get("old", false):
 			f.scale = Vector2.ONE * e.size
 			f.modulate = Color(0.62, 0.8, 1.15)
