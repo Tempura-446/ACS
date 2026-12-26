@@ -280,3 +280,95 @@ func test_hud_navigation_back_stack_settings_and_disciple_cycle() -> void:
 		else: hud.stores.show("Goods")
 	ok(hud._history.size() <= 8, "Back history caps at depth 8")
 	_cleanup_hud(pack)
+
+func _find_button(n: Node, label: String) -> Button:
+	if n is Button and (n as Button).text == label: return n as Button
+	for c in n.get_children():
+		var hit := _find_button(c, label)
+		if hit != null: return hit
+	return null
+
+func test_hud_build_paint_mapbar_and_placement_ergonomics() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# Main exposes zoom_step and center_sect for floating map controls
+	var main_script: GDScript = load("res://ui/main.gd")
+	var main_methods: Array = main_script.get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
+	ok("zoom_step" in main_methods, "Main defines zoom_step(k)")
+	ok("center_sect" in main_methods, "Main defines center_sect()")
+	# Floating map_bar visibility, covers(p), and modal/tall-sheet auto-hide (Review Focus #5)
+	hud.root.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	hud.root.size = Vector2(432, 936)
+	hud._layout()
+	ok(hud.map_bar != null and hud.map_bar.visible, "map_bar is visible during play")
+	var bar_mid := hud.map_bar.get_global_rect().get_center()
+	ok(hud.covers(bar_mid), "hud.covers absorbs taps inside map_bar")
+	hud.show_build()
+	hud._tall = true
+	hud._layout()
+	ok(not hud.map_bar.visible, "map_bar hides when portrait sheet is expanded tall")
+	hud._tall = false
+	hud.close_sheet()
+	hud._layout()
+	ok(hud.map_bar.visible, "map_bar returns after closing sheet")
+	# Categorized Build + compact quick-action row + collapsible Upcoming (%d)
+	hud.show_build()
+	eq(hud._build_cat, "All", "Build defaults to All category")
+	var b_texts: Array[String] = []
+	_find_texts(hud.sheet, b_texts)
+	ok("Qi sight" in b_texts and "Dormitory" in b_texts, "Build -> All keeps Qi sight and Dormitory immediately visible")
+	ok(b_texts.any(func(s: String) -> bool: return s.begins_with("Upcoming (")), "Locked rooms collapse behind Upcoming (%d)")
+	hud._build_cat = "Defense"
+	hud._rebuild(hud._sheet_sig.call())
+	var def_texts: Array[String] = []
+	_find_texts(hud.sheet, def_texts)
+	ok(not ("Dormitory" in def_texts), "Build -> Defense filters out Living rooms like Dormitory")
+	# Categorized Paint bar: Floors | Walls | Decor
+	hud.start_paint("slate")
+	eq(hud._paint_cat, "Floors", "start_paint('slate') activates Floors category")
+	var p_texts: Array[String] = []
+	_find_texts(hud.place, p_texts)
+	ok("Floors" in p_texts and "Walls" in p_texts and "Decor" in p_texts, "Paint bar renders Floors, Walls, Decor tabs")
+	ok(not ("Pagoda" in p_texts), "Paint -> Floors does not dump Decor tools")
+	hud.cancel_place()
+	# Smart material default, nudge pad, and Keep placing repeat/exit (Review Focus #2)
+	g.stock.wood = 40
+	g.stock.stone = 20
+	hud._mat = "timber"
+	hud.start_place("dorm")
+	ok(hud.main.valley.ghost.mat != "timber", "start_place('dorm') avoids stifling timber when stone is affordable")
+	var p_bar_texts: Array[String] = []
+	_find_texts(hud.place, p_bar_texts)
+	ok("Keep placing" in p_bar_texts, "Placement bar shows Keep placing toggle")
+	var before_x: int = hud.main.valley.ghost.x
+	hud._nudge_place(Vector2i(1, 0))
+	ok(hud.main.valley.ghost.x == mini(g.w - Data.ROOMS.dorm.w, before_x + 1), "nudge shifts ghost within bounds")
+	# Keep placing spawns a second ghost when stock suffices, then exits cleanly when exhausted
+	var one_wood: int = Sim.room_cost("dorm", "timber").wood
+	g.stock.wood = one_wood * 2
+	g.stock.stone = 0
+	hud._mat = "timber"
+	hud.start_place("dorm")
+	var spot := Sim.suggest(g, "dorm", "timber")
+	hud.main.valley.ghost.x = spot.x
+	hud.main.valley.ghost.y = spot.y
+	hud._keep_placing = true
+	hud.ghost_moved()
+	var build_btn := _find_button(hud.place, "Build here")
+	ok(build_btn != null and not build_btn.disabled, "Build here is enabled on valid spot")
+	if build_btn != null:
+		build_btn.pressed.emit()
+		ok(hud.place.visible and not hud.main.valley.ghost.is_empty(), "Keep placing spawns next ghost when materials remain")
+		# Place the second ghost (uses remaining wood) -> stock is now 0, so Keep placing exits cleanly
+		var spot2 := Sim.suggest(g, "dorm", "timber")
+		hud.main.valley.ghost.x = spot2.x
+		hud.main.valley.ghost.y = spot2.y
+		hud.ghost_moved()
+		var build_btn2 := _find_button(hud.place, "Build here")
+		ok(build_btn2 != null and not build_btn2.disabled, "Second Build here is enabled on valid spot")
+		if build_btn2 != null:
+			build_btn2.pressed.emit()
+		ok(not hud.place.visible and hud.main.valley.ghost.is_empty(), "Keep placing exits cleanly when stock runs out")
+	_cleanup_hud(pack)
+

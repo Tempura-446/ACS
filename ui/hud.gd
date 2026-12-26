@@ -16,6 +16,7 @@ var nav := PanelContainer.new()
 var sheet := PanelContainer.new()
 var place := PanelContainer.new()
 var toasts := VBoxContainer.new()
+var map_bar := VBoxContainer.new()
 var pinned: VBoxContainer
 var body: VBoxContainer
 var _live: Array = []
@@ -41,6 +42,10 @@ var _suppress_push := false
 var _open_seq := 0
 var _people_order: Array[int] = []
 var _log_important := false
+var _build_cat := "All"
+var _locked_open := false
+var _paint_cat := "Floors"
+var _keep_placing := false
 var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0}
 var board := BoardPage.new()
 var person := PersonPage.new()
@@ -201,8 +206,10 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	for c: Control in [top, alerts, toasts, orders, sheet, place, nav]: root.add_child(c)
+	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav]: root.add_child(c)
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_bar.add_theme_constant_override("separation", 6)
+	map_bar.hide()
 	sheet.hide()
 	place.hide()
 	place.visibility_changed.connect(func() -> void: if main.playing and g: _build_top())
@@ -214,9 +221,42 @@ func _ready() -> void:
 	root.resized.connect(_layout)
 	place.minimum_size_changed.connect(func() -> void: _place_layout.call_deferred())
 
+func _build_map_bar() -> void:
+	for c in map_bar.get_children():
+		map_bar.remove_child(c)
+		c.queue_free()
+	var specs: Array = [
+		["sight", "Qi sight", toggle_sight],
+		["home", "Center on sect", func() -> void: main.center_sect()],
+		["zoom_in", "Zoom in", func() -> void: main.zoom_step(1.25)],
+		["zoom_out", "Zoom out", func() -> void: main.zoom_step(0.8)]]
+	for sp: Array in specs:
+		var kind: String = sp[0]
+		var b := Button.new()
+		b.custom_minimum_size = Vector2(44, 44)
+		b.tooltip_text = sp[1]
+		var box_off := Look.float_btn_box(false)
+		var box_on := Look.float_btn_box(true)
+		b.add_theme_stylebox_override("normal", box_off)
+		b.add_theme_stylebox_override("hover", box_off)
+		b.add_theme_stylebox_override("pressed", box_on)
+		var ic := Icon.make(kind, 22)
+		ic.position = Vector2(11, 11)
+		b.add_child(ic)
+		if kind == "sight":
+			live(ic, "modulate", func() -> Color: return Look.GOLD if main.valley.want_sight else Look.TEXT)
+			live(b, "self_modulate", func() -> Color: return Color(1.25, 1.35, 1.2) if main.valley.want_sight else Color.WHITE)
+		var fn: Callable = sp[2]
+		b.pressed.connect(func() -> void:
+			main.sfx.play("tap")
+			fn.call())
+		map_bar.add_child(b)
+
 func set_wide(w: bool) -> void:
 	wide = w
 	_layout()
+
+var _safe_r := 0.0
 
 func _layout() -> void:
 	var s := root.size
@@ -229,6 +269,7 @@ func _layout() -> void:
 		t = maxf(0, safe.position.y * k)
 		r = maxf(0, (win.x - safe.end.x) * k)
 		b = maxf(0, (win.y - safe.end.y) * k)
+	_safe_r = r
 	nav.position = Vector2(0, s.y - 64 - b)
 	nav.size = Vector2(s.x, 64 + b)
 	top.position = Vector2(l, t)
@@ -256,10 +297,30 @@ func _place_layout() -> void:
 	var h := place.get_combined_minimum_size().y
 	place.size.y = h
 	place.position = Vector2(root.size.x - place.size.x, nav.position.y + nav.size.y - h - (root.size.y - nav.position.y - 64) if not wide else nav.position.y + 64 - h)
+	_sync_map_bar()
+
+func _sync_map_bar() -> void:
+	var show_bar: bool = main != null and bool(main.playing) and modal == null and not (_tall and not wide and sheet.visible)
+	map_bar.visible = show_bar
+	if not show_bar: return
+	var s := root.size
+	var bar_sz := Vector2(44.0, maxf(194.0, map_bar.get_combined_minimum_size().y))
+	map_bar.size = bar_sz
+	var right_x := s.x - _safe_r - 8.0
+	if wide and (sheet.visible or place.visible or orders.visible):
+		var side := minf(400.0, s.x * 0.44)
+		right_x = s.x - side - _safe_r - 8.0
+	var floor_y := nav.position.y - 10.0
+	if not wide:
+		if sheet.visible: floor_y = minf(floor_y, sheet.position.y - 10.0)
+		if place.visible: floor_y = minf(floor_y, place.position.y - 10.0)
+		if orders.visible: floor_y = minf(floor_y, orders.position.y - 10.0)
+	var ceil_y := alerts.position.y + (alerts.get_combined_minimum_size().y + 6.0 if alerts.visible else 0.0)
+	map_bar.position = Vector2(maxf(8.0, right_x - bar_sz.x), maxf(ceil_y, floor_y - bar_sz.y))
 
 func covers(p: Vector2) -> bool:
 	if modal: return true
-	for c: Control in [nav, sheet, place, orders]:
+	for c: Control in [nav, sheet, place, orders, map_bar]:
 		if c.visible and c.get_global_rect().has_point(p): return true
 	for box: Control in [top, alerts]:
 		for c: Control in box.get_children():
@@ -272,6 +333,7 @@ func enter_game() -> void:
 	_goal_open = g.goal < 4
 	_build_top()
 	_build_nav()
+	_build_map_bar()
 	_alert_sig = ""
 	_layout()
 
@@ -709,6 +771,7 @@ func close_sheet() -> void:
 	_history.clear()
 	_current_opener = Callable()
 	main.valley.selected = -1
+	_sync_map_bar()
 
 func _go_back() -> bool:
 	while not _history.is_empty():
@@ -741,18 +804,45 @@ func show_build() -> void:
 		return
 	if _toggle("build"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight]), func() -> void:
-		body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
-		if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
-		if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
+	_open_sheet("build", "Build", func() -> String: return str([g.goal, main.valley.want_sight, _build_cat, _locked_open]), func() -> void:
+		var cat_btns := []
+		for cat: String in UiKit.BUILD_CATS:
+			var cb := chip(cat, _build_cat == cat, func() -> void: _build_cat = cat)
+			cb.add_theme_font_size_override("font_size", 15)
+			cb.custom_minimum_size.y = 38
+			cat_btns.append(cb)
+		var cat_flow := flow(cat_btns)
+		cat_flow.add_theme_constant_override("h_separation", 5)
+		cat_flow.add_theme_constant_override("v_separation", 5)
+		pinned.add_child(cat_flow)
+		if _build_cat == "Grounds":
+			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
+			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
+			return
+		if _build_cat == "All":
+			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
+			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
+			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
+			for qb: Button in quick:
+				qb.add_theme_font_size_override("font_size", 15)
+				qb.custom_minimum_size.y = 40
+			var qf := flow(quick)
+			qf.add_theme_constant_override("h_separation", 6)
+			qf.add_theme_constant_override("v_separation", 6)
+			body.add_child(qf)
 		for type: String in Data.ROOMS:
+			if not UiKit.room_matches_category(type, _build_cat): continue
 			var def: Dictionary = Data.ROOMS[type]
 			if not Goals.unlocked(g, type): continue
 			var el: String = def.el
 			var b := _card(col([row([lab(def.name, 19, Look.TEXT, true), lab(Data.EL_NAME[el] if el else "Any element", 16, Look.EL.get(el, Look.MUTED), true, false)]), lab(def.desc, 16, Look.MUTED), cost_row(Sim.room_cost(type, "timber"))], 2), func() -> void: start_place(type))
 			body.add_child(b)
-		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t))
-		if locked: body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
+		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t) and UiKit.room_matches_category(t, _build_cat))
+		if locked:
+			body.add_child(chip("Upcoming (%d)" % locked.size(), _locked_open, func() -> void: _locked_open = not _locked_open))
+			if _locked_open:
+				body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
 
 func _toggle(kind: String) -> bool:
 	if not _suppress_push and sheet.visible and _sheet_kind == kind:
@@ -1251,6 +1341,7 @@ func show_world() -> void:
 	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
 	else: back_.add_child(col([head, map, scroll], 6))
 	add_child(modal)
+	_sync_map_bar()
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
@@ -1440,7 +1531,7 @@ func _sect_panel(into: VBoxContainer, id: String) -> void:
 
 func start_place(type: String) -> void:
 	close_sheet()
-	if not Sim.can_afford(g, Sim.room_cost(type, _mat)): _mat = "timber"
+	_mat = UiKit.best_material(g, type, _mat)
 	var p := Sim.suggest(g, type, _mat) if g.rooms.is_empty() else Vector2i((main.world_at(root.size * Vector2(0.5, 0.35)) / Art.T).floor())
 	var d: Dictionary = Data.ROOMS[type]
 	main.valley.ghost = {"type": type, "mat": _mat, "x": clampi(p.x, 0, g.w - d.w), "y": clampi(p.y, 0, g.h - d.h), "done": true, "growth": 0.6}
@@ -1454,6 +1545,8 @@ func start_paint(tool: String) -> void:
 	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
 	_flagging = flagging
+	if not flagging and tool != "erase":
+		_paint_cat = UiKit.paint_category_of(tool)
 	main.aim = Vector2i(-1, -1)
 	main.valley.paint_flags = flagging
 	main.valley.ghost = {}
@@ -1468,17 +1561,48 @@ func start_paint(tool: String) -> void:
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
-	for t: String in (Data.ELS.map(func(e: String) -> String: return "flag_" + e) if flagging else Data.FLOORS.keys() + ["wall"] + Data.DECOR.keys()) + ["erase"]:
-		var b := chip(names[t], t == tool, func() -> void: start_paint(t))
-		b.add_theme_font_size_override("font_size", 16)
-		picks.append(b)
+	var parts: Array = [title("Plant flags" if flagging else "Shape the grounds", 22)]
+	if flagging:
+		for t: String in Data.ELS.map(func(e: String) -> String: return "flag_" + e) + ["erase"]:
+			var b := chip(names[t], t == tool, func() -> void: start_paint(t))
+			b.add_theme_font_size_override("font_size", 16)
+			picks.append(b)
+		parts.append(flow(picks))
+	else:
+		var cats := []
+		for cat: String in UiKit.PAINT_CATS:
+			var cb := chip(cat, _paint_cat == cat and tool != "erase", func() -> void:
+				_paint_cat = cat
+				var list := UiKit.paint_tools_for(cat)
+				if not list.is_empty(): start_paint(list[0]))
+			cb.add_theme_font_size_override("font_size", 15)
+			cb.custom_minimum_size.y = 38
+			cats.append(cb)
+		var rem := chip(names["erase"], tool == "erase", func() -> void: start_paint("erase"))
+		rem.add_theme_font_size_override("font_size", 15)
+		rem.custom_minimum_size.y = 38
+		cats.append(rem)
+		var cat_flow := flow(cats)
+		cat_flow.add_theme_constant_override("h_separation", 6)
+		cat_flow.add_theme_constant_override("v_separation", 6)
+		parts.append(cat_flow)
+		for t: String in UiKit.paint_tools_for(_paint_cat):
+			var b := chip(names[t], t == tool, func() -> void: start_paint(t))
+			b.add_theme_font_size_override("font_size", 16)
+			picks.append(b)
+		parts.append(flow(picks))
 	_note = lab("", 16, Look.MUTED)
+	parts.append(_note)
 	var done := btn("Done", cancel_place, true)
 	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var last := [chip("Formations", false, flags.show)] if flagging else [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
-		main.mirror = not main.mirror
-		start_paint(main.tool))]
-	place.add_child(col([title("Plant flags" if flagging else "Shape the grounds", 22), flow(picks), _note, row(last + [done])], 8))
+	var last: Array = []
+	if flagging: last = [chip("Formations", false, flags.show)]
+	elif _paint_cat == "Walls" or tool == "wall":
+		last = [chip("Mirror on" if main.mirror else "Mirror off", main.mirror, func() -> void:
+			main.mirror = not main.mirror
+			start_paint(main.tool))]
+	parts.append(row(last + [done]))
+	place.add_child(col(parts, 7))
 	paint_note()
 	_layout()
 var _note: Label
@@ -1518,11 +1642,19 @@ func cancel_place() -> void:
 	main.valley.ghost = {}
 	main.tool = ""
 	main.valley.paint_plan.clear()
+	_keep_placing = false
 	place.hide()
 	nav.show()
+	_sync_map_bar()
+
+func _nudge_place(delta: Vector2i) -> void:
+	if main.valley.ghost.is_empty(): return
+	UiKit.nudge_ghost(main.valley.ghost, delta, g)
+	ghost_moved()
 
 func ghost_moved() -> void:
 	var r: Dictionary = main.valley.ghost
+	if r.is_empty(): return
 	var problem := Sim.build_problem(g, r.type, r.mat, r.x, r.y)
 	main.valley.ghost_ok = problem == ""
 	for c in place.get_children():
@@ -1538,25 +1670,78 @@ func ghost_moved() -> void:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.add_theme_font_size_override("font_size", 16)
 		if r.mat != m: b.add_theme_color_override("font_color", Look.EL[Data.MATS[m].el])
+		var syn := UiKit.material_synergy(r.type, m)
+		if syn > 0 or syn <= -20:
+			var mark := Label.new()
+			mark.text = "+" if syn > 0 else "−"
+			mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mark.add_theme_font_size_override("font_size", 13)
+			mark.add_theme_color_override("font_color", Look.tone("good") if syn > 0 else Look.tone("bad"))
+			mark.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			mark.offset_left = -14
+			mark.offset_right = -3
+			mark.offset_top = 1
+			mark.offset_bottom = 16
+			mark.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			b.add_child(mark)
 		mats.add_child(b)
 	var why: Array = s.why.duplicate()
 	why.sort_custom(func(a: Array, b: Array) -> bool: return absi(a[1]) > absi(b[1]))
+	var nudge_items: Array = []
+	for nd: Array in [["nudge_nw", Vector2i(-1, 0)], ["nudge_ne", Vector2i(0, -1)], ["nudge_sw", Vector2i(0, 1)], ["nudge_se", Vector2i(1, 0)]]:
+		var nb := Button.new()
+		nb.custom_minimum_size = Vector2(44, 40)
+		nb.add_theme_stylebox_override("normal", Look.pill_box(false))
+		nb.add_theme_stylebox_override("hover", Look.pill_box(false))
+		nb.add_theme_stylebox_override("pressed", Look.pill_box(true))
+		var nic := Icon.make(nd[0], 18, Look.TEXT)
+		nic.position = Vector2(13, 11)
+		nb.add_child(nic)
+		var d_vec: Vector2i = nd[1]
+		nb.pressed.connect(func() -> void:
+			main.sfx.play("tap")
+			_nudge_place(d_vec))
+		nudge_items.append(nb)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nudge_items.append(spacer)
+	var rep := chip("Keep placing", _keep_placing, func() -> void:
+		_keep_placing = not _keep_placing
+		ghost_moved())
+	rep.add_theme_font_size_override("font_size", 15)
+	rep.custom_minimum_size.y = 40
+	nudge_items.append(rep)
 	var ok := btn("Build here" if not problem else problem, func() -> void:
 		var name: String = Data.ROOMS[r.type].name
-		if Sim.build(g, r.type, r.mat, r.x, r.y):
+		var rtype: String = r.type
+		var rmat: String = r.mat
+		if Sim.build(g, rtype, rmat, r.x, r.y):
 			main.sfx.play("good", 0.75)
-			cancel_place()
-			toast("%s marked out. Disciples will build it." % name), true)
+			if _keep_placing:
+				if Sim.can_afford(g, Sim.room_cost(rtype, rmat)):
+					var nxt := Sim.suggest(g, rtype, rmat)
+					var def: Dictionary = Data.ROOMS[rtype]
+					main.valley.ghost = {"type": rtype, "mat": rmat, "x": clampi(nxt.x, 0, g.w - def.w), "y": clampi(nxt.y, 0, g.h - def.h), "done": true, "growth": 0.6}
+					main.focus_on(Vector2(main.valley.ghost.x + def.w / 2.0, main.valley.ghost.y + def.h / 2.0))
+					toast("%s marked out. Disciples will build it." % name)
+					ghost_moved()
+				else:
+					cancel_place()
+					toast("Not enough materials for another.", "info")
+			else:
+				cancel_place()
+				toast("%s marked out. Disciples will build it." % name), true)
 	ok.disabled = problem != ""
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var list := reasons(why.slice(0, 5))
-	list.custom_minimum_size.y = 72 if not wide else 0
+	var list := reasons(why.slice(0, 4))
+	list.custom_minimum_size.y = 56 if not wide else 0
 	place.add_child(col([
 		row([title(Data.ROOMS[r.type].name, 22), cost_row(Sim.room_cost(r.type, r.mat))]),
 		mats,
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
+		row(nudge_items, 4),
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
 			var p := Sim.suggest(g, r.type, r.mat)
 			r.x = p.x
@@ -1571,6 +1756,7 @@ func close_modal() -> void:
 	if modal:
 		modal.queue_free()
 		modal = null
+	_sync_map_bar()
 
 func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	close_modal()
@@ -1596,6 +1782,7 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	scroll.add_child(v)
 	modal.set_meta("body", v)
 	add_child(modal)
+	_sync_map_bar()
 	var page := modal
 	var fit := func() -> void:
 		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
