@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "teach", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -91,6 +91,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  new roads met %d, tides due day %d, hurt %d" % [g.afoot.met, int(g.afoot.tide / Data.DAY), g.region.sites.filter(func(x: Dictionary) -> bool: return x.has("hurt")).size()])
 		print("  new walks %d towns %d hermits %s hands %d mood %d made %s raised %d places %d" % [g.walks, g.towns.size(), g.hermits.map(func(h: Dictionary) -> int: return h.trust), g.outer.n, g.outer.mood, g.outer.made, g.outer.raised, g.lands.size()])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
+		print("  taught lessons %d lines %s deep %d rifts %s people %d of %d" % [g.lecture.held, Lineage.alive(g).map(func(l: Dictionary) -> String: return "%s:%d%s h%d" % [l.word, Lineage.members(g, l.id).size(), "/" + l.peak.bent + str(int(l.peak.content)) if l.peak else "", l.honour]), folk.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.gen), 0), g.lineage.rift.values().map(func(v: float) -> int: return int(v)), folk.filter(func(d: Dictionary) -> bool: return d.master != -1).size(), folk.size()])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
@@ -181,6 +182,12 @@ func _manage(g: Dictionary, built: int) -> int:
 		var line: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "great") + g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "great")
 		for r: Dictionary in line:
 			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
+	if Lineage.grade(g) and not g.lecture.auto: g.lecture.merge({"auto": true, "topic": "art"}, true)
+	for l: Dictionary in Lineage.peaks(g): if l.peak.wish: Lineage.grant(g, l)
+	for d: Dictionary in g.disciples:
+		if d.stage > 3 or not Lineage.may_ask(g, d): continue
+		var o := Lineage.fitting(g, d)
+		if o: Lineage.ask(g, o.id, d)
 	if Court.problem(g) == "":
 		var bad := Court.quarrels(g)
 		if not g.court.rule: Court.begin(g, "rule", -1, -1, "table")

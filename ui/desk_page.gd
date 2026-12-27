@@ -176,6 +176,8 @@ func _go(id: String, where: String) -> void:
 		"peak": h.peak.show()
 		"treasures": h.treasure.show()
 		"signs": h.signs.show()
+		"teach": h.lecture.show()
+		"lines": h.lines.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
 		"whispers": h.dark.show()

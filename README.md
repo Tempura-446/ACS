@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.24.0`)
+## Latest Release (`v0.25.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.24.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.25.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.25.0/Cloudroot-0.25.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.25.0/Cloudroot-0.25.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.25.0, teacher and pupil 师承**: Every teacher leaves a manner on their pupils, and half of it on theirs, so a fighter shows who taught their teacher. A teaching hall where each hearer hears something else, lines with a family tree, and peaks of their own with banners, wishes and a contest.
 - **v0.24.0, the will of heaven 天道**: Choose who watches over a sect: a heaven that is constant, one that rests, or one that throws dice. Nine heavens to climb after a first win, two dials for growth and enemies, and eight letters that give a friend the same valley.
 - **v0.23.0, four guardians and twelve signs 四象生肖**: Everyone is born under a sign, twelve jades lie somewhere in the world, and four guardians look in, each in its own season, each with a trial of its own.
 - **v0.22.3, light on its feet 身轻如燕**: Pages open two to four times faster in Chinese, the valley asks half as much of the phone for every picture, and it stops at sixty pictures a second to stay cool.

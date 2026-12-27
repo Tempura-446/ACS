@@ -68,6 +68,7 @@ static func fresh(d: Dictionary) -> void:
 	for k: Array in [["warm", Climate.EVEN], ["ill", {}], ["plan", {}], ["plans_done", 0]]: if not d.has(k[0]): d[k[0]] = k[1]
 	Laws.person(d)
 	Flesh.fresh(d)
+	Lineage.fresh(d)
 	Golden.fresh(d)
 	Spells.fresh(d)
 	if not d.has("obsess"): d.obsess = ""

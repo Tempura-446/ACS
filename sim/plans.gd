@@ -69,7 +69,7 @@ static func wants(g: Dictionary, d: Dictionary) -> Array:
 		if o.id == d.id: continue
 		var f: float = d.bonds.get(o.id, 0.0)
 		if f > 5 and f < 38 and (close.is_empty() or f > d.bonds.get(close.id, 0.0)): close = o
-		if d.stage >= 2 and o.stage + 1 < d.stage and (o.id == d.student or f > 25) and Cultivation.grows(g, o): out.append(["pupil", 0.7 + t.social + (1.0 if o.id == d.student else 0.0), o.id, "", o.stage])
+		if d.stage >= 2 and o.stage + 1 < d.stage and (o.master == d.id or f > 25) and Cultivation.grows(g, o): out.append(["pupil", 0.7 + t.social + (1.0 if o.master == d.id else 0.0), o.id, "", o.stage])
 	if close: out.append(["friend", 0.6 + t.social * 1.5 + (1.0 if ambition == "friend" else 0.0), close.id, "", d.bonds.get(close.id, 0.0)])
 	if Halls.open(g) and d.purse >= 2 and d.purse < 9: out.append(["home", 0.7 + t.driven * 0.5, -1, "", 0])
 	if Foresight.winter_need(g) > g.stock.wood and d.prio.gather > 0: out.append(["winter", 1.6 + d.scare.get("cold", 0.0) * 2, -1, "", 0])
