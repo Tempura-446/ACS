@@ -3803,7 +3803,7 @@ Copying the model, %d%%	正在复制模型，%d%%
 Turn off	关闭
 Turn on	开启
 Remove the model	移除模型
-Download a model whose name ends in .gguf, then choose it here. Llama 3.2 3B Instruct at Q4_K_M writes best and needs 2 GB of storage. The game keeps its own copy, so you can delete the download afterwards.	下载一个文件名以 .gguf 结尾的模型，然后在这里选择。中文对白推荐 Qwen2.5 3B Instruct 的 Q4_K_M 版本，约需 2 GB 存储空间。游戏会保留自己的一份，下载的文件之后可以删除。
+Download a model whose name ends in .gguf, then choose it here. Gemma 4 E2B Instruct at Q4_K_M writes best, in Chinese and in English, and needs about 3 GB of storage. The game keeps its own copy, so you can delete the download afterwards.	下载一个文件名以 .gguf 结尾的模型，然后在这里选择。推荐 Gemma 4 E2B Instruct 的 Q4_K_M 版本，中英文对白皆佳，约需 3 GB 存储空间。游戏会保留自己的一份，下载的文件之后可以删除。
 Choose another file	选择其他文件
 Choose the file	选择文件
 Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds.	已写对话：%d。因胡言乱语而丢弃：%d。上一次用了 %.1f 秒。
@@ -11735,7 +11735,7 @@ The market is over: %d things changed hands, and %d spirit stones came to the st
 The market is over: %d things changed hands.	坊市散了：成交%d件。
 it is market day	今日逢集
 to buy %s	为买%s
-%s bought this from %s for %d: %s	%s向%s买下④，花了③枚灵石
+%s bought this from %s for %d: %s	①向②买下④，花了③枚灵石
 the pedlar	货郎
 A find at the market	坊市捡漏
 %s paid %d for something nobody could name. Under the rust it was %s (%s).	%s花%d枚灵石买了件谁也认不出的东西，锈皮底下竟是%s（%s）。
@@ -11746,7 +11746,7 @@ I was sold chalk for medicine	买来的丹药竟是石粉
 What %s bought at the market was chalk with sugar on it. It came from %s.	%s在坊市买的丹药竟是裹了糖的石粉，卖主是%s。
 the money back for a fake	退还假货钱
 Sold already	已经卖了
-You bought this from %s for %d: %s	你向%s买下③，花了②枚灵石
+You bought this from %s for %d: %s	你向①买下③，花了②枚灵石
 The master bought from my stall	掌门照顾过我的摊子
 %s is in the stores.	%s已入库。
 At home, under a better lamp, it is a lump of iron.	回去点灯细看，原来是块铁疙瘩。

@@ -1542,7 +1542,7 @@ func show_voices() -> void:
 			if v.has_file():
 				box.add_child(btn("Turn off" if v.on else "Turn on", func() -> void: v.switch(not v.on), not v.on))
 				box.add_child(btn("Remove the model", v.remove_file))
-			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Llama 3.2 3B Instruct at Q4_K_M writes best and needs 2 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
+			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Gemma 4 E2B Instruct at Q4_K_M writes best, in Chinese and in English, and needs about 3 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
 			box.add_child(btn("Choose another file" if v.has_file() else "Choose the file", v.choose_file, not v.has_file()))
 		if v.used + v.refused > 0:
 			box.add_child(lab("Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds." % [v.used, v.refused, v.last_ms / 1000.0], 16, Look.MUTED))
