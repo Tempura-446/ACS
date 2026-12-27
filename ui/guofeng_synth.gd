@@ -16,6 +16,7 @@ const CLIP_SPECS := [
 	["chime", 41], ["frost", 42], ["ember", 43], ["bird", 44], ["cricket", 45],
 	["rain", 51], ["wind", 52], ["stream", 53], ["night_air", 54],
 	["aegis_raise", 61], ["aegis_strike", 62], ["aegis_break", 63],
+	["guard_dragon", 71], ["guard_bird", 72], ["guard_tiger", 73], ["guard_tortoise", 74], ["guard_qilin", 75],
 ]
 
 static func build_all() -> Dictionary:
@@ -72,6 +73,11 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 		"aegis_raise": return _aegis_raise()
 		"aegis_strike": return _aegis_strike(r)
 		"aegis_break": return _aegis_break(r)
+		"guard_dragon": return _guard_dragon(r)
+		"guard_bird": return _guard_bird(r)
+		"guard_tiger": return _guard_tiger(r)
+		"guard_tortoise": return _guard_tortoise(r)
+		"guard_qilin": return _guard_qilin()
 		_: return _wood_tap(r)
 
 # --- packing & normalization ---
@@ -779,4 +785,109 @@ static func _aegis_break(r: RandomNumberGenerator) -> AudioStreamWAV:
 			var nc := c * cw - s * sw; s = s * cw + c * sw; c = nc
 			e *= dec
 	return _pack(out, 0.84)
+
+# --- 0.23.0 Four Guardians & Qilin battle cries ---
+
+## Azure Dragon (青龙): deep resonant celestial roar rising over jade bell harmonics.
+static func _guard_dragon(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.45
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var ph2 := 0.0
+	var breath := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var f := lerpf(92.0, 148.0, minf(1.0, t / 0.42)) * (1.0 - 0.16 * maxf(0.0, t - 0.55)) + sin(t * 28.0) * 5.0
+		ph += TAU * f * inv_r
+		ph2 += TAU * (f * 2.01) * inv_r
+		breath = lerpf(breath, r.randf_range(-1.0, 1.0), 0.14)
+		var env := minf(1.0, t * 7.5) * exp(-maxf(0.0, t - 0.35) * 2.1)
+		out[i] = (sin(ph) * 0.72 + sin(ph2) * 0.34 + sin(ph * 3.0) * 0.18 + breath * 0.28) * env
+	return _pack(out, 0.84)
+
+## Vermilion Bird (朱雀): soaring high phoenix cry with luminous harmonic trill & ember shimmer.
+static func _guard_bird(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.15
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var hiss := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var sweep := 1180.0 + 960.0 * sin(minf(1.0, t / 0.55) * PI) - 340.0 * t
+		var trill := sin(t * 54.0) * 75.0 * minf(1.0, t * 4.0)
+		ph += TAU * maxf(320.0, sweep + trill) * inv_r
+		hiss = lerpf(hiss, r.randf_range(-1.0, 1.0), 0.48)
+		var env := minf(1.0, t * 14.0) * exp(-maxf(0.0, t - 0.22) * 3.0)
+		out[i] = (sin(ph) * 0.68 + sin(ph * 2.0) * 0.28 + hiss * 0.18) * env
+	return _pack(out, 0.82)
+
+## White Tiger (白虎): fierce metallic roar with sharp bronze blade-ring overtone.
+static func _guard_tiger(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.08
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var ph_m := 0.0
+	var grit := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var f := 142.0 * exp(-t * 0.85) + 52.0 + sin(t * 42.0) * 9.0
+		ph += TAU * f * inv_r
+		ph_m += TAU * 880.0 * inv_r
+		grit = lerpf(grit, r.randf_range(-1.0, 1.0), 0.24)
+		var growl := tanh((sin(ph) * 1.4 + sin(ph * 1.52) * 0.7 + grit * 0.85) * 1.5)
+		var ring := sin(ph_m) * exp(-t * 5.2) * 0.34
+		var env := minf(1.0, t * 24.0) * exp(-maxf(0.0, t - 0.18) * 3.2)
+		out[i] = (growl * 0.78 + ring) * env
+	return _pack(out, 0.84)
+
+## Black Tortoise (玄武): monumental abyssal deep bell rumble + frost-crystal shimmer.
+static func _guard_tortoise(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.55
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0
+	var ph_ice := 0.0
+	var rum := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		ph += TAU * (56.0 + 18.0 * exp(-t * 2.5)) * inv_r
+		ph_ice += TAU * (1318.5 + sin(t * 14.0) * 16.0) * inv_r
+		rum = lerpf(rum, r.randf_range(-1.0, 1.0), 0.07)
+		var env := minf(1.0, t * 5.0) * exp(-maxf(0.0, t - 0.45) * 1.9)
+		var ice := sin(ph_ice) * exp(-t * 3.4) * 0.26
+		out[i] = (sin(ph) * 0.82 + sin(ph * 1.5) * 0.32 + rum * 0.42 + ice) * env
+	return _pack(out, 0.84)
+
+## Auspicious Qilin (麒麟): radiant five-note golden jade chime fanfare + warm harmonic swell.
+static func _guard_qilin() -> AudioStreamWAV:
+	var secs := 1.65
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var notes := [[0.0, 392.0, 0.55], [0.11, 493.88, 0.6], [0.22, 587.33, 0.65], [0.34, 783.99, 0.78], [0.46, 1174.66, 0.55]]
+	for note: Array in notes:
+		var from := int(float(note[0]) * RATE)
+		var w := TAU * float(note[1]) * inv_r; var cw := cos(w); var sw := sin(w)
+		var w2 := TAU * float(note[1]) * 2.002 * inv_r; var cw2 := cos(w2); var sw2 := sin(w2)
+		var c1 := 1.0; var s1 := 0.0; var c2 := 1.0; var s2 := 0.0
+		var dec := exp(-2.2 * inv_r); var e := float(note[2])
+		for i in range(from, n):
+			out[i] += (s1 * 0.75 + s2 * 0.28) * e * minf(1.0, float(i - from) / 72.0)
+			var nc1 := c1 * cw - s1 * sw; s1 = s1 * cw + c1 * sw; c1 = nc1
+			var nc2 := c2 * cw2 - s2 * sw2; s2 = s2 * cw2 + c2 * sw2; c2 = nc2
+			e *= dec
+	return _pack(out, 0.82)
+
 
