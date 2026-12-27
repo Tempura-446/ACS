@@ -56,6 +56,7 @@ var lines := LineagePage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
+var concord := ConcordPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -223,7 +224,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, oath, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -628,6 +629,7 @@ func _process(dt: float) -> void:
 	elif g.bout: _show_bout()
 	elif g.event: _show_event()
 	elif g.won and not g.has("won_seen"): _show_won()
+	elif g.concord.get("crown", "") == "new": concord.crown()
 	elif g.enemies.is_empty() and not place.visible and main.tool == "":
 		var id := Steward.lesson(g)
 		if g.battle.unseen: battle.report()
@@ -695,6 +697,7 @@ func follow(text: String, to: int) -> void:
 	elif to == -23: lines.show()
 	elif to == -24: anchors.show()
 	elif to == -25: oath.show()
+	elif to == -26: concord.show("Assembly" if g.concord.doom else "Small sects")
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -741,6 +744,7 @@ func _default_opener(kind: String) -> Callable:
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
+		"concord": return concord.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -1304,6 +1308,7 @@ func open_room(id: int) -> void:
 		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
 		if r.done and r.type == "teach": body.add_child(btn("Enter the teaching hall", func() -> void: lecture.show(), true))
 		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
+		if r.done and r.type == "guest": body.add_child(btn("See the guests", func() -> void: concord.show("Guests"), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
 			body.add_child(bar(func() -> float: return r.progress, Look.GOLD, 12))
@@ -1579,6 +1584,11 @@ func _aims(s: Dictionary) -> Array:
 
 ## The news of the five sects and the contest, shown when no place is chosen.
 func _news(into: VBoxContainer) -> void:
+	if Concord.open(g):
+		into.add_child(btn("The wide world 天下大势", func() -> void:
+			close_modal()
+			concord.show(), true))
+		if g.concord.next: into.add_child(lab("The assembly of all sects sits in %d days." % Concord.days(g, g.concord.next), 16, Look.MUTED))
 	if g.fair.kind:
 		var f: Dictionary = Fairs.LIST[g.fair.kind]
 		into.add_child(section("%s %s, in %d days" % [f.name, f.han, Fairs.days_left(g)]))
@@ -1622,6 +1632,7 @@ func _news(into: VBoxContainer) -> void:
 		for w: Dictionary in g.wars: into.add_child(lab("The %s against the %s" % [Sects.ALL[w.a].name, Sects.ALL[w.b].name], 17))
 
 func _land(into: VBoxContainer, s: Dictionary) -> void:
+	concord.place(into, s.id)
 	if not s.known or not Region.LAND.has(s.kind): return
 	var gives: String = "Holding it brings %s a day." % (Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "everyone a little insight")
 	if s.owner == "us":
@@ -2176,7 +2187,7 @@ func _show_won() -> void:
 		v.add_child(btn("Keep playing as before", close_modal))
 
 func _show_lost() -> void:
-	var v := _modal("The mountain is quiet", "%s stood for %d days. The mist has taken the steps back." % [g.sect, int(g.time / Data.DAY) + 1])
+	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1])
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
 
 func show_title(can_continue: bool) -> void:

@@ -46,7 +46,10 @@ static func slots() -> Dictionary:
 		out["flags/" + e] = BeastView.FLAG
 	for n: String in Zodiac.ORDER: out["signs/" + n] = Vector2i(80, 80)
 	for n: String in Tenets.LIST: out["tenets/" + n] = Vector2i(96, 96)
-	for n: String in Data.ELS: out["essences/" + n] = Vector2i(80, 80)
+	for n: String in Data.ELS:
+		out["essences/" + n] = Vector2i(80, 80)
+		out["veins/" + n] = Vector2i(96, 96)
+	for n: String in Concord.SMALL.keys() + ["throne"]: out["seals/" + n] = Vector2i(96, 96)
 	for n: String in Essence.LEGENDS: out["anchors/" + n] = Vector2i(112, 112)
 	for n: String in Refit.LIST:
 		out["buildings/spec-%s-inside" % n] = Studio.room_size({"type": Refit.LIST[n].type})

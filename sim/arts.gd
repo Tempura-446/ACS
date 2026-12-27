@@ -122,6 +122,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	add.call(Lineage.sums(d))
 	add.call(Essence.sums(g))
 	add.call(Tenets.sums(g))
+	add.call(Concord.sums(g, d))
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
 	d.hp = minf(d.hp, Person.max_hp(d))
