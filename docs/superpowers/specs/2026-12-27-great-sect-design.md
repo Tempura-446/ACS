@@ -127,6 +127,20 @@ hall, wings that answer each other, courts closed by walls, one paving under it 
   grow with the distance.
 - Sixty to seventy places instead of about twenty-five. New kinds: great cities, passes, ferries, hot springs, old battlefields, caves, islands, hermitages, spirit
   woods, monasteries, demon dens, old gates that carry far, and a market that wanders.
+- **Twenty other sects 二十宗门** (agreed: 10 righteous, 8 demonic, 2 neutral; the twelve of today stay, the Drowned Bell among them with a sunken temple of its own, and eight join them):
+
+  | | Righteous 正道 | Demonic 魔道 | Neutral | Together |
+  | --- | --- | --- | --- | --- |
+  | Overlords 霸主 | 1 | 2 | 0 | 3 |
+  | Great sects | 4 | 4 | 1 | 9 |
+  | Small sects | 5 | 2 | 1 | 8 |
+  | | 10 | 8 | 2 | 20 |
+
+  The righteous are more, the demonic are stronger one by one. Two sects to a province, three in two of them; the small ones near home, the overlords far off.
+- **Each has a mountain of its own**, laid out by hand in its own style with the plans of section 11, varied by the game's seed and made when it is first
+  needed, so saves stay small. What a sect builds, loses and rebuilds is kept and can be seen on the next visit.
+- **They go on developing**: treasury, buildings, recruits, heirs, wars, leagues and falls, by rules, not by living a hundred lives each. Four to six people of each
+  are real persons with names, faces and memories. Only sects that are near, known or at odds with us make news.
 - **Provincial affairs 州中大事**: every province has troubles and chances that run on without us and end differently when we take a hand.
 - The unknown lies under mist, and scouts, maps, envoys and rumours lift it.
 - Games already begun keep every place they know; the world grows around it.

@@ -32,7 +32,8 @@ jobs:
       - name: Tests
         run: |
           godot --headless --import
-          godot --headless -s tests/run.gd
+          # The whole suite in sixteen shares, as many side by side as there are cores. Each has a folder for its own saves.
+          seq 0 15 | xargs -P "$(nproc)" -I{} sh -c 'mkdir -p "$RUNNER_TEMP/share{}"; if XDG_DATA_HOME="$RUNNER_TEMP/share{}" godot --headless -s tests/run.gd -- part {} 16 > "$RUNNER_TEMP/share{}.log" 2>&1; then echo "share {}: $(tail -1 "$RUNNER_TEMP/share{}.log")"; else cat "$RUNNER_TEMP/share{}.log"; exit 1; fi'
       - name: Bot playthrough
         run: godot --headless -s tests/run.gd -- bot 1
       - name: Build APK

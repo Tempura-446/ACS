@@ -20,7 +20,12 @@ func _init() -> void:
 		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
 		var share: Array = [int(args[1]), int(args[2])] if args.size() == 3 and args[0] == "part" else [0, 1]
 		var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
-		for i in tests.size(): if i % share[1] == share[0]: call(tests[i])
+		for i in tests.size():
+			if i % share[1] != share[0]: continue
+			var from := Time.get_ticks_msec()
+			call(tests[i])
+			var took := (Time.get_ticks_msec() - from) / 1000.0
+			if took > 8: print("  slow: %s %.1f s" % [tests[i], took])
 	print("%d checks, %d failed" % [count, failed])
 	quit(1 if failed else 0)
 
@@ -7683,6 +7688,15 @@ func test_guardians() -> void:
 	ok(g.four.qilin and g.event.k == "qilin", "four seals bring the Qilin")
 	Events.choose(g, 0)
 	ok(g.event.is_empty() and g.disciples.all(func(d: Dictionary) -> bool: return d.insight >= 30), "and it gives what was asked")
+
+func test_a_paper_is_no_excuse() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	var m := Board.make(g, Board.BOSS, "gather", "wood", 4, 2)
+	var tree := func(t: Dictionary) -> bool: return not t.is_empty() and g.nodes.any(func(n: Dictionary) -> bool: return n.id == t.extra.node and n.kind == "tree")
+	ok(tree.call(Board.task(g, d, m)), "a paper asking for timber sends them to a tree")
+	g.four.vow = {"until": g.time + Data.DAY}
+	ok(not tree.call(Board.task(g, d, m)), "but not while the promise holds")
 
 func test_promise_keeps_the_trees() -> void:
 	var g := _starred()

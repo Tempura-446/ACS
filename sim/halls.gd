@@ -193,7 +193,9 @@ static func leaning(d: Dictionary) -> Dictionary:
 	var best := {}
 	for j: String in JOBS:
 		var k: String = JOBS[j].skill
-		best[JOBS[j].hall] = maxf(best.get(JOBS[j].hall, 0.0), d.skills[k] * 0.1 + d.flair.get(k, 0) * 0.12)
+		# Letters and maps need a scholar now and then, but a scholar belongs among the books.
+		var much := 0.6 if k == "lore" and JOBS[j].hall != "scripture" else 1.0
+		best[JOBS[j].hall] = maxf(best.get(JOBS[j].hall, 0.0), (d.skills[k] * 0.1 + d.flair.get(k, 0) * 0.12) * much)
 	for h: String in out: out[h] += best[h]
 	return out
 
