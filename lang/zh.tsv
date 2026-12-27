@@ -449,7 +449,6 @@ Earth tier, %s grade	地阶%s
 Heaven tier, %s grade	天阶%s
 %s tier, %s grade	%s，%s
 %s grade %s	%s%s
-The master gave me %s	掌门给了我%s
 %s brought back a manual, %s, and copied it for our shelves.	%s带回一本秘籍，%s，又给咱们的架子抄了一本。
 %s came home with a manual and is reading it alone.	%s带回一本秘籍，正一个人看。
 %s came home with %s, and means to keep it.	%s带着%s回来，打算自己留着。
@@ -472,7 +471,6 @@ The %s bought %s before the ink was dry.	%s买下了%s，墨都还没干。
 Left to %s by %s	留给%s的，%s留的
 %s left %s to %s.	%s把%s留给了%s。
 %s finished %s, a %s.	%s做成了%s，%s。
-I made %s with these hands	我亲手制成%s
 Wood splits earth	木克土
 Earth dams water	土克水
 Water drowns fire	水克火
@@ -501,7 +499,6 @@ Stifled by the %s nearby	旁边的%s克它
 %s nearby	旁边有%s
 Blessed	大吉
 Auspicious	吉
-Fair	平
 Ill-omened	凶
 Bone	根骨
 How much the body can take. Each point above ten: health +2.5%, damage taken -0.4%, and a longer life.	身子扛不扛得住。十点以上，每点：气血 +2.5%，受伤 -0.4%，活得也长。
@@ -826,7 +823,6 @@ Every book in the library at {place} was found open at the page with the mistake
 A monk at {place} has been smiling for eleven days and will only say, \"Oh, of course.\"	{place}有个和尚笑了十一天，只肯说一句：「哦，原来是这样。」
 At {place} there is a reading room with one chair. The lamp is lit. It has been waiting.	{place}有间书房，只有一把椅子。灯亮着。它一直在等。
 The book lies open. As you lean in, it begins to read you, starting with the parts you skip.	书摊开着。你凑过去看，它就开始读你，从你想跳过去的那几页读起。
-Chapter one: somebody who thinks they are in chapter nine.	第一章：有人以为自己已经到了第九章。
 Do go on. I was just getting to know your flaws.	接着说。你的毛病，我刚认识了几个。
 Your people underline too much. But they read.	你的人爱在书上乱画。不过，他们肯看书。
 You skipped something this morning. You know which thing.	今早你跳过了一件事。是哪件，你知道。
@@ -1550,7 +1546,6 @@ Reach the fourth goal first	得先达成第四个目标
 Choose who goes	选谁去
 Three at most	最多三个人
 Someone must stay home	家里得留人
-The valley is under attack	山谷正被人攻打
 They are standing under the storm	正站在劫云底下呢
 Let it settle for %d hours	再歇%d小时
 Nothing new there for %d days	%d天里，那儿没有新东西
@@ -3471,7 +3466,6 @@ The steadiest of them	最稳的那个
 I will	我来
 They fight soundly without you. They miss about half of what the enemy captain is up to.	你不在，他们也打得稳。只是对面首领想干什么，约有一半看不出来。
 Orders appear at the foot of the screen when they come.	打起来时，号令在画面下方。
-Formation	阵法
 Let them choose from what the scouts say	让他们照探子说的自己选
 Your own hand, once in each raid	你亲自出手，每回来犯一次
 Where they stand	站在哪儿
@@ -4266,7 +4260,6 @@ If we lose, it costs up to 15 spirit stones and a bad wound. Win or lose, they w
 Open the armoury	打开兵器库
 %d attackers have fallen to it.	有%d个敌人倒在它底下。
 One attacker has fallen to it.	有一个敌人倒在它底下。
-Day %d. %s.	第%d天。%s。
 %s, the spirit inside 器灵	%s，里头的灵
 It has chosen %s, and is %s.	它选了%s，%s。
 It has not chosen anyone yet.	它还没选人。
@@ -7687,7 +7680,6 @@ Up before the sun	闻鸡而起
 An hour of silence	静修之时
 Nobody eats alone	同席而食
 Never without a blade	剑不离身
-Not while you are away	你不在，不行
 Needs a great hall	得有大殿
 Everyone is on the way	大家正往这儿来
 Only by day, well before the evening	只能在白天，要早早赶在傍晚以前
