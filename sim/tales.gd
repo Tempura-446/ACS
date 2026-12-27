@@ -534,9 +534,8 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		Sim.say(g, "%s joins the sect." % r.name, "good", r.id)
 	if o.has("student") and who:
 		var r: Dictionary = e.recruit
-		r.master = who.id
-		who.student = r.id
-		Person.change_bond(g, who, r, 40)
+		Person.change_bond(g, who, r, 30)
+		Lineage.take(g, who.id, r)
 		Mind.remember(g, r, "taught", "%s found me and brought me home" % Lives.short(who), 9, who.id)
 	if o.has("part") and who: Lives.part(g, who)
 	if o.has("raid"):

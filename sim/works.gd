@@ -19,7 +19,7 @@ const GIVES := {
 	"dorm": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "law": ["force", "seat"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -68,6 +68,10 @@ static func gains(type: String, n: int) -> Array:
 				out.append("Those who come to the gate have %d%% better roots" % Court.GIFTED[n])
 				out.append("A talk on the Dao gives +%d%% Qi for a day" % Court.TALK[n])
 				out.append("Up to %d seats for each post" % Court.SEATS[n])
+			"lecture":
+				out.append("Room for %d hearers" % Lecture.SEATS[n])
+				out.append("Everyone may have %d more pupils" % n)
+				out.append("Room for %d peaks" % mini(Lineage.MOST, n + 1))
 			"ward": out.append("Softens the lightning by %d points more" % WARD[n])
 	out.append("Takes %d%% more to wreck" % roundi((FIRM[n] - 1) * 100))
 	return out

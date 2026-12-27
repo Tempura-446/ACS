@@ -9,7 +9,7 @@ const DOING := {
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
-	"court": "Standing in the great hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
+	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -296,7 +296,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "build", 0.006)
 			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
-		"court", "penance": t.left -= 1
+		"court", "penance", "lesson": t.left -= 1
 		"farm":
 			t.left -= speed
 			Person.learn(d, "farm", 0.006)

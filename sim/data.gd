@@ -49,6 +49,7 @@ const ROOMS := {
 	"frost": {"name": "Frost chamber", "w": 3, "h": 2, "el": "water", "units": 16, "extra": {"spirit": 4}, "cap": 2, "unlock": 8, "desc": "A hall for sitting in bitter cold. Water laws gather Qi best here, and those who temper the body come for the pain."},
 	"kiln": {"name": "Fire chamber", "w": 3, "h": 2, "el": "fire", "units": 16, "extra": {"spirit": 4}, "cap": 2, "unlock": 8, "desc": "A hall over a coal bed. Fire laws gather Qi best here. It warms the rooms beside it all winter."},
 	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
+	"teach": {"name": "Teaching hall", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 2}, "cap": 0, "unlock": 7, "desc": "One speaks here and many listen, and each hears something else. Lines of teachers and pupils begin here, and peaks of their own."},
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }

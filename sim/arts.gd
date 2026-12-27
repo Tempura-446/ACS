@@ -119,6 +119,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	add.call(Flesh.sums(d))
 	add.call(Golden.sums(d))
 	add.call(Zodiac.sums(g, d))
+	add.call(Lineage.sums(d))
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
 	d.hp = minf(d.hp, Person.max_hp(d))

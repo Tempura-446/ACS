@@ -124,7 +124,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.get("spur", 0) > 0: v *= 1.2
 	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
-	return v * (1.0 + sum(d, "work"))
+	return v * (1.0 + sum(d, "work")) * Lineage.pace(d, skill)
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
 	d.skills[skill] = minf(20.0, d.skills[skill] + xp * (1.0 + 0.4 * d.flair[skill]) * maxf(0.5, 1.0 + 0.04 * Stats.edge(d, "wit")) / (1.0 + d.skills[skill] * 0.6))
@@ -226,6 +226,7 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 	Kin.gone(g, d, died)
+	Lineage.gone(g, d, died)
 	g.disciples.erase(d)
 	Peak.here(g).erase(d)
 	Husk.adrift(g, d, died)

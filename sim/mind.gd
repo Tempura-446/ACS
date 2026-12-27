@@ -155,12 +155,12 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		var f := feeling(g, d, o)
 		var chat: float = 0.25 + t.social * 0.55 + clampf(f, -40, 60) * 0.006
 		if _wished(d, "chat", o.id): chat += 0.9
-		if o.id in [d.partner, d.student, d.master]: chat += 0.4
+		if o.id in [d.partner, d.student, d.master] or o.master == d.id: chat += 0.4
 		out.append({"kind": "chat", "prio": chat, "pos": at, "left": 26, "extra": {"with": o.id, "tries": 0}})
 		if d.hp > Person.max_hp(d) * 0.8 and o.hp > Person.max_hp(o) * 0.8 and g.goal >= 6:
 			out.append({"kind": "spar", "prio": 0.15 + t.brave * 0.4, "pos": at, "left": 36, "extra": {"with": o.id, "tries": 0}})
 		if d.stage >= 2 and o.stage + 1 < d.stage and f > -20:
-			out.append({"kind": "teach", "prio": 0.7 + t.social * 0.4 + (0.6 if o.id == d.student else 0.0), "pos": at, "left": 40, "extra": {"with": o.id, "tries": 0}})
+			out.append({"kind": "teach", "prio": 0.7 + t.social * 0.4 + (0.6 if o.master == d.id else 0.0), "pos": at, "left": 40, "extra": {"with": o.id, "tries": 0}})
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
@@ -316,7 +316,7 @@ static func together(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	o.task = {}
 
 static func _topic(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -> Dictionary:
-	if t.kind == "teach" and o.id == d.student: return {"id": "student"}
+	if t.kind == "teach" and o.master == d.id: return {"id": "student"}
 	if t.kind != "chat": return {"id": t.kind}
 	if t.get("peace", false): return {"id": "mend"}
 	if d.demon > 65 and feeling(g, d, o) > 20: return {"id": "demon"}
@@ -414,11 +414,13 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			Person.change_bond(g, d, o, -5 if low.traits.has("proud") else 5)
 		"teach":
 			var deep := 2.0 if d.path == "heart" else 1.0
-			if o.id == d.student: deep += 0.5
+			if o.master == d.id:
+				deep += 0.5
+				Lineage.soak(g, o, 0.08)
 			o.insight = minf(100, o.insight + 4 * deep)
 			Cultivation.gain(g, o, 10 * deep)
 			# A teacher's own arts, even secret ones, pass to a student.
-			if o.id == d.student: for id: int in d.forms.keys() + ([d.heart] if d.heart >= 0 else []):
+			if o.master == d.id: for id: int in d.forms.keys() + ([d.heart] if d.heart >= 0 else []):
 				if d.forms.get(id, 100.0) >= 40 and Arts.learn(g, o, id):
 					Sim.say(g, "%s has passed %s on to %s." % [d.name, g.arts[id].name, o.name], "good", o.id)
 					break

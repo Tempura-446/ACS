@@ -170,13 +170,14 @@ of RimWorld and Slay the Spire comes from search summaries.
   carved characters.
 - **Done when**: the computer player wins easily on the first step and seldom on the ninth, and loses to its own mistakes rather than to one bad roll.
 
-### 0.25.0, teacher and pupil 师承
+### 0.25.0, teacher and pupil 师承, done by Claude
 
 - **Claude**: a teaching hall 传功堂, where the master or an elder teaches many at once and what is heard depends on the hearer. Lines of teaching: a pupil
   takes a teacher, inherits part of an art, and a line has a name, a manner and a quarrel with the next one. Elders open peaks of
   their own, each with a bent and its own wishes. Peaks compete, and the master keeps the peace or does not.
 - **Gemini**: the teaching hall, a banner for each peak, and a family tree of teachers.
 - **Done when**: after three generations one can tell from a fighter who taught their teacher.
+- **Built**: `sim/lineage.gd` (manners, lines, peaks, quarrels), `sim/lecture.gd` (the hall), pages in `ui/lineage_page.gd` and `ui/lecture_page.gd`, the tree in `ui/teachers_view.gd`.
 
 ### 0.26.0, ways of a sect 道统
 

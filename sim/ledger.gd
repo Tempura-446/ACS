@@ -36,6 +36,8 @@ const DEEDS := {
 	"end": ["The last line", "Reach an ending of the long scroll"],
 	"ends": ["Every way it can go", "See all the endings of the long scroll"],
 	"hard": ["Merciless", "Bring someone to Golden Core on Merciless"],
+	"third": ["Whose hand is that?", "Have a pupil of a pupil of a founder"],
+	"peaks": ["Many peaks", "Have three peaks on one mountain"],
 	"sky": ["The first heaven", "Win under the first of the nine heavens"],
 	"nine": ["Above the ninth", "Win under the ninth heaven"],
 	"whole": ["Nobody left behind", "Win without losing anyone"],
@@ -91,6 +93,8 @@ static func _did(g: Dictionary, id: String) -> bool:
 		"end": return g.story.get("ending", "") != "" or not Cycle.open().is_empty()
 		"ends": return Scroll.ENDS.keys().all(func(k: String) -> bool: return k in Cycle.open() or k == g.story.get("ending", ""))
 		"hard": return g.hard == 2 and g.won
+		"third": return g.lineage.lines.values().any(func(l: Dictionary) -> bool: return l.deep >= 3)
+		"peaks": return Lineage.peaks(g).size() >= 3
 		"sky": return g.won and g.heaven.step >= 1
 		"nine": return g.won and g.heaven.step >= 9
 		"whole": return g.won and g.fallen.is_empty()
