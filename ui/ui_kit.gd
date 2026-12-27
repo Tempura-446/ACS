@@ -24,6 +24,8 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 		var to: int = int(a.get("to", -99))
 		if to >= 0:
 			people_keys["d%d" % to] = true
+		elif to in [-27, -28, -29, -30]:
+			people_keys[str(a.get("key", ""))] = true
 		elif to in [-5, -6]:
 			people_keys["m%d" % to] = true
 		elif to == -13:

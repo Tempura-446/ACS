@@ -94,6 +94,16 @@ static func asks(g: Dictionary) -> Array:
 	for c: Dictionary in g.justice.cases:
 		var by := Person.find(g, c.who)
 		if by: add.call("case%d" % c.id, "%s is accused" % by.name, -20)
+	if Halls.open(g):
+		for c: Dictionary in g.life.circles:
+			if c.want: add.call("circle%d" % c.id, "They ask for something: %s" % c.name, -27, ([["Grant it", "grant"]] if Circles.problem(g, c) == "" else []) + [["Say no", "refuse"]])
+		for x: Dictionary in Debts.sour(g):
+			add.call("owed%d" % x.id, "%s does not pay %s back" % [Lives.short(Person.any(g, x.from)), Lives.short(Person.any(g, x.to))], -28, [["Let them work it off", "work"]] + ([["Pay their %d" % ceili(x.owe), "pay"]] if g.stock.spirit >= x.owe + 1 else []))
+		if Contest.now(g) and g.life.contest.word < 0 and g.life.contest.bet < 0: add.call("small%d" % g.life.contest.day, "Two are left in the small contest", -29)
+		var halls: Array = Halls.HALLS.keys()
+		for i: int in halls.size():
+			var two := Heads.rivals(g, halls[i])
+			if two: add.call("chair%d" % i, "Two people want to lead the %s" % Halls.HALLS[halls[i]].name, -30, [[Lives.short(two[0]), "first"], [Lives.short(two[1]), "second"]])
 	if Demonic.astir(g):
 		var sure := Person.find(g, g.dark.sure)
 		if sure: add.call("dark%d" % sure.id, "%s walks the demonic way" % sure.name, -11, [["Say it to their face", "face"]])
@@ -156,6 +166,11 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"rank": Lives.promote(g, d)
 		"cup": g.cup.who = champion(g).id
 		"hands": return Outer.call_for(g)
+		"circle": return Circles.answer(g, Circles.find(g, int(a.key.trim_prefix("circle"))), what) != ""
+		"owed": return Debts.settle(g, Debts.find(g, int(a.key.trim_prefix("owed"))), what)
+		"chair":
+			var hall: String = Halls.HALLS.keys()[int(a.key.trim_prefix("chair"))]
+			return Heads.seat(g, hall, Heads.rivals(g, hall)[0 if what == "first" else 1].id)
 		"idle": while Outer.idle(g) > 0: Outer._place(g)
 		"flags": return Flags.mend(g)
 		"pillar": return Aegis.mend(g)
@@ -182,7 +197,7 @@ static func simple(g: Dictionary) -> Array:
 	for a: Dictionary in asks(g):
 		if a.acts.is_empty(): continue
 		match (a.key as String).rstrip("0123456789"):
-			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "pillar", "jar": out.append([a, a.acts[0][1]])
+			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "pillar", "jar", "owed": out.append([a, a.acts[0][1]])
 			"raise": if Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: out.append([a, "yes"])
 			"pray":
 				var how := _pray(g, a)
@@ -405,6 +420,9 @@ const LESSONS := {
 	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
 	"concord": ["The wide world 天下大势", "The world has noticed us. Three great veins are worth more than any field, small sects look for a lord, and the throne wants its tax. Every thirty days all sects sit down and vote. Three condemnations end a sect, and leading them all three times is a victory without a sword.", "concord"],
 	"guest": ["The guest court 迎客院", "Envoys stay here, warm their sect to us and vote as friends. A hostage keeps their whole sect quiet. And now and then a guest counts the steps to the store room.", "guest"],
+	"bazaar": ["The disciples' market 弟子坊市", "On payday evenings people sell each other pills, old gear and things nobody can name. You may buy there too, take a share, or forbid it. Gear and medicine now find those who need them without you.", "life"],
+	"circles": ["Circles 小团体", "People who like each other band together. A circle works well, lends money and covers for its own. A large one wants to be heard: grant it, talk to them, or say no and live with that.", "circles"],
+	"heads": ["Those who lead 堂主", "Every hall can be told what matters and given a purse. Whoever leads it does it in their own manner, and elders have wishes of their own.", "heads"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -451,6 +469,9 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"aegis": return Aegis.open(g)
 		"charts": return Aegis.open(g) and (g.aegis.laid or g.charts.offers or not g.charts.ware.is_empty())
 		"justice": return Justice.open(g)
+		"bazaar": return Bazaar.open(g) and Bazaar.on(g)
+		"circles": return not g.life.circles.is_empty()
+		"heads": return Halls.open(g) and Person.folk(g).size() >= 12 and Halls.HALLS.keys().any(func(k: String) -> bool: return not Elders.leader(g, k).is_empty())
 		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)

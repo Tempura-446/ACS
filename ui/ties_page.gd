@@ -47,6 +47,7 @@ func show(d: Dictionary) -> void:
 	Kin.daily(g)
 	if Kin.tree(g, d.id).reduce(func(n: int, r: Array) -> int: return n + r.size(), 0) > 1: h.body.add_child(h.btn("Family tree", func() -> void: tree(d.id)))
 	h.lines.part(d)
+	h.life.part(d)
 	h.body.add_child(h.section("You"))
 	var mine := "Married to you" if d.get("spouse", false) else ("Your child" if d.get("mine", false) else "")
 	h.body.add_child(h._card(h.row([Portrait.make(Master.face(g), 52), h.col([h.row([h.lab(mine if mine else Lives.loyal_text(d), 17, Look.TEXT, true), h.lab(str(int(d.loyal)), 17, Look.GOLD, true, false)]), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 8)], 4)], 10), func() -> void:

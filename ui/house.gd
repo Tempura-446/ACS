@@ -446,12 +446,13 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 	match r.type:
 		"dorm", "long":
-			for x: float in ([7, w - 35] if r.type == "dorm" else [7, 47, 103, 143]):
-				box(ci, x, 8, 0, 28, 50, 8, wood)
-				box(ci, x + 2, 24, 8, 24, 33, 4, Color("3a6a9c") if x < 20 else Color("b04a38"))
-				box(ci, x + 4, 11, 8, 20, 10, 5, Color("efe6cd"))
-			box(ci, w / 2 - 6, 6, 0, 12, 12, 13, wood.lightened(0.1))
-			ci.draw_circle(p3(w / 2, 12, 18), 3.4, Color("ffcf6a"))
+			# As many beds as the room counts, where `Beds` puts the sleepers.
+			var n := Works.seats(r)
+			for i in n:
+				var b := Beds.place(r.type, n, i)
+				box(ci, b.position.x, b.position.y, 0, b.size.x, b.size.y, 7, wood)
+				box(ci, b.position.x + 1.5, b.position.y + 13, 7, b.size.x - 3, b.size.y - 14, 3, Color("3a6a9c") if i % 3 == 0 else Color("b04a38"))
+				box(ci, b.position.x + 3, b.position.y + 2, 7, b.size.x - 6, 9, 4, Color("efe6cd"))
 		"kitchen":
 			box(ci, w - 42, 6, 0, 36, 22, 16, Color("a89f8c"))
 			disc(ci, w - 24, 17, 17, 10, Color("2a2623"))

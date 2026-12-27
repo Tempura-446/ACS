@@ -46,6 +46,7 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `simples/<name>.png`, `eggs/<element>.png` | 32 x 32 | Rare herbs, `core_<element>`, `star` iron, and eggs. |
 | `stuff/<material>.png` | 64 x 64 | What a piece is made of: cold, copper, meteor, mystic, thunder, ironwood, bone, horn, icesilk, spider, firefeather, clay. |
 | `arts/<school>.png` | 64 x 64 | The book of a form, by its school: sword, saber, palm, finger, spear, step, body, sound, soul, array. Without one, the book in the colour of its element is shown. |
+| `sprites/stall0.png` to `sprites/stall3.png` | 96 x 128 | A stall on the evening of the disciples' market, foot at (48, 112), transparent: four different ones with an awning, a table of goods and a lantern. Until then a plain one is drawn by the code. |
 | `arts/<key>.png` | 64 x 64 | One named book, by its key in `Canon.HEARTS` or `Canon.FORMS`. It comes before the picture of its school. |
 | `relics/made-<kind>.png` | 112 x 112 | A masterwork of our own smiths, with its own background. |
 | `essences/<element>.png` | 80 x 80 | The five materials, transparent like the items: wood a leafing bough, fire a small flame that burns alone, earth a handful of living soil, metal a lump of ringing iron, water a deep pearl. |

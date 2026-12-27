@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.32.0`)
+## Latest Release (`v0.33.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.32.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.32.0/Cloudroot-0.32.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.32.0/Cloudroot-0.32.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.33.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.33.0/Cloudroot-0.33.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.33.0/Cloudroot-0.33.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.33.0, a sect that lives by itself 门中百态**: People trade at an evening market, heal and lend to each other, form circles that want to be heard, and fight small contests for a place in the inner court. Every hall can be told what matters and given a purse, and elders have wishes of their own.
 - **v0.32.0, arts and heart methods 功法心法**: Forty heart methods with nine layers, a condition and a price each. Follow two at once, and hope that they get along. Ten schools of forms that ask for the right weapon, arts that other sects guard and use against you, books with holes in them, words on cave walls, and two arts made into one that carries your name.
 - **v0.31.0, a hundred arms 百兵谱**: Eighteen families of weapon that each fight in their own way, clothes for five parts of the body, ten sets that wake, twelve rare materials and fifty pieces with a name and a story. Temper a blade, write on it, mend it, and carry it long enough that it answers back.
 - **v0.30.0, the nine provinces 九州**: A world four times as large, with nine provinces, 45 new places and twenty sects, each on a mountain drawn for it alone. They build, quarrel, fall and pass on the high seat without you. Settle a flood, a plague or a tomb that opened from the inside, and open far gates to bring the edges of the world close.
