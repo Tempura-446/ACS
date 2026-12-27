@@ -7439,13 +7439,13 @@ func _words(v: Variant, key: String, out: Array) -> void:
 
 func test_story_chinese() -> void:
 	Zh.turn(true)
-	var latin := RegEx.create_from_string("[A-Za-z]{2}|%")
+	var latin := RegEx.create_from_string("[A-Za-z]{2}|(?<!\\d)%")
 	# The master's children have the master's house name, and friends use the given one.
 	for full: String in Master.NAMES:
 		for w: String in full.split(" "): ok(latin.search(Zh.of(w)) == null, "%s has its Chinese" % w)
 		ok(Zh.of(full).ends_with(Zh.of(full.get_slice(" ", 1))), "%s is one name" % full)
 	var long := "Lanzhi, Minglu, Zhiyao, Haoran and Kesong lie in the grass below the Drowned Bell. We have the edge. The scouts say they are watching the main stair most closely, and are 70% sure of it.\nIn the yard they drill the Tortoise Formation 玄武阵.\nThey have not forgotten how we came the last time."
-	ok(latin.search(Zh.of(long).replace("70%", "")) == null, "a long report is read to its end: " + Zh.of(long))
+	ok(latin.search(Zh.of(long)) == null, "a long report is read to its end: " + Zh.of(long))
 	var n := 0
 	for book: Variant in [Scroll.CHAPTERS, Scroll.MARKS, Scroll.FOES, Scroll.ACTS, Scroll.WATCH, Scroll.SCENES, Scroll.HEART, Scroll.FATES, Scroll.ENDS, Scroll.STARTS]:
 		var out := []
@@ -7454,7 +7454,7 @@ func test_story_chinese() -> void:
 			var said := t.replace("%s", "Xueyi").replace("%d%%", "12%").replace("%d", "12").replace("%%", "%")
 			var zh := Zh.of(said)
 			n += 1
-			ok(latin.search(zh.replace("12%", "")) == null and zh != "", "said in Chinese: %s => %s" % [said, zh])
+			ok(latin.search(zh) == null and zh != "", "said in Chinese: %s => %s" % [said, zh])
 	ok(n > 400, "all of it (%d)" % n)
 	var g := staffed(5, 6, 4)
 	Story.begin(g)
