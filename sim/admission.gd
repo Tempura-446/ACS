@@ -84,7 +84,7 @@ static func pull(g: Dictionary) -> Array:
 	var all: Array = g.disciples
 	var mood: float = all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size())
 	return [["The mountain is there for everyone to see", 1.0], ["Our name", minf(3.0, g.fame / 25.0)], ["Those who live here tell others about it", minf(3.0, all.size() / 15.0)],
-		["People are happy here" if mood >= 50 else "People are not happy here", clampf((mood - 50) / 12.0, -2, 1.5)]]
+		["People are happy here" if mood >= 50 else "People are not happy here", clampf((mood - 50) / 12.0, -2, 1.5)]] + ([["The grounds look like a great sect's", Layout.DRAW[Layout.step(g)]]] if Layout.step(g) else [])
 
 ## Between the great days people come in twos and threes, and the gate sees to them by the master's rule.
 static func _drift(g: Dictionary) -> void:

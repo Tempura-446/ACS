@@ -182,6 +182,7 @@ class FakeValley extends Node2D:
 class FakeMain extends Node:
 	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
 	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
+	var free_hand := false
 	var playing := true
 	var speed := 1
 	var pace := 0

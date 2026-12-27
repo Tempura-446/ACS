@@ -184,6 +184,7 @@ static func stamp(g: Dictionary) -> void:
 	if hung(g): mood.append(["A treasure in the great hall", HUNG])
 	if rule and RULES[rule].get("mood", 0): mood.append([RULES[rule].name, RULES[rule].mood])
 	mood.append_array(Justice.mood(g))
+	mood.append_array(Layout.mood(g))
 	var teeth := Justice.teeth(g)
 	for d: Dictionary in Person.everyone(g): d.court = {"rule": rule, "mood": mood, "teeth": teeth}
 

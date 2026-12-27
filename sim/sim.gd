@@ -234,6 +234,7 @@ static func step(g: Dictionary) -> void:
 		Outer.hourly(g)
 		Afoot.hourly(g)
 		Myself.hourly(g)
+		Layout.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -490,6 +491,9 @@ static func unstaffed(g: Dictionary) -> String:
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
 static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 9) -> Vector2i:
+	if Layout.drawn(g) and but < 0:
+		var kept := Layout.spot(g, type)
+		if kept.x >= 0: return kept
 	var c := World.center(g)
 	var best := c
 	var top := -1e9

@@ -6690,7 +6690,7 @@ Race them	下水竞渡
 Send rice dumplings	送粽子
 Lose 8 rice, fame +2, and every village thinks better of us	失去 8 灵米，名望 +2，各村更敬重我宗
 Hang herbs over the doors	门悬艾草
-Lose 5 herbs. Nobody falls ill with heat or cold before winter	失去 5 灵草。入冬之前，无人因寒暑染病
+Up to 5 herbs, as many as there are. Nobody falls ill with heat or cold before winter	至多耗去 5 灵草，有多少用多少。入冬之前，无人因寒暑染病
 The dogs lie flat. The bell rope is too hot to hold, and a line of carters has stopped in the shade of our gate because there is no other.	狗都趴平了。钟绳烫得握不住，一队车夫停在我宗山门的阴影里，因为别处没有阴凉。
 Cold tea for the road	施凉茶
 Lose 4 herbs, fame +4	失去 4 灵草，名望 +4
@@ -10649,3 +10649,78 @@ Behind closed doors	闭关静修
 You are not fit to travel yourself	你眼下不宜远行
 Might %d	战力 %d
 Daily life	日常
+The plan of the sect 宗门规制	宗门规制
+The plan of the sect	宗门规制
+Lay the sect out round one long way: a gate, a square, wings that answer each other.	以一条中轴布局全宗：山门、广场，两翼殿宇遥相呼应。
+One long way	中轴九进
+one long way	中轴九进
+From the gate straight up to the great hall, court after court. The oldest plan there is, and nobody has ever walked up it slouching.	自山门直上大殿，一进复一进。此乃最古之制，从无人敢弓腰驼背走上去。
+Three courts side by side	三院并立
+Work on one side, study on the other, and the great hall between them where it can hear both.	一侧百工，一侧研修，大殿居中，两边动静尽入耳中。
+The walled garden	深院小筑
+Everything within a few steps of everything else. For narrow valleys, and for people who like to hear dinner being cooked.	诸般屋舍，数步可至。宜于狭谷，亦宜于爱听灶上动静之人。
+Grown as it came	随地而建
+Laid out	初具规制
+A great sect's grounds	大派气象
+Seen from the clouds	云上可观
+The plan of the sect is drawn 宗门规制: %s.	宗门规制已定：%s。
+Whoever comes up the way slows down and looks. The grounds of the sect: %s.	凡登山者，无不缓步驻足。宗门规制：%s。
+The builders take down the %s, to put it up again where the plan has it.	工匠拆下%s，将依规制另地重建。
+The great hall at the end of the way	大殿居中轴之首
+Buildings where the plan has them	屋舍合乎规制
+Wings that answer each other	两翼对称
+Paved ways	道路铺设
+A closed court	院墙合围
+Lamps and lions beside the way	道旁灯火石狮
+Stands where the plan has it	合乎宗门规制
+The grounds look like a great sect's	宗门气象不凡
+The grounds are a joy to walk	山中布局，行之心悦
+Gold and chalk lines on the ground show where the plan wants what. A building of the same size will do as well. Nothing is lost by building elsewhere.	地上金线与白线，标明规制所定之处。同等大小的屋舍亦可代之。建于别处，并无损失。
+Order %d of 100	规整 %d／100
+Feng shui %+d for what stands in the plan. Mood %+d. More people find their way to us.	合乎规制者风水 %+d，众人心境 %+d，慕名而来者更多。
+From 25 on, the plan helps feng shui, mood and fame.	满 25 之后，规制有益风水、心境与名望。
+The stores and the builders	库房与工匠
+Pave the ways	铺设道路
+Raise the wall	修筑院墙
+Set up lamps and lions	安放灯火石狮
+Move our halls into the plan	将旧屋迁入规制
+Under way	进行中
+One after another, so that the work goes on. It costs only time. Sown fields wait for the harvest.	逐一迁移，不误日常。只费工时。已播之田，待收成后再迁。
+Touch to stop after this one.	点按则迁完此间即止。
+Still to be built	尚待兴建
+Lines on the ground	地上标线
+See it	前往察看
+Another plan	另择规制
+All of it	全部完成
+As far as the stores reach, from the great hall outwards	库存所及，自大殿向外
+Great sects are laid out before they are built: one way from the gate to the great hall, and everything else beside it. What stands already stays where it is, until you say otherwise.	大派建宗，必先定规制：自山门至大殿一道贯通，其余分列两旁。已有屋舍原地不动，待掌门发话。
+Our ground takes %d%% of it	此地可容其 %d%%
+Do without a plan	不设规制
+Our own design	自成一格
+our own design	自成一格
+Build wherever you please. No lines on the ground, and order is seen in what you make of it: halls in line, wings that match, paved doorsteps, walls and lamps.	随心而建，地上不画一线。是否规整，只看成果：殿宇成行，两翼相称，门前铺石，院墙灯火俱全。
+A great hall to look up to	大殿巍然
+Halls in line with their neighbours	屋舍成行
+Paved doorsteps	门前铺石
+Lamps, lions and other ornaments	灯火石狮等陈设
+Place freely	随意安放
+Walls round the grounds	院墙环绕
+The ring of eight signs	八卦环山
+the ring of eight signs	八卦环山
+A wall with eight sides, and the halls standing round the great hall like people round a fire. No corner for a wind, or a secret, to sit in.	外墙八面，诸殿环拱大殿，如众人围炉。煞气无角可栖，秘事无处可藏。
+Terraces up the slope	依山叠院
+terraces up the slope	依山叠院
+Four terraces, each narrower than the one below it. New people start at the bottom, and can see from there how far it is.	依山起四重台院，愈高愈窄。新入门者自最下一重起步，抬头便知前路几何。
+Halls round the water	曲水环园
+halls round the water	曲水环园
+The way to the great hall runs between two lotus ponds, and the halls look at each other across them. Quarrels sound foolish over water.	通往大殿的神道穿行于两池莲花之间，诸殿隔水相望。隔着一池清水，再大的争执也显得可笑。
+The mountain fortress	四象雄关
+the mountain fortress	四象雄关
+A wall inside a wall, and a tower at every corner. It says who may come in, and it says it before anyone has knocked.	墙内有墙，四角立塔。谁可入山，未及叩门，便已分明。
+The phoenix spreads its wings	丹凤展翅
+the phoenix spreads its wings	丹凤展翅
+The great hall is the heart, the halls rise to either side of it like feathers, and the way down to the gate is the tail.	大殿为心，诸殿如翎羽向两侧扬起，直下山门的神道便是凤尾。
+Nine courts	九宫连院
+nine courts	九宫连院
+Three times three courts, each with a wall and a door of its own, and the great hall in the one all the others lean on. Get lost once, and you know everybody.	三三九院，各有院墙门户，大殿居中，众院相倚。在里头迷一回路，全宗上下便都认得了。
+The surveyors are looking	堪舆弟子正在勘地

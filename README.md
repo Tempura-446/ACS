@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.28.0`)
+## Latest Release (`v0.29.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.28.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.28.0/Cloudroot-0.28.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.28.0/Cloudroot-0.28.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.29.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.29.0/Cloudroot-0.29.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.29.0/Cloudroot-0.29.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.29.0, laid-out grounds 宗门规制**: Choose one of nine plans for the whole sect, from one long way to a ring of eight sides, water gardens, a fortress or a phoenix with its wings spread. The plan lies on the ground as gold lines, your halls can move into it by themselves, and good order brings luck, joy and people. Or build wherever you please and be judged by your own design.
 - **v0.28.0, a sect of a hundred 百人宗门**: You walk the grounds yourself, with stats, gear and wounds, and guide, heal and spar with your own hands. The valley is four times as large, people come between the great days, halls lead themselves, and the great hall wears what the sect believes;
 - **v0.27.0, the wide world 天下大势**: Three great spirit veins that every sect wants, leagues with dues, six small sects that look for a lord, and a mortal throne that taxes, begs and falls. Every thirty days all sects sit down and vote. Lead them three times and the game is won without a war; be condemned three times and it is lost without a raid.
 - **v0.26.0, ways of a sect 道统**: Swear to up to three of twelve beliefs, laid out by chance and by what a sect has done. Each changes a rule, wants a building, draws its own kind of people, and is put to the test. Found a sword sect that lives by its duels, a sect of beasts in human form, a temple of incense, or start on the demonic way.

@@ -7696,6 +7696,157 @@ func test_guardians() -> void:
 	Events.choose(g, 0)
 	ok(g.event.is_empty() and g.disciples.all(func(d: Dictionary) -> bool: return d.insight >= 30), "and it gives what was asked")
 
+func _rich() -> Dictionary:
+	var g := Sim.new_game(8, "Cloudroot")
+	g.goal = 12
+	g.event = {}
+	for res: String in g.stock: g.stock[res] = 9999
+	return g
+
+func test_plans_hold_together() -> void:
+	for k: String in Layout.PLANS:
+		var p: Dictionary = Layout.PLANS[k]
+		var kept := Layout._kept(k, Vector2i.ZERO)
+		var clash := 0
+		for i: int in kept.size(): for j: int in i: if kept[i].intersects(kept[j]): clash += 1
+		eq(clash, 0, k + ": no two buildings share ground")
+		ok(kept.all(func(r: Rect2i) -> bool: return not (r.position.x < 2 and r.end.x > -1 and r.position.y >= 0)), k + ": nothing stands in the great way")
+		var stone := Layout.walls(k)
+		var inside := func(r: Rect2i) -> bool: return range(r.position.y, r.end.y).all(func(y: int) -> bool: return maxi(absi(r.position.x), absi(r.end.x - 1)) < Layout.reach(p, y))
+		var outside := func(r: Rect2i) -> bool: return range(r.position.y, r.end.y).all(func(y: int) -> bool: return mini(absi(r.position.x), absi(r.end.x - 1)) > Layout.reach(p, y))
+		for r: Rect2i in kept: ok(inside.call(r) or outside.call(r), "%s: %s is inside or outside, not both" % [k, r])
+		for r: Rect2i in kept: ok(not stone.any(func(t: Vector2i) -> bool: return r.has_point(t)), "%s: no wall through %s" % [k, r])
+		# On foot from the gate to the front of every building, with every wall and every hall standing.
+		var shut := {}
+		for t: Vector2i in stone: shut[t] = true
+		for r: Rect2i in kept: for y in range(r.position.y, r.end.y): for x in range(r.position.x, r.end.x): shut[Vector2i(x, y)] = true
+		var front: Array = [Vector2i(0, p.gate)]
+		var been := {front[0]: true}
+		while front:
+			var at: Vector2i = front.pop_back()
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var n := at + d
+				if been.has(n) or shut.has(n) or absi(n.x) > p.half + 6 or n.y < p.top - 2 or n.y > p.gate + 2: continue
+				been[n] = true
+				front.append(n)
+		for r: Rect2i in kept: ok(range(r.position.x, r.end.x).any(func(x: int) -> bool: return been.has(Vector2i(x, r.end.y))), "%s: one can walk up to %s" % [k, r])
+		var way := Layout.paths(k)
+		ok(way.keys().all(func(t: Vector2i) -> bool: return been.has(t)), k + ": no path leads into a wall")
+		for key: String in ["lamps", "lions", "basins", "trees"]: for v: Array in p.get(key, []): ok(not shut.has(Vector2i(v[0], v[1])) and absi(v[0]) > 1, "%s: %s %s stand free" % [k, key, v])
+		for q: Array in p.pairs: ok(Data.ROOMS[q[2]].h == Data.ROOMS[q[3]].h, k + ": wings of one height %s" % str(q))
+
+func test_layout() -> void:
+	var g := _rich()
+	eq(Layout.reckon(g), {}, "without a plan nothing is counted")
+	var pull := Admission.pull(g).size()
+	Layout.choose(g, "axis")
+	eq(Layout.step(g), 0, "a plan alone is not order yet")
+	eq(Admission.pull(g).size(), pull, "and brings nobody")
+	var fame: int = g.fame
+	for t: String in ["great", "library", "library", "hall", "hall", "dorm", "dorm", "yard", "yard", "long", "long", "field"]:
+		var p := Sim.suggest(g, t, "timber")
+		ok(Layout.empty(g).any(func(s: Dictionary) -> bool: return s.x == p.x and s.y == p.y), "%s is offered a place in the plan" % t)
+		for res: String in g.stock: g.stock[res] = 9999
+		ok(Sim.build(g, t, "timber", p.x, p.y), t + " is built there")
+	for r: Dictionary in g.rooms: r.done = true
+	var before: int = Layout.reckon(g).total
+	ok(Layout.step(g) > 0, "halls that answer each other are order (%d)" % before)
+	for part: String in ["ways", "wall", "dress"]:
+		for res: String in g.stock: g.stock[res] = 9999
+		ok(Layout.lay(g, part) > 0, part + " is laid")
+		eq(Layout.missing(g, part).size(), 0, part + " is whole")
+	ok(g.grounds.total > before + 30, "ways, walls and lamps count too (%d)" % g.grounds.total)
+	ok(g.fame > fame, "people hear of it")
+	fame = g.fame
+	Layout.give_up(g)
+	Layout.choose(g, "axis")
+	eq(g.fame, fame, "but only once")
+	var lib: Dictionary = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "library")[0]
+	ok(FengShui.score(g, lib).why.any(func(w: Array) -> bool: return w[0] == "Stands where the plan has it"), "the library gains by its place")
+	ok(Admission.pull(g).size() > pull, "and more people come")
+	ok(World.path(g, Vector2(Layout.mid(g)) + Vector2(0, 2), Layout.mid(g) + Vector2i(0, 30)).size() > 0, "the gate is open")
+
+func test_every_plan_finds_its_ground() -> void:
+	for seed_: int in [8, 21, 40]:
+		var g := Sim.new_game(seed_, "Cloudroot")
+		g.goal = 12
+		var good := 0
+		for k: String in Layout.PLANS:
+			var s := Layout.seat(g, k)
+			if s[1] >= 0.6: good += 1
+		ok(good >= 6, "most plans fit valley %d (%d)" % [seed_, good])
+
+func test_our_own_design() -> void:
+	var g := _rich()
+	Layout.choose(g, "own")
+	eq(Layout.empty(g).size(), 0, "no lines on the ground")
+	eq(Layout.next_move(g), [], "and nobody moves a thing")
+	eq(Layout.step(g), 0, "an empty valley is not a great sect")
+	var hall := Sim.suggest(g, "great", "timber")
+	Sim.build(g, "great", "timber", hall.x, hall.y)
+	g.rooms[-1].done = true
+	var lone: int = Layout.reckon(g).total
+	# Set down by hand rather than built: what matters here is how it looks and not whether the ground is dry.
+	for y in 5: for x: int in [-4, 6]:
+		g.rooms.append({"id": g.next_id, "type": "dorm", "mat": "timber", "x": hall.x + x, "y": hall.y + 6 + y * 4, "done": true, "growth": -1.0, "progress": 1.0})
+		g.next_id += 1
+	var rows: int = Layout.reckon(g).total
+	ok(rows > lone + 35, "two rows that match are order, whoever drew them (%d, then %d)" % [lone, rows])
+	for r: Dictionary in g.rooms: g.floors[Vector2i(r.x, World.room_rect(r).end.y)] = "slate"
+	ok(Layout.reckon(g).total >= rows + 15, "paved doorsteps too")
+	ok(Layout.step(g) > 1, "so whoever builds freely loses nothing")
+	for i: int in g.rooms.size(): if i: g.rooms[i].merge({"x": hall.x + i * 9, "y": hall.y + 5 + i * 7}, true)
+	ok(Layout.reckon(g).total < rows, "and houses strewn about are not order")
+
+func test_halls_move_into_the_plan() -> void:
+	var g := _rich()
+	for t: String in ["great", "dorm", "library"]:
+		var p := Sim.suggest(g, t, "timber")
+		for res: String in g.stock: g.stock[res] = 9999
+		Sim.build(g, t, "timber", p.x, p.y)
+	for r: Dictionary in g.rooms: r.done = true
+	Layout.choose(g, "close")
+	var n: int = g.rooms.size()
+	g.layout.moving = true
+	for i in 20:
+		Layout.hourly(g)
+		ok(g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).size() < 2, "one at a time")
+		for r: Dictionary in g.rooms: r.done = true
+	Layout.hourly(g)
+	ok(not g.layout.moving, "the builders stop when all is in place")
+	eq(g.rooms.size(), n, "and nothing is lost")
+	ok(Layout.reckon(g).stands.size() >= 3, "the halls stand in the plan (%d)" % g.grounds.stands.size())
+
+## Walls, gates and paved lanes are lived in: people behind them are as well fed and rested as in a valley without a plan.
+func test_life_behind_the_wall() -> void:
+	var worn := []
+	for planned: bool in [false, true]:
+		var g := _rich()
+		if planned: Layout.choose(g, "courts")
+		for t: String in ["great", "long", "long", "long", "kitchen", "infirmary", "yard", "yard", "hall", "hall", "library", "field", "field", "garden"]:
+			var p := Sim.suggest(g, t, "timber")
+			ok(Sim.build(g, t, "timber", p.x, p.y), t + " is built")
+			for res: String in g.stock: g.stock[res] = 9999
+			g.rooms[-1].done = true
+			g.rooms[-1].progress = 1.0
+		if planned:
+			for part: String in ["ways", "wall", "dress"]:
+				for res: String in g.stock: g.stock[res] = 9999
+				Layout.lay(g, part)
+			for r: Dictionary in g.rooms: ok(World.path(g, Vector2(Layout.mid(g)) + Vector2(0, 2), World.room_rect(r).get_center()).size() > 0, "there is a way to the " + r.type)
+		while g.disciples.size() < 24: Admission._enter(g, Admission.applicant(g))
+		var tired := 0
+		for i in Data.DAY * 3:
+			g.event = {}
+			g.next_raid = g.time + 9 * Data.DAY
+			Sim.step(g)
+			if i % 20 == 0: for d: Dictionary in g.disciples: if d.food < 10 or d.rest < 10: tired += 1
+		worn.append(tired)
+		eq(g.disciples.filter(func(d: Dictionary) -> bool: return d.food <= 0 and d.task.get("kind") != "eat").size(), 0, "nobody starves")
+		if planned: ok(g.disciples.all(func(d: Dictionary) -> bool: return d.court.mood.any(func(m: Array) -> bool: return m[0] == "The grounds are a joy to walk")), "people like it there")
+	# A wide plan means longer ways home, so a little more is fair: a tenth of everybody's hours at the very most.
+	ok(worn[1] < 24 * 72 / 10, "the plan does not wear anybody out: %d hours without it, %d with it" % worn)
+
 func test_a_paper_is_no_excuse() -> void:
 	var g := _starred()
 	var d: Dictionary = g.disciples[0]
@@ -9498,3 +9649,18 @@ func test_old_masters_get_a_body() -> void:
 	Sim.upgrade(g)
 	ok(g.disciples.size() == 4, "and only one of them")
 
+
+## With empty stores and tired people there must still be something to say to every feast of the year.
+func test_no_feast_is_a_dead_end() -> void:
+	for what: String in Year.LIST:
+		var g := game(4)
+		g.goal = 20
+		for r: String in g.stock: g.stock[r] = 0
+		for d: Dictionary in g.disciples: d.hp = 1.0
+		g.event = {"id": "year", "what": what}
+		var o: Array = Year.view(g).options
+		ok(o.any(func(x: Array) -> bool: return x[2]), "%s has a way out" % what)
+		if o[-1][2]:
+			Events.choose(g, o.size() - 1)
+			ok(g.event.get("id", "") != "year", "and the last one is one")
+			for r: String in g.stock: ok(g.stock[r] >= 0, "nobody pays with %s that is not there" % r)

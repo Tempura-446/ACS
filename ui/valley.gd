@@ -41,6 +41,9 @@ var sight := 0.0
 var want_sight := false
 var ghost := {}
 var ghost_ok := false
+var show_plan := false  ## the outlines of the plan lie on the ground; they always do while something is being placed
+var _outs := []
+var _outs_of := ""
 var marks: Array = []  ## where a spell could fall
 var mark_ink := Color.WHITE
 var _floats: Array[Dictionary] = []
@@ -1116,6 +1119,7 @@ func _draw_over() -> void:
 		for i in 33: pts.append(c + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * wide)
 		over.draw_polyline(pts, mark_ink, 3, true)
 	for p in paint_plan: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE), Color(Look.GOLD if paint_ok else Look.CINNABAR, 0.5))
+	if Layout.drawn(g) and (show_plan or ghost) and not War.on(g) and not Roam.here(g): _plan_lines()
 	if ghost:
 		var at := Vector2(ghost.x, ghost.y)
 		var size := Vector2(World.room_rect(ghost).size)
@@ -1130,6 +1134,27 @@ func _draw_over() -> void:
 		over.draw_line(door, tip, Look.GOLD, 4)
 		var side := Vector2(8, 4)
 		over.draw_colored_polygon(PackedVector2Array([tip + Vector2(-9, 4.5), tip + side, tip - side]), Look.GOLD)
+
+## The plan of the sect as chalk lines: what is still to be built, with its name, and the edge of the court.
+func _plan_lines() -> void:
+	var of := str([g.layout.kind, g.layout.x, g.layout.y, g.rooms.map(func(r: Dictionary) -> Array: return [r.id, r.x, r.y]), g.edit_n])
+	if of != _outs_of:
+		_outs_of = of
+		_outs = Layout.empty(g)
+	var chalk := Color("f3ead2")
+	for s: Dictionary in _outs:
+		var size := Vector2(Layout.rect(s).size)
+		var mine: bool = ghost and Data.ROOMS[ghost.type].w == size.x and Data.ROOMS[ghost.type].h == size.y
+		var pts := _diamond(Vector2(s.x, s.y) + Vector2.ONE * 0.08, size - Vector2.ONE * 0.16)
+		over.draw_colored_polygon(pts, Color(Look.GOLD if mine else chalk, 0.16))
+		over.draw_polyline(pts, Color(Look.GOLD if mine else chalk, 0.85 if mine else 0.55), 2.5 if mine else 1.6, true)
+		_label(Art.iso(Vector2(s.x, s.y) + size / 2) + Vector2(0, 5), Data.ROOMS[s.type].name, 14, Color(chalk, 0.9))
+
+## The outline under a touch, or {}.
+func outline_at(tile: Vector2i) -> Dictionary:
+	if not show_plan or not Layout.drawn(g): return {}
+	for s: Dictionary in _outs: if Layout.rect(s).has_point(tile): return s
+	return {}
 
 func _diamond(at: Vector2, size: Vector2) -> PackedVector2Array:
 	return PackedVector2Array([Art.iso(at), Art.iso(at + Vector2(size.x, 0)), Art.iso(at + size), Art.iso(at + Vector2(0, size.y)), Art.iso(at)])
