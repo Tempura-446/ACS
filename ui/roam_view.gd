@@ -41,23 +41,59 @@ static func _paint(ci: Figure) -> void:
 	if k != "chest":
 		Art.sprite(ci, SPRITE[k])
 		if k in ["cave", "den"]:
-			# a mouth in the rock
-			ci.draw_colored_polygon(_dome(Vector2(-1, -2), 13, 17), Color("120c10"))
-			ci.draw_arc(Vector2(-1, -2), 13, PI, TAU, 16, Color("5a4a40"), 2, true)
-			if k == "den": for e: float in [-5.0, 3.0]: ci.draw_circle(Vector2(e, -8), 1.4, Color("ffb84a"))
+			# Recessed rock-arch cavern mouth with elliptical keystone brow matching _dome
+			ci.draw_colored_polygon(_dome(Vector2(-1, -2), 14.5, 18.5), Color("362b26"))
+			ci.draw_colored_polygon(_dome(Vector2(-1, -2), 12.6, 16.6), Color("100a0e"))
+			ci.draw_polyline(_arch(Vector2(-1, -2), 13.6, 17.6), Color("6c5b4f"), 2.4, true)
+			ci.draw_polyline(_arch(Vector2(-1, -3), 13.8, 17.6, 0.35), Color("9a8878", 0.58), 1.2, true)
+			if k == "den":
+				# Glowing beast eyes peering from the den shadow
+				for e: float in [-5.2, 3.2]:
+					ci.draw_circle(Vector2(e, -8.5), 3.0, Color("ff7a28", 0.32))
+					ci.draw_circle(Vector2(e, -8.5), 1.6, Color("ffc854"))
+					ci.draw_circle(Vector2(e, -8.5), 0.7, Color("fff8dc"))
+			else:
+				# Mysterious cool mist wisps drifting from the cave mouth
+				Art.oval(ci, Vector2(-2, 2.5), Vector2(10.5, 3.6), Color("8cb0c8", 0.28))
+				Art.oval(ci, Vector2(3, -1.5), Vector2(7.0, 2.6), Color("b8d8e8", 0.22))
 		return
+	# Lacquered crimson-walnut & gilded brass spirit treasure coffer (灵宝秘匣)
 	Art.sprite(ci, "shadow")
-	var wood := Color("6b3a22")
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(-13, -8), Vector2(0, -2), Vector2(0, 8), Vector2(-13, 2)]), wood)
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(13, -8), Vector2(0, -2), Vector2(0, 8), Vector2(13, 2)]), wood.darkened(0.25))
-	ci.draw_colored_polygon(PackedVector2Array([Vector2(-14, -9), Vector2(0, -16), Vector2(14, -9), Vector2(0, -2)]), wood.lightened(0.18))
-	for a: Array in [[Vector2(-14, -9), Vector2(0, -2)], [Vector2(14, -9), Vector2(0, -2)], [Vector2(0, -2), Vector2(0, 8)], [Vector2(-14, -9), Vector2(0, -16)], [Vector2(14, -9), Vector2(0, -16)]]:
-		ci.draw_line(a[0], a[1], Color("d9a94e"), 1.6, true)
-	ci.draw_circle(Vector2(0, 1), 2.6, Color("f0c04a"))
+	Art.oval(ci, Vector2(0, 3), Vector2(18, 8.5), Color("f0c04a", 0.20))
+	var wood := Color("763322")
+	var brass := Color("dfb052")
+	var ink := Color("1c0f0c")
+	# Front-left & front-right lacquered panels
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-14, -8), Vector2(0, -1), Vector2(0, 9), Vector2(-14, 2)]), wood)
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(14, -8), Vector2(0, -1), Vector2(0, 9), Vector2(14, 2)]), wood.darkened(0.28))
+	# Arched beveled lid with specular sheen
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-15, -9), Vector2(0, -17.5), Vector2(15, -9), Vector2(0, -1)]), wood.lightened(0.18))
+	ci.draw_colored_polygon(PackedVector2Array([Vector2(-11, -10.5), Vector2(0, -16), Vector2(6, -12.5), Vector2(-4, -6.5)]), wood.lightened(0.32))
+	# Crisp dark outline + hammered brass bands & corner straps
+	for edge: Array in [[Vector2(-14, 2), Vector2(0, 9)], [Vector2(14, 2), Vector2(0, 9)], [Vector2(-14, -8), Vector2(-14, 2)], [Vector2(14, -8), Vector2(14, 2)]]:
+		ci.draw_line(edge[0], edge[1], ink, 2.0, true)
+	for band: Array in [
+		[Vector2(-15, -9), Vector2(0, -1)], [Vector2(15, -9), Vector2(0, -1)],
+		[Vector2(0, -1), Vector2(0, 9)], [Vector2(-15, -9), Vector2(0, -17.5)],
+		[Vector2(15, -9), Vector2(0, -17.5)],
+		[Vector2(-8, -13), Vector2(7, -5)], [Vector2(8, -13), Vector2(-7, -5)],
+	]:
+		ci.draw_line(band[0], band[1], brass, 1.7, true)
+	# Ornate bronze-and-jade cloud lockplate on front clasp
+	ci.draw_circle(Vector2(0, 1.5), 3.6, ink)
+	ci.draw_circle(Vector2(0, 1.5), 2.8, brass)
+	ci.draw_circle(Vector2(0, 1.5), 1.4, Color("72d2b0"))
 
 static func _dome(at: Vector2, wide: float, tall: float) -> PackedVector2Array:
 	var out := PackedVector2Array([at + Vector2(-wide, 6), at + Vector2(wide, 6)])
 	for i in 13: out.append(at + Vector2(cos(-i * PI / 12.0) * wide, sin(-i * PI / 12.0) * tall))
+	return out
+
+static func _arch(at: Vector2, wide: float, tall: float, trim := 0.12) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in 15:
+		var ang := -trim - float(i) / 14.0 * (PI - 2.0 * trim)
+		out.append(at + Vector2(cos(ang) * wide, sin(ang) * tall))
 	return out
 
 ## Seals over whatever can be walked up to, names of roads, and a ring round the one who leads.
@@ -67,10 +103,14 @@ func over() -> void:
 	var l := Roam.lead(g)
 	if l and v.figs.has("g%d" % l.id):
 		var p: Vector2 = v.figs["g%d" % l.id].position
-		_ring(p, 18, Look.GOLD, 2.2)
+		_ring(p, 19.5, Color(Look.GOLD, 0.35), 4.2)
+		_ring(p, 18.0, Look.GOLD, 2.0)
+		_ring(p, 14.0, Color("fff2c4", 0.55), 1.1)
 		if l.path and Roam.walking(g):
 			var to: Vector2i = l.path[-1]
-			_ring(Art.iso(Vector2(to) + Vector2(0.5, 0.5)), 12 + 2 * sin(Time.get_ticks_msec() / 150.0), Look.GOLD, 2)
+			var pulse := 12.0 + 2.2 * sin(Time.get_ticks_msec() / 150.0)
+			_ring(Art.iso(Vector2(to) + Vector2(0.5, 0.5)), pulse, Look.GOLD, 2.0)
+			_ring(Art.iso(Vector2(to) + Vector2(0.5, 0.5)), pulse * 0.6, Color("fff2c4", 0.65), 1.2)
 	if not Roam.walking(g): return
 	for x: Dictionary in Roam.things(g):
 		if x.done or x.k == "folk": continue
@@ -83,9 +123,16 @@ func over() -> void:
 		if x.k in ["herb", "chest", "grave"]: tall = 34.0
 		var ink: Color = INK.get(x.k, Look.GOLD)
 		var c := at - Vector2(0, tall + 2 * sin(Time.get_ticks_msec() / 420.0 + x.id))
-		v.over.draw_circle(c, 12.5, Color(Look.INK, 0.9))
-		v.over.draw_arc(c, 12.5, 0, TAU, 28, ink, 2, true)
-		v._label(c + Vector2(0, 6), HAN.get(x.get("role", ""), Roam.THINGS[x.k][1]), 17, ink.lightened(0.2))
+		# Carved Daoist exploration medallion seal (游历秘印) with halo, double rim & pointer pip
+		v.over.draw_circle(c, 16.0, Color(ink, 0.20), true, -1, true)
+		v.over.draw_colored_polygon(PackedVector2Array([c + Vector2(-4.2, 12.6), c + Vector2(4.2, 12.6), c + Vector2(0.0, 18.5)]), ink)
+		v.over.draw_circle(c, 13.6, Color(Look.INK, 0.92), true, -1, true)
+		v.over.draw_arc(c, 13.0, 0, TAU, 30, ink, 2.0, true)
+		v.over.draw_arc(c, 10.6, 0, TAU, 24, Color(ink.lightened(0.35), 0.52), 1.0, true)
+		for k in 4:
+			var dp := c + Vector2.from_angle(k * PI * 0.5 + PI * 0.25) * 13.0
+			v.over.draw_circle(dp, 1.4, Color("fff2cc", 0.85))
+		v._label(c + Vector2(0, 6), HAN.get(x.get("role", ""), Roam.THINGS[x.k][1]), 17, ink.lightened(0.24))
 		if x.k == "way": v._label(at + Vector2(0, 20), RoamPage._cap(Roam.name_at(g, x.to)), 15, Look.TEXT)
 
 func _ring(at: Vector2, wide: float, ink: Color, thick: float) -> void:
