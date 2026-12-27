@@ -8,6 +8,7 @@ func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
 	for s: int in seeds:
 		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
+		Tenets.begin(g, OS.get_environment("KIND") if OS.has_environment("KIND") else "plain")
 		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
 		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
 		var start := Time.get_ticks_msec()
@@ -93,6 +94,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  taught lessons %d lines %s deep %d rifts %s people %d of %d" % [g.lecture.held, Lineage.alive(g).map(func(l: Dictionary) -> String: return "%s:%d%s h%d" % [l.word, Lineage.members(g, l.id).size(), "/" + l.peak.bent + str(int(l.peak.content)) if l.peak else "", l.honour]), folk.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.gen), 0), g.lineage.rift.values().map(func(v: float) -> int: return int(v)), folk.filter(func(d: Dictionary) -> bool: return d.master != -1).size(), folk.size()])
 		print("  anchors found %d, rebuilt %s, set %s, goods %d, ring %d" % [g.anchors.found, g.rooms.filter(func(r: Dictionary) -> bool: return r.has("spec")).map(func(r: Dictionary) -> String: return "%s%d" % [r.spec.key, r.spec.tier]), g.rooms.filter(func(r: Dictionary) -> bool: return r.has("anchor")).map(func(r: Dictionary) -> String: return "%s:%s" % [r.type, r.anchor.legend]), Essence.goods(g).size(), g.anchors.ring])
+		print("  oath %s held %s kept %d broken %d duels %d bowed %d beasts %d folk %d" % [g.oath.kind, g.oath.held.map(func(t: Dictionary) -> String: return "%s:%d%s" % [t.id, int(t.zeal), "*" if Tenets.seated(g, t.id) else ""]), g.oath.kept, g.oath.broken, g.oath.duels, g.oath.bowed, g.den.size(), g.disciples.filter(func(d: Dictionary) -> bool: return Spirits.folk(d) != "").size()])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
@@ -173,7 +175,22 @@ func _hand(l: PackedVector2Array) -> PackedVector2Array:
 	for i in l.size(): out.append(l[i] + Vector2(sin(i * 1.7), cos(i * 2.3)) * 0.02)
 	return out
 
+## Swears to whatever is most like us, and builds what it asks for.
+func _oath(g: Dictionary) -> void:
+	if g.oath.offer and Tenets.room(g):
+		var done := Tenets.deeds(g)
+		for o: Array in g.oath.offer.duplicate().filter(func(x: Array) -> bool: return Tenets.swear_problem(g, x[0]) == ""):
+			if g.oath.offer.all(func(x: Array) -> bool: return Tenets.lean(g, x[0], done)[0] <= Tenets.lean(g, o[0], done)[0]):
+				Tenets.swear(g, o[0])
+				return
+	for t: Dictionary in g.oath.held:
+		var type: String = Tenets.LIST[t.id].seat
+		if not Tenets.seated(g, t.id) and g.goal >= 3 and Goals.unlocked(g, type) and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done or r.type == type):
+			var spot := _best(g, type)
+			if spot: Sim.build(g, type, spot.mat, spot.x, spot.y)
+
 func _manage(g: Dictionary, built: int) -> int:
+	_oath(g)
 	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):
 		var type: String = PLAN[built]
 		if type == "altar": g.targets.spirit = 30

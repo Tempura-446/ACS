@@ -3,6 +3,7 @@ extends Node
 ## Paints people and buildings once as pixel art and keeps the pictures.
 
 static var me: Studio
+static var way := ""  ## how the sect dresses, see Tenets.dress; the valley keeps it up to date
 var _pictures := {}
 
 func _enter_tree() -> void:
@@ -37,6 +38,7 @@ static func room_origin(r: Dictionary) -> Vector2:
 func inside(r: Dictionary) -> Texture2D:
 	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r)}
 	var made: Texture2D = null
+	if r.done and r.type == "great" and way: made = Pictures.find("buildings/great-of-%s-inside" % way, room_size(r))
 	if r.done and r.has("spec"): made = Pictures.find("buildings/spec-%s-inside" % r.spec.key, room_size(r))
 	if r.done and not made and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
 	if r.done and not made: made = Pictures.find("buildings/%s-inside" % r.type, room_size(r))
@@ -54,6 +56,9 @@ func inside(r: Dictionary) -> Texture2D:
 func outside(r: Dictionary) -> Texture2D:
 	var grade := Works.grade(r)
 	var made: Texture2D = Pictures.find("buildings/%s-g%d" % [r.type, grade], room_size(r)) if grade > 1 else null
+	if r.type == "great" and way:
+		var ours := Pictures.find("buildings/great-of-" + way, room_size(r))
+		if ours: made = ours
 	if r.has("spec"):
 		var own := Pictures.find("buildings/spec-" + r.spec.key, room_size(r))
 		if own: made = own

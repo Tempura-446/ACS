@@ -55,6 +55,7 @@ var heaven := HeavenPage.new()
 var lines := LineagePage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
+var oath := TenetsPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -222,7 +223,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, oath, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -693,6 +694,7 @@ func follow(text: String, to: int) -> void:
 	elif to == -22: story.show()
 	elif to == -23: lines.show()
 	elif to == -24: anchors.show()
+	elif to == -25: oath.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -738,6 +740,7 @@ func _default_opener(kind: String) -> Callable:
 		"lines": return lines.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
+		"oath": return oath.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -1006,7 +1009,7 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
-		body.add_child(btn("Teachers and pupils 师承", lines.show))
+		body.add_child(row([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)], 6))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
@@ -2074,12 +2077,21 @@ func _show_event() -> void:
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
 		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
+	if g.event.id == "oath":
+		if g.event.tenet == "duel": face = {"look": g.event.look, "law": Sects.leader(g.event.sect).law, "stage": 4, "mood": 60, "scars": [], "focus": "guardian"}
+		else:
+			var art := TenetsPage.plaque(g.event.tenet, 92)
+			art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			v.add_child(art)
+			v.move_child(art, 1)
 	if g.event.id in ["four", "jade"]:
 		var art := SignSeal.guard(g.event.k) if g.event.id == "four" else SignSeal.jade(g.event.item.jade, 96)
 		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(art)
 		v.move_child(art, 1)
-		if g.event.id == "four": main.valley.burst("ascend", Aegis.heart(g))
+		if g.event.id == "four":
+			main.sfx.play("guard_" + g.event.k)
+			main.valley.burst("ascend", Aegis.heart(g))
 	if g.event.id == "story":
 		var told: bool = g.event.beat in ["heart", "last", "eve"] or g.event.beat == "told" and g.story.known and g.event.title.begins_with(g.story.name)
 		var art := StoryArt.make(maxi(1, g.story.chapter)) if g.event.beat in ["open", "fate"] else (StoryArt.foe(g) if told else null)
@@ -2089,7 +2101,7 @@ func _show_event() -> void:
 			v.add_child(art)
 			v.move_child(art, 1)
 		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
-	if g.event.id == "relic": pass
+	if g.event.id in ["relic", "oath"]: pass
 	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
@@ -2247,14 +2259,14 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "place": -1, "heaven": HeavenPage.fresh()}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "kind": "plain", "place": -1, "heaven": HeavenPage.fresh()}
 
 ## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
 func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	if fresh and replaces and place < 0:
 		place = SaveGame.free_spot()
 		replaces = place < 0
-	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "heaven": HeavenPage.fresh()}
+	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "kind": "plain", "heaven": HeavenPage.fresh()}
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
@@ -2295,6 +2307,9 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 			_new.start = k
 			_new_sect(replaces, false)))))
 		v.add_child(lab(Scroll.STARTS[_new.start].text + ".", 16, Look.MUTED))
+	v.add_child(oath.kinds(_new.kind, func(k: String) -> void:
+		_new.kind = k
+		_new_sect(replaces, false)))
 	var was_lost: bool = g.lost
 	v.add_child(row([btn("Back", func() -> void: show_title(can_go_on and not was_lost)), btn("Begin", func() -> void:
 		_show_bars()
@@ -2302,6 +2317,7 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)
+		Tenets.begin(g, _new.kind)
 		if _new.scroll: Story.begin(g, _new.start, Cycle.open(), Cycle.book().last)
 		Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 		main.save(), true)]))

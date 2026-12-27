@@ -34,7 +34,7 @@ static func fresh(g: Dictionary) -> void:
 	for s: Dictionary in g.region.sites: for k: Array in [["wing", false], ["faith", 0.0], ["shrine", 0]]: if not s.has(k[0]): s[k[0]] = k[1]
 
 static func open(g: Dictionary) -> bool:
-	return g.goal >= OPEN
+	return g.goal >= OPEN or g.has("oath") and g.oath.kind == "temple"
 
 static func villages(g: Dictionary) -> Array:
 	return g.region.sites.filter(func(s: Dictionary) -> bool: return s.get("wing", false))
@@ -63,7 +63,7 @@ static func shelter(g: Dictionary, s: Dictionary) -> bool:
 
 static func warm(g: Dictionary, s: Dictionary, v: float) -> void:
 	if s.kind != "village": return
-	s.faith = clampf(s.faith + v, 0, 100)
+	s.faith = clampf(s.faith + (v * Tenets.mod(g, "incense", 0.5) if v > 0 else v), 0, 100)
 	while s.wing and s.shrine < SHRINES.size() and s.faith >= SHRINES[s.shrine]:
 		s.shrine += 1
 		g.fame += 2

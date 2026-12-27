@@ -164,7 +164,7 @@ static func daily(g: Dictionary) -> void:
 	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) - st.grudge * 0.5, 0.4)
+		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) + Tenets.tilt(g, id) - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)

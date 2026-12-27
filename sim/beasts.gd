@@ -178,7 +178,7 @@ static func _spot(g: Dictionary) -> Vector2:
 
 static func grow(g: Dictionary, b: Dictionary, n: float) -> void:
 	if b.tier >= 4: return
-	b.grown = minf(b.grown + n, NEED[b.tier])
+	b.grown = minf(b.grown + n * Tenets.mod(g, "kin", 0.5), NEED[b.tier])
 	if not full(b) or awaits(b): return
 	b.grown = 0.0
 	b.tier += 1
@@ -187,6 +187,7 @@ static func grow(g: Dictionary, b: Dictionary, n: float) -> void:
 	Sim.say(g, "%s has grown into a spirit beast of the %s." % [b.name, Items.tier_text(b)], "good", d.get("id", -1))
 
 static func fond(g: Dictionary, b: Dictionary, n: float) -> void:
+	if n > 0: n *= Tenets.mod(g, "kin", 0.5)
 	b.trust = clampf(b.trust + n * ({"gentle": 1.4, "proud": 0.7}.get(b.temper, 1.0) if n > 0 else 1.0) * (0.6 if b.broken and n > 0 else 1.0), 0, 100)
 
 static func daily(g: Dictionary) -> void:

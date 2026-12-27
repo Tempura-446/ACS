@@ -46,7 +46,7 @@ func _body() -> void:
 	for d: Dictionary in all: _one(d)
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.flow([h.chip("They choose", g.battle.choose == "", func() -> void: g.battle.choose = "")] + g.battle.known.keys().map(func(k: String) -> Button: return h.chip("%s %s" % [Battle.FORMS[k].name.get_slice(" ", 0), Battle.FORMS[k].han], g.battle.choose == k, func() -> void: g.battle.choose = k))))
-	h.body.add_child(h.lab("%d hours on the road each way." % Region.road(Region.site(g, g.realm.site), who), 16, Look.MUTED))
+	h.body.add_child(h.lab("%d hours on the road each way." % Region.road(Region.site(g, g.realm.site), who, g), 16, Look.MUTED))
 	if g.raid_warned: h.body.add_child(h.lab("Attackers are a day away from our own valley.", 17, Look.tone("bad"), true))
 	var no := Realm.problem(g, _who)
 	var b := h.btn("Set out" if not no else no, func() -> void:

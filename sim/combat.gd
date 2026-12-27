@@ -377,6 +377,7 @@ static func _won(g: Dictionary) -> void:
 		Sim.say(g, "The thieves are caught, and everything is back where it belongs." if not g.band.get("lost", false) else "The rest of the thieves are caught.", "good")
 		return
 	Battle.over(g, true)
+	Tenets.beaten(g)
 	if g.band.get("night", false): Year.seen_out(g)
 	elif g.raid_kind == "beast": Beasts.wounded(g)
 	_turn(g)

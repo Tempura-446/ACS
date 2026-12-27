@@ -41,6 +41,8 @@ const DEEDS := {
 	"inlaid": ["There is only one", "Set a legendary anchor in a room"],
 	"third": ["Whose hand is that?", "Have a pupil of a pupil of a founder"],
 	"peaks": ["Many peaks", "Have three peaks on one mountain"],
+	"sworn": ["Three beams, one roof", "Hold three beliefs at once"],
+	"zeal": ["To the letter", "Keep a belief until its zeal is full"],
 	"sky": ["The first heaven", "Win under the first of the nine heavens"],
 	"nine": ["Above the ninth", "Win under the ninth heaven"],
 	"whole": ["Nobody left behind", "Win without losing anyone"],
@@ -98,6 +100,8 @@ static func _did(g: Dictionary, id: String) -> bool:
 		"hard": return g.hard == 2 and g.won
 		"rebuilt": return g.rooms.any(func(r: Dictionary) -> bool: return r.has("spec"))
 		"inlaid": return g.rooms.any(func(r: Dictionary) -> bool: return Essence.great(r))
+		"sworn": return g.oath.held.size() >= 3
+		"zeal": return g.oath.held.any(func(t: Dictionary) -> bool: return t.zeal >= 99)
 		"circle": return g.anchors.ring >= 0
 		"third": return g.lineage.lines.values().any(func(l: Dictionary) -> bool: return l.deep >= 3)
 		"peaks": return Lineage.peaks(g).size() >= 3

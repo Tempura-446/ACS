@@ -120,6 +120,7 @@ static func asks(g: Dictionary) -> Array:
 	for l: Dictionary in Lineage.peaks(g):
 		if l.peak.wish: add.call("peak%d" % l.id, "%s: %s" % [Lineage.peak_name(l), Lineage.wish_text(l)], -23, [[Lineage.WISHES[l.peak.wish.kind].act, "grant"]] if Lineage.wish_problem(g, l) == "" else [])
 	if g.anchors.offer: add.call("anchor%d" % g.anchors.offer.until, "Somebody has a rare material to sell", -24)
+	if g.oath.offer and Tenets.room(g): add.call("oath%d" % g.oath.next, "The sect could swear to something", -25)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
 	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
@@ -396,6 +397,7 @@ const LESSONS := {
 	"teach": ["The teaching hall 传功堂", "One speaks here and many listen: about the Way, a form or a craft. What each of them hears depends on how quick they are, on their roots, on whether they slept, and on what they think of the speaker. It can be left to run by itself every other day.", "teach"],
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
+	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -428,6 +430,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"lines": return not g.lineage.lines.is_empty()
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
+		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
 		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""

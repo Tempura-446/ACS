@@ -184,13 +184,14 @@ of RimWorld and Slay the Spire comes from search summaries.
 - Five materials in five ranks, six legendary anchors (`sim/essence.gd`), nineteen specialty rooms (`sim/refit.gd`), `ui/anchor_page.gd`. Asked for by the owner.
 - **Gemini**: pictures for the five materials, the six anchors and the nineteen rooms.
 
-### 0.26.0, ways of a sect 道统
+### 0.26.0, ways of a sect 道统, done by Claude
 
 - **Claude**: a sect swears to a way made of a few beliefs, drawn and chosen by chance and deed. Beliefs change rules, feasts, dress, who
   wants to join and who takes offence. New beginnings that play differently: a sword sect that lives by its duels, a sect of beasts in human form 妖宗,
   a temple that lives on incense, and one that starts on the demonic path.
 - **Gemini**: robes, gates and hall ornaments for each kind of sect.
 - **Done when**: two games with different ways ask for different buildings, people and fights.
+- **Built**: `sim/tenets.gd` (twelve beliefs, eight pairs, zeal, trials, duels, five beginnings), `ui/tenets_page.gd`. `Studio.way` says how the sect dresses; robes can read it in `ui/painter.gd`.
 
 ### 0.27.0, the wide world 天下大势
 

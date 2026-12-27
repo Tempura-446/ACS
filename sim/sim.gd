@@ -113,6 +113,7 @@ static func upgrade(g: Dictionary) -> void:
 		Arts.tally(g, d)
 	# Once everybody has everything a teacher is judged by.
 	if not g.has("lineage"): Lineage.setup(g)
+	if not g.has("oath"): Tenets.setup(g)
 	if not g.has("lessons"):
 		g.lessons = {}
 		if g.time > Data.DAY: Steward.catch_up(g)
@@ -208,6 +209,7 @@ static func step(g: Dictionary) -> void:
 		Heaven.hourly(g)
 		Lecture.hourly(g)
 		Essence.hourly(g)
+		Tenets.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
@@ -234,6 +236,7 @@ static func step(g: Dictionary) -> void:
 			Region.daily(g)
 			Lives.daily(g)
 			Lineage.daily(g)
+			Tenets.daily(g)
 			Board.daily(g)
 			Cup.daily(g)
 			Endless.daily(g)
