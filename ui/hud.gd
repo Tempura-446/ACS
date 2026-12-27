@@ -60,6 +60,7 @@ var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
 var concord := ConcordPage.new()
+var stars := StarsPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var life := LifePage.new()
@@ -234,7 +235,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -712,6 +713,8 @@ func follow(text: String, to: int) -> void:
 	elif to == -28: life.show("Debts")
 	elif to == -29: life.show("Contest")
 	elif to == -30: life.show("Halls")
+	elif to == -31: stars.show("Sky")
+	elif to == -32: stars.show("Gate")
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -762,6 +765,7 @@ func _default_opener(kind: String) -> Callable:
 		"anchors": return anchors.show
 		"oath": return oath.show
 		"concord": return concord.show
+		"stars": return stars.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -1350,6 +1354,7 @@ func open_room(id: int) -> void:
 		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
 		if r.done and r.type == "teach": body.add_child(btn("Enter the teaching hall", func() -> void: lecture.show(), true))
 		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
+		if r.done and r.type == "stars": body.add_child(btn("Look at the sky", func() -> void: stars.show("Sky"), true))
 		if r.done and r.type == "guest": body.add_child(btn("See the guests", func() -> void: concord.show("Guests"), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
@@ -1628,6 +1633,10 @@ func _aims(s: Dictionary) -> Array:
 
 ## The news of the five sects and the contest, shown when no place is chosen.
 func _news(into: VBoxContainer) -> void:
+	if Stars.grade(g) or Upper.known(g):
+		into.add_child(btn("The gate of heaven 通天门" if Upper.known(g) or not Upper.able(g).is_empty() else "Star terrace 观星台", func() -> void:
+			close_modal()
+			stars.show("Gate" if Upper.known(g) or not Upper.able(g).is_empty() else "Sky"), true))
 	if Concord.open(g):
 		into.add_child(btn("The wide world 天下大势", func() -> void:
 			close_modal()

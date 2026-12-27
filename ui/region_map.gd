@@ -184,7 +184,7 @@ func facts() -> Dictionary:
 	out.home = {"id": -1, "at": Region.HOME, "known": true, "kind": "home", "sort": "", "land": "", "town": false, "sect": "", "el": "", "demonic": false, "owner": "", "owner_el": "", "threat": false,
 		"treasure": false, "gate": "", "gate_open": false, "ready": true, "picked": false, "label": g.sect, "tone": "gold"}
 	for t: Dictionary in g.region.trips:
-		if t.stage == "kept": continue
+		if t.stage == "kept" or t.stage == "roam" and Upper.on(g): continue
 		var ends := Afoot.trip_ends(g, t)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
 		out.roads.append({"from": ends[0], "to": ends[1], "at": 1.0 - u if t.stage == "back" else u, "walk": t.stage == "roam"})

@@ -3,11 +3,14 @@ class_name RoamView
 ## land, and at home the hands of the outer court on their way to the fields. The valley calls it; the rules never do.
 
 ## The sprite something lies there as. People are drawn as people.
-const SPRITE := {"way": "post", "herb": "bush1", "ore": "crystal", "cave": "boulder1", "shrine": "shrine", "den": "boulder0", "spring": "spring", "stele": "stele", "grave": "rubble", "board": "post"}
+const SPRITE := {"way": "post", "herb": "bush1", "ore": "crystal", "cave": "boulder1", "shrine": "shrine", "den": "boulder0", "spring": "spring", "stele": "stele", "grave": "rubble", "board": "post", "jade": "crystal", "throne": "shrine"}
 const HAN := {"store": "杂", "herbs": "药", "smith": "铁", "inn": "宿", "sale": "拍"}
 const INK := {"way": Color("e9d9b0"), "den": Color("e8604c"), "herb": Color("7fd08a"), "ore": Color("9fd0e8"), "chest": Color("f0c04a"), "cave": Color("b39ae0"), "hermit": Color("f0c04a"),
+	"jade": Color("a8f0c8"), "risen": Color("f6e7a8"), "warden": Color("e8604c"), "throne": Color("f0c04a"), "trove": Color("a8f0c8"),
 	"lost": Color("f09a5a"), "spring": Color("8fd6e6"), "grave": Color("b8b0a8")}
-const LIGHT := {"wood": Color(0.9, 1.0, 0.9), "bamboo": Color(0.9, 1.04, 0.92), "ruin": Color(1.02, 0.95, 0.88), "gorge": Color(1.03, 0.94, 0.84), "pass": Color(0.93, 0.98, 1.08), "mist": Color(0.88, 0.95, 1.02), "town": Color(1.04, 1.0, 0.92)}
+const LIGHT := {"wood": Color(0.9, 1.0, 0.9), "bamboo": Color(0.9, 1.04, 0.92), "ruin": Color(1.02, 0.95, 0.88), "gorge": Color(1.03, 0.94, 0.84), "pass": Color(0.93, 0.98, 1.08), "mist": Color(0.88, 0.95, 1.02), "town": Color(1.04, 1.0, 0.92),
+	"cloud": Color(1.06, 1.08, 1.16), "peach": Color(1.12, 0.98, 1.02), "star": Color(0.74, 0.8, 1.08), "court": Color(1.08, 1.03, 0.9), "void": Color(0.66, 0.66, 0.98)}
+const ABOVE := {"star": "Autumn", "court": "Summer", "void": "Winter"}  ## up there each ground has a season of its own, and most have spring
 const HANDS := 9  ## as many as are drawn, however many there are
 
 var v: Valley
@@ -18,6 +21,7 @@ func clear() -> void: _hands.clear()
 
 ## The season the ground wears: it is always winter on the pass.
 static func season(g: Dictionary) -> String:
+	if Upper.here(g): return ABOVE.get(Roam.biome(g), "Spring")
 	return "Winter" if Roam.here(g) and Roam.biome(g) == "pass" else Cultivation.season(g)[0]
 
 static func light(g: Dictionary) -> Color:

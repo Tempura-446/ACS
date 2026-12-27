@@ -223,7 +223,7 @@ static func _wait(m: Dictionary, steps: int) -> void:
 ## Parties of ours are slowed by the same weather. Those with an appointment set out early enough.
 static func wade(g: Dictionary) -> void:
 	for t: Dictionary in g.region.trips:
-		if t.stage not in ["out", "back", "roam"] or t.aim in ["fair", "war", "realm", "hold", "rescue"] or g.time >= t.at or Roam.here(g) and t.stage == "roam": continue
+		if t.stage not in ["out", "back", "roam"] or t.aim in ["fair", "war", "realm", "hold", "rescue"] or g.time >= t.at or t.stage == "roam" and (Roam.here(g) or Upper.on(g)): continue
 		var by := int(Skies.slow(g, trip_pos(g, t)) * Data.HOUR)
 		# Nobody has left later than now.
 		t.start = mini(g.time, t.start + by)

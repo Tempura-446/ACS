@@ -27,6 +27,7 @@ static func _elsewhere(g: Dictionary) -> Array:
 	for t: Dictionary in g.get("tablets", []): out.append_array([t.person, t.life.get("child", {})])
 	for x: Dictionary in g.exiles + g.sky + g.me.hearts + g.get("cell", []): out.append(x.get("person", {}))
 	for h: Dictionary in g.get("hermits", []): out.append(h.person)
+	for f: Dictionary in g.get("upper", {}).get("folk", []): out.append(f.person)
 	out.append_array(Town.people_of(g) + Outer.people_of(g))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
@@ -79,6 +80,8 @@ static func upgrade(g: Dictionary) -> void:
 	Afoot.fresh(g)
 	Bazaar.fresh(g)
 	Beds.fresh(g)
+	Upper.fresh(g)
+	Stars.fresh(g)
 	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
@@ -158,6 +161,7 @@ static func _post(g: Dictionary) -> Vector2i:
 ## The weather where the player is looking.
 static func weather(g: Dictionary) -> String:
 	if Realm.fighting(g): return "clear"
+	if g.has("roam") and Roam.here(g) and g.roam.site >= Upper.FIRST: return "clear"
 	if g.has("roam") and Roam.here(g) and g.roam.site >= 0: return Skies.plain(g, Lands.spot(g, g.roam.site))
 	return valley_sky(g)
 
@@ -248,6 +252,8 @@ static func step(g: Dictionary) -> void:
 		Layout.hourly(g)
 		Bazaar.hourly(g)
 		Contest.hourly(g)
+		Stars.hourly(g)
+		Upper.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -306,6 +312,7 @@ static func step(g: Dictionary) -> void:
 			Circles.daily(g)
 			Contest.daily(g)
 			Heads.daily(g)
+			Upper.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)

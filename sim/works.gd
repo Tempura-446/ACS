@@ -19,7 +19,7 @@ const GIVES := {
 	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"], "stars": ["stars"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -65,6 +65,10 @@ static func gains(type: String, n: int) -> Array:
 			"beasts": out.append("Room for %d more beasts" % (2 * (n - 1)))
 			"prisoner": out.append("Room for %d prisoners" % (Captives.EACH + n - 1))
 			"bout": out.append("Bouts here teach %d%% more" % roundi((FORCE[n] - 1) * 100))
+			"stars":
+				out.append("%d signs can be read ahead" % (n + 1))
+				out.append("Reading and turning them succeeds %d%% more often" % (8 * (n - 1)))
+				out.append("%d can come down from above at once" % n)
 			"court":
 				out.append("Other buildings may be raised to %s" % NAMES[n])
 				out.append("What warms other sects to us works %d%% better" % Court.WELCOME[n])

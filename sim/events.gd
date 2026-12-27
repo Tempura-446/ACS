@@ -79,6 +79,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "year": return Year.view(g)
 	if e.id == "roam": return Roam.view(g)
 	if e.id == "town": return Town.view(g)
+	if e.id == "upper": return Upper.view(g)
 	if e.id == "outer": return Outer.view(g)
 	if e.id == "story": return Story.view(g)
 	var d := _who(g, e)
@@ -117,6 +118,7 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	if g.event.id == "roam": return Roam.choose(g, i)
 	if g.event.id == "town": return Town.choose(g, i)
+	if g.event.id == "upper": return Upper.choose(g, i)
 	if g.event.id == "outer": return Outer.choose(g, i)
 	if g.event.id == "story": return Story.choose(g, i)
 	if g.event.id == "fair":

@@ -560,7 +560,7 @@ static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
 	if e.aim == "flag":
 		var f := Flags.by_id(g, e.get("flag", -1))
 		return Vector2i(f.x, f.y) if f else World.center(g)
-	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type != "altar"))
+	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type not in ["altar", "stars"]))
 	var seat := Court.hall(g)
 	if e.aim == "stores":
 		if g.plan == "relic" and Court.hung(g): return Vector2i(seat.x + 2, seat.y + 1)

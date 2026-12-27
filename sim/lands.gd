@@ -13,12 +13,18 @@ const BIOMES := {
 	"pass": {"name": "A snowy pass", "rock": 0.16, "water": -0.52, "trees": 0.2, "stock": {"shrine": 1.0, "herb": 1.4, "traveller": 1.0, "den": 0.7, "stele": 0.7, "cave": 0.6, "grave": 0.4}},
 	"mist": {"name": "A lake in the mist", "rock": 0.4, "water": -0.06, "trees": 0.12, "stock": {"herb": 1.6, "chest": 1.0, "cave": 1.0, "den": 1.4, "spring": 0.6, "traveller": 0.6}},
 	"wayside": {"name": "Beside the road", "rock": 0.42, "water": -0.5, "trees": 0.3, "stock": {}},
+	# Above the clouds, see Upper. What is water below is cloud up there.
+	"cloud": {"name": "Islands in the cloud", "rock": 0.46, "water": -0.12, "trees": 0.1, "stock": {"herb": 1.4, "den": 1.0, "chest": 0.6, "spring": 0.5, "cave": 0.4}},
+	"peach": {"name": "An orchard in flower", "rock": 0.5, "water": -0.3, "trees": 0.34, "stock": {"herb": 3.4, "den": 0.8, "spring": 0.8, "shrine": 0.4}},
+	"star": {"name": "A field of fallen stars", "rock": 0.26, "water": -0.24, "trees": 0.05, "stock": {"ore": 3.4, "den": 1.4, "chest": 0.6, "cave": 0.6}},
+	"court": {"name": "A court nobody holds", "rock": 0.44, "water": -0.34, "trees": 0.08, "stock": {"chest": 1.8, "stele": 1.0, "den": 1.2, "shrine": 0.5}},
+	"void": {"name": "The edge of everything", "rock": 0.4, "water": -0.02, "trees": 0.03, "stock": {"chest": 1.2, "den": 1.6, "ore": 1.2, "herb": 1.2, "cave": 0.6}},
 	"town": {"name": "A town", "rock": 9.0, "water": -9.0, "trees": 0.0, "stock": {}},
 }
 const OF := {"ruin": "ruin", "lair": "wood", "vale": "bamboo", "vein": "gorge", "village": "town", "shrine": "pass", "rift": "mist", "seat": "town"}
 
 static func biome(s: Dictionary) -> String:
-	return OF.get(s.get("kind", ""), "wayside")
+	return s.get("ground", OF.get(s.get("kind", ""), "wayside"))
 
 # --- the roads between places ---
 
@@ -37,6 +43,7 @@ static func trail(a: Vector2, b: Vector2, u: float) -> Vector2:
 	return a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t)
 
 static func hours(g: Dictionary, a: int, b: int) -> int:
+	if Upper.is_place(maxi(a, b)): return Upper.hours(g, a, b)
 	var far := spot(g, a).distance_to(spot(g, b))
 	return maxi(3, roundi(minf(far, Nine.CLOSE) * 0.16 + maxf(0, far - Nine.CLOSE) * 0.06))
 
@@ -60,6 +67,7 @@ static func _nearest(g: Dictionary, id: int) -> int:
 
 ## Where the roads out of a place lead. Every place can be reached from every other.
 static func roads(g: Dictionary, id: int) -> Array:
+	if Upper.is_place(id): return Upper.roads(g, id)
 	var spots := PackedVector2Array()
 	for s: Dictionary in g.region.sites: spots.append(Vector2(s.x, s.y))
 	if spots != _spots:
@@ -200,12 +208,12 @@ static func _wild(g: Dictionary, kind: String, ways: Dictionary, name: String) -
 			if edge > 0 and (road < 1.7 or p.distance_to(mid) < 4.5): t = World.GRASS
 			terrain.append(t)
 			vein.append(clampf(n.get_noise_2d(x * 1.7 + 90, y * 1.7) * 1.6, 0, 1))
-			if t == World.GRASS and road < 0.62 and edge > 1: out.floors[Vector2i(x, y)] = "sand" if kind != "ruin" else "slate"
+			if t == World.GRASS and road < 0.62 and edge > 1: out.floors[Vector2i(x, y)] = "sand" if kind not in ["ruin", "court"] else "slate"
 			elif t == World.GRASS and road > 1.5 and p.distance_to(mid) > 3.5 and luck.randf() < b.trees * (1.3 if v > 0 else 0.8):
 				out.nodes.append({"id": -1 - out.nodes.size(), "kind": "boulder" if kind == "gorge" and luck.randf() < 0.6 or luck.randf() < 0.04 else "tree", "x": x, "y": y, "regrow": 0})
 	out.terrain = terrain
 	out.vein = vein
-	if kind == "ruin": _fallen(out, luck, near)
+	if kind in ["ruin", "court"]: _fallen(out, luck, near)
 	return out
 
 ## What is left of the halls: a few corners of wall, paving with grass in it, and stone beasts nobody has fed for centuries.

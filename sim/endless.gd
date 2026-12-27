@@ -13,6 +13,7 @@ const DECREES := {
 	"raids": ["Stand the watch", "Beat back %d more attacks."], "trips": ["Long roads", "Bring %d more parties home from journeys."], "tasks": ["Ink and paper", "See %d more missions finished."],
 	"craft": ["Hammer and needle", "Make %d more pieces of gear."], "write": ["New words", "Have disciples write %d more arts."], "cup": ["The stage remembers", "Win %d more bouts at the Contest of Five Peaks."],
 	"fairs": ["Seen everywhere", "Attend or host %d more gatherings."], "orders": ["Good as our word", "Fill %d more paid orders."], "people": ["A fuller table", "Have %d people in the sect."], "stage": ["Higher", "Bring someone to %s."],
+	"signs": ["A hand on the sky", "Move %d more signs from the star terrace."], "above": ["Above the clouds", "Go through the gate of heaven %d more times."],
 	"ascend": ["Through the sky", "See someone ascend."],
 }
 
@@ -22,7 +23,10 @@ static func begin(g: Dictionary) -> void:
 	Sim.say(g, "There is no last page now. Beyond the Golden Core are realms nobody here has names for yet.", "good")
 
 static func mod(g: Dictionary, key: String, normal: float) -> float:
-	return AGES[g.age.id].get(key, normal) if g.age else normal
+	var v: float = AGES[g.age.id].get(key, normal) if g.age else normal
+	# The sky over the terrace has a say in these two as well.
+	if key == "raid": return v * Stars.times(g, "raid") * (1.15 if g.has("upper") and g.upper.throne == "take" else 1.0)
+	return v + Stars.sum(g, "demon") if key == "demon" else v
 
 static func daily(g: Dictionary) -> void:
 	if not g.endless: return
@@ -47,14 +51,16 @@ static func count(g: Dictionary, kind: String) -> int:
 		"people": return Person.everyone(g).size()
 		"stage": return Person.everyone(g).reduce(func(v: int, d: Dictionary) -> int: return maxi(v, d.stage), 0)
 		"ascend": return g.risen
+		"signs": return g.stars.turned
+		"above": return g.upper.visits
 	return 0
 
 static func _next(g: Dictionary) -> void:
 	var no: int = g.decree.get("no", 0) + 1
 	var top := count(g, "stage")
-	var pool: Array = DECREES.keys().filter(func(k: String) -> bool: return k != g.decree.get("kind", "") and (k != "stage" or top < TOP) and (k != "ascend" or top == TOP) and (k != "people" or count(g, k) < 14))
+	var pool: Array = DECREES.keys().filter(func(k: String) -> bool: return k != g.decree.get("kind", "") and (k != "stage" or top < TOP) and (k != "ascend" or top == TOP) and (k != "people" or count(g, k) < 14) and (k != "signs" or Stars.grade(g) > 0) and (k != "above" or Upper.known(g)))
 	var kind: String = Rng.pick(g, pool)
-	var more: int = {"raids": 3, "trips": 4, "tasks": 6, "craft": 4, "write": 2, "cup": 2, "fairs": 2, "orders": 3}.get(kind, 1) + (no / 4 if kind in ["raids", "trips", "tasks", "craft", "orders"] else 0)
+	var more: int = {"raids": 3, "trips": 4, "tasks": 6, "craft": 4, "write": 2, "cup": 2, "fairs": 2, "orders": 3, "signs": 2, "above": 2}.get(kind, 1) + (no / 4 if kind in ["raids", "trips", "tasks", "craft", "orders"] else 0)
 	g.decree = {"kind": kind, "want": count(g, kind) + more, "more": more, "no": no}
 
 static func goal(g: Dictionary) -> Array:

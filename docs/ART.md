@@ -60,6 +60,11 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `banners/<bent>.png` | 80 x 120 | A hanging banner for each peak, transparent: sword, pill, craft, field, book. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
 | `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |
+| `sky/<sign>.png` | 64 x 64 | The fourteen signs over the star terrace, round, names in `Stars.SIGNS` (`sim/stars.gd`). Without one, two characters stand there. |
+| `sky/chart.png` | 388 x 250 | The night sky behind them, without rings or signs. |
+| `buildings/stars-inside.png`, `-inside-g2`, `-inside-g3` | 96 x 96, open air | The star terrace: a round floor with a sky map, and an armillary sphere. |
+| `lands/cloud`, `peach`, `star`, `court`, `void` | 72 x 56 | The five grounds of the upper realm. |
+| `finds/jade.png`, `finds/throne.png` | 96 x 128 | Sky jade lying about, and the empty throne. |
 
 Buildings are seen from above at a slant: x runs down to the right, y down to the left, and a tile is a diamond 64 wide and
 32 high. The top corner of the floor lies at (tiles deep x 32 + 12, 112). Paint over a photograph of the old one so walls,

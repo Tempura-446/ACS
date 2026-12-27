@@ -495,6 +495,7 @@ func refresh(dt: float, moving: bool) -> void:
 			f.scale = Vector2.ONE * e.size
 			f.modulate = Color(0.62, 0.8, 1.15)
 		if Roam.here(g) and not e.human: f.scale = Vector2.ONE * e.get("size", 1.0)
+		if e.get("sky", false): f.modulate = Color(0.82, 0.95, 1.22)
 		if Realm.fighting(g) and not e.human:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
@@ -526,6 +527,7 @@ func refresh(dt: float, moving: bool) -> void:
 	if sw_sum > 0.001: _season_w /= sw_sum
 	var gm := ground.material as ShaderMaterial
 	gm.set_shader_parameter("sight", sight)
+	gm.set_shader_parameter("cloudy", float(Upper.here(g)))
 	gm.set_shader_parameter("season_w", _season_w)
 	_gloom = move_toward(_gloom, float(not g.trib.is_empty()), dt * 1.5)
 	if g.trib and not g.trib.result:
@@ -722,7 +724,7 @@ func _tree(n: Dictionary) -> void:
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
 		_trees[n.id] = f
-	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, _season_sig])
+	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, "Blossom" if Upper.here(g) and Roam.biome(g) == "peach" else _season_sig])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
@@ -807,13 +809,13 @@ func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:
 	f.modulate = Color.WHITE
 	var id := "z%d" % d.id
 	seen[id] = true
-	var over := _fig(id, actors, func(ci: Figure) -> void: House.box(ci, -ci.key[0] / 2, -28, 0, ci.key[0], 28, 6, Color("3a6a9c") if ci.key[1] else Color("b04a38")))
+	var over := _fig(id, actors, func(ci: Figure) -> void: House.quilt(ci, ci.key[0], ci.key[1]))
 	over.position = foot + Vector2(0, 0.2)
 	over.show_as([wide, int(d.task.get("bed", 0)) % 3 == 0])
 	if r: return
 	id = "y%d" % d.id
 	seen[id] = true
-	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.box(ci, -13, -46, 0, 26, 48, 1.5, Color("c9ac6a")))
+	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.mat(ci))
 	mat.position = foot
 	mat.show_as([0])
 
@@ -841,7 +843,7 @@ func sky() -> Color:
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
 	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
 	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
-	if Cultivation.season(g)[0] == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
+	if RoamView.season(g) == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
 	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
 	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
 
@@ -953,7 +955,7 @@ func _draw_glow() -> void:
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
 	if k > 0.22 and is_inside_tree():
-		var season: String = Cultivation.season(g)[0]
+		var season := RoamView.season(g)
 		if season != "Winter":
 			var vp := get_viewport()
 			if vp != null:
@@ -999,7 +1001,7 @@ func _draw_ambient() -> void:
 	if view.x <= 0.0 or view.y <= 0.0: return
 	var inv := vp.get_canvas_transform().affine_inverse()
 	ambient.draw_set_transform_matrix(inv)
-	var season: String = Cultivation.season(g)[0]
+	var season := RoamView.season(g)
 	var sky_now := Sim.weather(g)
 	if sky_now == "clear" and (season == "Spring" or season == "Autumn"):
 		var count := 26

@@ -53,11 +53,12 @@ const ROOMS := {
 	"teach": {"name": "Teaching hall", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 2}, "cap": 0, "unlock": 7, "desc": "One speaks here and many listen, and each hears something else. Lines of teachers and pupils begin here, and peaks of their own."},
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
 	"guest": {"name": "Guest court", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 3}, "cap": 0, "unlock": 9, "desc": "Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room."},
+	"stars": {"name": "Star terrace", "w": 3, "h": 3, "el": "water", "units": 24, "extra": {"spirit": 12}, "cap": 0, "unlock": 17, "desc": "Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
 const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()

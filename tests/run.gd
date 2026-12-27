@@ -6655,6 +6655,7 @@ func settle_event(g: Dictionary) -> void:
 	match g.event.id:
 		"roam": Events.choose(g, Roam.sensible(g))
 		"town": Events.choose(g, Town.sensible(g))
+		"upper": Events.choose(g, Upper.sensible(g))
 		_:
 			var v: Array = Events.view(g).options
 			var open_: Array = range(v.size()).filter(func(i: int) -> bool: return v[i][2])
@@ -10728,3 +10729,294 @@ func test_a_bed_for_everyone() -> void:
 	folk[1].task.erase("bed")
 	Beds.fresh(g)
 	ok(folk[1].task.is_empty() and folk[2].task.bed >= 0, "sleepers of an older save choose anew")
+
+# --- the star terrace and the upper realm ---
+
+func ready_to_rise(s: int, stage := 9, hard := 1) -> Dictionary:
+	var g := ready_to_walk(s, stage, hard)
+	g.goal = 20
+	put(g, "stars", "stone")
+	for i in 4: g.disciples[i].stage = maxi(g.disciples[i].stage, stage)
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	return g
+
+func test_stars_come_up() -> void:
+	var g := ready_to_rise(41)
+	g.rooms = g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "stars")
+	Stars.hourly(g)
+	ok(g.stars.list.is_empty() and g.stars.on.is_empty(), "no terrace, no signs")
+	var r := put(g, "stars")
+	Stars.hourly(g)
+	eq(g.stars.list.size(), 2, "a plain terrace looks two signs ahead")
+	r.grade = 3
+	Stars.hourly(g)
+	eq(g.stars.list.size(), 4, "the best one four")
+	var seen := {}
+	var read := 0
+	for i in 24 * 260:
+		g.time += Data.HOUR
+		for d: Dictionary in g.disciples: d.downed = false
+		var was: String = g.stars.on.get("id", "")
+		Stars.hourly(g)
+		for j in g.stars.list.size() - 1: ok(g.stars.list[j].at < g.stars.list[j + 1].at, "one after another") if i % 40 == 0 else null
+		if g.stars.on and g.stars.on.id != was: seen[g.stars.on.id] = seen.get(g.stars.on.id, 0) + 1
+		read += g.stars.list.filter(func(x: Dictionary) -> bool: return x.known).size()
+	ok(seen.size() >= 12, "nearly every sign comes up in a year or two: %s" % seen)
+	ok(read > 0, "and they are read before they come")
+	for k: String in Stars.SIGNS:
+		g.stars.on = {"id": k, "until": g.time + 99}
+		for what: String in ["qi", "coin", "take", "work", "hit", "break", "ward"]: eq(Fate.sum(g, what), float(Stars.SIGNS[k].get(what, 0)), "%s gives %s" % [k, what])
+		ok(Endless.mod(g, "raid", 1.0) == Stars.SIGNS[k].get("raid", 1.0), "%s and attacks" % k)
+	g.stars.on = {}
+	eq(Endless.mod(g, "raid", 1.0), 1.0, "a plain sky changes nothing")
+	eq(str_to_var(var_to_str(g)).stars, g.stars, "a save keeps the sky")
+
+func test_stars_can_be_turned() -> void:
+	var tally := {}
+	for s in 60:
+		var g := ready_to_rise(300 + s, 4)
+		Stars.hourly(g)
+		var x: Dictionary = g.stars.list[0]
+		eq(Stars.problem(g, x), "Nobody has made it out yet", "what nobody read, nobody turns")
+		x.known = true
+		eq(Stars.problem(g, x), "", "a known one can be tried")
+		var way: String = Stars.ways(x)[s % Stars.ways(x).size()]
+		var d := Stars.reader(g)
+		var had := [d.hp, d.born, x.at, x.days, x.id_, g.stock.spirit]
+		var how := Stars.turn(g, x.id, way)
+		tally[way + " " + how] = tally.get(way + " " + how, 0) + 1
+		eq(g.stock.spirit, had[5] - Stars.COST, "it costs stones")
+		if how == "bad":
+			ok(d.hp < had[0] and d.born < had[1], "the sky pushes back")
+			ok(x.days != had[3], "and the sign changes for the worse")
+			eq(Stars.turn(g, x.id, way), "", "nobody tries twice")
+			continue
+		match way:
+			"away": ok(Stars.find(g, x.id).is_empty() and g.stars.on.is_empty(), "it is gone")
+			"late": eq(x.at, had[2] + 5 * Data.DAY, "five days later")
+			"call": eq(g.stars.on.id, had[4], "it is here now")
+			"long": eq(x.days, had[3] * 2, "twice as long")
+			"swap": ok(g.stars.list.all(func(o: Dictionary) -> bool: return o.id != x.id) and g.stars.list.any(func(o: Dictionary) -> bool: return o.known and o.tried), "another one instead")
+	ok(tally.size() >= 8, "all kinds of ends: %s" % tally)
+
+func test_upper_gate() -> void:
+	var g := ready_to_rise(5, 5)
+	for d: Dictionary in g.disciples: d.stage = mini(d.stage, 7)
+	ok(Upper.gate_problem(g) == "It opens only for somebody past the golden core", "a golden core is not enough")
+	for i in 3: g.disciples[i].stage = 8
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	eq(Upper.gate_problem(g), "", "a nascent soul is")
+	var up: Array = Upper.able(g).map(func(d: Dictionary) -> int: return d.id)
+	eq(up.size(), 3, "three can go")
+	ok(Upper.problem(g, up + [g.disciples[3].id]) != "", "the others cannot")
+	var stones: int = g.stock.spirit
+	ok(Upper.set_out(g, up, 3, 10), "through the gate")
+	eq(g.stock.spirit, stones - Upper.TOLL - 10, "the gate wants its stones")
+	eq(g.upper.folk.size(), Upper.ANCIENTS.size(), "people live up there")
+	var t := Roam.trip(g)
+	ok(not t.road, "nothing waits on the way through a gate")
+	g.time = t.at
+	Roam.hourly(g, t)
+	ok(Upper.here(g) and Roam.walking(g), "we are above")
+	eq(Sim.weather(g), "clear", "and above the weather")
+	# Every road there leads back, and all of a heaven can be reached.
+	for h in [1, 2, 3]:
+		g.upper.heaven = h
+		var seen := {}
+		var line := [Upper.FIRST]
+		while line:
+			var id: int = line.pop_back()
+			if seen.has(id): continue
+			seen[id] = true
+			for to: int in Lands.roads(g, id):
+				if to < 0: continue
+				ok(Lands.roads(g, to).has(id), "a road that goes there comes back, %d %d" % [id, to])
+				ok(Lands.hours(g, id, to) > 0 and Lands.hours(g, id, to) == Lands.hours(g, to, id), "as long both ways")
+				line.append(to)
+		eq(seen.size(), [0, 5, 10, 13][h], "heaven %d can be walked" % h)
+	g.upper.heaven = 1
+	# Every ground can be stood on, and every gate reached from every other.
+	for s: Dictionary in g.upper.sites:
+		var land := Lands.ground(g, s.id)
+		var ways := Lands.exits(g, s.id)
+		eq(ways.size(), Lands.roads(g, s.id).size(), "a gate for each road of %s" % s.name)
+		var first: Vector2i = ways.values()[0]
+		for w: Vector2i in ways.values(): ok(w == first or not World.path(land, Vector2(first), w).is_empty(), "%s can be crossed" % s.name)
+	var saved: Dictionary = str_to_var(var_to_str(g))
+	ok(Upper.here(saved) and saved.upper.sites.size() == g.upper.sites.size() and saved.upper.folk.size() == g.upper.folk.size(), "a save keeps all of it")
+	Roam.depart(g, -1)
+	t = Roam.trip(g)
+	t.jade = 3
+	g.time = t.at
+	Region.hourly(g)
+	ok(not Roam.on(g), "home again")
+	eq(g.upper.jade, 3, "with jade")
+	ok("rests" in Upper.gate_problem(g), "and the gate rests")
+
+func test_upper_people() -> void:
+	var g := ready_to_rise(6)
+	# Somebody who rose before is up there.
+	var gone: Dictionary = g.disciples[5]
+	gone.stage = Endless.TOP
+	Endless.ascend(g, gone)
+	var up: Array = Upper.able(g).slice(0, 3).map(func(d: Dictionary) -> int: return d.id)
+	ok(Upper.set_out(g, up, 3, 0), "they set out")
+	var t := Roam.trip(g)
+	t.loot.rice = 40
+	var ours := Upper.folk(g, gone.id)
+	ok(not ours.is_empty(), "whoever rose lives there")
+	ours.at = Upper.FIRST
+	g.time = t.at
+	Roam.hourly(g, t)
+	var it: Array = Roam.things(g).filter(func(x: Dictionary) -> bool: return x.k == "risen" and x.who == gone.id)
+	eq(it.size(), 1, "and stands on the landing")
+	var do_ := func(k: String, x: Dictionary) -> bool:
+		if g.event.is_empty(): Upper.meet(g, x)
+		var all := Upper.options(g)
+		for i in all.size():
+			if all[i][0] == k and all[i][3]:
+				Events.choose(g, i)
+				return true
+		return false
+	var trust: float = ours.trust
+	ok(do_.call("talk", it[0]) and ours.trust > trust, "talk warms them")
+	ok(not do_.call("talk", it[0]), "once a day")
+	ok(do_.call("give", it[0]) and Roam.trip(g).jade == 2 and Roam.trip(g).loot.rice == 30, "ten rice for two pieces of jade")
+	ours.trust = 90.0
+	ok(do_.call("learn", it[0]), "they teach")
+	ok(do_.call("gift", it[0]) and Roam.trip(g).finds.size() == 1, "and give")
+	for r: Dictionary in g.away.rooms: if r.type == "stars": r.grade = 3
+	eq(Upper.seats(g), 3, "a good terrace holds the gate for three")
+	ok(do_.call("down", it[0]), "and come along")
+	ok(not do_.call("down", it[0]), "and promise it only once")
+	ok(not do_.call("back", it[0]), "but those who truly rose do not come home for good")
+	do_.call("stay", it[0])
+	g.roam.wish = true
+	Roam.depart(g, -1)
+	g.time = Roam.trip(g).at
+	Region.hourly(g)
+	eq(g.upper.home.size(), 1, "somebody from above is with us")
+	eq(Stars.sum(g, "qi"), 8.0, "and Qi comes easier")
+	ok(g.guests.any(func(u: Dictionary) -> bool: return u.get("above", -1) == gone.id), "they can be seen")
+	for i in 24 * (Upper.STAY + 1):
+		g.time += Data.HOUR
+		Upper.hourly(g)
+	ok(g.upper.home.is_empty() and not ours.down and not g.guests.any(func(u: Dictionary) -> bool: return u.get("above", -1) == gone.id), "and go back up")
+	# One of us stays above, sends jade, and comes home again.
+	g.upper.next = 0
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	var n: int = Person.everyone(g).size()
+	ok(Upper.set_out(g, up, 3, 0), "a second time")
+	g.time = Roam.trip(g).at
+	Roam.hourly(g, Roam.trip(g))
+	g.event = {"id": "upper", "mode": "wish", "thing": -1, "who": up[0], "face": Person.find(g, up[0]), "said": ""}
+	Events.choose(g, 0)
+	eq(Person.everyone(g).size(), n - 1, "one of us lives above now")
+	ok(Upper.folk(g, up[0]).person.stayed, "with a house of their own")
+	g.time = Roam.trip(g).at
+	Region.hourly(g)
+	var jade: int = g.upper.jade
+	for i in 22:
+		g.time += Data.DAY
+		Upper.daily(g)
+	ok(g.upper.jade > jade, "and sends jade")
+	g.upper.next = 0
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	g.event = {}
+	eq(Upper.problem(g, up.slice(1), 3, 0), "", "nothing stands in the way")
+	Upper.set_out(g, up.slice(1), 3, 0)
+	g.time = Roam.trip(g).at
+	Upper.folk(g, up[0]).at = Upper.FIRST
+	Upper.folk(g, up[0]).trust = 90.0
+	Roam.hourly(g, Roam.trip(g))
+	it = Roam.things(g).filter(func(x: Dictionary) -> bool: return x.k == "risen" and x.who == up[0])
+	ok(do_.call("back", it[0]), "they can be asked home")
+	ok(not Person.find(g, up[0]).is_empty() and Upper.folk(g, up[0]).is_empty(), "and come")
+	ok(not g.sky.any(func(s: Dictionary) -> bool: return s.person.id == up[0]), "nobody is in two places")
+
+func test_upper_stairs_market_and_throne() -> void:
+	for how: String in ["sit", "take", "leave"]:
+		var g := ready_to_rise(8)
+		var up: Array = Upper.able(g).slice(0, 4).map(func(d: Dictionary) -> int: return d.id)
+		Upper.set_out(g, up, 5, 10)
+		var t := Roam.trip(g)
+		g.time = t.at
+		var stand := func(role: String, h: int) -> Dictionary:
+			var s: Dictionary = g.upper.sites.filter(func(x: Dictionary) -> bool: return x.role == role and x.heaven == h)[0]
+			if Roam.here(g):
+				g.roam.wish = true
+				t.party = War.restore(g)
+			Roam.enter(g, s.id)
+			for x: Dictionary in Roam.things(g): if x.k in ["warden", "throne", "trove"]: return x
+			return {}
+		for h in [1, 2]:
+			var x: Dictionary = stand.call("warden", h)
+			ok(not x.is_empty() and not x.done, "somebody keeps the stair")
+			var ways: int = Lands.roads(g, g.roam.site).size()
+			Upper.meet(g, x)
+			if h == 1:
+				Upper.act(g, "fight")
+				ok(g.enemies.size() == 4 and g.enemies[0].name == "The keeper of the stair", "a fight at the stair")
+				for e: Dictionary in g.enemies: e.hp = 1.0
+				roam_fight(g)
+			else: Upper._open_stair(g, x, "Go up.")
+			eq(g.upper.heaven, h + 1, "the way up is open")
+			eq(Roam.things(g).filter(func(y: Dictionary) -> bool: return y.k == "way").size(), ways + 1, "and to be seen")
+		ok(t.jade >= 9, "jade lay on the steps")
+		var m: Dictionary = stand.call("city", 1)
+		t.jade = 200
+		for k: String in Upper.GIFTS:
+			Upper.meet(g, m)
+			ok(Upper.options(g).any(func(o: Array) -> bool: return o[0] == "buy_" + k and o[3]), "%s is for sale" % k)
+			Upper.act(g, "buy_" + k)
+		eq(t.jade, 200 - Upper.GIFTS.keys().reduce(func(v: int, k: String) -> int: return v + Upper.price(g, k), 0), "jade pays for it")
+		eq(Upper.options(g).size(), 1, "nothing is sold twice")
+		g.event = {}
+		eq(Fate.sum(g, "coin"), 12.0, "the scale works")
+		eq(Upper.toll(g), 0, "the step pays the gate")
+		var x: Dictionary = stand.call("throne", 3)
+		Upper.meet(g, x)
+		Upper.act(g, how)
+		eq(g.upper.throne, how, "one of three")
+		ok(x.done, "and only once")
+		if how == "take": ok(Endless.mod(g, "raid", 1.0) > 1.1, "somebody wants it back")
+		for i in 24 * 120:
+			g.time += Data.HOUR
+			Stars.hourly(g)
+			if how == "leave" and g.stars.on: ok(Stars.SIGNS[g.stars.on.id].good, "no bad sign any more")
+			if how == "sit": ok(g.stars.list.all(func(s: Dictionary) -> bool: return s.known), "every sign is known")
+
+func test_upper_islands_drift() -> void:
+	var g := ready_to_rise(9)
+	Upper._build(g)
+	var seen := {}
+	var maps := {}
+	for i in 200:
+		g.time += Data.DAY
+		Upper.daily(g)
+		seen[g.upper.air] = true
+		maps[str(Lands.roads(g, Upper.FIRST))] = true
+		for f: Dictionary in g.upper.folk: ok(Upper.site(g, f.at).role in ["", "land"], "everyone has a house") if i % 20 == 0 else null
+	eq(g.upper.turn, 10, "every twenty days")
+	ok(seen.size() >= 4 and maps.size() >= 3, "and nothing stays as it was: %s %s" % [seen.keys(), maps.keys()])
+
+func test_upper_journeys() -> void:
+	for s in 6:
+		var g := ready_to_rise(700 + s, 8 + s % 4, s % 3)
+		if s > 2: g.upper.heaven = 3
+		var people: int = Person.everyone(g).size()
+		ok(Upper.set_out(g, Upper.able(g).slice(0, 4).map(func(d: Dictionary) -> int: return d.id), 5, 30), "they set out")
+		var n := 0
+		var places := {}
+		while Roam.on(g) and n < 40000:
+			n += 1
+			if g.event: settle_event(g)
+			elif Roam.here(g) and g.raiding: roam_fight(g)
+			else:
+				if Roam.here(g):
+					places[g.roam.site] = true
+					Roam.wander(g)
+				Sim.step(g)
+				g.fx.clear()
+		ok(not Roam.on(g) and not War.on(g), "seed %d comes home (%s)" % [s, n])
+		if OS.has_environment("LOG"): print("UPPER ", s, " steps ", n, " places ", places.size(), " jade ", g.upper.jade, " heaven ", g.upper.heaven, " people ", people, ">", Person.everyone(g).size(), " gifts ", g.upper.gifts.keys())

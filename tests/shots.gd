@@ -162,6 +162,15 @@ func go(part: String) -> void:
 	elif part == "gg":
 		await grow(20)
 		await building()
+	elif part == "ll":
+		await grow(20)
+		await above()
+	elif part == "ln":
+		await grow(20)
+		await beds()
+	elif part == "lm":
+		await grow(20)
+		await islands()
 	elif part == "hh":
 		await grow(20)
 		await great_hall()
@@ -3154,3 +3163,110 @@ func scrolled() -> void:
 	await wait(20)
 	await shot("e2-new")
 	DirAccess.remove_absolute(Cycle.path)
+
+# --- the star terrace and the upper realm ---
+
+func _terrace() -> Dictionary:
+	_ready_party()
+	var g: Dictionary = main.g
+	g.goal = 20
+	for d: Dictionary in g.disciples.slice(0, 5):
+		d.stage = 9
+		d.hp = Person.max_hp(d)
+	var at := Sim.suggest(g, "stars", "stone")
+	var r := {"id": g.next_id, "type": "stars", "mat": "stone", "x": at.x, "y": at.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 2}
+	g.rooms.append(r)
+	g.next_id += 1
+	g.edit_n += 1
+	Stars.hourly(g)
+	for x: Dictionary in g.stars.list.slice(0, 2): x.known = true
+	return r
+
+func above() -> void:
+	var g: Dictionary = main.g
+	var hud: Hud = main.hud
+	var r := _terrace()
+	main.focus_on(Vector2(r.x + 1, r.y + 1), true)
+	await wait(60)
+	await shot("ll-terrace")
+	hud.open_room(r.id)
+	await wait(12)
+	await shot("ll-room")
+	hud.stars.show("Sky")
+	await wait(12)
+	await shot("ll-sky")
+	await scroll(500)
+	await shot("ll-sky2")
+	Upper._build(g)
+	Endless.ascend(g, g.disciples[4].merged({"stage": Endless.TOP}, true))
+	Upper.sync(g)
+	Upper._arrive(g, g.upper.folk[2])
+	g.upper.gifts = {"river": 0, "lamp": 0}
+	g.upper.jade = 9
+	hud.close_modal()
+	hud.stars._who = Upper.able(g).slice(0, 3).map(func(d: Dictionary) -> int: return d.id)
+	for t: String in ["Gate", "Those above", "Brought home"]:
+		hud.stars.show(t)
+		await wait(12)
+		await shot("ll-" + t.replace(" ", "-").to_lower())
+	hud.show_world()
+	await wait(20)
+	await shot("ll-world")
+
+func islands() -> void:
+	var g: Dictionary = main.g
+	_terrace()
+	Upper.set_out(g, Upper.able(g).slice(0, 4).map(func(d: Dictionary) -> int: return d.id), 5, 20)
+	g.time = Roam.trip(g).at
+	g.upper.heaven = 3
+	Region.hourly(g)
+	for id: int in [0, 1, 2, 4, 5, 7, 12]:
+		if id:
+			g.roam.wish = true
+			Roam.trip(g).party = War.restore(g)
+			Roam.enter(g, Upper.FIRST + id)
+		main.valley.g = g
+		main.focus_on(Roam.lead(g).pos, true)
+		for x: Dictionary in Roam.things(g): Roam._show(g, x)
+		await wait(24)
+		await shot("lm-%d" % id)
+		for k: String in ["risen", "warden", "throne", "trove"]:
+			if not main.has_meta("up" + k) and Roam.things(g).any(func(x: Dictionary) -> bool: return x.k == k and not x.done):
+				main.set_meta("up" + k, true)
+				await _meet(k, "lm-ev-" + k)
+				await _leave()
+	Roam._brawl(g, "Mist lynx", 3, 0.8, Roam.lead(g).pos + Vector2(4, 2), {"why": "prowl"})
+	await wait(40)
+	await shot("lm-fight")
+
+## People asleep: in a dormitory, a long house, a healing house, and on the ground.
+func beds() -> void:
+	_ready_party()
+	var g: Dictionary = main.g
+	var folk: Array = Person.folk(g)
+	var n := 0
+	for t: Array in [["long", 3], ["dorm", 1], ["infirmary", 1]]:
+		var at := Sim.suggest(g, t[0], "timber")
+		var r := {"id": g.next_id, "type": t[0], "mat": "timber", "x": at.x, "y": at.y, "progress": 1.0, "done": true, "growth": 0.0, "cool": 0, "grade": t[1]}
+		g.next_id += 1
+		g.rooms.append(r)
+		g.edit_n += 1
+		for i in (3 if t[0] != "infirmary" else 0):
+			var d: Dictionary = folk[n % folk.size()]
+			n += 1
+			d.pos = Vector2(r.x + 1 + i % 2, r.y + 1)
+			Beds.go(g, d)
+			d.task.merge({"room": r.id, "bed": i * 2, "path": [], "stage": "work"}, true)
+		main.valley.selected = r.id
+		main.cam.zoom = Vector2(2.2, 2.2)
+		main.focus_on(Vector2(r.x, r.y) + Vector2(Data.ROOMS[t[0]].w, Data.ROOMS[t[0]].h) / 2, true)
+		await wait(50)
+		await shot("ln-" + t[0])
+	var last: Dictionary = folk[n % folk.size()]
+	last.pos = Vector2(World.center(g)) + Vector2(0, 2)
+	Beds.go(g, last)
+	last.task.merge({"room": -1, "path": [], "stage": "work"}, true)
+	last.task.erase("bed")
+	main.focus_on(last.pos, true)
+	await wait(40)
+	await shot("ln-ground")
