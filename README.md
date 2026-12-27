@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.0.0`)
+## Latest Release (`v1.0.1`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.0.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.0.0/Cloudroot-1.0.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.0.0/Cloudroot-1.0.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.0.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.0.1/Cloudroot-1.0.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.0.1/Cloudroot-1.0.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.0.1, stalls under the lanterns 灯下摆摊**: Four different stalls on market evening, a marble star terrace with a real night sky on its chart, and pictures and music of its own for the upper realm.
 - **v1.0.0, the finished scroll 功成**: Big battles and big sects run much more smoothly. The first weeks explain only what cannot wait and leave time between questions. In long games moods mean something again, because joys and sorrows wear thin.
 - **v0.35.0, the upper realm 上界**: A star terrace where somebody reads the sky and tries to change it, and a gate above it to three heavens of drifting islands. People who rose long ago live there, and your own. Bring them what they miss from below, answer or fight the keepers of the stairs, buy lasting gifts with sky jade, and decide about an empty throne.
 - **v0.34.0, written in Chinese 重写中文**: All 12,000 lines of the Chinese game are written again from the scene instead of from the English, with one word for one thing and whole sentences in place of stitched ones.
