@@ -263,6 +263,15 @@ static func _things(g: Dictionary, s: Dictionary, land: Dictionary, ways: Dictio
 	var key := str(s.id)
 	if not g.lands.has(key): g.lands[key] = {"at": -9999, "things": []}
 	var store: Dictionary = g.lands[key]
+	# Another sect on the peak, or a new hall: the doors are elsewhere now. Roads can be new as well, where the world has grown.
+	var now := Lands.look(g, s)
+	if now and store.get("look", "") != now:
+		store.things = store.things.filter(func(x: Dictionary) -> bool: return x.k not in ["way", "keeper", "sale", "board"])
+		store.look = now
+	var led: Array = store.things.filter(func(x: Dictionary) -> bool: return x.k == "way").map(func(x: Dictionary) -> int: return int(x.to))
+	if led and (led.size() != ways.size() or not led.all(func(to: int) -> bool: return ways.has(to))):
+		store.things = store.things.filter(func(x: Dictionary) -> bool: return x.k != "way")
+		for to: int in ways: _put(g, store, "way", ways[to], {"to": to, "seen": true})
 	if not store.things.any(func(x: Dictionary) -> bool: return x.k == "way"):
 		for to: int in ways: _put(g, store, "way", ways[to], {"to": to, "seen": true})
 		Town.stalls(g, store, s, land)

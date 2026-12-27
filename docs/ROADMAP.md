@@ -209,6 +209,7 @@ a sect of a hundred (0.28.0), the master in person (also 0.28.0), a sect laid ou
 arts and heart methods (0.32.0), a sect that lives by itself (0.33.0).
 
 - **Built for 0.29.0**: `sim/layout.gd` (nine plans in `Layout.PLANS`, plus the master's own design), `ui/plan_page.gd`. A plan is drawn for the right side and mirrored; `Layout.walls` and `Layout.paths` give its tiles.
+- **Built for 0.30.0**: `sim/nine.gd` (provinces, places, affairs, far gates), `sim/far.gd` (six sects met later), `sim/rivals.gd` (their people, halls and heirs), `sim/mounts.gd` (twenty mountains), `ui/nine_page.gd`. New places keep an older `kind` for the rules and carry a `sort` for name and picture.
 - **Gemini** can prepare: gate, covered walks, courtyard walls, pools and lamps for 0.29.0, and a world map of about 784 x 860 for 0.30.0. Sizes follow in
   [ART.md](ART.md) before each of them.
 

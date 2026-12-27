@@ -15,11 +15,9 @@ const WAYS := {
 	"night": ["Over the wall at night", "Many of them sleep, and the towers see badly. Everyone arrives tired, and virtue suffers.", "the walls at night"],
 	"path": ["Up the goat path", "Straight to their captain, away from the towers. The climb costs a sixth of everyone's health.", "the goat path"],
 }
-const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night"}
+const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night", "crane": "path", "ink": "gate", "silk": "path", "night": "night", "scale": "gate", "maw": "gate"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
 const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
-const SIZE := 52
-const CAMP := Vector2(26, 43)
 const MAT := {"wood": "timber", "fire": "brick", "earth": "stone", "metal": "bronze", "water": "jade"}
 const SIGN := {"wood": "blossom", "fire": "brazier", "earth": "lion", "metal": "pagoda", "water": "basin"}
 
@@ -407,48 +405,9 @@ static func daily(g: Dictionary) -> void:
 
 ## Their mountain, the same at every visit for as long as the same people live on it.
 static func ground(g: Dictionary, id: String) -> Dictionary:
-	var el: String = Sects.ALL[id].el
-	var luck := RandomNumberGenerator.new()
-	luck.seed = hash("%s %d %d" % [id, g.sects[id].get("gen", 0), int(g.seed)])
-	var n := FastNoiseLite.new()
-	n.seed = luck.randi() % 100000
-	n.frequency = 0.11
-	var walk := func(x: int, y: int) -> bool:
-		var p := Vector2(x, y)
-		if x >= 14 and x <= 38 and y >= 11 and y <= 31: return true
-		if absf(x - 26) <= 2.4 + n.get_noise_2d(y * 3, 9) * 2 and y >= 31 and y <= 44: return true
-		if ((p - CAMP) / Vector2(1.5, 1)).length() < 5.5 + n.get_noise_2d(x * 2, y * 2) * 2: return true
-		for i in PATH.size() - 1: if Geometry2D.get_closest_point_to_segment(p, PATH[i], PATH[i + 1]).distance_to(p) < 1.5: return true
-		return false
-	var terrain := PackedByteArray()
-	var vein := PackedFloat32Array()
-	for y in SIZE:
-		for x in SIZE:
-			var wild := n.get_noise_2d(x, y)
-			terrain.append(World.GRASS if walk.call(x, y) else (World.WATER if wild < (-0.02 if el == "water" else -0.33) else (World.GRASS if wild > 0.22 else World.ROCK)))
-			vein.append(clampf(0.7 - Vector2(x - 26, y - 14).length() / 14.0, 0, 1))
-	var out := {"w": SIZE, "h": SIZE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
-	for x in range(14, 39):
-		if absi(x - 26) > 1: out.walls[Vector2i(x, 31)] = true
-		out.walls[Vector2i(x, 11)] = true
-	for y in range(12, 31):
-		out.walls[Vector2i(14, y)] = true
-		if absi(y - 15) > 1: out.walls[Vector2i(38, y)] = true
-	for y in range(18, 41): for x in [25, 26, 27]: out.floors[Vector2i(x, y)] = "carpet" if y < 22 else "slate"
-	var own := {"wood": "garden", "fire": "alchemy", "earth": "stage", "metal": "forge", "water": "library"}
-	var plots := [["hall", 25, 14], [own[el], 17, 14], ["treasury", 32, 13], ["dorm", 17, 21], ["dorm", 33, 21], ["tower", 21, 27], ["tower", 30, 27]]
-	if g.sects[id].power < 40: plots.pop_back()
-	for p: Array in plots: out.rooms.append({"id": -1 - out.rooms.size(), "type": p[0], "mat": MAT[el], "x": p[1], "y": p[2], "progress": 1.0, "done": true, "growth": 0.8 if p[0] == "garden" else -1.0, "cool": 0})
-	for p: Array in [[23, 33], [29, 33], [24, 19], [28, 19]]: out.decor.append({"kind": SIGN[el] if p[1] < 30 else "lion", "x": p[0], "y": p[1]})
-	for y in SIZE:
-		for x in SIZE:
-			if terrain[y * SIZE + x] != World.GRASS or x > 13 and x < 39 and y > 10 and y < 32 or absi(x - 26) < 5 and y > 30 and y < 46: continue
-			var near := false
-			for i in PATH.size() - 1: near = near or Geometry2D.get_closest_point_to_segment(Vector2(x, y), PATH[i], PATH[i + 1]).distance_to(Vector2(x, y)) < 1.2
-			if not near and luck.randf() < (0.6 if el == "wood" else 0.4): out.nodes.append({"id": -1 - out.nodes.size(), "kind": "tree", "x": x, "y": y, "regrow": 0})
+	var out := {"flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	out.merge(Mounts.ground(id, Sects.ALL[id].el, Sects.built(g, id), hash("%s %d %d" % [id, g.sects[id].get("gen", 0), int(g.seed)])))
 	return out
-
-const PATH := [Vector2(31, 43), Vector2(43, 39), Vector2(45, 26), Vector2(43, 16), Vector2(38, 15)]
 
 ## Sets home aside and puts other ground under these people's feet. sect: whose fighters are there, or "" for beasts.
 static func aside(g: Dictionary, who: Array, land: Dictionary, sect: String, more: Dictionary) -> Dictionary:
@@ -484,12 +443,12 @@ static func begin(g: Dictionary, t: Dictionary, way: String) -> void:
 	if not st.has("came"): st.came = {}
 	for k: String in st.came: st.came[k] *= 0.7
 	st.came[way] = st.came.get(way, 0.0) + 1.0
-	var at: Vector2 = {"gate": CAMP - Vector2(0, 3), "night": Vector2(26, 37), "path": Vector2(41, 15)}[way]
+	var at: Vector2 = {"gate": Mounts.mark(id, "camp") - Vector2(0, 3), "night": Mounts.mark(id, "night"), "path": Mounts.mark(id, "path")}[way]
 	Flags.theirs(g, id)
 	# Spies, or someone with very good senses, can tell which of their flags matters.
 	keep.eye = not Halls.holders(g, "spy").is_empty() or who.any(func(d: Dictionary) -> bool: return Stats.edge(d, "sense") >= 4 or d.skills.qisense >= 10)
 	keep.stand = at
-	keep.camp = at if way == "path" else CAMP
+	keep.camp = at if way == "path" else Mounts.mark(id, "camp")
 	for i in who.size():
 		var d: Dictionary = who[i]
 		d.pos = at + (Vector2((i % 3) - 1, i / 3) if way != "path" else Vector2(i / 3, (i % 3) - 1))
@@ -526,8 +485,8 @@ static func _defenders(g: Dictionary, id: String, way: String, ready: bool) -> v
 	for x: Dictionary in Flags.figures(g): total *= 1.0 - 0.1 * x.power
 	var n := clampi(roundi(total), g.disciples.size() + 1, [8, 10, 12][g.hard])
 	var k := total / n
-	var gate := Vector2(26, 29)
-	var hall := Vector2(26, 19)
+	var gate := Mounts.mark(id, "gate")
+	var hall := Mounts.mark(id, "hall")
 	var here := hall if way == "path" else gate
 	var there := gate if way == "path" else hall
 	var late: int = 0 if ready else {"gate": 40, "night": 110, "path": 60}[way]

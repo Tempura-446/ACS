@@ -48,7 +48,7 @@ func _prepare() -> void:
 	h.body.add_child(h.section("The first road"))
 	h.body.add_child(h.flow(ways.map(func(id: int) -> Button: return h.chip("%s, %d hours" % [_cap(Roam.name_at(g, id)), Lands.hours(g, -1, id)], id == _to, func() -> void: _to = id))))
 	var s := Region.site(g, _to)
-	h.body.add_child(h.lab("%s. %s" % [Region.KIND[s.kind][0], Region.KIND[s.kind][1]] if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	h.body.add_child(h.lab("%s. %s" % [Region.word(s), Region.about(s)] if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
 	h.body.add_child(h.section("Who keeps the seal"))
 	var them := Roam.deputies(g, _who)
 	if not them.any(func(d: Dictionary) -> bool: return d.id == _deputy): _deputy = them[0].id if them else -1
@@ -216,7 +216,7 @@ func _road(to: int) -> Control:
 	var note := "%d hours" % hours
 	if to >= 0:
 		var s := Region.site(g, to)
-		note += ". " + (Region.KIND[s.kind][0] if s.known else "Nobody has been there")
+		note += ". " + (Region.word(s) if s.known else "Nobody has been there")
 		if Lands.biome(s) != "town": note += ". " + Roam.odds_text(g, Roam.risk(g, to))
 	if hours >= 10 and g.roam.packs < 1: note += ". There is nothing left to eat on the way"
 	return h._card(h.col([h.lab(_cap(Roam.name_at(g, to)), 19, Look.GOLD if to < 0 else Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), func() -> void:

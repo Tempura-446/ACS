@@ -7,7 +7,7 @@ class_name RegionArt
 ## sites and party icons are painted smoothly at 3x once and cached in Studio.
 
 const SIZE := RegionMap.SIZE
-const DETAIL := 3.0  ## pixels of painted land per world unit (supports up to 3x RegionMap.NEAR zoom)
+const DETAIL := 2.0  ## pixels of painted land per world unit; the nine provinces are four times the old map
 const GOOD := Color("a9ecb4")
 const BAD := Color("ffab95")
 
@@ -189,6 +189,9 @@ static func _sign(p: Dictionary) -> Texture2D:
 	var names: Array[String] = []
 	if p.demonic: names.append("seat-demonic")
 	if p.sect: names.append("seat-" + p.sect)
+	if p.sort:
+		var own := Pictures.find("sites/" + p.sort, Vector2i(44, 44))
+		if own: return own
 	names.append(p.kind)
 	for name: String in names:
 		var made := Pictures.find("sites/" + name, Vector2i(44, 44))
@@ -213,7 +216,7 @@ static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts:
 		ci.draw_rect(Rect2(0, i * (SIZE.y / 24.0), SIZE.x, SIZE.y / 24.0 + 1.0), band)
 	# 2. Mineral Shan-Shui ink washes.
 	var washes: Array = pal.washes
-	for i in 80:
+	for i in 320:
 		var wash: Color = washes[i % washes.size()]
 		Art.oval(ci, Vector2(rng.randf() * SIZE.x, rng.randf() * SIZE.y), Vector2(rng.randf_range(26, 78), rng.randf_range(12, 36)), Color(wash, rng.randf_range(0.14, 0.27)))
 	# Delicate silk-scroll weft lines.
@@ -222,11 +225,11 @@ static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts:
 
 	# 3. Winding Shan-Shui river from northern peaks to southern misty estuary lake.
 	var river := PackedVector2Array()
-	var rx := rng.randf_range(108, 286)
-	for i in 26:
+	var rx := rng.randf_range(260, 520)
+	for i in 52:
 		river.append(Vector2(rx, i * 17.5 - 6.0))
 		rx = clampf(rx + rng.randf_range(-20, 20), 36, SIZE.x - 36)
-	var lake := Vector2(clampf(river[21].x, 72, SIZE.x - 72), SIZE.y - 54.0)
+	var lake := Vector2(clampf(river[47].x, 72, SIZE.x - 72), SIZE.y - 54.0)
 	Art.oval(ci, lake, Vector2(46, 19), Color(pal.river_bank, 0.72))
 	Art.oval(ci, lake, Vector2(38, 14), Color(pal.river_mid, 0.88))
 	Art.oval(ci, lake + Vector2(-4, -1), Vector2(25, 7.5), Color(pal.river_hi, 0.62))
@@ -267,7 +270,7 @@ static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts:
 		return site_pts.any(func(sp: Vector2) -> bool: return sp.distance_to(p) < r)
 
 	var marks := []
-	for _i in 450:
+	for _i in 1700:
 		var p := Vector2(rng.randf_range(14, SIZE.x - 14), rng.randf_range(20, SIZE.y - 14))
 		if taken.call(p, 26.5) or Array(river).any(func(q: Vector2) -> bool: return q.distance_to(p) < 16.5): continue
 		var edge_bias := maxf(absf(p.x - SIZE.x * 0.5) / (SIZE.x * 0.5), absf(p.y - SIZE.y * 0.5) / (SIZE.y * 0.5))

@@ -189,8 +189,11 @@ static func _prepare(g: Dictionary) -> void:
 	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
 	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
 	for p: Vector2i in g.get("floors", {}): _astar.set_point_weight_scale(p, 0.7)
-	var queue: Array[Vector2i] = [center(g)]
-	_reach[center(g).y * g.w + center(g).x] = 1
+	# On the mountains of others the middle can be a lake or a cliff. The road up lies south of it.
+	var from := center(g)
+	while at(g, from.x, from.y) != GRASS and from.y < g.h - 1: from.y += 1
+	var queue: Array[Vector2i] = [from]
+	_reach[from.y * g.w + from.x] = 1
 	var k := 0
 	while k < queue.size():
 		var p := queue[k]

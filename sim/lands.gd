@@ -37,7 +37,8 @@ static func trail(a: Vector2, b: Vector2, u: float) -> Vector2:
 	return a.lerp(ctrl, t).lerp(ctrl.lerp(b, t), t)
 
 static func hours(g: Dictionary, a: int, b: int) -> int:
-	return maxi(3, roundi(spot(g, a).distance_to(spot(g, b)) * 0.16))
+	var far := spot(g, a).distance_to(spot(g, b))
+	return maxi(3, roundi(minf(far, Nine.CLOSE) * 0.16 + maxf(0, far - Nine.CLOSE) * 0.06))
 
 ## The next place on the way home: the nearest one that lies closer to it than this does. -1 is home itself.
 static func homeward(g: Dictionary, id: int) -> int:
@@ -59,12 +60,24 @@ static func _nearest(g: Dictionary, id: int) -> int:
 
 ## Where the roads out of a place lead. Every place can be reached from every other.
 static func roads(g: Dictionary, id: int) -> Array:
-	var out := []
-	for s: Dictionary in g.region.sites:
-		if s.id == id: continue
-		if homeward(g, id) == s.id or homeward(g, s.id) == id or _nearest(g, id) == s.id or _nearest(g, s.id) == id: out.append(s.id)
+	var spots := PackedVector2Array()
+	for s: Dictionary in g.region.sites: spots.append(Vector2(s.x, s.y))
+	if spots != _spots:
+		_spots = spots
+		_web = {-1: {}}
+		if spots: _web[-1][_nearest(g, -1)] = true
+		for i in spots.size(): _web[i] = {}
+		for i in spots.size():
+			if homeward(g, i) < 0: _web[-1][i] = true
+			for to: int in [homeward(g, i), _nearest(g, i)]: if to >= 0:
+				_web[i][to] = true
+				_web[to][i] = true
+	var out: Array = _web.get(id, {}).keys()
+	out.sort()
 	if homeward(g, id) < 0: out.push_front(-1)
 	return out
+static var _spots := PackedVector2Array()  ## the places the roads were last drawn between
+static var _web := {}
 
 ## Which way something lies on the ground, for a direction on the map. The ground is seen from a corner.
 static func toward(dir: Vector2) -> Vector2:
@@ -87,6 +100,13 @@ static func _empty(size: int) -> Dictionary:
 
 ## Where the road to each neighbour leaves the map: {place: tile}.
 static func exits(g: Dictionary, id: int) -> Dictionary:
+	if peak(Region.site(g, id)):
+		# A mountain is climbed from its foot: every road ends there, side by side, in the order of where they come from.
+		var from := roads(g, id)
+		from.sort_custom(func(a: int, b: int) -> bool: return spot(g, a).x < spot(g, b).x)
+		var foot := {}
+		for i: int in from.size(): foot[from[i]] = Vector2i(roundi(remap(i, -1, from.size(), 9, 43)), 47 if i % 2 else 48)
+		return foot
 	var size := TOWN if biome(Region.site(g, id)) == "town" else SIZE
 	var mid := Vector2(size / 2.0, size / 2.0)
 	var out := {}
@@ -101,14 +121,49 @@ static func exits(g: Dictionary, id: int) -> Dictionary:
 			at += 0.26 * (1 if i % 2 else -1) * (i + 1)
 	return out
 
+## The mountain that is drawn for this place, or "". See Mounts.
+static func peak(s: Dictionary) -> String:
+	var id: String = s.get("small", s.get("sect", ""))
+	return id if Mounts.has(id) else ""
+
+## How this mountain looks today, as a word: it changes when another sect moves in or halls are built, and the doors change with it.
+static func look(g: Dictionary, s: Dictionary) -> String:
+	if not peak(s): return ""
+	return "%s %d %d" % [peak(s), g.sects[s.sect].get("gen", 0) if s.sect else 0, Mounts.standing(peak(s), Sects.built(g, s.sect) if s.sect else 0.7)]
+
 static func ground(g: Dictionary, id: int) -> Dictionary:
 	var s := Region.site(g, id)
+	if peak(s): return _mount(g, s)
 	if biome(s) == "town": return _town(g, s)
 	return _wild(g, biome(s), exits(g, id), "roam %d" % id)
 
 ## A stretch of road where something happened. A different one every time.
 static func wayside(g: Dictionary) -> Dictionary:
 	return _wild(g, "wayside", {-1: Vector2i(3, 22), -2: Vector2i(40, 22)}, "road %d" % int(g.time))
+
+static func _mount(g: Dictionary, s: Dictionary) -> Dictionary:
+	var out := _empty(0)
+	out.merge(War.ground(g, s.sect) if s.sect else Mounts.ground(s.small, Concord.SMALL[s.small].el, 0.7, hash("%s %d" % [s.small, int(g.seed)])), true)
+	# The roads run in along the foot, so that nobody starts in a bush.
+	var ways := exits(g, s.id)
+	for to: int in ways:
+		var at := Vector2(ways[to])
+		while at.distance_to(Mounts.mark(peak(s), "camp")) > 1.5:
+			for d: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT]:
+				var t := Vector2i(at.round()) + d
+				out.terrain[t.y * out.w + t.x] = World.GRASS
+				if not out.floors.has(t): out.floors[t] = "sand"
+			at = at.move_toward(Mounts.mark(peak(s), "camp"), 0.7)
+	out.nodes = out.nodes.filter(func(n: Dictionary) -> bool: return not out.floors.has(Vector2i(n.x, n.y)))
+	var doors := Mounts.doors(out.rooms)
+	for i: int in doors: out.rooms[i].door = doors[i]
+	out.post = Vector2i(Mounts.mark(peak(s), "square")) + Vector2i(2, 0)
+	for d: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(2, 1), Vector2i(-2, 1), Vector2i(1, 1), Vector2i(0, 1)]:
+		var t := Vector2i(Mounts.mark(peak(s), "square")) + d
+		if out.terrain[t.y * out.w + t.x] == World.GRASS and not out.walls.has(t) and not World.room_at(out, t) and out.decor.all(func(o: Dictionary) -> bool: return Vector2i(o.x, o.y) != t):
+			out.post = t
+			break
+	return out
 
 static func _wild(g: Dictionary, kind: String, ways: Dictionary, name: String) -> Dictionary:
 	var b: Dictionary = BIOMES[kind]
