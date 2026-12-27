@@ -100,7 +100,8 @@ func peddler() -> void:
 
 func _forge() -> void:
 	h.hint("forge", "Smiths fill the orders in Stores by themselves. By hand you choose the shape, set a beast's core in it, and melt old gear down for star iron.")
-	h.body.add_child(h.flow([_chip("Weapon", _p.what == "weapon", func() -> void: _p.merge({"what": "weapon", "shape": "sword"}, true)), _chip("Armour", _p.what == "armor", func() -> void: _p.merge({"what": "armor", "shape": "robe"}, true))]))
+	h.body.add_child(h.flow([_chip("Weapon", _p.what == "weapon", func() -> void: _p.merge({"what": "weapon", "shape": "sword"}, true)), _chip("Body", _p.what == "armor", func() -> void: _p.merge({"what": "armor", "shape": "robe"}, true))] + ["head", "hands", "belt", "feet"].map(func(s: String) -> Button: return _chip(Data.SLOTS[s], _p.what == s, func() -> void: _p.merge({"what": s, "shape": Data.GEAR[s].keys()[0]}, true)))))
+	if Arms.MANNER.has(_p.shape): h.body.add_child(h.lab(Arms.MANNER[_p.shape].text + ".", 16, Look.GOLD))
 	h.body.add_child(h.flow(Data.GEAR[_p.what].keys().map(func(k: String) -> Button: return _chip(Furnace.shape_name(_p.what, k), _p.shape == k, func() -> void: _p.shape = k))))
 	h.body.add_child(h.lab(Items.stat_text(Items.stats({"slot": _p.what, "kind": _p.shape, "tier": 1, "grade": 1, "el": "", "name": ""})) + " as a magic artifact of middle grade.", 16, Look.MUTED))
 	h.body.add_child(h.section("Beast core"))
@@ -108,6 +109,7 @@ func _forge() -> void:
 	if have.is_empty(): h.body.add_child(h.lab("None yet. Beasts that attack us, lairs and the guardians of secret realms leave them behind.", 16, Look.MUTED))
 	for e: String in have:
 		h.body.add_child(h._card(h.row([FireView.thing("core_" + e), h.col([h.lab(Furnace.core_name(e), 17, Look.EL[e], true), h.lab(_core_text(e), 16, Look.MUTED)], 0), h.lab("Set in it" if _p.core == e else str(g.cores[e]), 17, Look.GOLD, true, false)], 8), func() -> void: _p.core = "" if _p.core == e else e))
+	h.arms.stuff_chips(_p, "stuff", _p.what)
 	h.body.add_child(h.section("Star iron"))
 	h.body.add_child(h.row([FireView.thing("star"), h.lab("Each piece lifts the work half a tier", 16, Look.MUTED), h.lab("have %d" % g.star, 16, Look.GOLD, true, false)]))
 	h.body.add_child(h.flow(range(mini(3, g.star) + 1).map(func(i: int) -> Button: return _chip("None" if i == 0 else str(i), _p.star == i, func() -> void: _p.star = i))))

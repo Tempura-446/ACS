@@ -225,16 +225,31 @@ const TIER_MULT := [1.0, 1.5, 2.1, 2.9, 4.0]
 const TIER_VALUE := [2, 5, 11, 24, 50]  ## in spirit stones
 
 ## What can be worn, one of each slot. Numbers are for a mortal tool of middle grade; a charm is never less than a spirit artifact.
-const SLOTS := {"weapon": "Weapon", "armor": "Armour", "charm": "Treasure", "beast": "Spirit beast"}
+const SLOTS := {"weapon": "Weapon", "head": "Headwear", "armor": "Body", "hands": "Hands", "belt": "Belt", "feet": "Feet", "charm": "Treasure", "beast": "Spirit beast"}
 const GEAR := {
 	"weapon": {
 		"sword": {"name": "sword", "attack": 0.12}, "spear": {"name": "spear", "attack": 0.10, "armor": 0.015},
-		"hammer": {"name": "hammer", "attack": 0.14, "work": 0.02}, "fan": {"name": "iron fan", "attack": 0.07, "qi": 3}, "flute": {"name": "jade flute", "attack": 0.05, "insight": 0.08, "mood": 1}},
+		"hammer": {"name": "hammer", "attack": 0.14, "work": 0.02}, "fan": {"name": "iron fan", "attack": 0.07, "qi": 3}, "flute": {"name": "jade flute", "attack": 0.05, "insight": 0.08, "mood": 1},
+		"saber": {"name": "sabre", "attack": 0.125}, "great": {"name": "heavy sword", "attack": 0.12, "armor": 0.01}, "twins": {"name": "twin blades", "attack": 0.12}, "halberd": {"name": "halberd", "attack": 0.11, "armor": 0.01},
+		"staff": {"name": "staff", "attack": 0.09, "armor": 0.02}, "axe": {"name": "axe", "attack": 0.125, "work": 0.02}, "whip": {"name": "long whip", "attack": 0.09, "mood": 1}, "bow": {"name": "bow", "attack": 0.07},
+		"darts": {"name": "flying darts", "attack": 0.07, "work": 0.02}, "zither": {"name": "zither", "attack": 0.05, "qi": 2, "mood": 1}, "pen": {"name": "judge's brush", "attack": 0.1, "insight": 0.05},
+		"parasol": {"name": "parasol", "attack": 0.08, "armor": 0.015, "mood": 1}, "flying": {"name": "flying sword", "attack": 0.08, "qi": 2}},
+	"head": {
+		"crown": {"name": "crown", "insight": 0.04, "qi": 1}, "helm": {"name": "helm", "armor": 0.014}, "hood": {"name": "bamboo hat", "armor": 0.005, "health": 0.02}},
 	"armor": {
-		"robe": {"name": "robe", "armor": 0.03, "qi": 3}, "mail": {"name": "scale mail", "armor": 0.06}, "cloak": {"name": "cloak", "armor": 0.03, "health": 0.05}},
+		"robe": {"name": "robe", "armor": 0.03, "qi": 3}, "mail": {"name": "scale mail", "armor": 0.06}, "cloak": {"name": "cloak", "armor": 0.03, "health": 0.05},
+		"plate": {"name": "bright plate", "armor": 0.072, "work": -0.01}, "silk": {"name": "silk undercoat", "armor": 0.04, "qi": 1.5}, "hide": {"name": "hide coat", "armor": 0.045, "health": 0.025}},
+	"hands": {
+		"gauntlets": {"name": "gauntlets", "attack": 0.012, "armor": 0.007}, "bracers": {"name": "bracers", "armor": 0.012}, "wraps": {"name": "hand wraps", "attack": 0.018}},
+	"belt": {
+		"sash": {"name": "silk sash", "qi": 1.2, "mood": 1}, "girdle": {"name": "jade belt", "health": 0.03}, "pouch": {"name": "pouch belt", "work": 0.025}},
+	"feet": {
+		"boots": {"name": "boots", "armor": 0.007, "work": 0.012}, "shoes": {"name": "cloud shoes", "qi": 1.5}, "sandals": {"name": "straw sandals", "work": 0.015, "mood": 1}},
 	"charm": {
 		"needle": {"name": "Star Needle", "attack": 0.095}, "mirror": {"name": "Quiet Mirror", "qi": 7}, "bell": {"name": "Cracked Dawn Bell", "mood": 5},
-		"scale": {"name": "River Dragon Scale", "armor": 0.057}, "gourd": {"name": "Bottomless Gourd", "work": 0.095}, "brush": {"name": "Brush of Small Truths", "insight": 0.19}, "root": {"name": "Thousand Year Root", "health": 0.12}},
+		"scale": {"name": "River Dragon Scale", "armor": 0.057}, "gourd": {"name": "Bottomless Gourd", "work": 0.095}, "brush": {"name": "Brush of Small Truths", "insight": 0.19}, "root": {"name": "Thousand Year Root", "health": 0.12},
+		"beads": {"name": "Hundred and Eight Beads", "qi": 4, "mood": 2}, "seal": {"name": "Seal That Turns the Sky", "attack": 0.05, "armor": 0.03}, "pagoda": {"name": "Little Pagoda", "armor": 0.035, "health": 0.05}, "lantern": {"name": "Lamp That Waits Up", "insight": 0.1, "qi": 3},
+		"compass": {"name": "South-Pointing Spoon", "work": 0.05, "insight": 0.09}, "pendant": {"name": "Half a Jade Ring", "mood": 3, "health": 0.05}, "rope": {"name": "Rope for Immortals", "attack": 0.06, "work": 0.03}},
 	"beast": {
 		"wolf": {"name": "ash wolf", "attack": 0.06, "health": 0.03}, "lynx": {"name": "mist lynx", "attack": 0.08}, "boar": {"name": "stone boar", "work": 0.06, "armor": 0.02},
 		"crane": {"name": "snow crane", "qi": 5, "mood": 1}, "tortoise": {"name": "ink tortoise", "armor": 0.04, "insight": 0.05}},
@@ -248,8 +263,10 @@ const GEAR_WORDS := {
 		"metal": ["Widow", "Thunder", "Cold Edge", "Falling Star"], "water": ["Frost", "Heron", "Moonlit", "Ninth Wave"]},
 	"armor": {"wood": ["Pine", "Orchard", "Moss"], "fire": ["Ashen", "Lantern", "Smoulder"], "earth": ["Stubborn", "Quiet", "Terrace"], "metal": ["Evening", "Ninefold", "Autumn"], "water": ["Cloud", "Tide", "Still Lake"]},
 }
+## Every place on the body borrows the words of a robe.
+static func words_for(slot: String) -> Dictionary: return GEAR_WORDS["weapon" if slot == "weapon" else "armor"]
 ## Charms and beasts are what they are, whoever finds them.
-const KIND_EL := {"needle": "metal", "mirror": "water", "bell": "fire", "scale": "water", "gourd": "earth", "brush": "wood", "root": "wood", "wolf": "fire", "lynx": "wood", "boar": "earth", "crane": "metal", "tortoise": "water"}
+const KIND_EL := {"needle": "metal", "mirror": "water", "bell": "fire", "scale": "water", "gourd": "earth", "brush": "wood", "root": "wood", "beads": "wood", "seal": "earth", "pagoda": "metal", "lantern": "fire", "compass": "metal", "pendant": "water", "rope": "earth", "wolf": "fire", "lynx": "wood", "boar": "earth", "crane": "metal", "tortoise": "water"}
 ## The things there is only one of, by their power. The empty book takes the element of its reader.
 const POWER_EL := {"first": "water", "stagger": "earth", "gate": "metal", "wind": "wood", "song": "water", "nine": "metal", "eel": "water", "shadow": "earth", "wake": "fire", "line": "wood", "cup": "earth", "bone": "water",
 	"dragon": "wood", "fox": "earth", "bird": "fire", "cauldron": "fire", "banner": "earth", "hours": "water", "seed": "wood", "book": "any"}

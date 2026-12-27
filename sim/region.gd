@@ -259,6 +259,8 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	for d: Dictionary in t.party: Stats.grow(d, "luck", 0.25)
 	s.ready = g.time + REST * Data.DAY
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
+	var found := Arms.gather(g, s)
+	if found: t.stuff = t.get("stuff", []) + [found]
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
 	if s.kind in ["vale", "rift", "shrine"] and Rng.chance(g, 0.75): t.simples = t.get("simples", []) + [Furnace.herb(g, 0.35)]
@@ -329,13 +331,18 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	if t.get("pages", 0) and Laws.lost(g):
 		Laws.page(g, t.pages)
 		rare.append("%d torn pages of a lost law" % t.pages if t.pages > 1 else "a torn page of a lost law")
+	for k: String in t.get("stuff", []):
+		Arms.gain(g, k)
+		rare.append(Arms.STUFF[k].name)
 	if t.get("star", 0):
 		g.star += t.star
 		rare.append("star iron")
 	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
 	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
 	if t.well: Charts.hook(g, "trip")
-	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(rare), "good")
+	var once := []
+	for n: String in rare: if n not in once: once.append(n)
+	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(once.map(func(n: String) -> String: return n if rare.count(n) == 1 else "%s ×%d" % [n, rare.count(n)])), "good")
 	# A cart that never arrived comes home full.
 	for res: String in t.cargo: g.stock[res] += t.cargo[res]
 	if t.taking: Market.earn(g, "Caravans", t.taking)

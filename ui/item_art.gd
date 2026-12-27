@@ -13,7 +13,7 @@ var tint := Look.GOLD
 ## Every picture there is to paint.
 static func names() -> Array:
 	var out: Array = EXTRA.duplicate()
-	for slot: String in ["weapon", "armor"]: for k: String in Data.GEAR[slot]: for e: String in ["plain"] + Data.ELS: out.append("%s-%s" % [k, e])
+	for slot: String in ["weapon"] + Arms.BODY: for k: String in Data.GEAR[slot]: for e: String in ["plain"] + Data.ELS: out.append("%s-%s" % [k, e])
 	out.append_array(Data.GEAR.charm.keys())
 	for p: String in Data.PILLS.keys() + Furnace.ELIXIRS.keys() + ["slag"]: if "pill-" + p not in out: out.append("pill-" + p)
 	for e: String in Data.ELS: out.append_array(["heart-" + e, "form-" + e])

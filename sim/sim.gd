@@ -58,6 +58,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Arms.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)
 	Aegis.fresh(g)
@@ -274,6 +275,7 @@ static func step(g: Dictionary) -> void:
 			Dawn.daily(g)
 			Stats.daily(g)
 			Titles.daily(g)
+			Arms.daily(g)
 			Kin.daily(g)
 			Demonic.daily(g)
 			Souls.daily(g)

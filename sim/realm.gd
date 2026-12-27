@@ -600,7 +600,7 @@ static func _tier(g: Dictionary, more: float) -> int:
 static func _found(g: Dictionary, t: Dictionary, more: float) -> String:
 	var slot: String = Rng.pick(g, ["weapon", "armor", "charm", "manual", "beast"])
 	var tier := _tier(g, more)
-	var it := Items.manual(g, Arts.invent(g, "form", g.realm.el, tier, "")) if slot == "manual" else Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, "", -1, g.realm.el if slot in ["weapon", "armor"] else "")
+	var it := Items.manual(g, Arts.invent(g, "form", g.realm.el, tier, "")) if slot == "manual" else Arms.roll(g, slot, tier, "", -1, g.realm.el if slot in ["weapon", "armor"] else "")
 	t.finds.append([Rng.pick(g, t.party).id, it])
 	Zodiac.on_road(g, 12, t)
 	return "%s (%s)" % [it.name, Items.tier_text(it)]
@@ -622,7 +622,7 @@ static func _gift(g: Dictionary, k: String) -> void:
 	match k:
 		"treasure":
 			var slot: String = Rng.pick(g, ["weapon", "armor", "charm"])
-			var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), _tier(g, 38.0), "", 3, r.el if slot != "charm" else "")
+			var it := Arms.roll(g, slot, _tier(g, 38.0), "", 3, r.el if slot != "charm" else "")
 			t.finds.append([_best(g, func(d: Dictionary) -> float: return Person.might(d)).id, it])
 			r.said = "%s (%s) weighs less than it should." % [it.name, Items.tier_text(it)]
 		"art":

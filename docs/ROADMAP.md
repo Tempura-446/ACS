@@ -210,6 +210,7 @@ arts and heart methods (0.32.0), a sect that lives by itself (0.33.0).
 
 - **Built for 0.29.0**: `sim/layout.gd` (nine plans in `Layout.PLANS`, plus the master's own design), `ui/plan_page.gd`. A plan is drawn for the right side and mirrored; `Layout.walls` and `Layout.paths` give its tiles.
 - **Built for 0.30.0**: `sim/nine.gd` (provinces, places, affairs, far gates), `sim/far.gd` (six sects met later), `sim/rivals.gd` (their people, halls and heirs), `sim/mounts.gd` (twenty mountains), `ui/nine_page.gd`. New places keep an older `kind` for the rules and carry a `sort` for name and picture.
+- **Built for 0.31.0**: `sim/arms.gd` (how each weapon fights, materials, inscriptions, sets, fifty named pieces, tempering, dents, spirits, the skill of a hand), `ui/arms_page.gd`, `tools/items/arms.py` (its pictures). Clothes are five slots now: `head`, `armor` (the body), `hands`, `belt`, `feet`; `Arms.BODY` lists them.
 - **Gemini** can prepare: gate, covered walks, courtyard walls, pools and lamps for 0.29.0, and a world map of about 784 x 860 for 0.30.0. Sizes follow in
   [ART.md](ART.md) before each of them.
 

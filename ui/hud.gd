@@ -50,6 +50,7 @@ var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
+var arms := ArmsPage.new()
 var signs := SignsPage.new()
 var nine := NinePage.new()
 var heaven := HeavenPage.new()
@@ -231,7 +232,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -746,6 +747,7 @@ func _default_opener(kind: String) -> Callable:
 		"flags": return flags.show
 		"beasts": return beasts.show
 		"treasures": return treasure.show
+		"arms": return arms.show
 		"signs": return signs.show
 		"nine": return nine.show
 		"lines": return lines.show

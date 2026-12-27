@@ -493,12 +493,12 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		for d: Dictionary in here:
 			if trip and o.hurt >= 40: Mind.remember(g, d, "danger", "We nearly died at %s" % Region.site(g, e.site).name, -7)
 	if o.has("relic"):
-		_found(g, Items.make(g, "charm", Rng.pick(g, Data.GEAR.charm.keys()), 2 + int(Rng.chance(g, 0.3))), trip, who)
+		_found(g, Arms.roll(g, "charm", 2 + int(Rng.chance(g, 0.3))), trip, who)
 	if o.has("item"):
 		var tier: int = o.item[1]
 		if o.item[0] == "manual": _found(g, Items.manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), tier, "")), trip, who)
-		else: _found(g, Items.make(g, o.item[0], Rng.pick(g, Data.GEAR[o.item[0]].keys()), tier), trip, who)
-	if o.has("beast"): Items.receive(g, who, Items.make(g, "beast", Rng.pick(g, Data.GEAR.beast.keys()), o.beast))
+		else: _found(g, Arms.roll(g, o.item[0], tier), trip, who)
+	if o.has("beast"): Items.receive(g, who, Arms.roll(g, "beast", o.beast))
 	if o.has("loyal"): for d: Dictionary in g.disciples: Lives.loyalty(g, d, o.loyal, LIST[e.id].title)
 	if o.has("loyal1"): Lives.loyalty(g, who, o.loyal1, LIST[e.id].title)
 	for d: Dictionary in [who, other]:
