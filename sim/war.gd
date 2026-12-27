@@ -222,6 +222,7 @@ static func options(g: Dictionary) -> Array:
 			if relic: out.append(["relic", "%s, and nothing else" % Relics.name_of(g, relic), "The one thing they will never forgive. Relations -20"])
 			elif Region.held(g, id): out.append(["land", "Their land at %s" % Region.held(g, id)[0].name, "It is ours from today. Relations -10"])
 			if g.feud.get("won", false):
+				if Lore.theirs(g, id).any(func(a: int) -> bool: return Lore.missing(g, a)): out.append(["books", "The key to their library", "Every art of their house, whole. They will want it back one day. Relations -15"])
 				if st.power < Sects.my_power(g) * 0.7: out.append(["bow", "They bow to us", "3 spirit stones every four days and two fighters when we need them, for as long as we are clearly stronger. The others like us less"])
 				if st.power < 45: out.append(["end", "Put out their lamps", "The %s ends today. Fame +8, virtue -15, and every other sect remembers it" % name])
 			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they teach us a formation" if _new_form(g, id) else "")])
@@ -327,6 +328,10 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			s.threat = {}
 			Sects.change(g, id, -10, "We took %s" % s.name)
 			Sim.say(g, "The %s leaves us %s." % [name, s.name], "good")
+		"books":
+			for a: int in Lore.theirs(g, id): Lore.gain(g, a, 0, true)
+			Sects.change(g, id, -15, "We emptied their library")
+			Sim.say(g, "Three carts of books come home from the %s." % name, "good")
 		"bow":
 			st.bow = g.time
 			st.ally = false

@@ -514,6 +514,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				e.drawn = true
 				blow *= 2.5
 			if e.get("power", "") == "stagger": foe.cool += 8
+			blow = Lore.strikes(g, e, foe, blow)
 			_swing(g, e, foe.pos, e.get("el", ""), 1.3 if e.get("captain", false) else 1.0)
 			_hurt(g, foe, blow, e.get("el", ""))
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")

@@ -59,6 +59,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
 	Arms.fresh(g)
+	Lore.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)
 	Aegis.fresh(g)
@@ -111,6 +112,7 @@ static func upgrade(g: Dictionary) -> void:
 			d.fork = 0
 		Halls.fresh(d)
 		Stats.fresh(d)
+		Lore.person(d)
 		Zodiac.mark(g, d, d.get("since", g.time) if g.children.has(d) else d.get("born", g.time))
 		if not d.skills.has("craft"): d.skills.craft = Rng.between(g, 0, 4)
 		if not d.prio.has("forge"): d.prio.forge = Data.FOCI[d.focus].prio[-1] if Data.FOCI.has(d.focus) else 1
@@ -225,6 +227,7 @@ static func step(g: Dictionary) -> void:
 		Essence.hourly(g)
 		Tenets.hourly(g)
 		Concord.hourly(g)
+		Lore.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
@@ -282,6 +285,7 @@ static func step(g: Dictionary) -> void:
 			Husk.daily(g)
 			Spirits.daily(g)
 			Laws.daily(g)
+			Lore.daily(g)
 			Flesh.daily(g)
 			Captives.daily(g)
 			Justice.daily(g)

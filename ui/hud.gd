@@ -51,6 +51,7 @@ var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var arms := ArmsPage.new()
+var lore := LorePage.new()
 var signs := SignsPage.new()
 var nine := NinePage.new()
 var heaven := HeavenPage.new()
@@ -232,7 +233,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -748,6 +749,7 @@ func _default_opener(kind: String) -> Callable:
 		"beasts": return beasts.show
 		"treasures": return treasure.show
 		"arms": return arms.show
+		"lore": return lore.show
 		"signs": return signs.show
 		"nine": return nine.show
 		"lines": return lines.show
@@ -1365,7 +1367,7 @@ func open_room(id: int) -> void:
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
-		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
+		if r.type == "library": body.add_child(btn("See our arts", func() -> void: lore.show()))
 		if r.done: body.add_child(btn("Move it somewhere else", func() -> void: start_move(r)))
 		var back := Sim.cost_text(Sim.refund(r))
 		body.add_child(btn("Take down, returns %s" % back if r.done else "Cancel, returns %s" % back, func() -> void:
@@ -1602,7 +1604,7 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "affair": "Settle it", "seek": "Look for the child"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "steal": "Read their books by night", "affair": "Settle it", "seek": "Look for the child"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
@@ -1614,6 +1616,7 @@ func _aims(s: Dictionary) -> Array:
 	out.append("journey")
 	if Market.takes_trade(g, s): out.append("trade")
 	if s.owner not in ["", "us"] and s.known: out.append("seize")
+	if s.kind == "seat" and Lore.open(g) and Lore.worth_stealing(g, s.sect): out.append("steal")
 	return out
 
 ## The news of the five sects and the contest, shown when no place is chosen.
@@ -1752,7 +1755,8 @@ func _site_panel() -> void:
 	into.add_child(flow(chips))
 	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	if s.known and _aim != "trade":
-		into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
+		if _aim == "steal": into.add_child(lab("Light feet, a good eye and luck count here, not strength. Whoever goes alone is seen least. %d%%." % Region.odds(g, party, s, _aim) if party else "Who has light feet?", 16))
+		else: into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
 		var el := Elements.site(s, _aim)
 		if el:
 			var n := Elements.odds(party, el)
@@ -2098,6 +2102,7 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	_sync_map_bar()
 	var page := modal
 	var fit := func() -> void:
+		if not is_instance_valid(page) or not is_instance_valid(scroll): return
 		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
 	v.minimum_size_changed.connect(fit)
 	modal.resized.connect(fit)
@@ -2232,7 +2237,7 @@ func _show_won() -> void:
 		v.add_child(btn("Keep playing as before", close_modal))
 
 func _show_lost() -> void:
-	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1])
+	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1] if g.time >= Data.DAY else "%s stood for a single day. The mist has taken the steps back." % g.sect)
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
 
 func show_title(can_continue: bool) -> void:

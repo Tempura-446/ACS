@@ -3924,6 +3924,7 @@ Endless play opens the realms beyond, brings a new age every year, and never run
 Go on without an end	继续前行，永无终点
 Keep playing as before	照旧
 The mountain is quiet	山中归于寂静
+%s stood for a single day. The mist has taken the steps back.	%s立世一日。迷雾又收回了石阶。
 %s stood for %d days. The mist has taken the steps back.	%s立世 %d 日。迷雾又收回了石阶。
 Found a new sect	开宗立派
 Cloudroot	云根
@@ -11374,3 +11375,343 @@ sealed	封脉
 At the assembly: %s leads all sects until the next assembly: %d for it, %d against. It is settled so.	万宗大会：下届大会之前，由%s统领万宗：赞同 %d 票，反对 %d 票。就此议定。
 At the assembly: %s leads all sects until the next assembly: %d for it, %d against. It is put away again.	万宗大会：下届大会之前，由%s统领万宗：赞同 %d 票，反对 %d 票。此议作罢。
 I met %s at our gate, and they bowed first	我在山门前遇见%s，对方先行了礼
+Sprouting Grain Breathing	萌谷吐纳
+Hollow Bamboo Canon	空竹经
+Hive and Blossom Verse	蜂花诀
+Grafted Branch Method	接木心法
+Strangling Fig Scripture	绞榕经
+Hundred Ring Canon	百轮经
+Bitter Wormwood Record	苦艾录
+Canopy Over Ten Thousand Miles	万里华盖经
+Kitchen Stove Breathing	灶火吐纳
+Candle Against the Wind	风烛诀
+Firefly Night Verse	流萤夜诀
+Dragon Kiln Method	龙窑心法
+Wildfire Scripture	燎原经
+Ash Remembers Fire	余烬回光经
+Shadowless Noon Canon	无影正午经
+Seed of the Tenth Sun	第十日种经
+Furrow Breathing	垄亩吐纳
+Dry Well Canon	枯井经
+Millstone Verse	石磨诀
+Tomb Guardian Method	守陵心法
+Rising Terrace Scripture	叠田经
+Leaning Cliff Canon	危崖经
+Nine Firings of Clay	九烧泥经
+Axis of the Earth	地轴经
+Whetstone Breathing	砺石吐纳
+Square Hole Verse	方孔诀
+Frost Bell Canon	霜钟经
+Needle in the Cotton	绵里针心法
+Autumn Assize Scripture	秋决经
+Quicksilver Canon	流汞经
+The Empty Scabbard	空鞘经
+The Blade That Parts the Sky	裁天经
+Dew Gathering Breathing	承露吐纳
+Ferryman's Verse	渡子诀
+Under the Ice Canon	冰下经
+Two Tides Method	双潮心法
+Spilled Ink Scripture	泼墨经
+Drowned Moon Canon	沉月经
+Snowmelt in the Third Month	三月融雪经
+The Sea Refuses No River	纳川经
+Willow Cuts the Rain	柳断雨剑
+Frost on the Threshold	霜阶剑
+The Moon in Nine Cups	九盏月剑
+Farewell at the Long Bridge	长桥别剑
+The Butcher's Honest Cut	屠户刀
+Red Reed Sabre	红苇刀
+The Herdsman Turns the Sky	牧人翻天刀
+Nine Graves in a Row	九冢刀
+Kneading Dough Palm	揉面掌
+The Palm That Warms the Tea	温茶掌
+Snow Does Not Settle	落雪不沾掌
+The Mountain Pushed Home	推山归位掌
+Snuffing the Lamp	熄灯指
+Raindrop Through Stone	穿石指
+The Thorn in the Dark	暗棘指
+One Finger Asks Heaven	一指问天
+Ferry Pole Spear	撑篙枪
+The Heron Stabs the Shallows	鹭啄浅滩枪
+Sunrise on the Point	枪尖日出
+Twelve Gates Spear	十二门枪
+The Cat Along the Wall	墙头猫步
+Crossing on Lily Pads	踏荷步
+The Wind Forgets the Grass	风过忘草步
+Nobody Was Here	无人来过
+Oxhide Drill	牛皮功
+Bronze Bell Bones	铜钟骨
+Ironwood Shirt	铁木衫
+The Body No Fire Takes	不焚身
+Frogs at Midnight	夜半蛙声
+Lament for the Ferry	渡口哀
+Drums Under the Hill	山下鼓
+One Note for Ten Thousand	一音动万军
+Borrowed Breath	借息诀
+Counting Sheep at the Gate	门前数羊诀
+A Lantern for the Lost	引魂灯诀
+The Name Struck Out	除名诀
+Three Chopsticks Array	三箸阵
+Chessboard on the River	河上棋局阵
+Nine Walls of Air	九重气墙阵
+The Valley Closes Its Hand	合谷阵
+The Wick and the Ash	烛尽灰温
+Fire Handed On	薪火相传
+The Clay Guard	陶俑守陵
+Nothing Up the Sleeve	袖里乾坤
+Writing by Frostlight	霜窗夜书
+The Moon Pulls	月引潮生
+The Orchard on the Hill	山上有园
+Spring Sets the Scion	春水活枝
+Eleven Suns	十一日同天
+Between Heaven and Earth	天地之间
+Rain on the Canopy	雨落华盖
+Breathe like something that has just decided to grow.	其息如初萌之芽。
+What is empty bends. What is full breaks.	虚则能屈，满则易折。
+Written by a beekeeper, and stung in several places.	养蜂人所著，书上还有几处蜂蜇。
+One's own life, and a little of somebody else's spring.	自家性命，添他人一缕春意。
+It embraces what it means to outlive.	所抱者，皆欲后其而亡。
+A tree does nothing quickly, and is still there.	树无急事，而至今犹在。
+Only for those who have already tasted worse.	尝过更苦者，方可读之。
+Everyone who sits near its reader sits in the shade of it.	坐其侧者，皆在荫中。
+Every great flame has boiled water first.	天下烈火，无不自烧水始。
+Brightest when it is nearly out.	将熄之时，其光最盛。
+Now here. Now not. Now here.	忽明，忽灭，忽又明。
+One long breath, uphill, through forty chambers.	一息长行，逆坡而上，过四十窑室。
+The first chapter is a spark. There is no second chapter.	首章是一点火星，并无次章。
+For somebody who has burned down once already.	为曾烧尽一回之人而作。
+At noon a person stands alone, without even a shadow.	正午之时，人独立，连影子也无。
+Nine were shot down. This is about the other one.	射落九日，此经说的是余下那一轮。
+In at the near end of the field, out at the far one.	自田头吸，至田尾呼。
+Nothing stirs at the bottom, and that is the whole point.	井底无波，要义尽在于此。
+Round, and round, and there is flour.	一圈，又一圈，便有了面。
+They stand very still. It would be wrong to think they are asleep.	静立不动，莫以为其已睡去。
+Each step is only as high as a person can carry earth.	每一阶之高，不过一人担土之力。
+A thousand years of waiting, and then one moment of falling.	千年之待，一瞬之坠。
+Mud, eight times. The ninth time, something else.	八烧皆是泥，九烧不复泥。
+Everything turns around whoever has read it to the end.	读至终卷者，万物绕之而转。
+Forward on the breath in. Back on the breath out.	吸则推，呼则收。
+The middle of a coin is a small square of nothing. Look through it.	钱眼之中，一方空无，且从中看去。
+On the first cold morning it rings by itself.	初寒之晨，不叩自鸣。
+Soft all the way in, nearly.	一路皆软，将及其里则不然。
+Sentences are carried out in autumn. It may only be begun then.	秋后行刑，此经亦唯秋日可始。
+Heavier than iron, and it will not be held.	重于铁，而不可握。
+The question is not where the sword is, but since when.	不必问剑在何处，当问剑出几时。
+There is a seam up there. Few have looked for it, and one has cut it.	天有一缝，寻者寥寥，裁之者一人。
+Get up early, and hold still.	早起，勿动。
+Lean, and let the river do it.	倚篙而立，余事付与江水。
+Fish know it. It can only be begun in winter.	鱼皆知之。唯冬日可始。
+What goes out was only borrowed.	退去的潮，不过是借去的。
+The accident was the best stroke on the page.	满纸之妙，在那一笔失手。
+They went in after it, and what came up was not quite the same person.	入水捞月者，上岸时已非旧人。
+It loosens everything. It can only be begun in spring.	诸结皆解。唯春日可始。
+It asks for everything, politely.	它所求者一切，而言辞甚恭。
+%d%% less health	气血少 %d%%
+Hits %d%% less hard	出手轻 %d%%
+Takes %d%% more damage	所受伤害多 %d%%
+Works %d%% slower	做事慢 %d%%
+Gains insight %d%% slower	悟性增长慢 %d%%
+Mood -%d	心境 -%d
+Lives %d years less	折寿 %d 年
+Needs %d%% more food and sleep	食眠所需多 %d%%
+An inner demon grows faster	心魔滋长更快
+Dodges %d%% fewer blows	闪避 -%d%%
+Sword arts	剑法
+Sabre arts	刀法
+Palm arts	拳掌
+Finger arts	指法
+Spear arts	枪法
+Movement arts	身法
+Body tempering	炼体
+Sound arts	音律
+Soul arts	神魂
+Formation arts	阵法
+Sword arts 剑法	剑法
+Sabre arts 刀法	刀法
+Palm arts 拳掌	拳掌
+Finger arts 指法	指法
+Spear arts 枪法	枪法
+Movement arts 身法	身法
+Body tempering 炼体	炼体
+Sound arts 音律	音律
+Soul arts 神魂	神魂
+Formation arts 阵法	阵法
+Sword Art	剑诀
+Sabre Art	刀诀
+Spear Art	枪诀
+Iron Body	铁骨功
+Tune	曲
+Soul Art	魂诀
+Array	阵诀
+Reversed %s	逆·%s
+It always finds the gap: every blow of it is critical	剑剑寻隙而入，每击必为暴击
+it always finds the gap: every blow of it is critical	剑剑寻隙而入，每击必为暴击
+whoever it hits goes on bleeding	中刀者血流不止
+it throws them out of step	震得对手步法大乱
+whoever it touches cannot move for a breath	中指者一息之间动弹不得
+it hits harder the more health they have left	敌手气血越足，伤之越重
+the next art comes twice as soon	下一式来得快上一倍
+it leaves a shield behind	余劲凝成护身罡气
+friends who hear it are ready sooner with their own	闻声的同门，出招亦更快
+it quiets the demon of whoever uses it	施术之人心魔渐息
+friends who stand near get a small shield as well	近旁同门亦得一层薄罡
+Goes through the first and into whoever stands behind, for %d%% of a normal hit	一枪贯穿，连同身后之敌，伤害为寻常攻击的 %d%%
+Three blows, each worth %d%% of a normal hit	连出三式，每式为寻常攻击的 %d%%
+Hits for %d%% of a normal hit, and they cannot move for a breath	伤害为寻常攻击的 %d%%，并封其穴道一息
+Hits for %d%% of a normal hit, and a third of it comes back as health	伤害为寻常攻击的 %d%%，三成化为自身气血
+Everyone near stands behind a shield worth %d%% of their health	近旁众人皆得护罡，抵气血的 %d%%
+Begins at %s	%s方可修习
+Begins at insight %d	悟性至 %d 方可修习
+Begins only in good spirits: mood %d	心境舒畅方可修习：心境至 %d
+Begins only with a quiet demon: below %d	心魔平静方可修习：须低于 %d
+Only for someone without a partner	唯无道侣者可修
+Only for someone with a scar	唯身有旧创者可修
+Can only be begun in %s	唯%s可始修
+Begins at %s %d	%s至 %d 方可修习
+They leave each other alone	两不相扰
+They were written for each other	二经本为一对
+Each feeds the other: both give 15% more, and deepen faster	相生相济：两者皆强 15%，进境更快
+They fight: both give 20% more, and one day it may go wrong 走火入魔	相克相争：两者皆强 20%，然终有走火入魔之虞
+They fought, and have made peace: both give 25% more	由争而和：两者皆强 25%
+Follows it already	已在修习
+It does not suit their law	与其根本法门不合
+A second method needs Foundation	筑基之后，方可兼修
+Needs a first method	须先有主修心法
+It is their main method	此乃其主修心法
+The ninth layer of %s	《%s》修至第九层
+%s has reached the ninth layer of %s.	%s已将《%s》修至第九层。
+Two methods that hated each other, and I sat between them	两门心法势同水火，我独坐其间
+%s and %s have stopped fighting inside %s. Nobody has seen that done before.	《%s》与《%s》在%s体内化争为和，此事前所未见。
+The Qi ran backwards	真气逆行
+%s has gone astray 走火入魔: two methods met in one vein. They are hurt, and something stirs in them.	%s走火入魔：两股真气撞于一脉，身受内伤，心魔暗动。
+%s has gone astray 走火入魔: two methods met in one vein. They are hurt, and something stirs in them, and yet they saw something in there.	%s走火入魔：两股真气撞于一脉，身受内伤，心魔暗动，然而于其中亦有所见。
+Incomplete 残本, %d%% is missing	残本，缺失 %d%%
+We have it	本门已有
+Needs relations of %d	交情须达 %d
+They want something nearly as good for it	他们要品阶相近之典籍来换
+We traded books	互换典籍
+We paid for a book	出资购书
+The %s has %s now, and we have %s.	%s得了《%s》，本门得了《%s》。
+The %s has sold us a copy of %s.	%s售予本门一部《%s》抄本。
+A book was put back upside down	有一本书被倒着放了回去
+We were caught between their shelves	夜入书阁被擒
+We were caught between somebody's shelves	夜入他派书阁被擒
+%s copied %s of the %s by the light of one covered lamp. %s.	%s就着一盏蒙布的灯，抄得《%s》，此乃%s之秘。%s。
+%s was caught between the shelves of the %s, and let go with a beating.	%s在%s书架之间被擒，挨了一顿打，方才放归。
+We caught their thief	擒其窃书之人
+A thief of the %s was caught in our library, and ran without their own notes: part of %s.	%s之人夜入藏经阁被擒，仓皇逃去，却落下了自家手稿：《%s》残篇。
+A thief of the %s was caught in our library, reading.	%s之人夜入藏经阁，正读得入神，被当场拿住。
+Somebody has been in our library by night. The %s knows %s now.	有人夜入藏经阁。%s如今也会《%s》了。
+I learned %s by nearly dying of it	我险些死于《%s》，因而学会了它
+%s has seen %s often enough to write it down. %s.	%s屡见《%s》，竟能默写成篇。%s。
+Somebody once cut words into a wall at %s. %s looked at them until dark, and came away with a headache.	%s的石壁上有前人刻字。%s看到天黑，只看得头痛。
+Somebody once cut words into a wall at %s. %s sat before them for a night and wrote down %s, every word.	%s的石壁上有前人刻字。%s面壁一夜，录得《%s》，一字不缺。
+Somebody once cut words into a wall at %s. %s sat before them for a night and wrote down %s. %s.	%s的石壁上有前人刻字。%s面壁一夜，录得《%s》。%s。
+Needs a scripture pavilion	须有藏经楼
+Three works at once are enough	案上同时三事，已是极限
+They are at work on something already	其人手头已有典籍之事
+Somebody is at it already	已有人在修补
+Nothing is missing from it	此书并无残缺
+Joining two arts needs Foundation	筑基之后，方可融合功法
+Both must be known to great success 大成	两门皆须修至大成
+%s has filled some of the holes in %s. %s.	%s补全了《%s》数处残缺。%s。
+%s is whole again, and I did that	《%s》得以复全，出自我手
+%s is whole again. %s wrote the last missing line.	《%s》终成完璧，最后一行由%s补上。
+%s has finished it, and it is not what it was: %s. It works, and it is better not to ask how.	%s补完了书，却已非原貌：《%s》。确实可用，至于缘由，还是莫问为好。
+%s has mended %s in the wrong place. %s.	%s补错了《%s》。%s。
+%s has read %s forty times, and is none the wiser.	%s将《%s》读了四十遍，仍不得其解。
+Two arts that would not become one	两门功法终难合一
+%s could not make one art of %s and %s. They have broken a table over it.	%s未能融合《%s》与《%s》，气得拍碎了一张桌子。
+Two arts went in, and %s came out	两法合一，而成《%s》
+%s has made one art out of two: %s, %s.	%s融两法为一：《%s》，%s。
+%s means to make one art out of %s and %s.	%s欲将《%s》与《%s》融为一法。
+They want it back	物主来索
+An elder of the %s has watched our disciples train, and has drunk all of our tea. "That was %s," they say. "There is one copy of it under heaven, and I dust it myself."	%s的一位长老看罢本门弟子练功，又喝光了我们的茶。“方才那是《%s》。”长老道，“普天之下只此一部，平日由我亲手掸灰。”
+Give up our copy	交还抄本
+It leaves our shelves. Whoever knows it keeps it. Relations +12	此书离架，已学者照旧。交情 +12
+Pay for it: %d spirit stones	出资买下：%d 灵石
+It is ours by right. Relations +3	自此名正言顺。交情 +3
+What an interesting coincidence	此事真是巧了
+We keep it. Relations -18	书留下。交情 -18
+We gave their book back	归还其书
+We keep their book, and smile	留下其书，一笑置之
+Five plain breathing methods came with the first shelves, one for each element.	书架初立，附五行吐纳法各一部。
+Heart method	心法
+Nothing left to read there	彼处已无可读之书
+Read their books by night	夜探书阁
+The key to their library	其藏经阁之钥
+Every art of their house, whole. They will want it back one day. Relations -15	其门中功法，尽归本门，皆为全本。他日必来索还。交情 -15
+We emptied their library	搬空其藏经阁
+Three carts of books come home from the %s.	自%s运回三车典籍。
+Light feet, a good eye and luck count here, not strength. Whoever goes alone is seen least. %d%%.	此行不凭修为，只看身法、眼力与气运。独行最不易被察觉。成算 %d%%。
+Who has light feet?	谁的身法轻灵？
+Library 藏经阁	藏经阁
+A person follows a main heart method and, from Foundation, a lesser one beside it. Every form belongs to a school, and the schools ask for the right weapon in the hand.	每人主修一门心法，筑基之后可兼修一门。功法各归其类，各有相宜之兵器。
+Methods	心法录
+Schools	十门
+Sects	诸派
+Desk	书案
+Forms	功法
+Heart methods	心法
+Heart methods 心法	心法
+Known by %d of us	本门 %d 人修习
+Good shelves locked	高阶典籍已上锁
+Open to everybody	典籍人人可阅
+Only inner disciples take a book of the second tier or better. Thieves are caught %d%% of the time.	玄阶以上典籍，唯内门以上可取。窃书者有 %d%% 几率被擒。
+Everyone here may read everything. Thieves are caught %d%% of the time.	门中典籍，人人可读。窃书者有 %d%% 几率被擒。
+An empty shelf. Ruins, shrines, cave walls, markets and other sects all have books, and people here may write their own.	架上空空。遗迹、古祠、石壁、坊市与他派皆有典籍，门人亦可自著。
+Found: %d of %d	已得：%d/%d
+Each method has nine layers, a condition to begin and a price. The lesser one gives less than half of itself.	每门心法皆有九层，各有入门之限，亦各有代价。兼修者所得不足其半。
+Not found yet	尚未得见
+Written for each other	天成之对
+The two are %s and %s. %s.	《%s》与《%s》。%s。
+Somebody has written in the margin of %s: there was another book.	《%s》书页边有人批注：此外尚有一书。
+Nobody here has heard of it.	门中无人听闻。
+Named forms found: %d of %d	已得名篇：%d/%d
+With the right weapon in the hand an art is a fifth stronger, with the wrong one weaker. Whoever perfects an art also grasps what its school is truly about 真意.	兵器相宜，则功法强两成；不宜，则减其威。修至圆满者，更得此门真意。
+Empty hands	空手
+For: %s.	宜用：%s。
+For any weapon.	不拘兵器。
+Practice: %s. Perfected: %s.	修习所得：%s。圆满真意：%s。
+Perfected: %s.	圆满真意：%s。
+Every sect guards two forms and a heart method. Friends trade or sell a copy. A thief copies in a hurry, with holes. And whoever watches them fight long enough can write one down.	诸派各守两门功法、一门心法。交好者肯换肯售；窃者匆匆抄录，难免残缺；而久观其出手者，亦能默写成篇。
+Ours too	本门亦有
+Send somebody by night	遣人夜探
+Kept by the %s.	%s所藏。
+Trade it for %s	以《%s》相换
+Trade a book for it	以典籍相换
+Buy a copy: %d spirit stones	购抄本：%d 灵石
+Its price: %s.	代价：%s。
+It belongs to the %s, and they do not know that we have it.	此乃%s之物，彼等尚不知在本门手中。
+Mend it	修补
+Teach it to	传授与
+Holes in a book can be filled by somebody with a head for it, or made larger. And whoever knows two forms to great success 大成 can try to make one art out of them.	残本可由有慧根者补全，亦可能越补越缺。两门功法皆至大成者，可试融二为一。
+%s is mending %s	%s正在修补《%s》
+%s is joining %s and %s	%s正在融合《%s》与《%s》
+It takes a scripture pavilion.	须先建藏经楼。
+Books with holes in them	残本
+Two arts into one	融二为一
+Nobody here knows two forms well enough yet.	门中尚无人将两门功法修至大成。
+Who shall sit down with it? It takes %d days. If it goes wrong there may be more holes than before, or a book that says something else.	由谁来补？需 %d 日。若有差池，或残缺更甚，或另成一书。
+The first gives the school, the element and what it does. The second gives a little of itself at the end.	先选者定门类、五行与招式，后选者于收势处添几分余韵。
+Comes first	为主
+Comes second	为辅
+A name for it	为其命名
+Begin, %d%% likely	开始，成算 %d%%
+Main, layer %d of 9	主修，第%d层，共九层
+Lesser, layer %d of 9	兼修，第%d层，共九层
+No main method yet	尚无主修心法
+No lesser method yet	尚无兼修心法
+%.1f%% a day that it goes wrong. If both reach the seventh layer first, they may make peace.	每日有 %.1f%% 走火入魔之险。若两者先至第七层，或可化争为和。
+Main method	主修心法
+Lesser method	兼修心法
+It must match their law.	须与其根本法门相合。
+Any element will do, but some fight the main one.	五行不拘，然有与主修相克者。
+Give up %s	弃修《%s》
+Nothing on our shelves.	架上无书。
+Layer %d	第%d层
+They will fight	二法相争
+Both methods give 20% more, until the day they meet in one vein. Then it costs health, Qi and a layer, and feeds an inner demon.	两门心法皆强 20%，直至某日撞于一脉。届时损气血、散灵力、跌一层，更助长心魔。
+Begin it anyway	执意修习
+The right weapon for it.	兵器相宜。
+Not the right weapon for it.	兵器不宜。

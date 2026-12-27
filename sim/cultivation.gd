@@ -30,8 +30,9 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
 				if b >= 40: out.append(["Beside a friend", 12])
 				elif b <= -30: out.append(["Beside a rival", -12])
-	if d.heart >= 0: out.append([g.arts[d.heart].name, Arts.effects(g.arts[d.heart], 100.0, d).qi])
-	var worn: int = roundi(Person.sum(d, "qi")) - (Arts.effects(g.arts[d.heart], 100.0, d).qi if d.heart >= 0 else 0) - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
+	var deep: int = roundi(Lore.hearts(g, d).get("qi", 0.0))
+	if deep: out.append(["%s, layer %d" % [g.arts[d.heart].name, Lore.layer(d, d.heart)] if d.heart >= 0 else "Heart method", deep])
+	var worn: int = roundi(Person.sum(d, "qi")) - deep - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
 	var marks: int = roundi(Laws.sums(d).get("qi", 0.0))
 	var flesh: int = roundi(Flesh.sums(d).get("qi", 0.0))
 	worn -= marks + flesh
@@ -143,7 +144,7 @@ static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
 		d.qi *= 0.5
 		Laws.forget(d)
 	d.law = law
-	if d.heart >= 0 and not Arts.suits(d, g.arts[d.heart]): d.heart = -1
+	if d.heart >= 0 and not Arts.suits(d, g.arts[d.heart]): Lore.drop(g, d, "heart")
 	Arts.tally(g, d)
 	d.task = {}
 	d.hp = minf(d.hp, Person.max_hp(d))
