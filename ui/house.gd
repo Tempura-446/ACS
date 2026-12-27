@@ -419,6 +419,135 @@ static func paving(ci: CanvasItem, kind: String) -> void:
 					ci.draw_line(p3(-1 + x * 16, -14 + y * 16), p3(-1 + x * 16, -1 + y * 16), base.darkened(0.24), 0.9)
 					ci.draw_line(p3(-12 + x * 16, -6 + y * 16), p3(-7 + x * 16, -9 + y * 16), base.darkened(0.16), 0.85)
 
+## Carved Ming wooden bed (雕花木床) fitting `b` cleanly under sleeping characters (deck top at z = 7.2).
+static func bed(ci: CanvasItem, b: Rect2, quilt_col: Color, pillow_col := Color("f3ebd6"), wood := Color("6e3c22")) -> void:
+	var x := b.position.x
+	var y := b.position.y
+	var bw := b.size.x
+	var bd := b.size.y
+	var gold := Color("d6ad56")
+	var dark_w := wood.darkened(0.28)
+	var linen := Color("ede4cd")
+	var inset := minf(1.5, bw * 0.08)
+
+	# 1. Soft grounded shadow beneath the four legs
+	quad(ci, p3(x - 1.0, y + 0.5, 0.1), p3(x + bw + 1.6, y + 0.5, 0.1), p3(x + bw + 1.6, y + bd + 1.6, 0.1), p3(x - 1.0, y + bd + 1.6, 0.1), Color(0.05, 0.03, 0.02, 0.28), false)
+
+	# 2. Four carved corner legs (back-to-front painter's order) with bronze foot ferrules on front posts
+	var lw := minf(2.8, bw * 0.16)
+	for leg: Vector2 in [Vector2(x + 0.4, y + 0.4), Vector2(x + bw - lw - 0.4, y + 0.4), Vector2(x + 0.4, y + bd - lw - 0.4), Vector2(x + bw - lw - 0.4, y + bd - lw - 0.4)]:
+		if leg.y > y + bd * 0.5:
+			box(ci, leg.x, leg.y, 0.0, lw, lw, 0.9, gold.darkened(0.25))
+			box(ci, leg.x, leg.y, 0.9, lw, lw, 2.1, dark_w)
+		else:
+			box(ci, leg.x, leg.y, 0.0, lw, lw, 3.0, dark_w)
+
+	# 3. Carved hardwood apron frame (z = 2.6..7.2) with recessed waist molding on visible south & east faces
+	box(ci, x, y, 2.6, bw, bd, 4.6, wood)
+	if bw > 10.0:
+		quad(ci, p3(x + 2.4, y + bd + 0.1, 3.9), p3(x + bw - 2.4, y + bd + 0.1, 3.9), p3(x + bw - 2.4, y + bd + 0.1, 5.9), p3(x + 2.4, y + bd + 0.1, 5.9), dark_w.darkened(0.18), false)
+		ci.draw_line(p3(x + 2.6, y + bd + 0.15, 5.8), p3(x + bw - 2.6, y + bd + 0.15, 5.8), Color(gold, 0.65), 0.9)
+	quad(ci, p3(x + bw + 0.1, y + 3.0, 3.9), p3(x + bw + 0.1, y + bd - 3.0, 3.9), p3(x + bw + 0.1, y + bd - 3.0, 5.9), p3(x + bw + 0.1, y + 3.0, 5.9), dark_w.darkened(0.35), false)
+	ci.draw_line(p3(x + bw + 0.15, y + 3.2, 5.8), p3(x + bw + 0.15, y + bd - 3.2, 5.8), Color(gold, 0.42), 0.9)
+
+	# 4. Crisp inset woven sleeping mat / linen under-sheet (z = 7.25)
+	quad(ci, p3(x + inset, y + 2.2, 7.25), p3(x + bw - inset, y + 2.2, 7.25), p3(x + bw - inset, y + bd - 2.0, 7.25), p3(x + inset, y + bd - 2.0, 7.25), linen, false)
+	# Subtle woven mat lines near head area
+	for my: float in [4.5, 8.0, 11.5]:
+		if my < bd - 4.0:
+			ci.draw_line(p3(x + inset + 0.8, y + my, 7.3), p3(x + bw - inset - 0.8, y + my, 7.3), linen.darkened(0.14), 0.7)
+
+	# 5. Sleek carved Ming headboard rail (y + 0.3..2.5, z = 7.2..10.6) drawn in strict +x order
+	var hb_d := 2.2
+	var pw_post := minf(2.4, bw * 0.14)
+	var rail_w := maxf(4.0, bw - pw_post * 2.0)
+	box(ci, x, y + 0.2, 7.2, pw_post, hb_d + 0.2, 4.4, wood.lightened(0.12))
+	ci.draw_circle(p3(x + pw_post * 0.5, y + 1.3, 12.0), 1.1, gold)
+	box(ci, x + pw_post, y + 0.3, 7.2, rail_w, hb_d, 3.4, wood.lightened(0.06))
+	if rail_w > 6.0:
+		quad(ci, p3(x + pw_post + 1.0, y + 0.3 + hb_d + 0.08, 8.0), p3(x + bw - pw_post - 1.0, y + 0.3 + hb_d + 0.08, 8.0), p3(x + bw - pw_post - 1.0, y + 0.3 + hb_d + 0.08, 9.7), p3(x + pw_post + 1.0, y + 0.3 + hb_d + 0.08, 9.7), wood.darkened(0.16), false)
+		ci.draw_line(p3(x + pw_post + 1.2, y + 0.3 + hb_d + 0.12, 9.6), p3(x + bw - pw_post - 1.2, y + 0.3 + hb_d + 0.12, 9.6), Color(gold, 0.72), 0.9)
+	box(ci, x + bw - pw_post, y + 0.2, 7.2, pw_post, hb_d + 0.2, 4.4, wood.lightened(0.12))
+	ci.draw_circle(p3(x + bw - pw_post * 0.5, y + 1.3, 12.0), 1.1, gold)
+
+	# 6. Plump embroidered silk bolster pillow (y + 3.4..10.6, z = 7.25..10.65)
+	var p_in := clampf(bw * 0.12, 1.8, 3.2)
+	var pil_w := maxf(6.0, bw - p_in * 2.0)
+	var pil_y := y + 3.4
+	var pil_d := minf(7.4, bd * 0.20)
+	quad(ci, p3(x + p_in - 0.4, pil_y + 0.6, 7.3), p3(x + p_in + pil_w + 0.6, pil_y + 0.6, 7.3), p3(x + p_in + pil_w + 0.6, pil_y + pil_d + 0.9, 7.3), p3(x + p_in - 0.4, pil_y + pil_d + 0.9, 7.3), Color(0.1, 0.06, 0.04, 0.20), false)
+	box(ci, x + p_in, pil_y, 7.25, pil_w, pil_d, 3.3, pillow_col)
+	# Soft crowned bolster ridge highlight & embroidered end caps
+	quad(ci, p3(x + p_in + 1.2, pil_y + pil_d * 0.22, 10.65), p3(x + p_in + pil_w - 1.2, pil_y + pil_d * 0.22, 10.65), p3(x + p_in + pil_w - 1.2, pil_y + pil_d * 0.56, 10.65), p3(x + p_in + 1.2, pil_y + pil_d * 0.56, 10.65), pillow_col.lightened(0.18), false)
+	var cap_w := minf(1.8, pil_w * 0.16)
+	quad(ci, p3(x + p_in + 0.2, pil_y + 0.3, 10.62), p3(x + p_in + cap_w, pil_y + 0.3, 10.62), p3(x + p_in + cap_w, pil_y + pil_d - 0.3, 10.62), p3(x + p_in + 0.2, pil_y + pil_d - 0.3, 10.62), quilt_col.lightened(0.12), false)
+	quad(ci, p3(x + p_in + pil_w - cap_w, pil_y + 0.3, 10.62), p3(x + p_in + pil_w - 0.2, pil_y + 0.3, 10.62), p3(x + p_in + pil_w - 0.2, pil_y + pil_d - 0.3, 10.62), p3(x + p_in + pil_w - cap_w, pil_y + pil_d - 0.3, 10.62), quilt_col.lightened(0.12), false)
+
+	# 7. Layered silk brocade quilt with folded-back cotton lapel cuff (被头) & quilted stitching
+	var q_x := x + inset
+	var q_w := bw - inset * 2.0
+	var q_y := y + minf(12.2, bd * 0.32)
+	var q_end := y + bd - 2.3
+	var q_d := maxf(8.0, q_end - q_y)
+	var cuff_d := minf(3.8, q_d * 0.18)
+	# Folded ivory inner cotton cuff at top of quilt
+	box(ci, q_x, q_y, 7.25, q_w, cuff_d, 3.3, Color("f4ecd8"))
+	# Main brocade quilt body
+	box(ci, q_x, q_y + cuff_d - 0.4, 7.25, q_w, q_d - cuff_d + 0.4, 3.1, quilt_col)
+	# Pillowy sheen highlight along center-left crest of quilt
+	quad(ci, p3(q_x + q_w * 0.16, q_y + cuff_d + 0.4, 10.42), p3(q_x + q_w * 0.56, q_y + cuff_d + 0.4, 10.42), p3(q_x + q_w * 0.56, q_end - 1.2, 10.42), p3(q_x + q_w * 0.16, q_end - 1.2, 10.42), quilt_col.lightened(0.28), false)
+	# Subtle quilted cross-stitch seams across top face
+	var seam_c := Color(quilt_col.darkened(0.32), 0.55)
+	var body_len := q_end - (q_y + cuff_d)
+	if body_len > 10.0:
+		for k in 2:
+			var sy := q_y + cuff_d + body_len * (0.32 + k * 0.34)
+			ci.draw_line(p3(q_x + 1.0, sy, 10.45), p3(q_x + q_w - 1.0, sy, 10.45), seam_c, 0.8)
+	# Gilded brocade hem trim near foot of quilt
+	var hem_y := q_end - 3.6
+	if hem_y > q_y + cuff_d + 2.0:
+		quad(ci, p3(q_x + 0.6, hem_y, 10.44), p3(q_x + q_w - 0.6, hem_y, 10.44), p3(q_x + q_w - 0.6, hem_y + 1.5, 10.44), p3(q_x + 0.6, hem_y + 1.5, 10.44), Color(gold, 0.72), false)
+
+	# 8. Low carved footboard rail (床尾栏) & twin foot corner posts in strict +x order
+	var fb_d := 1.9
+	box(ci, x, y + bd - fb_d - 0.1, 7.2, pw_post, fb_d + 0.1, 3.3, wood.lightened(0.10))
+	ci.draw_circle(p3(x + pw_post * 0.5, y + bd - fb_d * 0.5, 10.9), 1.0, gold)
+	box(ci, x + pw_post, y + bd - fb_d, 7.2, rail_w, fb_d, 2.3, wood.lightened(0.04))
+	box(ci, x + bw - pw_post, y + bd - fb_d - 0.1, 7.2, pw_post, fb_d + 0.1, 3.3, wood.lightened(0.10))
+	ci.draw_circle(p3(x + bw - pw_post * 0.5, y + bd - fb_d * 0.5, 10.9), 1.0, gold)
+
+## Pulled-up sleeping quilt (drawn centered on the bed's foot at z = 0..6, y = -28..0).
+static func quilt(ci: CanvasItem, wide: float, alt: bool) -> void:
+	var col := Color("3a6a9c") if alt else Color("b04a38")
+	var gold := Color("d6ad56")
+	var hw := wide * 0.5
+	# Folded ivory cotton lapel cuff near chest (y = -28..-24)
+	box(ci, -hw, -28.0, 0.0, wide, 4.2, 6.2, Color("f4ecd8"))
+	# Main quilted blanket draped over the sleeper (y = -24.2..0)
+	box(ci, -hw, -24.2, 0.0, wide, 24.2, 6.0, col)
+	# Soft raised body ridge highlight along center of blanket
+	quad(ci, p3(-hw * 0.45, -23.4, 6.08), p3(hw * 0.35, -23.4, 6.08), p3(hw * 0.35, -1.5, 6.08), p3(-hw * 0.45, -1.5, 6.08), col.lightened(0.30), false)
+	# Subtle quilting stitch lines & gilded foot hem
+	var seam := Color(col.darkened(0.30), 0.55)
+	for sy: float in [-16.5, -9.5]:
+		ci.draw_line(p3(-hw + 1.0, sy, 6.12), p3(hw - 1.0, sy, 6.12), seam, 0.9)
+	quad(ci, p3(-hw + 0.8, -4.6, 6.12), p3(hw - 0.8, -4.6, 6.12), p3(hw - 0.8, -2.8, 6.12), p3(-hw + 0.8, -2.8, 6.12), Color(gold, 0.78), false)
+
+## Woven bamboo/reed sleeping mat with rolled straw bolster for sleepers without a bed (y = -46..+2).
+static func mat(ci: CanvasItem) -> void:
+	var straw := Color("c9ac6a")
+	var cloth := Color("5b7862")
+	box(ci, -13.0, -46.0, 0.0, 26.0, 48.0, 1.5, straw)
+	# Cloth border binding at head & foot
+	quad(ci, p3(-13.0, -46.0, 1.58), p3(13.0, -46.0, 1.58), p3(13.0, -43.5, 1.58), p3(-13.0, -43.5, 1.58), cloth, false)
+	quad(ci, p3(-13.0, -0.5, 1.58), p3(13.0, -0.5, 1.58), p3(13.0, 2.0, 1.58), p3(-13.0, 2.0, 1.58), cloth, false)
+	# Woven reed slats
+	for i in 7:
+		var ry := -39.0 + i * 5.6
+		ci.draw_line(p3(-12.0, ry, 1.56), p3(12.0, ry, 1.56), straw.darkened(0.24), 0.8)
+	# Rolled bolster pillow at head of mat
+	box(ci, -9.5, -42.5, 1.5, 19.0, 6.2, 2.8, Color("dfd2b2"))
+
 ## What lies inside a room's footprint, drawn from its top corner.
 static func inside(ci: CanvasItem, r: Dictionary) -> void:
 	var def: Dictionary = Data.ROOMS[r.type]
@@ -450,9 +579,7 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 			var n := Works.seats(r)
 			for i in n:
 				var b := Beds.place(r.type, n, i)
-				box(ci, b.position.x, b.position.y, 0, b.size.x, b.size.y, 7, wood)
-				box(ci, b.position.x + 1.5, b.position.y + 13, 7, b.size.x - 3, b.size.y - 14, 3, Color("3a6a9c") if i % 3 == 0 else Color("b04a38"))
-				box(ci, b.position.x + 3, b.position.y + 2, 7, b.size.x - 6, 9, 4, Color("efe6cd"))
+				bed(ci, b, Color("3a6a9c") if i % 3 == 0 else Color("b04a38"))
 		"kitchen":
 			box(ci, w - 42, 6, 0, 36, 22, 16, Color("a89f8c"))
 			disc(ci, w - 24, 17, 17, 10, Color("2a2623"))
@@ -498,10 +625,8 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 			box(ci, w / 2 - 18, 6, 0, 36, 6, 10, wood)
 			for k in 5: rod(ci, Vector3(w / 2 - 14 + k * 7, 9, 8), Vector3(w / 2 - 12 + k * 7, 7, 34), Color("dfe6e8") if k % 2 else Color("9c3426"), 1.6)
 		"infirmary":
-			for x: float in [8, w - 32]:
-				box(ci, x, 8, 0, 24, 46, 7, wood)
-				box(ci, x + 2, 10, 7, 20, 42, 3, Color("ece6d4"))
-				box(ci, x + 4, 12, 10, 16, 8, 3, Color("9cc4a8"))
+			for x: float in [12, w - 36]:
+				bed(ci, Rect2(x, 12, 24, 44), Color("538c72"), Color("e8f2e8"), wood)
 			box(ci, w / 2 - 9, 5, 0, 18, 10, 28, wood)
 			for k in 6: ci.draw_circle(p3(w / 2 - 5 + (k % 3) * 5, 15, 8 + k / 3 * 11), 2, [Color("77a84a"), Color("d8583a"), Color("e8d9a8")][k % 3])
 		"forge":
@@ -597,10 +722,7 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 			# Twin tidy guest couches pulled inward (x=13..35 and 93..115) so x >= z (clears ww_*) and x <= w-12 (clears we_*)
 			for side_i in 2:
 				var gx := 13.0 if side_i == 0 else w - 35.0
-				box(ci, gx, 14, 0, 22, 36, 7.5, wood)
-				box(ci, gx + 2, 16, 7.5, 18, 8.5, 3.6, Color("f3ead4"))
-				box(ci, gx + 2, 25.5, 7.5, 18, 22.5, 3.2, Color("4c8c78") if side_i == 0 else Color("c48a3e"))
-				quad(ci, p3(gx + 3, 25.5, 10.9), p3(gx + 19, 25.5, 10.9), p3(gx + 19, 29.0, 10.9), p3(gx + 3, 29.0, 10.9), Color("e9dcb8"), false)
+				bed(ci, Rect2(gx, 14, 22, 36), Color("4c8c78") if side_i == 0 else Color("c48a3e"), Color("f3ead4"), wood)
 			# Warm bronze tea-kettle stand beside the screen (drawn after left couch for clean painter's order, y >= z)
 			box(ci, 37.5, 17.0, 0, 8.0, 8.0, 7.5, Color("6b4226"))
 			disc(ci, 41.5, 21.0, 7.9, 3.2, Color("b64424"))
