@@ -216,7 +216,12 @@ arts and heart methods (0.32.0), a sect that lives by itself (0.33.0).
 - **Gemini** can prepare: gate, covered walks, courtyard walls, pools and lamps for 0.29.0, and a world map of about 784 x 860 for 0.30.0. Sizes follow in
   [ART.md](ART.md) before each of them.
 
-### 0.34.0, the upper realm 上界
+### 0.34.0, written in Chinese 重写中文
+
+The owner found many mistakes in the Chinese. Every line of `lang/zh.tsv` is written again, and new text is written in Chinese first.
+[chinese.md](chinese.md) keeps the voice and the words. `ui/zh.gd` learned measure words, lists and rows of effects.
+
+### 0.35.0, the upper realm 上界
 
 - **Claude**: a star terrace 观星台 to read and turn what is coming, and gates to a small upper realm for those past the Golden Core: a second place with its
   own ground, dangers and old faces who rose before. What is won there comes home, and people can choose to stay.

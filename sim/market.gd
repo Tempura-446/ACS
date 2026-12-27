@@ -391,5 +391,6 @@ static func daily(g: Dictionary) -> void:
 			var did := []
 			for i in 2:
 				var s := trade(g, {})
-				if s: did.append(s)
+				if s and did.has(s): did = ["%s %d %s" % [s.get_slice(" ", 0), int(s.get_slice(" ", 1)) * 2, s.split(" ", true, 2)[2]]]
+				elif s: did.append(s)
 			if did: Sim.say(g, "A pedlar at the gate %s for us, and kept a third." % " and ".join(did), "info")

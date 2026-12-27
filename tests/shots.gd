@@ -1055,14 +1055,18 @@ func lights() -> void:
 	main.cam.zoom = Vector2(1.2, 1.2)
 	var at := Vector2(World.center(g))
 	main.cam.position = Art.iso(at) - Vector2(0, 120)
+	main.hud.visible = false
 	for k: String in ["rise", "great", "broke", "strike", "ascend"]:
 		main.valley.burst(k, at, Look.EL.fire.lightened(0.3) if k == "great" else Color("ffe9a8"))
 		var e: Dictionary = main.valley.light.live[-1]
 		e.age = {"rise": 0.35, "great": 0.6, "broke": 0.35, "strike": 0.08, "ascend": 1.6}[k]
 		await process_frame
+		RenderingServer.render_loop_enabled = true
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("%s/F-%s.png" % [out, k])
+		RenderingServer.render_loop_enabled = false
 		while main.valley.light.live: await process_frame
+	main.hud.visible = true
 	var d: Dictionary = g.disciples[0]
 	d.stage = 6
 	d.qi = 9999
