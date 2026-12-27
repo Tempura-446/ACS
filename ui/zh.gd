@@ -58,8 +58,9 @@ static func words(text: String) -> PackedStringArray:
 		else: out.append(c)
 	return out
 
-const PATIENCE := 15000  ## forms held against one text before it is let go; the longest we wrote take half of that
+const PATIENCE := 30000  ## forms held against one text before it is let go; the longest we wrote take a third of that
 static var _work := 0
+static var _runs := {}  ## several sentences or clauses together, as far as they were tried for this text
 
 static func of(text: String) -> String:
 	if not on or text == "": return text
@@ -69,6 +70,7 @@ static func of(text: String) -> String:
 	if _latin.search(text):
 		_parts = {}
 		_work = 0
+		_runs = {}
 		var r := _find(text, 0)
 		out = _twice.sub(_watches(r[0]), "$1", true)
 		if r[1]: missed[text] = out
@@ -306,7 +308,8 @@ static func _known(s: String, depth: int) -> Array:
 	if _exact.has(s): return [_exact[s], 0]
 	if _low.has(s.to_lower()): return [_low[s.to_lower()], 0]
 	if s.ends_with(".") and _low.has(s.left(-1).to_lower()): return [_low[s.left(-1).to_lower()] + "。", 0]
-	return _fit(s, depth + 1)
+	if not _runs.has(s): _runs[s] = _fit(s, depth + 1)
+	return _runs[s]
 
 ## Names and things made of several known words. If one word is not known, it is a name somebody typed, and stays.
 static func _pieces(s: String, _depth: int) -> Array:
