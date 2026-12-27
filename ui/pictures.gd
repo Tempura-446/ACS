@@ -26,7 +26,8 @@ static func slots() -> Dictionary:
 	for n: String in Medal.SKY: out["medals/" + n] = Vector2i(52, 52)
 	for n: String in ICONS: out["icons/" + n] = Vector2i(24, 24)
 	for n: String in SITES: out["sites/" + n] = Vector2i(44, 44)
-	for n: String in Sects.ALL.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
+	for n: String in Nine.SORTS.keys() + ["lodge"]: out["sites/" + n] = Vector2i(44, 44)
+	for n: String in Sects.FOUNDING.keys() + Far.SECTS.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
 	for i in 5: out["story/chapter-%d" % (i + 1)] = StoryArt.SIZE
 	for n: String in Scroll.FOES: out["story/foe-" + n] = Vector2i(128, 160)
 	out["region/land"] = Vector2i(RegionMap.SIZE)

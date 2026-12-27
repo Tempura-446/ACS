@@ -359,6 +359,13 @@ func _manage(g: Dictionary, built: int) -> int:
 		for id: String in Relics.with(g, "rumour"):
 			var stop := Region.site(g, Relics.next_stop(Relics.entry(g, id)))
 			if fit and Region.problem(g, fit.map(func(d: Dictionary) -> int: return d.id), stop) == "" and Region.odds(g, fit, stop) >= 45: goal = stop
+		var ids := fit.map(func(d: Dictionary) -> int: return d.id)
+		for a: Dictionary in g.region.nine.affairs:
+			var spot := Region.site(g, a.site)
+			if fit and g.time + Region.hours(spot) * Data.HOUR < a.until and Region.problem(g, ids, spot, "affair") == "" and Region.odds(g, fit, spot, "affair") >= 55:
+				Region.send(g, ids, spot.id, "affair")
+				goal = {}
+				break
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
 

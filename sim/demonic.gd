@@ -285,18 +285,7 @@ static func awaken(g: Dictionary) -> void:
 	if g.sects.has(SECT): return
 	g.sects[SECT] = {"rel": float(VEIL.start), "power": Rng.between(g, 45, 60), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0}
 	Sects.wake(g)
-	# Their mountain stands where there is most room left on the map.
-	var at := Vector2.ZERO
-	var most := -1.0
-	for y in range(50, 400, 14):
-		for x in range(40, 360, 14):
-			var p := Vector2(x, y)
-			var room := p.distance_to(Region.HOME) * 0.6
-			for s: Dictionary in g.region.sites: room = minf(room, p.distance_to(Vector2(s.x, s.y)))
-			if room > most:
-				most = room
-				at = p
-	g.region.sites.append({"kind": "seat", "name": VEIL.name, "sect": SECT, "id": g.region.sites.size(), "x": at.x, "y": at.y, "known": true, "ready": 0, "visits": 0, "owner": "", "threat": {}, "danger": 60})
+	Nine.seat(g, SECT)
 	Sim.say(g, "A bell is ringing under the lake, a day's walk from here. The Drowned Bell is awake again, and takes in whoever has been thrown away.", "bad")
 
 ## They go to those who will have them, and remember the way back.
