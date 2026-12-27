@@ -25,7 +25,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"ambition": Rng.pick(g, Data.AMBITIONS.keys()), "ambition_done": false,
 		"pos": at, "hp": 60.0, "food": Rng.between(g, 70, 95), "rest": Rng.between(g, 75, 100), "mood": 60.0, "moodlets": [],
 		"stage": 0, "qi": 0.0, "law": "", "insight": 0.0, "scars": [],
-		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4), "craft": Rng.between(g, 0, 4)},
+		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4), "craft": Rng.between(g, 0, 4)}, "arms": {},
 		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
 		"mem": [], "wish": {}, "last": [], "why": "",

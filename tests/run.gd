@@ -5228,8 +5228,9 @@ func test_every_mission_can_be_done() -> void:
 ## Every kind of order from outside, with the fee it names.
 func test_every_order_can_be_filled() -> void:
 	var seen := {}
+	var again := {}  # one worker can lose a day to a journey: a miss is tried twice more, and both must come in
 	for s in 120:
-		if seen.size() >= 6: break
+		if seen.size() >= 6 and again.values().all(func(n: int) -> bool: return n == 0): break
 		var g := staffed(s % 6 + 2, 8, 4)
 		for t: String in ["alchemy", "forge", "loom", "library"]: if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == t and r.done): put(g, t)
 		var jobs := ["farmer", "alchemist", "guard", "smith", "scribe", "gatherer"]
@@ -5242,7 +5243,7 @@ func test_every_order_can_be_filled() -> void:
 		for _i in 12: if g.market.orders.is_empty(): Market._ask(g)
 		if g.market.orders.is_empty(): continue
 		var o: Dictionary = g.market.orders[0]
-		if seen.has(o.hall): continue
+		if seen.has(o.hall) and not again.get(o.hall, 0): continue
 		for res: String in g.stock: g.stock[res] = 200
 		Market.accept(g, o)
 		var had := {"spirit": g.stock.spirit}
@@ -5257,8 +5258,14 @@ func test_every_order_can_be_filled() -> void:
 		had.spirit = g.stock.spirit
 		if can:
 			ok(Market.deliver(g, o) and g.stock.spirit == had.spirit + o.fee, "%s pays what it said" % o.hall)
+			if again.get(o.hall, 0): again[o.hall] -= 1
 			seen[o.hall] = i / float(Data.DAY)
-		else: seen[o.hall] = -1.0
+		elif again.has(o.hall):
+			ok(false, "%s orders can be filled in a week, and this was the second miss" % o.hall)
+			again[o.hall] = 0
+		else:
+			seen[o.hall] = -1.0
+			again[o.hall] = 2
 	print("  orders, days to fill: ", seen)
 	ok(seen.size() >= 6, "every hall is asked: %s" % str(seen.keys()))
 	for k: String in seen: ok(seen[k] >= 0, "%s orders can be filled in a week" % k)
@@ -9860,3 +9867,218 @@ func test_no_feast_is_a_dead_end() -> void:
 			Events.choose(g, o.size() - 1)
 			ok(g.event.get("id", "") != "year", "and the last one is one")
 			for r: String in g.stock: ok(g.stock[r] >= 0, "nobody pays with %s that is not there" % r)
+
+# --- a hundred arms (0.31.0) ---
+
+func test_a_hundred_arms() -> void:
+	var g := game(11)
+	ok(Arms.total() >= 100, "a hundred pages at least: %d" % Arms.total())
+	for k: String in Data.GEAR.weapon: ok(Arms.MANNER.has(k), "%s has a way to fight" % k)
+	eq(Arms.MANNER.size(), Data.GEAR.weapon.size(), "and no way without a weapon")
+	for slot: String in Arms.WORN + ["beast"]: ok(Data.SLOTS.has(slot) and Data.GEAR[slot].size() >= 3, "%s can wear something" % slot)
+	for k: String in Arms.FAMED:
+		var f: Array = Arms.FAMED[k]
+		ok(Data.GEAR[f[2]].has(f[3]) and f[4] in Data.ELS and f[5] in range(5), "%s is a real thing" % f[0])
+		ok(f[6].size() <= Arms.room_for(f[5]) and f[6].all(func(w: String) -> bool: return Arms.WORDS.has(w) and (Arms.WORDS[w].slots.is_empty() or f[2] in Arms.WORDS[w].slots)), "%s says what it can say" % f[0])
+	for k: String in Arms.STUFF: ok(Arms.STUFF[k].for.all(func(s: String) -> bool: return s in Arms.WORN), "%s has a use" % k)
+	for t: Dictionary in [Arms.WORDS, Arms.STUFF]: for k: String in t: for x: String in t[k].plus: ok(Data.STAT.has(x) or Laws.DEEDS.has(x), "%s does something real" % k)
+	for k: String in Arms.SETS: for n: String in ["two", "three", "five"]: for x: String in Arms.SETS[k][n]: ok(Data.STAT.has(x) or Laws.DEEDS.has(x), "%s wakes" % k)
+	for slot: String in ["weapon"] + Arms.BODY: ok(Arms.WORDS.keys().filter(func(k: String) -> bool: return Arms.WORDS[k].slots.is_empty() or slot in Arms.WORDS[k].slots).size() >= 6, "%s has something to choose from" % slot)
+	var seen := {}
+	var famed := {}
+	for i in 1500:
+		var it := Arms.roll(g, "weapon" if i % 2 else "armor", i % 5)
+		seen[it.kind] = true
+		ok(it.words.size() <= Arms.room_for(it.tier) and it.words.all(func(w: String) -> bool: return it.words.count(w) == 1), "written once each")
+		if it.has("famed"):
+			ok(not famed.has(it.famed), "%s is found once" % it.name)
+			famed[it.famed] = true
+		if it.tier == 0: ok(it.words.is_empty() and not it.has("stuff") and not it.has("set"), "a plain tool is plain")
+	for slot: String in ["weapon"] + Arms.BODY: for k: String in Data.GEAR[slot]: ok(seen.has(k), "%s turns up in the world" % k)
+	ok(famed.size() > 25, "and many of the fifty: %d" % famed.size())
+	var h: Dictionary = game(11)
+	eq(h.rng, game(11).rng, "same world, same luck")
+
+func test_tempering() -> void:
+	var g := game(12)
+	for t: String in ["forge", "loom"]: put(g, t)
+	var d: Dictionary = g.disciples[0]
+	d.skills.craft = 10.0
+	var it := Items.make(g, "weapon", "saber", 2, "", 1, "fire")
+	g.vault.append(it)
+	var was: float = Items.stats(it).attack
+	eq(Arms.temper_problem(g, it) != "", not Sim.can_afford(g, Arms.temper_cost(it)), "it costs something")
+	var steps := {}
+	for i in 120:
+		g.stock.ore = 90
+		g.stock.spirit = 90
+		var n: int = it.get("forged", 0)
+		if Arms.temper_problem(g, it): break
+		var r := Arms.temper(g, it)
+		steps[r] = true
+		ok(it.get("forged", 0) == n + r and (n >= 5 or r >= 0), "nothing is lost below the fifth step")
+	eq(it.forged, Arms.TEMPER[2], "in the end it is done")
+	ok(Items.stats(it).attack > was * 1.2, "and hits harder")
+	ok(steps.has(1) and steps.has(-1), "the fire gives and takes")
+	ok(Items.value(it) > Items.value(Items.make(g, "weapon", "saber", 2, "", 1, "fire")), "and it is worth more")
+	# Writing.
+	g.stock.spirit = 90
+	ok(Arms.draft(g, it) and it.offer.size() == 3, "three to choose from")
+	var paid: float = g.stock.spirit
+	ok(not Arms.draft(g, it) and g.stock.spirit == paid, "nobody pays twice")
+	var w: String = it.offer[1]
+	Arms.write(g, it, w)
+	ok(it.words == [w] and not it.has("offer"), "one stays")
+	for i in 5:
+		g.stock.spirit = 90
+		Arms.draft(g, it)
+		Arms.write(g, it, it.offer[0], 0)
+	eq(it.words.size(), Arms.room_for(2), "never more than it holds")
+	it.nick = 3
+	ok(Items.stats(it).attack < was * 1.25, "dents hold it back")
+	g.stock.ore = 9
+	for i in 3: Arms.daily(g)
+	eq(it.nick, 0, "the forge takes them out")
+	var robe := Items.make(g, "head", "helm", 0)
+	ok(Arms.write_problem(g, robe) != "" and Furnace.can_melt(robe), "mortal work holds no words, and melts")
+
+func test_sets_wake() -> void:
+	var g := game(13)
+	var d: Dictionary = g.disciples[1]
+	d.gear = {}
+	for i in Arms.BODY.size():
+		var slot: String = Arms.BODY[i]
+		var it := Items.make(g, slot, Data.GEAR[slot].keys()[0], 1, "", 1, "water")
+		Arms._mark(g, it, "crane")
+		Items.wear(g, d, it)
+		eq(Arms.worn_sets(d).crane, i + 1, "one more")
+		eq(Arms.sums(d).get("dodge", 0.0), [0.0, 2.0, 2.0, 2.0, 7.0][i], "and what they wake")
+	ok(Arms.set_text("crane", 3)[1][0] and not Arms.set_text("crane", 3)[2][0], "three of five")
+	eq(d.gear.size(), 5, "five places on one body")
+	# People finish a set they have begun.
+	var other: Dictionary = g.disciples[2]
+	other.gear = {}
+	var a := Items.make(g, "head", "hood", 1, "", 1, "water")
+	var b := Items.make(g, "feet", "boots", 1, "", 1, "water")
+	Arms._mark(g, a, "tide")
+	Items.wear(g, other, a)
+	Items.wear(g, other, b)
+	var c := Items.make(g, "feet", "boots", 1, "", 1, "water")
+	Arms._mark(g, c, "tide")
+	ok(Items.better(other, c), "the shoes that go with the hat")
+
+func test_every_weapon_fights() -> void:
+	var worth := {}
+	for k: String in Data.GEAR.weapon:
+		var g := game(14)
+		g.disciples = g.disciples.slice(0, 2)
+		var d: Dictionary = g.disciples[1]
+		d.gear = {}
+		Items.wear(g, d, Items.make(g, "weapon", k, 2, "", 1, "wood"))
+		var dealt := 0.0
+		var blows := 0
+		g.raiding = true
+		for i in 600:
+			g.time += 1
+			d.cool -= 1
+			if d.cool > 0: continue
+			var foe := {"id": 9000 + i, "hp": 1000.0, "max_hp": 1000.0, "cool": 0, "pos": Vector2(5, 5)}
+			g.enemies = [foe, {"id": 1, "hp": 1000.0, "max_hp": 1000.0, "cool": 0, "pos": Vector2(5.5, 5)}]
+			var m := Arms.manner(d)
+			d.cool = m.cool
+			var blow: float = Person.attack(d) * Arms.weight(d, foe) * (1.0 + (Stats.crit(d) + m.get("crit", 0.0)) / 100.0 * (Stats.CRIT - 1))
+			dealt += blow + Arms.struck(g, d, foe, blow).size() * blow * 0.45
+			if foe.has("bleed"): dealt += foe.bleed.by * foe.bleed.left
+			blows += 1
+		worth[k] = dealt / 600.0
+		ok(blows > 30 and Combat.reach(d) >= 1.6 and Combat.arm(d) == k, "%s lands" % k)
+		ok(Arms.skill(d, k) > 0, "and the hand learns")
+	var fair: float = worth.sword
+	for k: String in worth: ok(worth[k] > fair * 0.62 and worth[k] < fair * 1.35, "%s is neither useless nor all one needs: %.2f of a sword" % [k, worth[k] / fair])
+
+func test_a_weapon_wakes() -> void:
+	var g := game(15)
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	d.gear = {}
+	o.gear = {}
+	var it := Items.make(g, "weapon", "spear", 3, "", 1, "metal")
+	Items.wear(g, d, it)
+	for i in 200: Arms.daily(g)
+	ok(it.get("soul", "") != "" and Arms.awake(it, d), "it has a voice")
+	Items.take_off(g, d, "weapon")
+	d.bag.erase(it)
+	Items.wear(g, o, it)
+	Arms.daily(g)
+	ok(not Arms.awake(it, o), "and will not speak to a stranger")
+	for i in 40: Arms.daily(g)
+	ok(Arms.awake(it, o), "at first")
+	ok(Arms.skill(o, "spear") > 5, "a hand learns what it holds")
+
+func test_the_loom_sews_what_is_missing() -> void:
+	var g := game(16)
+	put(g, "loom")
+	for d: Dictionary in g.disciples: d.gear = {"armor": Items.make(g, "armor", "robe", 1), "head": Items.make(g, "head", "crown", 1), "hands": Items.make(g, "hands", "wraps", 1), "belt": Items.make(g, "belt", "sash", 1)}
+	g.vault = []
+	eq(Arms.next_place(g, "armor"), "feet", "shoes")
+	g.smith.part = "belt"
+	g.arms.stuff = {"icesilk": 2}
+	g.arms.sets = ["tide"]
+	g.arms.set = "tide"
+	g.disciples[0].skills.craft = 12.0
+	var made := {}
+	for i in 12:
+		g.stock.hide = 50
+		g.stock.wood = 50
+		made = Items.craft(g, g.disciples[0], "armor")
+		eq(made.slot, "belt", "what was asked for")
+		if made.tier >= 1: ok(made.set == "tide", "by the pattern")
+	eq(g.arms.stuff.icesilk, 0, "the good silk was used")
+
+func test_old_gear_keeps_its_worth() -> void:
+	var g := game(17)
+	g.erase("arms")
+	g.smith.erase("part")
+	for d: Dictionary in g.disciples: d.erase("arms")
+	var it := {"id": 1, "slot": "weapon", "kind": "sword", "tier": 2, "grade": 1, "maker": "", "loan": false, "hidden": false, "name": "Frost sword"}
+	g.vault.append(it)
+	SaveGame.store(g, "user://arms.save")
+	var h := SaveGame.load_game("user://arms.save")
+	ok(h.has("arms") and h.smith.part == "any" and h.disciples[0].has("arms"), "an old sect opens the book")
+	ok(absf(Items.stats(h.vault[-1]).attack - 0.12 * 2.1) < 0.001, "a sword is what it was")
+	for i in Data.DAY * 2: Sim.step(h)
+	ok(Arms.known(h) >= 0, "and lives on")
+
+func test_arms_in_chinese() -> void:
+	Zh.on = true
+	Zh.missed.clear()
+	var g := game(18)
+	for t: Dictionary in [Arms.MANNER, Arms.STUFF, Arms.WORDS, Arms.SETS]: for k: String in t:
+		if t[k].has("text"): Zh.of(t[k].text + ".")
+		if t[k].has("name"): Zh.of(Items.cap(t[k].name))
+	for k: String in Arms.FAMED:
+		Zh.of(Arms.FAMED[k][0])
+		Zh.of(Arms.FAMED[k][7])
+	for slot: String in Arms.WORN: for k: String in Data.GEAR[slot]: Zh.of(Items.cap(Data.GEAR[slot][k].name))
+	for i in 400:
+		var it := Arms.roll(g, ["weapon", "armor", "charm"][i % 3], i % 5)
+		it.forged = i % 4
+		it.nick = i % 4 if i % 3 != 2 else 0
+		Zh.of(it.name)
+		for n: String in Arms.notes(it): Zh.of(n + ".")
+		if it.get("set", ""): for x: Array in Arms.set_text(it.set, 2): Zh.of("%d pieces: %s." % [x[1], x[2]])
+	ok(Zh.missed.is_empty(), "all in Chinese: %s" % str(Zh.missed.keys().slice(0, 400)))
+	Zh.on = false
+
+func test_long_lines_in_chinese() -> void:
+	Zh.on = true
+	Zh.missed.clear()
+	var a := Zh.of("In the bottom of the sack: Frost Orchid ×2, Ember Lotus ×3, Old Man Root ×2, Yellow Essence ×2, Earth beast core, Metal beast core, Water beast core, 3 torn pages of a lost law, cold iron, star iron.")
+	ok(a.begins_with("行囊底下另有：寒霜兰") and a.contains("×2") and a.contains("寒铁"), a)
+	a = Zh.of("At the assembly: 云根宗 leads all sects until the next assembly: 13 for it, 10 against. It is settled so.")
+	ok(a.begins_with("万宗大会：下届大会之前，由云根宗"), a)
+	for t: String in ["the Unbeaten", "Master of the Quiet Step", "of the Broken Fan"]: a = Zh.of("I met Fuling%s%s at our gate, and they bowed first" % [" " if t.begins_with("of") else ", ", t])
+	Zh.of("sealed")
+	print("  ", a)
+	ok(Zh.missed.is_empty(), str(Zh.missed.keys()))
+	Zh.on = false

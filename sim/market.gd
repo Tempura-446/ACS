@@ -285,7 +285,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 ## The plainest piece that will do.
 static func _piece(g: Dictionary, o: Dictionary) -> Dictionary:
 	var best := {}
-	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and not it.get("unique", "") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
+	for it: Dictionary in g.vault: if Arms.family(it.slot) == o.what and it.tier >= o.n and not it.get("unique", "") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
 	return best
 
 static func accept(g: Dictionary, o: Dictionary) -> void:

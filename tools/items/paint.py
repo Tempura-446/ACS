@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import arms
 import gear
 import goods
 import relics
@@ -36,6 +37,14 @@ def jobs():
                 out["items/%s-%s" % (k, el or "plain")] = (80, 68 if k == "fan" else 61, f, (el,))
     for k, f in gear.CHARMS.items():
         out["items/" + k] = (80, 62, f, ())
+    for table in (arms.WEAPONS, arms.WORN):
+        for k, f in table.items():
+            for el in [""] + ELS:
+                out["items/%s-%s" % (k, el or "plain")] = (80, 61, f, (el,))
+    for k, f in arms.CHARMS.items():
+        out["items/" + k] = (80, 62, f, ())
+    for k, f in arms.STUFF.items():
+        out["stuff/" + k] = (64, 58, f, ())
     for k, f in goods.EXTRA.items():
         out["items/" + k] = (80, 61, f, ())
     for k in goods.PILL:
@@ -53,7 +62,7 @@ def jobs():
         out["items/talisman-" + k] = (80, 59, goods.talisman, (el, strokes))
     for k in relics.GLOW:
         out["relics/" + k] = (112, 56, relics.relic, (k,))
-    for k in list(gear.WEAPONS) + list(gear.ARMOR):
+    for k in list(list(gear.WEAPONS) + list(gear.ARMOR)) + list(arms.WEAPONS) + list(arms.WORN):
         out["relics/made-" + k] = (112, 56, relics.made, (k,))
     return out
 

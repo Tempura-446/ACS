@@ -199,7 +199,7 @@ static func _do(g: Dictionary, what: String) -> String:
 					return "%s's furnace burned the cleanest. The prize: a foundation pill, a bone renewal pill and a still heart pill." % n
 				"craft":
 					var slot := "weapon" if e.kind == "blades" else "armor"
-					var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), mini(4, _tier(g) + 1))
+					var it := Arms.roll(g, slot, mini(4, _tier(g) + 1))
 					Tales._found(g, it, trip, d)
 					return "The old masters passed %s's work from hand to hand and said nothing, which is the highest praise. The prize: %s." % [n, it.name]
 			var id := Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), mini(4, _tier(g) + 1), "")
@@ -254,7 +254,7 @@ static func _do(g: Dictionary, what: String) -> String:
 		"lots":
 			Market.spend(g, "Gatherings", price(g, what))
 			var slot: String = Rng.pick(g, ["weapon", "armor", "charm"])
-			var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), [0, 1, 1, 2, 2, 2, 3, 3, 4][Rng.i(g, 0, 8)])
+			var it := Arms.roll(g, slot, [0, 1, 1, 2, 2, 2, 3, 3, 4][Rng.i(g, 0, 8)])
 			Tales._found(g, it, trip, d)
 			return "The lid came off with a sound like a sigh. Inside: %s, a %s." % [it.name, Items.tier_text(it)]
 		"sell":

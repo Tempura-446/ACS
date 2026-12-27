@@ -904,7 +904,7 @@ static func _cave_act(g: Dictionary, x: Dictionary, e: Dictionary, k: String) ->
 			"art": _item(g, Items.manual(g, Arts.invent(g, "form", Rng.pick(g, Data.ELS), 3, "")))
 			"thing":
 				var slot: String = Rng.pick(g, ["weapon", "armor", "charm"])
-				_item(g, Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), 3))
+				_item(g, Arms.roll(g, slot, 3))
 			"sit":
 				for d: Dictionary in g.disciples:
 					Cultivation.gain(g, d, 60)

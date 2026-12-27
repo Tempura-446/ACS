@@ -2,6 +2,7 @@
 import math
 import numpy as np
 from brush import curve, turn, light, dark, mix, rgb, step
+import arms
 import gear
 import goods
 
@@ -290,6 +291,9 @@ def made(p, kind):
         gear.flute(p, "fire", "e8c890")
     elif kind == "robe":
         gear.robe(p, "fire", ("c8742e", "7a3a1c", "ffe0a0"))
+    elif kind in arms.WEAPONS or kind in arms.WORN:
+        p_move(0, (0, 0), 1)
+        (arms.WEAPONS.get(kind) or arms.WORN[kind])(p, "earth" if kind in ("plate", "helm", "girdle", "zither", "great") else "fire")
     elif kind == "mail":
         gear.mail(p, "earth", AMBER, ("9a5a2c", "5a3018", "ffe0a0"))
     else:

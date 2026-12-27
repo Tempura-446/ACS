@@ -76,11 +76,13 @@ func art_card(a: Dictionary, note: String, cb: Callable, d := {}) -> Control:
 func gear(d: Dictionary) -> void:
 	var body := h.body
 	body.add_child(h.section("Wears"))
+	h.arms.hand(d)
 	for slot: String in Data.SLOTS:
 		if d.gear.has(slot):
 			var it: Dictionary = d.gear[slot]
 			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it), d))
 		else: body.add_child(h.lab("%s: none" % Data.SLOTS[slot], 16, Look.MUTED))
+	h.arms.sets(d)
 	if d.bag:
 		body.add_child(h.section("Keeps"))
 		for it: Dictionary in d.bag:
@@ -118,6 +120,7 @@ func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	for l: Control in fit_line(d, Items.element(it) if it.slot != "manual" else g.arts[it.art].el): v.add_child(l)
 	tale_button(v, it)
 	h.refine.about(v, it)
+	h.arms.about(v, it, func() -> void: give_dialog(d, it))
 	if now: v.add_child(h.lab("They wear %s, %s." % [now.name, Items.tier_text(now)], 16, Look.MUTED))
 	v.add_child(h.btn("Give it to %s for good" % Lives.short(d), func() -> void:
 		Items.give(g, d, it)
@@ -136,6 +139,7 @@ func own_dialog(d: Dictionary, it: Dictionary) -> void:
 	if not secret:
 		tale_button(v, it)
 		h.refine.about(v, it, d)
+		h.arms.about(v, it, func() -> void: own_dialog(d, it))
 	if Relics.bound(it):
 		v.add_child(h.lab("Nobody owns it, and it cannot be asked for. It chose %s." % Lives.short(d), 16, Look.MUTED))
 		v.add_child(h.btn("Leave them be", h.close_modal))

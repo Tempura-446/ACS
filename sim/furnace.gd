@@ -248,7 +248,7 @@ static func masters(g: Dictionary, gear := false) -> Array:
 	return out
 
 static func room_for(gear_slot: String) -> String:
-	return Data.CRAFT[gear_slot].room if gear_slot else "alchemy"
+	return Data.CRAFT[Arms.family(gear_slot)].room if gear_slot else "alchemy"
 
 static func cost(p: Dictionary) -> Dictionary:
 	match p.kind:
@@ -535,10 +535,10 @@ static func _piece(g: Dictionary, d: Dictionary) -> Dictionary:
 	if w.get("core", ""): tier = maxi(1, tier)
 	var it := Items.make(g, w.what, w.shape, tier, d.name, w.grade, w.get("core", ""))
 	if w.get("core", ""): it.core = w.core
-	return it
+	return Arms.finish(g, it, d, w.get("stuff", ""))
 
 static func can_melt(it: Dictionary) -> bool:
-	return it.slot in ["weapon", "armor"] and not it.get("unique", "")
+	return it.slot in ["weapon"] + Arms.BODY and not it.get("unique", "") and not it.get("famed", "")
 
 static func melts_to(it: Dictionary) -> Dictionary:
 	return {"ore" if it.slot == "weapon" else "hide": 1 + it.tier * 2, "star": maxi(0, it.tier - 1)}
@@ -551,6 +551,7 @@ static func melt(g: Dictionary, it: Dictionary) -> void:
 	got.erase("star")
 	for k: String in got: g.stock[k] += got[k]
 	if it.get("core", ""): add_core(g, it.core)
+	if it.get("stuff", ""): Arms.gain(g, it.stuff)
 	Sim.say(g, "%s went back into the fire." % it.name, "info")
 
 static func can_set(it: Dictionary) -> bool:

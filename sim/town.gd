@@ -177,7 +177,7 @@ static func _restock(g: Dictionary, s: Dictionary, role: String) -> void:
 		"smith":
 			for i in 3:
 				var slot: String = ["weapon", "armor", "charm"][i]
-				var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), clampi(good - int(i == 1), 1, 3))
+				var it := Arms.roll(g, slot, clampi(good - int(i == 1), 1, 3))
 				out.append(_good("item", Items.value(it) * g.market.now.arms * 1.6, "", 1, it))
 			out.append(_good("res", Market.price(g, "ore") * tastes.get("ore", 1.0) * 2 * 1.05, "ore", 6))
 			if Rng.chance(g, 0.25): out.append(_good("star", 16))
@@ -490,7 +490,7 @@ static func _lots(g: Dictionary, s: Dictionary, t: Dictionary) -> void:
 		var tier := clampi(1 + i + int(Rng.chance(g, 0.3)), 1, 4)
 		match k:
 			"weapon", "armor", "charm":
-				var it := Items.make(g, k, Rng.pick(g, Data.GEAR[k].keys()), tier)
+				var it := Arms.roll(g, k, tier)
 				t.sale.lots.append(_good("item", Items.value(it) * g.market.now.arms, "", 1, it))
 			"manual":
 				var it := Items.manual(g, Arts.invent(g, "form", Sects.ALL[s.sect].el if s.sect else Rng.pick(g, Data.ELS), tier, ""))

@@ -73,7 +73,7 @@ func _coming(el: String) -> void:
 	var ill: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Elements.standing(d, el) < -0.01)
 	for x: Array in [[well, "Well matched: %s", "good"], [ill, "Badly matched: %s", "bad"]]:
 		if x[0]: h.body.add_child(h.lab(x[1] % ", ".join(x[0].map(func(d: Dictionary) -> String: return Lives.short(d))), 16, Look.tone(x[2])))
-	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor"] and Items.element(it) == Elements.answer(el))
+	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon"] + Arms.BODY and Items.element(it) == Elements.answer(el))
 	aid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	for it: Dictionary in aid.slice(0, 2): h.body.add_child(h.btn("%s in the stores would help" % it.name, func() -> void: h.stores._item(it)))
 
