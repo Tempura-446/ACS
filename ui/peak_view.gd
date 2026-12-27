@@ -10,6 +10,7 @@ const LAND := {
 	"shrine": [Color("789d58"), Color("527742")],
 }
 const TRADE := {"field": "garden", "vein": "forge", "books": "library", "watch": "tower"}
+const LEAN_FLAG := {"field": Color("58a862"), "vein": Color("d49c3e"), "books": Color("4f89b8"), "watch": Color("c84434")}
 var g: Dictionary
 
 static func make(game: Dictionary) -> PeakView:
@@ -42,27 +43,33 @@ func _draw() -> void:
 	var season: String = Cultivation.season(g)[0]
 	var h := Brain.hour(g)
 	var band := sky_band(h)
+	var lean: String = g.peak.get("lean", "field")
 	var s_copy := s.duplicate()
-	var tex := Studio.me.paint_smooth("peak2x_%d_%s_%s" % [s.id, season, band], Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: PeakView._land(ci, s_copy, season, band))
+	var tex := Studio.me.paint_smooth("peak2x_%d_%s_%s_%s" % [s.id, season, band, lean], Vector2i(SIZE * 2.0), Vector2.ZERO, 2.0, func(ci: CanvasItem) -> void: PeakView._land(ci, s_copy, season, band, lean))
 	draw_texture_rect(tex, Rect2(Vector2.ZERO, size), false)
 
 	var t := Time.get_ticks_msec() / 1000.0
 	var sx := size.x / SIZE.x
+	var sy := size.y / SIZE.y
 	# Gently drifting translucent mountain cloud ribbons across the mid-peaks.
 	var cloud_tint := Color(0.95, 0.86, 0.78, 0.24) if band == "dusk" else (Color(0.68, 0.78, 0.92, 0.16) if band == "night" else Color(0.96, 0.98, 0.95, 0.28))
 	for i in 4:
 		var cx := fposmod(i * 115.0 + t * (4.5 + i * 1.4), size.x + 140.0) - 70.0
-		var cy := (58.0 + i * 11.0) * (size.y / SIZE.y)
+		var cy := (58.0 + i * 11.0) * sy
 		Art.oval(self, Vector2(cx, cy), Vector2(46.0 + i * 8.0, 7.5) * sx, cloud_tint)
 		Art.oval(self, Vector2(cx + 16.0 * sx, cy - 3.0), Vector2(28.0, 5.5) * sx, Color(cloud_tint.r, cloud_tint.g, cloud_tint.b, cloud_tint.a * 0.85))
 
 	var mid := size.x / 2.0
 	var n: int = g.peak.people.size()
 	var dark := clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.0, 21.0, h), 0.0, 1.0)
+
+	# Fluttering Daughter Peak Banner rising into the open sky gap between main hall & trade hall (峰旗, zero text)
+	_banner(Vector2(mid + 24.0, 128.0), lean, t, dark)
+
 	var houses: Array = []
 	if n >= 5: houses.append(["dorm", Vector2(mid - 118, 140), 0.46])
 	houses.append(["hall", Vector2(mid - 28, 146), 0.60])
-	houses.append([TRADE.get(g.peak.lean, "garden"), Vector2(mid + 92, 158), 0.56])
+	houses.append([TRADE.get(lean, "garden"), Vector2(mid + 92, 158), 0.56])
 	if n >= 7: houses.append(["dorm", Vector2(mid - 100, 176), 0.50])
 	for hd: Array in houses:
 		_house(hd[0], hd[1], hd[2])
@@ -79,7 +86,7 @@ func _draw() -> void:
 		var y: float = [186, 180, 188, 190, 184, 186][i]
 		draw_texture(ptex, Vector2(x - 48, y - 72))
 
-	# Dim foreground yard/buildings at night BEFORE drawing warm glowing eave lanterns.
+	# Dim foreground yard/buildings at night BEFORE drawing warm glowing eave lanterns & beacons.
 	if dark > 0.0:
 		draw_rect(Rect2(Vector2(0, size.y * 0.52), Vector2(size.x, size.y * 0.48)), Color(0.05, 0.08, 0.20, dark * 0.28))
 	if dark > 0.12 or band == "dusk":
@@ -90,9 +97,78 @@ func _draw() -> void:
 				Art.oval(self, lp, Vector2(30.0, 14.0) * hd[2], Color(1.0, 0.74, 0.34, glow_a * 0.55))
 				draw_circle(lp + Vector2(-7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.90, 0.58, glow_a))
 				draw_circle(lp + Vector2(7.0 * hd[2], -4.0), 2.4, Color(1.0, 0.90, 0.58, glow_a))
+		# Twin stone path lanterns flanking the lower flagstone approach
+		for lx: float in [156.0, 238.0]:
+			var gp := Vector2(lx * sx, 181.0 * sy)
+			Art.oval(self, gp, Vector2(8.5, 6.0) * sx, Color(1.0, 0.76, 0.36, glow_a * 0.52))
+			draw_circle(gp, 2.0, Color(1.0, 0.92, 0.64, glow_a))
+		# Scholar lantern glow for book peaks
+		if lean == "books":
+			var slp := Vector2(332.0 * sx, 168.0 * sy)
+			Art.oval(self, slp, Vector2(9.0, 6.5) * sx, Color(1.0, 0.80, 0.40, glow_a * 0.55))
+			draw_circle(slp, 2.1, Color(1.0, 0.94, 0.68, glow_a))
+		# Signal beacon glow for watch peaks
+		if lean == "watch":
+			var bp := Vector2(344.0 * sx, 168.0 * sy)
+			Art.oval(self, bp, Vector2(15.0, 10.5) * sx, Color(1.0, 0.52, 0.20, glow_a * 0.68))
+			draw_circle(bp, 2.8, Color(1.0, 0.88, 0.52, glow_a))
 
-	draw_rect(Rect2(Vector2.ZERO, size), Look.GOLD.darkened(0.28), false, 2.0)
-	draw_rect(Rect2(Vector2(2, 2), size - Vector2(4, 4)), Color(Look.INK, 0.65), false, 1.0)
+	# Gentle seasonal atmosphere particles (petals, autumn leaves, snow flurries, or night fireflies)
+	_weather(season, band, t)
+
+	# Gilded scroll border with subtle inner Daoist corner notches
+	var bcol := Look.GOLD.darkened(0.24)
+	draw_rect(Rect2(Vector2.ZERO, size), bcol, false, 2.0)
+	draw_rect(Rect2(Vector2(2.5, 2.5), size - Vector2(5, 5)), Color(Look.INK, 0.68), false, 1.0)
+	var cn := 9.0
+	for ox: float in [1.0, -1.0]:
+		for oy: float in [1.0, -1.0]:
+			var cx := 4.5 if ox > 0 else size.x - 4.5
+			var cy := 4.5 if oy > 0 else size.y - 4.5
+			draw_line(Vector2(cx, cy + oy * cn), Vector2(cx + ox * cn, cy + oy * cn), Color(Look.GOLD, 0.48), 1.1)
+			draw_line(Vector2(cx + ox * cn, cy), Vector2(cx + ox * cn, cy + oy * cn), Color(Look.GOLD, 0.48), 1.1)
+
+func _banner(base: Vector2, lean: String, t: float, dark: float) -> void:
+	var pole_top := base + Vector2(0, -44.0)
+	var col: Color = LEAN_FLAG.get(lean, Look.GOLD).darkened(dark * 0.28)
+	var gold := Look.GOLD.darkened(dark * 0.25)
+	draw_line(base, pole_top, Color("20120e"), 3.2)
+	draw_line(base, pole_top, Color("7e3624"), 1.6)
+	draw_circle(pole_top + Vector2(0, -1.5), 2.3, gold)
+	var w1 := sin(t * 2.8) * 2.0
+	var w2 := sin(t * 2.8 - 1.1) * 2.8
+	var pts := PackedVector2Array([
+		pole_top + Vector2(1.0, 2.0),
+		pole_top + Vector2(11.0, 3.0 + w1),
+		pole_top + Vector2(19.0, 5.0 + w2),
+		pole_top + Vector2(15.0, 8.5 + w1 * 0.8),
+		pole_top + Vector2(19.0, 12.0 + w2),
+		pole_top + Vector2(10.0, 11.5 + w1),
+		pole_top + Vector2(1.0, 13.0),
+	])
+	draw_colored_polygon(pts, col)
+	draw_polyline(pts, Color(gold, 0.85), 1.0, true)
+
+func _weather(season: String, band: String, t: float) -> void:
+	if band == "night" and season != "Winter":
+		for i in 8:
+			var fx := fposmod(i * 49.0 + sin(t * 0.6 + i * 1.9) * 18.0, size.x)
+			var fy := size.y * 0.58 + sin(t * 0.9 + i * 2.3) * 26.0 + (i % 3) * 14.0
+			var pulse := 0.35 + 0.65 * (0.5 + 0.5 * sin(t * 2.8 + i * 1.7))
+			draw_circle(Vector2(fx, fy), 3.2, Color(0.75, 0.96, 0.62, 0.22 * pulse))
+			draw_circle(Vector2(fx, fy), 1.3, Color(0.92, 1.0, 0.78, 0.82 * pulse))
+		return
+	if season not in ["Spring", "Autumn", "Winter"]: return
+	var col := Color("f6c2cc", 0.78) if season == "Spring" else (Color("e08a38", 0.78) if season == "Autumn" else Color("eef6fc", 0.80))
+	var count := 14 if season == "Winter" else 9
+	for i in count:
+		var u := fposmod(t * (0.14 if season == "Winter" else 0.10) + i * 0.137, 1.0)
+		var px := fposmod(i * 39.0 + u * 54.0 + sin(u * 6.0 + i) * 12.0, size.x)
+		var py := u * size.y
+		if season == "Winter":
+			draw_circle(Vector2(px, py), 1.4 + float(i % 2) * 0.6, col)
+		else:
+			Art.oval(self, Vector2(px, py), Vector2(2.6, 1.4), col)
 
 func _house(type: String, foot: Vector2, k: float) -> void:
 	var r := {"type": type, "mat": "timber", "done": true, "growth": 0.8, "x": 0, "y": 0}
@@ -100,7 +176,7 @@ func _house(type: String, foot: Vector2, k: float) -> void:
 	var px := tex.get_size() * k
 	draw_texture_rect(tex, Rect2(foot - Vector2(px.x / 2, px.y - 8), px), false)
 
-static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -> void:
+static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String, lean := "field") -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = s.id * 77 + 5
 	var c: Array = LAND.get(s.kind, LAND.vale)
@@ -163,6 +239,13 @@ static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -
 		if band == "night": mcol = mcol.lerp(Color("162136"), 0.52)
 		elif band == "dusk": mcol = mcol.lerp(Color("68424d"), 0.28)
 		ci.draw_colored_polygon(pts, mcol)
+		# Distant mountain waterfall cascade tumbling down the open right ridge
+		if layer == 2:
+			var wf := Color("d6ecee", 0.62) if band != "night" else Color("7292b2", 0.48)
+			if band == "dusk": wf = Color("ecc6b4", 0.54)
+			Art.poly(ci, [Vector2(342, 74), Vector2(346, 74), Vector2(349, 112), Vector2(339, 112)], wf)
+			ci.draw_line(Vector2(344, 75), Vector2(344, 110), Color(wf.lightened(0.35), 0.76), 1.5, true)
+			Art.oval(ci, Vector2(344, 111), Vector2(13, 4.0), Color(fog_col, 0.48))
 		# Soft mist band tucking between mountain layers.
 		if layer < 3:
 			var my := 86.0 + layer * 11.0
@@ -177,7 +260,7 @@ static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -
 		if band == "night": patch_c = patch_c.darkened(0.32)
 		Art.oval(ci, Vector2(rng.randf() * SIZE.x, 112.0 + rng.randf() * 84.0), Vector2(rng.randf_range(10, 34), rng.randf_range(2.5, 6.5)), Color(patch_c, 0.36))
 
-	# Curved flagstone-stepped mountain approach path.
+	# Curved flagstone-stepped mountain approach path with flanking carved stone lanterns.
 	var path_col := Color("d0bc92").lerp(Color("cfd9e0"), 0.55 if season == "Winter" else 0.0)
 	if band == "night": path_col = path_col.darkened(0.32)
 	Art.poly(ci, [Vector2(162, 196), Vector2(174, 172), Vector2(180, 150), Vector2(198, 150), Vector2(208, 172), Vector2(236, 196)], path_col)
@@ -186,11 +269,41 @@ static func _land(ci: CanvasItem, s: Dictionary, season: String, band: String) -
 		var hw := 9.0 + step_i * 4.5
 		ci.draw_line(Vector2(189.0 - hw, sy), Vector2(189.0 + hw, sy), path_col.darkened(0.28), 1.0, true)
 
-	# Spirit crystals on vein peaks (muted slightly at night while keeping faint mineral sheen).
-	if s.kind == "vein":
+	var gate_ink := Color("1c120f")
+	var roof_c := Color("40525e").darkened(0.32 if band == "night" else 0.0)
+	var stone_c := Color("9e9a8e").darkened(0.32 if band == "night" else 0.0)
+	for lx: float in [156.0, 238.0]:
+		Art.poly(ci, [Vector2(lx - 3.5, 191), Vector2(lx + 3.5, 191), Vector2(lx + 2.4, 181), Vector2(lx - 2.4, 181)], stone_c, gate_ink, 0.9)
+		Art.poly(ci, [Vector2(lx - 5.0, 181), Vector2(lx, 176), Vector2(lx + 5.0, 181)], roof_c, gate_ink, 0.9)
+
+	# Peak-lean environmental accents placed cleanly in the unobstructed far-right yard (x = 324..370)
+	var n_dim := 0.30 if band == "night" else 0.0
+	match lean:
+		"field":
+			for row in 3:
+				var ry := 162.0 + row * 9.0
+				Art.poly(ci, [Vector2(326, ry), Vector2(368, ry), Vector2(372, ry + 5.5), Vector2(323, ry + 5.5)], Color("5a442d").darkened(n_dim))
+				for k in 5:
+					Art.oval(ci, Vector2(330 + k * 8.5, ry + 1.0), Vector2(3.4, 2.0), Color("589e4c").lerp(tint, much * 0.5).darkened(n_dim))
+		"books":
+			# Scholar bamboo grove & stone lantern clear of library wall
+			for bx: float in [346.0, 353.0, 361.0]:
+				ci.draw_line(Vector2(bx, 180), Vector2(bx + 2.5, 146), Color("3c6e46").darkened(n_dim), 2.0, true)
+				Art.oval(ci, Vector2(bx + 3.5, 148), Vector2(5.5, 2.4), Color("588e56").darkened(n_dim))
+				Art.oval(ci, Vector2(bx - 1.5, 158), Vector2(4.5, 2.0), Color("4f844e").darkened(n_dim))
+			Art.poly(ci, [Vector2(329, 180), Vector2(335, 180), Vector2(334, 168), Vector2(330, 168)], stone_c, gate_ink, 0.9)
+			Art.poly(ci, [Vector2(327, 168), Vector2(332, 163), Vector2(337, 168)], roof_c, gate_ink, 0.9)
+		"watch":
+			# Stone signal-beacon brazier overlooking the approach
+			Art.poly(ci, [Vector2(338, 182), Vector2(350, 182), Vector2(348, 170), Vector2(340, 170)], stone_c, gate_ink, 1.0)
+			Art.oval(ci, Vector2(344, 170), Vector2(5.5, 2.4), Color("3d2218"))
+			Art.oval(ci, Vector2(344, 169.5), Vector2(3.5, 1.6), Color("e86424"))
+
+	# Spirit crystals on vein peaks or vein-leaning houses
+	if s.kind == "vein" or lean == "vein":
 		var cry_main := Color("56cfc6").darkened(0.22 if band == "night" else 0.0)
 		var cry_hi := Color("aef7ee", 0.7).darkened(0.18 if band == "night" else 0.0)
-		for p: Array in [[24, 150, 26], [36, 156, 18], [356, 136, 24]]:
+		for p: Array in [[24, 150, 26], [36, 156, 18], [356, 156, 24]]:
 			Art.poly(ci, [Vector2(p[0] - 6, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 5, p[1] - p[2] * 0.6), Vector2(p[0] + 7, p[1])], cry_main, Color("182422"), 1.2)
 			Art.poly(ci, [Vector2(p[0] - 5, p[1]), Vector2(p[0] - 3, p[1] - p[2]), Vector2(p[0] + 1, p[1] - 2)], cry_hi)
 
