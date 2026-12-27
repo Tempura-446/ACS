@@ -13,10 +13,16 @@ func _exit_tree() -> void:
 	if me == self:
 		me = null
 
+## Somebody who does not belong to the sect, so its robes are not theirs.
+static func outsider(d: Dictionary) -> Dictionary:
+	var out := d.duplicate()
+	out.way = ""
+	return out
+
 static func look_key(d: Dictionary) -> String:
 	var st_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
 	var scars: Variant = d.get("scars", [])
-	return "%d/%s/%d/%d/%s/%s" % [int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
+	return "%s/%d/%s/%d/%d/%s/%s" % [str(d.get("way", way)), int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
 
 ## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
 func picture(d: Dictionary, kind: String) -> Texture2D:
@@ -24,6 +30,7 @@ func picture(d: Dictionary, kind: String) -> Texture2D:
 		var face := Pictures.face(d)
 		return face if face else Portraits.texture(Portraits.pick(d))
 	var who := d.duplicate(true)
+	if not who.has("way"): who.way = way  # painted a moment later, so it keeps the dress it was asked for
 	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
 const PAD := Vector2(24, 116)  ## room left of and above a building's top corner (fits upturned flying eaves)

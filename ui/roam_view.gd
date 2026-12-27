@@ -146,7 +146,7 @@ func hands(seen: Dictionary, dt: float, moving: bool) -> void:
 		var id := "h%d" % i
 		seen[id] = true
 		var fresh := not v.figs.has(id)
-		var face := {"look": u.look, "law": "", "stage": 0, "mood": 60, "scars": [], "focus": "balanced"}
+		var face := {"look": u.look, "law": "", "stage": 0, "mood": 60, "scars": [], "focus": "balanced", "way": ""}
 		var f := v._fig(id, v.actors, func(ci: Figure) -> void:
 			Art.sprite(ci, "shadow")
 			ci.draw_texture(Studio.me.picture(face, ci.key), Vector2(-48, -72)))
