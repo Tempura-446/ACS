@@ -185,7 +185,21 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 		box(ci, w * 0.68 - 1.5, d * 0.2 - 1.5, TALL + 38, 12, 12, 3, Color("6d4a3a"))
 	# a name board over the door
 	var sign: Vector2 = south.call(w / 2 - i, TALL - 9)
-	Art.poly(ci, [sign + Vector2(-9, -9), sign + Vector2(9, 0), sign + Vector2(9, 8), sign + Vector2(-9, -1)], Color("2b3d5c"), Color("e3b85c"), 1.4)
+	if type == "law":
+		# Solemn Discipline Hall plaque: dark obsidian-crimson tablet with gilded balance-scales emblem (no text)
+		Art.poly(ci, [sign + Vector2(-11, -10), sign + Vector2(11, 1), sign + Vector2(11, 9.5), sign + Vector2(-11, -1.5)], Color("3c1414"), Color("e3b85c"), 1.6)
+		ci.draw_line(sign + Vector2(0, -3.5), sign + Vector2(0, 3.0), Color("f2d072"), 1.2)
+		ci.draw_line(sign + Vector2(-5.5, -2.5), sign + Vector2(5.5, 2.5), Color("f2d072"), 1.2)
+		# Twin carved stone drum-plinths (抱鼓石) & warm bronze braziers flanking the steps
+		for side: float in [-1.0, 1.0]:
+			var px := c + side * 19.0 - 3.5
+			box(ci, px, d - 1, 0, 7, 6, 7, Color("7c7b74"))
+			box(ci, px + 1, d, 7, 5, 4, 4, Color("5c5c58"))
+			var embers := p3(px + 3.5, d + 2.0, 12.2)
+			ci.draw_circle(embers, 3.6, Color("ff8c38", 0.34))
+			ci.draw_circle(embers, 1.7, Color("ffe28a"))
+	else:
+		Art.poly(ci, [sign + Vector2(-9, -9), sign + Vector2(9, 0), sign + Vector2(9, 8), sign + Vector2(-9, -1)], Color("2b3d5c"), Color("e3b85c"), 1.4)
 	# Hanging warm paper lanterns flanking the doorway beneath the south eaves.
 	for sx: float in [-18.0, 18.0]:
 		var lp: Vector2 = south.call(clampf(w / 2 - i + sx, 6.0, w - i * 2 - 6.0), TALL - 11.0)
