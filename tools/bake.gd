@@ -212,19 +212,25 @@ class Cell extends RefCounted:
 				leafy(Vector2(9, -23), 9.5, Color("e49ba2"), 120)
 				leafy(Vector2(0, -31), 11, Color("f2b7ba"), 170)
 			"lion":
-				shadow(11)
-				ci.draw_rect(Rect2(-9, -6, 18, 7), Color("6f6a5e"))
-				ci.draw_rect(Rect2(-9, -6, 18, 7), Color("231e18"), false, 1)
-				var s := Color("a39c87")
+				shadow(12)
+				# Stepped carved lotus-petal stone pedestal
+				stone_body([Vector2(-11, 2), Vector2(-10, -4.5), Vector2(10, -4.5), Vector2(11, 2)], Color("746f62"))
+				stone_body([Vector2(-8.8, -4), Vector2(-8.4, -7.5), Vector2(8.4, -7.5), Vector2(8.8, -4)], Color("918b7b"))
+				for lx: float in [-5.5, -1.8, 1.8, 5.5]:
+					ci.draw_line(Vector2(lx, -7.0), Vector2(lx, -4.5), Color("585449"), 0.8)
+				var s := Color("aba490")
 				var k := Color("231e18")
-				Art.poly(ci, [Vector2(-7, -6), Vector2(-8, -14), Vector2(-3, -20), Vector2(4, -17), Vector2(5, -6)], s.darkened(0.12), k, 1)
-				ci.draw_polyline([Vector2(-7, -8), Vector2(-11, -12), Vector2(-9, -18)], s.darkened(0.2), 2.6)
-				for x: float in [1, 5]: Art.poly(ci, [Vector2(x - 1.6, -15), Vector2(x + 1.8, -15), Vector2(x + 2.6, -6), Vector2(x - 1.6, -6)], s, k, 0.8)
-				for i in 11: Art.oval(ci, Vector2(2, -21) + Vector2.from_angle(i * TAU / 11) * 5.6, Vector2(2.6, 2.6), s.darkened(0.34 if i % 2 else 0.24))
-				Art.oval(ci, Vector2(3, -21), Vector2(5, 4.8), s.lightened(0.12))
-				Art.poly(ci, [Vector2(5, -22), Vector2(10, -20.5), Vector2(9.6, -17.4), Vector2(5, -17)], s, k, 0.8)
-				ci.draw_line(Vector2(6, -18.8), Vector2(9.8, -19), k, 0.8)
-				ci.draw_circle(Vector2(5, -23), 0.9, k)
+				Art.poly(ci, [Vector2(-7.2, -7.5), Vector2(-8.4, -15.5), Vector2(-3.2, -21.5), Vector2(4.2, -18.5), Vector2(5.2, -7.5)], s.darkened(0.12), k, 1.0)
+				ci.draw_polyline([Vector2(-7.2, -9.5), Vector2(-11.4, -13.5), Vector2(-9.2, -19.5)], s.darkened(0.22), 2.8)
+				for x: float in [1.0, 5.2]: Art.poly(ci, [Vector2(x - 1.7, -16.5), Vector2(x + 1.9, -16.5), Vector2(x + 2.7, -7.5), Vector2(x - 1.7, -7.5)], s, k, 0.8)
+				# Crimson-gold ceremonial collar & bronze bell
+				ci.draw_line(Vector2(0.0, -17.0), Vector2(6.5, -16.0), Color("a83226"), 1.6)
+				ci.draw_circle(Vector2(5.2, -15.4), 1.6, Color("e6bd5c"))
+				for i in 11: Art.oval(ci, Vector2(2.2, -22.5) + Vector2.from_angle(i * TAU / 11) * 5.8, Vector2(2.7, 2.7), s.darkened(0.32 if i % 2 else 0.20))
+				Art.oval(ci, Vector2(3.2, -22.5), Vector2(5.2, 4.9), s.lightened(0.14))
+				Art.poly(ci, [Vector2(5.2, -23.5), Vector2(10.2, -22.0), Vector2(9.8, -18.8), Vector2(5.2, -18.4)], s, k, 0.8)
+				ci.draw_line(Vector2(6.2, -20.2), Vector2(10.0, -20.4), k, 0.8)
+				ci.draw_circle(Vector2(5.2, -24.5), 1.0, k)
 			"spring":
 				Art.oval(ci, Vector2(0, -2), Vector2(27, 13.5), Color("454138"))
 				for i in 14: stone_body([Vector2(-4, 1), Vector2(-3, -4.5), Vector2(2, -5.2), Vector2(4.5, 0)].map(func(p: Vector2) -> Vector2: return p + Vector2.from_angle(i * TAU / 14) * Vector2(24.5, 11.8) + Vector2(0, -1)), Color("827d6e").darkened(0.14 if i % 2 else 0.0))
@@ -298,24 +304,39 @@ class Cell extends RefCounted:
 					Art.oval(ci, Vector2(x, -14), Vector2(2.2, 2.8), Color("d64228"))
 					ci.draw_circle(Vector2(x, -14.2), 1.3, Color("ffd97d"))
 			"brazier":
-				shadow(9)
-				for x: float in [-5, 5]: ci.draw_line(Vector2(x * 0.7, -9), Vector2(x, 0), Color("3a2f22"), 2)
-				Art.poly(ci, [Vector2(-8, -13), Vector2(8, -13), Vector2(5, -7), Vector2(-5, -7)], Color("7a6434"), Color("20180e"), 1)
-				blob(Vector2(0, -16), Vector2(5, 6), Color("e2602a"))
-				blob(Vector2(0, -15), Vector2(3, 4), Color("ffc55a"))
+				shadow(10)
+				# Dressed stone tripod plinth + carved bronze courtyard fire-cauldron (青铜火盆)
+				stone_body([Vector2(-9, 1.5), Vector2(-8, -2.5), Vector2(8, -2.5), Vector2(9, 1.5)], Color("7c7668"))
+				for x: float in [-5.5, 0.0, 5.5]: ci.draw_line(Vector2(x * 0.75, -10.5), Vector2(x, -2.0), Color("3c2f20"), 2.4)
+				Art.poly(ci, [Vector2(-9.5, -15.0), Vector2(9.5, -15.0), Vector2(6.5, -8.5), Vector2(-6.5, -8.5)], Color("7f6636"), Color("22190e"), 1.0)
+				Art.poly(ci, [Vector2(-10.5, -15.2), Vector2(10.5, -15.2), Vector2(9.2, -13.2), Vector2(-9.2, -13.2)], Color("b08e48"), Color("22190e"), 0.8)
+				ci.draw_line(Vector2(-6.2, -11.4), Vector2(6.2, -11.4), Color("d4ae5a"), 1.1)
+				Art.oval(ci, Vector2(0, -15.2), Vector2(7.6, 2.8), Color("9a2a18"))
+				Art.oval(ci, Vector2(0, -18.5), Vector2(6.5, 7.5), Color("ff8028", 0.30))
+				blob(Vector2(0, -18.0), Vector2(5.4, 6.8), Color("e25824"))
+				blob(Vector2(0, -17.0), Vector2(3.4, 4.6), Color("ffbe4a"))
+				blob(Vector2(0, -16.0), Vector2(1.8, 2.6), Color("fff1a8"))
 			"basin":
-				shadow(14)
-				Art.oval(ci, Vector2(0, -4), Vector2(13, 8.6), Color("3b372f"))
-				Art.oval(ci, Vector2(0, -5.4), Vector2(12.6, 8), Color("9a937f"))
-				Art.oval(ci, Vector2(0, -5.4), Vector2(10, 6), Color("2c6f80"))
-				for p: Vector2 in [Vector2(-4, -6), Vector2(4, -4), Vector2(1, -8)]: Art.oval(ci, p, Vector2(2.6, 1.6), Color("4f8a4a"))
-				ci.draw_circle(Vector2(-4, -7), 1.4, Color("f2b8c0"))
+				shadow(15)
+				# Carved octagonal white-granite courtyard lotus pool (荷花池) with ripples & twin blooming lotuses
+				Art.oval(ci, Vector2(0, -3.5), Vector2(14.5, 9.5), Color("444038"))
+				Art.oval(ci, Vector2(0, -5.6), Vector2(14.2, 9.0), Color("aba492"))
+				Art.oval(ci, Vector2(0, -5.6), Vector2(11.4, 6.9), Color("246678"))
+				Art.oval(ci, Vector2(-1.6, -6.2), Vector2(8.0, 4.4), Color("3c96a4"))
+				Art.oval(ci, Vector2(-3.0, -6.8), Vector2(4.2, 2.0), Color("88dfd8", 0.55))
+				for p: Array in [[-5.2, -5.6, 3.0], [4.8, -4.4, 2.8], [1.6, -8.4, 2.6], [-1.2, -3.0, 2.4]]:
+					Art.oval(ci, Vector2(p[0], p[1]), Vector2(p[2], p[2] * 0.62), Color("3c7640"))
+					Art.oval(ci, Vector2(p[0] - 0.3, p[1] - 0.3), Vector2(p[2] * 0.76, p[2] * 0.44), Color("5aa052"))
+				for fl: Vector2 in [Vector2(-5.2, -6.8), Vector2(4.6, -5.6)]:
+					for k in 5:
+						Art.oval(ci, fl + Vector2.from_angle(k * TAU / 5.0) * 1.4, Vector2(1.4, 1.0), Color("f5c2ca"))
+					ci.draw_circle(fl, 1.0, Color("f6d468"))
 
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
 	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25,
 	"bamboo0": 1.9, "bamboo1": 1.95, "maple": 1.95, "pine_snow": 1.95, "oak_snow": 1.95, "bridge_deck": 1.0, "bridge_post": 1.55}
 const RAIDERS := ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
-const SOFT_BAKE := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "blossom", "bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "spring", "stele", "elder", "shrine", "bridge_deck", "bridge_post", "boulder0", "boulder1", "crystal"]
+const SOFT_BAKE := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "blossom", "bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "spring", "stele", "elder", "shrine", "bridge_deck", "bridge_post", "boulder0", "boulder1", "crystal", "lion", "brazier", "basin", "pagoda"]
 
 func _initialize() -> void:
 	var all := Art.cells()
@@ -326,7 +347,7 @@ func _initialize() -> void:
 		c.kind = name
 		var grow: float = GROW[name] if GROW.has(name) else (1.0 if "_" in name or name.begins_with("wall") or name in ["pagoda", "shadow"] else 1.95)
 		var is_raider := name in RAIDERS
-		var is_soft := name in SOFT_BAKE
+		var is_soft := name in SOFT_BAKE or name.begins_with("wall") or name.begins_with("fl_") or (name.length() > 2 and name[0] == "w" and "_" in name)
 		var dither := 0.35 if is_raider else (0.4 if is_soft else 0.8)
 		var levels := 24.0 if (is_raider or is_soft) else 17.0
 		var edge := not (name.begins_with("fl_") or name == "bridge_deck" or name.begins_with("tuft") or name == "reed")
