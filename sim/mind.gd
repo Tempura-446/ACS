@@ -158,7 +158,10 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 			if not Crowd.cared(g, o.id, "tend", d.id):
 				out.append({"kind": "tend", "prio": 4.0, "pos": at, "left": 50, "extra": {"with": o.id}})
 			continue
-		if not _free(o) or d.pos.distance_to(o.pos) > 22: continue
+		if d.pos.distance_to(o.pos) > 22: continue
+		var care := Debts.care(g, d, o)
+		if care: out.append(care)
+		if not _free(o): continue
 		var f := feeling(g, d, o)
 		var chat: float = 0.25 + t.social * 0.55 + clampf(f, -40, 60) * 0.006
 		if _wished(d, "chat", o.id): chat += 0.9
@@ -214,7 +217,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if g.raid_warned: why.append(["trouble is coming", 0.6])
 	elif k in ["meditate", "study"]:
 		if h < 8: why.append(["mornings are clear", 1.15])
-	elif h >= 18 and not o.extra.has("for_job") and k not in ["tend", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
+	elif h >= 18 and not o.extra.has("for_job") and k not in ["tend", "treat", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
 	if k == "chat":
 		var quiet: float = (g.time - d.get("talked", 0)) / float(Data.DAY)
 		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
@@ -224,7 +227,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	if g.goal == 4 and k == "meditate" or g.goal == 5 and k == "alchemy": why.append(["we are all waiting for this", 2.0])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
-	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
+	if d.last.has(k) and k not in ["build", "tend", "treat"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
 	if d.hall and k in Halls.HALLS[d.hall].verbs and k not in LEISURE: why.append(["it is my hall's work", 1.3])
 	if k == "train" and g.raid_warned: why.append(["raiders are close", 1.6])
 	if k == "alchemy" or k == "train":

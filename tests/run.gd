@@ -10379,3 +10379,327 @@ func test_long_lines_in_chinese() -> void:
 	print("  ", a)
 	ok(Zh.missed.is_empty(), str(Zh.missed.keys()))
 	Zh.on = false
+
+# --- life in the sect (0.33.0) ---
+
+## A sect of n people that has halls and wages, on the evening of a payday.
+func _living(n := 14, seed_ := 7) -> Dictionary:
+	var g := staffed(seed_, n, 3)
+	g.goal = 20
+	g.time = 5 * Data.DAY + 16 * Data.HOUR
+	g.stock.merge({"spirit": 200, "herbs": 200, "rice": 900, "ore": 100}, true)
+	g.next_raid = g.time + 90 * Data.DAY
+	for d: Dictionary in Person.folk(g):
+		d.purse = 10.0
+		d.bonds = {}
+	return g
+
+func test_the_disciples_market() -> void:
+	var g := _living()
+	ok(Bazaar.open(g) and Bazaar.today(g) and not Bazaar.on(g), "it is the day")
+	var a: Dictionary = Person.folk(g)[0]
+	var b: Dictionary = Person.folk(g)[1]
+	a.gear = {}
+	var it := Items.make(g, "weapon", "sword", 1, "", 1)
+	b.gear.weapon = Items.make(g, "weapon", "sword", 3, "", 3)
+	b.bag = [it]
+	a.skills.alchemy = 0.0
+	b.skills.alchemy = 0.0
+	var goods := Bazaar._wares(g, b)
+	eq(goods.filter(func(w: Dictionary) -> bool: return w.kind == "gear").size(), 1, "what is not worn is for sale")
+	it.hidden = true
+	ok(not Bazaar._wares(g, b).any(func(w: Dictionary) -> bool: return w.kind == "gear"), "what is hidden is not")
+	it.hidden = false
+	var s := {"who": b.id, "name": b.name, "goods": [{"kind": "gear", "it": it, "ask": 4}], "pos": Vector2i(b.pos)}
+	g.life.stalls = [s]
+	g.life.tax = 1
+	var before: float = a.purse + b.purse
+	Bazaar.browse(g, a, {"stall": b.id})
+	ok(a.gear.get("weapon", {}) == it and b.bag.is_empty() and s.goods.is_empty(), "sold, and worn at once")
+	ok(a.purse < 10 and b.purse > 10 and before - a.purse - b.purse > 0.0 and before - a.purse - b.purse < 1.0, "the money went the other way, less a tenth")
+	eq(g.life.deals.size(), 1, "and it is talked about")
+	# What is no longer there cannot be bought.
+	b.bag = []
+	s.goods = [{"kind": "gear", "it": Items.make(g, "weapon", "bow", 2), "ask": 1}]
+	a.gear = {}
+	Bazaar.browse(g, a, {"stall": b.id})
+	ok(a.gear.is_empty() and Bazaar.can_buy(g, s, s.goods[0]) != "", "a thing that was given away meanwhile is not sold")
+	# Medicine is carried, and taken when it is needed.
+	a.hp = Person.max_hp(a) * 0.5
+	s.goods = [{"kind": "pill", "id": "heal", "n": 2, "ask": 1, "fake": false}]
+	Bazaar.browse(g, a, {"stall": b.id})
+	eq(a.pack.get("heal", 0), 1, "one for the pocket")
+	var hp: float = a.hp
+	Bazaar.turns(g, a)
+	ok(a.hp > hp and not a.pack.has("heal"), "and taken when hurt")
+
+func test_a_fake_at_the_market() -> void:
+	var g := _living()
+	var a: Dictionary = Person.folk(g)[0]
+	var b: Dictionary = Person.folk(g)[1]
+	a.hp = Person.max_hp(a) * 0.5
+	var s := {"who": b.id, "name": b.name, "goods": [{"kind": "pill", "id": "heal", "n": 3, "ask": 3, "fake": true}], "pos": Vector2i(b.pos)}
+	g.life.stalls = [s]
+	Bazaar.browse(g, a, {"stall": b.id})
+	ok(a.get("pack", {}).is_empty() and g.life.duped.size() == 1, "chalk")
+	g.time += 4 * Data.DAY
+	Bazaar.daily(g)
+	ok(a.bonds.get(b.id, 0.0) < -10 and g.life.duped.is_empty(), "it comes out")
+	eq(Debts.owes(g, b.id), 3.0, "and is owed back where nobody judges")
+	put(g, "law")
+	g.life.debts = []
+	g.life.duped = [{"who": a.id, "by": b.id, "what": "Mending pill", "paid": 3, "at": g.time}]
+	Bazaar.daily(g)
+	ok(g.justice.cases.any(func(c: Dictionary) -> bool: return c.kind == "cheat" and c.who == b.id), "a discipline hall hears it")
+	var c: Dictionary = g.justice.cases[0]
+	c.real = c.who
+	ok(Justice.story(g, c).contains("fake"), "and says what it is about")
+	var purse: float = a.purse
+	ok(Justice.judge(g, c, "fine"), "judged")
+	ok(a.purse > purse, "the money comes back")
+	# The master has better teeth.
+	g.life.stalls = [s]
+	s.goods = [{"kind": "pill", "id": "heal", "n": 3, "ask": 3, "fake": true}]
+	ok(Bazaar.buy(g, s, s.goods[0]).contains("chalk") and not s.goods[0].fake, "caught at once, and nobody else is cheated")
+
+func test_market_evenings_run_by_themselves() -> void:
+	var g := _living(16)
+	for d: Dictionary in Person.folk(g).slice(0, 5):
+		d.skills.alchemy = 10.0
+		d.loyal = 90.0
+	put(g, "alchemy")
+	for d: Dictionary in Person.folk(g).slice(5): d.hp = Person.max_hp(d) * 0.6
+	var had: int = g.stock.herbs
+	var seen := false
+	for i in 7 * Data.HOUR:
+		if g.event: g.event = {}
+		Sim.step(g)
+		if Bazaar.on(g) and not seen:
+			for x: Dictionary in g.life.stalls: ok(not World.room_at(g, x.pos), "under no roof")
+		seen = seen or Bazaar.on(g)
+	ok(seen and not Bazaar.on(g), "opened and closed")
+	ok(g.stock.herbs < had, "the materials came from the stores")
+	ok(g.life.turn > 0, "something was sold: %d" % g.life.turn)
+	g.life.ban = true
+	for d: Dictionary in Person.folk(g): d.loyal = 95.0
+	Bazaar.begin(g)
+	ok(g.life.stalls.is_empty(), "loyal people keep to a ban")
+
+func test_debts_and_favours() -> void:
+	var g := _living()
+	var a: Dictionary = Person.folk(g)[0]
+	var b: Dictionary = Person.folk(g)[1]
+	a.purse = 0.0
+	for d: Dictionary in Person.folk(g): if d.id not in [a.id, b.id]: d.purse = 0.0
+	b.purse = 9.0
+	b.traits = []
+	ok(not Debts.borrow(g, a, 5, "to try"), "a stranger with little does not lend")
+	b.bonds[a.id] = 60.0
+	ok(Debts.borrow(g, a, 5, "to try"), "a friend does")
+	eq([a.purse, b.purse, Debts.owes(g, a.id)], [5.0, 4.0, 5.0], "and it is written down")
+	a.purse = 8.0
+	a.loyal = 90.0
+	Debts.daily(g)
+	ok(g.life.debts.is_empty() and b.purse == 9.0, "paid as soon as possible")
+	# Not paid at all.
+	Debts.add(g, a, b, 20.0, "to try")
+	a.purse = 0.0
+	a.loyal = 0.0
+	a.traits = ["dreamer"]
+	g.time += (Debts.DAYS + 1) * Data.DAY
+	for i in Debts.COURT: Debts.daily(g)
+	var x: Dictionary = g.life.debts[0]
+	ok(x.late == Debts.COURT and Debts.sour(g).size() == 1, "it has come to a quarrel")
+	ok(Steward.asks(g).any(func(q: Dictionary) -> bool: return q.key == "owed%d" % x.id), "and lies on the desk")
+	ok(Debts.settle(g, x, "work") and x.work and Debts.sour(g).is_empty(), "worked off")
+	for i in 20: if g.life.debts: Debts.daily(g)
+	ok(g.life.debts.is_empty(), "until it is even")
+	Debts.add(g, a, b, 6.0, "to try")
+	var had: int = g.stock.spirit
+	var purse: float = b.purse
+	ok(Debts.settle(g, g.life.debts[0], "pay") and g.stock.spirit == had - 6 and b.purse == purse + 6, "or paid by the sect")
+	# Favours: one for one is even.
+	Debts.thank(g, a.id, b.id)
+	eq([Debts.favour(g, a.id, b.id), Debts.favours_of(g, b.id).size()], [1, 1], "owed")
+	Debts.thank(g, b.id, a.id)
+	eq(g.life.favours.size(), 0, "even")
+	# The dead owe nothing.
+	Debts.add(g, a, b, 6.0, "to try")
+	Person.remove(g, a, true)
+	Debts.daily(g)
+	ok(g.life.debts.is_empty(), "nobody to ask")
+
+func test_healing_each_other() -> void:
+	var g := _living()
+	var a: Dictionary = Person.folk(g)[0]
+	var b: Dictionary = Person.folk(g)[1]
+	b.pos = a.pos
+	a.hp = Person.max_hp(a) * 0.4
+	b.skills.heal = 1.0
+	ok(Debts.care(g, b, a).is_empty(), "who cannot, does not")
+	b.skills.heal = 9.0
+	ok(Mind.options(g, b).any(func(o: Dictionary) -> bool: return o.kind == "treat"), "who can, thinks of it")
+	b.bonds[a.id] = -60.0
+	ok(Debts.care(g, b, a).is_empty(), "but not for an enemy")
+	b.bonds[a.id] = 40.0
+	var o := Debts.care(g, b, a)
+	Brain._start(g, b, "treat", o.pos, o.left, o.extra)
+	var was: float = a.hp
+	for i in 120: if b.task.get("kind", "") == "treat": Brain._work(g, b)
+	ok(a.hp > was + 6, "it helps")
+	eq(Debts.favour(g, a.id, b.id), 1, "and is not forgotten")
+	eq(Titles.count(g, b, "treat"), 1, "a deed")
+	var c: Dictionary = Person.folk(g)[2]
+	b.bonds.erase(c.id)
+	Debts.cared(g, b, c, c.hp - 20)
+	eq(c.purse, 9.0, "a stranger gives a coin")
+
+func test_circles() -> void:
+	var g := _living(16)
+	var folk := Person.folk(g)
+	var six := folk.slice(0, 6)
+	for x: Dictionary in six: for y: Dictionary in six: if x.id != y.id: x.bonds[y.id] = 45.0
+	Circles._found(g, folk)
+	eq(g.life.circles.size(), 1, "they begin to sit together")
+	var c: Dictionary = g.life.circles[0]
+	ok(c.who.size() >= 3 and c.lead in c.who and Circles.same(g, c.who[0], c.who[1]), "with somebody who speaks for them")
+	g.life.circles = []
+	c = Circles.start(g, "cup", 0, six)
+	Circles.daily(g)
+	ok(six[0].moodlets.any(func(m: Dictionary) -> bool: return m.text == "Among my own people"), "it is good to belong")
+	for k: String in Circles.WANTS:
+		if k in ["head", "tax", "shelf", "free"]: continue
+		c.want = {"kind": k, "until": g.time + Data.DAY}
+		six[0].loyal = 50.0
+		ok(Steward.asks(g).any(func(q: Dictionary) -> bool: return q.key == "circle%d" % c.id and q.acts.size() == 2), k + " lies on the desk")
+		ok(Circles.answer(g, c, "grant") != "" and c.want.is_empty() and six[0].loyal > 50, k + " is granted")
+	ok(Circles.off(g) == false and g.life.rest == int(g.time / Data.DAY) + 1, "the day off is tomorrow")
+	g.life.tax = 2
+	c.want = {"kind": "tax", "until": g.time + Data.DAY}
+	Circles.answer(g, c, "grant")
+	eq(g.life.tax, 0, "no more tax")
+	c.want = {"kind": "rest", "until": g.time - 1}
+	six[1].loyal = 50.0
+	Circles._heat(g, c, six)
+	ok(c.want.is_empty() and six[1].loyal < 50, "silence is an answer")
+	ok(Circles.cover(g, six[0].id) > 0 and Circles.cover(g, folk[10].id) == 0, "they cover for their own")
+	c.purse = 10.0
+	ok(Circles.purse_for(g, six[2], 4) and c.purse == 6, "and pay for them")
+	six[3].loyal = 50.0
+	Circles.answer(g, c, "end")
+	ok(g.life.circles.is_empty() and six[3].loyal < 50, "broken up, and not forgotten")
+	c = Circles.start(g, "cup", 0, six.slice(0, 3))
+	Person.remove(g, six[0], true)
+	Circles.daily(g)
+	ok(not g.life.circles.has(c), "two are no circle")
+
+func test_the_small_contest() -> void:
+	var g := _living(12)
+	for d: Dictionary in Person.folk(g): d.rank = 0
+	g.time = (Contest.EVERY + Contest.AT - 2) * Data.DAY
+	Contest.daily(g)
+	var c: Dictionary = g.life.contest
+	ok(c.state == "called" and Contest.days_left(g) == 2, "two days' notice")
+	g.time = c.day * Data.DAY + Contest.FINAL * Data.HOUR
+	Contest.hourly(g)
+	ok(Contest.now(g) and c.a != c.b and c.who.size() == 12, "two are left")
+	ok(Steward.asks(g).any(func(q: Dictionary) -> bool: return q.to == -29), "the master hears of it")
+	var o := Contest.odds(g)
+	ok(Contest.whisper(g, c.a) and Contest.odds(g) >= o and not Contest.whisper(g, c.b), "one word, to one of them")
+	var had: int = g.stock.spirit
+	ok(Contest.bet(g, c.a) and g.stock.spirit == had - Contest.BET and Contest.pays(g, c.a) > Contest.BET, "a wager")
+	g.time = c.day * Data.DAY + Contest.OVER * Data.HOUR
+	Contest.hourly(g)
+	ok(g.life.contest.is_empty() and g.life.bouts == 1 and g.life.last.n == 12, "over")
+	var top: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.name == g.life.last.top)
+	eq(Titles.count(g, top[0], "contest"), 1, "somebody won")
+	ok(top[0].rank == 1 or top[0].get("placed_for", false), "and has a place in the inner court")
+
+func test_those_who_lead() -> void:
+	var g := _living(14)
+	var folk := Person.folk(g)
+	var some := folk.slice(0, 5)
+	for d: Dictionary in some:
+		Halls.join(g, d, "works")
+		d.merit.works = 500.0
+		d.loyal = 90.0
+	g.halls.works.head = some[0].id
+	some[0].traits = ["diligent", "proud"]
+	for m: String in ["strict", "kind", "bold", "easy", "greedy"]: ok(Heads.MANNERS.has(m), m)
+	some[0].loyal = 0.0
+	eq(Heads.manner(some[0]), "greedy", "the bitter take what they can")
+	some[0].loyal = 95.0
+	ok(Heads.manner(some[0]) != "greedy", "the loyal do not")
+	var x: Dictionary = g.life.heads.works
+	x.aim = "goods"
+	Heads.daily(g)
+	var plain := Person.work_speed(folk[9], "build")
+	ok(some[1].crew > 0.0 and folk[9].get("crew", 0.0) == 0.0 and plain > 0, "a hall that is told to hurry does")
+	x.pay = 10
+	var had: int = g.stock.spirit
+	Heads._payday(g, "works")
+	ok(g.stock.spirit == had - 10 and x.report != "", "the purse is filled and accounted for: " + x.report)
+	some[0].loyal = 0.0
+	some[0].purse = 0.0
+	Heads._payday(g, "works")
+	ok(some[0].purse > 0, "mostly")
+	# Two for one chair.
+	some[1].rank = 3
+	g.life.aims[some[1].id] = {"kind": "chair", "what": "works", "from": 0, "since": g.time - 3 * Data.DAY}
+	Heads._chairs(g)
+	eq(Heads.rivals(g, "works").size(), 2, "two want it")
+	var a: Array = Steward.asks(g).filter(func(q: Dictionary) -> bool: return q.to == -30)
+	ok(a.size() == 1 and Steward.settle(g, a[0], "second"), "the master says who")
+	ok(g.halls.works.head == some[1].id and Heads.rivals(g, "works").is_empty(), "and so it is")
+	# Every wish can be measured.
+	for k: String in Heads.WISHES:
+		g.life.aims[some[1].id] = {"kind": k, "what": "works" if k in ["hall", "chair"] else some[2].id, "from": 0, "since": g.time}
+		ok(Heads.part(g, some[1]) >= 0 and Heads.wish_text(g, some[1]) != "", k)
+
+func test_life_goes_on() -> void:
+	# An old save has none of this, and gets it.
+	var g := _living(26)
+	g.erase("life")
+	Sim.upgrade(g)
+	ok(g.has("life") and g.life.heads.size() == Halls.HALLS.size(), "an old sect begins to live")
+	for i in 900:
+		if g.event: g.event = {}
+		Sim.step(g)
+		g.fx.clear()
+	var back: Dictionary = bytes_to_var(var_to_bytes(g))
+	eq(back.life.hash(), g.life.hash(), "and all of it can be saved")
+
+func test_a_bed_for_everyone() -> void:
+	var g := game(6)
+	g.goal = 12
+	for k: String in g.stock: g.stock[k] = 9000
+	for t: String in ["dorm", "long"]:
+		for grade in [1, 2, 3]:
+			var n := Works.seats({"type": t, "grade": grade})
+			var room := Rect2(0, 0, Data.ROOMS[t].w * 32, Data.ROOMS[t].h * 32)
+			for i in n:
+				ok(room.encloses(Beds.place(t, n, i)), "bed %d of %d stands in the %s" % [i, n, t])
+				for j in i: ok(not Beds.place(t, n, i).intersects(Beds.place(t, n, j)), "and beside the others")
+	while g.disciples.size() < 6: Admission._enter(g, Admission.applicant(g))
+	var folk: Array = g.disciples
+	for d: Dictionary in folk:
+		d.task = {}
+		d.rest = 10
+		d.food = 100
+	g.rooms = g.rooms.filter(func(r: Dictionary) -> bool: return r.type not in ["dorm", "long"])
+	Beds.go(g, folk[5])
+	eq(folk[5].task.room, -1, "without a bed one lies on the ground")
+	put(g, "dorm")
+	var r: Dictionary = g.rooms[-1]
+	for i in 4: Beds.go(g, folk[i])
+	var beds := folk.slice(0, 4).map(func(d: Dictionary) -> int: return d.task.bed)
+	beds.sort()
+	eq(beds, [0, 1, 2, 3], "four people, four beds")
+	Beds.go(g, folk[4])
+	eq(folk[4].task.room, -1, "the fifth finds none")
+	folk[0].task = {}
+	Beds.better(g, folk[5])
+	eq([folk[5].task.room, folk[5].task.bed], [r.id, 0], "and gets up when one is free")
+	folk[1].task.erase("bed")
+	Beds.fresh(g)
+	ok(folk[1].task.is_empty() and folk[2].task.bed >= 0, "sleepers of an older save choose anew")

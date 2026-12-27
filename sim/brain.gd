@@ -10,6 +10,7 @@ const DOING := {
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
+	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -158,13 +159,7 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	var dark: bool = h >= 22 - minf(3, _way_to(g, d, ["dorm", "long"]) / Data.HOUR) or h < 5
 	if Halls.works_nights(d): dark = h >= 4 and h < 13
 	if d.rest < 12 or (d.rest < 75 and dark) or ready == "sleep" or d.ill and d.rest < 85:
-		var beds := _open(g, "dorm", d) + _open(g, "long", d)
-		if beds:
-			beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
-			var r: Dictionary = beds[0]
-			_start(g, d, "sleep", _bed(g, r), 400, {"room": r.id})
-		else:
-			_start(g, d, "sleep", c + Vector2i(d.id % 5 - 2, d.id % 3 - 1), 400)
+		Beds.go(g, d)
 		return
 	if d.hp < Person.max_hp(d) * 0.35:
 		_start(g, d, "rest", c, 60)
@@ -181,6 +176,13 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		d.why = "a core has to settle"
 		var hall := _seats(g, d)
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
+		return
+
+	if Bazaar.calls(g, d):
+		Bazaar.go(g, d)
+		return
+	if Contest.calls(g, d):
+		Contest.go(g, d)
 		return
 
 	var opts := _practice(g, d)
@@ -211,15 +213,6 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	Habit.begin(g, d, pickd.kind)
 	_start(g, d, pickd.kind, pickd.pos, pickd.left, pickd.extra)
 	Foresight.speak(g, d)
-
-## The next free place along the wall.
-static func _bed(g: Dictionary, r: Dictionary) -> Vector2i:
-	var w: int = Data.ROOMS[r.type].w
-	var taken := Crowd.inside(g, r.id).map(func(d: Dictionary) -> Vector2i: return d.task.pos)
-	for y: int in [1, 0, 2]: for x in range(0, w, 2):
-		var p := Vector2i(r.x + x, r.y + y)
-		if not taken.has(p): return p
-	return Vector2i(r.x + taken.size() % w, r.y + 1)
 
 ## Places to sit and gather Qi: ordinary halls, and those of frost and fire.
 static func _seats(g: Dictionary, d: Dictionary) -> Array:
@@ -411,6 +404,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			elif d.pos.distance_to(o.pos) < 3.5:
 				o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.heal * 0.08))
 				Person.learn(d, "heal", 0.02)
+			if t.left <= 0 and t.get("own", false): Debts.cared(g, d, o, t.was)
 		"watch":
 			t.left -= 1
 			if d.job: Person.learn(d, "combat", 0.006)
@@ -485,6 +479,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				Board.did(g, d, "visit")
 				if t.wonder == "shrine": d.demon = maxf(0, d.demon - 8)
 				if d.oath.get("kind", "") == "rest" or t.has("for_mission"): Lives.kept(g, d, "rest")
+		"browse":
+			t.left -= 1
+			if t.left <= 0: Bazaar.browse(g, d, t)
 		"mourn":
 			t.left -= 1
 			if t.left <= 0:
@@ -505,6 +502,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		d.task = {}
 
 static func _sleep(g: Dictionary, d: Dictionary, t: Dictionary, r: Dictionary, n: float) -> void:
+	if r.is_empty() and (int(g.time) + int(d.id)) % 16 == 0:
+		Beds.better(g, d)
+		if d.task != t: return
 	d.rest = minf(100, d.rest + (0.7 * FengShui.power(g, r) if r else 0.45) * n)
 	if d.rest >= 100 or d.food <= 0 or (d.food < 10 and d.rest > 40):
 		if r: Person.feel(g, d, "Slept in a real bed", 5, 1)

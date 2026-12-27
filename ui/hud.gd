@@ -62,6 +62,7 @@ var oath := TenetsPage.new()
 var concord := ConcordPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
+var life := LifePage.new()
 var _who := "All"  ## which part of the sect the list shows
 var _rows := 0  ## how many of them, before "Show more"
 const ROWS := 24
@@ -233,7 +234,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -707,6 +708,10 @@ func follow(text: String, to: int) -> void:
 	elif to == -24: anchors.show()
 	elif to == -25: oath.show()
 	elif to == -26: concord.show("Assembly" if g.concord.doom else "Small sects")
+	elif to == -27: life.show("Cliques")
+	elif to == -28: life.show("Debts")
+	elif to == -29: life.show("Contest")
+	elif to == -30: life.show("Halls")
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -768,6 +773,7 @@ func _default_opener(kind: String) -> Callable:
 		"charts": return charts.show
 		"story": return story.show
 		"justice": return justice.show
+		"life": return life.show
 		"roam": return roam.show
 		_: return Callable()
 
@@ -1028,6 +1034,7 @@ func show_people() -> void:
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
 		body.add_child(row([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)], 6))
+		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k

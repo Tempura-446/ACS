@@ -371,6 +371,12 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
 		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
 		f.show_as(w.kind)
+	for i: int in (g.life.stalls.size() if full and not Roam.here(g) and g.has("life") else 0):
+		var id := "stall%d" % i
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: StallArt.draw(ci, i))
+		f.position = Art.iso(Vector2(g.life.stalls[i].pos) + Vector2(0.5, 1.4)) + Vector2(0, 4)
+		f.show_as("stall")
 	roam.things(seen)
 	roam.hands(seen, dt, moving)
 	if full:
@@ -432,6 +438,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var lying: bool = d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty())
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
+		if lying and not d.downed: _asleep(d, f, seen)
 		var pose := _pose(d)
 		if pose == "stand":
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
@@ -784,6 +791,31 @@ func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
 	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}.get(d.task.kind, "stand")
+
+## In a bed under a blanket, head on the pillow. Without a bed: on a straw mat.
+func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:
+	var r := Brain.room(g, d.task.room) if d.task.get("bed", -1) >= 0 else {}
+	var wide := 22.0
+	var foot := Art.iso(d.pos + Vector2(0.5, 1.1))
+	if r:
+		var b := Beds.place(r.type, Works.seats(r), d.task.bed)
+		wide = b.size.x - 1
+		foot = Art.iso(Vector2(r.x, r.y)) + House.p3(b.get_center().x, b.end.y - 1, 8)
+	f.position = foot + House.p3(0, -4, 0)
+	f.scale.x = 1.0
+	f.rotation = deg_to_rad(63)
+	f.modulate = Color.WHITE
+	var id := "z%d" % d.id
+	seen[id] = true
+	var over := _fig(id, actors, func(ci: Figure) -> void: House.box(ci, -ci.key[0] / 2, -28, 0, ci.key[0], 28, 6, Color("3a6a9c") if ci.key[1] else Color("b04a38")))
+	over.position = foot + Vector2(0, 0.2)
+	over.show_as([wide, int(d.task.get("bed", 0)) % 3 == 0])
+	if r: return
+	id = "y%d" % d.id
+	seen[id] = true
+	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.box(ci, -13, -46, 0, 26, 48, 1.5, Color("c9ac6a")))
+	mat.position = foot
+	mat.show_as([0])
 
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
