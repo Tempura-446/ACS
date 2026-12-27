@@ -58,6 +58,10 @@ static func words(text: String) -> PackedStringArray:
 		else: out.append(c)
 	return out
 
+const PATIENCE := 30000  ## forms held against one text before it is let go; the longest we wrote take a third of that
+static var _work := 0
+static var _runs := {}  ## several sentences or clauses together, as far as they were tried for this text
+
 static func of(text: String) -> String:
 	if not on or text == "": return text
 	if _seen.has(text): return _seen[text]
@@ -65,6 +69,8 @@ static func of(text: String) -> String:
 	var out := text
 	if _latin.search(text):
 		_parts = {}
+		_work = 0
+		_runs = {}
 		var r := _find(text, 0)
 		out = _twice.sub(_watches(r[0]), "$1", true)
 		if r[1]: missed[text] = out
@@ -139,7 +145,7 @@ static func _quote(s: String) -> String:
 ## The Chinese for a text, and how many words of it are still not.
 static func _find(s: String, depth: int) -> Array:
 	if _parts.has(s): return _parts[s]
-	if _parts.size() > 400: return [s, 1]  # nothing we wrote takes this many tries, so no answer is coming
+	if _parts.size() > 400 or _work > PATIENCE: return [s, 1]  # nothing we wrote takes this many tries, so no answer is coming
 	var r := _look(s, depth)
 	_parts[s] = r
 	return r
@@ -192,6 +198,8 @@ static func _fit(s: String, depth: int, whole := false) -> Array:
 	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.size > b.size)
 	var tries := 0
 	for f: Dictionary in some:
+		if _work > PATIENCE: break
+		_work += 1
 		if f.rx is String: f.rx = _readings(f.rx, f.names.size())
 		if f.rx[0].search(s) == null: continue
 		for rx: RegEx in f.rx:
@@ -300,7 +308,8 @@ static func _known(s: String, depth: int) -> Array:
 	if _exact.has(s): return [_exact[s], 0]
 	if _low.has(s.to_lower()): return [_low[s.to_lower()], 0]
 	if s.ends_with(".") and _low.has(s.left(-1).to_lower()): return [_low[s.left(-1).to_lower()] + "。", 0]
-	return _fit(s, depth + 1)
+	if not _runs.has(s): _runs[s] = _fit(s, depth + 1)
+	return _runs[s]
 
 ## Names and things made of several known words. If one word is not known, it is a name somebody typed, and stays.
 static func _pieces(s: String, _depth: int) -> Array:

@@ -177,18 +177,27 @@ static func _renew(g: Dictionary, d: Dictionary) -> void:
 
 # --- halls ---
 
+## How well each hall suits someone: what they can do for it, what they like doing, and who they are.
 static func leaning(d: Dictionary) -> Dictionary:
 	var t := Mind.temper(d)
 	var a: String = d.ambition
-	return {
-		"cauldron": d.skills.alchemy * 0.12 + (0.5 if a == "alchemist" else 0.0) + (0.2 if d.law == "ember" else 0.0) + (0.3 if d.path == "cauldron" else 0.0),
-		"anvil": d.skills.craft * 0.13 + (0.2 if d.traits.has("hardy") else 0.0) + (0.2 if d.path == "cauldron" else 0.0),
-		"blade": d.skills.combat * 0.08 + t.brave * 0.6 + (0.4 if a == "slayer" else 0.0) + (0.3 if d.path == "sword" else 0.0),
+	var out := {
+		"cauldron": (0.5 if a == "alchemist" else 0.0) + (0.2 if d.law == "ember" else 0.0) + (0.3 if d.path == "cauldron" else 0.0),
+		"anvil": (0.2 if d.traits.has("hardy") else 0.0) + (0.2 if d.path == "cauldron" else 0.0),
+		"blade": t.brave * 0.5 + (0.4 if a == "slayer" else 0.0) + (0.3 if d.path == "sword" else 0.0),
 		"scripture": d.insight * 0.005 + t.curious * 0.4 + (0.5 if a == "scholar" else 0.0),
-		"hearth": maxf(d.skills.farm, d.skills.cook) * 0.06 + t.social * 0.35 + (0.4 if d.traits.has("gluttonous") else 0.0),
-		"works": maxf(d.skills.build, d.skills.gather) * 0.09 + (0.3 if d.traits.has("diligent") else 0.0) + 0.1,
-		"road": t.social * 0.5 + t.curious * 0.35,
+		"hearth": t.social * 0.3 + (0.4 if d.traits.has("gluttonous") else 0.0),
+		"works": (0.3 if d.traits.has("diligent") else 0.0) + 0.1,
+		"road": t.social * 0.4 + t.curious * 0.2,
 	}
+	var best := {}
+	for j: String in JOBS:
+		var k: String = JOBS[j].skill
+		# Letters and maps need a scholar now and then, but a scholar belongs among the books.
+		var much := 0.6 if k == "lore" and JOBS[j].hall != "scripture" else 1.0
+		best[JOBS[j].hall] = maxf(best.get(JOBS[j].hall, 0.0), (d.skills[k] * 0.1 + d.flair.get(k, 0) * 0.12) * much)
+	for h: String in out: out[h] += best[h]
+	return out
 
 static func best_hall(g: Dictionary, d: Dictionary) -> String:
 	var v := leaning(d)
@@ -231,9 +240,15 @@ static func set_head(g: Dictionary, hall: String, d: Dictionary) -> void:
 
 # --- the working day ---
 
+## What someone has to do today: their paid post, or the duty their hall gave them this morning.
+static func turn(d: Dictionary) -> Dictionary: return d.job if d.job else d.get("shift", {})
+
+## Whether the hours owed today are done.
+static func served(d: Dictionary) -> bool: return turn(d).get("today", 0.0) >= turn(d).get("of", SHIFT)
+
 static func on_shift(d: Dictionary, h: float) -> bool:
-	if d.job.is_empty() or d.job.skip: return false
-	if JOBS[d.job.id].get("night", false): return h >= 20 or h < 4
+	if turn(d).is_empty() or d.job.get("skip", false): return false
+	if d.job and JOBS[d.job.id].get("night", false): return h >= 20 or h < 4
 	return h >= 7 and h < 18
 
 static func works_nights(d: Dictionary) -> bool:
@@ -241,24 +256,26 @@ static func works_nights(d: Dictionary) -> bool:
 
 ## Every step at work counts towards the day, and so does an errand for the master.
 static func clock(g: Dictionary, d: Dictionary) -> void:
-	if d.job.is_empty() or d.job.today >= SHIFT: return
+	var j := turn(d)
+	if j.is_empty() or served(d): return
 	if d.task.has("for_job"):
-		d.job.today += 1.0 / Data.HOUR
-		Market.hours(g, JOBS[d.job.id].hall, 1.0 / Data.HOUR)
-	elif d.task.has("for_mission") and on_shift(d, Brain.hour(g)) and Board.find(g, d.mission).get("official", false): d.job.today += 1.0 / Data.HOUR
+		j.today += 1.0 / Data.HOUR
+		Market.hours(g, JOBS[j.id].hall, 1.0 / Data.HOUR)
+	elif d.task.has("for_mission") and on_shift(d, Brain.hour(g)) and Board.find(g, d.mission).get("official", false): j.today += 1.0 / Data.HOUR
 
 ## Standing ready with nothing to do is still half a day's work.
 static func hourly(g: Dictionary, d: Dictionary) -> void:
-	if not on_shift(d, Brain.hour(g)) or d.job.today >= SHIFT or d.task.has("for_job"): return
-	if d.downed or g.raiding or task(g, d).is_empty(): d.job.today += 0.5
+	if Myself.is_me(d): return
+	if not on_shift(d, Brain.hour(g)) or served(d) or d.task.has("for_job"): return
+	if d.downed or g.raiding or task(g, d).is_empty(): turn(d).today += 0.5
 
 ## The next piece of work for someone's post, in the shape of Brain's options.
 static func duty(g: Dictionary, d: Dictionary) -> Dictionary:
-	if not on_shift(d, Brain.hour(g)) or d.job.today >= SHIFT: return {}
+	if not on_shift(d, Brain.hour(g)) or served(d): return {}
 	var out := task(g, d)
 	if out.is_empty(): return {}
 	out.prio = 10.0  # they signed for it: little else wins during a shift
-	out.note = "it is my post"
+	out.note = "it is my post" if d.job else "my hall asked me to"
 	out.extra.for_job = true
 	return out
 
@@ -278,7 +295,8 @@ static func _plant(g: Dictionary, d: Dictionary, type: String) -> Dictionary:
 
 static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 	var out := {}
-	match d.job.id:
+	var id: String = turn(d).get("id", "")
+	match id:
 		"alchemist":
 			var pill := Sim.next_order(g)
 			if pill: out = _room(g, d, "alchemy", "alchemy", Data.PILLS[pill].work, {"pill": pill})
@@ -294,12 +312,12 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			if worst: out = {"kind": "tend" if worst.downed else "treat", "pos": Vector2i(worst.pos.round()), "left": 40, "extra": {"with": worst.id}}
 			elif g.stock.herbs < 60: out = _fetch(g, d, "herbs")
 		"smith", "armourer":
-			var slot := "weapon" if d.job.id == "smith" else "armor"
+			var slot := "weapon" if id == "smith" else "armor"
 			if Items.wanted(g, slot): out = _room(g, d, Data.CRAFT[slot].room, "forge", Data.CRAFT[slot].work, {"slot": slot})
-			if out.is_empty() and d.job.id == "smith" and g.stock.ore < 40: out = _fetch(g, d, "ore")
-			if out.is_empty() and d.job.id == "armourer" and g.stock.hide < 20: out = _hunt(g, d)
+			if out.is_empty() and id == "smith" and g.stock.ore < 40: out = _fetch(g, d, "ore")
+			if out.is_empty() and id == "armourer" and g.stock.hide < 20: out = _hunt(g, d)
 		"guard", "nightwatch":
-			if d.job.id == "guard" and int(d.job.today) % 3 == 2: out = _room(g, d, "yard", "train", 50)
+			if id == "guard" and int(turn(d).today) % 3 == 2: out = _room(g, d, "yard", "train", 50)
 			if out.is_empty(): out = Board.task(g, d, {"id": d.id * 7, "kind": "watch", "what": "", "order": false})
 		"hunter": out = _hunt(g, d)
 		"scribe": out = _room(g, d, "library", "copy", 60)
@@ -316,14 +334,14 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			if out.is_empty() and g.stock.herbs < 90: out = _plant(g, d, "garden")
 			if out.is_empty() and g.stock.herbs < 30: out = _fetch(g, d, "herbs")
 		"builder", "gatherer":
-			if d.job.id == "builder": for r: Dictionary in g.rooms:
+			if id == "builder": for r: Dictionary in g.rooms:
 				if out.is_empty() and Works.wanted(r) and Brain.builders(g, r.id) < 3: out = {"kind": "build", "pos": Brain._spot(g, r), "left": 60, "extra": {"room": r.id}}
 			var need := ["wood", "stone", "spirit"]
 			need.sort_custom(func(a: String, b: String) -> bool: return g.stock[a] / float(g.targets[a] + 1) < g.stock[b] / float(g.targets[b] + 1))
 			for res: String in need: if out.is_empty() and g.stock[res] < maxi(80, g.targets[res] * 2): out = _fetch(g, d, res)
 		"trader": out = _room(g, d, "market", "trade", 50)
 		"envoy": out = {"kind": "letters", "pos": g.post + Vector2i(1, 1), "left": 60, "extra": {}}
-		_: out = Callings.task(g, d, d.job.id)
+		_: out = Callings.task(g, d, id)
 	if out: out.extra.erase("for_mission")
 	return out
 
@@ -341,22 +359,27 @@ static func bill(g: Dictionary) -> int:
 	for h: String in g.halls: if g.halls[h].head >= 0: v += 2
 	return v
 
+static func _earn(g: Dictionary, d: Dictionary, h: String, much: float) -> void:
+	var before := grade(d, h)
+	var lv := level(g, h)
+	d.merit[h] = d.merit.get(h, 0.0) + much
+	g.halls[h].done += much
+	if grade(d, h) > before: Sim.say(g, "%s is now a %s of the %s." % [d.name, GRADES[grade(d, h)].to_lower(), HALLS[h].name], "good", d.id)
+	if level(g, h) > lv: Sim.say(g, "The %s has grown: everyone in it works faster." % HALLS[h].name, "good")
+
 static func daily(g: Dictionary) -> void:
 	for d: Dictionary in Person.everyone(g):
-		if d.job.is_empty(): continue
+		if d.job.is_empty():
+			var done: Dictionary = d.get("shift", {})
+			if done and done.today >= done.of * 0.7: _earn(g, d, JOBS[done.id].hall, 0.5)
+			continue
 		var away: bool = not g.disciples.has(d)
 		var j: Dictionary = d.job
 		if away: j.today = SHIFT
 		j.have += minf(j.today, SHIFT) / SHIFT
 		j.days += 1
 		if j.today >= SHIFT * 0.7:
-			var h: String = JOBS[j.id].hall
-			var before := grade(d, h)
-			var lv := level(g, h)
-			d.merit[h] = d.merit.get(h, 0.0) + 1
-			g.halls[h].done += 1
-			if grade(d, h) > before: Sim.say(g, "%s is now a %s of the %s." % [d.name, GRADES[grade(d, h)].to_lower(), HALLS[h].name], "good", d.id)
-			if level(g, h) > lv: Sim.say(g, "The %s has grown: everyone in it works faster." % HALLS[h].name, "good")
+			_earn(g, d, JOBS[j.id].hall, 1.0)
 		j.today = 0.0
 		var lazy := 0.02 + (0.07 if d.traits.has("dreamer") else 0.0) + (0.03 if d.traits.has("gluttonous") else 0.0) + (0.12 if d.mood < 35 else 0.0) + (0.1 if d.loyal < 30 else 0.0) + (0.3 if j.owed else 0.0)
 		j.skip = not d.traits.has("diligent") and Rng.chance(g, lazy)
@@ -367,23 +390,27 @@ static func daily(g: Dictionary) -> void:
 		if head.is_empty() or head.hall != h: g.halls[h].head = -1
 	if int(g.time / Data.DAY) % Data.SEASON_DAYS == 0: _payday(g)
 	if not open(g): return
-	for d: Dictionary in g.disciples:
+	var taken := {}
+	for d: Dictionary in Person.everyone(g): if d.job: taken[d.job.id] = taken.get(d.job.id, 0) + 1
+	for d: Dictionary in Person.folk(g):
 		if not d.hall and Rng.chance(g, 0.2):
 			var h := best_hall(g, d)
 			if h and leaning(d)[h] > 0.45: join(g, d, h)
-		if d.job.is_empty() and d.mission < 0 and not d.downed: _apply(g, d)
+		if d.job.is_empty() and d.mission < 0 and not d.downed: _apply(g, d, taken)
 
 ## Looks through the open posts and takes the one that suits, if any does.
-static func _apply(g: Dictionary, d: Dictionary) -> void:
+static func _apply(g: Dictionary, d: Dictionary, taken: Dictionary) -> void:
 	var best := ""
 	var top := 45
 	for j: String in JOBS:
-		if holders(g, j).size() >= g.posts[j].seats or problem(g, d, j): continue
+		if taken.get(j, 0) >= g.posts[j].seats or problem(g, d, j): continue
 		var o := odds(g, d, j)
 		if o > top:
 			top = o
 			best = j
-	if best and Rng.chance(g, top / 100.0): take_post(g, d, best)
+	if best and Rng.chance(g, top / 100.0):
+		take_post(g, d, best)
+		if d.job: taken[best] = taken.get(best, 0) + 1
 
 static func _payday(g: Dictionary) -> void:
 	var paid := 0
@@ -425,7 +452,7 @@ static func _payday(g: Dictionary) -> void:
 	if short: Sim.say(g, "Payday, and the stores do not hold enough. People went home with promises.", "bad")
 	elif paid: Sim.say(g, "Payday: %d spirit stones went out in wages." % paid, "info")
 	Market.close_books(g)
-	for d: Dictionary in g.disciples: Market.shop(g, d)
+	for d: Dictionary in Person.folk(g): Market.shop(g, d)
 
 static func _term_over(g: Dictionary, d: Dictionary) -> void:
 	var j: Dictionary = d.job

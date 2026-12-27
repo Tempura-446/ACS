@@ -66,8 +66,8 @@ static func beasts(g: Dictionary) -> Array:
 static func _quarrel(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	var low := -12.0
-	for a: Dictionary in g.disciples:
-		for b: Dictionary in g.disciples:
+	for a: Dictionary in Person.folk(g):
+		for b: Dictionary in Person.folk(g):
 			if a.id >= b.id or d.id in [a.id, b.id]: continue
 			var v: float = a.bonds.get(b.id, 0.0)
 			if v < low:
@@ -79,8 +79,8 @@ static func _quarrel(g: Dictionary, d: Dictionary) -> Array:
 static func _pair(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	var top := -10.0
-	for a: Dictionary in g.disciples:
-		for b: Dictionary in g.disciples:
+	for a: Dictionary in Person.folk(g):
+		for b: Dictionary in Person.folk(g):
 			if a.id >= b.id or d.id in [a.id, b.id] or a.downed or b.downed: continue
 			var v: float = a.bonds.get(b.id, 0.0)
 			if v <= top or v >= 60 or not Lives.spark(g, a, b): continue

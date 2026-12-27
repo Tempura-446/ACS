@@ -8,13 +8,14 @@ const SIZE := 96
 
 static var _astar: AStarGrid2D
 static var _reach: PackedByteArray
-static var _for := ""
+static var _for := -1
+static var _land := PackedByteArray()  ## the very ground the grid was made for
 
 static func at(g: Dictionary, x: int, y: int) -> int:
 	return ROCK if x < 0 or y < 0 or x >= g.w or y >= g.h else g.terrain[y * g.w + x]
 
 static func center(g: Dictionary) -> Vector2i:
-	return Vector2i(g.w / 2, g.h / 2)
+	return (g.heart + Vector2i(SIZE / 2, SIZE / 2)) if Wide.on(g) else Vector2i(g.w / 2, g.h / 2)
 
 ## A mountain behind and water in front 背山面水, after a design by Gemini: a ridge to the north with two passes, a level
 ## shelf to build on, a river to the south with three fords, and a gap in the outer hills where the road comes in.
@@ -63,8 +64,12 @@ static func generate(g: Dictionary) -> void:
 		for dx in [-1, 0, 1]: for y in range(c - 22, c - 7): t[y * SIZE + x + dx] = GRASS
 	g.terrain = t
 	_veins(g, c)
-	_for = ""
+	forget()
 	_scatter(g, c)
+	Wide.grow(g)
+
+## The ground has changed under us.
+static func forget() -> void: _for = -1
 
 static func _noise(g: Dictionary, freq: float) -> FastNoiseLite:
 	var n := FastNoiseLite.new()
@@ -169,10 +174,9 @@ static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 
 ## Walkability depends only on terrain (rooms are open pavilions), so one grid serves the whole game.
 static func _prepare(g: Dictionary) -> void:
-	var key := "%d/%d" % [hash(g.terrain), g.get("edit_n", 0)]
-	if _for == key:
-		return
-	_for = key
+	if _for == g.get("edit_n", 0) and is_same(_land, g.terrain): return
+	_for = g.get("edit_n", 0)
+	_land = g.terrain
 	_astar = AStarGrid2D.new()
 	_astar.region = Rect2i(0, 0, g.w, g.h)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES

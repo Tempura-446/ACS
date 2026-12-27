@@ -4,6 +4,7 @@ class_name Steward
 
 const HOUR := 6  ## when the morning report is laid on the table
 const STANDING := {
+	"halls": ["Let the halls run themselves", "Whoever leads a hall hands out the work each morning, and new hands go where they are needed"],
 	"raise": ["Agree to fair raises", "As long as the stores can cover the next payday"],
 	"rank": ["Raise those who have earned it", "Nobody waits for a rank they have reached"],
 	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
@@ -15,7 +16,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "did": [], "call": {}}
+	return {"halls": true, "raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "doors": "fed", "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -26,7 +27,7 @@ static func asks(g: Dictionary) -> Array:
 	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		var n: String = d.name
 		if not d.law and d.qi >= 40:
 			var law := best_law(d)
@@ -41,7 +42,7 @@ static func asks(g: Dictionary) -> Array:
 			var some := Spells.offers(g, d)
 			if some: add.call("spell%d" % d.id, "%s can learn a spell" % n, d.id, [[Spells.KINDS[some[0]].name, "learn"]])
 		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
-		if Lives.may_rise(d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
+		if Lives.may_rise(g, d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
 	for s: Dictionary in g.region.sites:
 		if s.owner != "us" or not s.threat: continue
 		var party := defenders(g, s)
@@ -207,7 +208,7 @@ static func best_law(d: Dictionary) -> String:
 	return best
 
 static func _fit(g: Dictionary) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
 	return out
 
@@ -240,7 +241,7 @@ static func call_all(g: Dictionary, k: String) -> void:
 	g.standing.call = {}
 	if not k: return
 	var was := {}
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		was[d.id] = [d.focus, d.prio.duplicate()]
 		Person.set_focus(d, CALLS[k][2])
 	g.standing.call = {"kind": k, "was": was}
@@ -249,13 +250,13 @@ static func call_all(g: Dictionary, k: String) -> void:
 
 ## Who could keep the desk: anyone at home who has begun to cultivate, the most trusted and best spoken first.
 static func aides(g: Dictionary) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
+	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.loyal + a.rank * 20 > b.loyal + b.rank * 20)
 	return out
 
 ## Whoever keeps the desk, when they are here and fit to. {} otherwise, and everything waits for the master again.
 static func aide(g: Dictionary) -> Dictionary:
-	for d: Dictionary in g.disciples: if d.id == g.standing.aide and not d.downed: return d
+	for d: Dictionary in Person.folk(g): if d.id == g.standing.aide and not d.downed: return d
 	return {}
 
 static func set_aide(g: Dictionary, id: int) -> void:
@@ -450,7 +451,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"aegis": return Aegis.open(g)
 		"charts": return Aegis.open(g) and (g.aegis.laid or g.charts.offers or not g.charts.ware.is_empty())
 		"justice": return Justice.open(g)
-		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
+		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
 		"quest": return not g.quest.offers.is_empty()

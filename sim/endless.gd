@@ -91,7 +91,8 @@ static func ascend(g: Dictionary, d: Dictionary) -> void:
 	var p := d.duplicate(true)
 	g.fx.append({"kind": "ascend", "pos": d.pos, "who": d.id})
 	g.sky.append({"name": d.name, "look": d.look, "law": d.law, "loyal": d.loyal, "person": p, "at": g.time})
-	Person.remove(g, d, false)
+	if Myself.is_me(d): g.lost = not Heir.succeed(g, "up")
+	else: Person.remove(g, d, false)
 	for o: Dictionary in Person.everyone(g):
 		Person.feel(g, o, "We saw someone ascend", 20, 10)
 		o.insight = minf(100, o.insight + 15)

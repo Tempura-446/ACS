@@ -667,6 +667,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		return
 	d.hp = 0.0
 	d.downed = true
+	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}
@@ -697,14 +698,18 @@ static func strength(g: Dictionary) -> Array:
 	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g), (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
 
 static func size(g: Dictionary) -> int:
-	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]), 1, 8)
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8, 1, 8 + _crowd(g) / 6)
+
+## A large sect is worth a larger raid.
+static func _crowd(g: Dictionary) -> int: return maxi(0, g.disciples.size() - 14)
 
 static func _spawn(g: Dictionary, what: String) -> void:
 	var day := pressure(g)
 	var c := Vector2(World.center(g))
 	var at := Vector2i.ZERO
+	var home := Wide.home(g)
 	for _i in 3000:
-		var p := Vector2i(Rng.i(g, 1, g.w - 2), Rng.i(g, 1, g.h - 2))
+		var p := home.position + Vector2i(Rng.i(g, 1, home.size.x - 2), Rng.i(g, 1, home.size.y - 2))
 		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19 and _road(g, p) <= 28:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
@@ -719,7 +724,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	if what == "thief": n = 1 + int(day / 25.0)
 	var plan: String = g.plan if what in ["rival", "siege"] else ""
 	if plan == "away" and g.region.trips.reduce(func(v: int, t: Dictionary) -> int: return v + t.party.size(), 0) >= 2: n += 2
-	n = mini(n, [8, 9, 12][g.hard])
+	n = mini(n, [8, 9, 12][g.hard] + _crowd(g) / 6)
 	if what != "thief" and g.raids > 1: n += Heaven.more(g)
 	var band := Battle.muster(g, n) if human and what != "thief" else [n, 1.0]
 	n = band[0]

@@ -8,6 +8,31 @@ on:
 permissions:
   contents: read
 jobs:
+  # The whole suite in sixteen shares: four machines take four each. Every share has a folder for its own saves.
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        from: [0, 1, 2, 3]
+    env:
+      V: 4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$V
+          curl -fsSLO "$base/Godot_v${V}_linux.x86_64.zip"
+          curl -fsSL "$base/SHA512-SUMS.txt" | grep -E "Godot_v${V}_linux.x86_64.zip$" | sha512sum -c
+          unzip -q "Godot_v${V}_linux.x86_64.zip"
+          sudo install "Godot_v${V}_linux.x86_64" /usr/local/bin/godot
+          rm Godot_v*
+      - name: Tests
+        run: |
+          godot --headless --import
+          seq ${{ matrix.from }} 4 15 | xargs -P "$(nproc)" -I{} sh -c 'mkdir -p "$RUNNER_TEMP/share{}"; if XDG_DATA_HOME="$RUNNER_TEMP/share{}" godot --headless -s tests/run.gd -- part {} 16 > "$RUNNER_TEMP/share{}.log" 2>&1; then echo "share {}: $(tail -1 "$RUNNER_TEMP/share{}.log")"; else cat "$RUNNER_TEMP/share{}.log"; exit 1; fi'
+
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -29,10 +54,8 @@ jobs:
           mkdir -p "$dir"
           unzip -qj "Godot_v${V}_export_templates.tpz" 'templates/android_*.apk' templates/version.txt -d "$dir"
           rm Godot_v*
-      - name: Tests
-        run: |
-          godot --headless --import
-          godot --headless -s tests/run.gd
+      - name: Import
+        run: godot --headless --import
       - name: Bot playthrough
         run: godot --headless -s tests/run.gd -- bot 1
       - name: Build APK
@@ -47,7 +70,7 @@ jobs:
   # Only ever runs when somebody presses the button on main, and never replaces a release that exists.
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    needs: apk
+    needs: [tests, apk]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

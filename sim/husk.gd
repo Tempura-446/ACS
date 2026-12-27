@@ -153,7 +153,7 @@ static func _forget(g: Dictionary) -> void:
 
 ## Whoever a wandering soul would find it easiest to push aside, or {}.
 static func _weakest(g: Dictionary) -> Dictionary:
-	var fit: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not on(d) and not Demonic.on(d) and not d.traits.has("toolborn") and not d.get("spouse", false))
+	var fit: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not on(d) and not Demonic.on(d) and not d.traits.has("toolborn") and not d.get("spouse", false))
 	if fit.is_empty(): return {}
 	fit.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Stats.of(a, "will") + a.stage < Stats.of(b, "will") + b.stage)
 	return Rng.pick(g, fit.slice(0, 3))
@@ -215,10 +215,10 @@ static func daily(g: Dictionary) -> void:
 			release(g, j.id)
 			t.peace = 10.0
 			Sim.say(g, "The soul of %s went out in the night, like a lamp nobody had filled." % t.name, "bad")
-	if g.goal < 9 or g.time < g.husk.next or Saga._busy(g) or g.disciples.size() < 5 or culprit(g) or Demonic.culprit(g) or guests(g): return
+	if g.goal < 9 or g.time < g.husk.next or Saga._busy(g) or Person.folk(g).size() < 5 or culprit(g) or Demonic.culprit(g) or guests(g): return
 	if not Rng.chance(g, 0.12): return
 	# Somebody back from the road has brought more than mud.
-	var far: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 7 and not Demonic.on(d) and not d.traits.has("toolborn") and not d.get("spouse", false) and g.time - d.roamed < 8 * Data.DAY)
+	var far: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 7 and not Demonic.on(d) and not d.traits.has("toolborn") and not d.get("spouse", false) and g.time - d.roamed < 8 * Data.DAY)
 	var host: Dictionary = Rng.pick(g, far) if far else _weakest(g)
 	if host.is_empty(): return
 	g.husk.next = g.time + Rng.i(g, 22, 34) * Data.DAY
@@ -240,7 +240,7 @@ static func _sign(g: Dictionary, d: Dictionary) -> void:
 	if Beasts.all(g): kinds.append("beast")
 	var last: String = g.husk.clues[-1].kind if g.husk.clues else ""
 	var kind: String = Rng.pick(g, kinds.filter(func(k: String) -> bool: return k != last))
-	var others: Array = g.disciples.filter(func(o: Dictionary) -> bool: return o.id != d.id)
+	var others: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id)
 	var names := [d]
 	var most := mini(3, others.size())
 	while names.size() <= most:

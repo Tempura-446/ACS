@@ -201,6 +201,7 @@ func show_game(game: Dictionary) -> void:
 	for f: Node in _trees.values(): f.queue_free()
 	_trees = {}
 	_tree_n = -1
+	_near = {}
 	_open = {}
 	_veil = {}
 	_wood = {}
@@ -208,6 +209,7 @@ func show_game(game: Dictionary) -> void:
 	_talk = {}
 	_bridges = {}
 	_mist.size = Vector2(g.w + 36, g.h + 36) * T
+	(_mist.material as ShaderMaterial).set_shader_parameter("wide", maxf(96, g.w))
 	_floats.clear()
 	_rings.clear()
 	_bolts.clear()
@@ -239,6 +241,7 @@ func _grounds() -> void:
 	_bridges = find_bridges(g)
 	lush.resize(g.w * g.h)
 	lush.fill(0.0)
+	var green := {}
 	for r: Dictionary in g.rooms:
 		if not r.done: continue
 		var k := clampf(0.55 + FengShui.score(g, r).score / 90.0, 0.0, 1.0)
@@ -249,14 +252,27 @@ func _grounds() -> void:
 				var dy := maxi(maxi(rect.position.y - y, y - rect.end.y + 1), 0)
 				var v := k * clampf(1.15 - Vector2(dx, dy).length() / 3.2, 0, 1)
 				lush[y * g.w + x] = maxf(lush[y * g.w + x], v)
-	var img := Image.create(g.w, g.h, false, Image.FORMAT_RGBA8)
-	for i: int in g.w * g.h:
-		var kind: int = g.terrain[i]
-		img.set_pixel(i % g.w, i / g.w, Color(float(kind == World.ROCK), float(kind == World.WATER), g.vein[i], lush[i]))
+				green[y * g.w + x] = true
+	# Rock, water and veins stay as they are; only the spirit grass is new each time.
+	if not is_same(_base_of, g.terrain) or _base.size() != g.w * g.h * 4:
+		_base_of = g.terrain
+		_base = PackedByteArray()
+		_base.resize(g.w * g.h * 4)
+		for i: int in g.w * g.h:
+			var kind: int = g.terrain[i]
+			if kind == World.ROCK: _base[i * 4] = 255
+			elif kind == World.WATER: _base[i * 4 + 1] = 255
+			_base[i * 4 + 2] = int(clampf(g.vein[i], 0, 1) * 255)
+	var bytes := _base.duplicate()
+	for i: int in green: bytes[i * 4 + 3] = int(lush[i] * 255)
+	var img := Image.create_from_data(g.w, g.h, false, Image.FORMAT_RGBA8, bytes)
 	img.resize(g.w * 3, g.h * 3, Image.INTERPOLATE_CUBIC)
 	(ground.material as ShaderMaterial).set_shader_parameter("map", ImageTexture.create_from_image(img))
 	_regrow()
 	tiles.queue_redraw()
+
+var _base := PackedByteArray()
+var _base_of := PackedByteArray()
 
 ## Undergrowth is split into squares so the phone only draws the ones in view.
 const CHUNK := 12
@@ -271,6 +287,8 @@ func _regrow() -> void:
 		_chunks.append(c)
 	for i in need:
 		_chunks[i].set_meta("area", Rect2i(i % across * CHUNK, i / across * CHUNK, CHUNK, CHUNK).intersection(Rect2i(0, 0, g.w, g.h)))
+		_chunks[i].set_meta("cell", Vector2i(i % across, i / across))
+		_chunks[i].visible = _near.has(Vector2i(i % across, i / across))
 		_chunks[i].queue_redraw()
 	_busy = {}
 	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
@@ -323,6 +341,9 @@ func _fig(id: String, layer: Node2D, fn: Callable) -> Figure:
 		layer.add_child(f)
 		figs[id] = f
 	return figs[id]
+
+var _floor_of := {}  ## tile to the room that covers it
+var _inside := {}  ## rooms with somebody in them
 
 func refresh(dt: float, moving: bool) -> void:
 	if g.is_empty(): return
@@ -381,6 +402,16 @@ func refresh(dt: float, moving: bool) -> void:
 		_season_sig = season_now
 	_forest(dt, season_changed)
 	Studio.way = Tenets.dress(g)
+	# Who is under which roof, found once for all of them.
+	if full:
+		_floor_of = {}
+		for r: Dictionary in g.rooms:
+			var rect := World.room_rect(r)
+			for y in range(rect.position.y, rect.end.y): for x in range(rect.position.x, rect.end.x): _floor_of[Vector2i(x, y)] = r.id
+	_inside = {}
+	for d: Dictionary in g.disciples:
+		var at: int = _floor_of.get(Vector2i((d.pos + Vector2(0.5, 0.5)).floor()), -1)
+		if at >= 0: _inside[at] = true
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
@@ -422,6 +453,7 @@ func refresh(dt: float, moving: bool) -> void:
 		f.show_as([x.down, g.aegis.up])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
+		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person
 		var id := "g%d" % u.id
 		seen[id] = true
 		var fresh := not figs.has(id)
@@ -587,14 +619,59 @@ func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 	var pose := "stand" if f.position.distance_to(before) < 0.25 else "walk%d" % (int(f.bob) % 2)
 	f.show_as([Studio.look_key(c), "back_" + pose if f.away else pose, mini(18, int((g.time - c.since) / float(Data.DAY)))])
 
+## The squares of the map that can be seen, or nearly. Only there do trees and undergrowth stand on the stage: a valley has
+## up to six thousand of them, and the phone would have to sort them all for every picture.
+var _near := {}
+var _squares := {}  ## square to the trees and stones in it
+var _shown: Array = []  ## those in the squares that can be seen
+var _view := Rect2i()
+
+func _look_round() -> bool:
+	var to: Transform2D = get_viewport().get_canvas_transform().affine_inverse() if is_inside_tree() else Transform2D.IDENTITY
+	var size := get_viewport_rect().size if is_inside_tree() else Vector2.ZERO
+	var box := Rect2()
+	for i in 4:
+		var p: Vector2 = Art.ISO.affine_inverse() * (to * (size * Vector2(i % 2, i / 2))) / T
+		box = Rect2(p, Vector2.ZERO) if i == 0 else box.expand(p)
+	box = box.grow(5)  # tall trees reach into the picture from below
+	var a := Vector2i((box.position / CHUNK).floor()).clamp(Vector2i.ZERO, Vector2i(g.w, g.h) / CHUNK)
+	var b := Vector2i((box.end / CHUNK).floor()).clamp(Vector2i.ZERO, Vector2i(g.w, g.h) / CHUNK)
+	var view := Rect2i(a, b - a + Vector2i.ONE)
+	if view == _view and _near: return false
+	_view = view
+	_near = {}
+	# The box holds more than the slanted picture does, so its corners are left out.
+	var mid := box.get_center()
+	var reach := (size.x * to.get_scale().x / 64.0 + size.y * to.get_scale().y / 32.0) / 2.0 + CHUNK + 5
+	for y in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			var at := (Vector2(x, y) + Vector2(0.5, 0.5)) * CHUNK - mid
+			if absf(at.x) + absf(at.y) <= reach * 1.45: _near[Vector2i(x, y)] = true
+	for c: Node2D in _chunks:
+		var seen: bool = _near.has(c.get_meta("cell"))
+		if c.visible != seen:
+			c.visible = seen
+			if seen: c.queue_redraw()
+	return true
+
 func _forest(dt: float, force_all := false) -> void:
+	var moved := _look_round()
 	var count: int = g.nodes.size()
 	if count != _tree_n:
 		_tree_n = count
-		_wood = {}
-		_crystals = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal")
-		var alive := {}
+		moved = true
+		_squares = {}
 		for n: Dictionary in g.nodes:
+			var c := Vector2i(n.x, n.y) / CHUNK
+			if not _squares.has(c): _squares[c] = []
+			_squares[c].append(n)
+	if moved:
+		_wood = {}
+		_shown = []
+		for c: Vector2i in _near: _shown.append_array(_squares.get(c, []))
+		_crystals = _shown.filter(func(n: Dictionary) -> bool: return n.kind == "crystal")
+		var alive := {}
+		for n: Dictionary in _shown:
 			alive[n.id] = true
 			if n.kind == "tree": _wood[Vector2i(n.x, n.y)] = n
 			if not _trees.has(n.id): _tree(n)
@@ -603,12 +680,11 @@ func _forest(dt: float, force_all := false) -> void:
 			_trees[id].queue_free()
 			_trees.erase(id)
 	if force_all:
-		for n: Dictionary in g.nodes:
-			if n.kind == "tree": _tree(n)
+		for n: Dictionary in _shown: if n.kind == "tree": _tree(n)
 	else:
-		for k in mini(60, count):
-			_tree_i = (_tree_i + 1) % count
-			_tree(g.nodes[_tree_i])
+		for k in mini(60, _shown.size()):
+			_tree_i = (_tree_i + 1) % _shown.size()
+			_tree(_shown[_tree_i])
 	_part(dt)
 
 ## Trees grow thin while someone stands behind them, as roofs do.
@@ -648,7 +724,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
 	var area := Rect2(World.room_rect(r))
-	var busy: bool = not tower and (r.id == selected or g.disciples.any(func(d: Dictionary) -> bool: return area.has_point(d.pos + Vector2(0.5, 0.5))) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
+	var busy: bool = not tower and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
 	var hiding := _anyone_behind(area)
@@ -987,6 +1063,8 @@ func _draw_over() -> void:
 			var s: int = FengShui.score(g, r).score
 			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
 			if r.done: _label(c + Vector2(0, 24), "%d°" % roundi(Climate.air(g, r)), 17, Look.heat(Climate.air(g, r)))
+	# In a crowd the newest go without a name until one looks closer.
+	var every := not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
 	for d: Dictionary in g.disciples:
 		if not figs.has("d%d" % d.id): continue
 		var p: Vector2 = figs["d%d" % d.id].position
@@ -994,7 +1072,7 @@ func _draw_over() -> void:
 			var pts := PackedVector2Array()
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
-		_label(p + Vector2(0, 18), d.name.get_slice(" ", 1), 14, Look.TEXT)
+		if every or d.rank > 0 or d.id == selected or d.downed: _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) else Look.TEXT)
 		if g.enemies and d.task.get("kind", "") == "fight": _seal(p + Vector2(-23, -64), Elements.strikes(d))
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:

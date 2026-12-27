@@ -90,7 +90,7 @@ static func _herb(g: Dictionary, great: float) -> String:
 # --- setting out ---
 
 static func deputies(g: Dictionary, ids: Array) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not ids.has(d.id) and not d.downed)
+	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return not ids.has(d.id) and not d.downed)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank * 100 + a.loyal + Stats.edge(a, "will") * 5 > b.rank * 100 + b.loyal + Stats.edge(b, "will") * 5)
 	return out
 
@@ -100,6 +100,8 @@ static func pack_cost(n: int, packs: int) -> int:
 static func problem(g: Dictionary, ids: Array, packs := 0, stones := 0) -> String:
 	if not Region.open(g) or g.goal < 4: return "Reach the fifth goal first"
 	if on(g): return "You are already on the road"
+	if Myself.here(g).is_empty(): return "You are not at home"
+	if Region.can_go(Myself.here(g)): return "You are not fit to travel yourself"
 	if ids.is_empty(): return "Choose who walks with you"
 	if ids.size() > PARTY: return "Four at most"
 	if g.enemies: return "The valley is under attack"
@@ -125,7 +127,15 @@ static func set_out(g: Dictionary, ids: Array, to: int, packs: int, stones: int,
 		who.append(d)
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
-	g.stock.rice -= pack_cost(who.size(), packs)
+	var with := Region.names(who)
+	var cost := pack_cost(who.size(), packs)
+	if Myself.shut(g): Myself.open_doors(g)
+	var me := Myself.here(g)
+	if me and not who.has(me):
+		me.task = {}
+		who.append(me)
+		g.disciples.erase(me)
+	g.stock.rice -= cost
 	g.stock.spirit -= stones
 	var t := {"id": g.next_id, "party": who, "site": to, "stage": "roam", "start": g.time, "at": g.time, "loot": {"spirit": stones}, "finds": [], "road": false, "aim": "roam", "own": false, "well": true, "cargo": {}, "taking": 0.0}
 	g.next_id += 1
@@ -137,7 +147,7 @@ static func set_out(g: Dictionary, ids: Array, to: int, packs: int, stones: int,
 			g.stock[k] -= goods[k]
 			t.loot[k] = goods[k]
 	_road(g, t, -1, to, 0)
-	Sim.say(g, "You walk out of the gate with %s. %s looks after the valley." % [Region.names(who), stays.name], "good", stays.id)
+	Sim.say(g, "You walk out of the gate with %s. %s looks after the valley." % [with, stays.name], "good", stays.id)
 	return true
 
 ## One stretch of road. `spent`: the hours the last place took, which the valley still has to live through.
@@ -385,6 +395,11 @@ static func step(g: Dictionary) -> void:
 	var n := 0
 	for d: Dictionary in g.disciples:
 		n += 1
+		if Myself.is_me(d):
+			# The one in front is the master.
+			d.pos = l.pos
+			d.task = {}
+			continue
 		if d.downed: continue
 		var far: float = d.pos.distance_to(l.pos)
 		if far > 1.1 + n * 0.55 and (d.task.is_empty() or r.tick % 6 == n % 6):
@@ -1052,12 +1067,13 @@ static func ordinary(g: Dictionary) -> bool:
 
 ## Whoever holds the seal decides as they are: the bold take chances, the careful do not spend.
 static func decide(g: Dictionary) -> void:
-	var d := Person.find(g, g.roam.deputy)
+	var seat: Dictionary = g.roam if on(g) else g.me.shut
+	var d := Person.find(g, seat.deputy)
 	if d.is_empty():
 		var them := deputies(g, [])
 		if them.is_empty(): return
 		d = them[0]
-		g.roam.deputy = d.id
+		seat.deputy = d.id
 	var v := Events.view(g)
 	var temper := Mind.temper(d)
 	var best := -1
@@ -1078,7 +1094,7 @@ static func decide(g: Dictionary) -> void:
 	Events.choose(g, best)
 	# Whatever it was, it is over: nobody leaves a question on the table for weeks.
 	if g.event and ordinary(g): g.event = {}
-	g.roam.letters.push_front({"t": g.time, "title": v.title, "did": did, "who": d.id})
+	seat.letters.push_front({"t": g.time, "title": v.title, "did": did, "who": d.id})
 	Sim.say(g, "A letter from %s: %s. They chose: %s." % [Lives.short(d), v.title, did[0].to_lower() + did.substr(1)], "info", d.id)
 
 # --- for those who play without looking ---

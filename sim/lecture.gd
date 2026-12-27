@@ -23,7 +23,7 @@ static func hall(g: Dictionary) -> Dictionary:
 
 ## Whoever may stand in front, the master first: ids.
 static func speakers(g: Dictionary) -> Array:
-	var some: Array = g.disciples.filter(func(d: Dictionary) -> bool: return (d.stage >= 4 or d.rank >= 2) and _fit(d))
+	var some: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return (d.stage >= 4 or d.rank >= 2) and _fit(d))
 	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return voice(g, a.id) > voice(g, b.id))
 	return [Lineage.me(g)] + some.map(func(d: Dictionary) -> int: return d.id)
 

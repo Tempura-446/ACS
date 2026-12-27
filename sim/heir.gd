@@ -12,7 +12,7 @@ static func age(g: Dictionary) -> int:
 	return int((g.time - g.me.born) / float(Data.YEAR))
 
 static func span(g: Dictionary) -> int:
-	return LIFE + mini(12, g.fame / 12)
+	return LIFE + mini(12, g.fame / 12) + 25 * maxi(0, Data.STAGES[mini(g.me.get("stage", 0), Data.STAGES.size() - 1)].realm - 1)
 
 static func years_left(g: Dictionary) -> int:
 	return span(g) - age(g)
@@ -27,7 +27,7 @@ static func pressing(g: Dictionary) -> bool:
 	return years_left(g) <= 5 and named(g).is_empty() and not candidates(g).is_empty()
 
 static func fits(g: Dictionary, d: Dictionary) -> bool:
-	return Lives.age(g, d) >= 18 and (d.rank >= 2 or d.get("mine", false)) and not d.get("spouse", false)
+	return Lives.age(g, d) >= 18 and not Myself.is_me(d) and (d.rank >= 2 or d.get("mine", false)) and not d.get("spouse", false)
 
 static func candidates(g: Dictionary) -> Array:
 	var out: Array = Person.everyone(g).filter(func(d: Dictionary) -> bool: return fits(g, d))
@@ -36,7 +36,7 @@ static func candidates(g: Dictionary) -> Array:
 
 ## How the others would take it, itemised.
 static func reasons(g: Dictionary, d: Dictionary) -> Array:
-	var all := Person.everyone(g).filter(func(o: Dictionary) -> bool: return o.id != d.id)
+	var all := Person.everyone(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and not Myself.is_me(o))
 	var liked := 0.0
 	for o: Dictionary in all: liked += o.bonds.get(d.id, 0.0)
 	var why := [[Data.RANKS[d.rank], d.rank * 6], [Cultivation.title(d), d.stage * 2], ["How the others feel about them", clampi(roundi(liked / maxf(1, all.size()) * 0.5), -25, 25)], ["Loyalty", roundi((d.loyal - 50) * 0.2)]]
@@ -99,10 +99,11 @@ static func daily(g: Dictionary) -> void:
 static func _chosen(g: Dictionary) -> Dictionary:
 	var pool := candidates(g)
 	if pool: return pool[0]
-	var rest: Array = Person.everyone(g).filter(func(d: Dictionary) -> bool: return Lives.age(g, d) >= 16)
+	var rest: Array = Person.everyone(g).filter(func(d: Dictionary) -> bool: return Lives.age(g, d) >= 16 and not Myself.is_me(d))
+	if rest.is_empty(): rest = Person.folk(g)
 	return rest.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage >= b.stage else b) if rest else {}
 
-## how: "age", "aside" or "sky". Returns false when there is nobody to take the seat.
+## how: "age", "fell", "aside" or "sky". Returns false when there is nobody to take the seat.
 static func succeed(g: Dictionary, how: String) -> bool:
 	var d := named(g)
 	var willed := not d.is_empty()
@@ -113,13 +114,14 @@ static func succeed(g: Dictionary, how: String) -> bool:
 	var up := standing(g, d)
 	var gift: String = d.path if GIFTS.has(d.path) else ""
 	g.line.append({"name": was.name, "look": was.look, "law": Master.face(g).law, "from": was.get("since", 0), "to": g.time, "how": how, "age": age(g)})
-	if how == "age": Souls.master(g, was.name, {"look": was.look, "law": g.line[-1].law, "stage": was.get("stage", 0), "mood": 60, "scars": [], "focus": "balanced"})
+	var gone: bool = how in ["age", "fell"]
+	if gone: Souls.master(g, was.name, {"look": was.look, "law": g.line[-1].law, "stage": was.get("stage", 0), "mood": 60, "scars": [], "focus": "balanced"})
 	# Old loves are widowed, not forgotten.
 	for h: Dictionary in was.hearts:
 		var x := Person.any(g, h.who)
 		if x.is_empty() or h.state == "met": continue
 		x.erase("spouse")
-		if how == "age":
+		if gone:
 			Mind.remember(g, x, "loss", "%s is gone" % was.name, -10)
 			Person.feel(g, x, "Widowed", -20, 10)
 	var hearts := []
@@ -132,8 +134,12 @@ static func succeed(g: Dictionary, how: String) -> bool:
 		if d.id in c.parents: c.mine = true
 		else: c.erase("mine")
 	if g.cup.who == d.id: g.cup.who = -1
-	_take_off(g, d)
+	var old := Myself.of(g)
+	if old: _take_off(g, old)
+	for o: Dictionary in Person.everyone(g): if o.master == d.id: o.master = Lineage.me(g)
 	g.me = {"name": d.name, "look": d.look, "law": d.law, "stage": d.stage, "roots": d.roots, "hearts": hearts, "acted": -999999, "born": d.born, "heir": -1, "since": g.time, "gift": gift}
+	Myself.take_seat(g, d)
+	if Roam.on(g) and g.roam.deputy == d.id: g.roam.deputy = -1
 	if how == "sky":
 		g.risen += 1
 		g.fame += 40
@@ -141,19 +147,19 @@ static func succeed(g: Dictionary, how: String) -> bool:
 	for o: Dictionary in Person.everyone(g):
 		var v: float = o.bonds.get(d.id, 0.0) * 0.15 + (up - 45) * 0.12 - (8 if o.traits.has("proud") and o.rank >= d.rank else 0) - (0 if willed else 12)
 		Lives.loyalty(g, o, clampf(v, -22, 14), "%s took the seat" % Lives.short(d))
-		if how == "age": Person.feel(g, o, "Mourning the old master", -8, 5)
+		if gone: Person.feel(g, o, "Mourning the old master", -8, 5)
 		else: Person.feel(g, o, "A new master, and the old one smiling", 8, 5)
 		Arts.tally(g, o)
 	if not willed:
 		for id: String in g.sects: Sects.change(g, id, -5, "They smell weakness")
 		var pool := candidates(g)
 		if pool and pool[0].id != d.id: Mind.remember(g, pool[0], "slight", "%s sits in a chair nobody gave them" % Lives.short(d), -10)
-	var how_text: String = {"age": "%s died at %d, in their own bed, with the door open to the yard" % [was.name, g.line[-1].age], "aside": "%s set down the seal and went to grow chrysanthemums" % was.name, "sky": "%s stepped off the altar and did not come down" % was.name}[how]
-	Sim.say(g, "%s. %s is master of %s now." % [how_text, d.name, g.sect], "bad" if how == "age" else "good")
+	var how_text: String = {"age": "%s died at %d, in their own bed, with the door open to the yard" % [was.name, g.line[-1].age], "fell": "%s fell, with a sword in one hand, at %d" % [was.name, g.line[-1].age], "up": "%s stepped off the altar and did not come down" % was.name, "aside": "%s set down the seal and went to grow chrysanthemums" % was.name, "sky": "%s stepped off the altar and did not come down" % was.name}[how]
+	Sim.say(g, "%s. %s is master of %s now." % [how_text, d.name, g.sect], "bad" if gone else "good")
 	g.event = {"id": "seat", "how": how_text, "willed": willed, "up": up}
 	return true
 
-## Someone who becomes the master is no longer one of the disciples. What they wear stays in the house.
+## The one who sat here before goes. What they wore stays in the house.
 static func _take_off(g: Dictionary, d: Dictionary) -> void:
 	for t: Dictionary in g.region.trips: t.party.erase(d)
 	g.region.trips = g.region.trips.filter(func(t: Dictionary) -> bool: return not t.party.is_empty())
@@ -164,6 +170,7 @@ static func _take_off(g: Dictionary, d: Dictionary) -> void:
 		else: g.vault.append(it)
 	d.gear = {}
 	d.bag = []
+	d.erase("me")
 	Person.remove(g, d, false)
 	g.lost = false
 

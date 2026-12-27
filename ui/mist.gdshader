@@ -2,15 +2,17 @@ shader_type canvas_item;
 // Layered Shan-Shui cloud-sea curling over the valley borders and fading alpha cleanly to 0.0 outward
 // so the outer rim merges seamlessly into project.godot's unmodulated clear color under any CanvasModulate sky tint.
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
+uniform float wide = 96.0; // tiles along one side of the ground; the bank of cloud keeps its width on a larger one
 
 void fragment() {
-	float a = texture(grain, UV * 1.45 + vec2(TIME * 0.0045, -TIME * 0.0015)).r;
-	float b = texture(grain, UV * 2.70 - vec2(TIME * 0.0065, TIME * 0.0025)).r;
+	float span = (wide + 36.0) / 132.0;
+	float a = texture(grain, UV * span * 1.45 + vec2(TIME * 0.0045, -TIME * 0.0015)).r;
+	float b = texture(grain, UV * span * 2.70 - vec2(TIME * 0.0065, TIME * 0.0025)).r;
 	float puffs = clamp(a * 0.62 + b * 0.48, 0.0, 1.0);
 
 	// Valley ground ends at |UV - 0.5| * 2 == 96 / 132 == 0.727.
 	vec2 q = abs(UV - 0.5) * 2.0;
-	float d = max(q.x, q.y) + (puffs - 0.5) * 0.085;
+	float d = 0.7273 + (max(q.x, q.y) * (wide + 36.0) - wide) / 132.0 + (puffs - 0.5) * 0.085;
 
 	// Inner cloud bank reaches full opacity BEFORE 0.727 so the straight ground border is 100% hidden.
 	float cloud_in = smoothstep(0.55, 0.67, d);

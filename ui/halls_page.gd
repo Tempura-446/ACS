@@ -8,7 +8,7 @@ var g: Dictionary:
 
 func sig() -> Array:
 	return [g.posts, g.goal, g.charms, int(g.array), g.chapters, g.foretold, Halls.payday_in(g), int(g.stock.spirit), g.late, g.rooms.size(), Person.everyone(g).map(func(d: Dictionary) -> Array: return [d.id, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), int(d.merit.get(d.hall, 0))]),
-		g.halls.values().map(func(x: Dictionary) -> int: return x.head), g.market.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken, int(o.have), Market.order_ready(g, o)])]
+		g.halls.values().map(func(x: Dictionary) -> Array: return [x.head, x.get("acting", -1)]), g.standing.halls, g.disciples.map(func(d: Dictionary) -> String: return d.get("shift", {}).get("id", "")), g.market.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken, int(o.have), Market.order_ready(g, o)])]
 
 func _locked() -> bool:
 	if Halls.open(g): return false
@@ -95,20 +95,29 @@ func _offer(d: Dictionary, j: String) -> void:
 
 func halls() -> void:
 	if _locked(): return
-	h.hint("halls", "People lean towards a hall by nature and join it. They take its posts more gladly, and rise from apprentice to master in it.")
+	h.hint("halls", "New hands go to the hall that suits their gift, or where people are short. Each morning whoever leads a hall hands out its work: labour to outer disciples, an easier share to inner ones. Duty earns merit, not wages. Paid posts are yours to open.")
+	h.body.add_child(h.row([h.col([h.lab("Elders 长老: %d of %d seats" % [Elders.count(g), Elders.seats(g)], 18, Look.GOLD, true), h.lab("One more seat for every %d people, and for each grade of the great hall" % Elders.PER, 16, Look.MUTED)], 0),
+		h.chip("Run by us" if g.standing.halls else "Run by you", g.standing.halls, func() -> void: g.standing.halls = not g.standing.halls)], 8))
 	for id: String in Halls.HALLS:
 		var def: Dictionary = Halls.HALLS[id]
 		var who := Halls.members(g, id)
-		var head := Person.any(g, g.halls[id].head)
-		var line := "Led by %s. " % head.name if head else ("Nobody leads it. " if who else "")
+		var head := Elders.leader(g, id)
+		var line := ("Led by %s." if g.halls[id].head >= 0 else "%s looks after it.") % head.name if head else ("Nobody leads it." if who else "")
+		var busy: int = who.filter(func(d: Dictionary) -> bool: return d.job or d.get("shift", {})).size()
 		h.body.add_child(h._card(h.col([h.row([h.lab("%s %s" % [def.name, def.han], 18, Look.TEXT, true), h.lab("Level %d" % Halls.level(g, id), 16, Look.GOLD, true, false)]),
-			h.lab(line + (", ".join(who.map(func(d: Dictionary) -> String: return Lives.short(d))) if who else def.desc), 16, Look.MUTED)], 0), func() -> void: hall_dialog(id)))
+			h.lab(line if line else def.desc, 16, Look.MUTED)] + ([h.lab("%d people, %d with work today" % [who.size(), busy], 16, Look.MUTED)] if who else []), 0), func() -> void: hall_dialog(id)))
 
 func hall_dialog(id: String) -> void:
 	var def: Dictionary = Halls.HALLS[id]
 	var lv := Halls.level(g, id)
 	var v := h._modal("%s %s" % [def.name, def.han], def.desc, true)
 	v.add_child(h.lab(("Level %d: its people work %d%% faster at their posts.%s" if lv else "A new hall. Its people will work %d%% faster for every level it gains.%s") % (([lv, lv * 6] if lv else [6]) + [ " %d more days of work to the next." % ceili(Halls.LEVEL_AT[lv + 1] - g.halls[id].done) if lv < 3 else ""]), 16, Look.MUTED))
+	var plan := Elders.plan(g, id)
+	var by := Elders.leader(g, id)
+	if by: v.add_child(h.lab("%s, %s, can direct %d people." % [by.name, Data.RANKS[by.rank].to_lower(), Elders.reach(by)], 16, Look.GOLD))
+	if plan:
+		v.add_child(h.section("Handed out this morning"))
+		for j: String in plan: v.add_child(h.lab("%s: %s" % [Halls.JOBS[j].name, Region.names(plan[j])], 16))
 	var who := Halls.members(g, id)
 	who.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.merit.get(id, 0.0) > b.merit.get(id, 0.0))
 	for d: Dictionary in who:
@@ -159,7 +168,9 @@ func person(d: Dictionary) -> void:
 	h.body.add_child(h.section("Post"))
 	if d.hall: h.body.add_child(h.lab("%s of the %s %s" % ["Head" if g.halls[d.hall].head == d.id else Halls.GRADES[Halls.grade(d, d.hall)], Halls.HALLS[d.hall].name, Halls.HALLS[d.hall].han], 17, Look.GOLD, true))
 	if d.job.is_empty():
-		h.body.add_child(h.lab("Holds no paid post, and does chores by the priorities below.", 16, Look.MUTED))
+		var shift: Dictionary = d.get("shift", {})
+		h.body.add_child(h.lab("On duty today as %s, for the hall." % Halls.JOBS[shift.id].name.to_lower() if shift else "Holds no paid post, and does chores by the priorities below.", 16, Look.MUTED))
+		if shift: h.body.add_child(h.row([h.lab("Today", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.get("shift", {}).get("today", 0.0) / Halls.turn(d).get("of", Halls.SHIFT), Look.GOLD, 10)]))
 		var fit := open_jobs().filter(func(j: String) -> bool: return Halls.problem(g, d, j) == "")
 		fit.sort_custom(func(a: String, b: String) -> bool: return Halls.odds(g, d, a, true) > Halls.odds(g, d, b, true))
 		var chips := []
