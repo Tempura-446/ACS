@@ -43,7 +43,18 @@ const LINES := {
 }
 
 ## Four leanings from 0 to 1. They never change, so they are worked out rather than stored.
+static var _tempers := {}  ## face to [traits, temper], since neither changes from one day to the next
+
 static func temper(d: Dictionary) -> Dictionary:
+	var kept: Array = _tempers.get(int(d.look), [])
+	if kept and kept[0] == d.traits: return kept[1]
+	if _tempers.size() > 600: _tempers = {}
+	var t := _temper(d)
+	t.make_read_only()
+	_tempers[int(d.look)] = [d.traits.duplicate(), t]
+	return t
+
+static func _temper(d: Dictionary) -> Dictionary:
 	var h := absi(hash(int(d.look) * 31 + 7))
 	var t := {"social": (h % 100) / 100.0, "brave": (h / 100 % 100) / 100.0, "driven": (h / 10000 % 100) / 100.0, "curious": (h / 1000000 % 100) / 100.0}
 	for x: Array in [["warm", "social", 0.3], ["proud", "social", -0.25], ["timid", "brave", -0.5], ["reckless", "brave", 0.4], ["diligent", "driven", 0.4], ["dreamer", "driven", -0.3], ["curious", "curious", 0.4], ["serene", "social", 0.1]]:

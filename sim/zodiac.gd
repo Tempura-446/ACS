@@ -95,7 +95,7 @@ static func beside(g: Dictionary, d: Dictionary) -> float:
 	var worst := 0
 	var three := {}
 	for o: Dictionary in g.disciples:
-		if o.id == d.id or o.downed or o.task.get("kind", "") != "fight" or o.pos.distance_to(d.pos) > NEAR: continue
+		if o.pos.distance_squared_to(d.pos) > NEAR * NEAR or o.id == d.id or o.downed or o.task.get("kind", "") != "fight": continue
 		var f := fit(k, of(o))
 		best = maxi(best, f)
 		worst = mini(worst, f)

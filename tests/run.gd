@@ -2396,7 +2396,7 @@ func test_old_save_5() -> void:
 	var g := SaveGame.load_game("res://tests/v0.5.save")
 	ok(not g.is_empty() and g.disciples.size() > 3, "a sect from 0.5 opens")
 	ok(g.lessons.has("posts") and g.standing.has("raise") and g.me.has("born") and g.peak == {}, "and has everything new")
-	ok(Steward.lesson(g) in ["", "want", "heir", "peak", "beasts", "flags"], "without lectures about what it knows: %s" % Steward.lesson(g))
+	ok(Steward.lesson(g) in ["", "want", "heir", "core"], "without lectures about what it knows: %s" % Steward.lesson(g))
 	run_to(g, 12)
 	ok(not g.lost, "and goes on")
 
@@ -2468,6 +2468,17 @@ func test_lessons() -> void:
 	ok(Steward.lesson(g) == "posts", "then the next")
 	g.standing.teach = false
 	ok(Steward.lesson(g) == "", "unless you have heard enough")
+	eq(Steward.unread(g), [], "and nothing lies on the desk either")
+	g.standing.teach = true
+	g.lessons.at = -9999
+	g.year.seen = "x"
+	Steward._lay_out(g)
+	ok("year" in Steward.unread(g), "what can wait lies on the desk")
+	for id: String in Steward.URGENT: ok(Steward.LESSONS.has(id) and id not in Steward.unread(g), "%s is told at once" % id)
+	ok(Sim.alerts(g).any(func(a: Array) -> bool: return a[1] == -33), "and one note says so")
+	for id: String in Steward.unread(g): Steward.learned(g, id)
+	Steward._lay_out(g)
+	ok(not Sim.alerts(g).any(func(a: Array) -> bool: return a[1] == -33), "until it has been read")
 	for id: String in Steward.LESSONS: ok(Steward.LESSONS[id].size() == 3 and Steward.LESSONS[id][1].length() < 330, "lesson %s is short" % id)
 
 ## A raid by one of the five sects that is about to be fought in the courtyard.
@@ -9533,6 +9544,10 @@ func test_leaders_hand_out_work() -> void:
 		Sim.step(g)
 		if i < Data.DAY - 2: did = did or cook.shift.get("today", 0.0) >= 3
 		if int(g.time) % Data.DAY == 0: break
+	# A crowd's day is settled within the hour after midnight.
+	while g.get("due", -1) >= 0:
+		g.event = {}
+		Sim.step(g)
 	ok(did, "and the work is done")
 	ok(cook.merit.get("hearth", 0.0) > merit, "it earns merit")
 	eq(Halls.bill(g), 0, "and costs no wages")
@@ -11020,3 +11035,105 @@ func test_upper_journeys() -> void:
 				g.fx.clear()
 		ok(not Roam.on(g) and not War.on(g), "seed %d comes home (%s)" % [s, n])
 		if OS.has_environment("LOG"): print("UPPER ", s, " steps ", n, " places ", places.size(), " jade ", g.upper.jade, " heaven ", g.upper.heaven, " people ", people, ">", Person.everyone(g).size(), " gifts ", g.upper.gifts.keys())
+
+## Finished pictures: there is room for a hundred people in a fight, the oldest go first, and what is on screen stays.
+func test_picture_store() -> void:
+	var st := Studio.new()
+	for i in 900: st._keep("p%d" % i, ImageTexture.create_from_image(Image.create_empty(96, 80, false, Image.FORMAT_RGBA8)), Vector2i(96, 80))
+	ok(st._pictures.size() == 900, "nine hundred poses fit")
+	st._again("p0")
+	var big := Vector2i(1024, 1024)
+	for i in 20: st._keep("big%d" % i, ImageTexture.create_from_image(Image.create_empty(big.x, big.y, false, Image.FORMAT_RGBA8)), big)
+	ok(st._bytes <= Studio.ROOM, "there is an end to it")
+	ok(st._pictures.has("p0") and not st._pictures.has("p1"), "what was asked for lately stays, the oldest goes")
+	ok(st._pictures.size() > 400, "and never everything at once")
+	Studio.holding = []
+	st._again("p0")
+	eq(Studio.holding.size(), 1, "a figure holds on to what it shows")
+	Studio.holding = null
+	st.free()
+
+## A crowd's day begins over the first hour, and nothing of it is left out or done twice.
+func test_crowded_day() -> void:
+	var g := game()
+	for k: String in ["next_event", "next_raid", "next_thief", "next_dawn", "next_realm"]: g[k] = 999 * Data.DAY
+	g.goal = 12
+	while g.disciples.size() < 40: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for k: String in g.stock: g.stock[k] = 900
+	g.time = Data.DAY * 3 - 1
+	g.due = -1
+	Sim.step(g)
+	eq(g.due, 0, "the day has come")
+	var last := 0
+	var steps := 0
+	while g.due >= 0 and steps < 40:
+		g.event = {}
+		Sim.step(g)
+		ok(g.due == -1 or g.due == last + 4, "four at a time")
+		last = g.due
+		steps += 1
+	ok(steps <= Data.HOUR, "done within the hour (%d)" % steps)
+	g.disciples.resize(5)
+	g.due = 10
+	g.event = {}
+	Sim.step(g)
+	eq(g.due, -1, "a sect that shrank finishes it at once")
+	eq(Sim.dailies().size(), 57, "every daily rule is in the list")
+	# Full health is only remembered inside one step.
+	var d: Dictionary = g.disciples[0]
+	var was := Person.max_hp(d)
+	d.stage += 2
+	ok(Person.max_hp(d) > was, "nothing old is kept outside a step")
+	ok(Person.find(g, d.id) == d and Person.find(g, -5).is_empty(), "people are found")
+	var o: Dictionary = g.disciples[3]
+	Person.find(g, o.id)
+	g.disciples.reverse()
+	ok(Person.find(g, o.id) == o, "also after the list has changed")
+
+## In the first weeks a question is not followed by the next at once.
+func test_breath() -> void:
+	var g := game()
+	g.time = 2 * Data.DAY
+	g.next_event = 0
+	g.event = {"id": "wanderer", "who": g.disciples[0].id, "recruit": Person.create(g, Vector2.ZERO)}
+	Events.choose(g, 1)
+	g.event = {}
+	g.next_event = 0
+	Events.step(g)
+	ok(g.event.is_empty() and Saga._busy(g), "quiet after an answer")
+	g.time += 8 * Data.HOUR
+	Events.step(g)
+	ok(not g.event.is_empty(), "then life goes on")
+	g.event = {}
+	g.time = 30 * Data.DAY
+	g.heard = g.time
+	ok(not Events.breath(g), "later it can come thick and fast")
+
+## Joys and sorrows wear thin: a long run of either still leaves room for the next thing to matter.
+func test_mood_wears_thin() -> void:
+	var g := game()
+	var d: Dictionary = g.disciples[0]
+	d.traits = []
+	d.moodlets = []
+	var sum := func() -> float: return Person.mood_reasons(d).reduce(func(v: float, r: Array) -> float: return v + r[1], 0.0)
+	var add := func(v: int, n: int) -> void: for i in n: d.moodlets.append({"text": "x%d" % i, "val": v, "until": g.time + 9999})
+	var plain: float = sum.call()
+	add.call(6, 2)
+	ok(absf(sum.call() - plain - 12) < 1.1, "a few good things count in full")
+	add.call(6, 14)
+	ok(sum.call() < 99 and sum.call() > 85, "a hundred good things do not make a saint: %s" % sum.call())
+	var high: float = sum.call()
+	add.call(-12, 1)
+	ok(sum.call() <= high - 11, "and a loss still hurts the happiest")
+	d.moodlets = []
+	add.call(-12, 11)
+	ok(sum.call() < 5 and sum.call() > -10, "eleven graves break the heart, not a hundred times over: %s" % sum.call())
+	ok(is_equal_approx(Person.mood_target(d), clampf(sum.call(), 0, 100)), "and the page shows the whole sum")
+
+## Somebody comes back to a mountain where only the master is left.
+func test_back_to_an_empty_house() -> void:
+	var g := staffed(9)
+	var x: Dictionary = Person.folk(g)[0]
+	g.disciples = g.disciples.filter(func(d: Dictionary) -> bool: return Myself.is_me(d))
+	ok(g.disciples.size() == 1, "only the master is there")
+	eq(Saga._friend(g, {"person": x}).get("id", -1), g.disciples[0].id, "who goes down in person")

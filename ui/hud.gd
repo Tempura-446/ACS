@@ -713,6 +713,7 @@ func follow(text: String, to: int) -> void:
 	elif to == -28: life.show("Debts")
 	elif to == -29: life.show("Contest")
 	elif to == -30: life.show("Halls")
+	elif to == -33: desk.show("To read")
 	elif to == -31: stars.show("Sky")
 	elif to == -32: stars.show("Gate")
 	elif to == -12: refine.show()

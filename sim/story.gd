@@ -229,7 +229,7 @@ static func sapped(g: Dictionary) -> bool: return open(g) and g.story.sap > g.ti
 # --- the chapters ---
 
 static func _busy(g: Dictionary) -> bool:
-	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty() or War.on(g) or Roam.on(g) or g.raid_warned and g.next_raid - g.time < Data.DAY / 2
+	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty() or War.on(g) or Roam.on(g) or g.raid_warned and g.next_raid - g.time < Data.DAY / 2 or Events.breath(g)
 
 static func hourly(g: Dictionary) -> void:
 	if not on(g): return

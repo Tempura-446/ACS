@@ -346,6 +346,7 @@ func _fig(id: String, layer: Node2D, fn: Callable) -> Figure:
 	return figs[id]
 
 var _floor_of := {}  ## tile to the room that covers it
+var _worn := {}  ## number to how they look now
 var _inside := {}  ## rooms with somebody in them
 
 func refresh(dt: float, moving: bool) -> void:
@@ -443,7 +444,9 @@ func refresh(dt: float, moving: bool) -> void:
 		if pose == "stand":
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
-		f.show_as([Studio.look_key(d), pose])
+		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
+		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
+		f.show_as([_worn[d.id], pose])
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
 	for x: Dictionary in g.get("flags", []):
@@ -790,9 +793,11 @@ func _anyone_behind(area: Rect2) -> bool:
 
 func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
 
+const POSES := {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}
+
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
-	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}.get(d.task.kind, "stand")
+	return POSES.get(d.task.kind, "stand")
 
 ## In a bed under a blanket, head on the pillow. Without a bed: on a straw mat.
 func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:

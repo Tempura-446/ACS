@@ -313,7 +313,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		if t.left <= 0 and d.task == t: d.task = {}
 		return
 	var hand := "mine" if t.kind == "gather" and Crowd.node(g, t.node).get("kind", "tree") != "tree" else "gather"
-	var speed := _pace(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
+	var speed := _swift(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand)) if t.kind in BY_PACE else 1.0
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"hand":
@@ -556,4 +556,17 @@ static func pill_chance(d: Dictionary, pill: String) -> int:
 	return clampi(int((85 if d.path == "cauldron" else 75) + (20 if d.traits.has("emberear") else 0) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5 + Stats.edge(d, "sense") * 0.8), 25, 98)
 
 ## How fast somebody works, with what fate adds to it.
+## The work that goes faster in quick hands and is counted at every step.
+const BY_PACE := ["build", "farm", "cook", "gather", "forage", "hunt"]
+static var _swiftness := {}  ## number to [step, skill, pace]
+
+## How fast someone works. In a crowd it is worked out anew every eighth step.
+static func _swift(g: Dictionary, d: Dictionary, skill: String) -> float:
+	if not Crowd.many(g): return _pace(g, d, skill)
+	var was: Array = _swiftness.get(d.id, [])
+	if was and was[1] == skill and g.time >= was[0] and g.time - was[0] < 8 and was[3] == d.look: return was[2]
+	var v := _pace(g, d, skill)
+	_swiftness[d.id] = [g.time, skill, v, d.look]
+	return v
+
 static func _pace(g: Dictionary, d: Dictionary, skill: String) -> float: return Person.work_speed(d, skill) * Tenets.pace(g, skill) * (1.0 + Fate.sum(g, "work") / 100.0)
