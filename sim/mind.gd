@@ -427,7 +427,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			o.insight = minf(100, o.insight + 4 * deep)
 			Cultivation.gain(g, o, 10 * deep)
 			# A teacher's own arts, even secret ones, pass to a student.
-			if o.master == d.id: for id: int in d.forms.keys() + ([d.heart] if d.heart >= 0 else []):
+			if o.master == d.id: for id: int in d.forms.keys() + [d.heart, d.lesser].filter(func(id: int) -> bool: return id >= 0):
 				if d.forms.get(id, 100.0) >= 40 and Arts.learn(g, o, id):
 					Sim.say(g, "%s has passed %s on to %s." % [d.name, g.arts[id].name, o.name], "good", o.id)
 					break

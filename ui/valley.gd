@@ -462,7 +462,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, "shadow")
-			ci.draw_texture(Studio.me.picture(u.person, ci.key), Vector2(-48, -72)))
+			ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
 		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
@@ -473,7 +473,7 @@ func refresh(dt: float, moving: bool) -> void:
 			var fresh := not figs.has(id)
 			var f := _fig(id, actors, func(ci: Figure) -> void:
 				Art.sprite(ci, "shadow")
-				ci.draw_texture(Studio.me.picture(p.person, ci.key), Vector2(-48, -72)))
+				ci.draw_texture(Studio.me.picture(Studio.outsider(p.person), ci.key), Vector2(-48, -72)))
 			_place(f, p.pos, dt, fresh, false, false)
 			f.show_as("stand")
 	for e: Dictionary in g.enemies:

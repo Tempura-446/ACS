@@ -166,6 +166,7 @@ func facts() -> Dictionary:
 			"owner": s.owner if s.known else "", "owner_el": Sects.ALL[s.owner].el if s.owner not in ["", "us"] else "", "threat": not s.threat.is_empty() and s.owner == "us",
 			"treasure": not Relics.here(g, s.id).is_empty(), "gate": g.realm.el if gate else "", "gate_open": gate and g.realm.state != "near", "ready": s.ready <= g.time,
 			"picked": s.id == picked, "label": "", "tone": ""}
+		if s.known and Concord.open(g) and g.concord.veins.has(s.id): p.vein_el = g.concord.veins[s.id].el
 		if s.kind == "seat":
 			var rel: float = g.sects[s.sect].rel
 			p.label = s.name
@@ -175,6 +176,11 @@ func facts() -> Dictionary:
 			p.tone = "gold"
 		elif s.known and (p.picked or zoom > 1.6): p.label = s.name if zoom > 2.8 or p.picked else Region.word(s)
 		out.places.append(p)
+	if Concord.open(g):
+		out.leagues = g.concord.leagues.map(func(l: Dictionary) -> Dictionary: return {"head": l.head, "of": l.of, "el": Sects.ALL[l.head].el if l.head != "us" else ""})
+		if Nine.on(g):
+			out.capital = {"at": Nine.CAPITAL}
+			if g.concord.next: out.assembly = {"at": Nine.ASSEMBLY}
 	out.home = {"id": -1, "at": Region.HOME, "known": true, "kind": "home", "sort": "", "land": "", "town": false, "sect": "", "el": "", "demonic": false, "owner": "", "owner_el": "", "threat": false,
 		"treasure": false, "gate": "", "gate_open": false, "ready": true, "picked": false, "label": g.sect, "tone": "gold"}
 	for t: Dictionary in g.region.trips:

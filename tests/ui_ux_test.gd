@@ -493,3 +493,33 @@ func test_review_regressions() -> void:
 	_cleanup_hud(pack)
 
 
+
+func test_the_library_page() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var d: Dictionary = g.disciples[0]
+	d.stage = 7
+	d.insight = 90.0
+	g.rooms.append({"id": 990, "type": "library", "mat": "timber", "done": true, "x": 20, "y": 20, "progress": 1.0, "growth": -1.0, "cool": 0})
+	Lore.daily(g)
+	eq(g.shelf.filter(func(id: int) -> bool: return g.arts[id].type == "heart").map(func(id: int) -> String: return g.arts[id].el).reduce(func(a: Dictionary, e: String) -> Dictionary: a[e] = true; return a, {}).size(), 5, "the first shelves hold a method for each element")
+	for t: String in ["Ours", "Methods", "Schools", "Sects", "Desk"]:
+		hud.lore.show(t)
+		var texts: Array[String] = []
+		_find_texts(hud.body, texts)
+		ok(texts.size() > 6, "the library shows %s" % t)
+	hud.lore.choose(d, "heart")
+	ok(hud.modal.visible, "a method can be chosen")
+	hud.close_modal()
+	var ids: Array = g.shelf.filter(func(id: int) -> bool: return Lore.problem(g, d, id, "heart") == "")
+	if ids: hud.lore._take(d, ids[0], "heart")
+	eq(d.heart, ids[0] if ids else -1, "and is followed")
+	hud.lore.about(g.arts[g.shelf[0]])
+	ok(hud.modal.visible, "a book opens")
+	hud.close_modal()
+	hud.open_disciple(d.id)
+	hud._tab = "Gear"
+	hud.open_disciple(d.id)
+	hud.close_sheet()
+	_cleanup_hud(pack)

@@ -72,6 +72,7 @@ static func might(party: Array) -> float:
 
 ## Chance in percent that a party handles whatever the place throws at it.
 static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
+	if aim == "steal" and s.sect: return Lore.steal_odds(g, party, s.sect)
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
@@ -104,6 +105,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
 	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
+	if aim == "steal" and (not s.sect or not Lore.open(g) or Lore.worth_stealing(g, s.sect).is_empty()): return "Nothing left to read there"
 	if aim == "affair" and Nine.affair(g, s.id).is_empty(): return "Nothing is happening there now"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out" and t.aim != "meet"): return "A party is already on its way"
@@ -237,6 +239,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		"affair":
 			Nine.settle(g, t, s, chance)
 			return
+		"steal":
+			Lore.arrive(g, t, s, chance)
+			return
 		"hold", "seize":
 			var won := Rng.chance(g, chance / 100.0)
 			var foe: String = s.threat.sect if t.aim == "hold" and s.threat else s.owner
@@ -260,6 +265,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	s.ready = g.time + REST * Data.DAY
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	var found := Arms.gather(g, s)
+	Lore.wall(g, t, s)
 	if found: t.stuff = t.get("stuff", []) + [found]
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
@@ -361,7 +367,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 

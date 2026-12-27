@@ -45,6 +45,8 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `story/foe-<id>.png` | 128 x 160 | The enemies, head and shoulders with their own background: elder, demon, thief, turned, mask, exile, echo. Who they are is in `sim/scroll.gd` under `FOES`. The game shows them as a dark shape until they are named, so the outline should not give them away. Without one, a borrowed face. |
 | `simples/<name>.png`, `eggs/<element>.png` | 32 x 32 | Rare herbs, `core_<element>`, `star` iron, and eggs. |
 | `stuff/<material>.png` | 64 x 64 | What a piece is made of: cold, copper, meteor, mystic, thunder, ironwood, bone, horn, icesilk, spider, firefeather, clay. |
+| `arts/<school>.png` | 64 x 64 | The book of a form, by its school: sword, saber, palm, finger, spear, step, body, sound, soul, array. Without one, the book in the colour of its element is shown. |
+| `arts/<key>.png` | 64 x 64 | One named book, by its key in `Canon.HEARTS` or `Canon.FORMS`. It comes before the picture of its school. |
 | `relics/made-<kind>.png` | 112 x 112 | A masterwork of our own smiths, with its own background. |
 | `essences/<element>.png` | 80 x 80 | The five materials, transparent like the items: wood a leafing bough, fire a small flame that burns alone, earth a handful of living soil, metal a lump of ringing iron, water a deep pearl. |
 | `anchors/<name>.png` | 112 x 112 | The six legendary anchors, transparent: `ladder` a branch of the tree people climbed to heaven, `crow` a feather out of the sun, `seal` a stone seal shaped like a mountain, `dawn` white iron that will be a sword, `eye` a drop of the deepest sea, `stone` a stone of five colours. |

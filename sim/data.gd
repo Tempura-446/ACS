@@ -285,6 +285,9 @@ const POWERS := {
 	"bolt": ["Flying light", "Strikes from six tiles away for %d%%", "Finger"], "ward": ["Ward", "A shield worth %d%% of their health", "Bell"],
 	"mend": ["Mending palm", "Heals the most wounded friend near by %d%% of the healer's health", "Palm"], "step": ["Ghost step", "Slips the next blows, %d%% of the time", "Step"],
 	"roar": ["Roar", "Stuns everyone near, %d%% as long as a breath", "Roar"],
+	"pierce": ["Run through", "Goes through the first and into whoever stands behind, for %d%% of a normal hit", "Spear"], "flurry": ["Flurry", "Three blows, each worth %d%% of a normal hit", "Sword"],
+	"seal": ["Sealed point", "Hits for %d%% of a normal hit, and they cannot move for a breath", "Needle"], "drain": ["Drain", "Hits for %d%% of a normal hit, and a third of it comes back as health", "Breath"],
+	"circle": ["Circle", "Everyone near stands behind a shield worth %d%% of their health", "Circle"],
 }
 
 ## Chosen once, on reaching Foundation.

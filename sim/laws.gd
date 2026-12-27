@@ -103,6 +103,7 @@ static func _add(to: Dictionary, st: Dictionary) -> void:
 static func text(st: Dictionary) -> String:
 	var out := []
 	for k: String in st:
+		if DEEDS.has(k) and "%d" in DEEDS[k][0] and roundi(st[k] * DEEDS[k][1]) == 0: continue
 		if DEEDS.has(k): out.append(DEEDS[k][0] % roundi(st[k] * DEEDS[k][1]) if "%d" in DEEDS[k][0] else DEEDS[k][0])
 		else: out.append(Items.stat_text({k: st[k]}))
 	return ". ".join(out)
