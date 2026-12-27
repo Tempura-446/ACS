@@ -10885,7 +10885,10 @@ func test_upper_people() -> void:
 	ours.trust = 90.0
 	ok(do_.call("learn", it[0]), "they teach")
 	ok(do_.call("gift", it[0]) and Roam.trip(g).finds.size() == 1, "and give")
+	for r: Dictionary in g.away.rooms: if r.type == "stars": r.grade = 3
+	eq(Upper.seats(g), 3, "a good terrace holds the gate for three")
 	ok(do_.call("down", it[0]), "and come along")
+	ok(not do_.call("down", it[0]), "and promise it only once")
 	ok(not do_.call("back", it[0]), "but those who truly rose do not come home for good")
 	do_.call("stay", it[0])
 	g.roam.wish = true

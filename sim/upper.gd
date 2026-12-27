@@ -304,7 +304,7 @@ static func options(g: Dictionary) -> Array:
 			out.append(["talk", "Sit down and tell them about home", "One hour. They warm to us", g.time - f.talked > Data.DAY, "They have heard it all today"])
 			if not f.gave: out.append(["give", "Give them what they miss", "Lose %s. They will not forget it" % Sim.cost_text({w[0]: w[1]}), Roam.trip(g).loot.get(w[0], 0) >= w[1], "We carry too little of it"])
 			out.append(["learn", "Ask them to teach %s" % Lives.short(d), "%s +3, insight +12" % Stats.SKILLS[skill(f)].name, f.trust >= 30 and g.time - f.taught > 10 * Data.DAY, "Not to strangers" if f.trust < 30 else "What they said last time has not sunk in yet"])
-			out.append(["down", "Ask them to come down for a while", "They stay with us for %d days, and teach" % STAY, f.trust >= 55 and coming(g) < seats(g), "They do not trust us enough" if f.trust < 55 else "The terrace cannot hold the gate for more"])
+			out.append(["down", "Ask them to come down for a while", "They stay with us for %d days, and teach" % STAY, f.trust >= 55 and coming(g) < seats(g) and not f.get("coming", false), "They have promised already" if f.get("coming", false) else "They do not trust us enough" if f.trust < 55 else "The terrace cannot hold the gate for more"])
 			if f.trust >= 75 and not f.gift: out.append(["gift", "Ask for something to remember them by", "A thing of their own", true])
 			if f.kind == "ours" and f.person.get("stayed", false): out.append(["back", "Ask them to come home for good", "They walk back with us", f.trust >= 60 and g.disciples.size() <= Roam.PARTY + 1, "They are happy here" if f.trust < 60 else "There are too many of us on the road"])
 			out.append(["stay", "Say goodbye", "Nothing changes", true])
