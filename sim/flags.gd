@@ -418,7 +418,7 @@ static func theirs(g: Dictionary, sect: String) -> void:
 	for e: String in need: for i in need[e]: els.append(e)
 	if strong > 0.6: els.append(els[0])
 	if strong > 0.85: els.append(els[-1])
-	var mid := Vector2(26, 25)
+	var mid := (Mounts.mark(sect, "gate") + Mounts.mark(sect, "hall")) / 2
 	els.sort_custom(func(a: String, b: String) -> bool: return _turn(a) < _turn(b))
 	for i in els.size():
 		var p := mid + Vector2.from_angle(i * TAU / els.size() + 0.4) * (Vector2(4.6, 4.2) if els.size() == 3 else Vector2(6.5, 5))

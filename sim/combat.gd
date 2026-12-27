@@ -13,8 +13,8 @@ const PLANS := {
 
 ## What of ours is worth coming for: legends at home that can be carried off, as {item, who}.
 ## What the fighters of each sect carry, and how far each weapon reaches. The rest reach as far as an arm does.
-const ARMS := {"Iron Lotus blade": "sword", "Reed Court sword": "sword", "Cinder Hall adept": "fan", "Mossback monk": "hammer", "Kite Pavilion duellist": "spear", "Drowned Bell shade": "flute", "Thief": "knife"}
-const REACH := {"spear": 2.1, "fan": 3.0, "flute": 3.2}
+const ARMS := {"Iron Lotus blade": "sword", "Reed Court sword": "sword", "Cinder Hall adept": "fan", "Mossback monk": "hammer", "Kite Pavilion duellist": "spear", "Drowned Bell shade": "flute", "Thief": "knife",
+	"Snow Crane sister": "zither", "Inkstone scholar": "pen", "Red Thread weaver": "whip", "Nightless lampbearer": "parasol", "Level Scales warden": "halberd", "Hungry Mountain glutton": "axe"}
 
 static func wanted(g: Dictionary) -> Array:
 	var out := []
@@ -122,7 +122,7 @@ static func arm(x: Dictionary) -> String:
 	return ARMS.get(x.get("kind", ""), "sword")
 
 static func reach(x: Dictionary) -> float:
-	return REACH.get(arm(x), 1.6)
+	return Arms.MANNER.get(arm(x), {}).get("reach", 1.6)
 
 static func _swing(g: Dictionary, x: Dictionary, at: Vector2, el: String, big := 1.0) -> void:
 	var foe: bool = not x.has("skills")
@@ -215,8 +215,9 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	if best <= reach(d):
 		d.task.path = []
 		if d.cool <= 0:
-			d.cool = 10
-			var blow := Person.attack(d) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0) * (1.08 if g.foretold and g.raiding and g.band.get("kind", "") != "thief" else 1.0)
+			var way := Arms.manner(d)
+			d.cool = way.get("cool", 10)
+			var blow := Person.attack(d) * Arms.weight(d, foe) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0) * (1.08 if g.foretold and g.raiding and g.band.get("kind", "") != "thief" else 1.0)
 			if Relics.spares(g, d, foe):
 				_lets_go(g, d, foe)
 				return
@@ -227,11 +228,12 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 				d.begun = true
 				blow *= 1.0 + Person.sum(d, "first")
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
-			var clean := Rng.chance(g, Stats.crit(d) / 100.0)
+			var clean := Rng.chance(g, (Stats.crit(d) + way.get("crit", 0.0)) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
 			blow *= Stats.CRIT if clean else 1.0
 			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
 			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
+			for e: Dictionary in Arms.struck(g, d, foe, blow): _hit_enemy(g, e, blow * 0.45, d, Elements.strikes(d))
 			if Person.sum(d, "drink"): d.hp = minf(Person.max_hp(d), d.hp + blow * Person.sum(d, "drink"))
 			if Person.sum(d, "wide") and Rng.chance(g, 0.2):
 				for e: Dictionary in g.enemies.duplicate(): if e != foe and e.pos.distance_to(foe.pos) < 2.2: _hit_enemy(g, e, blow * Person.sum(d, "wide"), d, Elements.strikes(d))
@@ -286,10 +288,11 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 		Person.check_ambition(g, by)
 	if e.human:
 		g.stock.spirit += 2
-		if Rng.chance(g, 0.12): g.vault.append(Items.make(g, "weapon", Rng.pick(g, Data.GEAR.weapon.keys()), clampi(int(g.time / Data.DAY / 30.0) + Rng.i(g, 0, 1), 0, 3)))
+		if Rng.chance(g, 0.12): g.vault.append(Arms.roll(g, "weapon", clampi(int(g.time / Data.DAY / 30.0) + Rng.i(g, 0, 1), 0, 3)))
 	else:
 		g.stock.herbs += 2
 		g.stock.hide += 1
+		if g.has("arms") and Rng.chance(g.arms, 0.07): Arms.gain(g, Rng.pick(g.arms, ["bone", "horn", "spider", "firefeather"]))
 		if e.get("el", "") in Data.ELS and Rng.chance(g, 0.16): Furnace.add_core(g, e.el)
 		if Rng.chance(g, 0.5): g.stock.spirit += 1
 
@@ -360,6 +363,7 @@ static func _brace(g: Dictionary) -> void:
 			d.tiger = true
 
 static func _over(g: Dictionary) -> void:
+	Arms.after_fight(g)
 	for d: Dictionary in g.disciples:
 		d.tiger = false
 		d.ward = 0.0
@@ -465,6 +469,12 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		return
 	if War.on(g) and War.waits(g, e, foe): return
 	e.cool -= 1
+	if e.has("bleed") and int(g.time) % 8 == 0:
+		var b: Dictionary = e.bleed
+		b.left -= 1
+		if b.left <= 0: e.erase("bleed")
+		_hit_enemy(g, e, b.by, Person.find(g, b.who))
+		if not g.enemies.has(e): return
 	if e.get("still", 0) > g.time: return
 	if foe and Battle.on(g) and Battle.rests(g, e):
 		var from: Vector2 = e.pos - foe.pos
@@ -636,6 +646,9 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	if g.disciples.any(func(o: Dictionary) -> bool: return not o.downed and Relics.has(o, "gate") and o.pos.distance_to(d.pos) < 5.5): raw *= 0.6
 	if d.slip > 0 and Rng.chance(g, d.slip):
 		d.slip = maxf(0, d.slip - 0.25)
+		g.fx.append({"pos": d.pos, "text": "miss", "kind": "hit"})
+		return
+	if Arms.turns(g, d):
 		g.fx.append({"pos": d.pos, "text": "miss", "kind": "hit"})
 		return
 	if Rng.chance(g, Stats.dodge(d) / 100.0):

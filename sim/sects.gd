@@ -23,7 +23,10 @@ const TEMPERS := [
 static func wake(g: Dictionary) -> void:
 	ALL = FOUNDING.duplicate(true)
 	if g.sects.has(Demonic.SECT): ALL[Demonic.SECT] = Demonic.VEIL.duplicate(true)
-	for id: String in g.sects: ALL[id].merge(g.sects[id].get("now", {}), true)
+	for id: String in Far.SECTS: if g.sects.has(id): ALL[id] = Far.SECTS[id].duplicate(true)
+	for id: String in g.sects: 
+		ALL[id].merge(g.sects[id].get("now", {}), true)
+		ALL[id].merge(g.sects[id].get("chief", {}), true)
 
 static func fresh(g: Dictionary) -> Dictionary:
 	var out := {}
@@ -33,6 +36,14 @@ static func fresh(g: Dictionary) -> Dictionary:
 
 static func leader(id: String) -> Dictionary:
 	return {"look": ALL[id].look, "law": {"wood": "greenwood", "fire": "ember", "earth": "mountain", "metal": "blade", "water": "tide"}[ALL[id].el], "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}
+
+## How much of its mountain a sect has built, 0 to 1. It grows with what is in the chest and falls with every lost war.
+static func built(g: Dictionary, id: String) -> float:
+	var st: Dictionary = g.sects[id]
+	return st.built if st.has("built") else clampf((st.power + st.get("wealth", 50.0) - 60.0) / 120.0, 0.1, 0.8)
+
+## The more sects there are, the less each of them looks at us alone.
+static func share(g: Dictionary) -> float: return 5.0 / maxf(5, g.sects.size())
 
 static func stance(st: Dictionary) -> String:
 	if st.ally: return "Sworn ally"
@@ -130,6 +141,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	var kind: Array = Rng.pick(g, TEMPERS)
 	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
+	for k: String in ["chief", "folk", "built"]: st.erase(k)
 	if g.has("treasures"): Relics.spoils(g, id, by)
 	if War.foe(g) == id: g.feud = {}
 	Concord.fell(g, id)

@@ -60,6 +60,9 @@ static func stalls(g: Dictionary, store: Dictionary, s: Dictionary, land: Dictio
 		var role: String = r.get("door", "house")
 		if not ROLES.has(role): continue
 		var def: Dictionary = Data.ROOMS[r.type]
+		if Lands.peak(s):
+			Roam._put(g, store, "sale" if role == "sale" else "keeper", _doorstep(land, r), {"role": role, "seen": true})
+			continue
 		# In front of the side that faces the square.
 		var c := Vector2(r.x + (def.w - 1) / 2.0, r.y + (def.h - 1) / 2.0)
 		var out := Vector2i(roundi(c.x), r.y + def.h if c.y < 17 else r.y - 1)
@@ -67,8 +70,25 @@ static func stalls(g: Dictionary, store: Dictionary, s: Dictionary, land: Dictio
 		Roam._put(g, store, "sale" if role == "sale" else "keeper", out, {"role": role, "seen": true})
 	Roam._put(g, store, "board", land.post, {"seen": true})
 
+## A free tile before the front of a house.
+static func _doorstep(land: Dictionary, r: Dictionary) -> Vector2i:
+	var def: Dictionary = Data.ROOMS[r.type]
+	for k: int in [0, 1, -1, 2, -2, 3]:
+		var t := Vector2i(r.x + def.w / 2 + k, r.y + def.h)
+		if t.x < r.x or t.x >= r.x + def.w or land.walls.has(t) or land.terrain[t.y * land.w + t.x] != World.GRASS or World.room_at(land, t): continue
+		if land.decor.all(func(o: Dictionary) -> bool: return Vector2i(o.x, o.y) != t): return t
+	return Vector2i(r.x + def.w / 2, r.y + def.h)
+
 static func people(g: Dictionary, s: Dictionary) -> void:
 	if not is_town(s): return
+	if Lands.peak(s):
+		var heart := Vector2i(Mounts.mark(Lands.peak(s), "square"))
+		for i in 9:
+			var t := heart + Vector2i(Rng.i(g, -7, 7), Rng.i(g, -5, 5))
+			if not World.reachable(g, t.x, t.y) or World.room_at(g, t) or World.path(g, Vector2(heart), t).is_empty(): continue
+			g.guests.append({"id": g.next_id, "person": Guests.stranger(g, s.sect), "title": "", "pos": Vector2(t), "path": [], "stage": "folk", "event": {}, "cool": 0})
+			g.next_id += 1
+		return
 	for i in 7:
 		var p := Vector2i(18 + Rng.i(g, -9, 9), 17 + Rng.i(g, -1, 1)) if i % 2 else Vector2i(18 + Rng.i(g, -1, 1), 17 + Rng.i(g, -9, 9))
 		if not World.reachable(g, p.x, p.y): continue
@@ -157,7 +177,7 @@ static func _restock(g: Dictionary, s: Dictionary, role: String) -> void:
 		"smith":
 			for i in 3:
 				var slot: String = ["weapon", "armor", "charm"][i]
-				var it := Items.make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), clampi(good - int(i == 1), 1, 3))
+				var it := Arms.roll(g, slot, clampi(good - int(i == 1), 1, 3))
 				out.append(_good("item", Items.value(it) * g.market.now.arms * 1.6, "", 1, it))
 			out.append(_good("res", Market.price(g, "ore") * tastes.get("ore", 1.0) * 2 * 1.05, "ore", 6))
 			if Rng.chance(g, 0.25): out.append(_good("star", 16))
@@ -470,7 +490,7 @@ static func _lots(g: Dictionary, s: Dictionary, t: Dictionary) -> void:
 		var tier := clampi(1 + i + int(Rng.chance(g, 0.3)), 1, 4)
 		match k:
 			"weapon", "armor", "charm":
-				var it := Items.make(g, k, Rng.pick(g, Data.GEAR[k].keys()), tier)
+				var it := Arms.roll(g, k, tier)
 				t.sale.lots.append(_good("item", Items.value(it) * g.market.now.arms, "", 1, it))
 			"manual":
 				var it := Items.manual(g, Arts.invent(g, "form", Sects.ALL[s.sect].el if s.sect else Rng.pick(g, Data.ELS), tier, ""))

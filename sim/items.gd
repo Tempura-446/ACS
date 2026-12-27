@@ -14,7 +14,7 @@ static func make(g: Dictionary, slot: String, kind: String, tier: int, maker := 
 		_:
 			if tier == 0: el = ""
 			elif el == "": el = Rng.pick(g, Data.ELS)
-			it.name = "%s %s" % [Rng.pick(g, Data.GEAR_WORDS[slot][el]) if el else "Plain", def.name]
+			it.name = "%s %s" % [Rng.pick(g, Data.words_for(slot)[el]) if el else "Plain", def.name]
 	it.el = Data.KIND_EL.get(kind, el)
 	return Beasts.fill(g, it) if slot == "beast" else it
 
@@ -26,7 +26,7 @@ static func element(it: Dictionary) -> String:
 	if it.has("el"): return it.el
 	if Data.KIND_EL.has(it.kind): return Data.KIND_EL[it.kind]
 	# Made before things had elements: the name knows.
-	for e: String in Data.GEAR_WORDS.get(it.slot, {}): for w: String in Data.GEAR_WORDS[it.slot][e]: if it.name.begins_with(w + " "): return e
+	if it.slot in ["weapon"] + Arms.BODY: for e: String in Data.words_for(it.slot): for w: String in Data.words_for(it.slot)[e]: if it.name.begins_with(w + " "): return e
 	return ""
 
 ## How much more it gives to someone whose root in its element is strong: nothing up to 30, half as much again at 100. Never less than its worth.
@@ -45,7 +45,7 @@ static func fit_text(d: Dictionary, el: String) -> String:
 
 ## Where it stands for one person. A strong element is worth up to three grades.
 static func rank_for(d: Dictionary, it: Dictionary) -> float:
-	return rank(it) + (8.0 if Zodiac.suits(it, d) else (fit(d, element(it)) - 1) * 6)
+	return rank(it) + (8.0 if Zodiac.suits(it, d) else (fit(d, element(it)) - 1) * 6) + Arms.plus(d, it)
 
 static func manual(g: Dictionary, art: int) -> Dictionary:
 	var a: Dictionary = g.arts[art]
@@ -69,6 +69,10 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 		for k: String in more: out[k] = out.get(k, 0.0) + more[k] * mult(it) * fit(d, element(it))
 	var core := Furnace.core_stats(it)
 	for k: String in core: out[k] = out.get(k, 0.0) + core[k] * fit(d, element(it))
+	var hone := Arms.edge(it, d)
+	if hone != 1.0: for k: String in out: out[k] *= hone
+	var written := Arms.extra(it, d)
+	for k: String in written: out[k] = out.get(k, 0.0) + written[k]
 	return out
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
@@ -138,7 +142,7 @@ static func value(it: Dictionary) -> int:
 	if Zodiac.is_jade(it): return 120
 	if Essence.is_one(it): return Essence.value(it)
 	if it.get("unique", ""): return 900 if it.myth else 260
-	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
+	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.0 + it.get("words", []).size() * 0.12 + it.get("forged", 0) * 0.08 + (1.0 if it.get("famed", "") else 0.0)) * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 
 ## Something a place might hold. Harder places hold better things.
 static func find(g: Dictionary, s: Dictionary) -> Dictionary:
@@ -147,7 +151,7 @@ static func find(g: Dictionary, s: Dictionary) -> Dictionary:
 	var slot: String = Rng.pick(g, {"ruin": ["manual", "manual", "charm", "weapon"], "lair": ["beast", "beast", "armor", "weapon"], "vale": ["beast", "manual", "charm"], "vein": ["weapon", "armor", "charm"],
 		"village": ["weapon", "armor", "manual"], "shrine": ["manual", "charm"], "rift": ["charm", "manual", "weapon", "armor", "beast"], "seat": ["manual", "weapon"]}[s.kind])
 	if slot == "manual": return manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), tier, ""))
-	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier)
+	var it := Arms.roll(g, slot, tier)
 	# Every third treasure is a thing full of one element instead. Its chances are its own, so nothing else changes with it.
 	return Essence.make(g, Rng.pick(g.anchors, Data.ELS), tier) if slot == "charm" and g.has("anchors") and g.goal >= Essence.OPEN and Rng.chance(g.anchors, 0.35) else it
 
@@ -199,7 +203,7 @@ static func give(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 ## People without a blade or a robe may borrow a spare one from the stores.
 static func borrow(g: Dictionary, d: Dictionary) -> void:
 	if not g.rules.borrow: return
-	for slot: String in ["weapon", "armor"]:
+	for slot: String in ["weapon"] + Arms.BODY:
 		var best := {}
 		for it: Dictionary in g.vault:
 			if it.slot == slot and not it.get("unique", "") and better(d, it) and (best.is_empty() or rank_for(d, it) > rank_for(d, best)): best = it
@@ -223,13 +227,13 @@ static func worth(d: Dictionary, it: Dictionary, aim: String) -> float:
 ## Returns how many pieces were lent.
 static func outfit(g: Dictionary, aim := "") -> int:
 	for d: Dictionary in g.disciples:
-		for slot: String in ["weapon", "armor", "charm"]:
+		for slot: String in Arms.WORN:
 			if not d.gear.get(slot, {}).get("loan", false): continue
 			take_off(g, d, slot)
 			for it: Dictionary in d.bag.duplicate(): if it.slot == slot and not it.has("price") and not it.get("hidden", false) and better(d, it): wear(g, d, it)
 	if not aim: return 0
 	var n := 0
-	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor", "charm"] and not it.get("unique", "") and not Essence.is_one(it))
+	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in Arms.WORN and not it.get("unique", "") and not Essence.is_one(it))
 	while spare:
 		var most := 0.001
 		var who := {}
@@ -390,7 +394,7 @@ static func next_craft(g: Dictionary) -> String:
 ## Whether a new piece is called for: the racks are short, or an outsider's order is not yet met.
 static func wanted(g: Dictionary, slot: String) -> bool:
 	if not Sim.can_afford(g, craft_cost(g, slot)): return false
-	if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return it.slot == slot).size(): return true
+	if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return Arms.family(it.slot) == slot).size(): return true
 	return g.market.orders.any(func(o: Dictionary) -> bool: return o.taken and o.kind == "gear" and o.what == slot and not Market.order_ready(g, o))
 
 static func craft_cost(g: Dictionary, slot: String) -> Dictionary:
@@ -427,7 +431,8 @@ static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
 		Person.learn(d, "craft", 1.0)
 		g.crafted += 1
 		return great
-	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3), Admission.best_root(d) if Rng.chance(g, 0.6) else "")
+	var place := Arms.next_place(g, slot)
+	var it := Arms.finish(g, make(g, place, Rng.pick(g, Data.GEAR[place].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3), Admission.best_root(d) if Rng.chance(g, 0.6) else ""), d)
 	Person.learn(d, "craft", 1.0)
 	Titles.did(d, "forge")
 	g.crafted += 1

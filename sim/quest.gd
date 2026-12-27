@@ -50,7 +50,7 @@ static func _can(g: Dictionary, k: String) -> bool:
 		"craft": return Halls.has_room(g, "forge") or Halls.has_room(g, "loom")
 		"brew": return Halls.has_room(g, "alchemy")
 		"people": return Admission.free_beds(g) > 0
-		"land": return g.region.sites.any(func(s: Dictionary) -> bool: return Region.LAND.has(s.kind) and s.owner == "" and s.visits > 0) and Region.held(g).size() < 1 + Person.everyone(g).size() / 3
+		"land": return g.region.sites.any(func(s: Dictionary) -> bool: return Region.claimable(s) and s.owner == "" and s.visits > 0) and Region.held(g).size() < 1 + Person.everyone(g).size() / 3
 		"answer": return not Faith.villages(g).is_empty()
 		"casts": return g.disciples.filter(func(d: Dictionary) -> bool: return not d.spells.is_empty()).size() >= 1
 	return true

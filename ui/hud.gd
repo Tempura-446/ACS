@@ -50,7 +50,9 @@ var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
+var arms := ArmsPage.new()
 var signs := SignsPage.new()
+var nine := NinePage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
 var lecture := LecturePage.new()
@@ -230,7 +232,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -745,7 +747,9 @@ func _default_opener(kind: String) -> Callable:
 		"flags": return flags.show
 		"beasts": return beasts.show
 		"treasures": return treasure.show
+		"arms": return arms.show
 		"signs": return signs.show
+		"nine": return nine.show
 		"lines": return lines.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
@@ -1584,11 +1588,11 @@ func show_world() -> void:
 	var info := col([], 8)
 	scroll.add_child(info)
 	modal.set_meta("info", info)
-	var near := btn("Closer" if map.zoom < 1.5 else "Whole map", func() -> void: pass)
+	var near := btn("Closer" if map.zoom < 1.5 else "Nine provinces", func() -> void: pass)
 	near.pressed.connect(func() -> void:
 		var to: Vector2 = Lands.spot(g, map.picked)
-		map.look_at_place(to if map.zoom < 1.5 else RegionMap.SIZE / 2, 2.0 if map.zoom < 1.5 else 1.0))
-	live(near, "text", func() -> String: return "Closer" if map.zoom < 1.5 else "Whole map")
+		map.look_at_place(to if map.zoom < 1.5 else RegionMap.SIZE / 2, RegionMap.USUAL if map.zoom < 1.5 else 1.0))
+	live(near, "text", func() -> String: return "Closer" if map.zoom < 1.5 else "Nine provinces")
 	var head := row([title("The lands around %s" % g.sect, 22), near, x])
 	map.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if wide: back_.add_child(row([map, col([head, scroll], 6)], 12))
@@ -1598,13 +1602,14 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "seek": "Look for the child"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "affair": "Settle it", "seek": "Look for the child"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
 	var out := []
 	if Region.stranded(g, s.id): out.append("rescue")
 	if s.threat and s.owner == "us": out.append("hold")
+	if Nine.affair(g, s.id): out.append("affair")
 	if Souls.sought(g).any(func(t: Dictionary) -> bool: return Souls.left(g, t).has(s)): out.append("seek")
 	out.append("journey")
 	if Market.takes_trade(g, s): out.append("trade")
@@ -1662,7 +1667,7 @@ func _news(into: VBoxContainer) -> void:
 
 func _land(into: VBoxContainer, s: Dictionary) -> void:
 	concord.place(into, s.id)
-	if not s.known or not Region.LAND.has(s.kind): return
+	if not s.known or not Region.claimable(s): return
 	var gives: String = "Holding it brings %s a day." % (Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "everyone a little insight")
 	if s.owner == "us":
 		into.add_child(lab("Our banner flies here. " + gives, 16, Look.tone("good")))
@@ -1705,6 +1710,7 @@ func _site_panel() -> void:
 		return
 	if _site < 0:
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
+		nine.panel(into)
 		realm.panel(into)
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
@@ -1715,7 +1721,8 @@ func _site_panel() -> void:
 		return
 	var s := Region.site(g, _site)
 	into.add_child(lab(s.name if s.known else "Lost in mist", 21, Look.GOLD, true))
-	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.KIND[s.kind][0] + ". " + Region.KIND[s.kind][1]) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	into.add_child(lab((Sects.ALL[s.sect].desc if s.sect else Region.word(s) + ". " + Region.about(s)) if s.known else "Nobody has been there and come back to talk about it.", 16, Look.MUTED))
+	nine.place(into, s)
 	if g.realm and g.realm.site == s.id: realm.panel(into)
 	if s.sect:
 		_sect_panel(into, s.sect)
@@ -1770,9 +1777,12 @@ func _site_panel() -> void:
 func _sect_panel(into: VBoxContainer, id: String) -> void:
 	var st: Dictionary = g.sects[id]
 	var info := col([lab("%s, relations %+d" % [Sects.stance(st), int(st.rel)], 18, Look.signed_color(st.rel), true),
-		lab("Led by %s. Strength %d; ours is %d." % [Sects.ALL[id].leader, int(st.power), int(Sects.my_power(g))], 16)], 2)
+		lab("Led by %s. Strength %d; ours is %d." % [Sects.ALL[id].leader, int(st.power), int(Sects.my_power(g))], 16),
+		lab("About %d people, %d%% of the mountain built." % [Rivals.heads(g, id), roundi(Sects.built(g, id) * 100)], 16, Look.MUTED)], 2)
 	for n: Array in st.notes.slice(0, 3): info.add_child(lab("%s %+d" % n, 15, Look.signed_color(n[1])))
 	into.add_child(row([Portrait.make(Portraits.tag_leader(g, Sects.leader(id)), 84), info], 10))
+	into.add_child(lab("Those one hears of", 16, Look.MUTED, true))
+	for f: Dictionary in Rivals.faces(g, id): into.add_child(row([lab(f.role, 16, Look.MUTED), lab(f.name, 16, Look.TEXT, true, false)]))
 	if st.grudge >= 8: into.add_child(lab("They hold a grudge of %d. It fades slowly." % int(st.grudge), 16, Look.tone("bad")))
 	var ties := []
 	for o: String in Sects.ALL:

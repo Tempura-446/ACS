@@ -25,6 +25,8 @@ const SMALL := {
 	"willow": {"name": "Willow Ferry House", "han": "柳渡门", "el": "water", "gives": {"rice": 9}, "text": "Ferrymen who took up the sword when a customer would not pay"},
 	"gourd": {"name": "Three Gourd Hut", "han": "三葫堂", "el": "wood", "gives": {"herbs": 5}, "text": "A physician, two pupils, and a gourd that nobody is allowed to open"},
 	"brick": {"name": "Hall of Honest Bricks", "han": "实砖堂", "el": "earth", "gives": {"stone": 9}, "text": "Masons who found the Way halfway up a wall. They have built half of everybody's gates"},
+	"crow": {"name": "Crow Market", "han": "鸦市", "el": "fire", "gives": {"spirit": 2}, "text": "They buy what fell off a cart, and know which cart it was"},
+	"needle": {"name": "House of Quiet Needles", "han": "静针楼", "el": "metal", "gives": {"hide": 4}, "text": "Seamstresses by day. At night they mend quarrels, one side at a time"},
 	"fox": {"name": "Fox Tail Lodge", "han": "狐尾寨", "el": "wood", "gives": {"hide": 5}, "text": "Hunters with a very old agreement with the foxes. Neither side will say what is in it"},
 }
 ## What troubles a small sect. Every option has a price or a chance, and the last can always be taken.
@@ -51,8 +53,8 @@ static func setup(g: Dictionary) -> void:
 	var c := {"rng": hash(int(g.seed) * 71 + 2727) & 0xffffffff, "veins": {}, "leagues": [], "small": {}, "next": 0, "chair": "", "chairs": 0, "crowned": false, "truce": 0, "roads": 0,
 		"blame": 0.0, "marks": 0, "doom": 0, "stood": 0, "sealed": false, "ask": [], "want": 0, "votes": 0, "last": [], "call": 0}
 	g.concord = c
-	var free: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "vein")
-	var vales: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "vale")
+	var free: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "vein" and not s.has("sort"))
+	var vales: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind == "vale" and not s.has("sort"))
 	if vales: free.append(Rng.pick(c, vales))
 	var els: Array = Data.ELS.duplicate()
 	for s: Dictionary in free:

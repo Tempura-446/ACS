@@ -3,8 +3,9 @@ extends Control
 ## The scroll of the lands around the valley: what stands on it, and where the fingers go. How it looks is in `region_art.gd`.
 ## Tap a place to choose it, drag to move, pinch or turn the wheel to come closer.
 
-const SIZE := Vector2(392, 430)  ## the size of the world in its own units; the places in every save are kept in them
-const NEAR := 3.0
+const SIZE := Vector2(784, 860)  ## the size of the world in its own units; the places in every save are kept in them
+const NEAR := 6.0
+const USUAL := 2.0  ## how close one stands when the map is opened: the home province fills the view
 signal chosen(id: int)
 signal met(id: int)  ## somebody on the road was tapped
 static var _last := {}  ## how the map was left, for the next time it is opened
@@ -17,7 +18,7 @@ var mover := -1:
 	set(v):
 		mover = v
 		queue_redraw()
-var zoom := 1.0
+var zoom := USUAL
 var _due := 0.0
 var middle := SIZE / 2  ## the point of the world in the middle of the view
 var _press := Vector2.INF
@@ -39,8 +40,8 @@ func _exit_tree() -> void:
 ## Shrinks to leave room for the panel below it.
 func _fit() -> void:
 	var view := get_viewport().get_visible_rect().size
-	var k := minf(1.0, minf((view.x - 34) / SIZE.x, (view.y - 34 if view.x > view.y else view.y * 0.5) / SIZE.y))
-	custom_minimum_size = SIZE * k
+	var k := minf(1.0, minf((view.x - 34) / SIZE.x * 2, (view.y - 34 if view.x > view.y else view.y * 0.5) / SIZE.y * 2))
+	custom_minimum_size = SIZE / 2 * k
 	queue_redraw()
 
 # --- where things are on the screen ---
@@ -123,7 +124,7 @@ func _gui_input(e: InputEvent) -> void:
 
 ## The place under a finger, or -1.
 func at_point(at: Vector2) -> int:
-	var best := 34.0 * _k()
+	var best := 60.0 * _k()
 	var got := -1
 	for s: Dictionary in g.region.sites:
 		var far := to_view(Vector2(s.x, s.y)).distance_to(at)
@@ -134,7 +135,7 @@ func at_point(at: Vector2) -> int:
 
 ## Somebody on the road under a finger, unless a place is nearer to it. -1 for nobody.
 func mover_at(at: Vector2) -> int:
-	var best := 24.0 * _k()
+	var best := 44.0 * _k()
 	var place := at_point(at)
 	if place >= 0: best = minf(best, to_view(Lands.spot(g, place)).distance_to(at))
 	var got := -1
@@ -160,7 +161,7 @@ func facts() -> Dictionary:
 	var bell: String = Demonic.sect(g)
 	for s: Dictionary in g.region.sites:
 		var gate: bool = not g.get("realm", {}).is_empty() and g.realm.site == s.id
-		var p := {"id": s.id, "at": Vector2(s.x, s.y), "known": s.known, "kind": s.kind if s.known else "mist", "land": Lands.biome(s) if s.known else "",
+		var p := {"id": s.id, "at": Vector2(s.x, s.y), "known": s.known, "kind": s.kind if s.known else "mist", "sort": ("lodge" if s.has("small") else s.get("sort", "")) if s.known else "", "land": Lands.biome(s) if s.known else "",
 			"town": s.known and Town.is_town(s), "sect": s.sect, "el": Sects.ALL[s.sect].el if s.sect else "", "demonic": s.sect != "" and s.sect == bell,
 			"owner": s.owner if s.known else "", "owner_el": Sects.ALL[s.owner].el if s.owner not in ["", "us"] else "", "threat": not s.threat.is_empty() and s.owner == "us",
 			"treasure": not Relics.here(g, s.id).is_empty(), "gate": g.realm.el if gate else "", "gate_open": gate and g.realm.state != "near", "ready": s.ready <= g.time,
@@ -172,9 +173,9 @@ func facts() -> Dictionary:
 		elif g.peak and g.peak.site == s.id:
 			p.label = g.peak.name
 			p.tone = "gold"
-		elif s.known and (p.picked or p.ready or zoom > 1.5): p.label = s.name if zoom > 1.5 else Region.KIND[s.kind][0]
+		elif s.known and (p.picked or zoom > 1.6): p.label = s.name if zoom > 2.8 or p.picked else Region.word(s)
 		out.places.append(p)
-	out.home = {"id": -1, "at": Region.HOME, "known": true, "kind": "home", "land": "", "town": false, "sect": "", "el": "", "demonic": false, "owner": "", "owner_el": "", "threat": false,
+	out.home = {"id": -1, "at": Region.HOME, "known": true, "kind": "home", "sort": "", "land": "", "town": false, "sect": "", "el": "", "demonic": false, "owner": "", "owner_el": "", "threat": false,
 		"treasure": false, "gate": "", "gate_open": false, "ready": true, "picked": false, "label": g.sect, "tone": "gold"}
 	for t: Dictionary in g.region.trips:
 		if t.stage == "kept": continue
@@ -194,12 +195,13 @@ func _draw() -> void:
 	var k := _k() * zoom
 	draw_set_transform(to_view(Vector2.ZERO), 0, Vector2.ONE * k)
 	RegionArt.land(self, f)
+	ProvinceArt.draw(self, zoom)
 	var now := Time.get_ticks_msec() / 1000.0
 	for r: Dictionary in f.roads: RegionArt.road(self, r)
 	for m: Dictionary in f.movers: if m.picked: RegionSigns.way(self, m.from, m.to, m.part)
 	# Signs and names grow slower than the land, so there is more room between them the closer one looks.
-	var sign := _k() * pow(zoom, 0.45)
-	var name := _k() * pow(zoom, 0.15)
+	var sign := _k() * 2 * pow(zoom / USUAL, 0.5)
+	var name := _k() * 2 * pow(zoom / USUAL, 0.2)
 	var all: Array = f.places + [f.home]
 	for p: Dictionary in all:
 		draw_set_transform(to_view(p.at), 0, Vector2.ONE * sign)

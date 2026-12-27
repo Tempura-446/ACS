@@ -66,10 +66,11 @@ func _armoury() -> void:
 		if Fabao.open(g): h.body.add_child(h.btn("Wake a treasure" if g.refine.is_empty() else "The %s in the fire" % g.refine.thing.name, h.refine.show, not g.refine.is_empty() and not g.refine.offer.is_empty()))
 		h.body.add_child(h.section("Keep spare"))
 		for s: String in Data.CRAFT:
-			h.body.add_child(h._stepper("", Data.CRAFT[s].name, "have %d" % g.vault.filter(func(it: Dictionary) -> bool: return it.slot == s).size(), g.smith, s, 1, 6))
+			h.body.add_child(h._stepper("", Data.CRAFT[s].name, "have %d" % g.vault.filter(func(it: Dictionary) -> bool: return Arms.family(it.slot) == s).size(), g.smith, s, 1, 6))
 			var cost := h.cost_row(Items.craft_cost(g, s))
 			if not g.rooms.any(func(r: Dictionary) -> bool: return r.type == Data.CRAFT[s].room and r.done): cost.add_child(h.lab("Build %s first" % Data.a_room(Data.CRAFT[s].room), 16, Look.tone("bad"), false, false))
 			h.body.add_child(cost)
+		h.arms.choices()
 		var care := []
 		for i in Data.FINE.size(): care.append(h.chip(Data.FINE[i][0], g.smith.fine == i, func() -> void: g.smith.fine = i))
 		h.body.add_child(h.flow(care))
@@ -83,6 +84,7 @@ func _armoury() -> void:
 			for t in 5: if odds[t]: line.add_child(h.lab("%s %d%%" % [Data.GEAR_TIERS[t][1 if Zh.on else 2], odds[t]], 16, Look.TIER[t], true, false))
 			h.body.add_child(line)
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
+	h.body.add_child(h.btn("The hundred arms 百兵谱, %d of %d" % [Arms.known(g), Arms.total()], h.arms.show))
 	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
 	h.body.add_child(h.btn("Signs and guardians 四象生肖", h.signs.show))
 	if Essence.open(g): h.body.add_child(h.btn("Specialty rooms 五行秘室", h.anchors.show))
@@ -124,6 +126,7 @@ func _item(it: Dictionary) -> void:
 			Items.give(g, d, it)
 			h.main.sfx.play("good")
 			h.close_modal()))
+	h.arms.about(v, it, func() -> void: _item(it))
 	h.furnace.set_row(v, it)
 	v.add_child(h.btn("Sell it for %d spirit stones" % Items.sale(g, it), func() -> void:
 		Items.sell(g, it)

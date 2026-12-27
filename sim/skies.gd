@@ -29,9 +29,9 @@ static func fronts(g: Dictionary) -> Array:
 	var out := []
 	var home := Sim.valley_sky(g)
 	if home != "clear": out.append({"kind": home, "at": Region.HOME + wind * (part - 0.5) * 70, "size": 78.0, "heavy": maxf(0.35, heavy)})
-	for i in luck.randi_range(2, 3):
+	for i in luck.randi_range(9, 12):
 		var size := luck.randf_range(44, 66)
-		var at := Vector2(luck.randf_range(30, 362), luck.randf_range(30, 400))
+		var at := Vector2(luck.randf_range(30, RegionMap.SIZE.x - 30), luck.randf_range(30, RegionMap.SIZE.y - 30))
 		var kind: String = OVER[season][luck.randi() % 4]
 		var off := at - Region.HOME
 		# It never strays over the valley: whoever looks up at home sees the sky the map shows.

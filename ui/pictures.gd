@@ -26,7 +26,8 @@ static func slots() -> Dictionary:
 	for n: String in Medal.SKY: out["medals/" + n] = Vector2i(52, 52)
 	for n: String in ICONS: out["icons/" + n] = Vector2i(24, 24)
 	for n: String in SITES: out["sites/" + n] = Vector2i(44, 44)
-	for n: String in Sects.ALL.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
+	for n: String in Nine.SORTS.keys() + ["lodge"]: out["sites/" + n] = Vector2i(44, 44)
+	for n: String in Sects.FOUNDING.keys() + Far.SECTS.keys() + ["demonic"]: out["sites/seat-" + n] = Vector2i(44, 44)
 	for i in 5: out["story/chapter-%d" % (i + 1)] = StoryArt.SIZE
 	for n: String in Scroll.FOES: out["story/foe-" + n] = Vector2i(128, 160)
 	out["region/land"] = Vector2i(RegionMap.SIZE)
@@ -65,7 +66,8 @@ static func slots() -> Dictionary:
 	out["hall/altar"] = Vector2i(388, 236)
 	out["talismans/paper"] = Vector2i(320, 480)
 	for n: String in ItemArt.names(): out["items/" + n] = ItemArt.PX
-	for slot: String in ["weapon", "armor"]: for k: String in Data.GEAR[slot]: out["relics/made-" + k] = Vector2i(112, 112)
+	for slot: String in ["weapon"] + Arms.BODY: for k: String in Data.GEAR[slot]: out["relics/made-" + k] = Vector2i(112, 112)
+	for k: String in Arms.STUFF: out["stuff/" + k] = Vector2i(64, 64)
 	return out
 
 ## The picture for a slot, shown at that slot's size however large the file is. Null if nobody has made one.

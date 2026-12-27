@@ -5676,7 +5676,7 @@ The clouds over the valley turned the colour of old gold and stayed until evenin
 I saw the golden sky	我见过那金色的天
 It is bound to their life	此物与其性命相连
 Wounds close %d%% faster	伤口愈合快 %d%%
-Critical blows +%d%%	会心 +%d%%
+Critical blows +%d%%	暴击 +%d%%
 Dodges %d%% more blows	闪避 +%d%%
 Tribulation strikes hurt %d%% less	天雷伤害减 %d%%
 +%d towards a golden core	结丹品相 +%d
@@ -10724,3 +10724,653 @@ Nine courts	九宫连院
 nine courts	九宫连院
 Three times three courts, each with a wall and a door of its own, and the great hall in the one all the others lean on. Get lost once, and you know everybody.	三三九院，各有院墙门户，大殿居中，众院相倚。在里头迷一回路，全宗上下便都认得了。
 The surveyors are looking	堪舆弟子正在勘地
+The nine provinces 九州	九州
+The nine provinces	九州
+Nine provinces	九州全图
+Affairs of the provinces 州中大事	州中大事
+Settle it	前往处置
+Small sect	小宗门
+Cloud Province	云州
+Frost Province	霜州
+Night Province	夜州
+Marsh Province	泽州
+Brine Province	溟州
+Flame Province	炎州
+Rouge Province	绯州
+Iron Province	铁州
+Crag Province	岩州
+Cloud Province 云州	云州
+Frost Province 霜州	霜州
+Night Province 夜州	夜州
+Marsh Province 泽州	泽州
+Brine Province 溟州	溟州
+Flame Province 炎州	炎州
+Rouge Province 绯州	绯州
+Iron Province 铁州	铁州
+Crag Province 岩州	岩州
+Home. Low hills, morning fog, and more tea houses than temples.	吾乡所在。低丘晨雾，茶寮比庙宇还多。
+Snow for seven months, and mud for the other five. People here do not waste words, because they freeze.	一年七月飞雪，五月泥泞。此地人惜字如金，只因话一出口便结成了冰。
+Mountains so steep that the sun is seen for two hours a day. Lamp oil is dearer than wine.	群峰壁立，每日仅见一个时辰的日光。灯油比酒还贵。
+A thousand lakes and as many heron. Every road here is a boat.	千湖千鹭。此地无路，以舟为路。
+Where the land runs out. Salt, islands, and a sea that nobody has crossed twice.	大地尽头。有盐，有岛，还有一片无人渡过第二回的海。
+Red earth, black glass and hot springs. The ground coughs once a year, and the people cough back.	赤土、黑曜、热泉。大地一年一咳，百姓亦以咳相和。
+Mulberry trees, dye works and matchmakers. Everybody is somebody's cousin.	桑林、染坊、媒人。人人皆是表亲。
+Mines, forges and grey dust. A handshake here leaves a mark.	矿坑、铁炉、灰尘。在此与人握手，掌上必留印。
+Stone standing on stone. The oldest villages are older than the oldest books, and say so.	石上叠石。最老的村子比最老的典籍还老，村人亦常以此自夸。
+Walled city	城池
+Markets on every corner, and somebody who knows somebody.	街街有市，处处有熟人的熟人。
+Ferry	渡口
+Everyone crosses here sooner or later, and everyone talks while they wait.	人人迟早要从此过渡，候船之时，无话不谈。
+Old abbey	古刹
+Nobody lives here now, but somebody sweeps the steps.	早已无人居住，石阶却总有人扫。
+Spirit spring	灵泉
+The water remembers being a cloud.	此水犹记前身是云。
+High pass	险关
+Wind, snow, and names cut into the rock.	风、雪，与刻在崖上的姓名。
+Hermit's hut	隐士庐
+Somebody very old lives here and does not want visitors. Bring tea.	有位老人家隐居于此，不喜见客。记得带茶。
+Island	仙岛
+Herbs that never learned to be afraid of a sickle.	岛上灵草，从不知镰刀为何物。
+Old forest	古林
+Trees that have seen three dynasties and disliked two.	老树阅尽三朝，其中两朝颇不入眼。
+Crystal cave	晶洞
+Spirit stones in the walls, and something breathing further in.	壁上生灵石，深处有物在呼吸。
+Old battlefield	古战场
+Broken blades still stand in rows, waiting for an order.	断刃犹自成行，静候一声号令。
+Monster den	妖窟
+The bones at the door are arranged by size.	洞口白骨，依大小排列。
+Far gate	传送古阵
+Two pillars with nothing between them. Once it is open, the whole province lies a short walk from here.	两柱之间空无一物。古阵一开，全州皆近在咫尺。
+White Terrace	白台城
+Old Mole's Hut	老鼹庐
+Gate of the First Step	初步阵门
+Hoarfrost City	凝霜城
+Goose Turning Pass	回雁关
+The Warm Eye	暖眼泉
+Field of Ten Thousand Arrows	万箭原
+White Ape Cliff	白猿崖
+Gate of Falling Snow	落雪阵门
+Lantern City	灯城
+The Star Cellar	藏星窟
+Hollow of Many Wings	万翼谷
+Abbey of the Late Moon	晚月寺
+Gate of the Unlit Lamp	未明灯阵门
+Thousand Bridge City	千桥城
+Mandarin Ferry	鸳鸯渡
+Lotus Seed Isle	莲子洲
+Dragon Whisker Spring	龙须泉
+Gate of Still Water	止水阵门
+Saltmouth	盐口城
+Isle of the Sleeping Whale	眠鲸岛
+Coral Terrace	珊瑚台
+Lighthouse of the Nine Monks	九僧灯塔
+Gate of the Ninth Wave	九重浪阵门
+Vermilion City	朱雀城
+The Glass Throat	琉璃喉
+Salamander Steps	火蜥阶
+The Burned Parade	焦军场
+Gate of Red Clouds	赤云阵门
+Brocade City	锦官坊
+Peach Leaf Ferry	桃叶渡
+Wood of a Thousand Knots	千结林
+House of the Last Matchmaker	末代月老居
+Gate of Paired Swallows	双燕阵门
+Anvil City	铁砧城
+The Nine Mile Shaft	九里井
+Field of Bent Spears	折戟原
+Rustleaf Forest	锈叶林
+Gate of Hammers	千锤阵门
+Stone Drum City	石鼓城
+Ladder to Heaven	登天梯
+Abbey of Ten Thousand Steps	万阶寺
+Den of the Hill Eater	啖山窟
+Gate of Leaning Rocks	欹石阵门
+Snow Crane Abbey	雪鹤观
+Bai Ruoshuang	白若霜
+Snow Crane sister	雪鹤观女冠
+Nuns and swordswomen above the snow line. Their silence is famous, and so is what ends it.	雪线之上，皆是女冠剑修。其静默闻名天下，打破静默之剑亦然。
+A crane has landed on our wall with a letter tied to its leg. The Snow Crane Abbey has heard of us.	一只白鹤落在院墙，足系书信。雪鹤观已闻本门之名。
+Inkstone Academy	砚山书院
+Mo Huaizhi	墨怀之
+Inkstone scholar	砚山书生
+Scholars who write their sword forms down first, and win the argument afterwards.	书生习剑，先著剑谱，再论输赢。
+The Inkstone Academy has sent us a questionnaire of ninety pages, and its regards.	砚山书院遣人送来问帖九十页，并致问候。
+Red Thread Manor	红线山庄
+Hong Suqin	洪素琴
+Red Thread weaver	红线织娘
+Every secret in nine provinces hangs on a red thread, and they hold the other end.	九州隐秘，皆系于一根红线，线的另一头在她们手中。
+A red thread was tied to our gate in the night. The Red Thread Manor knows all our names.	夜里有人在山门系了一根红线。红线山庄已知本门上下姓名。
+Nightless Court	无夜宫
+Yan Wuye	焰无夜
+Nightless lampbearer	无夜宫掌灯使
+Overlords of the north-east. Ten thousand lamps burn there, and each one was somebody's.	东北霸主。宫中万灯长明，每一盏都曾有主。
+At midnight it was bright as noon for a breath. The Nightless Court has turned its eyes this way.	子夜忽如正午，转瞬即逝。无夜宫的目光已投向此处。
+Palace of the Level Scales	天衡宫
+Heng Zhaoyi	衡昭仪
+Level Scales warden	天衡宫执衡使
+Overlords of the coast, who weigh every deed in the world. Nobody has ever seen the weights.	海滨霸主，衡量天下善恶。至于秤砣，无人得见。
+An envoy of the Palace of the Level Scales stood at our gate, weighed a handful of our dust, wrote down a number and left.	天衡宫使者立于山门，称了一捧尘土，记下一个数字，转身离去。
+Hungry Mountain	饕山
+Tao Wugou	陶无垢
+Hungry Mountain glutton	饕山饿徒
+Overlords of the north-west. They eat their defeats, their victories, and the furniture.	西北霸主。吃得下败仗，吃得下胜仗，连桌椅也吃得下。
+The ground shook at dinner time. The Hungry Mountain has finished with its neighbours and is looking for a second course.	晚膳时分，大地震动。饕山已吃尽四邻，正寻下一道菜。
+Crow Market	鸦市
+They buy what fell off a cart, and know which car it was	专收车上掉落之物，且知是哪一辆车
+They buy what fell off a cart, and know which cart it was	专收车上掉落之物，且知是哪一辆车
+House of Quiet Needles	静针楼
+Seamstresses by day. At night they mend quarrels, one side at a time	白日是绣娘，入夜替人了结恩怨，一次只了结一方
+The river has left its bed	江河改道
+Half the fields are under water, and the other half are full of cows.	半数田地没入水中，另一半挤满了牛。
+Our people built a dyke overnight, and stayed for breakfast	本门弟子连夜筑堤，还留下用了早饭
+The water went down by itself, and took the harvest with it	大水自行退去，连收成一并带走
+A sickness is going from door to door	时疫挨家挨户蔓延
+It begins with a sneeze and ends with a green tongue.	初起不过一个喷嚏，末了舌头发绿。
+The last sick child asked our healers when they would come again	最后一名病愈的孩子问医修，何时再来
+It burned itself out. There are many white ribbons on the doors	疫病自行散尽，家家门上多挂白绫
+Bandits have taken the road	匪徒占了官道
+They have printed their own toll receipts.	连过路费的收据都印好了。
+The bandits have found other work, most of them as witnesses	匪徒都已改行，大半做了人证
+The bandits have bought a house and call themselves a guild now	匪徒置了宅院，如今自称商会
+Something large is walking at night	夜有巨物出没
+It has eaten a bridge. Nobody knows why it would want a bridge.	它吃了一座桥。无人知晓它要桥做什么。
+It is asleep under a hill now, and the hill has been told	它已被镇在山下沉睡，山也已知会过了
+It went back where it came from, much fatter	它回了来处，胖了许多
+A new vein has been struck	新矿脉现世
+Three families, two sects and a goat all claim to have found it first.	三家大族、两个宗门、一头山羊，皆称是自己先寻得。
+We showed them how to share it, and took our share for the trouble	本门教他们如何均分，也收下应得的一份
+The strongest took it, as usual	照例归了最强者
+A pillar of light stands over the hills	山间光柱冲天
+Everyone within three hundred li is pretending to be out for a walk.	方圆三百里内，人人都装作出门散步。
+Our people came back tired, singed, and with something wrapped in a coat	本门弟子归来，疲惫焦黑，衣中却裹着一物
+Somebody else found what was under the light	光下之物，已为旁人所得
+Two great houses are marrying	两大世家联姻
+There will be nine hundred guests and one very small bridge.	宾客九百，而桥只有窄窄一座。
+Our gift was the second best, which was exactly right	本门贺礼位列第二，恰到好处
+They were married without us, and it rained	婚礼未等本门便已礼成，当日有雨
+Someone is buying shadows	有人收买影子
+He pays well. Those who sold theirs have stopped laughing.	出价颇高。卖了影子的人，再没笑过。
+The shadows were given back. One or two got the wrong one	影子悉数归还，有一两人领错了
+He moved on when nobody had any left to sell	待到无影可卖，他便去了别处
+It has not rained since spring	自春以来滴雨未落
+The rain dancers have asked for more wages, on account of the dust.	祈雨的巫者因尘土太大，要求加钱。
+It rained on the third day, on everyone but the rain dancers	第三日天降甘霖，独独没淋到祈雨之人
+The wells are dry, and the young people have gone to the cities	井水干涸，年轻人都进了城
+A great debate has been called	高人设坛论道
+The question is whether a door is open or merely not closed. It has lasted nine days.	所论乃是：门究竟是开着，还是仅仅未关。已论九日。
+Our speaker won by saying nothing at the right time	本门之人适时一言不发，竟而得胜
+They ended it when the wine ran out	酒尽方散
+The roads are full of people with bundles	流民塞道
+They would like to stop walking, and nobody has told them where.	他们只想停下脚步，却无人告知该停在何处。
+Most of them found a village. A few found us	多数人寻得村落安身，少数人寻到了本门
+They walked on, into somebody else's province	他们继续前行，去了别的州
+A tomb has opened its own door	古墓自开
+From the inside.	从里面开的。
+The door is shut again, and what was behind it has been thanked	墓门重闭，门后之物亦已谢过
+The door closed by itself. Nobody counted who was inside	墓门自行合上，无人清点里头还有谁
+A wandering sword takes on all comers	游方剑客设擂
+Eleven wins, no losses, and an excellent hat.	十一胜，无一败，斗笠极佳。
+The hat is ours, and the road home was very merry	斗笠归了本门，归途一路欢声
+After thirty wins the stranger yawned and went south	三十胜后，那人打了个哈欠，往南去了
+The wandering market has pitched its tents	游方集市扎营
+It is never in the same place twice, and it never says goodbye.	从不两次落脚同一处，也从不道别。
+We bought something useful from a woman with three elbows	从一位生有三个手肘的妇人处买得好物
+In the morning there was only trampled grass	次日清晨，只余一地踏平的青草
+In flower	繁盛
+Uneasy	不安
+Suffering	困苦
+In ruins	凋敝
+First elder	大长老
+Elder of the law	执法长老
+Elder of the stores	司库长老
+First disciple	首座弟子
+Rising talent	后起之秀
+A fortress of forges	铁壁熔城
+A fortress of forges 铁壁熔城	铁壁熔城
+Three walls, one inside the other, and a fire behind each of them. The gates do not face each other: whoever gets through the first has to walk along the second.	三重高墙，层层相套，墙后皆有炉火。三门互不相对，过了第一门，须沿第二墙绕行。
+A court on the lake	水上苇庭
+A court on the lake 水上苇庭	水上苇庭
+Seven islands and the bridges between them. The healers say the water keeps fevers out. It also keeps out everybody who cannot say which bridge is the real one.	七座小岛，以桥相连。医者说，水能隔绝热病。也隔绝了一切说不出哪座桥是真的人。
+Kilns in a crater	赤炉火口
+Kilns in a crater 赤炉火口	赤炉火口
+A dead volcano that is not quite dead. The furnaces stand round the rim in a ring, and the oldest one in the middle has not gone out in three hundred years.	一座死火山，却未死透。丹炉环口而立，正中那座最老，三百年未曾熄火。
+Halls inside the rock	苔洞幽居
+Halls inside the rock 苔洞幽居	苔洞幽居
+From outside it is a hill. Inside there are nine caves with a crooked passage through all of them, and a hermit in each who would rather you had knocked.	外观不过一座小丘。内有九洞，曲径相通，每洞一名隐修，都盼来客先叩门。
+Pavilions along a ridge	鸢台云栈
+Pavilions along a ridge 鸢台云栈	鸢台云栈
+One path, seven bends, and a pavilion at each of them. They fly a kite from every one, and lift somebody's hat with every kite.	一径七弯，弯弯有亭。亭亭放鸢，每鸢必勾走一顶帽子。
+A temple under the water	沉钟水寺
+A temple under the water 沉钟水寺	沉钟水寺
+The lake took the temple long ago, bell and all, and they went on living in it. The walls stand to their knees in black water. One causeway is dry. It is not always the same one.	湖水早已吞没古寺，连钟一并沉下，僧众却照住不误。墙垣半没于黑水，唯有一堤可行，且未必总是同一条。
+The palace of the long stair	天衡九阶
+The palace of the long stair 天衡九阶	天衡九阶
+Nine gates on one straight line, and the great hall at the top, exactly in the middle. Everything has its answer on the other side, down to the lamps. They check.	九门一线，大殿居中踞顶。左右一一相称，连灯盏亦然。他们时常查验。
+A cloister in the snow	雪庭鹤观
+A cloister in the snow 雪庭鹤观	雪庭鹤观
+A round cloister about a round pool that never freezes. Cranes stand in it on one leg, novices beside them, also on one leg. Nobody has said for how long.	圆廊环抱圆池，池水终年不冻。白鹤单足立于池中，女弟子亦单足立于鹤旁。要立多久，无人提起。
+The academy round its inkstone	砚池书院
+The academy round its inkstone 砚池书院	砚池书院
+Four courts about a square black pool where three hundred years of students have washed their brushes. Nothing lives in it, but it is said to know a good deal.	四院环抱一方墨池，三百年来学子皆在此洗笔。池中无鱼，据说却颇有学问。
+A palace shaped like the last moon	无夜残月
+A palace shaped like the last moon 无夜残月	无夜残月
+A crescent of lamps round a black lake, lit at dusk and never put out. The sky above it has not been dark since the palace was built. The stars have complained.	万灯成月牙，环抱一泓黑湖，黄昏点起，从不熄灭。自宫成之日，此处夜空未曾暗过，群星颇有怨言。
+The mouth of the mountain	饕山巨口
+The mouth of the mountain 饕山巨口	饕山巨口
+The road goes in between the teeth. Nobody has filed them down, and nobody has explained them either. Behind them there is a throat, and at the end of it a very large dining hall.	山路自巨齿之间入内。无人磨平过，亦无人解释过。齿后是咽喉，咽喉尽处，是一座极大的膳堂。
+A web of red lanes	千丝罗网
+A web of red lanes 千丝罗网	千丝罗网
+Eight lanes run out from one small house, and rings of lanes tie them together. Whoever steps on one is felt in the middle.	八条红巷自一座小屋放射而出，环巷相连。踏上任何一条，中央之人便有所觉。
+One court and a crack in the bell	破钟小寺
+One court and a crack in the bell 破钟小寺	破钟小寺
+A yard, a hall, and a bell tower that leans a little further every year.	一院、一殿，还有一座年年都更歪些的钟楼。
+Lamps down a dark hollow	夜灯飞蛾
+Lamps down a dark hollow 夜灯飞蛾	夜灯飞蛾
+A hollow so deep in the trees that it is evening there at noon, with a lamp every four steps.	林谷幽深，正午亦如黄昏，四步一灯。
+Both banks of a ferry	柳渡两岸
+Both banks of a ferry 柳渡两岸	柳渡两岸
+Half the school lives on this side and half on the other, and the ferry is the only place where they all meet.	门人一半居此岸，一半居彼岸，唯有渡船上方能聚齐。
+A garden in the shape of a gourd	葫芦药圃
+A garden in the shape of a gourd 葫芦药圃	葫芦药圃
+Two round gardens, a small one above a large one, with a waist between them just wide enough for a doctor.	两座圆圃，上小下大，中间的腰身恰容一位郎中通过。
+A very square place	方正砖城
+A very square place 方正砖城	方正砖城
+Square walls, square yard, square halls, all measured twice. The masons apologise for the round well.	方墙、方院、方堂，皆丈量两遍。泥瓦匠为那口圆井深表歉意。
+Roofs under the trees	狐尾林寨
+Roofs under the trees 狐尾林寨	狐尾林寨
+Nine huts in the wood, no two facing the same way, and between them paths too narrow for boots. The ones that wear boots walk round.	林中九屋，朝向各不相同，其间小径窄得容不下靴子。穿靴子的，便绕着走。
+Lanes that lead back to themselves	乌巢鬼市
+Lanes that lead back to themselves 乌巢鬼市	乌巢鬼市
+Open from midnight to cockcrow. Everything here fell off a cart, and some of it fell off its owner. There is one way in and nobody will say how many ways out.	子夜开市，鸡鸣即散。所售皆是车上掉落之物，有些则是从物主身上掉落的。入口仅一处，出口几何，无人肯言。
+One tower in a crack of the rock	一线静楼
+One tower in a crack of the rock 一线静楼	一线静楼
+A crack in the cliff, one person wide. At the end of it stand a tower with no windows and a very clean floor.	崖间一线，仅容一人。尽头立着一座无窗之楼，地板极为洁净。
+The river has left its bed 大水	大水：江河改道
+A sickness is going from door to door 时疫	时疫：时疫挨家挨户蔓延
+Bandits have taken the road 匪患	匪患：匪徒占了官道
+Something large is walking at night 妖兽	妖兽：夜有巨物出没
+A new vein has been struck 矿脉	矿脉：新矿脉现世
+A pillar of light stands over the hills 异宝	异宝：山间光柱冲天
+Two great houses are marrying 联姻	联姻：两大世家联姻
+Someone is buying shadows 邪修	邪修：有人收买影子
+It has not rained since spring 大旱	大旱：自春以来滴雨未落
+A great debate has been called 论道	论道：高人设坛论道
+The roads are full of people with bundles 流民	流民：流民塞道
+A tomb has opened its own door 古墓	古墓：古墓自开
+A wandering sword takes on all comers 斗剑	斗剑：游方剑客设擂
+The wandering market has pitched its tents 集市	集市：游方集市扎营
+%s, %s. %d days left, %d hours away.	%s，%s。尚余 %d 日，路程 %d 小时。
+%d days left. Choose "Settle it" below to help.	尚余 %d 日。欲出手相助，请在下方选「前往处置」。
+%s, in flower	%s，繁盛
+%s, at peace	%s，安宁
+%s, uneasy	%s，不安
+%s, suffering	%s，困苦
+%s, in ruins	%s，凋敝
+Led by the %s. Seats here: %s.	由%s主导。州中宗门：%s。
+Led by the %s.	由%s主导。
+A great sect is said to live here. Nobody we know has met it.	据传此州有一大宗，相识之人皆未曾见过。
+%d of %d places known.	已探明 %d 处，共 %d 处。
+%d of %d places known. Short of %s.	已探明 %d 处，共 %d 处。此州缺%s。
+Provinces in flower pay more for a cart, and pay best for what they lack. Settle what troubles them, and the sect that leads there will remember it.	繁盛之州，货价更高；所缺之物，出价尤厚。替一州平定祸患，州中主事之宗自会记在心上。
+About %d people, %d%% of the mountain built.	门人约 %d，山门已建成 %d%%。
+Nothing is happening there now	那里眼下并无大事
+ to see what can be done	前去处置
+Our people have set foot in %s.	本门弟子踏入%s。
+Our people have set foot in %s %s.	本门弟子已踏足%s（%s）。
+The %s has opened for us. %s now lies a few hours from home.	%s已为本门开启。自此%s距山门不过数个时辰。
+News from %s: %s, near %s.	%s传来消息：%s，就在%s附近。
+%s came to %s too late. It is over.	%s赶到%s时，为时已晚，事情已了。
+%s did what they could at %s, and it was not enough.	%s在%s已尽全力，终究未能如愿。
+%s takes the high seat.	%s接掌门户。
+The %s has raised a new hall on its mountain.	%s在山中新起了一座殿宇。
+What we did at %s	我等在%s所为
+We helped in %s	本门曾在%s相助
+%s of the %s has gone behind a stone door and will not come out in this life. %s takes the high seat.	%s（%s）已封石门，此生不再出关。由%s接掌门户。
+%s of the %s failed the thunder, and was seen to smile about it. %s takes the high seat.	%s（%s）渡劫未成，据说临终含笑。由%s接掌门户。
+%s of the %s has laid down the seal and taken up fishing. %s takes the high seat.	%s（%s）卸下掌门印，改行垂钓去了。由%s接掌门户。
+%s of the %s did not wake up. The tea was still warm, and is being looked into. %s takes the high seat.	%s（%s）一睡不起。茶尚温热，正在查验。由%s接掌门户。
+%s of the %s rose in a pillar of light, and forgot to say who comes next. %s takes the high seat.	%s（%s）于光柱中飞升，忘了交代由谁接任。由%s接掌门户。
+the river has left its bed	江河改道
+a sickness is going from door to door	时疫挨家挨户蔓延
+bandits have taken the road	匪徒占了官道
+something large is walking at night	夜有巨物出没
+a new vein has been struck	新矿脉现世
+a pillar of light stands over the hills	山间光柱冲天
+two great houses are marrying	两大世家联姻
+someone is buying shadows	有人收买影子
+it has not rained since spring	自春以来滴雨未落
+a great debate has been called	高人设坛论道
+the roads are full of people with bundles	流民塞道
+a tomb has opened its own door	古墓自开
+a wandering sword takes on all comers	游方剑客设擂
+the wandering market has pitched its tents	游方集市扎营
+%s: our people built a dyke overnight, and stayed for breakfast.	%s：本门弟子连夜筑堤，还留下用了早饭。
+%s: the water went down by itself, and took the harvest with it.	%s：大水自行退去，连收成一并带走。
+%s: the last sick child asked our healers when they would come again.	%s：最后一名病愈的孩子问医修，何时再来。
+%s: it burned itself out. There are many white ribbons on the doors.	%s：疫病自行散尽，家家门上多挂白绫。
+%s: the bandits have found other work, most of them as witnesses.	%s：匪徒都已改行，大半做了人证。
+%s: the bandits have bought a house and call themselves a guild now.	%s：匪徒置了宅院，如今自称商会。
+%s: it is asleep under a hill now, and the hill has been told.	%s：它已被镇在山下沉睡，山也已知会过了。
+%s: it went back where it came from, much fatter.	%s：它回了来处，胖了许多。
+%s: we showed them how to share it, and took our share for the trouble.	%s：本门教他们如何均分，也收下应得的一份。
+%s: the strongest took it, as usual.	%s：照例归了最强者。
+%s: our people came back tired, singed, and with something wrapped in a coat.	%s：本门弟子归来，疲惫焦黑，衣中却裹着一物。
+%s: somebody else found what was under the light.	%s：光下之物，已为旁人所得。
+%s: our gift was the second best, which was exactly right.	%s：本门贺礼位列第二，恰到好处。
+%s: they were married without us, and it rained.	%s：婚礼未等本门便已礼成，当日有雨。
+%s: the shadows were given back. One or two got the wrong one.	%s：影子悉数归还，有一两人领错了。
+%s: he moved on when nobody had any left to sell.	%s：待到无影可卖，他便去了别处。
+%s: it rained on the third day, on everyone but the rain dancers.	%s：第三日天降甘霖，独独没淋到祈雨之人。
+%s: the wells are dry, and the young people have gone to the cities.	%s：井水干涸，年轻人都进了城。
+%s: our speaker won by saying nothing at the right time.	%s：本门之人适时一言不发，竟而得胜。
+%s: they ended it when the wine ran out.	%s：酒尽方散。
+%s: most of them found a village. A few found us.	%s：多数人寻得村落安身，少数人寻到了本门。
+%s: they walked on, into somebody else's province.	%s：他们继续前行，去了别的州。
+%s: the door is shut again, and what was behind it has been thanked.	%s：墓门重闭，门后之物亦已谢过。
+%s: the door closed by itself. Nobody counted who was inside.	%s：墓门自行合上，无人清点里头还有谁。
+%s: the hat is ours, and the road home was very merry.	%s：斗笠归了本门，归途一路欢声。
+%s: after thirty wins the stranger yawned and went south.	%s：三十胜后，那人打了个哈欠，往南去了。
+%s: we bought something useful from a woman with three elbows.	%s：从一位生有三个手肘的妇人处买得好物。
+%s: in the morning there was only trampled grass.	%s：次日清晨，只余一地踏平的青草。
+Thriving	兴旺
+%s, thriving	%s，兴旺
+Those one hears of	知名人物
+copying	抄经
+%d hours of copying	抄经 %d 小时
+Headwear	头冠
+Body	衣甲
+Hands	护手
+Belt	腰带
+Feet	鞋履
+sabre	刀
+saber	刀
+heavy sword	重剑
+twin blades	双刃
+halberd	戟
+staff	棍
+axe	斧
+long whip	长鞭
+bow	弓
+flying darts	飞刀
+zither	琴
+judge's brush	判官笔
+parasol	伞
+flying sword	飞剑
+crown	冠
+helm	盔
+bamboo hat	斗笠
+bright plate	明光甲
+silk undercoat	丝甲
+hide coat	皮甲
+gauntlets	铁手
+bracers	护腕
+hand wraps	缠手
+silk sash	丝绦
+jade belt	玉带
+pouch belt	蹀躞带
+boots	靴
+cloud shoes	云履
+straw sandals	草鞋
+Hundred and Eight Beads	百八念珠
+Seal That Turns the Sky	翻天印
+Little Pagoda	玲珑塔
+Lamp That Waits Up	长明灯
+South-Pointing Spoon	司南
+Half a Jade Ring	半璧玦
+Rope for Immortals	缚仙索
+The hundred arms 百兵谱, %d of %d	百兵谱（已录 %d / %d）
+The hundred arms 百兵谱	百兵谱
+The hundred arms	百兵谱
+Finds the gap: critical blows +6%	专寻破绽：暴击 +6%
+One blow in four leaves a wound that goes on bleeding	四击之中有一击，创口血流不止
+Slow and terrible. One blow in four knocks them out of step	势沉而缓。四击之中有一击，震得对手身形大乱
+Two edges, no pause between them	双刃连环，绵绵不绝
+Reaches past a friend's shoulder	越过同门肩头，亦可伤敌
+Three blows in ten also catch whoever stands beside	十击之中有三击，波及近旁之敌
+Quick at both ends. One blow in five knocks them out of step	两头皆快。五击之中有一击，震得对手身形大乱
+Hits a third harder while they are still fresh	对手气血尚盛之时，出手重三成
+Three blows in ten knock them out of step	十击之中有三击，震得对手身形大乱
+Reaches far, and every blow makes them slower	所及甚远，每中一鞭，对手便迟滞一分
+Strikes from five tiles away	五格之外取人
+Strikes from four tiles away. Two in five are poisoned	四格之外取人。五刀之中有两刀淬毒
+Its wind reaches three tiles	扇风可及三格
+Its notes reach three tiles, through any armour of nerves	音可及三格，再硬的胆气也挡不住
+Every second chord also finds whoever stands beside	两响之中有一响，波及近旁之敌
+Strikes at the points. One blow in ten holds them still for a breath	专打穴道。十击之中有一击，定其身形一息
+Turns one blow in seven aside	七击之中可挡开一击
+Flies five tiles, and hits 2% harder for each point of Qi Sense	御剑五格，灵识每多一点，伤敌便重 2%
+cold iron	寒铁
+Never takes the warmth of the hand	久握而不温
+red copper	赤铜
+Glows a little before a fight	临战之前，微微发红
+fallen iron	陨铁
+It fell a long way, and hits like it	自九天而坠，击人亦如是
+dark gold	玄金
+Heavy to lift, hard to argue with	提之极重，与之难辩
+thunderstruck wood	雷击木
+Lightning has been here once and remembers	天雷来过一回，它还记得
+ironwood	铁木
+Sinks in water, and does not burn	入水则沉，入火不燃
+old beast bone	老妖骨
+Whatever it belonged to died angry	其主临死，余怒未消
+dragon-fish horn	蛟角
+Fights hardest with its back to a wall	越是绝境，越是凶狠
+ice silk	冰蚕丝
+Ten years of a cold and patient worm	寒蚕十载，方得此丝
+cliff spider silk	崖蛛丝
+Weighs nothing and forgives nothing	轻若无物，缠上便休想脱身
+sunbird down	金乌绒
+Warm on the coldest night	至寒之夜，犹有余温
+star clay	星泥
+Dug where a star went in	掘自星坠之处
+No Mercy	破军
+Back to the Wall	绝境
+Wave after Wave	叠浪
+Standing Stone	磐石
+Bramble	荆棘
+Full Granary	廪实
+Swallow	轻燕
+Long Road	远行
+Hidden Spring	灵泉
+Willing Ox	勤牛
+Willow Water	柳露
+Quick River	疾流
+Shut Door	阖户
+Asks the Sky	问天
+Crane's Years	鹤寿
+Clean Hands	净手
+One More Step	登阶
+Eight Hundred Terraces	千畴
+What the first farmers of the red hills were buried in	红土丘上第一代农人的殓衣
+Those Who Kept the Gate	守关
+Forty soldiers, one pass, one winter	四十卒，一座关，一个冬天
+White on white. One sees the eyes first	白上着白，先见其目
+Night Ferry	夜渡
+The ferrymen never say who gave them these	何人所赠，摆渡人从不肯说
+Ember Watch	守烬
+They sit by a fire that must not go out	守着一炉不可熄灭之火
+Red Procession	红妆
+Sewn for a wedding that became a battle	本为喜宴所缝，喜宴却成了战场
+Hundred Herbs	百草
+Every pocket still smells of something bitter	每只衣袋里，都还留着一缕苦香
+Ten Years at a Window	寒窗
+Patched at the elbows, by moonlight	肘上补丁，月下所缝
+The Level Verdict	天衡
+Judges wore it, and so did those who came for judges	判官穿它，来取判官性命的人也穿它
+Awake at Dawn	闻鸡
+For people who are already training when the cock crows	鸡鸣之时，早已起舞之人所着
+Plum Rain	梅雨剑
+It was made in the wet month and has never been quite dry.	铸于梅雨时节，至今未曾干透。
+Evenfall	薄暮剑
+Its owner fought only at dusk, so as to be home for supper.	其主只在黄昏与人动手，好赶回家吃晚饭。
+Second Thought	三思剑
+Drawn slowly on purpose.	有意拔得慢些。
+The Honest Butcher	庖丁刀
+Nineteen years of oxen, and the edge like new.	解牛十九年，刀刃若新发于硎。
+Autumn River	秋水刀
+Leaves that touch it upstream arrive in two halves.	上游落叶触之，流到下游已成两半。
+Red Letter	朱批刀
+A magistrate's, from the days when they signed in person.	某位县令的佩刀，那时节判了斩，是要亲自动手的。
+Threshold	门槛
+Two people carry it in. One carries it out.	两人抬进门，一人提出门。
+No Edge at All	无锋
+Great skill needs no cleverness, and this one has none.	大巧不工，它是半点巧也没有。
+Mandarin Ducks	鸳鸯刀
+Lost separately twice. They found each other both times.	两度失散，两度重逢。
+Swallows Before Rain	双燕
+They fly low, and then it pours.	燕子低飞，骤雨便至。
+Pear Blossom	梨花枪
+One sees the petals. Nobody sees the point.	人人见得梨花，无人见得枪尖。
+The Long Way Round	迢迢
+It has been to every border and come back from each.	四方边关走遍，次次都回来了。
+First Tooth	乳虎
+A boy of twelve held a bridge with it.	十二岁的少年，凭它守住了一座桥。
+Painted Halberd	画戟
+The best fighter under heaven, and the worst friend, carried it.	持此戟者，武艺天下第一，交情天下倒数第一。
+Crescent over the Pass	关山月
+It hung in a gatehouse for ninety years, and swung by itself on some nights.	悬于关楼九十年，有些夜里会自己摆动。
+As One Wishes	如意棍
+It was a pillar once, and got bored.	从前是根柱子，后来待腻了。
+The Kitchen Monk's Pole	烧火棍
+Black at one end from forty years under a pot.	在灶下烧了四十年，一头漆黑。
+Green Bamboo	打狗棒
+Handed from beggar to beggar. No dog has ever forgiven it.	乞儿代代相传，天下之狗，无一肯原谅它。
+Three Strokes	三板斧
+Its owner knew three moves. Nobody stayed for a fourth.	其主只会三招，也没人留下来等第四招。
+Sky Opener	开山斧
+There used to be a mountain in the way.	从前这里挡着一座山。
+The Moon's Woodcutter	伐桂斧
+The tree always heals. So does whoever swings it.	树创随合，挥斧之人亦然。
+Winter Melon	瓮金锤
+Carried by a thin young man whom nobody moved.	持锤的是个瘦弱少年，从无人能撼他分毫。
+Morning Drum	晨鼓
+A temple woke to it. So did the bandits.	一寺僧人闻之而起，山贼亦然。
+Nine Dragon Tail	九节龙尾
+Nine joints, nine opinions.	九节，九个主意。
+The Oxherd's Whip	牧牛鞭
+It never touched the ox.	从未落到牛身上。
+Sun Taker	落日弓
+There used to be more suns.	从前天上不止一个太阳。
+Goose Feather	惊鸿弓
+The goose fell before the string was let go.	弦未放，雁先落。
+The Huntress of Ash Hill	灰岭猎弓
+Every notch is a winter that somebody ate through.	每一道刻痕，都是有人熬过去的一个冬天。
+Pear Rain Needles	暴雨梨花针
+Twenty-seven at once. It has been counted only from the inside.	一发二十七枚。数清过的人，都是用身子数的。
+Eleven Old Coins	十一枚旧钱
+There were twelve. One paid for a drink.	原有十二枚，一枚换了酒。
+Plantain Leaf	芭蕉扇
+One wave for wind, two for rain, three to be left alone.	一扇生风，二扇落雨，三扇图个清静。
+No Comment	莫谈
+Written on both sides, and it answers both kinds of question.	两面都有字，两种问话都答得上。
+Plums Fall in the River City	江城落梅
+Whoever hears it thinks of a house they no longer have.	闻者无不想起一处再也回不去的宅子。
+High Mountain, Running Water	高山流水
+One friend understood it. When they died, the player broke the strings. Someone mended them.	知音只有一人。知音既逝，抚琴者断弦，后来有人把弦续上了。
+Charred Tail	焦尾
+Pulled out of a cooking fire by a man who heard the wood sing.	有人听见灶中之木作响，自火里抢了出来。
+Book-keeper of the Dead	判官笔·生死簿
+It crosses out names. The ink is patient.	专勾姓名。墨是等得起的。
+Flying White	飞白
+The strokes where the brush runs dry are the deep ones.	笔枯墨尽之处，方是入骨之笔。
+Broken Bridge	断桥伞
+Lent to a stranger in the rain, who came back a thousand years later to return it.	雨中借与陌路人，千年之后，那人前来还伞。
+Tip of the Green Reed	青萍剑
+Great winds begin here, they say, and point at it.	人言大风起于此处，说着便指向它。
+The Sixteenth Night	既望剑
+A full moon is for poets. The night after is for this.	满月归诗人，十六夜归它。
+Phoenix Wings	凤翅盔
+A general wore it at the front, where everybody could see.	大将戴着它立于阵前，人人都看得见。
+The Hat He Handed Back	挂冠
+He hung it on the gate and went home to his chrysanthemums.	挂冠于城门，归去种菊。
+Alone on the Cold River	寒江笠
+An old man fished in the snow under it, and caught the snow.	老翁戴笠独钓江雪，钓得一江雪。
+Gold Thread Coat	金缕衣
+Thinner than a letter. No letter has ever stopped a spear.	薄过一纸书信，可书信从没挡住过枪。
+The Coat That Floats	藤甲
+Good against everything but fire. Ask three thousand people.	除了火，什么都不怕。那三千人最是清楚。
+Bright Light	明光铠
+At noon nobody can look at whoever wears it.	正午时分，无人能直视着甲之人。
+Iron Sand Palms	铁砂掌
+Three years in a bucket of hot sand, and then these.	热砂桶里插了三年，方配戴它。
+Thousand Miles before Supper	神行靴
+Two charms are sewn into the soles. Do not take them off while they run.	靴底缝着两张甲马。它跑着的时候，切莫脱下。
+Cloud Climbers	步云履
+The last step is always the one that is not there.	最后一级，总是不存在的那一级。
+Nine Rings	九环蹀躞带
+A knife, a flint, a whetstone, and six more things for places without a shop.	小刀、火石、砺石，另有六样，专为没有铺子的地方预备。
+Clumsy with it	生疏
+Knows it	入门
+At home with it	纯熟
+Part of the arm	化境
+Little Ache	小疼
+Old Third	老三
+Plum Stone	梅核
+Sparrow	麻雀
+Uncle Rust	锈叔
+Nine Lives	九命
+Hush	噤声
+Winter Radish	冬萝卜
+Knot	疙瘩
+Moth	飞蛾
+Second Bowl	添碗
+Grandfather Cough	咳爷爷
+Loose Thread	线头
+%d pieces of gear came out of it with dents. The forge or the armour room puts that right by itself.	此战之后，%d 件装备受损。有炼器房、制甲房，自会修好。
+One piece of gear came out of it with a dent. The forge or the armour room puts that right by itself.	此战之后，一件装备受损。有炼器房、制甲房，自会修好。
+Nobody dares to put it in a fire	无人敢将它投入炉火
+It cannot take more	已淬至极限
+%s has been through the fire %d times, and can take no more. It rings like a bell.	%s历经 %d 次淬炼，已至极限，叩之如钟。
+Nobody dares to write on it	无人敢在其上落笔
+A mortal tool holds no inscription	凡器承不住铭文
+%s lies in %s's hand and will not say a word.	%s落在%s手中，一言不发。
+%s in %s has made its peace with %s.	①与③终于言和，自②中应了一声。
+It spoke to me	它同我说话了
+%s woke in my hand	%s在我手中醒来
+%s hummed all night. In the morning it had a voice, and answers to %s. It will hit harder for %s, and for nobody else.	%s嗡鸣一夜，天明时已生器灵，名唤「%s」。它只肯为%s出力，旁人休想。
+Somewhere in the world again	又流落世间
+Nobody here has seen it	门中无人见过
+Made with %s	掺有%s
+One dent	略有磕损
+Badly dented	损伤颇重
+Close to breaking	几近碎裂
+Its spirit answers to %s	器灵名唤「%s」
+Every family of weapon fights in its own way, and every part of the body can wear something. The book fills as pieces pass through our hands.	十八般兵刃，打法各不相同；周身上下，皆可披挂。凡经手之物，都会录入谱中。
+Seen: %d of %d	已录：%d / %d
+Named	名器
+Sets	套装
+Materials	灵材
+Fifty pieces have a name of their own, and there is one of each. Ruins, lairs, market stalls and beaten enemies may have them.	世间有名器五十件，件件独一无二。遗迹、妖巢、坊市货摊、败军之将，皆可能藏有。
+Born for it: %s.	天生合手：%s。
+No piece of it has come through our hands yet.	尚无一件经手。
+Worn by: %s.	穿戴者：%s。
+The armour room follows this pattern	制甲房正照此图样缝制
+Sew by this pattern	照此图样缝制
+%d pieces: %s.	%d 件：%s。
+What a piece is made of stays with it. Parties find these, beasts leave some behind, and melting a piece gives them back.	以何物炼成，便终身带着何物之性。外出可寻得，妖兽身上偶有遗落，熔炼装备亦可取回。
+The armour room sews	制甲房缝制
+What is missing	缺什么缝什么
+Use rare materials	动用灵材
+Pattern: %s.	图样：%s。
+Rare material	灵材
+Part of a set: %s.	套装：%s。
+Temper it 淬炼, %d of %d, %d%%	淬炼（%d / %d，成算 %d%%）
+It took. The note is higher now.	成了。叩之，其声更清越了。
+The fire took a step back out of it.	火候过了，退回一重。
+Nothing. The steel is still thinking about it.	毫无动静。它还没想明白。
+From here on, a failure costs a step.	自此往后，失手便退一重。
+Write on it 铭文, %d of %d	铭文（%d / %d）
+Take the dents out	修复损伤
+Three inscriptions, one may stay	三道铭文，只留其一
+It is full. The new one takes the place of %s.	铭文已满。新铭将取代「%s」。
+It is full. The new one takes the place of the oldest, %s.	铭文已满。新铭将取代最早的「%s」。
+Leave it as it was	保持原样
+Born for the %s. They learn it twice as fast.	天生合手：%s。习练此兵，事半功倍。
+%s, %d pieces	%s（%d 件）
+Through the fire once	淬炼一重
+Through the fire %d times	淬炼 %d 重
+The anvil can temper it, write on it and mend it. Build %s first.	有了砧台，方可淬炼、铭文、修复。须先建%s。
+sealed	封脉
+At the assembly: %s leads all sects until the next assembly: %d for it, %d against. It is settled so.	万宗大会：下届大会之前，由%s统领万宗：赞同 %d 票，反对 %d 票。就此议定。
+At the assembly: %s leads all sects until the next assembly: %d for it, %d against. It is put away again.	万宗大会：下届大会之前，由%s统领万宗：赞同 %d 票，反对 %d 票。此议作罢。
+I met %s at our gate, and they bowed first	我在山门前遇见%s，对方先行了礼

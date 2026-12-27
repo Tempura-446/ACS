@@ -11,7 +11,7 @@ const SEASON := {
 	"Winter": {"rice": 1.35, "herbs": 1.3, "wood": 1.25, "hide": 1.25}, "Autumn": {"rice": 0.78, "wood": 1.1}, "Spring": {"herbs": 0.85, "rice": 1.15},
 	"Summer": {"stone": 0.88, "herbs": 0.9}, "Late summer": {"wood": 0.9, "hide": 0.85},
 }
-const MAKES := {"iron": "ore", "reed": "herbs", "cinder": "pills", "moss": "stone", "kite": "wood", "veil": "hide"}
+const MAKES := {"iron": "ore", "reed": "herbs", "cinder": "pills", "moss": "stone", "kite": "wood", "veil": "hide", "crane": "herbs", "ink": "wood", "silk": "hide", "night": "pills", "scale": "ore", "maw": "stone"}
 const NEWS := [
 	["Floods below Salt Bridge have drowned the rice", "rice", 1.6], ["A bumper harvest: carts are queueing at every mill", "rice", 0.6],
 	["Something large has moved into the forest. Nobody is felling", "wood", 1.6], ["A new seam at Glass Gully has made ore cheap", "ore", 0.6],
@@ -217,7 +217,7 @@ static func worth(g: Dictionary, s: Dictionary, cart: Dictionary, party: Array) 
 
 ## A party reaches the place it was sent to trade with.
 static func sell_cargo(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
-	var v := worth(g, s, t.cargo, t.party)
+	var v := worth(g, s, t.cargo, t.party) * Nine.trade(g, s, t.cargo)
 	for k: String in t.cargo: _nudge(g, k, pow(0.97, t.cargo[k] / GOODS[k].lot))
 	t.taking = v
 	t.cargo = {}
@@ -285,7 +285,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 ## The plainest piece that will do.
 static func _piece(g: Dictionary, o: Dictionary) -> Dictionary:
 	var best := {}
-	for it: Dictionary in g.vault: if it.slot == o.what and it.tier >= o.n and not it.get("unique", "") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
+	for it: Dictionary in g.vault: if Arms.family(it.slot) == o.what and it.tier >= o.n and not it.get("unique", "") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
 	return best
 
 static func accept(g: Dictionary, o: Dictionary) -> void:

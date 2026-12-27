@@ -7,8 +7,8 @@ Start when the interface refresh is on `main`. Both touch the page around the ma
 
 ## How it works
 
-The world is **392 x 430 units**, and every place in every saved game stands somewhere on it, so that never changes. The
-view shows all of it, or up to three times closer. The land grows with the view; signs and names grow more slowly, so there
+Since 0.30.0 the world is **784 x 860 units** (`RegionMap.SIZE`), nine provinces with home in the middle, and every place in every saved
+game stands somewhere on it. The view opens at twice the size of the whole, and goes up to six times closer. The land grows with the view; signs and names grow more slowly, so there
 is more room between them the closer one looks.
 
 | Function | Draws | Where 0, 0 is |
@@ -36,6 +36,12 @@ Keep these names and arguments. Inside, everything may change.
 `skies` has `kind` (`rain`, `storm`, `snow`, `fog`), `at`, `size` (radius) and `heavy` (0 to 1 as it gathers and thins).
 What comes for us must be told from the rest at a glance, and names must stay readable under any sky.
 
+## The nine provinces
+
+`ui/province_art.gd` came with 0.30.0 and is yours as well: the borders and the names over the land. Each province in `Nine.LANDS` has a
+temper of its own that the land could show: snow in 霜州, black gorges in 夜州, lakes in 泽州, the sea in 溟州, red earth in 炎州, mulberry in
+绯州, mines in 铁州, bare rock in 岩州. `Nine.at(point)` says which province a point lies in.
+
 ## What the facts say
 
 `RegionMap.facts()` has all of it. For each place: `at`, `kind`, `land`, `known`, `town`, `sect`, `el` (the sect's
@@ -60,8 +66,9 @@ Each replaces what the code draws. Until it is there, the drawing stays.
 
 | Name | Size | What it is |
 | --- | --- | --- |
-| `region/land.png` | 392 x 430 | The whole land, for every game. It may be delivered at up to four times the size, 1568 x 1720. Places only ever stand on the 23 spots in `Region.SPOTS`, with home at `Region.HOME`, so one painting can leave clearings there. Which place stands on which spot differs from game to game. |
+| `region/land.png` | 784 x 860 | The whole land, for every game. It may be delivered at up to twice the size, 1568 x 1720. Places stand at the spots in `Region.SPOTS` (moved by `Nine.SHIFT`), `Nine.PLACES`, `Nine.SEATS` and `Nine.LODGES`, give or take twenty units, with home at `Region.HOME`, so one painting can leave clearings there. Which place stands on which spot differs from game to game. |
 | `lands/<land>.png` | 72 x 56 | A patch of ground laid under a place, middle at (36, 28), soft edges, transparent |
+| `sites/<sort>.png` | 44 x 44 | The places new in 0.30.0: `city`, `ferry`, `abbey`, `spring`, `pass`, `hermit`, `isle`, `wood`, `cave`, `field`, `den`, `gate`, and `lodge` for the small sects. Without one, the sign of the older kind is shown |
 | `sites/<kind>.png` | 44 x 44 | The sign of a place, foot at (22, 30), transparent |
 | `sites/seat-<sect>.png` | 44 x 44 | The seat of one sect. `tools/slots.gd` lists the names |
 | `region/cart.png`, `envoy.png`, `army.png`, `tide.png` | 32 x 32 | Those on the road, walking right, foot at (16, 26), transparent. The game mirrors them. |

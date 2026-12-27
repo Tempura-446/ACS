@@ -115,6 +115,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	if d.heart >= 0: add.call(effects(g.arts[d.heart], 100.0, d))
 	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id], d))
 	if d.path: add.call(Data.PATHS[d.path])
+	add.call(Arms.sums(d))
 	add.call(Laws.sums(d))
 	add.call(Flesh.sums(d))
 	add.call(Golden.sums(d))

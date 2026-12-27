@@ -36,7 +36,10 @@ static func upgrade(g: Dictionary) -> void:
 	if g.has("rivalry"):
 		g.sects.iron.rel -= g.rivalry * 12
 		g.erase("rivalry")
-	if not g.has("region"): g.region = Region.fresh(g)
+	if not g.has("region"):
+		g.region = Region.fresh(g)
+		Nine.grow(g, true)
+	Nine.grow(g)
 	if not g.has("me"): g.me = Master.fresh(g)
 	for k: Array in [["hard", 1], ["vault", []], ["board", []], ["children", []], ["wars", []], ["bout", {}], ["band", {}], ["fame", 0], ["crafted", 0], ["written", 0], ["tasks_done", 0], ["next_thief", g.time + 9 * Data.DAY],
 		["smith", {"weapon": 1, "armor": 1, "fine": 0}], ["rules", {"roam": true, "elders": true, "borrow": true, "shop": true}], ["cup", {"next": 0, "who": -1, "won": 0, "titles": 0}],
@@ -55,6 +58,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Arms.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)
 	Aegis.fresh(g)
@@ -119,6 +123,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not g.has("throne"): Throne.setup(g)
 	if not g.has("envoys"): Envoys.setup(g)
 	if not g.has("concord"): Concord.setup(g)
+	for k: String in Concord.SMALL: if not g.concord.small.has(k): g.concord.small[k] = {"lord": "", "trust": 50.0, "warm": 10.0, "gift": -99999, "ask": 0}
 	if not g.has("lessons"):
 		g.lessons = {}
 		if g.time > Data.DAY: Steward.catch_up(g)
@@ -250,6 +255,9 @@ static func step(g: Dictionary) -> void:
 			Lineage.daily(g)
 			Tenets.daily(g)
 			Concord.daily(g)
+			Far.daily(g)
+			Rivals.daily(g)
+			Nine.daily(g)
 			Board.daily(g)
 			Cup.daily(g)
 			Endless.daily(g)
@@ -267,6 +275,7 @@ static func step(g: Dictionary) -> void:
 			Dawn.daily(g)
 			Stats.daily(g)
 			Titles.daily(g)
+			Arms.daily(g)
 			Kin.daily(g)
 			Demonic.daily(g)
 			Souls.daily(g)
