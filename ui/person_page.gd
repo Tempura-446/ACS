@@ -24,6 +24,7 @@ func talk(d: Dictionary) -> void:
 		b.disabled = not Lives.can_say(g, d, w)
 		say.append(b)
 	body.add_child(h.flow(say))
+	h.self_.hands(d)
 	body.add_child(h.section(Lives.loyal_text(d)))
 	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))
 	body.add_child(h.reasons(d.notes.filter(func(n: Array) -> bool: return n[1] != 0)))

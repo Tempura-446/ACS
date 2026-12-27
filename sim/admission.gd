@@ -20,7 +20,7 @@ static func days_left(g: Dictionary) -> int:
 	return YEAR - int(g.time / Data.DAY) % YEAR
 
 static func trials(g: Dictionary) -> int:
-	return 4 + Person.everyone(g).filter(func(d: Dictionary) -> bool: return d.rank == 3).size()
+	return 4 + Person.everyone(g).filter(func(d: Dictionary) -> bool: return d.rank == 3 and not Myself.is_me(d)).size()
 
 ## Someone off the road. No two are alike: some have no gift at all, some have one great one, a few have everything.
 static func applicant(g: Dictionary) -> Dictionary:

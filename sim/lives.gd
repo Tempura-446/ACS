@@ -30,6 +30,7 @@ static func age(g: Dictionary, d: Dictionary) -> int:
 
 ## Loyalty moves for a reason, and the last few reasons are kept for the player to read.
 static func loyalty(g: Dictionary, d: Dictionary, v: float, note: String) -> void:
+	if d.get("me", false): return
 	if v > 0 and (note.contains("master") or note.contains("Raised")): d.heard = g.time
 	d.loyal = clampf(d.loyal + v, 0, 100)
 	if note:
@@ -107,7 +108,7 @@ static func kept(g: Dictionary, d: Dictionary, kind: String) -> void:
 
 ## Elders sit in chairs, and there are only so many of those.
 static func may_rise(g: Dictionary, d: Dictionary) -> bool:
-	return d.rank < 3 and d.stage >= Data.RANK_STAGE[d.rank + 1] and (d.rank < 2 or Elders.has_seat(g))
+	return not Myself.is_me(d) and d.rank < 3 and d.stage >= Data.RANK_STAGE[d.rank + 1] and (d.rank < 2 or Elders.has_seat(g))
 
 static func promote(g: Dictionary, d: Dictionary) -> void:
 	if not may_rise(g, d): return
@@ -176,7 +177,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 
 static func daily(g: Dictionary) -> void:
 	for d: Dictionary in g.disciples.duplicate():
-		if not g.disciples.has(d): continue
+		if not g.disciples.has(d) or Myself.is_me(d): continue
 		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0) - neglect(g, d), 5, 85), 1.4)
 		if not d.has("heard"): d.heard = g.time
 		if neglect(g, d) >= 8 and d.notes.all(func(n: Array) -> bool: return n[0] != "The master has forgotten me"): loyalty(g, d, -3, "The master has forgotten me")
@@ -202,7 +203,7 @@ static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if absi(hash(mini(a.look, b.look) * 7919 + maxi(a.look, b.look) * 13)) % 100 >= 45: return false
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
 	if a.master == b.id or b.master == a.id or Souls.bars(g, a, b): return false
-	for x: Dictionary in [a, b]: if x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
+	for x: Dictionary in [a, b]: if Myself.is_me(x) or x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
 	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
 
 static func _love(g: Dictionary, d: Dictionary) -> void:

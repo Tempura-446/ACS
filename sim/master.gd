@@ -20,6 +20,8 @@ static func fresh(g: Dictionary) -> Dictionary:
 
 ## Enough of a person for a portrait.
 static func face(g: Dictionary) -> Dictionary:
+	var body := Myself.of(g)
+	if body: return {"look": body.look, "law": body.law, "stage": body.stage, "mood": body.mood, "scars": body.scars, "focus": "balanced"}
 	var el: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if g.me.roots[a] >= g.me.roots[b] else b)
 	var law: String = g.me.get("law", "")
 	if not law: for l: String in Data.LAWS: if Data.LAWS[l].el == el and not Data.LAWS[l].has("lost"): law = l
@@ -48,7 +50,7 @@ static func meet(g: Dictionary, sect: String) -> Dictionary:
 
 ## Whether one of our own may be courted: grown, free, of rank, and no family of the house.
 static func may_court(g: Dictionary, d: Dictionary) -> bool:
-	return d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and not d.get("past", {}).get("raised", false) and not d.traits.has("herbborn") and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
+	return not Myself.is_me(d) and d.rank >= 2 and Lives.age(g, d) >= 22 and d.partner < 0 and not d.get("past", {}).get("raised", false) and not d.traits.has("herbborn") and d.parents.is_empty() and not d.get("spouse", false) and heart(g, d.id).is_empty()
 
 static func notice(g: Dictionary, d: Dictionary) -> void:
 	if may_court(g, d): g.me.hearts.append({"who": d.id, "person": {}, "bond": clampf(d.loyal * 0.3, 5, 28), "state": "met", "since": g.time, "secret": false})
@@ -187,7 +189,7 @@ static func daily(g: Dictionary) -> void:
 		var d := Person.find(g, h.who)
 		if d.is_empty() or h.bond < 50 or g.time - h.since < 5 * Data.DAY or Lives.age(g, d) > 60 or g.children.size() >= 3 or g.children.any(func(c: Dictionary) -> bool: return d.id in c.parents): continue
 		if Rng.chance(g, 0.1):
-			var c := Lives.born(g, d, {"name": g.me.name, "roots": g.me.roots, "stage": 5})
+			var c := Lives.born(g, d, Myself.of(g) if Myself.of(g) else {"name": g.me.name, "roots": g.me.roots, "stage": 5})
 			c.parents = [d.id]
 			c.mine = true
 			Mind.remember(g, d, "child", "%s was born on this mountain" % Lives.short(c), 10)

@@ -361,18 +361,19 @@ static func reveal(g: Dictionary, n: int) -> int:
 
 ## Where someone would go by themselves, and with whom. {} when they would rather not.
 static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
+	if Myself.is_me(d): return {}
 	if not open(g) or g.enemies or g.raid_warned or can_go(d) or d.mission >= 0 or d.job: return {}
 	if g.time - d.roamed < 5 * Data.DAY or d.stage < 1 or d.food < 35 or d.rest < 30: return {}
 	var away: int = g.region.trips.reduce(func(n: int, t: Dictionary) -> int: return n + t.party.size(), 0)
-	if g.disciples.size() < 4 or away >= 1 + (g.disciples.size() + away) / 3: return {}
+	if Person.folk(g).size() < 4 or away >= 1 + (Person.folk(g).size() + away) / 3: return {}
 	var t := Mind.temper(d)
 	var with := {}
-	for o: Dictionary in g.disciples:
+	for o: Dictionary in Person.folk(g):
 		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
 		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
 		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
 	var party := [d]
-	if with and g.disciples.size() >= 5: party.append(with)
+	if with and Person.folk(g).size() >= 5: party.append(with)
 	var best := {}
 	var top := 0.0
 	for s: Dictionary in g.region.sites:

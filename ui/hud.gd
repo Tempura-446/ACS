@@ -90,6 +90,7 @@ var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
 var land := LandPage.new()
+var self_ := MyselfPage.new()
 var court := CourtPage.new()
 var aegis := AegisPage.new()
 var charts := ChartsPage.new()
@@ -228,7 +229,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1005,7 +1006,7 @@ func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
 	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
-		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
+		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("%s. Your name in the world, your heart, and the gate." % Cultivation.title(Myself.of(g)) if Myself.of(g) else "Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
 		if g.disciples.size() > 1:
@@ -1024,10 +1025,10 @@ func show_people() -> void:
 			_rebuild(_sheet_sig.call()))))
 		if g.disciples.size() > 12:
 			body.add_child(flow(["All", "Asking", "Hurt or ill", "No post"].map(func(k: String) -> Control: return chip(k, _who == k, _show_who.bind(k)))))
-			body.add_child(flow(range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], g.disciples.filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
-		var line: Array = g.disciples.duplicate()
+			body.add_child(flow(range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], Person.folk(g).filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
+		var line: Array = Person.folk(g)
 		if _sort: line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return by[2].call(a) > by[2].call(b))
-		var ordered: Array = line if _sort else g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id))
+		var ordered: Array = line if _sort else line.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + line.filter(func(x: Dictionary) -> bool: return not asks.has(x.id))
 		if g.disciples.size() > 12 and _who != "All":
 			ordered = ordered.filter(func(d: Dictionary) -> bool:
 				match _who:
@@ -1093,7 +1094,7 @@ func open_disciple(id: int) -> void:
 			step_btns.append(sb)
 	_open_sheet("person", d.name, func() -> String:
 		if not g.disciples.has(d): return "gone"
-		return str([wide, _tab, d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, d.ill.is_empty(), d.plan.get("kind", ""), d.plan.get("step", 0), _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
+		return str([wide, _tab, self_.sig(), d.stage, d.law, d.focus, d.prio, d.scars, d.moodlets.size(), Cultivation.is_full(d), g.pills, d.ambition_done, d.ill.is_empty(), d.plan.get("kind", ""), d.plan.get("step", 0), _use_pill, d.tree, d.flesh.on, Flesh.ripe(d), person.sig(d), d.wish.get("text", ""), d.wish.get("done", false), d.mem.size(), int(g.time / 100), Trib.ready(g, d)]),
 		func() -> void:
 			if not g.disciples.has(d):
 				if not _go_back(): close_sheet.call_deferred()
@@ -1108,12 +1109,15 @@ func _person_body(d: Dictionary) -> void:
 	ident.add_theme_stylebox_override("panel", Look.well_box(8))
 	ident.add_child(row([Portrait.make(d, 72), col([
 		lab(what, 18, Look.GOLD, true),
-		lab(Data.RANKS[d.rank] + (". %s" % Data.PATHS[d.path].name if d.path else "") + (", \"%s\"" % Titles.full(d) if d.title else ""), 15, Look.TEXT),
+		lab(Myself.rank_text(d) + (". %s" % Data.PATHS[d.path].name if d.path else "") + (", \"%s\"" % Titles.full(d) if d.title else ""), 15, Look.TEXT),
 		live(lab("", 15, Look.MUTED), "text", func() -> String: return Brain.describe(d, g) + (" because %s" % d.why if d.why and not d.task.is_empty() and d.task.kind not in ["eat", "sleep", "fight", "flee", "rest"] else "")),
 		row([lab("Health", 15, Look.MUTED, false, false), bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR, 8)], 6)], 2)], 10))
+	var mine := Myself.is_me(d)
+	if mine and _tab in ["Talk", "Ties"] or not mine and _tab == "Daily life": _tab = "Daily life" if mine else "Talk"
 	var show_gear: bool = not (g.goal < 8 and not g.vault and not d.gear and _tab != "Gear")
-	var row1_names: Array = ["Self", "Qi", "Work", "Ties"]
+	var row1_names: Array = ["Self", "Qi", "Work", "Ties"] if not mine else ["Daily life", "Self", "Qi"]
 	var row2_names: Array = ["Talk", "Gear", "Life"] if show_gear else ["Talk", "Life"]
+	if mine: row2_names = ["Work", "Gear", "Life"] if show_gear else ["Work", "Life"]
 	var tab_rows := col([], 4)
 	for group: Array in [row1_names, row2_names]:
 		var tr := row([], 5)
@@ -1143,6 +1147,7 @@ func _person_body(d: Dictionary) -> void:
 		"Qi": _tab_qi(d)
 		"Work": _tab_work(d)
 		"Talk": person.talk(d)
+		"Daily life": self_.orders(d)
 		"Ties": ties.show(d)
 		"Gear": person.gear(d)
 		"Life": _tab_life(d)
@@ -2348,6 +2353,7 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard, _new.place, how)
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
+		Myself.wear_name(g)
 		if _new.endless: Endless.begin(g)
 		Tenets.begin(g, _new.kind)
 		if _new.scroll: Story.begin(g, _new.start, Cycle.open(), Cycle.book().last)

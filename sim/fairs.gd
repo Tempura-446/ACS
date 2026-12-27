@@ -94,7 +94,7 @@ static func _receive(g: Dictionary) -> void:
 		Guests.arrive(g, Guests.stranger(g, s), "Guest", {})
 	g.fame += 8
 	Market.earn(g, "Gatherings", 8 + g.fame * 0.05)
-	_begin(g, kind, "", -1, Rng.pick(g, g.disciples).id)
+	_begin(g, kind, "", -1, Rng.pick(g, Person.folk(g)).id)
 
 static func hold(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	_begin(g, t.get("fair", "exchange"), s.sect, t.id, t.party[0].id)

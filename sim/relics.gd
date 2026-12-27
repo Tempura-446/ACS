@@ -639,7 +639,7 @@ static func _spirit(g: Dictionary, id: String) -> bool:
 		note(g, id, "Lost the one it had chosen")
 		sp.who = -1
 	if sp.who < 0:
-		var pool: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Lives.age(g, d) >= 14)
+		var pool: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return Lives.age(g, d) >= 14)
 		if pool.is_empty(): return false
 		sp.who = suited(g, id, pool).id
 		note(g, id, "%s chose %s" % [MYTH[id].spirit, Person.any(g, sp.who).name])
@@ -649,7 +649,7 @@ static func _spirit(g: Dictionary, id: String) -> bool:
 	sp.trust = clampf(sp.trust + ((0.6 if was.mood >= 45 else -0.6) + (0.7 if _pleased(g, id) else -0.2) if held else -1.6), 0, 100)
 	if sp.trust > 12 or sp.get("tired", 0) > g.time: return false
 	sp.tired = g.time + 12 * Data.DAY
-	var others: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.id != sp.who and Lives.age(g, d) >= 14)
+	var others: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.id != sp.who and Lives.age(g, d) >= 14)
 	if sp.asked >= 2 or others.is_empty():
 		gone(g, id, "Left the mountain, and took its silence with it")
 		Sim.say(g, "%s has gone. The place where %s stood is a little lighter than the rest of the room." % [MYTH[id].spirit, name_of(g, id)], "bad")

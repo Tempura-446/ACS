@@ -155,7 +155,7 @@ static func pulls(g: Dictionary, d: Dictionary) -> Dictionary:
 
 ## Once a day. An inner demon past 40 takes a shape and keeps it until it has been talked down below 25.
 static func daily(g: Dictionary) -> void:
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		var was: String = d.obsess
 		if was and d.demon < 25:
 			d.obsess = ""

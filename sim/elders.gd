@@ -19,7 +19,7 @@ static func seats(g: Dictionary) -> int:
 	return mini(MOST, 2 + Person.everyone(g).size() / PER + Court.grade(g))
 
 static func count(g: Dictionary) -> int:
-	return Person.everyone(g).filter(func(d: Dictionary) -> bool: return d.rank == 3).size()
+	return Person.everyone(g).filter(func(d: Dictionary) -> bool: return d.rank == 3 and not Myself.is_me(d)).size()
 
 static func has_seat(g: Dictionary) -> bool: return count(g) < seats(g)
 
@@ -45,9 +45,9 @@ static func _step_up(g: Dictionary, hall: String, folk: Array) -> void:
 	for d: Dictionary in folk:
 		if best.is_empty() or _weight(d, hall) > _weight(best, hall): best = d
 	# In a handful of people everyone looks after something, and nobody needs to be told of it.
-	if best.is_empty() or folk.size() < 2 and g.disciples.size() >= FEW: return
+	if best.is_empty() or folk.size() < 2 and Person.folk(g).size() >= FEW: return
 	h.acting = best.id
-	if g.disciples.size() >= FEW: Sim.say(g, "%s looks after the %s until you name a head." % [best.name, Halls.HALLS[hall].name], "info", best.id)
+	if Person.folk(g).size() >= FEW: Sim.say(g, "%s looks after the %s until you name a head." % [best.name, Halls.HALLS[hall].name], "info", best.id)
 
 static func _weight(d: Dictionary, hall: String) -> float:
 	return d.rank * 10 + d.stage + d.skills.talk * 0.3 + d.merit.get(hall, 0.0) * 0.2
@@ -87,24 +87,24 @@ static func _move(g: Dictionary, d: Dictionary) -> void:
 
 # --- the morning ---
 
-static func hungry(g: Dictionary) -> bool: return g.stock.rice + g.stock.meals < g.disciples.size() * 4
+static func hungry(g: Dictionary) -> bool: return g.stock.rice + g.stock.meals < Person.folk(g).size() * 4
 
 static func daily(g: Dictionary) -> void:
 	for d: Dictionary in Person.everyone(g): d.shift = {}
 	if not on(g): return
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		if d.hall: _move(g, d)
 		else: place(g, d)
-	var few: bool = g.disciples.size() < FEW
+	var few: bool = Person.folk(g).size() < FEW
 	for h: String in Halls.HALLS:
-		var folk: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.hall == h)
+		var folk: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.hall == h)
 		_step_up(g, h, folk)
 		if not few: hand_out(g, h, folk)
 	if few: _one_crew(g)
 
 ## A handful of people is one crew, and the master gives out the work: food first, then the roof, then what is running out.
 static func _one_crew(g: Dictionary) -> void:
-	var hands: Array = g.disciples.filter(func(d: Dictionary) -> bool: return can_serve(d, true))
+	var hands: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return can_serve(d, true))
 	for h: String in ["hearth", "works", "cauldron"]: _share(g, needs(g, h), hands, true)
 
 ## Whether someone can be given work today.
@@ -136,7 +136,7 @@ static func _share(g: Dictionary, wants: Array, hands: Array, few: bool) -> void
 
 ## What a hall has to do today, the most pressing first: [[post, how many]]. Whoever holds a paid post already counts.
 static func needs(g: Dictionary, hall: String) -> Array:
-	var all: int = g.disciples.size()
+	var all: int = Person.folk(g).size()
 	var out := []
 	var add := func(job: String, n: int) -> void:
 		if not Halls.has_room(g, Halls.JOBS[job].room): return
@@ -157,7 +157,7 @@ static func needs(g: Dictionary, hall: String) -> Array:
 			if sites: add.call("builder", mini(sites * 2, ceili(all / (3.0 if all < FEW else 5.0))))
 			if ["wood", "stone", "spirit"].any(func(r: String) -> bool: return g.stock[r] < maxi(80, g.targets[r] * 2)): add.call("gatherer", ceili(all / 5.0))
 		"cauldron":
-			var hurt: int = g.disciples.filter(func(d: Dictionary) -> bool: return d.hp < Person.max_hp(d) * 0.7).size()
+			var hurt: int = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.hp < Person.max_hp(d) * 0.7).size()
 			if hurt: add.call("healer", ceili(hurt / 4.0))
 			if Sim.next_order(g): add.call("alchemist", 1 + all / 40)
 			if g.stock.herbs < 60 + all: add.call("herbalist", ceili(all / 16.0))
@@ -168,7 +168,7 @@ static func needs(g: Dictionary, hall: String) -> Array:
 			add.call("guard", ceili(all / 16.0))
 			if g.stock.hide < 20: add.call("hunter", ceili(all / 30.0))
 		"scripture":
-			if g.disciples.any(func(d: Dictionary) -> bool: return d.stage < 2): add.call("lecturer", ceili(all / 25.0))
+			if Person.folk(g).any(func(d: Dictionary) -> bool: return d.stage < 2): add.call("lecturer", ceili(all / 25.0))
 			add.call("scribe", ceili(all / 40.0))
 	# A handful of people cannot spare anyone for the walls and the desk.
 	if all < FEW: return out.filter(func(n: Array) -> bool: return n[0] in ["cook", "farmer", "builder", "healer", "alchemist"] or n[0] == "gatherer" and not hungry(g))
@@ -179,7 +179,7 @@ static func needs(g: Dictionary, hall: String) -> Array:
 ## Today's list of a hall, for the page: {post: [who]}.
 static func plan(g: Dictionary, hall: String) -> Dictionary:
 	var out := {}
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		if d.get("shift", {}).is_empty() or Halls.JOBS[d.shift.id].hall != hall: continue
 		out[d.shift.id] = out.get(d.shift.id, []) + [d]
 	return out

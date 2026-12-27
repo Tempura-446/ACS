@@ -40,6 +40,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if worn: out.append(["Gear and beast", int(worn)])
 	if d.core and Data.CORES[d.core][2]: out.append(["%s core" % d.core, Data.CORES[d.core][2]])
 	if Flags.flow(g, d.pos): out.append([Flags.PATTERNS.spring.name, Flags.flow(g, d.pos)])
+	if d.get("shut", false): out.append(["Behind closed doors", Myself.DEEP])
 	if d.get("severed", ""): out.append(["A bond cut in two", -6])
 	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
 	out.append_array(Court.qi(g, d))

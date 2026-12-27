@@ -9,7 +9,7 @@ var said := {}
 
 func show() -> void:
 	if h._toggle("me"): return
-	h._open_sheet("me", g.me.name, func() -> String: return str([tab, g.standing.doors, g.fallen.size(), g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
+	h._open_sheet("me", g.me.name, func() -> String: return str([tab, h.self_.sig(), g.standing.doors, g.fallen.size(), g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
 
 var tab := "You"
 
@@ -27,6 +27,7 @@ func _you() -> void:
 		h.lab("%d years old%s" % [Heir.age(g), ". The stairs are steep this year" if Heir.old(g) else ""], 16, Look.tone("bad") if Heir.old(g) else Look.MUTED),
 		h.lab("Admission day in %d days" % Admission.days_left(g) if g.gate.is_empty() else "The gate is open today", 16, Look.MUTED)] + ([h.lab("%s, %d days left" % [Endless.AGES[g.age.id].name, ceili((g.age.until - g.time) / float(Data.DAY))], 16, Look.MUTED)] if g.age else []), 4)], 12))
 	if g.gate: h.body.add_child(h.btn("Go to the gate", gate, true))
+	h.self_.card()
 	h.body.add_child(h.section("Who may stay"))
 	h.body.add_child(h.lab("Every %d days a few people turn up by themselves. The gate decides by your rule, also about those still waiting when admission day ends." % Admission.EVERY, 16, Look.MUTED))
 	h.body.add_child(h.flow(Admission.DOORS.keys().map(func(k: String) -> Control: return h.chip(Admission.DOORS[k][0], g.standing.doors == k, func() -> void: g.standing.doors = k))))
@@ -49,7 +50,7 @@ func _hearts() -> void:
 		var word: String = {"met": "An acquaintance", "lover": "Your love" if not x.secret else "A secret", "married": "Married to you"}[x.state]
 		h.body.add_child(h._card(h.row([Portrait.make(d, 60), h.col([h.row([h.lab(d.name, 18, Look.TEXT, true), h.lab(word, 16, Look.GOLD if x.state != "met" else Look.MUTED, true, false)]),
 			h.lab("%s, %d. %s." % ["Of the %s" % Sects.ALL[d.sect].name if x.person else Data.RANKS[d.rank], Lives.age(g, d), Master.pull_text(g, x)], 16, Look.MUTED), h.bar(func() -> float: return x.bond / 100.0, Look.CINNABAR, 6)], 2)], 10), func() -> void: person(x)))
-	var free: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Master.may_court(g, d))
+	var free: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return Master.may_court(g, d))
 	if free:
 		h.body.add_child(h.section("Someone closer to home"))
 		h.hint("closer", "Core disciples and elders are your equals in everything but the seat. They are free to say no.")

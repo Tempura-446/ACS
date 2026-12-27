@@ -177,7 +177,7 @@ static func daily(g: Dictionary) -> void:
 	if g.event: return
 	# A hungry sect looks for people who are unhappy where they are.
 	if g.goal >= 6 and Rng.chance(g, 0.12):
-		var sad: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1 and d.job.is_empty())
+		var sad: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1 and d.job.is_empty())
 		if sad: Tales.begin(g, ["poach"], {"who": Rng.pick(g, sad).id, "sect": Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))})
 
 ## The five have quarrels, wars and friendships of their own.

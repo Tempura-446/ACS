@@ -17,6 +17,7 @@ static func new_game(seed_: int, sect: String, hard := 1) -> Dictionary:
 	var c := Vector2(World.center(g))
 	for i in 3: g.disciples.append(Person.create(g, c + Vector2(i - 1, i % 2)))
 	for d: Dictionary in g.disciples: Mind.remember(g, d, "home", "We climbed out of the mist together", 5)
+	Myself.fresh(g)
 	Sim.say(g, "Three disciples climb out of the mist and call this place home.", "info")
 	return g
 
@@ -127,6 +128,7 @@ static func upgrade(g: Dictionary) -> void:
 	Demonic.fresh(g)
 	Souls.fresh(g)
 	Roam.hide(g)
+	if g.disciples: Myself.fresh(g)
 	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
 	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
 		if it.has("fab") and it.fab.get("was") is String:
@@ -179,7 +181,7 @@ static func step(g: Dictionary) -> void:
 		Story.lost(g)
 		return
 	# While the master walks the world, whoever holds the seal answers what anybody could answer.
-	if g.event and Roam.on(g) and not Roam.here(g) and Roam.ordinary(g): Roam.decide(g)
+	if g.event and (Myself.shut(g) or Roam.on(g) and not Roam.here(g)) and Roam.ordinary(g): Roam.decide(g)
 	if g.event or g.trib or g.bout: return
 	if War.on(g):
 		War.step(g)
@@ -231,6 +233,7 @@ static func step(g: Dictionary) -> void:
 		Year.hourly(g)
 		Outer.hourly(g)
 		Afoot.hourly(g)
+		Myself.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			Market.daily(g)
@@ -278,6 +281,7 @@ static func step(g: Dictionary) -> void:
 			Habit.daily(g)
 			Outer.daily(g)
 			Afoot.daily(g)
+			Myself.daily(g)
 		Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
@@ -295,7 +299,7 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	if not g.disciples.has(d): return
 	Souls.turns(g, d)
 	if d.get("spur", 0) and d.spur < g.time: d.erase("spur")
-	d.despair = d.despair + 1 if d.mood < 12 else 0
+	d.despair = d.despair + 1 if d.mood < 12 and not Myself.is_me(d) else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)
 	if d.despair >= 72:
 		say(g, "%s has left the sect." % d.name, "bad")

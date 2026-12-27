@@ -109,7 +109,7 @@ static func problem(g: Dictionary, o: int, d: Dictionary) -> String:
 	if pupils(g, o).size() >= room(g, o): return "Has no room for another pupil"
 	if is_me(g, o): return "Is family already" if d.get("spouse", false) or d.get("mine", false) else ""
 	var t := Person.find(g, o)
-	if t.is_empty() or t.id == d.id: return "Is not here"
+	if t.is_empty() or t.id == d.id or Myself.is_me(t): return "Is not here"
 	if t.stage < 3 or t.stage < d.stage + 2: return "Is not far enough ahead"
 	if t.id == d.partner or t.id in d.parents: return "Is family already"
 	if t.feud == d.id or _circle(g, t, d): return "It would not be fitting"
@@ -482,7 +482,7 @@ static func daily(g: Dictionary) -> void:
 		g.event = {"id": "line", "k": "peak", "a": l.id, "bent": bent_of(g, l), "who": head(g, l).id}
 		return
 	if pupils(g, me(g)).size() < room(g, me(g)) and g.time - g.lineage.knelt > 9 * Data.DAY:
-		var some: Array = g.disciples.filter(func(d: Dictionary) -> bool: return problem(g, me(g), d) == "" and (d.traits.has("prodigy") or d.roots.values().max() >= 65 or Stats.edge(d, "wit") >= 3))
+		var some: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return problem(g, me(g), d) == "" and (d.traits.has("prodigy") or d.roots.values().max() >= 65 or Stats.edge(d, "wit") >= 3))
 		if some:
 			g.lineage.knelt = g.time
 			g.event = {"id": "line", "k": "kneel", "who": Rng.pick(g.lineage, some).id}
@@ -493,7 +493,7 @@ static func daily(g: Dictionary) -> void:
 static func fitting(g: Dictionary, d: Dictionary) -> Dictionary:
 	var out := {}
 	var top := 0
-	for o: Dictionary in g.disciples:
+	for o: Dictionary in Person.folk(g):
 		if problem(g, o.id, d): continue
 		var v: int = odds(g, o.id, d).chance
 		if v > top:

@@ -15,7 +15,7 @@ const DOING := {
 static func describe(d: Dictionary, g := {}) -> String:
 	if d.downed: return "Down, recovering"
 	if d.task.is_empty(): return "Thinking"
-	var doing: String = DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing
+	var doing: String = Myself.HANDS[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
 	if "%s" in doing: doing = doing % (Person.find(g, d.task.with).get("name", "a friend").get_slice(" ", 1) if g else "a friend")
 	if d.task.kind == "visit": doing = "Visiting %s" % Data.WONDERS[d.task.wonder].name.to_lower()
@@ -176,6 +176,7 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		Justice.go(g, d)
 		return
 
+	if Myself.is_me(d) and Myself.choose(g, d): return
 	if Golden.hidden(d):
 		d.why = "a core has to settle"
 		var hall := _seats(g, d)
@@ -317,6 +318,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	var speed := _pace(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
+		"hand":
+			t.left -= 1
+			if t.left <= 0:
+				var o := Person.find(g, t.with)
+				if o: Myself._ours(g, func() -> void: Myself.done(g, d, t.hand, o))
 		"build":
 			Person.learn(d, "build", 0.006)
 			if Works.work(g, r, speed): t.left = 0

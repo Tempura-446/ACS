@@ -667,6 +667,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		return
 	d.hp = 0.0
 	d.downed = true
+	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}

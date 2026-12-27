@@ -31,23 +31,23 @@ static func step(g: Dictionary) -> void:
 		return
 	var pool := IDS.filter(func(id: String) -> bool: return id != g.last_event and _can(g, id))
 	# An empty bed attracts people more often: a sect needs disciples.
-	if _can(g, "wanderer") and g.last_event != "wanderer" and g.disciples.size() < 5: pool += ["wanderer", "wanderer"]
+	if _can(g, "wanderer") and g.last_event != "wanderer" and Person.folk(g).size() < 5: pool += ["wanderer", "wanderer"]
 	var id: String = Rng.pick(g, pool)
-	if g.disciples.size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
+	if Person.folk(g).size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
 	g.last_event = id
-	var e := {"id": id, "who": Rng.pick(g, g.disciples).id}
+	var e := {"id": id, "who": Rng.pick(g, Person.folk(g)).id}
 	if id == "wanderer":
 		e.recruit = Person.create(g, Vector2(World.center(g)))
 		Tenets.draw(g, e.recruit)
 	if id == "quarrel":
-		var others: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.id != e.who)
+		var others: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.id != e.who)
 		e.other = Rng.pick(g, others).id
 	g.event = e
 
 static func _can(g: Dictionary, id: String) -> bool:
 	match id:
 		"wanderer": return Person.everyone(g).size() < beds(g)
-		"quarrel": return g.disciples.size() > 1
+		"quarrel": return Person.folk(g).size() > 1
 		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25 and not g.sects.iron.get("gen", 0)
 		"merchant": return g.goal >= 3
 		"manuscript", "comet": return g.goal >= 4
@@ -59,6 +59,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if Tales.LIST.has(e.id): return Tales.view(g)
 	if e.id == "fair": return Fairs.view(g)
 	if e.id == "found": return Master.view(g)
+	if e.id == "dare": return Myself.view(g)
 	if e.id == "saga": return Saga.view(g)
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
@@ -120,6 +121,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "fair":
 		Fairs.choose(g, i)
 		return
+	if g.event.id == "dare": return Myself.answer(g, i)
 	if g.event.id == "found":
 		Master.choose(g, i)
 		return

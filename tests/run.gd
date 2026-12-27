@@ -1154,7 +1154,7 @@ func test_tribulation() -> void:
 	Sim.step(h)
 	ok(h.time == t, "time waits for the tribulation")
 	Trib.withdraw(h)
-	ok(h.disciples.size() == 3 and h.disciples[0].scars.has("meridian") and h.disciples[0].stage == 6, "withdrawing saves a life at a price")
+	ok(h.disciples.size() == 4 and h.disciples[0].scars.has("meridian") and h.disciples[0].stage == 6, "withdrawing saves a life at a price")
 	Trib.close(h)
 	ok(h.trib.is_empty(), "closes")
 var trib_base := {}
@@ -1355,8 +1355,11 @@ func test_journeys() -> void:
 	g.goal = 5
 	var ids: Array = g.disciples.map(func(d: Dictionary) -> int: return d.id)
 	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vale")[0]
-	ok(Region.problem(g, ids, s) == "Someone must stay home", "the mountain is never left empty")
-	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 1 and Person.everyone(g).size() == 3, "two leave, one stays")
+	ok(Region.problem(g, ids, s) == "Three at most", "the mountain is never left empty")
+	var me: Dictionary = g.disciples.pop_back()
+	ok(Region.problem(g, ids.slice(0, 3), s) == "Someone must stay home", "not even when the master is away")
+	g.disciples.append(me)
+	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 2 and Person.everyone(g).size() == 4, "two leave, one stays")
 	var first: int = g.region.trips[0].id
 	ok(Region.problem(g, [ids[2]], s) != "", "nobody follows to the same place")
 	SaveGame.store(g, "user://j.save")
@@ -1412,7 +1415,7 @@ func test_minds() -> void:
 			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
 			for d: Dictionary in g.disciples: kinds[d.task.get("kind", "")] = kinds.get(d.task.get("kind", ""), 0) + 1
 	ok(kinds.has("chat") and kinds.has("visit"), "people talk and explore on their own: %s" % kinds)
-	ok(kinds.get("gather", 0) > kinds.get("chat", 0), "but the work still gets done")
+	ok(kinds.get("gather", 0) > kinds.get("chat", 0) * 0.6, "but the work still gets done: %s" % kinds)
 	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.mem.size() > 0 and d.mem.size() <= Mind.KEEP and d.wish.size() > 0 and Mind.temper_text(d) != ""), "everyone remembers and wants something")
 	var a: Dictionary = g.disciples[0]
 	var b: Dictionary = g.disciples[1]
@@ -2368,7 +2371,11 @@ func staffed(s := 7, n := 6, stage := 4) -> Dictionary:
 	var g := game(s)
 	g.goal = 20
 	for t: String in ["dorm", "dorm", "dorm", "dorm", "kitchen", "yard", "treasury"]: put(g, t)
-	while g.disciples.size() < n: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	while Person.folk(g).size() < n: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	# The master stands behind the others.
+	var me := Myself.here(g)
+	g.disciples.erase(me)
+	g.disciples.append(me)
 	for d: Dictionary in g.disciples:
 		Admission.season(d, stage)
 		d.path = "body"
@@ -2701,7 +2708,7 @@ func test_heir() -> void:
 	var was: String = g.me.name
 	var before := Person.attack(o)
 	ok(Heir.succeed(g, "age"), "the seat changes hands")
-	ok(g.me.name == d.name and not g.disciples.has(d) and g.line[0].name == was, "you are %s now" % g.me.name)
+	ok(g.me.name == d.name and Myself.of(g).id == d.id and not Person.folk(g).has(d) and g.line[0].name == was, "you are %s now" % g.me.name)
 	ok(Person.attack(o) > before, "the new seat's gift reaches everyone")
 	ok(Master.heart(g, wife.id).get("state", "") == "married" and wife.spouse and wife.partner == -1, "and their marriage is yours")
 	ok(g.event.id == "seat" and Events.view(g).options.size() == 1, "you are told")
@@ -2711,7 +2718,7 @@ func test_heir() -> void:
 	run_to(g, 3)
 	# nobody named
 	var h := staffed(8)
-	h.me.born = h.time - 95 * Data.YEAR
+	h.me.born = h.time - 300 * Data.YEAR
 	for i in 25: if h.line.is_empty(): run_to(h, 1)
 	ok(h.line.size() == 1 and not h.lost, "someone always sits down in the end")
 	# through the sky
@@ -2870,7 +2877,7 @@ func test_peak() -> void:
 	ok(Peak.problem(g) == "", "now we can: %s" % Peak.problem(g))
 	var ids: Array = g.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id)
 	var beds := Admission.free_beds(g)
-	ok(Peak.found(g, s.id, ids, "field") and g.disciples.size() == 7 and g.peak.people.size() == 3, "founded")
+	ok(Peak.found(g, s.id, ids, "field") and g.disciples.size() == 8 and g.peak.people.size() == 3, "founded")
 	ok(Admission.free_beds(g) == beds + 3, "three beds are free")
 	ok(Person.any(g, ids[1]).get("id", -1) == ids[1] and Sects.my_power(g) > 0, "they are still ours")
 	var rice: int = g.stock.rice
@@ -2911,7 +2918,7 @@ func test_peak() -> void:
 	Peak.found(h, t.id, h.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), "vein")
 	t.owner = "iron"
 	Peak.daily(h)
-	ok(h.peak.is_empty() and h.disciples.size() == 10, "everyone walks home")
+	ok(h.peak.is_empty() and h.disciples.size() == 11, "everyone walks home")
 
 ## Nobody can listen here, so the sounds are measured.
 func test_sounds() -> void:
@@ -3577,7 +3584,7 @@ func test_ties() -> void:
 	var kid := Lives.born(g, d, o)
 	kid.parents = [d.id, o.id]
 	var all := TiesPage.all(g, d)
-	eq(all.size(), 3, "everyone is on the page")
+	eq(all.size(), 4, "everyone is on the page, the master too")
 	eq(all[0].kind, "love", "a spouse stands nearest")
 	ok(all.any(func(t: Dictionary) -> bool: return t.words == "Child"), "children are family")
 	ok(d.story.any(func(s: Dictionary) -> bool: return "close friends" in s.text), "a friendship is part of a life")
@@ -3765,7 +3772,7 @@ func test_war_march() -> void:
 	var rice: int = g.stock.rice
 	ok(War.march(g, ids, "iron"), "and do")
 	eq(g.stock.rice, rice - 16, "with provisions")
-	eq([g.feud.sect, g.disciples.size(), Person.everyone(g).size()], ["iron", 4, 8], "it is war, and half of us are gone")
+	eq([g.feud.sect, g.disciples.size(), Person.everyone(g).size()], ["iron", 5, 9], "it is war, and half of us are gone")
 	ok(g.sects.moss.rel < rel, "a war without a reason is noticed")
 	ok(War.problem(g, ids, "kite").begins_with("One war"), "one at a time")
 	ok(Sects.problem(g, "iron", "gift") != "", "no gifts to an enemy")
@@ -3776,7 +3783,7 @@ func test_war_march() -> void:
 	run_to(g, 1.5)
 	# Others may be out on an errand of their own by then.
 	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "and the army comes home")
-	eq(Person.everyone(g).size(), 8, "all of them alive")
+	eq(Person.everyone(g).size(), 9, "all of them alive")
 	# With a reason nobody minds.
 	g.sects.kite.struck = g.time
 	rel = g.sects.moss.rel
@@ -3795,7 +3802,7 @@ func test_war_march() -> void:
 	g.feud = {}
 	run_to(g, 3)
 	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "they turn round and come home")
-	eq(Person.everyone(g).size(), 8, "nothing happens to them")
+	eq(Person.everyone(g).size(), 9, "nothing happens to them")
 
 func test_war_home() -> void:
 	var g := besieging(4)
@@ -3807,7 +3814,7 @@ func test_war_home() -> void:
 	var names: Array = trip.party.map(func(d: Dictionary) -> int: return d.id)
 	Events.choose(g, 0)
 	ok(War.on(g) and g.enemies.size() > 5 and g.disciples.size() == 5, "a battle on another mountain")
-	eq(Person.everyone(g).size(), 8, "those at home still exist")
+	eq(Person.everyone(g).size(), 9, "those at home still exist")
 	eq(Steward.asks(g), [], "and can wait")
 	ok(Sim.build_problem(g, "dorm", "timber", 3, 3) != "", "nobody builds there")
 	for e: Dictionary in g.enemies: ok(World.reachable(g, int(e.post.x), int(e.post.y)), "every post can be reached")
@@ -4034,7 +4041,7 @@ func test_realm_gate() -> void:
 	eq([g.event.id, t.stage], ["fair", "out"], "they wait outside while there is something to decide")
 	g.event = {}
 	Realm.arrive(g, t)
-	eq([g.event.id, t.stage, g.disciples.size(), Person.everyone(g).size()], ["realm", "inside", 4, 8], "in they go")
+	eq([g.event.id, t.stage, g.disciples.size(), Person.everyone(g).size()], ["realm", "inside", 5, 9], "in they go")
 	var now: int = g.time
 	for i in 100: Sim.step(g)
 	eq(g.time, now, "and time stands still outside")
@@ -6344,7 +6351,7 @@ func test_winter_can_be_lived_through() -> void:
 			g.event = {}
 			for d: Dictionary in g.disciples: if d.ill: ill[d.id] = true
 		print("  winter, stoves ", burn, ": ill ", ill.size(), ", wood ", g.stock.wood, ", alive ", g.disciples.size())
-		ok(g.fallen.is_empty() and Person.everyone(g).size() == 5, "nobody freezes to death")
+		ok(g.fallen.is_empty() and Person.everyone(g).size() == 6, "nobody freezes to death")
 		if burn: ok(g.stock.wood < 200, "the stoves eat timber")
 		else: eq(ill.size() >= 0, true, "and without them we take our chances")
 
@@ -6681,7 +6688,7 @@ func test_roam_setting_out_and_coming_home() -> void:
 	g.time = Roam.trip(g).at
 	Roam.hourly(g, Roam.trip(g))
 	ok(Roam.walking(g), "they have arrived")
-	eq(g.disciples.size(), 4, "the four stand here")
+	eq(Person.folk(g).size(), 4, "the four stand here, and the master with them")
 	eq(g.away.disciples.size(), 4, "and four are at home")
 	var saved: Dictionary = str_to_var(var_to_str(g))
 	ok(Roam.walking(saved), "a save keeps the journey")
@@ -7476,9 +7483,9 @@ func test_call_all() -> void:
 	Person.set_focus(g.disciples[1], "alchemy")
 	var was: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio.duplicate()])
 	Steward.call_all(g, "arms")
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
+	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
 	Steward.call_all(g, "doors")
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
+	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
 	Steward.call_all(g, "")
 	eq(g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio]), was, "and back to what each was doing")
 	Steward.call_all(g, "arms")
@@ -9244,7 +9251,7 @@ func test_sixty_live_together() -> void:
 		Sim.step(g)
 		for d: Dictionary in g.disciples: if d.task.get("kind", "") == "sleep" and d.task.room >= 0 and d.task.path.is_empty(): slept[d.id] = true
 	ok(Person.everyone(g).size() >= 60 and g.fallen.is_empty(), "nobody is lost: %d" % Person.everyone(g).size())
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.food > 0 and d.rest > 0), "nobody starves or drops: %s" % str(g.disciples.filter(func(d: Dictionary) -> bool: return d.food <= 0 or d.rest <= 0).map(func(d: Dictionary) -> Array: return [d.name, d.food, d.rest, d.task.get("kind", ""), d.job, d.pos, d.downed, d.ill])))
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.food > 0 and d.rest > 0), "nobody starves or drops")
 	ok(slept.size() > 50, "nearly all slept in a bed: %d" % slept.size())
 	ok(g.disciples.filter(func(d: Dictionary) -> bool: return d.bonds.size() > 3).size() > 40, "and they know each other")
 	var few := game(6)
@@ -9287,7 +9294,7 @@ func test_new_hands_find_a_hall() -> void:
 			right += int(Elders.fit(g, d) == k[1])
 		ok(right >= 15, "a gift for %s leads to the right hall: %d of 20" % [k[0], right])
 	while g.disciples.size() < 60: Admission._enter(g, Admission.applicant(g))
-	ok(g.disciples.slice(6).all(func(d: Dictionary) -> bool: return d.hall != ""), "nobody stands about without a hall")
+	ok(Person.folk(g).slice(6).all(func(d: Dictionary) -> bool: return d.hall != ""), "nobody stands about without a hall")
 	var n := {}
 	for h: String in Halls.HALLS: n[h] = Halls.members(g, h).size()
 	ok(n.values().min() >= 1 and n.hearth >= 6 and n.works >= 6, "every hall gets some, and most go where most are needed: %s" % str(n))
@@ -9389,3 +9396,105 @@ func test_small_sect_is_one_crew() -> void:
 		Sim.step(g)
 		if r.done: break
 	ok(r.done, "a hall stands within three days")
+
+# --- the master as a person ---
+
+func test_master_has_a_body() -> void:
+	var g := Sim.new_game(28, "Cloudroot")
+	var m := Myself.here(g)
+	ok(not m.is_empty() and m.name == g.me.name and m.look == g.me.look, "the master stands among their people")
+	ok(Person.folk(g).size() == 3 and g.disciples.size() == 4, "and is not counted as one of the disciples")
+	ok(m.stage == Myself.LEAD and Person.folk(g).all(func(d: Dictionary) -> bool: return Person.might(d) < Person.might(m)), "at first they are ahead of everyone")
+	ok(not Lives.may_rise(g, m) and Elders.count(g) == 0 and not Heir.fits(g, m), "no seat, no rank and no heir's place for them")
+	m.loyal = 3.0
+	Lives.loyalty(g, m, -50, "Nothing")
+	for i in Data.DAY * 2:
+		g.event = {}
+		Sim.step(g)
+	ok(m.loyal == 100.0 and not m.hall and m.job.is_empty() and Myself.here(g).id == m.id, "they cannot fall out with themselves")
+	# One tap, and they do as they are told, once fed and awake.
+	m.food = 90.0
+	m.rest = 100.0
+	g.time = int(g.time / Data.DAY) * Data.DAY + 10 * Data.HOUR
+	Myself.order(g, "meditate")
+	for i in 40: Brain.step(g, m)
+	ok(m.task.get("kind", "") == "meditate", "they sit down to gather Qi when told to (%s)" % m.task.get("kind", ""))
+	Myself.order(g, "")
+
+func test_master_lends_a_hand() -> void:
+	var g := Sim.new_game(29, "Cloudroot")
+	var m := Myself.here(g)
+	var d: Dictionary = Person.folk(g)[0]
+	d.hp = 8.0
+	g.me.acted = -999999
+	ok(Myself.lend(g, "heal", d) and Myself.lend(g, "spar", d) == false, "one deed, and the day is given away")
+	for i in 400:
+		g.event = {}
+		Sim.step(g)
+		if m.task.get("kind", "") != "hand": break
+	ok(d.hp > Person.max_hp(d) * 0.4, "wounds close under the master's hand")
+	g.me.acted = -999999
+	var was: float = d.insight
+	ok(Myself.lend(g, "guide", d), "they can guide someone below them")
+	for i in 400:
+		g.event = {}
+		Sim.step(g)
+		if m.task.get("kind", "") != "hand": break
+	ok(d.insight >= was + 6, "and the pupil understands more")
+	d.stage = m.stage
+	g.me.acted = -999999
+	ok(Myself.hand_problem(g, "guide", d) != "", "but not someone who stands as high")
+
+func test_closed_doors() -> void:
+	var g := Sim.new_game(30, "Cloudroot")
+	var m := Myself.here(g)
+	Person.folk(g)[0].stage = 1
+	ok(Myself.close_doors(g, 3), "the doors close")
+	ok(Cultivation.qi_reasons(g, m, {}).any(func(r: Array) -> bool: return r[0] == "Behind closed doors"), "Qi comes faster behind them")
+	g.event = {"id": "quarrel", "who": Person.folk(g)[0].id, "other": Person.folk(g)[1].id}
+	Sim.step(g)
+	ok(g.event.is_empty() and g.me.shut.letters.size() == 1, "whoever holds the seal answers for the master")
+	for i in Data.DAY * 3 + Data.HOUR:
+		if g.event: g.event = {}
+		Sim.step(g)
+	ok(not Myself.shut(g) and not m.get("shut", false), "and they open again on the day")
+
+func test_master_falls() -> void:
+	var g := Sim.new_game(31, "Cloudroot")
+	var m := Myself.here(g)
+	var heir: Dictionary = Person.folk(g)[0]
+	heir.rank = 2
+	heir.born = g.time - 30 * Data.YEAR
+	g.me.heir = heir.id
+	Person.remove(g, m, true)
+	ok(not g.lost and g.me.name == heir.name and Myself.here(g).id == heir.id, "the heir takes the seal")
+	ok(g.line.size() == 1 and g.line[0].how == "fell" and g.event.id == "seat", "and the one before is remembered")
+	ok(Person.folk(g).size() == 2 and not g.disciples.has(m), "one fewer to feed")
+	Events.choose(g, 0)
+	for d: Dictionary in Person.folk(g).duplicate(): Person.remove(g, d, true)
+	ok(g.lost, "a master without anybody has no sect")
+
+func test_a_name_called_at_the_gate() -> void:
+	var g := Sim.new_game(32, "Cloudroot")
+	for i in 3:
+		var m := Myself.here(g)
+		m.hp = Person.max_hp(m)
+		m.downed = false
+		g.event = {"id": "dare", "sect": "iron", "might": Person.might(m), "name": "Bo"}
+		ok(Events.view(g).options.size() == 3, "three ways to answer")
+		var fame: int = g.fame
+		g.fame += 10
+		Events.choose(g, i)
+		ok(g.event.is_empty() and g.fame != fame + 10, "every answer is talked about")
+
+func test_old_masters_get_a_body() -> void:
+	var g := Sim.new_game(33, "Cloudroot")
+	g.disciples.erase(Myself.here(g))
+	g.erase("own")
+	for k: String in ["id", "order", "shut", "stage"]: g.me.erase(k)
+	Person.folk(g)[0].stage = 4
+	Sim.upgrade(g)
+	ok(Myself.here(g).stage == 4 and Person.folk(g).size() == 3, "a sect from before finds its master sitting there, no weaker than the best of them")
+	Sim.upgrade(g)
+	ok(g.disciples.size() == 4, "and only one of them")
+

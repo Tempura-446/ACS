@@ -340,8 +340,9 @@ static func _alone(g: Dictionary, e: Dictionary, who: Dictionary) -> void:
 	_apply(g, e, part)
 
 static func present(g: Dictionary, e: Dictionary) -> Array:
-	if e.has("trip") and Roam.here(g): return g.disciples
-	return Region.trip(g, e.trip).get("party", []) if e.has("trip") else g.disciples
+	var all: Array = g.disciples if not e.has("trip") or Roam.here(g) else Region.trip(g, e.trip).get("party", [])
+	var them: Array = all.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d))
+	return them if them else all
 
 static func _find(g: Dictionary, id: int) -> Dictionary:
 	for d: Dictionary in Person.everyone(g):

@@ -42,7 +42,7 @@ static func culprit(g: Dictionary) -> Dictionary:
 	return {}
 
 static func walkers(g: Dictionary) -> Array:
-	return g.disciples.filter(openly)
+	return Person.folk(g).filter(openly)
 
 ## Percent added to Qi. In secret it is in nobody's list of reasons, though the sum gives it away.
 static func qi(d: Dictionary) -> int:
@@ -53,6 +53,7 @@ static func bite(d: Dictionary) -> float:
 
 ## How strongly it calls to someone. Above 40 they listen at once; see daily for what quiet years do.
 static func pull(d: Dictionary) -> float:
+	if Myself.is_me(d): return 0.0
 	if d.traits.has("serene") or d.traits.has("stillwater"): return 0.0
 	var v: float = d.demon * 0.6 + (50 - d.loyal) * (0.6 if d.loyal < 50 else 0.25) + 6 + Mind.temper(d).driven * 14 - Stats.edge(d, "will") * 1.5
 	if d.feud >= 0: v += 12
@@ -104,7 +105,7 @@ static func daily(g: Dictionary) -> void:
 		if deep(d) == 2 and Rng.chance(g, 0.2):
 			var v := _victim(g, d)
 			if v: Sim.say(g, "%s woke pale and shaking, two doors from %s." % [v.name, Lives.short(d)], "bad", v.id)
-	if g.goal < 5 or g.time < g.dark.next or Saga._busy(g) or g.disciples.size() < 4: return
+	if g.goal < 5 or g.time < g.dark.next or Saga._busy(g) or Person.folk(g).size() < 4: return
 	if culprit(g) or Husk.culprit(g): return
 	# The first time it comes as a book that everyone hears of. After that it finds people by itself.
 	if not g.dark.book:
@@ -112,14 +113,14 @@ static func daily(g: Dictionary) -> void:
 		return
 	# The longer it has been quiet, the less it takes: nobody is content every night of the year.
 	var least := maxf(6, 40 - 2.5 * (g.time - g.dark.next) / Data.DAY)
-	var ear: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 7 and not on(d) and not d.downed and pull(d) >= least)
+	var ear: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 7 and not on(d) and not d.downed and pull(d) >= least)
 	if ear.is_empty() or not Rng.chance(g, 0.3 if g.dark.book == "kept" else 0.15): return
 	g.dark.next = g.time + Rng.i(g, 9, 15) * Data.DAY
 	ear.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return pull(a) > pull(b))
 	take(g, ear[0], "book" if g.dark.book == "kept" else "voice")
 
 static func _book(g: Dictionary) -> void:
-	var who: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
+	var who: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
 	if who.is_empty(): return
 	g.event = {"id": "dark", "tale": "book", "who": Rng.pick(g, who).id}
 
@@ -127,7 +128,7 @@ static func _book(g: Dictionary) -> void:
 
 ## Someone near them pays for what they gain.
 static func _victim(g: Dictionary, d: Dictionary) -> Dictionary:
-	var near: Array = g.disciples.filter(func(o: Dictionary) -> bool: return o.id != d.id and not o.downed and not on(o))
+	var near: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and not o.downed and not on(o))
 	if near.is_empty(): return {}
 	var v: Dictionary = Rng.pick(g, near)
 	v.hp = maxf(4, v.hp - Person.max_hp(v) * 0.25)
@@ -148,7 +149,7 @@ static func _sign(g: Dictionary, d: Dictionary) -> void:
 	if kind == "victim":
 		victim = _victim(g, d)
 		if victim.is_empty(): kind = "lamp"
-	var others: Array = g.disciples.filter(func(o: Dictionary) -> bool: return o.id != d.id and o.id != victim.get("id", -1))
+	var others: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and o.id != victim.get("id", -1))
 	var names := [d]
 	var most := mini(3, others.size())
 	while names.size() <= most:
@@ -201,7 +202,7 @@ static func watch_problem(g: Dictionary, id: int, by: int) -> String:
 ## Whoever sees best and is not under suspicion themselves.
 static func watcher(g: Dictionary, id: int) -> Dictionary:
 	var left := suspects(g)
-	var fit: Array = g.disciples.filter(func(o: Dictionary) -> bool: return watch_problem(g, id, o.id) == "")
+	var fit: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return watch_problem(g, id, o.id) == "")
 	var clean: Array = fit.filter(func(o: Dictionary) -> bool: return not left.has(o))
 	fit = clean if clean else fit
 	return fit.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Stats.of(a, "sense") >= Stats.of(b, "sense") else b) if fit else {}
@@ -440,7 +441,7 @@ static func _outbreak(g: Dictionary, d: Dictionary, i: int) -> void:
 	if hidden(d): g.dark.fallen += 1
 	d.fell.known = true
 	_forget(g)
-	var others: Array = g.disciples.filter(func(o: Dictionary) -> bool: return o.id != d.id and not o.downed)
+	var others: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and not o.downed)
 	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
 	match i:
 		0:

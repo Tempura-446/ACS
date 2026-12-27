@@ -453,6 +453,7 @@ func refresh(dt: float, moving: bool) -> void:
 		f.show_as([x.down, g.aegis.up])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
+		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person
 		var id := "g%d" % u.id
 		seen[id] = true
 		var fresh := not figs.has(id)
@@ -1071,7 +1072,7 @@ func _draw_over() -> void:
 			var pts := PackedVector2Array()
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
-		if every or d.rank > 0 or d.id == selected or d.downed: _label(p + Vector2(0, 18), d.name.get_slice(" ", 1), 14, Look.TEXT)
+		if every or d.rank > 0 or d.id == selected or d.downed: _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) else Look.TEXT)
 		if g.enemies and d.task.get("kind", "") == "fight": _seal(p + Vector2(-23, -64), Elements.strikes(d))
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:

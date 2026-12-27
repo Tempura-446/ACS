@@ -67,6 +67,10 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 			return d
 	return {}
 
+## Those at home who answer to the master, which is everybody but the master.
+static func folk(g: Dictionary) -> Array:
+	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.get("me", false))
+
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
 	var out: Array = g.disciples + g.get("away", {}).get("disciples", [])
@@ -229,6 +233,14 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	if d.get("me", false):
+		# On the road somebody always finds the master in time.
+		if died and Roam.on(g):
+			d.merge({"hp": 1.0, "downed": true}, true)
+			return
+		# The seat does not stay empty: somebody takes it, or it is over.
+		if not Heir.succeed(g, "fell" if died else "aside"): g.lost = true
+		return
 	Kin.gone(g, d, died)
 	Lineage.gone(g, d, died)
 	g.disciples.erase(d)
@@ -254,5 +266,5 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 		if died and d.id in [o.partner, o.master]: o.demon = minf(100, o.demon + 30)
 	if died:
 		g.fallen.append(d.name)
-	if everyone(g).is_empty():
+	if everyone(g).all(func(o: Dictionary) -> bool: return o.get("me", false)):
 		g.lost = true

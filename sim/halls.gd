@@ -265,6 +265,7 @@ static func clock(g: Dictionary, d: Dictionary) -> void:
 
 ## Standing ready with nothing to do is still half a day's work.
 static func hourly(g: Dictionary, d: Dictionary) -> void:
+	if Myself.is_me(d): return
 	if not on_shift(d, Brain.hour(g)) or served(d) or d.task.has("for_job"): return
 	if d.downed or g.raiding or task(g, d).is_empty(): turn(d).today += 0.5
 
@@ -391,7 +392,7 @@ static func daily(g: Dictionary) -> void:
 	if not open(g): return
 	var taken := {}
 	for d: Dictionary in Person.everyone(g): if d.job: taken[d.job.id] = taken.get(d.job.id, 0) + 1
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		if not d.hall and Rng.chance(g, 0.2):
 			var h := best_hall(g, d)
 			if h and leaning(d)[h] > 0.45: join(g, d, h)
@@ -451,7 +452,7 @@ static func _payday(g: Dictionary) -> void:
 	if short: Sim.say(g, "Payday, and the stores do not hold enough. People went home with promises.", "bad")
 	elif paid: Sim.say(g, "Payday: %d spirit stones went out in wages." % paid, "info")
 	Market.close_books(g)
-	for d: Dictionary in g.disciples: Market.shop(g, d)
+	for d: Dictionary in Person.folk(g): Market.shop(g, d)
 
 static func _term_over(g: Dictionary, d: Dictionary) -> void:
 	var j: Dictionary = d.job

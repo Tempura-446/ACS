@@ -10572,3 +10572,80 @@ We eat %.1f, our fields bring %.1f	日食 %.1f，灵田日产 %.1f
 The land feeds %d people; %d live here	田地可养 %d 人，门中现有 %d 人
 The stores would last %d days without a harvest.	若无新收，仓中存粮尚可支撑 %d 日。
 Raw rice fills less than half as well as a meal. A kitchen would bring this down to %.1f.	生食粮谷，饱腹不及熟膳之半。若有膳房，日耗可减至 %.1f。
+Your own cultivation	自身修为
+Called out by name: won %d, lost %d.	受人指名挑战：胜 %d，负 %d。
+Behind closed doors 闭关	闭关之中
+%d days left. %s keeps the seal.	尚余 %d 日。掌门印信由 %s 代掌。
+Open the doors	开关出定
+How you spend your days	日常起居
+Closed doors 闭关	闭关
+Qi gathers %d%% faster, and you see nobody. Whoever keeps the seal answers for you. A raid opens the doors.	闭关时聚气加快 %d%%，不见外人，诸事由代掌印信者裁断。若有外敌来犯，即刻破关而出。
+Close the doors	闭关
+To teach, heal or spar with somebody yourself, open their page and choose Talk.	若要亲自指点、疗伤或切磋，请打开该弟子的页面，选「交谈」。
+With your own hands 亲自	掌门亲为
+You set out to find %s.	你起身去寻%s。
+Away from home	不在山中
+%s. Your name in the world, your heart, and the gate.	%s。你的名声、心境与山门。
+Guide their hand 指点	指点修行
+They learn what you know best, and gather insight and Qi. You must stand higher than they do.	传授你最擅长之技，并增其悟性与真气。你的修为须在其上。
+Heal them with your own Qi 运功疗伤	运功疗伤
+Closes half of their wounds at once. It costs you a little health and Qi.	当即愈其半数伤势，自身略损气血与真气。
+Cross swords 切磋	切磋剑艺
+Both learn to fight. Pupils remember the day they beat you.	双方武艺俱进。弟子若胜你一回，必终生不忘。
+Teaching %s by hand	正在亲手指点%s
+Healing %s	正在为%s运功疗伤
+As I please 随心	随心
+You live like everyone else, by the work you have set for yourself.	与众弟子一般起居，按自己所定的活计度日。
+Sit and gather Qi 打坐	打坐聚气
+Whenever you are awake and fed.	但凡醒着且不饿，便去打坐。
+Train with the sword 练剑	练剑
+Needs a training yard.	须有演武场。
+Read 参悟	参悟典籍
+Needs a library.	须有藏经阁。
+Master of the sect	本门掌门
+You are not at home	你不在山中
+You cannot stand	你伤重难起
+You are behind closed doors	你正在闭关
+They stand as high as you do	此人修为不在你之下
+They are well	此人并无大碍
+You need healing yourself	你自身尚需疗伤
+Not with these wounds	有伤在身，不宜动手
+The master guided my hand	掌门亲手指点
+The master corrected my grip, and did not sigh	掌门替我正了握剑的手势，未曾叹气
+You spent an afternoon with %s. They learned %s.	你指点了%s半日，其%s有所长进。
+The master healed me with their own Qi	掌门以自身真气为我疗伤
+The master's hand on my back, and the pain going out like a lamp	掌门一掌抵在背心，痛楚如灯火般熄去
+You closed %s's wounds with your own Qi.	你以自身真气为%s愈合了伤口。
+Crossed swords with the master	与掌门切磋过剑艺
+I beat the master	我胜了掌门一招
+The master's sword on the ground, and the master laughing	掌门的剑落在地上，掌门却在大笑
+You crossed swords with %s, and won.	你与%s切磋，胜了。
+You crossed swords with %s, and lost. They will be telling it for years.	你与%s切磋，竟败了一招。此事够其说上好些年。
+The doors are closed	关门已闭
+You are on the road	你正在途中
+Not with a raid on its way	外敌将至，不可闭关
+There is nothing left to gather. The next step is a leap	真气已满，下一步须行突破
+Someone must keep the seal	须有人代掌印信
+You close the doors behind you. %s keeps the seal for %d days.	你闭关静修，印信交由%s代掌 %d 日。
+The doors open. You have sat for %d days, and the light is very loud.	关门开启。你静坐了 %d 日，只觉天光格外刺目。
+The doors open. You have barely sat down.	关门开启。你才刚刚坐下。
+I saw the master fall	亲眼见掌门落败
+Your name, called at the gate	山门外有人指名叫阵
+%s of the %s has come alone, with one sword and no letter, and asks for the master of this mountain. By name. Twice.	%s，出身%s，孤身一剑，未递拜帖，便在山门外指名要会本山掌门，连唤两声。
+Meet them yourself	亲自应战
+%d%%: fame +6, and every eye here on you. Otherwise: you are carried in, fame -4	%d%%：名望 +6，满门皆看着你。若败：被人抬回，名望 -4
+%d%%: fame +3. Otherwise: fame -3	%d%%：名望 +3。若败：名望 -3
+Have tea brought, and decline	奉茶相待，婉言谢绝
+Fame -2. Nobody is hurt	名望 -2，无人受伤
+%s of the %s drank the tea, bowed, and will tell it everywhere.	%s（%s）饮罢清茶，拱手而去，此事必传遍四方。
+They bow to a better sword	其门中敬服剑高一筹者
+I saw the master win	亲眼见掌门得胜
+One of ours won at the gate	本门弟子在山门前得胜
+You beat %s of the %s in front of the whole mountain.	你当着满山门人，胜了%s（%s）。
+%s beat %s of the %s in front of the whole mountain.	%s当着满山门人，胜了%s（%s）。
+%s of the %s beat you, and helped you up.	%s（%s）胜了你，又伸手将你扶起。
+%s of the %s beat %s, and helped them up.	%s（%s）胜了%s，又伸手将其扶起。
+Behind closed doors	闭关静修
+You are not fit to travel yourself	你眼下不宜远行
+Might %d	战力 %d
+Daily life	日常
