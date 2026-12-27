@@ -224,6 +224,11 @@ static func _look(s: String, depth: int) -> Array:
 	if s.length() > 2 and s.ends_with(".") and _han(s[-2]):
 		var head := _find(s.left(-1), depth + 1)
 		if head[1] == 0: return [head[0] + "。", 0]
+	# A long row of plain things is read thing by thing, before every form there is gets held against all of it.
+	if s.count(", ") > 3 and not s.contains(": ") and not s.contains(". "):
+		var row := _run(Array(s.trim_suffix(".").split(", ")), ", ", depth, "，")
+		var things: bool = Array((row[0] as String).replace("、", "，").split("，")).all(func(b: String) -> bool: return b.length() < 14 and b and not b[0] in "得人还没" and not b.begins_with("失去") and not b.contains("+") and not b.contains("%"))
+		if row[1] == 0: return [(row[0].replace("，", "、") if things else row[0]) + ("。" if s.ends_with(".") else ""), 0]
 	var best: Array = _fit(s, depth, true)
 	if best[1] == 0: return best
 	if s.ends_with("."):

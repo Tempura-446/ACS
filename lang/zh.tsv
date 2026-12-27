@@ -1262,7 +1262,7 @@ it is getting late	天不早了
 I have not talked to anyone all day	一整天没跟人说过话
 we have only just talked	刚刚才说过话
 they are right here	人就在跟前
-I promised myself I would	跟自己说好了的
+I promised myself I would	答应过自己
 it is what I came here for	上山就是为了这个
 I have done enough of it	这事做得够多了
 it is my hall's work	这是本堂的活
@@ -2932,7 +2932,7 @@ someone gone	不在这儿的人
 Give %s a lesson	给%s上一课
 Sit a while with %s	陪%s坐一会儿
 Spar with %s	与%s切磋
-a place lost in mist	雾里头的一个地方
+a place lost in mist	雾里的地方
 The master	掌门
 Someone gone	不在这儿的人
 %d spirit stone%s	%d 灵石
@@ -6591,7 +6591,7 @@ Opens at noon, and singes the bees.	晌午开花，会燎着蜜蜂。
 Ripens on the one branch that never has a shadow.	只长在从来没有影子的那根枝上。
 Wilts if you breathe on it kindly.	对它哈口热气，它就蔫了。
 Gathered before the cock crows, or not at all.	得赶在鸡叫以前采，晚了就没了。
-it did me good before	上回做了有好处
+it did me good before	上回做完挺舒坦
 it did me no good last time	上回做了没好处
 Was ill with cold once. Stays in when it is bitter	从前着过凉，冷得厉害就待在屋里
 Was ill with heat once. Keeps out of the midday sun	从前中过暑，躲着晌午的太阳
@@ -7023,7 +7023,7 @@ Bow and go on	行个礼，接着走
 Everyone's insight +7 if it is the right line, +1 if it is not	对上了，人人悟性 +7；没对上，+1
 The road home	回家的路
 Hour %d of the day. We carry food for %d camps.	第%d小时。干粮还够扎%d次营。
-Bones by the door, and breathing inside: %d of them. %s	洞口有骨头，里头有喘气声：%d只。%s
+Bones by the door, and breathing inside: %d of them. %s	洞口有骨头，里头有喘气声，是%d只%s
 Sword shades	剑影
 Star lynxes	星猞猁
  This is the den they asked us to clear.	就是他们请咱们清的那个兽穴。
@@ -7063,7 +7063,7 @@ Sit where they sat	在那人坐过的地方坐下
 Everyone's Qi +60 and insight +10	人人灵气 +60，悟性 +10
 Go deeper	再往里走
 %d%%: more to find. Otherwise a trap, or whatever sleeps there	%d%%：还能找到东西。否则碰上机关，或者碰上睡在里头的
-Leave	离去
+Leave	走开
 Keep what we have	见好就收
 Nobody knows how long they sat. The lamp was burning when they got up.	谁也不知道坐了多久。站起来的时候，灯亮着。
 The last chamber of a cave at %s	%s一座洞府的最后一间
@@ -12039,3 +12039,6 @@ Right: the heart mirror	右：照心镜
 %s, and it went badly. %s	%s，没成。%s
 Old Master	旧日掌门
 %s root %+d	%s灵根 %+d
+%s because %s and %s	%s，因为%s，再说%s
+%s (on the way) because %s and %s	%s（在路上），因为%s，再说%s
+Qi Sense	灵觉
