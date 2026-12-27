@@ -144,7 +144,7 @@ static func _draw_territories_and_leagues(ci: CanvasItem, f: Dictionary) -> void
 		if sp.is_empty() or not sp.has("at"):
 			continue
 		var sat: Vector2 = sp.at
-		var stex := _sign({"kind": sp_key, "sect": "", "demonic": false})
+		var stex := _sign({"kind": sp_key, "sect": "", "demonic": false, "sort": ""})
 		if stex:
 			ci.draw_texture_rect(stex, Rect2(sat + Vector2(-22, -30), Vector2(44, 44)), false)
 
