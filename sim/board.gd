@@ -218,10 +218,12 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 		"gather":
 			if m.what == "herbs": out = {"kind": "forage", "pos": _wild(g, d), "left": 40, "extra": {}}
 			else:
-				var near := {}
-				for n: Dictionary in g.nodes:
+				var vowed := Four.vowed(g)
+				var near := Crowd.nearest(g, d.pos, m.what, func(n: Dictionary) -> bool: return not (vowed and n.kind == "tree"))
+				# Only what lies very far off, or comes along with something else, needs the whole valley searched.
+				for n: Dictionary in (g.nodes if near.is_empty() else []):
 					var def: Dictionary = Data.NODES[n.kind]
-					if n.regrow > g.time or not (def.res == m.what or def.has(m.what)) or n.kind == "tree" and Four.vowed(g): continue
+					if n.regrow > g.time or not (def.res == m.what or def.has(m.what)) or n.kind == "tree" and vowed: continue
 					if near.is_empty() or d.pos.distance_squared_to(Vector2(n.x, n.y)) < d.pos.distance_squared_to(Vector2(near.x, near.y)): near = n
 				if near: out = {"kind": "gather", "pos": Vector2i(near.x, near.y), "left": Data.NODES[near.kind].work, "extra": {"node": near.id}}
 		"brew":

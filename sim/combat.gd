@@ -177,9 +177,14 @@ static func _pick(g: Dictionary, d: Dictionary) -> Dictionary:
 	var least := 1e9
 	var hit := Elements.strikes(d)
 	var skin := Elements.guards(d)
+	var at: Vector2 = d.pos
+	var suits := {}  ## element to how much better we stand against it
+	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
 	for e: Dictionary in g.enemies:
 		var el: String = e.get("el", "")
-		var worth: float = d.pos.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4 - Battle.pull(g, d, e) - judge(d, e)
+		if not suits.has(el): suits[el] = (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4
+		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e)
+		if pulled: worth -= Battle.pull(g, d, e)
 		if worth < least:
 			least = worth
 			foe = e
@@ -447,22 +452,32 @@ static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 	var foe := {}
 	var best := 1e9
+	# What is the same for all of them is asked once: in a great battle this runs over thousands of pairs.
+	var at: Vector2 = e.pos
+	var weak: bool = e.aim == "weak"
+	var picky: bool = g.hard == 2 and e.human
+	var now: float = g.time
+	var mark: int = g.battle.foe.mark if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" else -1
 	for d: Dictionary in g.disciples:
 		if d.downed: continue
-		var dist: float = e.pos.distance_to(d.pos)
+		var dist: float = at.distance_to(d.pos)
 		# Some hunt the weakest they can see instead of the nearest.
-		if e.aim == "weak" and dist < 16: dist = dist * 0.3 + d.hp / 12.0
+		if weak and dist < 16: dist = dist * 0.3 + d.hp / 12.0
 		# On Merciless, people also go for whoever their element beats.
-		elif g.hard == 2 and e.human: dist += Elements.standing(d, e.get("el", "")) * 4
-		if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" and g.battle.foe.mark == d.id: dist = dist * 0.4 - 1
-		if Spells.hidden(g, d): dist += 60
+		elif picky and (dist - 4 < best or mark == d.id): dist += Elements.standing(d, e.get("el", "")) * 4
+		if mark >= 0 and mark == d.id: dist = dist * 0.4 - 1
+		if d.get("unseen", 0) > now: dist += 60
 		if dist < best:
 			best = dist
 			foe = d
 	return foe
 
 static func _enemy(g: Dictionary, e: Dictionary) -> void:
-	var foe := _prey(g, e)
+	# Among many, an enemy looks about every third step and keeps to whom it chose in between.
+	var foe := {}
+	if Crowd.many(g) and (int(g.time) + int(e.id)) % 3 and e.has("prey"): foe = Person.find(g, e.prey)
+	if foe.is_empty() or foe.downed: foe = _prey(g, e)
+	e.prey = foe.get("id", -1)
 	if e.aim == "relic": foe = _keeper(g, e, foe)
 	if foe.is_empty() and g.band.get("kind", "") != "thief" and not (Aegis.up(g) and not Aegis.inside(g, e.pos)):
 		_rob(g)

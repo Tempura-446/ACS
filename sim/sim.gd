@@ -188,8 +188,30 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	d.story.append({"t": g.time, "text": g.log[-1].text, "tone": tone})
 	if d.story.size() > 40: d.story.remove_at(1)
 
+## What is done once a day, in this order.
+static var _daily: Array[Callable] = []
+static func dailies() -> Array[Callable]:
+	if _daily.is_empty(): _daily = [Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
+	return _daily
+
+## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
+static func _dues(g: Dictionary, n: int) -> void:
+	var at: int = g.get("due", -1)
+	if at < 0: return
+	for i in n:
+		if at >= dailies().size(): break
+		g.due = at + 1
+		dailies()[at].call(g)
+		at += 1
+	if at >= dailies().size(): g.due = -1
+
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
+	if g.enemies or Crowd.many(g): Person.fighting()
+	_step(g)
+	Person.rested()
+
+static func _step(g: Dictionary) -> void:
 	if g.lost:
 		Story.lost(g)
 		return
@@ -216,12 +238,21 @@ static func step(g: Dictionary) -> void:
 		Combat.scout(g)
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
 	# A crowd's hourly business is spread over the hour.
-	if Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
+	var many := Crowd.many(g)
+	if many:
+		for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
+		_dues(g, 4)
+		match int(g.time) % Data.HOUR:
+			4: Climate.hourly(g)
+			8: Person.mingle(g)
+			12: Spells.hourly(g)
+			16: Steward.hourly(g)
+	elif g.get("due", -1) >= 0: _dues(g, 999)
 	if int(g.time) % Data.HOUR == 0:
-		Climate.hourly(g)
+		if not many: Climate.hourly(g)
 		Court.hourly(g)
-		Person.mingle(g)
-		if not Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
+		if not many: Person.mingle(g)
+		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
 		War.hourly(g)
 		Realm.hourly(g)
@@ -241,7 +272,7 @@ static func step(g: Dictionary) -> void:
 		Husk.hourly(g)
 		Golden.hourly(g)
 		Fabao.hourly(g)
-		Spells.hourly(g)
+		if not many: Spells.hourly(g)
 		Faith.hourly(g)
 		Quest.hourly(g)
 		Story.hourly(g)
@@ -256,64 +287,10 @@ static func step(g: Dictionary) -> void:
 		Upper.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
-			Market.daily(g)
-			Halls.daily(g)
-			Sects.daily(g)
-			War.daily(g)
-			Realm.daily(g)
-			Furnace.daily(g)
-			Charts.daily(g)
-			Story.daily(g)
-			Region.daily(g)
-			Lives.daily(g)
-			Lineage.daily(g)
-			Tenets.daily(g)
-			Concord.daily(g)
-			Far.daily(g)
-			Rivals.daily(g)
-			Nine.daily(g)
-			Board.daily(g)
-			Cup.daily(g)
-			Endless.daily(g)
-			Fairs.daily(g)
-			Master.daily(g)
-			Admission.daily(g)
-			Elders.daily(g)
-			Beasts.daily(g)
-			Hardship.daily(g)
-			Heir.daily(g)
-			Saga.daily(g)
-			Above.daily(g)
-			Peak.daily(g)
-			Relics.daily(g)
-			Dawn.daily(g)
-			Stats.daily(g)
-			Titles.daily(g)
-			Arms.daily(g)
-			Kin.daily(g)
-			Demonic.daily(g)
-			Souls.daily(g)
-			Husk.daily(g)
-			Spirits.daily(g)
-			Laws.daily(g)
-			Lore.daily(g)
-			Flesh.daily(g)
-			Captives.daily(g)
-			Justice.daily(g)
-			Faith.daily(g)
-			Climate.daily(g)
-			Year.daily(g)
-			Habit.daily(g)
-			Outer.daily(g)
-			Afoot.daily(g)
-			Myself.daily(g)
-			Bazaar.daily(g)
-			Debts.daily(g)
-			Circles.daily(g)
-			Contest.daily(g)
-			Heads.daily(g)
-			Upper.daily(g)
-		Steward.hourly(g)
+			_dues(g, 999)  # whatever a very long night left over
+			g.due = 0
+			if not many: _dues(g, 999)
+		if not many: Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
 
@@ -505,7 +482,8 @@ static func next_order(g: Dictionary) -> String:
 static func alerts(g: Dictionary) -> Array:
 	var road := []
 	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
-	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to])
+	var read := Steward.unread(g).size()
+	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
 
 ## A job that has work waiting but that no disciple's priorities allow.
 static func unstaffed(g: Dictionary) -> String:

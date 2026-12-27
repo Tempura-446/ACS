@@ -241,6 +241,12 @@ The owner found many mistakes in the Chinese. Every line of `lang/zh.tsv` is wri
 
 No new systems in 1.0.
 
+- **Built for 1.0.0** (Claude): in a fight and in a crowd everybody's full health is worked out once per step (`Person.fighting`), attackers and
+  fighters ask what is the same for all of them once, and a crowd's day (`Sim.dailies`) and hour are spread over many steps. `ui/studio.gd` keeps
+  finished pictures by size, drops the ones unused for longest, and a `Figure` holds on to what it shows. Only `Steward.URGENT` lessons open by
+  themselves, the rest wait on the desk (`Steward.unread`), and `Events.breath` keeps questions apart in the first weeks. Joys and sorrows wear thin
+  (`Person._wear`). `CROWD=100` with the picture part `speed` in `tests/shots.gd` measures a fight of a hundred.
+
 ## The music 音律
 
 Gemini overhauls the music and the sounds. Today `ui/sound.gd` makes all of it from sums when the game starts: a plucked
