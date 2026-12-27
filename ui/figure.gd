@@ -18,5 +18,10 @@ func show_as(k: Variant) -> void:
 		key = k
 		queue_redraw()
 
+var _held := []  ## the pictures it shows, so that none is thrown away while it can be seen
+
 func _draw() -> void:
+	Studio.holding = []
 	draw_fn.call(self)
+	_held = Studio.holding
+	Studio.holding = null

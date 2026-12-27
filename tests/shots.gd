@@ -165,6 +165,17 @@ func go(part: String) -> void:
 	elif part == "ll":
 		await grow(20)
 		await above()
+	elif part == "lo":
+		var g: Dictionary = main.g
+		g.goal = 5
+		g.standing.teach = true
+		for id: String in ["world", "posts"]: g.lessons[id] = true
+		g.lessons.quiet = ["air", "year", "roam", "anchors"]
+		await wait(60)
+		await shot("lo-note")
+		main.hud.follow("", -33)
+		await wait(30)
+		await shot("lo-read")
 	elif part == "ln":
 		await grow(20)
 		await beds()
@@ -2518,7 +2529,8 @@ func speed() -> void:
 	var g: Dictionary = main.g
 	calm(g)
 	g.goal = 20
-	while g.disciples.size() < 12: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var crowd := int(OS.get_environment("CROWD")) if OS.has_environment("CROWD") else 12
+	while g.disciples.size() < crowd: g.disciples.append(Person.create(g, Vector2(World.center(g))))
 	for d: Dictionary in g.disciples: Admission.season(d, 5)
 	g.raiding = true
 	g.raid_kind = "rival"
@@ -2527,7 +2539,7 @@ func speed() -> void:
 	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
 	Battle.prepare(g)
 	Battle.begin(g)
-	while g.enemies.size() < 14: Combat._spawn(g, "rival")
+	while g.enemies.size() < (14 if crowd < 50 else 30): Combat._spawn(g, "rival")
 	Battle.captain(g)
 	var c := Vector2(World.center(g))
 	for e: Dictionary in g.enemies:
@@ -2535,12 +2547,13 @@ func speed() -> void:
 		e.max_hp = 90000.0
 		e.hp = 90000.0
 	main.focus_on(c + Vector2(2, 0), true)
+	var many := 90000.0 if crowd < 50 else 30000.0
 	for plain: bool in [false, true]:
 		WarLight.simple = plain
 		var t := {"step": 0, "refresh": 0, "all": 0}
 		var calls := 0.0
 		var prims := 0.0
-		for i in 90:
+		for i in (90 if crowd < 50 else 30):
 			for d: Dictionary in g.disciples:
 				d.hp = Person.max_hp(d)
 				d.downed = false
@@ -2555,7 +2568,7 @@ func speed() -> void:
 			t.all += Time.get_ticks_usec() - a
 			calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
 			prims += Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)
-		print("SPEED simple ", plain, " rules %.2f ms, figures %.2f ms, whole frame %.1f ms, draw calls %d, triangles %d, lights %d" % [t.step / 90000.0, t.refresh / 90000.0, t.all / 90000.0, calls / 90, prims / 90, main.valley.war.live.size()])
+		print("SPEED simple ", plain, " rules %.2f ms, figures %.2f ms, whole frame %.1f ms, draw calls %d, triangles %d, lights %d" % [t.step / many, t.refresh / many, t.all / many, calls * 1000 / many, prims * 1000 / many, main.valley.war.live.size()])
 
 func _ready_party() -> void:
 	var g: Dictionary = main.g

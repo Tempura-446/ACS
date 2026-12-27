@@ -76,7 +76,18 @@ static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> b
 				return true
 	return false
 
+static var _powers := {}  ## room to [the room, step, changes made to the land, power]
+
+## How well work goes in a room. Where many people work it is weighed anew every other hour, and when something is built.
 static func power(g: Dictionary, r: Dictionary) -> float:
+	if not Crowd.many(g): return _power(g, r)
+	var was: Array = _powers.get(r.id, [])
+	if was and is_same(was[0], r) and g.time >= was[1] and g.time - was[1] < 2 * Data.HOUR and was[2] == g.edit_n: return was[3]
+	var v := _power(g, r)
+	_powers[r.id] = [r, g.time, g.edit_n, v]
+	return v
+
+static func _power(g: Dictionary, r: Dictionary) -> float:
 	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8) * Works.force(r) * Essence.force(g, r)
 
 static func grade(s: int) -> String:

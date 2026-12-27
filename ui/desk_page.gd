@@ -7,15 +7,26 @@ var g: Dictionary:
 	get: return h.g
 var tab := "Today"
 
-func show() -> void:
+func show(at := "Today") -> void:
 	g.report.show = false
-	tab = "Today"
-	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0)]), _body)
+	tab = at
+	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0), Steward.unread(g)]), _body)
 
 func _body() -> void:
-	h.body.add_child(h.tabs(["Today", "Standing orders"], tab, func(t: String) -> void: tab = t))
+	var tabs := ["Today", "Standing orders"]
+	if Steward.unread(g) or tab == "To read": tabs.append("To read")
+	h.body.add_child(h.tabs(tabs, tab, func(t: String) -> void: tab = t))
 	if tab == "Today": _today()
+	elif tab == "To read": _reading()
 	else: _orders()
+
+## What has turned up lately and can be read about in one's own time.
+func _reading() -> void:
+	var list := Steward.unread(g)
+	if list.is_empty(): h.body.add_child(h.lab("You have read everything.", 17, Look.MUTED))
+	for id: String in list: h.body.add_child(h.btn(Steward.LESSONS[id][0], func() -> void: teach(id)))
+	if list.size() > 1: h.body.add_child(h.btn("Put it all away", func() -> void:
+		for id: String in list: Steward.learned(g, id)))
 
 func _today() -> void:
 	if g.raid_warned and g.plan:

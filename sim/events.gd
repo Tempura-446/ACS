@@ -12,7 +12,14 @@ const SLEEP := ["dorm", "long"]  ## where people sleep
 static func beds(g: Dictionary) -> int:
 	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(g.rooms, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
 
+## The first weeks, when everything is new.
+static func young(g: Dictionary) -> bool: return g.time < 20 * Data.DAY
+
+## In the first weeks one question does not come on the heels of another: eight hours pass in between.
+static func breath(g: Dictionary) -> bool: return young(g) and g.time - g.get("heard", -9999) < 8 * Data.HOUR
+
 static func step(g: Dictionary) -> void:
+	if breath(g): return
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	var young: bool = g.time < EARLY * Data.DAY
@@ -113,6 +120,7 @@ static func view(g: Dictionary) -> Dictionary:
 
 static func choose(g: Dictionary, i: int) -> void:
 	if g.event.is_empty(): return
+	g.heard = g.time
 	if Tales.LIST.has(g.event.id):
 		Tales.choose(g, i)
 		return

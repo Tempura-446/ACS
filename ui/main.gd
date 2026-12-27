@@ -224,7 +224,9 @@ func _process(dt: float) -> void:
 	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
-		while _debt >= 1:
+		# Steps that take long are spread over the coming pictures instead of holding one up.
+		var from := Time.get_ticks_usec()
+		while _debt >= 1 and (Time.get_ticks_usec() - from < 9000):
 			_debt -= 1
 			Sim.step(g)
 			if waiting and int(g.time) % 10 == 0 and _news():

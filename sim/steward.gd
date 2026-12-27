@@ -226,7 +226,9 @@ static func best_law(d: Dictionary) -> String:
 
 static func _fit(g: Dictionary) -> Array:
 	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	var might := {}
+	for d: Dictionary in out: might[d.id] = Person.might(d)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return might[a.id] > might[b.id])
 	return out
 
 static func champion(g: Dictionary) -> Dictionary:
@@ -313,6 +315,7 @@ static func kept(g: Dictionary, res: String) -> int:
 
 static func hourly(g: Dictionary) -> void:
 	var st: Dictionary = g.standing
+	_lay_out(g)
 	if Region.open(g) or Halls.open(g):
 		for a: Dictionary in asks(g):
 			match a.key.rstrip("0123456789"):
@@ -503,10 +506,23 @@ static func _due(g: Dictionary, id: String) -> bool:
 	return false
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.
+## Only what cannot wait is explained unasked. The rest lies on the desk until somebody wants to read it.
+const URGENT := ["law", "raid", "world", "posts", "break", "battle", "war", "want", "loyal", "trib", "siege", "story", "heart", "heir", "core", "dark", "husk"]
+
 static func lesson(g: Dictionary) -> String:
-	if not g.standing.teach or g.time - g.lessons.get("at", -9999) < 6 * Data.HOUR: return ""
-	for id: String in LESSONS: if not g.lessons.has(id) and _due(g, id): return id
+	if not g.standing.teach or g.time - g.lessons.get("at", -9999) < (12 if Events.young(g) and not g.raid_warned else 6) * Data.HOUR: return ""
+	for id: String in URGENT: if not g.lessons.has(id) and _due(g, id): return id
 	return ""
+
+## What lies on the desk to be read: things that have turned up and that nobody has asked about yet.
+static func unread(g: Dictionary) -> Array:
+	return g.lessons.get("quiet", []).filter(func(id: String) -> bool: return not g.lessons.has(id)) if g.standing.teach else []
+
+static func _lay_out(g: Dictionary) -> void:
+	if not g.standing.teach: return
+	var quiet: Array = unread(g)
+	for id: String in LESSONS: if id not in URGENT and not g.lessons.has(id) and id not in quiet and _due(g, id): quiet.append(id)
+	g.lessons.quiet = quiet
 
 static func learned(g: Dictionary, id: String) -> void:
 	g.lessons[id] = true
