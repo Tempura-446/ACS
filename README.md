@@ -21,6 +21,7 @@ Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releas
 
 ## Highlights
 
+- **v0.28.0, a sect of a hundred 百人宗门**: You walk the grounds yourself, with stats, gear and wounds, and guide, heal and spar with your own hands. The valley is four times as large, people come between the great days, halls lead themselves, and the great hall wears what the sect believes;
 - **v0.27.0, the wide world 天下大势**: Three great spirit veins that every sect wants, leagues with dues, six small sects that look for a lord, and a mortal throne that taxes, begs and falls. Every thirty days all sects sit down and vote. Lead them three times and the game is won without a war; be condemned three times and it is lost without a raid.
 - **v0.26.0, ways of a sect 道统**: Swear to up to three of twelve beliefs, laid out by chance and by what a sect has done. Each changes a rule, wants a building, draws its own kind of people, and is put to the test. Found a sword sect that lives by its duels, a sect of beasts in human form, a temple of incense, or start on the demonic way.
 - **v0.25.1, specialty rooms 五行秘室**: Things full of one element are goods like any other, and the ingredients of nineteen specialty rooms that take an element and do their work much better. They can be set down in a room as they are for a weaker turn. Six legendary anchors do it in full, and more.
