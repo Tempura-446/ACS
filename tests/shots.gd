@@ -165,6 +165,9 @@ func go(part: String) -> void:
 	elif part == "ll":
 		await grow(20)
 		await above()
+	elif part == "ln":
+		await grow(20)
+		await beds()
 	elif part == "lm":
 		await grow(20)
 		await islands()
@@ -3235,3 +3238,35 @@ func islands() -> void:
 	Roam._brawl(g, "Mist lynx", 3, 0.8, Roam.lead(g).pos + Vector2(4, 2), {"why": "prowl"})
 	await wait(40)
 	await shot("lm-fight")
+
+## People asleep: in a dormitory, a long house, a healing house, and on the ground.
+func beds() -> void:
+	_ready_party()
+	var g: Dictionary = main.g
+	var folk: Array = Person.folk(g)
+	var n := 0
+	for t: Array in [["long", 3], ["dorm", 1], ["infirmary", 1]]:
+		var at := Sim.suggest(g, t[0], "timber")
+		var r := {"id": g.next_id, "type": t[0], "mat": "timber", "x": at.x, "y": at.y, "progress": 1.0, "done": true, "growth": 0.0, "cool": 0, "grade": t[1]}
+		g.next_id += 1
+		g.rooms.append(r)
+		g.edit_n += 1
+		for i in (3 if t[0] != "infirmary" else 0):
+			var d: Dictionary = folk[n % folk.size()]
+			n += 1
+			d.pos = Vector2(r.x + 1 + i % 2, r.y + 1)
+			Beds.go(g, d)
+			d.task.merge({"room": r.id, "bed": i * 2, "path": [], "stage": "work"}, true)
+		main.valley.selected = r.id
+		main.cam.zoom = Vector2(2.2, 2.2)
+		main.focus_on(Vector2(r.x, r.y) + Vector2(Data.ROOMS[t[0]].w, Data.ROOMS[t[0]].h) / 2, true)
+		await wait(50)
+		await shot("ln-" + t[0])
+	var last: Dictionary = folk[n % folk.size()]
+	last.pos = Vector2(World.center(g)) + Vector2(0, 2)
+	Beds.go(g, last)
+	last.task.merge({"room": -1, "path": [], "stage": "work"}, true)
+	last.task.erase("bed")
+	main.focus_on(last.pos, true)
+	await wait(40)
+	await shot("ln-ground")

@@ -809,13 +809,13 @@ func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:
 	f.modulate = Color.WHITE
 	var id := "z%d" % d.id
 	seen[id] = true
-	var over := _fig(id, actors, func(ci: Figure) -> void: House.box(ci, -ci.key[0] / 2, -28, 0, ci.key[0], 28, 6, Color("3a6a9c") if ci.key[1] else Color("b04a38")))
+	var over := _fig(id, actors, func(ci: Figure) -> void: House.quilt(ci, ci.key[0], ci.key[1]))
 	over.position = foot + Vector2(0, 0.2)
 	over.show_as([wide, int(d.task.get("bed", 0)) % 3 == 0])
 	if r: return
 	id = "y%d" % d.id
 	seen[id] = true
-	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.box(ci, -13, -46, 0, 26, 48, 1.5, Color("c9ac6a")))
+	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.mat(ci))
 	mat.position = foot
 	mat.show_as([0])
 
