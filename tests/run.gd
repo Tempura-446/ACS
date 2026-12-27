@@ -10147,6 +10147,26 @@ func test_what_the_map_is_told() -> void:
 	for s: Dictionary in g.region.sites: ok(Vector2(s.x, s.y).distance_to(Nine.CAPITAL) > 30 and Vector2(s.x, s.y).distance_to(Nine.ASSEMBLY) > 30, "nothing stands on the court")
 	m.free()
 
+func test_a_hundred_in_battle() -> void:
+	var g := staffed(5, 12, 5)
+	while g.disciples.size() < 110: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		d.prio.guard = 3
+		d.hp = Person.max_hp(d)
+	g.battle.stations = {}
+	var line := Battle.line(g)
+	ok(line.size() > 80, "a great many fight: %d" % line.size())
+	for form: String in ["sword", "crane", "tortoise"]:
+		g.battle.form = form
+		var at: Array = line.map(func(d: Dictionary) -> Vector2: return Battle.seat(g, d, Vector2.RIGHT))
+		ok(at.all(func(p: Vector2) -> bool: return p.length() < 26), "%s keeps everybody near" % form)
+		ok(at[0] != at[1] and at[0] != at[12], "%s gives different places" % form)
+	# Fewer than thirteen stand exactly as they always did.
+	g.disciples = g.disciples.slice(0, 9)
+	g.battle.form = "sword"
+	line = Battle.line(g)
+	if line.size() > 3: ok(Battle.seat(g, line[2], Vector2.RIGHT).is_equal_approx(Vector2.RIGHT * 0.6 - Vector2.RIGHT.orthogonal() * 0.9), "a small sect stands as before")
+
 func test_a_hundred_arms() -> void:
 	var g := game(11)
 	ok(Arms.total() >= 100, "a hundred pages at least: %d" % Arms.total())

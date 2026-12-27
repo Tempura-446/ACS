@@ -74,7 +74,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 
 static func step(g: Dictionary, d: Dictionary) -> void:
 	var alarm := Combat.alarm(g)
-	if alarm or not Crowd.many(g): _body(g, d)
+	if not Crowd.many(g): _body(g, d)
 	elif (int(g.time) + int(d.id)) % 4 == 0: _body(g, d, 4.0)
 	if d.downed: return
 	if alarm and Aegis.holds(g, d):
@@ -314,6 +314,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	if t.room >= 0 and r.is_empty():
 		d.task = {}
 		return
+	if t.kind == "sleep" and Crowd.many(g):
+		# A sleeping crowd is counted every fourth step, like its hunger.
+		if (int(g.time) + int(d.id)) % 4 == 0: _sleep(g, d, t, r, 4.0)
+		if t.left <= 0 and d.task == t: d.task = {}
+		return
 	var hand := "mine" if t.kind == "gather" and Crowd.node(g, t.node).get("kind", "tree") != "tree" else "gather"
 	var speed := _pace(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
@@ -490,11 +495,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= 1
 			if t.left <= 0: _eat(g, d)
 		"sleep":
-			d.rest = minf(100, d.rest + (0.7 * FengShui.power(g, r) if r else 0.45))
-			if d.rest >= 100 or d.food <= 0 or (d.food < 10 and d.rest > 40):
-				if r: Person.feel(g, d, "Slept in a real bed", 5, 1)
-				else: Person.feel(g, d, "Slept on the ground", -10, 1)
-				t.left = 0
+			_sleep(g, d, t, r, 1.0)
 		_:
 			if Callings.KINDS.has(t.kind): Callings.work(g, d, t)
 			else: t.left -= 1
@@ -502,6 +503,13 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		if t.kind in ["meditate", "alchemy", "train", "study"]: Mind.fulfil(g, d, t.kind)
 		if t.kind in ["meditate", "train", "study"]: Board.did(g, d, t.kind, "", 3.5)
 		d.task = {}
+
+static func _sleep(g: Dictionary, d: Dictionary, t: Dictionary, r: Dictionary, n: float) -> void:
+	d.rest = minf(100, d.rest + (0.7 * FengShui.power(g, r) if r else 0.45) * n)
+	if d.rest >= 100 or d.food <= 0 or (d.food < 10 and d.rest > 40):
+		if r: Person.feel(g, d, "Slept in a real bed", 5, 1)
+		else: Person.feel(g, d, "Slept on the ground", -10, 1)
+		t.left = 0
 
 static func need_left(d: Dictionary) -> float:
 	return Cultivation.need(d) - d.qi

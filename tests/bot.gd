@@ -441,16 +441,17 @@ func _best(g: Dictionary, type: String, wide := 10) -> Dictionary:
 	var best := {}
 	var top := -999.0
 	var c := World.center(g)
+	var free := []  # the ground is the same for every material
+	if Data.MATS.keys().any(func(mat: String) -> bool: return Sim.can_afford(g, Sim.room_cost(type, mat))):
+		for y in range(c.y - wide, c.y + wide): for x in range(c.x - wide, c.x + wide): if not World.place_problem(g, type, x, y): free.append(Vector2i(x, y))
 	for mat: String in Data.MATS:
 		if not Sim.can_afford(g, Sim.room_cost(type, mat)): continue
-		for y in range(c.y - wide, c.y + wide):
-			for x in range(c.x - wide, c.x + wide):
-				if World.place_problem(g, type, x, y): continue
-				var spot := {"type": type, "mat": mat, "x": x, "y": y}
-				var s: float = FengShui.score(g, spot).score - Vector2(x - c.x, y - c.y).length() * 2
-				if s > top:
-					top = s
-					best = spot
+		for p: Vector2i in free:
+			var spot := {"type": type, "mat": mat, "x": p.x, "y": p.y}
+			var s: float = FengShui.score(g, spot).score - Vector2(p.x - c.x, p.y - c.y).length() * 2
+			if s > top:
+				top = s
+				best = spot
 	if not best and wide < 26 and Sim.can_afford(g, Sim.room_cost(type, "timber")):
 		print("  no ground for %s within %d on day %.0f" % [type, wide, g.time / float(Data.DAY)])
 		return _best(g, type, wide + 8)

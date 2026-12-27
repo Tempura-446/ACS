@@ -190,6 +190,7 @@ static func step(g: Dictionary) -> void:
 	# While the master walks the world, whoever holds the seal answers what anybody could answer.
 	if g.event and (Myself.shut(g) or Roam.on(g) and not Roam.here(g)) and Roam.ordinary(g): Roam.decide(g)
 	if g.event or g.trib or g.bout: return
+	Battle.fresh_step()
 	if War.on(g):
 		War.step(g)
 		return

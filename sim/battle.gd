@@ -261,15 +261,39 @@ static func _joint(g: Dictionary, side: String) -> void:
 		if form == "tortoise": for d: Dictionary in us: d.ward = maxf(d.ward, Person.max_hp(d) * 0.1)
 		for e: Dictionary in near: if g.enemies.has(e): Combat._hit_enemy(g, e, blow, lead, Elements.answer(e.get("el", "")) if form == "five" and e.get("el", "") else el)
 
-## Where in the figure someone stands, from the middle of it. `way` points at the enemy.
-static func seat(g: Dictionary, d: Dictionary, way: Vector2) -> Vector2:
+const FIGURE := 12  ## how many people one figure holds
+static var _ranks := {}  ## who fights and in which order, counted once for each step
+
+## Everybody forgets it when a step begins.
+static func fresh_step() -> void: _ranks = {}
+
+## Who stands in the line, and the number of each: {"n": how many, "at": person to number, "no": why there is no figure}.
+static func ranks(g: Dictionary) -> Dictionary:
 	var all := line(g)
-	var n := all.size()
-	if n < 3 or problem(g, g.battle.form, all): return Vector2.ZERO
-	var i := 0
-	for k in n: if all[k].id == d.id: i = k
+	var at := {}
+	for i in all.size(): at[all[i].id] = i
+	return {"n": all.size(), "at": at, "no": problem(g, g.battle.form, all)}
+
+static func _kept(g: Dictionary) -> Dictionary:
+	if _ranks.is_empty(): _ranks = ranks(g)
+	return _ranks
+
+## Where in the figure someone stands, from the middle of it. `way` points at the enemy.
+static func seat(g: Dictionary, d: Dictionary, way: Vector2, who := ranks(g)) -> Vector2:
+	var n: int = who.n
+	if n < 3 or who.no: return Vector2.ZERO
+	var i: int = who.at.get(d.id, 0)
 	way = way.normalized() if way.length() > 0.1 else Vector2.DOWN
 	var side := way.orthogonal()
+	# A great many people make several figures, three deep and close to each other, not one that reaches across the valley.
+	if n > FIGURE:
+		var squad := i / FIGURE
+		var file := squad / 3
+		var off := side * ((file + 1) / 2) * (4.0 if file % 2 else -4.0) - way * (squad % 3) * 2.5
+		return off + _within(g, i % FIGURE, mini(FIGURE, n - squad * FIGURE), way, side)
+	return _within(g, i, n, way, side)
+
+static func _within(g: Dictionary, i: int, n: int, way: Vector2, side: Vector2) -> Vector2:
 	var arm := (i + 1) / 2
 	var left := 1.0 if i % 2 else -1.0
 	match g.battle.form:
@@ -483,11 +507,11 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 		var at: Vector2 = c if War.on(g) else c + (_middle(g.enemies) - c).limit_length(5)
 		return _seat(g, d, at)
 	# Left to themselves, people still take their places while the enemy is on the way.
-	if b.order == "free" and not War.on(g) and station(g, d) == "" and _middle(g.enemies).distance_to(c) > 8 and line(g).size() >= 3: return _seat(g, d, c + (_middle(g.enemies) - c).limit_length(4))
+	if b.order == "free" and not War.on(g) and station(g, d) == "" and _middle(g.enemies).distance_to(c) > 8 and _kept(g).n >= 3: return _seat(g, d, c + (_middle(g.enemies) - c).limit_length(4))
 	return null
 
 static func _seat(g: Dictionary, d: Dictionary, at: Vector2) -> Vector2:
-	var to := at + seat(g, d, _middle(g.enemies) - at)
+	var to := at + seat(g, d, _middle(g.enemies) - at, _kept(g))
 	return to if World.reachable(g, roundi(to.x), roundi(to.y)) else at
 
 ## How far from their place they will go for an enemy.
