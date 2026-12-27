@@ -14,7 +14,7 @@ static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	var young: bool = g.time < EARLY * Data.DAY
-	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Data.DAY)
+	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Data.DAY)
 	for x: Dictionary in g.later:
 		if x.at > g.time: continue
 		g.later.erase(x)

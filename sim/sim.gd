@@ -45,6 +45,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not g.has("treasures"): Relics.setup(g)
 	if not g.has("zodiac"): Zodiac.setup(g)
 	if not g.has("four"): Four.setup(g)
+	if not g.has("heaven"): Heaven.setup(g)
 	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -200,6 +201,7 @@ static func step(g: Dictionary) -> void:
 		Dawn.hourly(g)
 		Zodiac.hourly(g)
 		Four.hourly(g)
+		Heaven.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)

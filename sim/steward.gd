@@ -388,6 +388,7 @@ const LESSONS := {
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"signs": ["The twelve signs 十二生肖", "Everyone is born under a sign, and each gives a little of its nature. Some signs get on, and people like that become friends sooner and fight better side by side. When somebody's own year comes round, they are in danger, and closer to understanding. Twelve jades lie somewhere in the world, one for each sign.", "signs"],
 	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
+	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -415,6 +416,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"sky": return not g.sky.is_empty()
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
+		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
 		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)

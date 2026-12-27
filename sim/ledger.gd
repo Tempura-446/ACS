@@ -36,6 +36,8 @@ const DEEDS := {
 	"end": ["The last line", "Reach an ending of the long scroll"],
 	"ends": ["Every way it can go", "See all the endings of the long scroll"],
 	"hard": ["Merciless", "Bring someone to Golden Core on Merciless"],
+	"sky": ["The first heaven", "Win under the first of the nine heavens"],
+	"nine": ["Above the ninth", "Win under the ninth heaven"],
 	"whole": ["Nobody left behind", "Win without losing anyone"],
 	"dark": ["The other road", "Let somebody walk the demonic way, knowing it"],
 	"fox": ["Certainly a person", "Meet the guest with a tail"],
@@ -89,6 +91,8 @@ static func _did(g: Dictionary, id: String) -> bool:
 		"end": return g.story.get("ending", "") != "" or not Cycle.open().is_empty()
 		"ends": return Scroll.ENDS.keys().all(func(k: String) -> bool: return k in Cycle.open() or k == g.story.get("ending", ""))
 		"hard": return g.hard == 2 and g.won
+		"sky": return g.won and g.heaven.step >= 1
+		"nine": return g.won and g.heaven.step >= 9
 		"whole": return g.won and g.fallen.is_empty()
 		"dark": return Demonic.walkers(g).any(func(d: Dictionary) -> bool: return d.fell.allowed)
 		"fox": return g.told.has("fox4")

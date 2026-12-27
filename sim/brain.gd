@@ -92,7 +92,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")]
 	if d.food <= 0: heal = -0.04
-	if heal > 0 and Four.on(g, "dragon"): heal *= 1.5
+	if heal > 0: heal *= Heaven.heals(g) * (1.5 if Four.on(g, "dragon") else 1.0)
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
 	if d.food <= 0 and d.hp <= 0:
 		Sim.say(g, "%s starved to death." % d.name, "bad")

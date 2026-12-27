@@ -158,7 +158,7 @@ of RimWorld and Slay the Spire comes from search summaries.
   `signs/pig` (80 x 80), the jades. How a guardian comes down in a battle is the effect `four` in `ui/valley.gd`. A cry for each would do a lot.
 - **Done when**: a guardian is a sight worth waiting a year for.
 
-### 0.24.0, the will of heaven 天道
+### 0.24.0, the will of heaven 天道, done by Claude
 
 - **Claude**: choose who watches over a game: a heaven that tests steadily 天道有常, one that leaves long rests 天道无为, or one that throws dice
   天道无常. Nine heavens 九重天 to climb after a first win: each adds one hard rule to all before it, and a better pick of fate cards.
@@ -166,7 +166,8 @@ of RimWorld and Slay the Spire comes from search summaries.
   seen coming. A game can be shared as a short word, so that two people play the same valley.
 - **Not another pile of cards**: Amazing Cultivation Simulator added a mode with hundreds of random heavenly laws in 2024, and a TapTap player
   calls it pointless. We have fate cards already. This version changes the pace of a game and how hard it is, and adds no new kind of card.
-- **Gemini**: a sign for each heaven and a seal for each step won.
+- **Gemini**: `heavens/steady`, `idle` and `fickle`, a sign for each heaven, and `heavens/1` to `heavens/9`, a seal for each step (80 x 80). Until then they are
+  carved characters.
 - **Done when**: the computer player wins easily on the first step and seldom on the ninth, and loses to its own mistakes rather than to one bad roll.
 
 ### 0.25.0, teacher and pupil 师承
