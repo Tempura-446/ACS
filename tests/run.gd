@@ -9649,3 +9649,18 @@ func test_old_masters_get_a_body() -> void:
 	Sim.upgrade(g)
 	ok(g.disciples.size() == 4, "and only one of them")
 
+
+## With empty stores and tired people there must still be something to say to every feast of the year.
+func test_no_feast_is_a_dead_end() -> void:
+	for what: String in Year.LIST:
+		var g := game(4)
+		g.goal = 20
+		for r: String in g.stock: g.stock[r] = 0
+		for d: Dictionary in g.disciples: d.hp = 1.0
+		g.event = {"id": "year", "what": what}
+		var o: Array = Year.view(g).options
+		ok(o.any(func(x: Array) -> bool: return x[2]), "%s has a way out" % what)
+		if o[-1][2]:
+			Events.choose(g, o.size() - 1)
+			ok(g.event.get("id", "") != "year", "and the last one is one")
+			for r: String in g.stock: ok(g.stock[r] >= 0, "nobody pays with %s that is not there" % r)
