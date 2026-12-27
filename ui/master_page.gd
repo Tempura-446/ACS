@@ -9,7 +9,7 @@ var said := {}
 
 func show() -> void:
 	if h._toggle("me"): return
-	h._open_sheet("me", g.me.name, func() -> String: return str([tab, g.fallen.size(), g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
+	h._open_sheet("me", g.me.name, func() -> String: return str([tab, g.standing.doors, g.fallen.size(), g.me.hearts.map(func(x: Dictionary) -> Array: return [x.who, int(x.bond), x.state, x.secret]), g.me.acted, int(g.time / 120), g.fame, g.endless, g.risen, said, g.me.name, g.me.heir, g.line.size(), g.exiles.size(), g.sky.size(), g.disciples.size(), int(g.stock.spirit)]), _body)
 
 var tab := "You"
 
@@ -27,6 +27,12 @@ func _you() -> void:
 		h.lab("%d years old%s" % [Heir.age(g), ". The stairs are steep this year" if Heir.old(g) else ""], 16, Look.tone("bad") if Heir.old(g) else Look.MUTED),
 		h.lab("Admission day in %d days" % Admission.days_left(g) if g.gate.is_empty() else "The gate is open today", 16, Look.MUTED)] + ([h.lab("%s, %d days left" % [Endless.AGES[g.age.id].name, ceili((g.age.until - g.time) / float(Data.DAY))], 16, Look.MUTED)] if g.age else []), 4)], 12))
 	if g.gate: h.body.add_child(h.btn("Go to the gate", gate, true))
+	h.body.add_child(h.section("Who may stay"))
+	h.body.add_child(h.lab("Every %d days a few people turn up by themselves. The gate decides by your rule, also about those still waiting when admission day ends." % Admission.EVERY, 16, Look.MUTED))
+	h.body.add_child(h.flow(Admission.DOORS.keys().map(func(k: String) -> Control: return h.chip(Admission.DOORS[k][0], g.standing.doors == k, func() -> void: g.standing.doors = k))))
+	h.body.add_child(h.lab(Admission.DOORS[g.standing.doors][1], 16))
+	h.stores.larder()
+	if g.standing.doors != "none": for r: Array in Admission.pull(g): h.body.add_child(h.row([h.lab(r[0], 16, Look.MUTED), h.lab("%+.1f" % r[1], 16, Look.MUTED, true, false)]))
 	if g.age: h.body.add_child(h.lab(Endless.AGES[g.age.id].desc, 16, Look.MUTED))
 	h.body.add_child(h.flow([h.btn("On your desk", h.desk.show), h.btn(g.peak.get("name", "A second mountain"), h.peak.show)] if Peak.problem(g) == "" or g.peak or g.endless or g.goal >= 18 else [h.btn("On your desk", h.desk.show)]))
 	h.body.add_child(h._card(h.row(([TenetsPage.plaque(Tenets.first(g), 54)] if Tenets.first(g) else []) + [h.col([h.lab(Tenets.called(g) if Tenets.called(g) else "A sect without a name for itself", 18, Look.TEXT, true), h.lab(", ".join(g.oath.held.map(func(t: Dictionary) -> String: return Tenets.LIST[t.id].name)) if g.oath.held else "What do we stand for?", 16, Look.MUTED)], 2)], 10), h.oath.show))

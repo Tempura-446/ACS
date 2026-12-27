@@ -105,11 +105,12 @@ static func kept(g: Dictionary, d: Dictionary, kind: String) -> void:
 
 # --- rank and path ---
 
-static func may_rise(d: Dictionary) -> bool:
-	return d.rank < 3 and d.stage >= Data.RANK_STAGE[d.rank + 1]
+## Elders sit in chairs, and there are only so many of those.
+static func may_rise(g: Dictionary, d: Dictionary) -> bool:
+	return d.rank < 3 and d.stage >= Data.RANK_STAGE[d.rank + 1] and (d.rank < 2 or Elders.has_seat(g))
 
 static func promote(g: Dictionary, d: Dictionary) -> void:
-	if not may_rise(d): return
+	if not may_rise(g, d): return
 	d.rank += 1
 	d.erase("passed")
 	loyalty(g, d, 10, "Raised to %s" % Data.RANKS[d.rank].to_lower())
@@ -179,7 +180,7 @@ static func daily(g: Dictionary) -> void:
 		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0) - neglect(g, d), 5, 85), 1.4)
 		if not d.has("heard"): d.heard = g.time
 		if neglect(g, d) >= 8 and d.notes.all(func(n: Array) -> bool: return n[0] != "The master has forgotten me"): loyalty(g, d, -3, "The master has forgotten me")
-		if may_rise(d):
+		if may_rise(g, d):
 			d.passed = d.get("passed", 0) + 1
 			if d.passed == 4: loyalty(g, d, -5, "Nobody has noticed my rank")
 		d.refused = 0
@@ -306,8 +307,7 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 static func _teacher(g: Dictionary, d: Dictionary) -> void:
 	if d.stage > 3: return
 	for o: Dictionary in g.disciples:
-		if Lineage.problem(g, o.id, d): continue
-		if d.bonds.get(o.id, 0.0) < 25 or not Rng.chance(g, 0.35): continue
+		if d.bonds.get(o.id, 0.0) < 25 or Lineage.problem(g, o.id, d) or not Rng.chance(g, 0.35): continue
 		Lineage.take(g, o.id, d)
 		return
 
@@ -315,8 +315,9 @@ static func _teacher(g: Dictionary, d: Dictionary) -> void:
 
 static func _feud(g: Dictionary, d: Dictionary) -> void:
 	if d.feud < 0:
+		var kept := Mind.kept(g, d)
 		for o: Dictionary in g.disciples:
-			if o.id > d.id and o.feud < 0 and Mind.feeling(g, d, o) <= -50:
+			if o.id > d.id and o.feud < 0 and d.bonds.get(o.id, 0.0) + kept.get(o.id, 0.0) <= -50:
 				d.feud = o.id
 				o.feud = d.id
 				Sim.say(g, "It is a feud now between %s and %s." % [d.name, o.name], "bad", d.id)

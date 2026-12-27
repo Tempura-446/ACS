@@ -31,7 +31,8 @@ func talk(d: Dictionary) -> void:
 	var m := Board.find(g, d.mission)
 	if m: body.add_child(h.lab("Doing: %s, for %s." % [Board.text(g, m).to_lower(), Board.poster(g, m) if not m.official else "you"], 17))
 	body.add_child(h.btn("Give a task", func() -> void: h.board.compose(d.id), true))
-	if Lives.may_rise(d): body.add_child(h.btn("Raise to %s" % Data.RANKS[d.rank + 1].to_lower(), func() -> void: Lives.promote(g, d), true))
+	if d.rank == 2 and d.stage >= Data.RANK_STAGE[3] and not Elders.has_seat(g): body.add_child(h.lab("Fit to be an elder, but all %d seats are taken." % Elders.seats(g), 16, Look.MUTED))
+	if Lives.may_rise(g, d): body.add_child(h.btn("Raise to %s" % Data.RANKS[d.rank + 1].to_lower(), func() -> void: Lives.promote(g, d), true))
 	body.add_child(h.section("Promise"))
 	if d.oath:
 		body.add_child(h.lab("You promised: %s. %d days left to keep your word." % [Lives.OATHS[d.oath.kind].name.to_lower(), maxi(0, ceili((d.oath.until - g.time) / float(Data.DAY)))], 17, Look.GOLD))

@@ -4,6 +4,7 @@ class_name Steward
 
 const HOUR := 6  ## when the morning report is laid on the table
 const STANDING := {
+	"halls": ["Let the halls run themselves", "Whoever leads a hall hands out the work each morning, and new hands go where they are needed"],
 	"raise": ["Agree to fair raises", "As long as the stores can cover the next payday"],
 	"rank": ["Raise those who have earned it", "Nobody waits for a rank they have reached"],
 	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
@@ -15,7 +16,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "did": [], "call": {}}
+	return {"halls": true, "raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "doors": "fed", "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -41,7 +42,7 @@ static func asks(g: Dictionary) -> Array:
 			var some := Spells.offers(g, d)
 			if some: add.call("spell%d" % d.id, "%s can learn a spell" % n, d.id, [[Spells.KINDS[some[0]].name, "learn"]])
 		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
-		if Lives.may_rise(d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
+		if Lives.may_rise(g, d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
 	for s: Dictionary in g.region.sites:
 		if s.owner != "us" or not s.threat: continue
 		var party := defenders(g, s)

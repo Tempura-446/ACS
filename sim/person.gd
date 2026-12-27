@@ -190,20 +190,23 @@ static func click(a: Dictionary, b: Dictionary) -> float:
 
 ## Called once an hour: people who share a place grow closer, or don't.
 static func mingle(g: Dictionary) -> void:
-	var n: int = g.disciples.size()
-	for i in n:
-		for j in range(i + 1, n):
-			var a: Dictionary = g.disciples[i]
-			var b: Dictionary = g.disciples[j]
-			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
-				continue
-			var v := click(a, b) * 0.8 - 0.2 + Zodiac.warmth(a, b)
-			if Climate.strain(a) > 4 and Climate.strain(b) > 4: v -= 0.25  # heat shortens tempers
-			for t: Dictionary in [a, b]:
-				v += 0.02 * Stats.edge(t, "grace")
-				if t.traits.has("warm"): v += 0.35
-				if t.traits.has("proud"): v -= 0.3
-			_bond(g, a, b, v)
+	var own := {}
+	# Among many, a quarter of the pairs is looked at each hour, for four hours at once.
+	var part := 4 if Crowd.many(g) else 1
+	var turn := int(g.time / Data.HOUR) % part
+	for p: Array in Crowd.pairs(g, 3.0):
+		var a: Dictionary = p[0]
+		var b: Dictionary = p[1]
+		if a.downed or b.downed or (int(a.id) + int(b.id)) % part != turn: continue
+		for t: Dictionary in p:
+			if not own.has(t.id): own[t.id] = [Climate.strain(t) > 4, 0.02 * Stats.edge(t, "grace"), 0.35 if t.traits.has("warm") else 0.0, -0.3 if t.traits.has("proud") else 0.0]
+		var v := click(a, b) * 0.8 - 0.2 + Zodiac.warmth(a, b)
+		if own[a.id][0] and own[b.id][0]: v -= 0.25  # heat shortens tempers
+		for t: Dictionary in p:
+			v += own[t.id][1]
+			v += own[t.id][2]
+			v += own[t.id][3]
+		_bond(g, a, b, v * part)
 
 static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
 	var old: float = a.bonds.get(b.id, 0.0)

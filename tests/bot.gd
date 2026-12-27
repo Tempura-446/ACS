@@ -54,10 +54,31 @@ func run(t: Object, seeds: Array) -> void:
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
 				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
-				if line and g.disciples.size() < 12: Admission.admit(g, line[0].id)
+				if line: Admission.admit(g, line[0].id)
 			if int(g.time) % (Data.DAY / 2) == 0: for h: Dictionary in g.me.hearts.duplicate(): for a: String in ["propose", "court", "gift", "walk"]: if Master.problem(g, h, a) == "": Master.act(g, h, a)
 			if g.fair.kind and not g.fair.party and g.disciples.size() > 4 and Fairs.problem(g, g.fair.kind, g.fair.host) == "": g.fair.party = g.disciples.slice(1, 3).map(func(d: Dictionary) -> int: return d.id)
 			if not marks.has(g.goal): marks[g.goal] = snappedf(g.time / float(Data.DAY), 0.1)
+			if OS.has_environment("CROWD") and int(g.time) % 37 == 0:
+				for d: Dictionary in g.disciples:
+					_seen += 1
+					var hour := Brain.hour(g)
+					if hour >= 6 and hour < 22:
+						var k: String = d.task.get("kind", "idle") + ("+" if not d.task.get("path", []).is_empty() else "")
+						_spent[k] = _spent.get(k, 0) + 1
+					if not d.task.get("path", []).is_empty(): _walked += 1
+			if OS.has_environment("CROWD") and int(g.time) % (Data.DAY * 10) == 0:
+				var all := Person.everyone(g)
+				print("   walking %d%%, hungry %d, tired %d, hurt %d, furthest room %d" % [_walked * 100 / maxi(1, _seen), all.filter(func(d: Dictionary) -> bool: return d.food < 10).size(), all.filter(func(d: Dictionary) -> bool: return d.rest < 5).size(), all.filter(func(d: Dictionary) -> bool: return d.hp < Person.max_hp(d) * 0.6).size(), g.rooms.reduce(func(v: float, r: Dictionary) -> float: return maxf(v, Vector2(r.x, r.y).distance_to(Vector2(World.center(g)))), 0.0)])
+				print("   unfinished %s, halls %s" % [g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).map(func(r: Dictionary) -> String: return "%s %.2f" % [r.type, r.progress]), Halls.HALLS.keys().map(func(h: String) -> String: return "%s %d/%d" % [h, Halls.members(g, h).size(), Elders.plan(g, h).values().reduce(func(v: int, a: Array) -> int: return v + a.size(), 0)])])
+				var kinds: Array = _spent.keys()
+				kinds.sort_custom(func(a: String, b: String) -> bool: return _spent[a] > _spent[b])
+				var sum: int = maxi(1, _spent.values().reduce(func(a: int, b: int) -> int: return a + b, 0))
+				print("   hours: ", ", ".join(kinds.slice(0, 16).map(func(k: String) -> String: return "%s %d%%" % [k, _spent[k] * 100 / sum])))
+				_spent = {}
+				_walked = 0
+				_seen = 0
+				print("day %d: %d people of %d beds, goal %d, mood %.0f, fame %d, fallen %d, rice %d meals %d wood %d stone %d spirit %d herbs %d, rooms %d, %.1f s" % [g.time / Data.DAY, all.size(), Events.beds(g), g.goal,
+					all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size()), g.fame, g.fallen.size(), g.stock.rice, g.stock.meals, g.stock.wood, g.stock.stone, g.stock.spirit, g.stock.herbs, g.rooms.size(), (Time.get_ticks_msec() - start) / 1000.0])
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
 			if Roam.walking(g) and not g.event: Roam.wander(g)
 			if int(g.time) % 40 == 0 and not Roam.here(g): built = _manage(g, built)
@@ -228,6 +249,21 @@ func _manage(g: Dictionary, built: int) -> int:
 		if type == "altar": g.targets.spirit = 30
 		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1
+	# A growing sect needs beds, rice and pots, in that order.
+	if g.goal >= 5 and not OS.has_environment("SMALL") and g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).size() < 2 and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done and r.type in ["field", "kitchen", "long", "hall", "dorm"]):
+		var folk: int = Person.everyone(g).size()
+		var count := func(t: String) -> int: return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == t).size()
+		var need := ""
+		if count.call("field") * 8 < folk: need = "field"
+		elif count.call("kitchen") * 18 < folk: need = "kitchen"
+		elif Admission.free_beds(g) < 4: need = "long"
+		elif (count.call("hall") + count.call("frost") + count.call("kiln")) * 12 < folk: need = "hall"
+		if need:
+			var spot := _best(g, need)
+			if spot: Sim.build(g, need, spot.mat, spot.x, spot.y)
+			elif need == "long" and Admission.free_beds(g) < 2:
+				spot = _best(g, "dorm")
+				if spot: Sim.build(g, "dorm", spot.mat, spot.x, spot.y)
 	if not OS.has_environment("PLAIN") and not g.rooms.any(Works.wanted):
 		var line: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "great") + g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "great")
 		for r: Dictionary in line:
@@ -264,7 +300,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	for d: Dictionary in g.disciples.duplicate(): if Endless.may_ascend(d) and g.disciples.size() > 3: Endless.ascend(g, d)
 	for d: Dictionary in g.disciples:
 		if OS.has_environment("NEGLECT"): break
-		if Lives.may_rise(d): Lives.promote(g, d)
+		if Lives.may_rise(g, d): Lives.promote(g, d)
 		if Lives.can_say(g, d, "praise") and d.loyal < 60: Lives.tell(g, d, "praise")
 	for it: Dictionary in g.vault.duplicate():
 		if Essence.is_one(it): continue
@@ -362,6 +398,7 @@ func _house(g: Dictionary) -> void:
 
 ## Posts for about half the sect, paid what people ask, as long as the chest can bear it.
 func _economy(g: Dictionary) -> void:
+	if OS.has_environment("NOHALLS"): g.standing.halls = false
 	if not Halls.open(g) or OS.has_environment("NOWAGES"): return
 	var room: int = g.disciples.size() / 2 + 1
 	for j: String in ["farmer", "alchemist", "guard", "gatherer", "smith", "trader", "nightwatch", "healer", "chronicler", "cook", "musician", "diviner", "storyteller", "charmwright", "arbiter", "tutor", "beastkeeper", "mapmaker", "arraymaster", "teamaster", "matchmaker", "spy", "scribe"]:
@@ -389,20 +426,27 @@ func _life(g: Dictionary) -> String:
 	return "n=%d arts=%d written=%d made=%d tasks=%d land=%d cup=%s fame=%d kids=%d wed=%d loyal=%s purse=%s ranks=%s paths=%s demon=%s hard=%d" % [all.size(), g.arts.size(), g.written, g.crafted, g.tasks_done, Region.held(g).size(), [g.cup.won, g.cup.titles], g.fame, g.children.size(), all.filter(func(d: Dictionary) -> bool: return d.partner >= 0).size(),
 		all.map(func(d: Dictionary) -> int: return d.loyal), all.map(func(d: Dictionary) -> int: return d.purse), all.map(func(d: Dictionary) -> int: return d.rank), all.map(func(d: Dictionary) -> String: return d.path), all.map(func(d: Dictionary) -> int: return d.demon), g.hard]
 
-func _best(g: Dictionary, type: String) -> Dictionary:
+var _walked := 0
+var _seen := 0
+var _spent := {}  ## what the waking hours go into; + is the way there
+
+func _best(g: Dictionary, type: String, wide := 10) -> Dictionary:
 	var best := {}
 	var top := -999.0
 	var c := World.center(g)
 	for mat: String in Data.MATS:
 		if not Sim.can_afford(g, Sim.room_cost(type, mat)): continue
-		for y in range(c.y - 10, c.y + 10):
-			for x in range(c.x - 10, c.x + 10):
+		for y in range(c.y - wide, c.y + wide):
+			for x in range(c.x - wide, c.x + wide):
 				if World.place_problem(g, type, x, y): continue
 				var spot := {"type": type, "mat": mat, "x": x, "y": y}
 				var s: float = FengShui.score(g, spot).score - Vector2(x - c.x, y - c.y).length() * 2
 				if s > top:
 					top = s
 					best = spot
+	if not best and wide < 26 and Sim.can_afford(g, Sim.room_cost(type, "timber")):
+		print("  no ground for %s within %d on day %.0f" % [type, wide, g.time / float(Data.DAY)])
+		return _best(g, type, wide + 8)
 	return best
 
 func _tribulation(g: Dictionary) -> void:

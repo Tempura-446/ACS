@@ -16,7 +16,7 @@ const LONG := [0.0, 0.0, 1.0, 1.6]  ## days of work, against building it the fir
 
 ## One word for what a kind of room gives: work done, seats, people housed and so on.
 const GIVES := {
-	"dorm": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
+	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
 	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"],
@@ -29,7 +29,10 @@ static func force(r: Dictionary) -> float: return FORCE[grade(r)]
 ## How many can use the room at once.
 static func seats(r: Dictionary) -> int:
 	var n: int = Data.ROOMS[r.type].cap
-	return n + (grade(r) - 1 if "seat" in GIVES.get(r.type, []) or "bed" in GIVES.get(r.type, []) else 0)
+	return n + ((grade(r) - 1) * bunk(r.type) if "seat" in GIVES.get(r.type, []) or "bed" in GIVES.get(r.type, []) else 0)
+
+## What one grade more adds in beds or seats.
+static func bunk(type: String) -> int: return {"long": 4, "dorm": 2}.get(type, 1)
 
 ## The best grade among finished rooms of a kind, 0 without one.
 static func best(rooms: Array, type: String) -> int:
@@ -50,10 +53,10 @@ static func gains(type: String, n: int) -> Array:
 	var out := []
 	for k: String in GIVES.get(type, []):
 		match k:
-			"force": out.append(("Hits %d%% harder" if type == "tower" else ("Grows %d%% faster" if type in ["field", "garden"] else ("People sleep %d%% faster" if type == "dorm" else "Everything done here goes %d%% better"))) % roundi((FORCE[n] - 1) * 100))
+			"force": out.append(("Hits %d%% harder" if type == "tower" else ("Grows %d%% faster" if type in ["field", "garden"] else ("People sleep %d%% faster" if type in ["dorm", "long"] else "Everything done here goes %d%% better"))) % roundi((FORCE[n] - 1) * 100))
 			"qi": out.append("Whoever sits here gathers Qi with +%d%%" % QI[n])
 			"seat": out.append("Room for %d at once" % (Data.ROOMS[type].cap + n - 1))
-			"bed": out.append("%d beds" % (Data.ROOMS[type].cap + n - 1))
+			"bed": out.append("%d beds" % (Data.ROOMS[type].cap + (n - 1) * bunk(type)))
 			"skin": out.append("Walls keep out %d%% more of the weather" % roundi(SKIN[n] * 100))
 			"peace": out.append("Offerings give the dead %d%% more peace" % roundi((FORCE[n] - 1) * 100))
 			"mend": out.append("The struck down recover %d%% faster still" % roundi((FORCE[n] - 1) * 100))

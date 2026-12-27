@@ -7,8 +7,10 @@ const IDS := ["wanderer", "merchant", "herbs", "quarrel", "rain", "tribute", "ma
 static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
 	return Person.find(g, e.get(k, -1))
 
+const SLEEP := ["dorm", "long"]  ## where people sleep
+
 static func beds(g: Dictionary) -> int:
-	return Works.room(g.rooms, "dorm", 2, 1) + Peak.here(g).size()
+	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(g.rooms, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
 
 static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return

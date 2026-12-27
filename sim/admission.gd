@@ -2,6 +2,14 @@ class_name Admission
 ## How new people come: the one open day each year, those who beg at the gate, and those an elder brings home.
 
 const YEAR := 25  ## days from spring to spring
+const EVERY := 5  ## days between those who simply turn up
+## Whom the gate lets in without asking the master.
+const DOORS := {
+	"fed": ["As many as we can feed", "As long as there is a bed, and rice for a day or two"],
+	"all": ["Whoever comes", "As long as there is a bed. Nobody asks what is in the pot, and hungry people do not stay for ever"],
+	"gift": ["Only the gifted", "Prodigies, and those with a root of 70 or more"],
+	"none": ["Nobody", "Every new face is your own choice, once a year"],
+}
 const TESTS := {
 	"stone": {"name": "The root stone", "desc": "Shows every root exactly"},
 	"steps": {"name": "The thousand steps", "desc": "Shows their nature, and whether they are a prodigy"},
@@ -49,7 +57,7 @@ static func daily(g: Dictionary) -> void:
 	var left := days_left(g)
 	if g.goal >= 1 and left == 3: Sim.say(g, "In three days it is the first of spring. The gate opens once a year, and people are already on the road.", "good")
 	if left == YEAR and g.time > Data.DAY:
-		var n := clampi(4 + g.fame / 25 + Rng.i(g, 0, 2), 4, 10)
+		var n := clampi(5 + g.fame / 15 + Person.everyone(g).size() / 8 + Rng.i(g, 0, 3), 5, 20)
 		var people := []
 		for i in n: people.append(applicant(g))
 		var own: Dictionary = Outer.reader(g)
@@ -60,6 +68,41 @@ static func daily(g: Dictionary) -> void:
 		g.gate = {"people": people, "seen": {}, "trials": trials(g), "until": g.time + Data.DAY, "taken": 0}
 		for i in mini(4, n): Guests.arrive(g, people[i].duplicate(true), "Hopeful", {})
 		Sim.say(g, "Admission day. %d people stand at the gate, and it closes at midnight." % n, "good")
+
+	elif left % EVERY == 0 and g.goal >= 4: _drift(g)
+
+## Whether the gate opens for someone by itself.
+static func opens(g: Dictionary, d: Dictionary) -> bool:
+	match g.standing.get("doors", "fed"):
+		"all": return free_beds(g) > 0
+		"none": return false
+		"gift": if not d.traits.has("prodigy") and d.roots[best_root(d)] < 70: return false
+	return free_beds(g) > 0 and g.stock.rice + g.stock.meals >= Person.everyone(g).size() * 1.5
+
+## How many turn up on an ordinary day: they have heard of us, and of how people live here.
+static func pull(g: Dictionary) -> Array:
+	var all: Array = g.disciples
+	var mood: float = all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size())
+	return [["The mountain is there for everyone to see", 1.0], ["Our name", minf(3.0, g.fame / 25.0)], ["Those who live here tell others about it", minf(3.0, all.size() / 15.0)],
+		["People are happy here" if mood >= 50 else "People are not happy here", clampf((mood - 50) / 12.0, -2, 1.5)]]
+
+## Between the great days people come in twos and threes, and the gate sees to them by the master's rule.
+static func _drift(g: Dictionary) -> void:
+	if g.standing.get("doors", "fed") == "none" or g.enemies: return
+	var n := clampi(roundi(pull(g).reduce(func(v: float, r: Array) -> float: return v + r[1], 0.0) + Rng.between(g, -0.8, 0.8)), 0, 8)
+	var free := free_beds(g)
+	var came := []
+	for i in mini(n, maxi(0, free)):
+		var d := applicant(g)
+		if not opens(g, d): continue
+		_enter(g, d)
+		came.append(d)
+	if free < 1 and n > 0: Sim.say(g, "%d asked for a bed at the gate, and there was none." % n, "bad")
+	if came: _told(g, came)
+
+static func _told(g: Dictionary, came: Array) -> void:
+	Sim.say(g, "%d new at the gate, and there are beds for them: %s." % [came.size(), Region.names(came)] if came.size() > 1 else "%s knocked at the gate, and stayed." % came[0].name, "good", came[0].id)
+	for d: Dictionary in came: if d.traits.has("prodigy"): Sim.say(g, "The root stone rang when %s touched it. A prodigy, and nobody had told them." % d.name, "good", d.id)
 
 static func test(g: Dictionary, id: int, what: String) -> bool:
 	if g.gate.is_empty() or g.gate.trials < 1 or what in g.gate.seen.get(id, []): return false
@@ -81,12 +124,16 @@ static func admit(g: Dictionary, id: int) -> bool:
 	return false
 
 static func join(g: Dictionary, d: Dictionary) -> void:
+	_enter(g, d)
+	Sim.say(g, "%s joins the sect." % d.name, "good", d.id)
+
+static func _enter(g: Dictionary, d: Dictionary) -> void:
 	d.pos = Vector2(World.center(g))
 	d.born += maxi(0, g.time - d.get("made", g.time))
 	d.heard = g.time
 	d.roamed = g.time
 	g.disciples.append(d)
-	Sim.say(g, "%s joins the sect." % d.name, "good", d.id)
+	Elders.place(g, d)
 
 ## Whoever we send away knocks on another gate.
 static func _close(g: Dictionary) -> void:
@@ -94,6 +141,15 @@ static func _close(g: Dictionary) -> void:
 	var taken: int = g.gate.taken
 	g.gate = {}
 	left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return worth(a) > worth(b))
+	# Whoever still stands there at midnight is let in or not by the master's rule.
+	var came := []
+	for d: Dictionary in left.duplicate():
+		if not opens(g, d): continue
+		left.erase(d)
+		_enter(g, d)
+		came.append(d)
+	taken += came.size()
+	if came: _told(g, came)
 	var text := "The gate is shut for another year. We took in %s." % ("nobody" if not taken else str(taken))
 	if left:
 		var to: String = Rng.pick(g, g.sects.keys())

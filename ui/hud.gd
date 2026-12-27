@@ -59,6 +59,9 @@ var oath := TenetsPage.new()
 var concord := ConcordPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
+var _who := "All"  ## which part of the sect the list shows
+var _rows := 0  ## how many of them, before "Show more"
+const ROWS := 24
 var _sort := ""
 var stores := StoresPage.new()
 var halls := HallsPage.new()
@@ -86,6 +89,7 @@ var faith := FaithPage.new()
 var roam := RoamPage.new()
 var town := TownPage.new()
 var outer := OuterPage.new()
+var land := LandPage.new()
 var court := CourtPage.new()
 var aegis := AegisPage.new()
 var charts := ChartsPage.new()
@@ -224,7 +228,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -943,7 +947,7 @@ func show_build() -> void:
 			return
 		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
 		if _build_cat == "All":
-			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
+			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
 			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
@@ -1000,7 +1004,7 @@ func _ignore(n: Node) -> void:
 func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
@@ -1018,24 +1022,41 @@ func show_people() -> void:
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
 			_rebuild(_sheet_sig.call()))))
+		if g.disciples.size() > 12:
+			body.add_child(flow(["All", "Asking", "Hurt or ill", "No post"].map(func(k: String) -> Control: return chip(k, _who == k, _show_who.bind(k)))))
+			body.add_child(flow(range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], g.disciples.filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
 		var line: Array = g.disciples.duplicate()
 		if _sort: line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return by[2].call(a) > by[2].call(b))
 		var ordered: Array = line if _sort else g.disciples.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + g.disciples.filter(func(x: Dictionary) -> bool: return not asks.has(x.id))
+		if g.disciples.size() > 12 and _who != "All":
+			ordered = ordered.filter(func(d: Dictionary) -> bool:
+				match _who:
+					"Asking": return asks.has(d.id)
+					"Hurt or ill": return d.downed or not d.ill.is_empty() or d.hp < Person.max_hp(d) * 0.6
+					"No post": return d.job.is_empty() and d.mission < 0
+				return Data.RANKS[d.rank] == _who)
+			if ordered.is_empty(): body.add_child(lab("Nobody.", 17, Look.MUTED))
 		_people_order.clear()
 		for d: Dictionary in ordered: _people_order.append(int(d.id))
 		# Whoever is waiting for an answer stands in front, unless the master asked for an order.
-		for d: Dictionary in ordered:
+		for d: Dictionary in ordered.slice(0, ROWS + _rows):
 			var c := col([
 				row([lab(d.name, 19, Look.TEXT, true), lab(by[1] + " " + by[3] % by[2].call(d), 17, Look.GOLD, true, false) if by[3] else lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
 				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
 				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
 			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		if ordered.size() > ROWS + _rows: body.add_child(btn("Show more: %d" % (ordered.size() - ROWS - _rows), func() -> void: _rows += ROWS))
 		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
 				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "roam": "Walking the world with you, on the way to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
-		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED)))
+		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED))
+		body.add_child(btn("Who may stay", me.show)))
+
+func _show_who(k: String) -> void:
+	_who = k
+	_rows = 0
 
 func _child_line(c: Dictionary) -> String:
 	var them: Array = c.parents.map(func(id: int) -> Dictionary: return Person.any(g, id)).filter(func(d: Dictionary) -> bool: return not d.is_empty())

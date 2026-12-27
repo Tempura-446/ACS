@@ -28,12 +28,12 @@ static func room(g: Dictionary, id: int) -> Dictionary:
 
 static func _occupied(g: Dictionary, id: int) -> int:
 	var n := 0
-	for d: Dictionary in g.disciples:
-		if d.task.get("room", -1) == id and d.task.kind not in ["eat", "build"]: n += 1
+	for d: Dictionary in Crowd.inside(g, id):
+		if d.task.kind not in ["eat", "build"]: n += 1
 	return n
 
 static func builders(g: Dictionary, id: int) -> int:
-	return g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("room", -1) == id and d.task.kind == "build").size()
+	return Crowd.inside(g, id).filter(func(d: Dictionary) -> bool: return d.task.kind == "build").size()
 
 static func _open(g: Dictionary, type: String, d: Dictionary) -> Array:
 	return g.rooms.filter(func(r: Dictionary) -> bool:
@@ -54,18 +54,29 @@ static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:
 static func pace(d: Dictionary) -> float:
 	return SPEED * (1.0 + Person.realm(d) * 0.12 + d.skills.step * 0.01)
 
+## Lightfoot 轻功: nobody strolls across a wide land. The longer the way ahead, the longer the leaps.
+static func stride(ahead: int) -> float:
+	return 1.0 + clampf((ahead - 8) / 16.0, 0.0, 1.0) * 0.8
+
+## How many steps it takes to get to the nearest of these rooms, roughly.
+static func _way_to(g: Dictionary, d: Dictionary, types: Array) -> float:
+	var far := 999.0
+	for r: Dictionary in g.rooms: if r.done and r.type in types: far = minf(far, _near(d, r))
+	return 0.0 if far > 900 else far * 1.3 / (SPEED * stride(int(far)))
+
 static func walk(g: Dictionary, d: Dictionary) -> bool:
 	var path: Array = d.task.path
 	if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * World.pace(g, d.pos) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * stride(path.size()) * World.pace(g, d.pos) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01: path.pop_front()
 	return path.is_empty()
 
 static func step(g: Dictionary, d: Dictionary) -> void:
-	_body(g, d)
-	if d.downed: return
 	var alarm := Combat.alarm(g)
+	if alarm or not Crowd.many(g): _body(g, d)
+	elif (int(g.time) + int(d.id)) % 4 == 0: _body(g, d, 4.0)
+	if d.downed: return
 	if alarm and Aegis.holds(g, d):
 		Aegis.uphold(g, d)
 		return
@@ -74,26 +85,35 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 		return
 	if alarm and Combat.falls_back(g, d): return
 	if d.task.get("kind", "") in ["fight", "flee", "uphold"]: d.task = {}
-	if d.task.is_empty(): _choose(g, d)
+	if d.task.is_empty(): _decide(g, d)
 	elif d.task.kind not in ["eat", "sleep"] and (d.food < 15 or d.rest < 8) and int(g.time) % 40 == 0:
 		d.task = {}
-		_choose(g, d)
+		_decide(g, d)
+	if d.task.is_empty(): return  # waiting for a turn to think
 	if walk(g, d): _work(g, d)
 	Halls.clock(g, d)
 
-static func _body(g: Dictionary, d: Dictionary) -> void:
+## Makes up someone's mind, if there is time for it in this step.
+static func _decide(g: Dictionary, d: Dictionary) -> void:
+	if not Crowd.turn(g): return
+	Crowd.look(g)
+	_choose(g, d)
+	Crowd.done()
+
+## Hunger, sleep and wounds, for `n` steps at once.
+static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 	var realm := Person.realm(d)
 	var easier: float = [1.0, 0.85, 0.6, 0.3][mini(3, realm)]
 	var asleep: bool = d.task.get("kind", "") == "sleep" and d.task.path.is_empty()
 	easier *= 1.0 - minf(0.8, Person.sum(d, "hunger"))
 	if d.traits.has("toolborn"): d.food = maxf(d.food, 60)  # metal does not get hungry
-	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
-	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
+	d.food = maxf(0, d.food - 0.11 * n * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
+	if not asleep: d.rest = maxf(0, d.rest - 0.2 * n * easier)
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")] * Refit.best(g, "infirmary")
 	if d.food <= 0: heal = -0.04
 	if heal > 0: heal *= Heaven.heals(g) * (1.5 if Four.on(g, "dragon") else 1.0)
-	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
+	d.hp = clampf(d.hp + heal * n, 0, Person.max_hp(d))
 	if d.food <= 0 and d.hp <= 0:
 		Sim.say(g, "%s starved to death." % d.name, "bad")
 		Person.remove(g, d, true)
@@ -104,7 +124,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 		d.downed = false
 	# Someone always brings food to the wounded.
 	if d.downed and d.food < 20: _eat(g, d)
-	d.mood = move_toward(d.mood, Person.mood_target(d), 0.06)
+	d.mood = move_toward(d.mood, Person.mood_target(d), 0.06 * n)
 
 static func _eat(g: Dictionary, d: Dictionary) -> bool:
 	if g.stock.meals >= 1:
@@ -126,21 +146,23 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	Habit.settle(g, d)
 	var ready := Foresight.ready_for(g, d)
 	var c := World.center(g)
-	if (d.food < 35 or ready == "eat") and g.stock.meals + g.stock.rice >= 1:
+	# Whoever has far to go sets out in time.
+	if (d.food < 35 + minf(25, _way_to(g, d, ["kitchen"]) * 0.11) or ready == "eat") and g.stock.meals + g.stock.rice >= 1:
 		var k: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "kitchen" and r.done)
 		var to := c
+		k.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
 		if k: to = _spot(g, k[0])
 		_start(g, d, "eat", to, 12, {"room": k[0].id if k else -1})
 		return
 	var h := hour(g)
-	var dark: bool = h >= 22 or h < 5
+	var dark: bool = h >= 22 - minf(3, _way_to(g, d, ["dorm", "long"]) / Data.HOUR) or h < 5
 	if Halls.works_nights(d): dark = h >= 4 and h < 13
 	if d.rest < 12 or (d.rest < 75 and dark) or ready == "sleep" or d.ill and d.rest < 85:
-		var beds := _open(g, "dorm", d)
+		var beds := _open(g, "dorm", d) + _open(g, "long", d)
 		if beds:
 			beds.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
 			var r: Dictionary = beds[0]
-			_start(g, d, "sleep", Vector2i(r.x + (0 if _occupied(g, r.id) == 0 else 2), r.y + 1), 400, {"room": r.id})
+			_start(g, d, "sleep", _bed(g, r), 400, {"room": r.id})
 		else:
 			_start(g, d, "sleep", c + Vector2i(d.id % 5 - 2, d.id % 3 - 1), 400)
 		return
@@ -189,6 +211,15 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	_start(g, d, pickd.kind, pickd.pos, pickd.left, pickd.extra)
 	Foresight.speak(g, d)
 
+## The next free place along the wall.
+static func _bed(g: Dictionary, r: Dictionary) -> Vector2i:
+	var w: int = Data.ROOMS[r.type].w
+	var taken := Crowd.inside(g, r.id).map(func(d: Dictionary) -> Vector2i: return d.task.pos)
+	for y: int in [1, 0, 2]: for x in range(0, w, 2):
+		var p := Vector2i(r.x + x, r.y + y)
+		if not taken.has(p): return p
+	return Vector2i(r.x + taken.size() % w, r.y + 1)
+
 ## Places to sit and gather Qi: ordinary halls, and those of frost and fire.
 static func _seats(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
@@ -229,17 +260,11 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 			for r: Dictionary in _open(g, Data.CRAFT[slot].room, d):
 				found.append({"kind": "forge", "prio": p.forge * 1.4, "note": "the racks are empty", "pos": _spot(g, r), "left": Data.CRAFT[slot].work, "extra": {"room": r.id, "slot": slot}})
 	if p.gather and not Spirits.refuses(d, "gather"):
-		var nearest := {}
-		for n: Dictionary in g.nodes:
-			if n.regrow > g.time or n.kind == "tree" and Four.vowed(g): continue
-			var res: String = Data.NODES[n.kind].res
+		var vowed := Four.vowed(g)
+		for res: String in Crowd.goods(g):
 			if g.stock[res] >= Foresight.target(g, res): continue
-			var dist: float = d.pos.distance_squared_to(Vector2(n.x, n.y))
-			if nearest.has(res) and nearest[res][0] <= dist: continue
-			if g.disciples.any(func(o: Dictionary) -> bool: return o.id != d.id and o.task.get("node", -1) == n.id): continue
-			nearest[res] = [dist, n]
-		for res: String in nearest:
-			var n: Dictionary = nearest[res][1]
+			var n := Crowd.nearest(g, d.pos, res, func(x: Dictionary) -> bool: return not (vowed and x.kind == "tree") and not Crowd.claimed(g, x.id, d.id))
+			if n.is_empty(): continue
 			var lack: float = 1.0 - float(g.stock[res]) / Foresight.target(g, res)
 			found.append({"kind": "gather", "note": "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": res, "node": n.id}})
 	for f: Dictionary in found:
@@ -270,7 +295,7 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 			var hall := {}
 			var best := -1.0
 			for r: Dictionary in _seats(g, d):
-				var q := Cultivation.qi_rate(g, d, r)
+				var q := Cultivation.qi_rate(g, d, r) * (1.0 - clampf((_near(d, r) - 24) / 120.0, 0, 0.6))  # a hall on another peak is a long walk
 				if q > best:
 					best = q
 					hall = r
@@ -288,7 +313,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	if t.room >= 0 and r.is_empty():
 		d.task = {}
 		return
-	var hand := "mine" if t.kind == "gather" and g.nodes.any(func(n: Dictionary) -> bool: return n.id == t.node and n.kind != "tree") else "gather"
+	var hand := "mine" if t.kind == "gather" and Crowd.node(g, t.node).get("kind", "tree") != "tree" else "gather"
 	var speed := _pace(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand))
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
@@ -320,8 +345,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= speed
 			Person.learn(d, hand, 0.006)
 			if t.left <= 0:
-				for n: Dictionary in g.nodes:
-					if n.id == t.node and n.regrow <= g.time:
+				for n: Dictionary in [Crowd.node(g, t.node)]:
+					if n and n.regrow <= g.time:
 						var def: Dictionary = Data.NODES[n.kind]
 						g.stock[def.res] += maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0)))
 						var more: float = Person.sum(d, "find") * def.yield

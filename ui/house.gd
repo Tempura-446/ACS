@@ -374,8 +374,8 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 			paving(ci, r.mat)
 	ci.draw_set_transform(Vector2.ZERO)
 	match r.type:
-		"dorm":
-			for x: float in [7, w - 35]:
+		"dorm", "long":
+			for x: float in ([7, w - 35] if r.type == "dorm" else [7, 47, 103, 143]):
 				box(ci, x, 8, 0, 28, 50, 8, wood)
 				box(ci, x + 2, 24, 8, 24, 33, 4, Color("3a6a9c") if x < 20 else Color("b04a38"))
 				box(ci, x + 4, 11, 8, 20, 10, 5, Color("efe6cd"))

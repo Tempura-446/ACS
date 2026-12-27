@@ -444,6 +444,9 @@ func _stroll(w: Vector2, c: Vector2) -> void:
 			return
 	if not Roam.go(g, Vector2i((w / Art.T).floor())): hud.toast("There is no way through", "bad")
 
+## The tile in the middle of the picture.
+func valley_center() -> Vector2: return Art.ISO.affine_inverse() * cam.position / Art.T
+
 func focus_on(pos: Vector2, bare := false) -> void:
 	# Keep the subject above the bottom sheet (or beside it in landscape).
 	var view := get_viewport().get_visible_rect().size / cam.zoom.x

@@ -93,6 +93,7 @@ static func upgrade(g: Dictionary) -> void:
 	for k: Array in [["later", []], ["guests", []], ["told", {}], ["raid_sect", ""], ["raiding", not g.enemies.is_empty()]]:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("wonders"): World.wonders(g)
+	if not Wide.on(g) and g.away.is_empty(): Wide.grow(g, true)
 	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"
 	for d: Dictionary in Person.everyone(g) + g.guests.map(func(u: Dictionary) -> Dictionary: return u.event.get("recruit", {})) + [g.event.get("recruit", {})]:
 		if d.is_empty(): continue
@@ -184,8 +185,9 @@ static func step(g: Dictionary) -> void:
 		War.step(g)
 		return
 	g.time += 1
+	var here: int = g.disciples.size()
 	for d: Dictionary in g.disciples.duplicate():
-		if g.disciples.has(d): Brain.step(g, d)
+		if g.disciples.size() == here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
@@ -197,11 +199,13 @@ static func step(g: Dictionary) -> void:
 		g.raid_warned = true
 		Combat.scout(g)
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
+	# A crowd's hourly business is spread over the hour.
+	if Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
 	if int(g.time) % Data.HOUR == 0:
 		Climate.hourly(g)
 		Court.hourly(g)
 		Person.mingle(g)
-		for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
+		if not Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
 		War.hourly(g)
 		Realm.hourly(g)
@@ -248,6 +252,7 @@ static func step(g: Dictionary) -> void:
 			Fairs.daily(g)
 			Master.daily(g)
 			Admission.daily(g)
+			Elders.daily(g)
 			Beasts.daily(g)
 			Hardship.daily(g)
 			Heir.daily(g)
@@ -480,15 +485,17 @@ static func unstaffed(g: Dictionary) -> String:
 	return ""
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
-static func suggest(g: Dictionary, type: String, mat: String, but := -1) -> Vector2i:
+static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 9) -> Vector2i:
 	var c := World.center(g)
 	var best := c
 	var top := -1e9
-	for y in range(c.y - 9, c.y + 10):
-		for x in range(c.x - 9, c.x + 10):
+	for y in range(c.y - far, c.y + far + 1):
+		for x in range(c.x - far, c.x + far + 1):
 			if World.place_problem(g, type, x, y, but): continue
 			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
 			if s > top:
 				top = s
 				best = Vector2i(x, y)
+	# A full valley: look further out rather than point at ground that is taken.
+	if top == -1e9 and far < 32: return suggest(g, type, mat, but, far + 8)
 	return best

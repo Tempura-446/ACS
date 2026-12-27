@@ -86,6 +86,12 @@ static func feeling(g: Dictionary, d: Dictionary, o: Dictionary) -> float:
 		if m.with == o.id: v += signf(m.val) * weight(g, m)
 	return v
 
+## What everything someone remembers adds to how they feel about each person in it.
+static func kept(g: Dictionary, d: Dictionary) -> Dictionary:
+	var out := {}
+	for m: Dictionary in d.mem: if m.with >= 0: out[m.with] = out.get(m.with, 0.0) + signf(m.val) * weight(g, m)
+	return out
+
 static func strongest(g: Dictionary, d: Dictionary, n: int) -> Array:
 	var all: Array = d.mem.duplicate()
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return weight(g, a) > weight(g, b))
@@ -100,9 +106,10 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	if d.downed: return
 	var t := temper(d)
 	var picks := []
+	var held := kept(g, d)
 	for o: Dictionary in g.disciples:
 		if o.id == d.id: continue
-		var f := feeling(g, d, o)
+		var f: float = d.bonds.get(o.id, 0.0) + held.get(o.id, 0.0)
 		var first: String = o.name.get_slice(" ", 1)
 		if o.mood < 35 and f > 15: picks.append(["cheer", o.id, "Cheer up %s" % first, 3.0 + t.social])
 		elif f <= -25 and (t.social > 0.55 or d.traits.has("serene")): picks.append(["mend", o.id, "Make peace with %s" % first, 1.6])
@@ -144,11 +151,11 @@ static func total(why: Array, low: int, high: int, extra := 0) -> int:
 static func options(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	var t := temper(d)
-	for o: Dictionary in g.disciples:
+	for o: Dictionary in Crowd.company(g, d):
 		if o.id == d.id: continue
 		var at := Vector2i(o.pos.round())
 		if o.downed:
-			if not g.disciples.any(func(x: Dictionary) -> bool: return x.id != d.id and x.task.get("kind", "") == "tend" and x.task.with == o.id):
+			if not Crowd.cared(g, o.id, "tend", d.id):
 				out.append({"kind": "tend", "prio": 4.0, "pos": at, "left": 50, "extra": {"with": o.id}})
 			continue
 		if not _free(o) or d.pos.distance_to(o.pos) > 22: continue
@@ -229,8 +236,8 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		elif not best and k == "train": why.append(["others fight better than I do", 1.1])
 	var place: int = o.extra.get("room", -1)
 	if place >= 0:
-		for x: Dictionary in g.disciples:
-			if x.id == d.id or x.task.get("room", -1) != place: continue
+		for x: Dictionary in Crowd.inside(g, place):
+			if x.id == d.id: continue
 			var f := feeling(g, d, x)
 			if f >= 40: why.append(["%s is there" % x.name.get_slice(" ", 1), 1.2])
 			elif f <= -30: why.append(["%s is there" % x.name.get_slice(" ", 1), 0.65])
