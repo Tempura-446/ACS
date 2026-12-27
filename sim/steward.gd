@@ -121,6 +121,10 @@ static func asks(g: Dictionary) -> Array:
 		if l.peak.wish: add.call("peak%d" % l.id, "%s: %s" % [Lineage.peak_name(l), Lineage.wish_text(l)], -23, [[Lineage.WISHES[l.peak.wish.kind].act, "grant"]] if Lineage.wish_problem(g, l) == "" else [])
 	if g.anchors.offer: add.call("anchor%d" % g.anchors.offer.until, "Somebody has a rare material to sell", -24)
 	if g.oath.offer and Tenets.room(g): add.call("oath%d" % g.oath.next, "The sect could swear to something", -25)
+	if g.concord.doom: add.call("doom%d" % g.concord.doom, "Our mountain will be sealed in %d days" % Concord.days(g, g.concord.doom), -26)
+	elif Concord.open(g):
+		var glad: Array = g.concord.small.keys().filter(func(k: String) -> bool: return g.concord.small[k].lord == "" and Concord.take_problem(g, k) == "")
+		if glad: add.call("wing", "The %s would serve us" % Concord.SMALL[glad[0]].name, -26)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
 	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
@@ -398,6 +402,8 @@ const LESSONS := {
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
+	"concord": ["The wide world 天下大势", "The world has noticed us. Three great veins are worth more than any field, small sects look for a lord, and the throne wants its tax. Every thirty days all sects sit down and vote. Three condemnations end a sect, and leading them all three times is a victory without a sword.", "concord"],
+	"guest": ["The guest court 迎客院", "Envoys stay here, warm their sect to us and vote as friends. A hostage keeps their whole sect quiet. And now and then a guest counts the steps to the store room.", "guest"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -431,6 +437,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
 		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()
+		"concord": return Concord.open(g) and not g.event
+		"guest": return Envoys.grade(g) > 0
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
 		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""

@@ -2456,7 +2456,6 @@ lose 	失去
 gain 	得到
 relations with the %s %+d	与%s交情 %+d
 they grow weaker	他们变弱
-everyone's mood %+d	人人心境 %+d
 %s's mood %+d	%s心境 %+d
 %s insight %+d	%s悟性 %+d
 %s Qi %+d	%s灵气 %+d
@@ -10050,3 +10049,356 @@ virtue %s	功德 %s
 A temple of incense	神庙
 %s would live by it gladly	%s愿奉此道
 Our %s was built for it	本宗%s正合此道
+The Green Vein	青龙脉
+The Red Vein	赤炎脉
+The Mother Vein	地母脉
+The White Vein	白金脉
+The Black Vein	玄水脉
+The League of Blue Banners	青旗盟
+The Nine Bridges League	九桥盟
+The League of the Long River	长河盟
+The Lantern League	明灯盟
+Broken Bell Temple	破钟寺
+Eleven monks and a bell with a crack in it. They dig their own ore, and ring for lunch	僧人十一，裂钟一口。自采矿石，敲钟只为用斋
+Moth Lamp Cottage	飞蛾庐
+They sell lamps to people who are afraid of the dark, and are afraid of it too	专卖灯给怕黑之人，自己也怕黑
+Willow Ferry House	柳渡门
+Ferrymen who took up the sword when a customer would not pay	本是渡船人家，因有客人赖账，这才拿起了剑
+Three Gourd Hut	三葫堂
+A physician, two pupils, and a gourd that nobody is allowed to open	一位医者，两名学徒，还有一只谁也不许打开的葫芦
+Hall of Honest Bricks	实砖堂
+Masons who found the Way halfway up a wall. They have built half of everybody's gates	泥瓦匠砌墙至半，忽而悟道。各派山门，半数出自其手
+Fox Tail Lodge	狐尾寨
+Hunters with a very old agreement with the foxes. Neither side will say what is in it	猎户世代与狐族有约。约中所书何事，两边都不肯说
+Raiders have camped below their steps and are asking about dinner.	一伙流寇在其山阶下扎营，正打听晚饭何时开席。
+Send %s to talk to them, with a sword	遣%s持剑前去，好好谈谈
+Pay the raiders to be hungry elsewhere	出些灵石，请流寇去别处挨饿
+Write them a brave letter	修书一封，勉其奋勇
+Their roof has come down in the night. Nobody was hurt except the roof.	夜里屋顶塌了。除屋顶外，无人受伤。
+Send timber and stone	送去木料石材
+Let %s show them how it is done	令%s前去指点一二
+Tell them the stars are beautiful	告诉他们，星空甚美
+Half of them are in bed with a cough that glows a little.	门中半数卧病，咳出之气微微发光。
+Send %s to their bedsides	遣%s登门诊治
+Ask them not to visit	请他们近日莫来走动
+Two elders both say that they are the master now. Both have a hat.	两位长老皆自称掌门，且各有一顶掌门冠。
+Let %s hear them both	令%s听两家分说
+Send a third hat, better than the others	再送一顶更好的冠去
+It is their hat	冠是他们的冠
+They cannot pay their tribute this season, and have written nine pages about it.	本季贡奉交不上来，为此写了九页长信。
+Let them off, and send rice	免其贡奉，再送些稻米
+Let them off	免其贡奉
+Send somebody to count their spoons	派人去数数他们有几把汤匙
+No sect strikes first for fifteen days	十五日内，诸派不得先启战端
+Nobody raids us, and we march on nobody	无人来犯，本门亦不出征
+%s goes to the %s	%s归%s所有
+Whoever holds it now has to leave	如今占着的，须得让出
+%s goes to us	%s归本门所有
+It is ours from the same evening, and nobody has to bleed for it	当晚便归本门，无须流一滴血
+The %s and the %s put down their swords	%s与%s罢兵言和
+Their war ends today	两派之战，今日了结
+Every sect pays for the roads	诸派共同出资修路
+Everyone pays 6 spirit stones. For twenty days trade brings a tenth more	各派出 6 灵石。二十日内，买卖所得多一成
+The %s has shamed the Way	%s有辱正道
+They lose strength and wealth	其实力与财力皆受折损
+We have shamed the Way	本门有辱正道
+One more condemnation against us. Three of them, and the sect is dissolved	本门再添一次声讨。满三次，宗门除名
+Our condemnation is lifted	撤去对本门的声讨
+One condemnation less	声讨减去一次
+The world has not noticed us yet	天下尚不知有本门
+Nobody to ask	无人可问
+Half of it comes to us already	其中一半已归本门
+They want some days to forget the last time we asked	上回开口，对方还没忘，且等几日
+The %s will share it with us: %s.	%s愿与本门共享：%s。
+The %s kept our spirit stones, and the vein.	%s收了灵石，灵脉也没让。
+Veins	灵脉
+We share a vein	共享灵脉
+We sit in a league already	本门已在盟中
+We are at war with one of them	本门正与其中一派交战
+Needs relations of 20 with the %s	须与%s交情达到 20
+We have taken a seat in a league: %s.	本门已入盟：%s。
+Needs 25 fame	须声望 25
+Needs two sects without a league, with relations of 40	须有两派尚未入盟，且交情达到 40
+A league has been founded in our great hall, and we are its head: %s.	本门大殿之上，歃血为盟，本门为盟主：%s。
+We left the league	本门退盟
+%s. The seat was given to somebody else before it was cold.	%s。座椅未凉，便已换了人坐。
+A league has come apart: %s.	盟约已散：%s。
+League	盟中收益
+Our dues to the league: %d spirit stones.	缴纳盟费：%d 灵石。
+We did not pay our dues	本门未缴盟费
+The %s and the %s have founded a league: %s.	%s与%s结盟，号曰%s。
+They are still thanking us for the last one	上回的礼，对方还在道谢
+They serve us already	已是本门附庸
+Our name carries no more than %d. More fame would	以本门名望，只能收 %d 家。声望再高，方可多收
+They want to know us better first: %d of %d	对方还想多看看本门：%d/%d
+The %s has put itself under our protection.	%s已归附本门，受本门庇护。
+We took a small sect from them	本门夺其附庸
+We took a small sect from its lord	夺他派附庸
+The %s serves nobody now.	%s从此不属任何一派。
+Tribute from the %s: %s.	%s进贡：%s。
+The %s has found itself a better lord: the %s.	%s另投明主：%s。
+Nobody has a word to say against us	天下无人说本门半句不是
+Some shake their heads over us	提起本门，有人摇头
+They mean to speak about us at the assembly	万宗大会上，有人要拿本门说事
+They will not let us leave the assembly unpunished	万宗大会上，诸派绝不肯轻饶本门
+We stand condemned before the world, %d of 3: %s.	本门遭天下声讨，第 %d 次，满三即除名：%s。
+One condemnation less, %d of 3: %s.	声讨减去一次，尚余 %d/3：%s。
+we knelt and paid	本门低头赔罪
+they came to seal the mountain, and went home again	诸派前来封山，又都回去了
+The seals of all sects hang on our gate. Everyone was given until noon.	诸派封条已贴上山门。限午时之前，尽数离山。
+%s leads all sects until the next assembly	下届大会之前，由%s统领万宗
+Needs 30 fame	须声望 30
+Not while we stand condemned	声讨未撤，不得参选
+Our vote at the assembly	本门在大会上的表态
+%s: %d for it, %d against. %s.	%s：赞同 %d 票，反对 %d 票。%s。
+It is settled so	就此议定
+It is put away again	此议作罢
+At the assembly: 	万宗大会：
+At the assembly: %s	万宗大会：%s
+the assembly has spoken	大会已有公论
+an edict of the throne	朝廷下诏
+We lead all sects 万宗盟主, for the %s.	本门统领万宗，此乃%s。
+first time	头一回
+second time	第二回
+third time	第三回
+Seat of all sects	盟主供奉
+The assembly of all sects 万宗大会 sits in %d days.	万宗大会将于 %d 日后召开。
+%d new hands	%d 名外门新人
+favour of the throne %+d	朝廷恩宠 %+d
+mandate of heaven %+d	天命 %+d
+what is said against us %+d	非议 %+d
+everyone's mood %+d	人人心境 %+d
+their strength %+d	对方实力 %+d
+trust %+d	信任 %+d
+News from the wide world	天下来讯
+We turned our back on the throne	本门藐视朝廷
+How we answered them	本门的答复
+Share it with them	与对方共享
+Let %s settle it on the bridge	令%s桥上一战定夺
+Give them a warm coat for the way home	送件厚衣，请他好走
+Send spirit stones	送去灵石
+Send good wishes	遥寄祝愿
+%s. Now a letter from them has come. %s	%s。今日有信送到。%s
+An elder of the %s has come about %s. It runs under their fields too, they say, and the fields are thirsty.	%s一位长老为%s之事登门。说此脉也从他们田下经过，田里正渴着。
+The %s is at war with the %s, and reminds everyone at the table what a league is for.	%s正与%s交战，特来提醒席上诸位，结盟所为何事。
+Condemned before the world	天下共讨
+Three times the world has spoken against us. In %d days all sects together will hang their seals on our gate, and nobody who lives here now will live here then.	天下三度声讨本门。%d 日后，诸派将联手封山，如今住在山上的人，届时一个不留。
+Kneel, and pay %d spirit stones	低头赔罪，奉上 %d 灵石
+One condemnation less, fame -10	声讨减去一次，声望 -10
+Shut the gate, and let them come	紧闭山门，任其来攻
+They attack within four days. If we beat them back, one condemnation less	四日之内必来攻山。若能击退，声讨减去一次
+Nobody here can do it	门中无人可当此任
+For it: %s.\nAgainst it: %s.	赞同：%s。\n反对：%s。
+The assembly of all sects 万宗大会	万宗大会
+%s\n\nThe tea is cold, and the mountain paths fill up with people who are all in the right.	%s\n\n茶已凉，山道上挤满了人，人人都觉得自己有理。
+Ride home	御剑归山
+The next assembly is in %d days	下届大会在 %d 日后
+Matter %d of %d: %s.\n%s\nAs it stands: %d for it, %d against.	第 %d 议，共 %d 议：%s。\n%s\n眼下：赞同 %d 票，反对 %d 票。
+%s\n\nMatter %d of %d: %s.\n%s\nAs it stands: %d for it, %d against.	%s\n\n第 %d 议，共 %d 议：%s。\n%s\n眼下：赞同 %d 票，反对 %d 票。
+Vote for the %s	推举%s
+Relations +10	交情 +10
+Stand up ourselves	本门自荐
+Everyone votes on us instead. Whoever leads all sects has one voice more, 3 spirit stones a day, and 10 fame	改由诸派表决本门。盟主多一票，每日得 3 灵石，声望 +10
+Nobody minds, and nobody notices	无人介意，也无人留意
+One voice more, 3 spirit stones a day, 10 fame	多一票，每日得 3 灵石，声望 +10
+Speak for it	出言赞同
+Speak against it	出言反对
+It is put away if more are against it	反对者多，则此议作罢
+The others settle it among themselves	任由他派自行定夺
+A quiet word with the %s, and %d spirit stones	私下与%s说句话，附上 %d 灵石
+They change their mind	对方改变主意
+Let %s step into the ring against the %s	令%s登台，与%s一战
+%d%%: they change their mind, fame +3. Otherwise: fame -3, and they come home hurt	%d%%：对方改变主意，声望 +3。否则：声望 -3，且负伤而归
+Let the hands be counted	请诸派举手表决
+%d for it, %d against	赞同 %d 票，反对 %d 票
+%s came back with good news.	%s带回了好消息。
+%s came back without good news.	%s归来，未能如愿。
+From today half of it goes to the %s: %s.	自今日起，分一半给%s：%s。
+We voted for them	本门推举对方
+%s won the word of the %s in the ring.	%s在台上赢得%s一诺。
+%s was carried out of the ring. The %s was polite about it.	%s被抬下擂台。%s倒也客气。
+House of Yan	炎朝
+House of Shuo	朔朝
+House of Heng	衡朝
+House of Lan	岚朝
+House of Tai	泰朝
+House of Ning	宁朝
+House of Rui	瑞朝
+House of Zhao	昭朝
+House of %s	%s朝
+The throne counts its coins	朝廷锱铢必较
+The emperor has three scales beside the bed, and weighs the breakfast	皇帝床头摆着三杆秤，早膳也要称一称
+The throne burns incense	朝廷笃信天道
+The emperor asks the stars before crossing a carpet, and asks us when it is cloudy	皇帝过个地毯也要问星象，天阴时便来问本门
+The throne sharpens its spears	朝廷厉兵秣马
+The emperor sleeps in armour, and so does whoever sleeps nearby	皇帝披甲而眠，睡在近旁的人也一样
+The throne is lent to its ministers	朝政尽归大臣
+The emperor is nine years old and very good at kites	皇帝年方九岁，风筝放得极好
+It has not rained in three provinces since spring. The court has tried drums. It now kindly tries us.	三州自春至今滴雨未落。朝廷敲过了鼓，如今客客气气来请本门。
+Let %s call the clouds	令%s登坛唤雨
+Send rice instead	改送稻米赈济
+Recommend the drums	建议再敲敲鼓
+The crown prince has eaten something that shines. He still shines. Six physicians have been dismissed, two of them entirely.	太子误食了一件发光之物，至今仍在发光。太医已罢免六位，其中两位罢得颇为彻底。
+Send %s with a clean needle	遣%s携银针入宫
+Send good herbs and good wishes	送去好灵草，附上好话
+Suggest curtains	建议挂上帘子
+A general has remembered that his grandfather was cheated of a crown. He has eighty thousand men who remember it too.	有位将军忽然记起，祖父的皇位是被人骗走的。他手下八万人也都记起来了。
+Send %s to take his flag	遣%s夺其帅旗
+Send spirit stones for the soldiers' pay	送去灵石，充作军饷
+Mortals settle their own quarrels	凡人之争，凡人自理
+A minister would like a comet, next month, over the palace of a certain other minister. He has brought a map.	某大臣想在下月，要一颗彗星，落在另一位大臣府邸上空。图也带来了。
+Arrange it	照办
+Let %s explain the stars to him until he leaves	令%s为他讲解星象，讲到他走为止
+Tell the other minister	知会另一位大臣
+Something weeps in the palace well at night. The court has moved the well twice. It is not the well.	宫中井里，夜夜有哭声。朝廷已将井挪了两回。看来不是井的缘故。
+Let %s sit beside it until morning	令%s在井边守到天明
+Send a box of talismans	送去一匣符箓
+Everyone weeps sometimes	谁还没有哭的时候
+The court wants a canal, and there is a mountain in it. Could somebody look at the mountain?	朝廷要开一条运河，河道上却有一座山。可否请人去看看那座山？
+Send %s to ask the mountain to move over	遣%s前去，请山让一让
+Send stone and good advice	送去石材，附上良策
+We like the mountain	那座山，本门甚是喜欢
+Teacher of the realm 国师	国师
+Teacher of the realm	国师
+Welcome at court	朝中贵客
+One name on a long list	名册上的一个名字
+Disobedient	不服王化
+Outlaws	朝廷钦犯
+Heaven smiles on it	天命所归
+Heaven looks elsewhere	天意渐移
+There is grass on the palace roof	宫殿檐上已长了草
+It will not see another spring	气数将尽
+The throne names us teacher of the realm 国师.	朝廷敕封本门为国师。
+The throne has found another teacher.	朝廷另请了高明。
+The throne has struck our name from the list of sects.	朝廷已将本门自宗门名册上除去。
+The capital burns. The %s is falling.	京城大火。%s将倾。
+Let %s go through the figures with them	令%s与来人细细对账
+Show them the clouds, and ask which one is theirs	指着云海，问他哪一朵归朝廷
+Send %s to stand beside the old house	遣%s入京，扶保旧朝
+Open the gate to those who flee	开山门，收容流民
+Send the rebels a seal and twelve spirit stones	赠义军玉玺一方，灵石十二
+Shut the gate, and wait for the smoke to clear	闭山门，静待烟尘落定
+The mortal court 朝廷	朝廷
+A collector of the %s has climbed all the way up, and needs a moment. Whoever owns land owes tax, he says, and a mountain is land. %s.	%s税使一路爬上山来，要先歇口气。他说，有地便要纳税，山也是地。%s。
+A house falls 改朝换代	改朝换代
+Smoke stands over the capital, and three armies are walking towards it. The %s has lost the mandate of heaven. Everyone will remember where we stood tonight.	京城上空浓烟滚滚，三路大军正向那里进发。%s天命已失。今夜本门站在哪一边，天下人都会记得。
+A new house sits on the throne: the %s. %s.	新朝已立：%s。%s。
+Hostage	质子
+Spy	细作
+Needs a guest court	须有迎客院
+One of theirs lives here already	对方已有质子在此
+Every room of the guest court is taken	迎客院已无空房
+They would sooner send us a snake	对方宁可送条蛇来
+One of theirs lives with us	对方有质子在本门
+%s of the %s has moved into the guest court, with one trunk and no expression.	%s，%s之人，已住进迎客院。箱笼一只，面无表情。
+We sent them home early	本门提前将人送回
+%s left the guest court in the night, by the window.	%s连夜离开迎客院，走的是窗户。
+An envoy of the %s has moved into the guest court: %s.	%s使者已住进迎客院：%s。
+Their envoy slept well here	使者在本门睡得安稳
+%s goes home to the %s and speaks well of the pillows.	%s返回%s，对本门的枕头赞不绝口。
+Their hostage came home in good health	质子平安归去
+%s goes home to the %s, a little taller.	%s返回%s，个子长高了些。
+%s has gone home to the %s. So have %d spirit stones, and a drawing of our gate.	%s已返回%s。同去的还有 %d 灵石，以及本门山门图一张。
+Give them a bed and a robe	给他一张床，一件门中道袍
+Send them home with presents	备礼送其归去
+A treaty is a treaty	约定便是约定
+Let %s offer them better pay	令%s许以重金
+Leave a false map on the table	在桌上留一张假图
+Show them the gate, in front of everyone	当众请其出门
+The guest court 迎客院	迎客院
+%s of the %s has lived here as a hostage, and was to go home today. The trunk is packed. %s is sitting on it, and asks whether there might be another way.	%s，%s之人，在此为质，本当今日归去。箱笼已收拾停当，%s却坐在上头，问可有别的法子。
+A guest who counts the steps	数着步子的客人
+%s is an envoy of the %s, and was found asleep over a drawing of our store room. It is a very good drawing.	%s乃%s使者，被人发现伏在一张本门库房图上睡着了。图画得极好。
+Assembly	大会
+Leagues	联盟
+Small sects	附庸
+Guests	宾客
+The wide world 天下大势	天下大势
+The wide world	天下大势
+What others own, whom they serve and how they vote. All of it can be won without a sword, and all of it can be lost without one.	各派占着什么，侍奉何人，如何表决，尽在此处。不动一剑，可尽得之；不动一剑，亦可尽失。
+The world has not noticed us yet. It will after this: %s.	天下尚不知有本门。达成此事之后便知：%s。
+Condemned three times. In %d days all sects together will seal this mountain.	三度遭天下声讨。%d 日后，诸派联手封山。
+Or beat them back when they come. Either way one condemnation is lifted.	或待其来攻，将其击退。无论哪样，声讨皆减去一次。
+We are not asked yet. We will be after this: %s.	本门尚未受邀。达成此事之后便会受邀：%s。
+It sits in %d days.	%d 日后召开。
+Three matters are laid on the table, and everyone votes. A quiet word can turn one sect, and the ring another. At the end somebody is chosen to lead them all.	大会议三事，诸派表决。私下一言，可说动一派；擂台一战，可再说动一派。末了推举盟主，统领万宗。
+Head of all sects	万宗盟主
+We have led them %d of %d times. After the third, nobody will remember that it was ever otherwise.	本门已统领万宗 %d/%d 回。三回之后，再无人记得从前是何光景。
+The truce of the assembly holds for %d more days.	大会所定休战，尚余 %d 日。
+The truce of the assembly holds for %d more days	大会所定休战，尚余 %d 日
+Trade brings a tenth more for %d more days.	买卖所得多一成，尚余 %d 日。
+One each. One more for every two small sects, for leading all sects, and for a great name.	各有一票。每有两家附庸，多一票；身为盟主，多一票；声名显赫，多一票。
+What is said about us	天下如何议论本门
+Condemned %d of 3 times. At the third, the sect is dissolved.	已遭声讨 %d/3 次。满三次，宗门除名。
+The great veins 灵脉	灵脉
+Whoever holds one gathers Qi faster, most of all those of its element, and earns 2 spirit stones a day. Half of a vein is half as good, and makes a friend.	占得灵脉者，聚气更快，与灵脉同五行者尤甚，每日另得 2 灵石。分人一半，好处减半，却多一位朋友。
+Nobody holds it	无主
+It is ours	归本门所有
+It is ours, and half of it goes to the %s	归本门所有，其中一半分给%s
+%s, and half of it comes to us	%s，其中一半归本门
+Somewhere out in the mist	在云雾深处
+Ask for half, %d spirit stones: %d%%	求取一半，%d 灵石：%d%%
+Leagues 联盟	联盟
+Those who sit in one league vote as friends, and its head sends two fighters when we are attacked. Dues are %d spirit stones every ten days.	同盟之人，表决时互为声援；本门遇袭，盟主遣两人相助。每十日缴盟费 %d 灵石。
+Head: %s.	盟主：%s。
+Members: %s.	盟中：%s。
+Leave the league	退盟
+Leave the league?	当真退盟？
+Relations with every member -8.	与盟中各派交情 -8。
+Take a seat	入盟
+There is no league at the moment.	眼下天下无盟。
+Found a league of our own	自立一盟
+Small sects 附庸	附庸
+They serve somebody, and send tribute every five days. %d of %d serve us.	小派依附大派，每五日进贡一次。归附本门者 %d/%d。
+They serve us. Trust %d. Tribute: %s.	归附本门。信任 %d。贡奉：%s。
+They serve nobody.	无所依附。
+They serve the %s.	依附%s。
+They like us: %d of %d.	对本门好感：%d/%d。
+Send a gift, %s	送礼，%s
+Let them go?	当真放其自去？
+They will serve nobody, and send us nothing.	此后不属任何一派，也不再进贡。
+Take them under our wing	收为附庸
+Mandate of heaven 天命: %s.	天命：%s。
+What it thinks of us: %s, %+d.	朝廷如何看待本门：%s，%+d。
+The collector comes in %d days and will want about %d spirit stones.	税使 %d 日后到来，约需 %d 灵石。
+The court has not found the way up yet.	朝廷尚未寻到上山的路。
+From a favour of 60 we are teacher of the realm: trade brings 8% more, and taxes are lower. At -60 it condemns us before the world.	恩宠达到 60，敕封国师：买卖所得多 8%，赋税减轻。跌至 -60，朝廷便向天下声讨本门。
+There is chaos in the land. Trade brings an eighth less for %d more days.	天下大乱。买卖所得少八分之一，尚余 %d 日。
+We have nowhere to put a guest. With a guest court envoys stay with us, and a sect can send a hostage in place of a promise.	本门无处待客。建起迎客院，各派使者便可留宿，亦可遣质子以代盟誓。
+%d of %d rooms are taken. An envoy warms their sect to us day by day. A spy looks exactly like an envoy.	已住 %d/%d 间。使者在此，其派与本门日益亲近。细作看上去与使者一般无二。
+%s of the %s, for %d more days	%s，来自%s，尚留 %d 日
+Hostages 质子	质子
+One of theirs lives with us for %d days, and their sect leaves us in peace meanwhile. It costs %s.	对方一人在本门住 %d 日，其间两派相安无事。需 %s。
+Ask for a hostage	求取质子
+Head of all sects 万宗盟主	万宗盟主
+On day %d the assembly did not even count the hands. For the third time %s sits at the head of the long table, and nobody can say when the last war was. Not one gate had to be broken for it.	第 %d 日，大会连举手都免了。%s第三回端坐长案之首，已无人说得清上一场大战是何年何月。这一切，未曾攻破一座山门。
+%s %s runs under this place, and every sect wants it.	%s自此地下穿过，诸派无不垂涎。
+The great veins	灵脉
+Great veins, small sects, what an assembly decides, and who sits on the throne	灵脉、附庸、大会所议之事，以及谁坐在龙椅上
+Whoever holds it gathers Qi 5% faster, and 12% with a law of this element.	占得此脉者，聚气快 5%；所修功法与此脉同五行者，快 12%。
+Tribute: %s.	贡奉：%s。
+Guest court	迎客院
+Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room.	干净被褥，专待各派使者与质子。偶有人在此描画本门库房图。
+Hands up	举手表决
+Vote on ten matters at the assembly of all sects	在万宗大会上表决十件事
+First chair	首座
+Be chosen to lead all sects	获推举统领万宗
+Without a sword	不动一剑
+Lead all sects three times	三度统领万宗
+Under one wing	同檐之下
+Have three small sects serve you at once	同时有三家附庸
+Be named so by the mortal court	获朝廷敕封
+We took land by force	本门强夺地盘
+Our mountain will be sealed in %d days	%d 日后，诸派将封本门之山
+The %s would serve us	%s愿归附本门
+The world has noticed us. Three great veins are worth more than any field, small sects look for a lord, and the throne wants its tax. Every thirty days all sects sit down and vote. Three condemnations end a sect, and leading them all three times is a victory without a sword.	天下已知有本门。三条灵脉，胜过万顷良田；小派寻主依附；朝廷要来收税。每三十日，诸派齐聚表决。三度遭声讨，宗门除名；三度任盟主，便是不动一剑的大胜。
+Envoys stay here, warm their sect to us and vote as friends. A hostage keeps their whole sect quiet. And now and then a guest counts the steps to the store room.	使者留宿于此，其派日渐亲近，表决时亦相声援。质子在此，一派安分。偶有客人，默数去库房的步子。
+One of theirs lives in our house	对方有质子在本门
+We started a war without a reason	本门无故兴兵
+Rooms for %d guests of other sects	可留宿 %d 位各派宾客
+See the guests	会见宾客
+The assembly of all sects sits in %d days.	万宗大会 %d 日后召开。
+The mountain is sealed	山门已封
+%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword.	%s立派 %d 日。诸派封条贴满山门，而无一人拔剑。
+Votes	各派票数
+Throne	朝廷

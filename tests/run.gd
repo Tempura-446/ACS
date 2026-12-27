@@ -8779,3 +8779,296 @@ func test_specialty_rooms_in_chinese() -> void:
 		var z := Zh.of(t)
 		ok(not latin.search(z), "%s -> %s" % [t, z])
 	Zh.turn(false)
+
+# --- the wide world ---
+
+func _wide(goal := 12, s := 7) -> Dictionary:
+	var g := game(s)
+	g.goal = goal
+	g.fame = 40
+	for res: String in g.stock: g.stock[res] = 300
+	return g
+
+func test_the_world_is_laid_out() -> void:
+	var g := _wide()
+	eq(g.concord.veins.size(), 3, "three great veins")
+	ok(g.concord.veins.keys().all(func(id: int) -> bool: return Region.LAND.has(Region.site(g, id).kind)), "all of them on land that can be held")
+	ok(Concord.serving(g, "").size() >= 2, "two small sects serve nobody at first")
+	g = _wide(5)
+	Concord.daily(g)
+	eq(g.throne.tax, 0, "nobody taxes a sect that nobody knows")
+	var a := game(3)
+	var b := game(3)
+	Throne.daily(b)
+	eq(a.rng, b.rng, "the wide world has its own dice")
+
+func test_veins_are_held_and_shared() -> void:
+	var g := _wide()
+	var id: int = g.concord.veins.keys()[0]
+	var d: Dictionary = g.disciples[0]
+	Arts.tally(g, d)
+	var before: float = d.sum.get("qi", 0.0)
+	Concord._give(g, id, "us")
+	ok(d.sum.get("qi", 0.0) >= before + 5, "a vein of ours lets everyone breathe better")
+	var alone: float = d.sum.qi
+	g.concord.veins[id].share = "reed"
+	Concord.settle(g)
+	ok(d.sum.qi < alone, "half of it is less")
+	Concord._give(g, id, "moss")
+	eq(Concord.part(g, id), 0.0, "what is theirs is not ours")
+	g.sects.moss.rel = 100.0
+	for i in 12:
+		g.concord.veins[id].erase("asked")
+		if Concord.ask_share(g, id): break
+	eq(Concord.part(g, id), 0.5, "friends share when they are asked")
+	Region.site(g, id).owner = "iron"
+	Concord._veins(g)
+	eq(Concord.part(g, id), 0.0, "and the next to hold it has promised nothing")
+
+func test_a_vein_is_asked_for() -> void:
+	for i in 3:
+		var g := _wide()
+		var id: int = g.concord.veins.keys()[0]
+		Concord._give(g, id, "us")
+		g.event = {"id": "concord", "what": "vein", "vein": id, "sect": "cinder", "who": g.disciples[0].id}
+		eq(Events.view(g).options.size(), 3, "three answers")
+		Events.choose(g, i)
+		ok(g.event.is_empty(), "it is answered")
+		if i == 0: eq(g.concord.veins[id].share, "cinder", "half is theirs")
+
+
+func test_leagues_and_dues() -> void:
+	var g := _wide()
+	ok(Concord.found_problem(g) != "", "a league needs friends")
+	for id: String in ["reed", "moss"]: g.sects[id].rel = 60.0
+	ok(Concord.found(g), "with two of them it is founded")
+	ok(Concord.sworn(g, "reed") and Concord.helps(g, "reed") and not Concord.helps(g, "moss"), "one of them sends fighters")
+	Guests.call_allies(g)
+	eq(g.guests.size(), 2, "two of them")
+	Concord.leave(g)
+	ok(Concord.league_of(g, "us").is_empty() and g.concord.leagues.is_empty(), "a league without its head is no league")
+	var l := Concord._league(g, "reed", ["moss"])
+	ok(Concord.join(g, l), "a seat in somebody else's")
+	g.stock.spirit = 100
+	g.time = l.due
+	Concord._leagues(g)
+	ok(g.stock.spirit <= 100 - Concord.DUES, "costs its dues")
+	Sects.fall(g, "reed")
+	ok(Concord.league_of(g, "us").is_empty(), "it falls with its head")
+
+func test_small_sects_serve() -> void:
+	var g := _wide()
+	var k: String = Concord.serving(g, "")[0]
+	ok(Concord.take_problem(g, k) != "", "they want to know us first")
+	for i in 4:
+		g.concord.small[k].gift = -99999
+		Concord.gift(g, k)
+	ok(Concord.take(g, k), "then they come")
+	var res: String = Concord.SMALL[k].gives.keys()[0]
+	var had: int = g.stock[res]
+	g.time = g.concord.small[k].pay
+	Concord._small(g)
+	ok(g.stock[res] > had, "and send tribute")
+	for n in Concord.TROUBLES.size():
+		for i in 3:
+			g.event = {"id": "concord", "what": "small", "small": k, "n": n, "who": g.disciples[0].id}
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "their trouble %d is answered with %d" % [n, i])
+	g.concord.small[k].trust = 5.0
+	Concord._small(g)
+	ok(g.concord.small[k].lord not in ["us", ""], "who is let down finds somebody better")
+
+func test_the_assembly_votes() -> void:
+	for s in 6:
+		var g := _wide(12, s)
+		g.fame = 60
+		g.concord.blame = 40.0 if s % 2 else 0.0
+		g.wars = [{"a": "iron", "b": "reed", "until": g.time + 5 * Data.DAY}]
+		Concord.begin(g)
+		eq(g.event.list.size(), 4, "three matters and a chair")
+		if s % 2: eq(g.event.list[0].k, "blame", "whoever is talked about is talked about first")
+		var steps := 0
+		while g.event and steps < 60:
+			var v := Events.view(g)
+			ok(v.options[-1][2], "the last answer can always be given")
+			ok(v.title != "" and not v.text.contains("%s"), "and it reads well")
+			Events.choose(g, (steps + s) % v.options.size() if steps < 40 else v.options.size() - 1)
+			steps += 1
+		ok(steps < 60, "an assembly ends")
+		ok(g.concord.next > g.time, "and another comes")
+
+func test_every_motion_does_something() -> void:
+	var g := _wide()
+	var id: int = g.concord.veins.keys()[0]
+	Concord._pass(g, {"k": "truce"})
+	ok(g.sects.keys().all(func(x: String) -> bool: return War.quiet(g, x)) and War.barred(g, "iron") != "", "nobody strikes first")
+	Concord._pass(g, {"k": "vein", "vein": id, "a": "kite"})
+	eq(Region.site(g, id).owner, "kite", "a vein changes hands")
+	Concord._pass(g, {"k": "ourvein", "vein": id})
+	eq(Region.site(g, id).owner, "us", "or becomes ours")
+	g.wars = [{"a": "iron", "b": "reed", "until": 0}]
+	Concord._pass(g, {"k": "peace", "a": "iron", "b": "reed"})
+	ok(g.wars.is_empty(), "a war ends")
+	var had: float = g.sects.iron.power
+	Concord._pass(g, {"k": "censure", "a": "iron"})
+	ok(g.sects.iron.power < had, "the proud are made smaller")
+	Concord._pass(g, {"k": "roads"})
+	ok(Concord.sells(g) > 1.05, "roads are good for trade")
+
+func test_a_victory_without_a_war() -> void:
+	var g := _wide()
+	for i in 3:
+		ok(not g.concord.crowned, "not yet")
+		Concord._pass(g, {"k": "chair", "a": "us"})
+	ok(g.concord.crowned and g.concord.crown == "new", "three times head of all sects")
+	eq(Concord.voices(g, "us"), 3, "with a great name and a chair we have three voices")
+	for id: String in g.sects: g.sects[id].rel = 80.0
+	g.concord.chair = ""
+	Concord.begin(g)
+	g.event.at = 3
+	Concord._table(g)
+	Events.choose(g, 1)
+	ok(Concord.count(g)[0] > Concord.count(g)[1], "friends vote for us")
+
+func test_a_sect_can_be_dissolved_without_a_raid() -> void:
+	var g := _wide()
+	for i in 3: Concord.condemn(g, "a test")
+	eq(g.concord.marks, 3, "three condemnations")
+	ok(g.concord.doom > g.time, "and a last date")
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key.begins_with("doom")), "which the desk does not hide")
+	var saved := g.duplicate(true)
+	ok(Concord.kneel(g) and g.concord.doom == 0 and g.concord.marks == 2, "one can kneel")
+	g = saved.duplicate(true)
+	g.raids += 1
+	Concord._doom(g)
+	eq(g.concord.doom, 0, "one can beat them back")
+	g = saved
+	g.time = g.concord.doom
+	Concord._doom(g)
+	ok(g.lost and g.concord.sealed, "or one can lose everything without a raid")
+
+func test_the_throne_taxes_begs_and_falls() -> void:
+	var g := _wide()
+	var who: int = g.disciples[0].id
+	for k: String in Throne.ASKS:
+		for i in 3:
+			g.event = {"id": "concord", "what": "beg", "k": k, "who": who}
+			ok(Events.view(g).options.size() == 3, "%s can be answered in three ways" % k)
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "and is")
+	g.throne.favour = 0.0
+	g.event = {"id": "concord", "what": "tax", "n": 5, "who": who}
+	Events.choose(g, 2)
+	ok(g.throne.favour < 0, "a throne does not like to be shown clouds")
+	Throne.please(g, 100)
+	ok(g.throne.title and Throne.sells(g) > 1, "a friend of the throne is named its teacher")
+	Throne.please(g, -200)
+	g.throne.tax = g.time
+	Throne.daily(g)
+	eq(g.concord.marks, 1, "and an enemy is condemned")
+	var was: String = Throne.house(g)
+	g.concord.ask = []
+	g.throne.mandate = 5.0
+	Throne.daily(g)
+	eq(g.concord.ask[0].what, "fall", "a house without a mandate falls")
+	g.event = g.concord.ask.pop_front()
+	Events.choose(g, 3)
+	ok(Throne.house(g) != was and g.throne.mandate > 50, "and another sits down")
+
+func test_guests_of_other_sects() -> void:
+	var g := _wide()
+	ok(Envoys.treaty_problem(g, "kite") != "", "without a guest court nobody comes")
+	put(g, "guest")
+	eq(Envoys.places(g), 2, "two rooms")
+	ok(Envoys.treaty(g, "kite"), "a hostage")
+	ok(War.quiet(g, "kite") and War.barred(g, "kite") != "", "keeps the peace both ways")
+	var x := Envoys.add(g, "cinder", "spy")
+	eq(Envoys.word(x), "Envoy", "a spy looks like an envoy")
+	for i in 3:
+		var t := g.duplicate(true)
+		t.event = {"id": "concord", "what": "spy", "guest": x.id, "sect": "cinder", "who": t.disciples[0].id}
+		Events.choose(t, i)
+		ok(t.envoys.caught == 1 and not Envoys.from(t, "cinder").any(func(y: Dictionary) -> bool: return y.kind == "spy"), "a spy who was seen is no longer one")
+	var n: int = g.disciples.size()
+	g.event = {"id": "concord", "what": "stay", "guest": Envoys.from(g, "kite")[0].id, "sect": "kite"}
+	Events.choose(g, 0)
+	ok(g.disciples.size() == n + 1 and not Envoys.hostage(g, "kite"), "a hostage can become one of us")
+
+func test_old_saves_meet_the_wide_world() -> void:
+	var g := _wide()
+	for k: String in ["concord", "throne", "envoys"]: g.erase(k)
+	Sim.upgrade(g)
+	ok(g.has("concord") and g.has("throne") and g.has("envoys"), "an old sect finds the world where it was")
+	for i in Data.DAY * 2: Sim.step(g)
+	ok(g.time > 0, "and lives on")
+
+func test_the_wide_world_in_chinese() -> void:
+	Zh.turn(true)
+	Zh.missed = {}
+	var latin := RegEx.create_from_string("[A-Za-z]{2}")
+	var said := {}
+	var see := func(g: Dictionary) -> void:
+		var v := Events.view(g)
+		said[v.title] = true
+		said[v.text] = true
+		for o: Array in v.options: for x: Variant in [o[0], o[1]] + o.slice(3): said[x] = true
+	for s in 8:
+		var g := _wide(12, s)
+		put(g, "guest")
+		var who: int = g.disciples[0].id
+		for k: String in Throne.ASKS:
+			g.event = {"id": "concord", "what": "beg", "k": k, "who": who}
+			see.call(g)
+		for w: String in ["tax", "fall"]:
+			g.event = {"id": "concord", "what": w, "n": 6, "who": who}
+			see.call(g)
+		for n in Concord.TROUBLES.size():
+			g.event = {"id": "concord", "what": "small", "small": Concord.SMALL.keys()[s % 6], "n": n, "who": who}
+			see.call(g)
+		g.concord.doom = g.time + Data.DAY * 5
+		g.event = {"id": "concord", "what": "doom"}
+		see.call(g)
+		g.concord.doom = 0
+		Concord._league(g, "reed", ["us", "moss"])
+		g.event = {"id": "concord", "what": "call", "sect": "reed", "foe": "iron", "who": who}
+		see.call(g)
+		g.event = {"id": "concord", "what": "vein", "vein": g.concord.veins.keys()[0], "sect": "iron", "who": who}
+		see.call(g)
+		var x := Envoys.add(g, "kite", "spy")
+		for w: String in ["spy", "stay"]:
+			g.event = {"id": "concord", "what": w, "guest": x.id, "sect": "kite", "who": who}
+			see.call(g)
+		g.wars = [{"a": "iron", "b": "reed", "until": g.time + 5 * Data.DAY}]
+		g.concord.blame = 40.0 if s % 2 else 0.0
+		g.concord.marks = int(s % 2 == 0)
+		g.event = {}
+		Concord.begin(g)
+		for i in 40:
+			if not g.event: break
+			see.call(g)
+			Events.choose(g, (i + s) % Events.view(g).options.size())
+		for i in 40:
+			g.time += Data.DAY
+			Concord.daily(g)
+			g.concord.ask = []
+		for l: Dictionary in g.log: said[l.text] = true
+		for t: Variant in [Concord.blame_text(g), Throne.word(g), Throne.mandate_word(g), Throne.house(g)]: said[t] = true
+	for t: String in said:
+		var zh := Zh.of(t).replace("Test", "")
+		ok(latin.search(zh) == null, "in Chinese: %s" % zh)
+	Zh.turn(false)
+
+func test_a_third_term_needs_friends() -> void:
+	var g := _wide(Concord.MEET_GOAL)
+	Concord.begin(g)
+	eq(g.event.list[-1].k, "chair", "somebody is chosen at every assembly, from the first")
+	var us := {"k": "chair", "a": "us"}
+	g.fame = 1000
+	g.creed = ""
+	var id: String = g.sects.keys()[0]
+	g.sects[id].rel = 0.0
+	ok(Concord.lean(g, id, us) > 0, "a great name is enough the first time")
+	g.concord.chairs = 2
+	ok(Concord.lean(g, id, us) < 0, "but not the third")
+	g.sects[id].rel = 60.0
+	ok(Concord.lean(g, id, us) > 0, "that takes a friend")

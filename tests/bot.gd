@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "teach", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "teach", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "guest", "frost", "kiln", "altar", "stage", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -42,6 +42,7 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
 			elif g.event.get("id", "") == "roam": Events.choose(g, Roam.sensible(g))
 			elif g.event.get("id", "") == "town": Events.choose(g, Town.sensible(g))
+			elif g.event.get("id", "") == "concord": Events.choose(g, _vote(g))
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
@@ -95,6 +96,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  taught lessons %d lines %s deep %d rifts %s people %d of %d" % [g.lecture.held, Lineage.alive(g).map(func(l: Dictionary) -> String: return "%s:%d%s h%d" % [l.word, Lineage.members(g, l.id).size(), "/" + l.peak.bent + str(int(l.peak.content)) if l.peak else "", l.honour]), folk.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.gen), 0), g.lineage.rift.values().map(func(v: float) -> int: return int(v)), folk.filter(func(d: Dictionary) -> bool: return d.master != -1).size(), folk.size()])
 		print("  anchors found %d, rebuilt %s, set %s, goods %d, ring %d" % [g.anchors.found, g.rooms.filter(func(r: Dictionary) -> bool: return r.has("spec")).map(func(r: Dictionary) -> String: return "%s%d" % [r.spec.key, r.spec.tier]), g.rooms.filter(func(r: Dictionary) -> bool: return r.has("anchor")).map(func(r: Dictionary) -> String: return "%s:%s" % [r.type, r.anchor.legend]), Essence.goods(g).size(), g.anchors.ring])
 		print("  oath %s held %s kept %d broken %d duels %d bowed %d beasts %d folk %d" % [g.oath.kind, g.oath.held.map(func(t: Dictionary) -> String: return "%s:%d%s" % [t.id, int(t.zeal), "*" if Tenets.seated(g, t.id) else ""]), g.oath.kept, g.oath.broken, g.oath.duels, g.oath.bowed, g.den.size(), g.disciples.filter(func(d: Dictionary) -> bool: return Spirits.folk(d) != "").size()])
+		print("  wide chair %d votes %d marks %d blame %d veins %s small %d league %s throne %s %d mandate %d falls %d hosted %d caught %d" % [g.concord.chairs, g.concord.votes, g.concord.marks, g.concord.blame, g.concord.veins.keys().map(func(id: int) -> String: return "%s:%.1f" % [Region.site(g, id).owner, Concord.part(g, id)]), Concord.serving(g).size(), Concord.league_of(g, "us").get("of", []), g.throne.temper, g.throne.favour, g.throne.mandate, g.throne.falls, g.envoys.hosted, g.envoys.caught])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
@@ -189,10 +191,40 @@ func _oath(g: Dictionary) -> void:
 			var spot := _best(g, type)
 			if spot: Sim.build(g, type, spot.mat, spot.x, spot.y)
 
+## Makes friends of small sects, asks for half of what others hold, and keeps an eye on the last date.
+func _wide(g: Dictionary) -> void:
+	if not Concord.open(g): return
+	if g.concord.doom and Concord.kneel(g): return
+	if g.goal >= 10 and not g.rooms.any(func(r: Dictionary) -> bool: return r.type == "altar"): return  # the altar comes first
+	for k: String in Concord.SMALL:
+		if Concord.take(g, k): return
+		if g.concord.small[k].lord == "" and g.stock.spirit > 25 and Concord.serving(g).size() < Concord.most(g) and Concord.gift(g, k): return
+	for id: int in g.concord.veins: if g.stock.spirit > 40 and Concord.part(g, id) == 0 and Concord.share_odds(g, id) > 40: Concord.ask_share(g, id)
+	if not Concord.found(g): for l: Dictionary in g.concord.leagues: if Concord.join(g, l): return
+
+## Votes for what helps us, and stands up when it can.
+func _vote(g: Dictionary) -> int:
+	var e: Dictionary = g.event
+	var n: int = Concord.view(g).options.size()
+	if e.what == "doom": return 0 if g.stock.spirit >= Concord.ransom(g) else 1
+	if e.what != "meet":
+		var want := int(g.time / Data.HOUR) % n
+		return want if Concord.view(g).options[want][2] else n - 1
+	if e.step == "end": return 0
+	if e.step == "side":
+		var m: Dictionary = e.list[e.at]
+		if m.k == "chair" and m.a != "us": return 1 if Concord.stand_problem(g) == "" else 0
+		return 1 if m.k == "blame" or m.k == "vein" and Region.site(g, m.vein).owner == "us" else 0
+	var c := Concord.count(g)
+	if (c[0] > c[1]) == (e.side > 0): return n - 1
+	return 0 if Concord.view(g).options[0][2] else n - 1
+
 func _manage(g: Dictionary, built: int) -> int:
 	_oath(g)
+	_wide(g)
 	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):
 		var type: String = PLAN[built]
+		if type == "great" and Court.hall(g): return built + 1  # a sect has only one, and a belief may have asked for it sooner
 		if type == "altar": g.targets.spirit = 30
 		var spot := _best(g, type) if Goals.unlocked(g, type) else {}
 		if spot and Sim.build(g, type, spot.mat, spot.x, spot.y): built += 1

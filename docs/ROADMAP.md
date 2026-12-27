@@ -193,13 +193,14 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Done when**: two games with different ways ask for different buildings, people and fights.
 - **Built**: `sim/tenets.gd` (twelve beliefs, eight pairs, zeal, trials, duels, five beginnings), `ui/tenets_page.gd`. `Studio.way` says how the sect dresses; robes can read it in `ui/painter.gd`.
 
-### 0.27.0, the wide world 天下大势
+### 0.27.0, the wide world 天下大势, done by Claude
 
 - **Claude**: spirit veins that all sects want, leagues of several sects, small sects that serve us or somebody else and send tribute, a meeting of
   all sects every few years where things are settled by votes, favours and duels, and a mortal court 朝廷 that taxes, begs, and falls. A guest court 迎客院
   for envoys, spies and hostages.
 - **Gemini**: borders and banners on the world map, the meeting ground and the mortal capital.
 - **Done when**: one can win a game without a war, and lose one without a raid.
+- **Built**: `sim/concord.gd` (veins, leagues, small sects, the assembly every thirty days), `sim/throne.gd`, `sim/envoys.gd`, `ui/concord_page.gd`. What the map can read: `g.concord.veins`, `g.concord.leagues`, `g.concord.small`, `g.throne`.
 
 ### 0.28.0, the upper realm 上界
 

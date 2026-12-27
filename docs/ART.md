@@ -50,6 +50,9 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `buildings/spec-<name>.png`, `buildings/spec-<name>-inside.png` | as the building it is made from | The nineteen specialty rooms, names in `Refit.LIST` (`sim/refit.gd`). Without one, the ordinary building is shown with the roof of its element. Rooms in the open air have only the inside. |
 | `tenets/<belief>.png` | 96 x 96 | The twelve beliefs of a sect, transparent, names in `Tenets.LIST` (`sim/tenets.gd`): sword, mercy, kin, incense, silence, hearth, coin, cauldron, fang, elders, letters, road. Shown at 54 to 92, beside its name and on its events. Without one, a carved character is shown. |
 | `buildings/great-of-<belief>.png`, `buildings/great-of-<belief>-inside.png` | as `buildings/great` | The great hall in the dress of the sect: its gate, plaque and ornaments. One for each belief, and `dark` for a demonic sect. Goes before the ordinary hall and its grades. |
+| `veins/<element>.png` | 96 x 96 | A great spirit vein, transparent: a green dragon's back of rock and roots, a red one with fire in its cracks, the yellow mother vein, white metal, black water. |
+| `seals/<name>.png` | 96 x 96 | The six small sects, names in `Concord.SMALL` (`sim/concord.gd`), and `throne` for the imperial seal. Transparent. Without one, a carved character is shown. |
+| `buildings/guest.png`, `buildings/guest-inside.png` | as `Studio.room_size` | The guest court 迎客院, 4 x 3 tiles: a welcoming gate, lanterns, guest beds and tea. It has grades like the others. |
 | `banners/<bent>.png` | 80 x 120 | A hanging banner for each peak, transparent: sword, pill, craft, field, book. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
 | `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |

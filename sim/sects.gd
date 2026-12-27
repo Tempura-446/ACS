@@ -132,6 +132,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
 	if g.has("treasures"): Relics.spoils(g, id, by)
 	if War.foe(g) == id: g.feud = {}
+	Concord.fell(g, id)
 	st.gen = st.get("gen", 0) + 1
 	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0, "seen": {}, "ways": {}, "came": {}, "bow": 0, "truce": 0, "struck": -99999}, true)
 	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)

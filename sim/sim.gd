@@ -114,6 +114,9 @@ static func upgrade(g: Dictionary) -> void:
 	# Once everybody has everything a teacher is judged by.
 	if not g.has("lineage"): Lineage.setup(g)
 	if not g.has("oath"): Tenets.setup(g)
+	if not g.has("throne"): Throne.setup(g)
+	if not g.has("envoys"): Envoys.setup(g)
+	if not g.has("concord"): Concord.setup(g)
 	if not g.has("lessons"):
 		g.lessons = {}
 		if g.time > Data.DAY: Steward.catch_up(g)
@@ -210,6 +213,7 @@ static func step(g: Dictionary) -> void:
 		Lecture.hourly(g)
 		Essence.hourly(g)
 		Tenets.hourly(g)
+		Concord.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
@@ -237,6 +241,7 @@ static func step(g: Dictionary) -> void:
 			Lives.daily(g)
 			Lineage.daily(g)
 			Tenets.daily(g)
+			Concord.daily(g)
 			Board.daily(g)
 			Cup.daily(g)
 			Endless.daily(g)
