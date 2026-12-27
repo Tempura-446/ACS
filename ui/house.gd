@@ -178,7 +178,13 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 	for k in 4:
 		for f: Array in [[south, w], [east, d]]: quad(ci, f[0].call(0, TALL - 9 - k * 2), f[0].call(f[1] - i * 2, TALL - 9 - k * 2), f[0].call(f[1] - i * 2, TALL - 4), f[0].call(0, TALL - 4), Color(0.08, 0.02, 0.04, 0.14), false)
 	var c := w / 2
-	box(ci, c - 13, d, 0, 26, 5, 2, Color("aaa392"))
+	if type == "guest":
+		# Widened hospitality stone steps aligned with the red double doorway (even-bay door center at c + 15)
+		var dc := c + 15.0
+		box(ci, dc - 16, d, 0, 32, 6, 2.5, Color("b4ad9b"))
+		quad(ci, p3(dc - 7, d, 2.7), p3(dc + 7, d, 2.7), p3(dc + 7, d + 5.8, 2.7), p3(dc - 7, d + 5.8, 2.7), Color("a63026"), false)
+	else:
+		box(ci, c - 13, d, 0, 26, 5, 2, Color("aaa392"))
 	roof(ci, 0, 0, w, d, TALL + 1, d * 0.25 + 17, ROOF[el])
 	if type in ["kitchen", "alchemy", "forge"]:
 		box(ci, w * 0.68, d * 0.2, TALL + 16, 9, 9, 22, Color("8f6a52"))
@@ -198,10 +204,28 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 			var embers := p3(px + 3.5, d + 2.0, 12.2)
 			ci.draw_circle(embers, 3.6, Color("ff8c38", 0.34))
 			ci.draw_circle(embers, 1.7, Color("ffe28a"))
+	elif type == "guest":
+		# Welcoming Guest Court (迎客院) emerald-jade hospitality plaque with gilded rim & cloud motif (no text)
+		Art.poly(ci, [sign + Vector2(-11, -10), sign + Vector2(11, 1), sign + Vector2(11, 9), sign + Vector2(-11, -2)], Color("1d4e42"), Color("e8c060"), 1.6)
+		ci.draw_circle(sign + Vector2(0, -0.5), 2.1, Color("f0cf72"))
+		ci.draw_line(sign + Vector2(-5.5, -3.0), sign + Vector2(5.5, 2.2), Color("d9b252"), 1.0)
+		# Flanking celadon ceramic welcome bamboo planters on either side of the doorway bay [65..93]
+		var dc := c + 15.0
+		for side: float in [-1.0, 1.0]:
+			var px := dc + side * 20.0 - 4.0
+			box(ci, px, d - 1, 0, 8, 7, 7, Color("5c8c84"))
+			box(ci, px - 0.6, d - 1.6, 6.5, 9.2, 8.2, 1.8, Color("7ab0a6"))
+			for b_i in 3:
+				var bx := px + 2.2 + b_i * 1.9
+				var by := d + 2.4
+				var bh := 12.0 + (b_i % 2) * 4.5
+				ci.draw_line(p3(bx, by, 8.0), p3(bx + (b_i - 1) * 0.8, by, 8.0 + bh), Color("3c763e"), 1.5)
+				ci.draw_circle(p3(bx + (b_i - 1) * 1.5, by, 8.0 + bh), 2.3, Color("6ca854"))
 	else:
 		Art.poly(ci, [sign + Vector2(-9, -9), sign + Vector2(9, 0), sign + Vector2(9, 8), sign + Vector2(-9, -1)], Color("2b3d5c"), Color("e3b85c"), 1.4)
 	# Hanging warm paper lanterns flanking the doorway beneath the south eaves.
-	for sx: float in [-18.0, 18.0]:
+	var lantern_xs: Array = [-30.0, -17.0, 17.0, 30.0] if type == "guest" else [-18.0, 18.0]
+	for sx: float in lantern_xs:
 		var lp: Vector2 = south.call(clampf(w / 2 - i + sx, 6.0, w - i * 2 - 6.0), TALL - 11.0)
 		ci.draw_line(lp + Vector2(0, -6), lp + Vector2(0, -2), O, 1.0)
 		Art.oval(ci, lp + Vector2(0, 1), Vector2(3.6, 4.4), O)
@@ -260,34 +284,54 @@ static func segment(ci: CanvasItem, side: String, mat: String) -> void:
 		"s": box(ci, -16, -4, 0, 32, 4, 8, (BODY[mat] as Color).darkened(0.12))
 		"e": box(ci, -4, -16, 0, 4, 32, 8, (BODY[mat] as Color).darkened(0.12))
 
-## A piece of the outer wall. `mask` bits say which neighbours it joins: 1 north, 2 west, 4 south, 8 east.
+## A piece of the outer/courtyard wall. `mask` bits say which neighbours it joins: 1 north, 2 west, 4 south, 8 east.
 static func rampart(ci: CanvasItem, mask: int) -> void:
-	var white := Color("d9cfb6")
-	var tile := Color("5d6f80")
+	var plaster := Color("dfd5be")
+	var plinth := Color("888274")
+	var beam := Color("6e281d")
+	var tile := Color("4f6474")
 	var part := func(x: float, y: float, w: float, d: float) -> void:
-		box(ci, x, y, 0, w, d, 30, white)
-		quad(ci, p3(x, y + d, 0), p3(x + w, y + d, 0), p3(x + w, y + d, 7), p3(x, y + d, 7), Color("8c8576"), false)
-		quad(ci, p3(x + w, y + d, 0), p3(x + w, y, 0), p3(x + w, y, 7), p3(x + w, y + d, 7), Color("5f594e"), false)
+		box(ci, x, y, 0, w, d, 30, plaster)
+		# Dressed granite plinth along base (z = 0..7)
+		quad(ci, p3(x, y + d, 0), p3(x + w, y + d, 0), p3(x + w, y + d, 7.5), p3(x, y + d, 7.5), plinth, false)
+		quad(ci, p3(x + w, y + d, 0), p3(x + w, y, 0), p3(x + w, y, 7.5), p3(x + w, y + d, 7.5), plinth.darkened(0.28), false)
+		ci.draw_line(p3(x, y + d, 7.5), p3(x + w, y + d, 7.5), plinth.lightened(0.18), 0.9)
+		ci.draw_line(p3(x + w, y + d, 7.5), p3(x + w, y, 7.5), plinth.darkened(0.12), 0.9)
+		# Lacquered timber top frieze band beneath tile eaves (z = 26..30)
+		quad(ci, p3(x, y + d, 26.5), p3(x + w, y + d, 26.5), p3(x + w, y + d, 30), p3(x, y + d, 30), beam, false)
+		quad(ci, p3(x + w, y + d, 26.5), p3(x + w, y, 26.5), p3(x + w, y, 30), p3(x + w, y + d, 30), beam.darkened(0.32), false)
 	var cap := func(x: float, y: float, w: float, d: float, along_x: bool) -> void:
-		box(ci, x, y, 30, w, d, 5, tile, false)
+		box(ci, x, y, 30, w, d, 5.2, tile, false)
 		if along_x:
 			for k in range(0, int(w), 4):
-				ci.draw_line(p3(x + k, y + d, 30), p3(x + k, y + d, 35), tile.darkened(0.5), 1.1)
-				ci.draw_line(p3(x + k, y + d, 35), p3(x + k, y, 35), tile.darkened(0.25), 1.0)
-			ci.draw_line(p3(x, y + d / 2, 38), p3(x + w, y + d / 2, 38), O, 4.6)
-			ci.draw_line(p3(x, y + d / 2, 38), p3(x + w, y + d / 2, 38), tile.lightened(0.25), 2.8)
+				ci.draw_line(p3(x + k, y + d, 30), p3(x + k, y + d, 35.2), tile.darkened(0.5), 1.1)
+				ci.draw_line(p3(x + k, y + d, 35.2), p3(x + k, y, 35.2), tile.darkened(0.25), 1.0)
+			ci.draw_line(p3(x, y + d / 2, 38.4), p3(x + w, y + d / 2, 38.4), O, 4.8)
+			ci.draw_line(p3(x, y + d / 2, 38.4), p3(x + w, y + d / 2, 38.4), tile.lightened(0.28), 2.8)
 		else:
 			for k in range(0, int(d), 4):
-				ci.draw_line(p3(x + w, y + k, 30), p3(x + w, y + k, 35), tile.darkened(0.6), 1.1)
-				ci.draw_line(p3(x + w, y + k, 35), p3(x, y + k, 35), tile.darkened(0.25), 1.0)
-			ci.draw_line(p3(x + w / 2, y, 38), p3(x + w / 2, y + d, 38), O, 4.6)
-			ci.draw_line(p3(x + w / 2, y, 38), p3(x + w / 2, y + d, 38), tile.lightened(0.15), 2.8)
+				ci.draw_line(p3(x + w, y + k, 30), p3(x + w, y + k, 35.2), tile.darkened(0.6), 1.1)
+				ci.draw_line(p3(x + w, y + k, 35.2), p3(x, y + k, 35.2), tile.darkened(0.25), 1.0)
+			ci.draw_line(p3(x + w / 2, y, 38.4), p3(x + w / 2, y + d, 38.4), O, 4.8)
+			ci.draw_line(p3(x + w / 2, y, 38.4), p3(x + w / 2, y + d, 38.4), tile.lightened(0.18), 2.8)
 	if mask == 5:
 		part.call(-4, -16, 8, 32)
+		# Suzhou diamond lattice garden window (花窗) on straight N-S courtyard wall
+		quad(ci, p3(4.1, -6, 12), p3(4.1, 6, 12), p3(4.1, 6, 22), p3(4.1, -6, 22), Color("28343c"), true)
+		ci.draw_line(p3(4.2, -6, 17), p3(4.2, 0, 22), Color("d6cbb2"), 1.0)
+		ci.draw_line(p3(4.2, 0, 22), p3(4.2, 6, 17), Color("d6cbb2"), 1.0)
+		ci.draw_line(p3(4.2, 6, 17), p3(4.2, 0, 12), Color("d6cbb2"), 1.0)
+		ci.draw_line(p3(4.2, 0, 12), p3(4.2, -6, 17), Color("d6cbb2"), 1.0)
 		cap.call(-7, -16, 14, 32, false)
 		return
 	if mask == 10:
 		part.call(-16, -4, 32, 8)
+		# Suzhou diamond lattice garden window (花窗) on straight W-E courtyard wall
+		quad(ci, p3(-6, 4.1, 12), p3(6, 4.1, 12), p3(6, 4.1, 22), p3(-6, 4.1, 22), Color("2f3e46"), true)
+		ci.draw_line(p3(-6, 4.2, 17), p3(0, 4.2, 22), Color("ece2cb"), 1.0)
+		ci.draw_line(p3(0, 4.2, 22), p3(6, 4.2, 17), Color("ece2cb"), 1.0)
+		ci.draw_line(p3(6, 4.2, 17), p3(0, 4.2, 12), Color("ece2cb"), 1.0)
+		ci.draw_line(p3(0, 4.2, 12), p3(-6, 4.2, 17), Color("ece2cb"), 1.0)
 		cap.call(-16, -7, 32, 14, true)
 		return
 	if mask & 1:
@@ -296,8 +340,26 @@ static func rampart(ci: CanvasItem, mask: int) -> void:
 	if mask & 2:
 		part.call(-16, -4, 13, 8)
 		cap.call(-16, -7, 13, 14, true)
-	box(ci, -6, -6, 0, 12, 12, 33, white.darkened(0.06))
-	roof(ci, -6, -6, 12, 12, 34, 9, tile, 4)
+	# Corner, junction, or gatepost pillar with carved stone base & crimson timber collar
+	box(ci, -7, -7, 0, 14, 14, 7.5, plinth)
+	box(ci, -6, -6, 7.5, 12, 12, 21.5, plaster.darkened(0.04))
+	box(ci, -6.4, -6.4, 29, 12.8, 12.8, 4.5, beam)
+	roof(ci, -7, -7, 14, 14, 33.5, 9.5, tile, 4)
+	var is_gatepost: bool = mask in [0, 1, 2, 4, 8]
+	if is_gatepost:
+		# Glowing imperial palace gate-lantern (宫灯) crowning gatepost openings
+		var top_p := p3(0, 0, 44.5)
+		ci.draw_line(top_p + Vector2(0, 2.0), top_p + Vector2(0, -1.0), O, 2.2)
+		Art.oval(ci, top_p + Vector2(0, -5.0), Vector2(4.4, 5.2), Color("ff9e38", 0.30))
+		Art.poly(ci, [top_p + Vector2(-3.2, -1.8), top_p + Vector2(-4.0, -5.2), top_p + Vector2(-2.6, -8.4), top_p + Vector2(2.6, -8.4), top_p + Vector2(4.0, -5.2), top_p + Vector2(3.2, -1.8)], Color("d84628"), Color("22120c"), 1.0)
+		Art.oval(ci, top_p + Vector2(0, -5.0), Vector2(2.3, 2.7), Color("ffe182"))
+		Art.poly(ci, [top_p + Vector2(-4.6, -8.4), top_p + Vector2(0, -11.4), top_p + Vector2(4.6, -8.4)], Color("d9ae58"), O, 0.8)
+	else:
+		# Gilded bronze lotus finial pearl crowning courtyard corner & T-junction pillars
+		var fp := p3(0, 0, 44.0)
+		ci.draw_circle(fp, 3.0, O)
+		ci.draw_circle(fp, 2.1, Color("e8bf5c"))
+		ci.draw_circle(fp + Vector2(-0.6, -0.7), 0.8, Color("fff3c4"))
 	if mask & 4:
 		part.call(-4, 3, 8, 13)
 		cap.call(-7, 3, 14, 13, false)
@@ -318,7 +380,7 @@ static func paving(ci: CanvasItem, kind: String) -> void:
 		x = maxf(x, -16.4)
 		y = maxf(y, -16.4)
 		if x1 > x and y1 > y: quad(ci, p3(x, y), p3(x1, y), p3(x1, y1), p3(x, y1), col, false)
-	sq.call(-18, -18, 36, 36, c.darkened(0.32))
+	sq.call(-18, -18, 36, 36, c.darkened(0.36))
 	match kind:
 		"timber":
 			for k in 4:
@@ -332,21 +394,30 @@ static func paving(ci: CanvasItem, kind: String) -> void:
 		"carpet":
 			sq.call(-18, -18, 36, 36, c)
 			for k in range(-16, 16, 4): ci.draw_line(p3(-17, k), p3(17, k), c.lightened(0.09), 1)
+			# Gilded imperial runner hem lines along the tile edges
+			ci.draw_line(p3(-17, -14.5), p3(17, -14.5), Color("d9a94e", 0.65), 1.2)
+			ci.draw_line(p3(-17, 14.5), p3(17, 14.5), Color("d9a94e", 0.65), 1.2)
 			quad(ci, p3(0, -10), p3(10, 0), p3(0, 10), p3(-10, 0), Color("d29a3f"), false)
 			quad(ci, p3(0, -7), p3(7, 0), p3(0, 7), p3(-7, 0), c.darkened(0.15), false)
 			disc(ci, 0, 0, 0, 3, Color("e6bd62"))
 		"jade", "jadeway", "bronze":
 			sq.call(-15.2, -15.2, 30.4, 30.4, c)
-			ring(ci, 0, 0, 0, 11, c.lightened(0.28), 1.6)
+			# Subtle translucent mineral specular corner sheen
+			Art.poly(ci, [p3(-14.6, -14.6), p3(6.0, -14.6), p3(-14.6, 6.0)], c.lightened(0.16))
+			ring(ci, 0, 0, 0, 11, c.lightened(0.30), 1.6)
 			ring(ci, 0, 0, 0, 6, c.darkened(0.25), 1.4)
-			for q: Vector2 in [Vector2(-13, -13), Vector2(13, -13), Vector2(13, 13), Vector2(-13, 13)]: disc(ci, q.x, q.y, 0, 2, c.lightened(0.3))
-			ci.draw_line(p3(-15, 15), p3(-15, -15), c.lightened(0.35), 1)
+			for q: Vector2 in [Vector2(-13, -13), Vector2(13, -13), Vector2(13, 13), Vector2(-13, 13)]: disc(ci, q.x, q.y, 0, 2, c.lightened(0.32))
+			ci.draw_line(p3(-15, 15), p3(-15, -15), c.lightened(0.38), 1.1)
+			ci.draw_line(p3(-15, -15), p3(15, -15), c.lightened(0.32), 1.0)
 		_:
 			for y in 2:
 				for x in 2:
-					sq.call(-16 + x * 16 + 0.6, -16 + y * 16 + 0.6, 14.8, 14.8, c.lightened(((x * 3 + y * 5) % 3) * 0.05))
-					ci.draw_line(p3(-15 + x * 16, -15 + y * 16), p3(-1 + x * 16, -15 + y * 16), c.lightened(0.26), 1)
-					ci.draw_line(p3(-12 + x * 16, -6 + y * 16), p3(-7 + x * 16, -9 + y * 16), c.darkened(0.16), 0.9)
+					var base := c.lightened(((x * 3 + y * 5) % 3) * 0.05)
+					sq.call(-16 + x * 16 + 0.6, -16 + y * 16 + 0.6, 14.8, 14.8, base)
+					ci.draw_line(p3(-15 + x * 16, -15 + y * 16), p3(-1 + x * 16, -15 + y * 16), base.lightened(0.26), 1.0)
+					ci.draw_line(p3(-15 + x * 16, -15 + y * 16), p3(-15 + x * 16, -1 + y * 16), base.lightened(0.18), 0.9)
+					ci.draw_line(p3(-1 + x * 16, -14 + y * 16), p3(-1 + x * 16, -1 + y * 16), base.darkened(0.24), 0.9)
+					ci.draw_line(p3(-12 + x * 16, -6 + y * 16), p3(-7 + x * 16, -9 + y * 16), base.darkened(0.16), 0.85)
 
 ## What lies inside a room's footprint, drawn from its top corner.
 static func inside(ci: CanvasItem, r: Dictionary) -> void:
@@ -512,6 +583,43 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				box(ci, q.x - 5, q.y - 5, 0, 10, 10, 34, Color("a98a4c"))
 				ci.draw_circle(p3(q.x, q.y, 40), 5.4, O)
 				ci.draw_circle(p3(q.x, q.y, 40), 4.2, Color("8ff0ea"))
+		"guest":
+			# Guest Court (迎客院, 4x3): woven tea carpet, cutaway-clear 3-panel screen, twin guest couches, tea brazier & tea table
+			quad(ci, p3(36, 48, 0.4), p3(w - 36, 48, 0.4), p3(w - 36, d - 14, 0.4), p3(36, d - 14, 0.4), Color("7d3228"), false)
+			quad(ci, p3(39, 51, 0.5), p3(w - 39, 51, 0.5), p3(w - 39, d - 17, 0.5), p3(39, d - 17, 0.5), Color("9a3f30"), false)
+			# 3-panel rosewood folding landscape screen (山水屏风), strictly y >= z (sy=17..19, h=15) to clear north cutaway wall
+			for p_i in 3:
+				var sx := w / 2 - 17.5 + p_i * 11.8
+				var sy := 17.0 + (2.0 if p_i == 1 else 0.0)
+				box(ci, sx, sy, 0, 11.2, 2.2, 15.0, Color("562d1c"))
+				quad(ci, p3(sx + 1.1, sy + 2.3, 2.2), p3(sx + 10.1, sy + 2.3, 2.2), p3(sx + 10.1, sy + 2.3, 13.4), p3(sx + 1.1, sy + 2.3, 13.4), Color("efe6ce"), false)
+				Art.poly(ci, [p3(sx + 1.3, sy + 2.4, 3.6), p3(sx + 5.6, sy + 2.4, 9.8 + (p_i % 2) * 2.0), p3(sx + 9.9, sy + 2.4, 3.6)], Color("4f7d72", 0.72))
+			# Twin tidy guest couches pulled inward (x=13..35 and 93..115) so x >= z (clears ww_*) and x <= w-12 (clears we_*)
+			for side_i in 2:
+				var gx := 13.0 if side_i == 0 else w - 35.0
+				box(ci, gx, 14, 0, 22, 36, 7.5, wood)
+				box(ci, gx + 2, 16, 7.5, 18, 8.5, 3.6, Color("f3ead4"))
+				box(ci, gx + 2, 25.5, 7.5, 18, 22.5, 3.2, Color("4c8c78") if side_i == 0 else Color("c48a3e"))
+				quad(ci, p3(gx + 3, 25.5, 10.9), p3(gx + 19, 25.5, 10.9), p3(gx + 19, 29.0, 10.9), p3(gx + 3, 29.0, 10.9), Color("e9dcb8"), false)
+			# Warm bronze tea-kettle stand beside the screen (drawn after left couch for clean painter's order, y >= z)
+			box(ci, 37.5, 17.0, 0, 8.0, 8.0, 7.5, Color("6b4226"))
+			disc(ci, 41.5, 21.0, 7.9, 3.2, Color("b64424"))
+			disc(ci, 41.5, 21.0, 9.8, 2.7, Color("6e747a"))
+			# Central hospitality tea table & flanking silk floor cushions
+			disc(ci, w / 2 - 22, d / 2 + 15, 0, 7.2, O)
+			disc(ci, w / 2 - 22, d / 2 + 15, 2.2, 6.4, Color("c48a3e"))
+			disc(ci, w / 2 - 22, d / 2 + 15, 2.8, 3.6, Color("e6b85c"))
+			box(ci, w / 2 - 14, d / 2 + 6, 0, 28, 18, 8.5, Color("6e3b22"))
+			quad(ci, p3(w / 2 - 12, d / 2 + 8, 8.7), p3(w / 2 + 12, d / 2 + 8, 8.7), p3(w / 2 + 12, d / 2 + 22, 8.7), p3(w / 2 - 12, d / 2 + 22, 8.7), Color("884c2c"), false)
+			# Celadon teapot, three white porcelain teacups & fruit dish on the table
+			disc(ci, w / 2 - 4, d / 2 + 14, 9.5, 3.6, Color("5ea08e"))
+			ci.draw_circle(p3(w / 2 - 4, d / 2 + 14, 12.5), 1.4, Color("a8dfd0"))
+			for tc: Vector2 in [Vector2(5, 11), Vector2(8, 15), Vector2(3, 18)]:
+				disc(ci, w / 2 + tc.x, d / 2 + tc.y, 9.2, 1.8, Color("f4efe2"))
+			disc(ci, w / 2 - 8, d / 2 + 19, 9.0, 2.6, Color("c8442e"))
+			disc(ci, w / 2 + 22, d / 2 + 15, 0, 7.2, O)
+			disc(ci, w / 2 + 22, d / 2 + 15, 2.2, 6.4, Color("c48a3e"))
+			disc(ci, w / 2 + 22, d / 2 + 15, 2.8, 3.6, Color("e6b85c"))
 
 static func _plot(ci: CanvasItem, r: Dictionary, w: float, d: float) -> void:
 	var field: bool = r.type == "field"
