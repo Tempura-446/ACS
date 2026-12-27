@@ -21,6 +21,7 @@ var _touch := {}
 var _moved := 0.0
 var _down_at := 0
 var _drag_ghost := false
+var free_hand := false  ## buildings no longer fall into the outlines of the plan
 var _glide := Vector2.ZERO
 var config := ConfigFile.new()
 var casting := {}  ## {id, k}: someone is about to cast a spell, and the next tap says where
@@ -363,6 +364,10 @@ func _ghost_to(w: Vector2) -> void:
 	var p := Vector2i((w / Art.T - s / 2).round())
 	valley.ghost.x = clampi(p.x, 0, g.w - int(s.x))
 	valley.ghost.y = clampi(p.y, 0, g.h - int(s.y))
+	if Layout.drawn(g) and not free_hand:
+		var in_plan := Layout.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y))
+		valley.ghost.x = in_plan.x
+		valley.ghost.y = in_plan.y
 	hud.ghost_moved()
 
 func _tap(screen: Vector2) -> void:
@@ -394,6 +399,12 @@ func _tap(screen: Vector2) -> void:
 			hud.cell.show(p.id)
 			return
 	var spot := Vector2i((w / Art.T).floor())
+	var out := valley.outline_at(spot) if not War.on(g) else {}
+	if out:
+		sfx.play("tap")
+		if Goals.unlocked(g, out.type): hud.plan.build(out)
+		else: hud.toast("Not learned yet", "info")
+		return
 	if maxi(absi(g.post.x - spot.x), absi(g.post.y - spot.y)) <= 1 and not World.room_at(g, spot):
 		sfx.play("tap")
 		if hud._sheet_kind != "board": hud.board.show()

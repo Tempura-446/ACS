@@ -205,9 +205,10 @@ of RimWorld and Slay the Spire comes from search summaries.
 ### 0.28.0 to 0.33.0, a great sect 百人宗门
 
 The owner's wish of 27 December. The whole design is in [2026-12-27-great-sect-design.md](superpowers/specs/2026-12-27-great-sect-design.md):
-a sect of a hundred (0.28.0), the master in person (0.28.1), a sect laid out on an axis (0.29.0), nine provinces (0.30.0), a hundred arms (0.31.0),
+a sect of a hundred (0.28.0), the master in person (also 0.28.0), a sect laid out on an axis (0.29.0), nine provinces (0.30.0), a hundred arms (0.31.0),
 arts and heart methods (0.32.0), a sect that lives by itself (0.33.0).
 
+- **Built for 0.29.0**: `sim/layout.gd` (nine plans in `Layout.PLANS`, plus the master's own design), `ui/plan_page.gd`. A plan is drawn for the right side and mirrored; `Layout.walls` and `Layout.paths` give its tiles.
 - **Gemini** can prepare: gate, covered walks, courtyard walls, pools and lamps for 0.29.0, and a world map of about 784 x 860 for 0.30.0. Sizes follow in
   [ART.md](ART.md) before each of them.
 

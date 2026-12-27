@@ -58,6 +58,8 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 		if limited != charm:
 			why.append(["%s nearby" % Data.DECOR[o.kind].name, limited - charm])
 		charm = limited
+	var order := Layout.luck(g, r)
+	if order: why.append(["Stands where the plan has it", order])
 	var total := 0
 	for w: Array in why:
 		total += w[1]
