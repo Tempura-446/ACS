@@ -4,6 +4,7 @@ class_name GuofengSynth
 ## mountain ambience loops in parallel via WorkerThreadPool with deterministic seeds.
 
 const RATE := 24000
+const SPARE := 16  ## samples after the end of a loop
 
 const CLIP_SPECS := [
 	["pluck", 11], ["pipa", 12], ["flute", 13], ["xiao", 14],
@@ -94,6 +95,9 @@ static func _pack(v: PackedFloat32Array, peak_target := 0.8, loop := false) -> A
 	var wav := AudioStreamWAV.new()
 	wav.format = AudioStreamWAV.FORMAT_16_BITS
 	wav.mix_rate = RATE
+	# The engine reads past loop_end when a loop comes round, and on Android that closes the game. So the beginning
+	# follows once more after the end, for it to read.
+	if loop: b.append_array(b.slice(0, SPARE * 2))
 	wav.data = b
 	if loop:
 		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD

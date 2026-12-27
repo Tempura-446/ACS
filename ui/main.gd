@@ -38,11 +38,13 @@ var _painting := false  ## a second finger cancels the stroke
 var _paint_from := Vector2i.ZERO
 var aim := Vector2i(-1, -1)  ## where the last stroke ended
 
+var _kept := -1  ## the last day a morning was kept of
 var _dome := -1  # whether the great formation was up a moment ago, -1 when nobody has looked yet
 
 func _ready() -> void:
 	get_tree().root.size_changed.connect(_fit)
 	config.load("user://settings.cfg")
+	Guard.begin("%s, Android %s, %s, %s" % [OS.get_model_name(), OS.get_version(), RenderingServer.get_video_adapter_name(), DisplayServer.screen_get_size()] if OS.has_feature("android") else OS.get_name())
 	sfx.music = config.get_value("sound", "music", true)
 	sfx.effects = config.get_value("sound", "effects", true)
 	sfx.ambience = config.get_value("sound", "ambience", true)
@@ -50,10 +52,11 @@ func _ready() -> void:
 	pace = clampi(int(config.get_value("play", "pace", 1)), 0, PACES.size() - 1)
 	Look.scale = 1.15 if config.get_value("play", "large", false) else 1.0
 	Zh.turn(config.get_value("play", "chinese", true))
-	Engine.max_fps = 30 if config.get_value("play", "saver", false) else 0
+	Engine.max_fps = Look.SAVING if config.get_value("play", "saver", false) else Look.SMOOTH
 	plain = config.get_value("play", "plain", "auto")
-	WarLight.simple = plain == "on"
-	add_child(sfx)
+	SaveGame.spot = clampi(int(config.get_value("play", "place", 0)), 0, SaveGame.SPOTS - 1)
+	WarLight.simple = plain == "on" or Guard.careful
+	if not Guard.careful: add_child(sfx)
 	add_child(Studio.new())
 	add_child(voice)
 	add_child(updater)
@@ -75,9 +78,14 @@ func _ready() -> void:
 		sfx.play(s[0], s[1], s[2])
 		if k in ["ascend", "dawn"]: sfx.play("rise", 0.7, -8.0))
 	_fit()
-	voice.setup(config)
+	if Guard.careful: voice.config = config
+	else:
+		if config.get_value("voice", "on", false): Guard.mark("language model")
+		voice.setup(config)
+	Guard.mark("reading the save")
 	_open(SaveGame.load_game())
 	hud.show_title(not g.is_empty())
+	Guard.mark("title")
 	updater.changed.connect(hud.updates._changed)
 	updater.setup(config)
 	if g.is_empty(): _open(Sim.new_game(int(Time.get_unix_time_from_system()) % 100000, "Cloudroot"))
@@ -106,12 +114,28 @@ func _look() -> void:
 	_follow = 0.0 if _away else -1.0
 	_walks = true
 
-func begin(sect: String, hard := 1) -> void:
-	_open(Sim.new_game(randi() % 1000000, sect, hard))
+## Goes to another save place. Whatever stood here has been saved already.
+func use_place(i: int) -> void:
+	SaveGame.spot = i
+	_kept = -1
+	save_settings()
+
+func open_place(i: int) -> void:
+	use_place(i)
+	_open(SaveGame.load_game())
+
+func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
+	if place >= 0: use_place(place)
+	SaveGame.forget_days()
+	_kept = -1
+	var made := Sim.new_game(how.seed if how.get("seed", -1) >= 0 else randi() % 1000000, sect, Heaven.hardness(how, hard))
+	Heaven.begin(made, how)
+	_open(made)
 	resume()
 	save()
 
 func resume() -> void:
+	Guard.mark("playing, day %d" % (int(g.time / Data.DAY) + 1))
 	playing = true
 	speed = 1
 	hud.enter_game()
@@ -119,6 +143,15 @@ func resume() -> void:
 func save() -> void:
 	if not playing: return
 	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
+	elif int(g.time / Data.DAY) != _kept and not g.lost:
+		if _kept >= 0: SaveGame.keep_day(g)
+		_kept = int(g.time / Data.DAY)
+
+## Goes back to an earlier save. The one we leave is kept beside it, as the save before.
+func back_to(old: Dictionary) -> void:
+	SaveGame.store(old)
+	_kept = int(old.time / Data.DAY)
+	_open(old)
 
 const RUSH := 60.0  ## steps a second while waiting for news
 
@@ -153,8 +186,9 @@ func save_settings() -> void:
 	config.set_value("play", "pace", pace)
 	config.set_value("play", "large", Look.scale > 1)
 	config.set_value("play", "chinese", Zh.on)
-	config.set_value("play", "saver", Engine.max_fps > 0)
+	config.set_value("play", "saver", Engine.max_fps == Look.SAVING)
 	config.set_value("play", "plain", plain)
+	config.set_value("play", "place", SaveGame.spot)
 	config.save("user://settings.cfg")
 
 ## A fight that stutters for a few seconds turns the lights down by itself, and says so.
@@ -199,9 +233,11 @@ func _process(dt: float) -> void:
 				hud.toast("Something needs you", "good")
 	if playing:
 		_save_in -= dt
+		Guard.beat(g)
 		if _save_in <= 0:
 			_save_in = 20
 			save()
+			hud.codex.look(g)
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
@@ -417,9 +453,13 @@ func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
 			save()
+			if what == NOTIFICATION_APPLICATION_PAUSED: Guard.mark("away")
+		NOTIFICATION_APPLICATION_RESUMED: Guard.mark("back")
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			save()
+			Guard.mark("closed")
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if not hud.back():
 				save()
+				Guard.mark("closed")
 				get_tree().quit()

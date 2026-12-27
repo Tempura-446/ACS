@@ -181,6 +181,9 @@ func family(d: Dictionary) -> void:
 	if Husk.openly(d): h.soul.bar(d)
 	if d.has("past"): h.soul.past(d)
 	body.add_child(h.section("%d years old, %d spirit stones of their own" % [Lives.age(g, d), int(d.purse)]))
+	if Zodiac.of(d):
+		var s: Dictionary = Zodiac.SIGNS[Zodiac.of(d)]
+		body.add_child(h._card(h.row([SignSeal.make(s.char, s.el, 44), h.col([h.lab("Born under the %s %s" % [s.name, s.han], 18, Look.TEXT, true), h.lab(Zodiac.gift_text(Zodiac.of(d)) + (". Their own year" if Zodiac.own_year(g, d) else ""), 16, Look.MUTED)], 2)], 10), func() -> void: h.signs.show(Zodiac.of(d))))
 	body.add_child(h.lab("With luck they will live to about %d." % Lives.lifespan(d), 16, Look.MUTED))
 	if d.demon >= 10:
 		body.add_child(h.row([h.lab("Inner demon", 17, Look.tone("bad")), h.bar(func() -> float: return d.demon / 100.0, Look.CINNABAR, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.demon)))]))

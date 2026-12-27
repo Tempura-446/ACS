@@ -45,7 +45,7 @@ static func fit_text(d: Dictionary, el: String) -> String:
 
 ## Where it stands for one person. A strong element is worth up to three grades.
 static func rank_for(d: Dictionary, it: Dictionary) -> float:
-	return rank(it) + (fit(d, element(it)) - 1) * 6
+	return rank(it) + (8.0 if Zodiac.suits(it, d) else (fit(d, element(it)) - 1) * 6)
 
 static func manual(g: Dictionary, art: int) -> Dictionary:
 	var a: Dictionary = g.arts[art]
@@ -55,6 +55,7 @@ static func manual(g: Dictionary, art: int) -> Dictionary:
 static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
+	if Zodiac.is_jade(it): return Zodiac.stats(it, d)
 	if Fabao.is_one(it):
 		var own := Fabao.stats(it, d)
 		for k: String in own: out[k] = own[k] * (fit(d, it.el) if Data.STAT.has(k) else 1.0)
@@ -71,12 +72,16 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
 	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
+	if Zodiac.is_jade(it): return stat_text(stats(it, d)) + (". Twice as strong, for someone born under it" if d and Zodiac.suits(it, d) else ". Twice as strong on a %s" % Zodiac.SIGNS[it.jade].name)
 	if Fabao.is_one(it): return Laws.text(stats(it, d)) + ". " + Fabao.text(it, d)
 	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
 static func stat_text(st: Dictionary) -> String:
 	var out := []
 	for k: String in st:
+		if not Data.STAT.has(k):
+			out.append(Laws.text({k: st[k]}))
+			continue
 		var v: float = st[k]
 		var n := roundi(v * (1 if k in ["qi", "mood"] else 100))
 		if n: out.append(Data.STAT[k] % n)
@@ -123,6 +128,7 @@ static func cap(s: String) -> String:
 	return s[0].to_upper() + s.substr(1)
 
 static func value(it: Dictionary) -> int:
+	if Zodiac.is_jade(it): return 120
 	if it.get("unique", ""): return 900 if it.myth else 260
 	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 
@@ -192,6 +198,48 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 		g.vault.erase(best)
 		best.loan = true
 		wear(g, d, best)
+
+# --- everyone at once ---
+
+## What each kind of dressing looks for.
+const AIMS := {"battle": {"attack": 1.0, "armor": 1.6, "health": 0.7}, "quiet": {"qi": 0.01, "insight": 0.5, "mood": 0.006}}
+
+static func worth(d: Dictionary, it: Dictionary, aim: String) -> float:
+	var st := stats(it, d)
+	return AIMS[aim].keys().reduce(func(v: float, k: String) -> float: return v + st.get(k, 0.0) * AIMS[aim][k], 0.0)
+
+## Takes back whatever is lent, and lends the stores out again to the people it does most for. With no aim it only
+## collects. Nobody's own things are touched, and the things there is only one of stay where they are.
+## Returns how many pieces were lent.
+static func outfit(g: Dictionary, aim := "") -> int:
+	for d: Dictionary in g.disciples:
+		for slot: String in ["weapon", "armor", "charm"]:
+			if not d.gear.get(slot, {}).get("loan", false): continue
+			take_off(g, d, slot)
+			for it: Dictionary in d.bag.duplicate(): if it.slot == slot and not it.has("price") and not it.get("hidden", false) and better(d, it): wear(g, d, it)
+	if not aim: return 0
+	var n := 0
+	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor", "charm"] and not it.get("unique", ""))
+	while spare:
+		var most := 0.001
+		var who := {}
+		var what := {}
+		for d: Dictionary in g.disciples:
+			for it: Dictionary in spare:
+				if d.gear.get(it.slot, {}).get("unique", ""): continue
+				var gain := worth(d, it, aim) - (worth(d, d.gear[it.slot], aim) if d.gear.has(it.slot) else 0.0)
+				if gain > most:
+					most = gain
+					who = d
+					what = it
+		if who.is_empty(): break
+		spare.erase(what)
+		if who.gear.get(what.slot, {}).get("loan", false): spare.append(who.gear[what.slot])
+		g.vault.erase(what)
+		what.loan = true
+		wear(g, who, what)
+		n += 1
+	return n
 
 # --- who keeps what ---
 

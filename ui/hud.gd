@@ -50,6 +50,8 @@ var _nav_counts := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0
 var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
+var signs := SignsPage.new()
+var heaven := HeavenPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -60,6 +62,8 @@ var desk := DeskPage.new()
 var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
+var saves := SavesPage.new()
+var codex := CodexPage.new()
 var war := WarPage.new()
 var realm := RealmPage.new()
 var furnace := FurnacePage.new()
@@ -215,7 +219,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -554,13 +558,34 @@ func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
 	if main.valley.want_sight: toast("Gold shows ley lines. Numbers are each room's feng shui, and how warm it is.", "info")
 
+func _input(e: InputEvent) -> void: codex.input(e)
+
+## The faces of our own people are read from the disk ahead of time, one after another and beside the game, so that the
+## first page that shows them all does not stop to do it.
+var _faces := {}  ## file to whether it has been read
+var _face := ""  ## the one being read
+
+func _meet() -> void:
+	if _face:
+		if ResourceLoader.load_threaded_get_status(_face) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return
+		_faces[_face] = ResourceLoader.load_threaded_get(_face)
+		_face = ""
+	for d: Dictionary in g.disciples:
+		var file := Portraits.resolved_file(Portraits.pick(d))
+		if _faces.has(file): continue
+		_faces[file] = null
+		if ResourceLoader.load_threaded_request(file) == OK: _face = file
+		return
+
 func _process(dt: float) -> void:
+	codex.tick(dt)
 	if g.is_empty() or not main.playing: return
 	_tick -= dt
 	_hold = maxf(0, _hold - dt)
 	if _tick > 0: return
 	_tick = 0.15
 	_nav_counts = UiKit.nav_counts(g)
+	_meet()
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
 	for x: Array in _live:
 		var v: Variant = x[2].call()
@@ -704,6 +729,7 @@ func _default_opener(kind: String) -> Callable:
 		"flags": return flags.show
 		"beasts": return beasts.show
 		"treasures": return treasure.show
+		"signs": return signs.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -728,6 +754,7 @@ func _scroll_top() -> void:
 	if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0)
 
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
+	Guard.mark("page " + kind)
 	cancel_place()
 	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
 		_history.append(_current_opener)
@@ -861,7 +888,8 @@ func _go_back() -> bool:
 
 func back() -> bool:
 	if modal and modal.has_meta("closable"):
-		close_modal()
+		if modal.has_meta("title") and modal.get_meta("title"): show_title(can_go_on)
+		else: close_modal()
 		return true
 	if modal: return false
 	if place.visible:
@@ -956,10 +984,19 @@ func _ignore(n: Node) -> void:
 func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("people", "Disciples", func() -> String: return _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		if g.disciples.size() > 1:
+			var call: String = g.standing.call.get("kind", "")
+			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))
+			body.add_child(flow([chip("As they were", call == "", func() -> void:
+				Steward.call_all(g, "")
+				main.save())] + Steward.CALLS.keys().map(func(k: String) -> Button: return chip(Steward.CALLS[k][0], call == k, func() -> void:
+				Steward.call_all(g, k)
+				toast(Steward.CALLS[k][1], "info")
+				main.save()))))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
@@ -1389,8 +1426,8 @@ func show_settings(from_log := false) -> void:
 				_build_top()
 				_build_nav()
 				main.save_settings()),
-			chip("Save battery", Engine.max_fps > 0, func() -> void:
-				Engine.max_fps = 0 if Engine.max_fps > 0 else 30
+			chip("Save battery", Engine.max_fps == Look.SAVING, func() -> void:
+				Engine.max_fps = Look.SMOOTH if Engine.max_fps == Look.SAVING else Look.SAVING
 				main.save_settings()),
 			chip("Simple effects", WarLight.simple, func() -> void:
 				WarLight.simple = not WarLight.simple
@@ -1408,8 +1445,13 @@ func show_settings(from_log := false) -> void:
 		body.add_child(flow([
 			btn("Annals", ties.annals),
 			btn("Voices", show_voices),
-			btn("How things work", desk.lessons),
+			btn("Handbook 万法阁", codex.show),
+			btn("Deeds 功绩", codex.deeds),
+			btn("The will of heaven 天道", heaven.show),
 			btn("Updates", updates.show),
+			btn("Copy how it runs", func() -> void:
+				DisplayServer.clipboard_set(Guard.so_far())
+				toast("Copied. Paste it wherever you want to send it.", "good")),
 			btn("Save and leave", func() -> void:
 				main.save()
 				close_sheet()
@@ -1611,6 +1653,7 @@ func _site_panel() -> void:
 		realm.panel(into)
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
+		into.add_child(btn("Signs and guardians 四象生肖", signs.show))
 		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
@@ -1950,12 +1993,14 @@ func ghost_moved() -> void:
 # --- dialogs ---
 
 func close_modal() -> void:
+	codex.drop()
 	if modal:
 		modal.queue_free()
 		modal = null
 	_sync_map_bar()
 
 func _modal(head: String, text: String, closable := false) -> VBoxContainer:
+	Guard.mark("window " + head)
 	close_modal()
 	modal = Control.new()
 	modal.theme = root.theme
@@ -2017,6 +2062,12 @@ func _show_event() -> void:
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
 		if g.disciples.has(face): main.valley.burst("dawn", face.pos, Look.EL[Data.LAWS[face.law].el].lightened(0.35))
+	if g.event.id in ["four", "jade"]:
+		var art := SignSeal.guard(g.event.k) if g.event.id == "four" else SignSeal.jade(g.event.item.jade, 96)
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(art)
+		v.move_child(art, 1)
+		if g.event.id == "four": main.valley.burst("ascend", Aegis.heart(g))
 	if g.event.id == "story":
 		var told: bool = g.event.beat in ["heart", "last", "eve"] or g.event.beat == "told" and g.story.known and g.event.title.begins_with(g.story.name)
 		var art := StoryArt.make(maxi(1, g.story.chapter)) if g.event.beat in ["open", "fate"] else (StoryArt.foe(g) if told else null)
@@ -2138,7 +2189,11 @@ func show_title(can_continue: bool) -> void:
 		main.playing = true
 		_show_bars()
 		main.resume(), true))
+	if Guard.crashed: v.add_child(btn("The game closed by itself last time", _after_crash))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
+	var side := row([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)], 8)
+	for b: Button in side.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(side)
 	var fresh: bool = main.updater.state in ["found", "ready"]
 	var up := btn("Update to %s" % main.updater.found.version if fresh else "Version %s" % Updater.here(), updates.show)
 	if not fresh: up.add_theme_stylebox_override("normal", Look.box(Color.TRANSPARENT, 4, 0))
@@ -2153,6 +2208,25 @@ func show_title(can_continue: bool) -> void:
 	modal.set_meta("front", true)
 	add_child(modal)
 
+## After the game has closed by itself: what this start leaves out, earlier saves, and a report to copy.
+func _after_crash() -> void:
+	var v := _modal("The game closed by itself", "", true)
+	modal.set_meta("title", true)
+	if Guard.careful: v.add_child(lab("This is a careful start: no sound, no language model, and simple effects. If it runs well, close the game and open it again to have everything back.", 17))
+	v.add_child(lab("Your sect is still saved. If it closes at the same place again, open an earlier save.", 17))
+	var list := SaveGame.earlier()
+	for old: Dictionary in list:
+		v.add_child(btn("Go back to day %d, %02d:%02d" % [int(old.time / Data.DAY) + 1, int(Brain.hour(old)), int(fposmod(Brain.hour(old), 1.0) * 60)], func() -> void:
+			main.back_to(old)
+			show_title(true)))
+	if list.is_empty(): v.add_child(lab("There is no earlier save yet. From now on the last three mornings are kept.", 16, Look.MUTED))
+	v.add_child(section("What happened"))
+	v.add_child(lab("A report of what the game was doing. It stays on this phone unless you copy it and send it to somebody.", 16, Look.MUTED))
+	v.add_child(btn("Copy the report", func() -> void:
+		DisplayServer.clipboard_set(Guard.full_report())
+		toast("Copied. Paste it wherever you want to send it.", "good"), true))
+	v.add_child(btn("Back", func() -> void: show_title(can_go_on)))
+
 func _speak() -> void:
 	Zh.turn(not Zh.on)
 	main.voice.tongue()
@@ -2161,11 +2235,15 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain"}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "place": -1, "heaven": HeavenPage.fresh()}
 
-func _new_sect(replaces: bool, fresh := true) -> void:
-	if fresh: _new = {"hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain"}
-	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else "Three disciples are waiting for an answer.")
+## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
+func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
+	if fresh and replaces and place < 0:
+		place = SaveGame.free_spot()
+		replaces = place < 0
+	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "heaven": HeavenPage.fresh()}
+	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
 		e.text = Zh.of(_new[key])
@@ -2186,8 +2264,14 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 			c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			ways.add_child(c)
 		v.add_child(ways)
-	pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
-	v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
+	var how: Dictionary = _new.heaven
+	if how.step == 0:
+		pick.call("hard", Data.HARD.map(func(x: Array) -> String: return x[0]))
+		v.add_child(lab(Data.HARD[_new.hard][1], 16, Look.MUTED))
+	how.hard = _new.hard
+	v.add_child(heaven.card(how, func() -> void: heaven.choose(how, func() -> void:
+		_new.hard = how.hard
+		_new_sect(replaces, false))))
 	pick.call("endless", ["To the Golden Core", "Endless"])
 	v.add_child(lab("No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out." if _new.endless else "Raise the first Golden Core. You can go on without an end after that.", 16, Look.MUTED))
 	pick.call("scroll", ["The long scroll", "No story"])
@@ -2200,9 +2284,9 @@ func _new_sect(replaces: bool, fresh := true) -> void:
 			_new_sect(replaces, false)))))
 		v.add_child(lab(Scroll.STARTS[_new.start].text + ".", 16, Look.MUTED))
 	var was_lost: bool = g.lost
-	v.add_child(row([btn("Back", func() -> void: show_title(replaces and not was_lost)), btn("Begin", func() -> void:
+	v.add_child(row([btn("Back", func() -> void: show_title(can_go_on and not was_lost)), btn("Begin", func() -> void:
 		_show_bars()
-		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard)
+		main.begin(_new.name.strip_edges() if _new.name.strip_edges() else "Quiet Peak", _new.hard, _new.place, how)
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		if _new.endless: Endless.begin(g)

@@ -35,6 +35,9 @@ static func signed_color(v: float) -> Color:
 static func heat(t: float) -> Color:
 	return Color("8fd6a8").lerp(Color("7cc8ff"), clampf((12.0 - t) / 14.0, 0, 1)).lerp(Color("ff9a5c"), clampf((t - 25.0) / 14.0, 0, 1))
 
+## Pictures a second. More than sixty only warms the phone.
+const SMOOTH := 60
+const SAVING := 30
 static var _boards := {}
 
 static func box(bg: Color, radius := 6, pad := 12, border := Color.TRANSPARENT, width := 0) -> StyleBoxFlat:
@@ -144,6 +147,10 @@ static func theme() -> Theme:
 	var t := Theme.new()
 	# The Latin fonts have no Chinese characters. Each borrows them from a face of its own weight.
 	for f: Array in [[preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-400-normal.woff2")], [preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-700-normal.woff2")], [preload("res://fonts/alegreya-latin-700-normal.woff2"), preload("res://fonts/noto-serif-sc-chinese-simplified-700-normal.woff2")]]: f[0].fallbacks = [f[1]] as Array[Font]
+	# Every control is first laid out in the engine's own font, before it learns of ours. That one has no Chinese either,
+	# and would look through all fonts of the phone for it, for every single label.
+	for f: Font in [ThemeDB.fallback_font, ThemeDB.get_default_theme().default_font]:
+		if f is FontFile: (f as FontFile).allow_system_fallback = false
 	t.default_font = preload("res://fonts/alegreya-sans-latin-400-normal.woff2")
 	t.default_font_size = roundi(18 * scale)
 	t.set_color("font_color", "Label", TEXT)

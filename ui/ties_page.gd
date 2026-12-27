@@ -75,6 +75,7 @@ func person(d: Dictionary, t: Dictionary) -> void:
 	v.add_child(h.row([Portrait.make(d, 84), sum, Portrait.make(o, 84)], 14))
 	if not t.small:
 		var click := Person.click(d, o)
+		if Zodiac.fit_text(d, o): v.add_child(h.lab(Zodiac.fit_text(d, o) + ".", 16, Look.signed_color(Zodiac.fit(d.sign, o.sign))))
 		v.add_child(h.lab("They understand each other without trying." if click > 0.66 else ("They get along when they try." if click > 0.3 else "They rub each other the wrong way."), 16, Look.MUTED))
 	for x: Array in [[d, o], [o, d]]:
 		var mem: Array = x[0].get("mem", []).filter(func(m: Dictionary) -> bool: return m.with == x[1].id)

@@ -962,7 +962,7 @@ func desk() -> void:
 	await shot("C4-shown")
 	await shut()
 	g.standing.teach = false
-	main.hud.desk.lessons()
+	main.hud.codex.show()
 	await wait(8)
 	await shot("C5-lessons")
 	await shut()

@@ -36,6 +36,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if Relics.weight(g): out.append(["Heaven counts our treasures", -12 * Relics.weight(g)])
 	if Person.sum(d, "trib"): out.append(["Law, body and runes", roundi(Person.sum(d, "trib"))])
 	if d.stage > 6 and Golden.number(d.core) in [1, 2, 3]: out.append(["A core of the %s" % Data.CORES[d.core][0], 12 - Golden.number(d.core) * 3])
+	if Zodiac.perilous(g, d): out.append(["Their own year 本命年", -10])
 	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
 	return out
 

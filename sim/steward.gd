@@ -15,7 +15,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true}
+	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -210,6 +210,74 @@ static func defenders(g: Dictionary, s: Dictionary) -> Array:
 	var party := _fit(g).filter(func(d: Dictionary) -> bool: return d.id != g.cup.who).slice(0, 2)
 	return party if party and Region.problem(g, party.map(func(d: Dictionary) -> int: return d.id), s, "hold") == "" else []
 
+# --- a word to everyone ---
+
+## What the whole sect can be told at once 传令: [name, what they do, the focus it means].
+const CALLS := {
+	"arms": ["To arms", "Everyone trains, and meets raiders first", "guard"],
+	"doors": ["Closed doors", "Everyone meditates and studies", "cultivate"],
+	"harvest": ["All hands", "Everyone builds, farms and gathers", "labor"],
+}
+
+## Tells everyone at home, and remembers what each was doing. "" sends them back to it. Whoever has been told something
+## else since keeps to that.
+static func call_all(g: Dictionary, k: String) -> void:
+	var now: Dictionary = g.standing.call
+	if now:
+		for d: Dictionary in Person.everyone(g):
+			if not now.was.has(d.id) or d.focus != CALLS[now.kind][2]: continue
+			d.focus = now.was[d.id][0]
+			d.prio = now.was[d.id][1].duplicate()
+	g.standing.call = {}
+	if not k: return
+	var was := {}
+	for d: Dictionary in g.disciples:
+		was[d.id] = [d.focus, d.prio.duplicate()]
+		Person.set_focus(d, CALLS[k][2])
+	g.standing.call = {"kind": k, "was": was}
+
+# --- someone else at the desk ---
+
+## Who could keep the desk: anyone at home who has begun to cultivate, the most trusted and best spoken first.
+static func aides(g: Dictionary) -> Array:
+	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.loyal + a.rank * 20 > b.loyal + b.rank * 20)
+	return out
+
+## Whoever keeps the desk, when they are here and fit to. {} otherwise, and everything waits for the master again.
+static func aide(g: Dictionary) -> Dictionary:
+	for d: Dictionary in g.disciples: if d.id == g.standing.aide and not d.downed: return d
+	return {}
+
+static func set_aide(g: Dictionary, id: int) -> void:
+	g.standing.aide = id
+	var d := aide(g)
+	if d.is_empty(): return
+	Person.feel(g, d, "Trusted with the desk", 6, 3)
+	Sim.say(g, "%s keeps the desk from today." % d.name, "good", d.id)
+
+## The small matters, answered without the master. Each is written down, to be read later.
+static func _aided(g: Dictionary) -> void:
+	if aide(g).is_empty(): return
+	var list := simple(g)
+	for a: Dictionary in asks(g):
+		var kind: String = (a.key as String).rstrip("0123456789")
+		if a.acts and (kind == "idle" or kind == "order" and not _big(g, a)): list.append([a, a.acts[0][1]])
+	for x: Array in list:
+		var how: String = x[0].acts.filter(func(y: Array) -> bool: return y[1] == x[1])[0][0]
+		if settle(g, x[0], x[1]): g.standing.did.append({"t": g.time, "text": x[0].text, "how": how})
+	while g.standing.did.size() > 30: g.standing.did.remove_at(0)
+
+## What was settled at the desk within the last day, the newest first.
+static func did(g: Dictionary) -> Array:
+	var out: Array = g.standing.did.filter(func(x: Dictionary) -> bool: return g.time - x.t < Data.DAY)
+	out.reverse()
+	return out
+
+## An order for gear in numbers takes the forge for days, so nobody accepts it but the master.
+static func _big(g: Dictionary, a: Dictionary) -> bool:
+	return g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)
+
 # --- standing orders ---
 
 ## How much of something is never sold, whoever asks.
@@ -226,7 +294,7 @@ static func hourly(g: Dictionary) -> void:
 				"rank": if st.rank: settle(g, a, "yes")
 				"ready": if st.work: settle(g, a, "give")
 				"order":
-					if st.work and not (g.market.orders.any(func(o: Dictionary) -> bool: return a.key == "order%d" % o.id and o.kind == "gear" and o.n >= 3)): settle(g, a, "take")
+					if st.work and not _big(g, a): settle(g, a, "take")
 				"pray":
 					var how := _pray(g, a) if st.pray else ""
 					if how: settle(g, a, how)
@@ -235,6 +303,7 @@ static func hourly(g: Dictionary) -> void:
 					var s := Region.site(g, int(a.key.trim_prefix("land")))
 					var party := defenders(g, s)
 					if st.land and party and g.disciples.size() > 3 and not g.enemies and Region.odds(g, party, s, "hold") > 50: settle(g, a, "send")
+	_aided(g)
 	if int(g.time / Data.HOUR) % 24 == HOUR: _lay(g)
 
 static func a_raise(g: Dictionary, id: int) -> int:
@@ -317,6 +386,9 @@ const LESSONS := {
 	"charts": ["Formation charts 阵图", "There are many mountain guarding formations, and this world holds only some of them. Sellers, friends and long study give the simple ones. The great ones lie in secret realms, on other sects' mountains, or in the thunder itself. You may keep one of three, and each wants its own materials.", "charts"],
 	"justice": ["The discipline hall 执法堂", "Sooner or later somebody takes what is not theirs. Here they are accused, looked into and judged. The one people point at is not always the one who did it, so wait until you are sure. An arbiter finds things out by themselves.", "justice"],
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
+	"signs": ["The twelve signs 十二生肖", "Everyone is born under a sign, and each gives a little of its nature. Some signs get on, and people like that become friends sooner and fight better side by side. When somebody's own year comes round, they are in danger, and closer to understanding. Twelve jades lie somewhere in the world, one for each sign.", "signs"],
+	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
+	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -344,7 +416,10 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"sky": return not g.sky.is_empty()
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
+		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
+		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
+		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
 		"town": return Roam.walking(g) and Roam.biome(g) == "town"
 		"raise": return g.goal >= Works.GOAL[2]

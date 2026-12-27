@@ -9,6 +9,7 @@ func run(t: Object, seeds: Array) -> void:
 	for s: int in seeds:
 		var g := Sim.new_game(s * 1001, "Bot", int(OS.get_environment("HARD")) if OS.has_environment("HARD") else 1)
 		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
+		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0

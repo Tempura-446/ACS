@@ -64,8 +64,11 @@ func test_guofeng_synth_all_clips_quality_and_seams() -> void:
 		eq(full, 0, "%s has zero clipped samples" % name)
 		if name in looped:
 			eq(w.loop_mode, AudioStreamWAV.LOOP_FORWARD, "%s is LOOP_FORWARD" % name)
-			eq(w.loop_end, n, "%s sets loop_end to sample count" % name)
-			var seam := absi(w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2))
+			# The engine reads past loop_end when a loop comes round. On Android that closes the game, so there has to be
+			# something to read: the beginning again.
+			ok(n - w.loop_end >= 8, "%s has samples to spare after its loop (%d)" % [name, n - w.loop_end])
+			eq(w.data.slice(w.loop_end * 2), w.data.slice(0, (n - w.loop_end) * 2), "%s goes on after its loop as it began" % name)
+			var seam := absi(w.data.decode_s16(0) - w.data.decode_s16(w.loop_end * 2 - 2))
 			ok(seam < 2000, "%s loop seam smooth (%d < 2000)" % [name, seam])
 		else:
 			eq(w.loop_mode, AudioStreamWAV.LOOP_DISABLED, "%s is one-shot" % name)

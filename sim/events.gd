@@ -1,6 +1,7 @@
 class_name Events
 ## Story events. Every choice states its effect before it is taken.
 
+const EARLY := 20  ## days in which something small happens more often, until the sect makes its own news
 const IDS := ["wanderer", "merchant", "herbs", "quarrel", "rain", "tribute", "manuscript", "refugees", "comet"]
 
 static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
@@ -12,7 +13,15 @@ static func beds(g: Dictionary) -> int:
 static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
-	g.next_event = g.time + int(Rng.between(g, 1.8, 3.4) * Data.DAY)
+	var young: bool = g.time < EARLY * Data.DAY
+	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Data.DAY)
+	for x: Dictionary in g.later:
+		if x.at > g.time: continue
+		g.later.erase(x)
+		var here: bool = g.disciples.any(func(d: Dictionary) -> bool: return d.id == x.who)
+		return Tales.begin(g, [x.id], {"who": x.who} if here else {})
+	var small := Tales.pool(g, "early") if young else []
+	if small and Rng.chance(g, 0.55): return Tales.begin(g, small, {})
 	var tales := Tales.pool(g, "home")
 	var needs_people: bool = Person.everyone(g).size() < 4 and _can(g, "wanderer")
 	if tales and not needs_people and Rng.chance(g, 0.62):
@@ -50,6 +59,8 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "dawn": return Dawn.view(g)
+	if e.id == "four": return Four.view(g)
+	if e.id == "jade": return Zodiac.view(g)
 	if e.id == "war": return War.view(g)
 	if e.id == "realm": return Realm.view(g)
 	if e.id == "work": return Furnace.view(g)
@@ -111,6 +122,8 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "relic":
 		Relics.choose(g, i)
 		return
+	if g.event.id == "four": return Four.choose(g, i)
+	if g.event.id == "jade": return Zodiac.choose(g, i)
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)
 		return

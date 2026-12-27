@@ -267,6 +267,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	var k := Elements.edge(el, e.get("el", ""))
 	if by and Battle.evens(g): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
+	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0)
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
@@ -381,6 +382,7 @@ static func _won(g: Dictionary) -> void:
 	_turn(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
+	if g.raid_kind in ["rival", "siege"]: Zodiac.turn_up(g, 14, "One of them dropped something green in the grass: %s.")
 	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
 	var fought: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "fight")
 	for d: Dictionary in fought: Titles.did(d, "raid")
@@ -405,7 +407,7 @@ static func _schedule(g: Dictionary) -> void:
 	g.array *= 0.5
 	g.plan = ""
 	Saga.scattered(g)
-	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Data.DAY)
+	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Heaven.gap(g) * Data.DAY)
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
 	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, [0.5, 0.7, 0.75][g.hard]) else "beast"
@@ -640,6 +642,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		Person.learn(d, "step", 0.4)
 		return
 	if g.raiding: raw *= 1.0 - g.array * 0.0015
+	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Heaven.hit(g)
 	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)
@@ -666,7 +669,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}
-	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d) and not Fate.spares(g, d):
+	if Rng.chance(g, [0.01, 0.045, 0.1][g.hard] * Heaven.dies(g) * (1.0 if g.raids < 3 else 2.2) * pow(0.5, g.band.get("dead", 0)) * clampf(1.0 - 0.05 * Stats.edge(d, "luck"), 0.4, 1.5)) and not Relics.on(g, "seed") and not Relics.saves(g, d) and not Fate.spares(g, d):
 		# Every death in a raid makes the next one less likely: they came for the stores, not for a massacre.
 		g.band.dead = g.band.get("dead", 0) + 1
 		Sim.say(g, ("%s died in the secret realm." if Realm.fighting(g) else "%s died on the road, far from home." if Roam.here(g) else "%s was killed on their mountain." if War.on(g) else "%s was killed defending the sect.") % d.name, "bad")
@@ -678,19 +681,19 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return minf(day, day * 0.35 + Sects.my_power(g) * 0.17) * Endless.mod(g, "raid", 1.0) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g)
+	return (minf(day, day * 0.35 + Sects.my_power(g) * 0.17) if Heaven.pity(g) else day) * Endless.mod(g, "raid", 1.0) * Heaven.size(g) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g)
 
 ## Raiders talk. A sect that buried people is left with less worth taking; on Merciless, one that never bleeds draws bigger bands.
 static func _turn(g: Dictionary) -> void:
 	var dead: int = g.band.get("dead", 0)
-	if dead: g.tide = maxf(-0.5, minf(0.0, g.tide) - 0.14 * mini(3, dead))
+	if dead and Heaven.pity(g): g.tide = maxf(-0.5, minf(0.0, g.tide) - 0.14 * mini(3, dead))
 	elif g.tide < 0: g.tide = minf(0.0, g.tide + 0.12)
 	elif g.hard == 2: g.tide = minf(0.3, g.tide + 0.05)
 
 ## Health and blow of an ordinary attacker today.
 static func strength(g: Dictionary) -> Array:
 	var day := pressure(g)
-	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard], (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
+	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g), (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
 
 static func size(g: Dictionary) -> int:
 	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]), 1, 8)
@@ -716,6 +719,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var plan: String = g.plan if what in ["rival", "siege"] else ""
 	if plan == "away" and g.region.trips.reduce(func(v: int, t: Dictionary) -> int: return v + t.party.size(), 0) >= 2: n += 2
 	n = mini(n, [8, 9, 12][g.hard])
+	if what != "thief" and g.raids > 1: n += Heaven.more(g)
 	var band := Battle.muster(g, n) if human and what != "thief" else [n, 1.0]
 	n = band[0]
 	# Clever attackers do not all run at the nearest sword.

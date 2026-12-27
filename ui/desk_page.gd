@@ -41,6 +41,7 @@ func _today() -> void:
 	var list := Steward.asks(g)
 	if list.is_empty(): h.body.add_child(h.lab("Nothing. The mountain can look after itself today.", 17, Look.MUTED))
 	var easy := Steward.simple(g).size()
+	if easy > 1 and Steward.aide(g).is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
 		if Steward.settle_simple(g): h.main.sfx.play("good")
 		h.main.save(), true))
@@ -55,6 +56,11 @@ func _today() -> void:
 		var words := h.lab(a.text, 18, Look.TEXT, true)
 		var who := Person.find(g, a.to) if a.to >= 0 else {}
 		h.body.add_child(h.col([h.row([Portrait.make(who, 48), words], 10) if who else words, h.flow(buttons)], 6))
+	var did := Steward.did(g)
+	if did:
+		h.body.add_child(h.section("Settled without you"))
+		for x: Dictionary in did.slice(0, 6): h.body.add_child(h.row([h.lab(x.text, 16), h.lab(x.how, 16, Look.MUTED)], 10))
+		if did.size() > 6: h.body.add_child(h.lab("And %d more" % (did.size() - 6), 16, Look.MUTED))
 	if g.report.get("news", []):
 		h.body.add_child(h.section("Since yesterday"))
 		for l: Dictionary in g.report.news: h.body.add_child(h.lab(l.text, 16, Look.tone(l.tone)))
@@ -103,7 +109,24 @@ func _story() -> void:
 	var who: String = "%s, %s" % [s.name, Story.foe(g).name] if s.known else "%d clues, and %d people it might be" % [s.clues.size(), Story.left(g).size()]
 	h.body.add_child(h._card(h.col([h.lab("The long scroll 长卷", 18, Look.GOLD, true), h.lab(line, 17), h.lab(who if s.chapter else "Something will come of it.", 16, Look.MUTED)], 0), h.story.show))
 
+## Who should answer the small things.
+func _pick() -> void:
+	var v := h._modal("Who keeps the desk? 掌案", "They answer whatever has one sensible answer and costs little, and take paid work. Everything that matters still comes to you. When they are away or hurt, the desk waits for you again.", true)
+	for d: Dictionary in Steward.aides(g).slice(0, 8):
+		v.add_child(h._card(h.row([Portrait.make(d, 48), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab("Loyalty %d" % int(d.loyal), 16, Look.MUTED)], 0)], 10), func() -> void:
+			Steward.set_aide(g, d.id)
+			h.main.sfx.play("good")
+			h.close_modal()
+			h.main.save()))
+
 func _orders() -> void:
+	h.body.add_child(h.section("Who keeps the desk 掌案"))
+	var who := Person.find(g, g.standing.aide) if g.standing.aide >= 0 else {}
+	if who:
+		h.body.add_child(h.row([Portrait.make(who, 48), h.col([h.lab(who.name, 18, Look.TEXT, true), h.lab("Answers the small things" if Steward.aide(g) else "Away or hurt, so the desk waits for you", 16, Look.MUTED)], 0)], 10))
+		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: g.standing.aide = -1)]))
+	elif Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
+	else: h.body.add_child(h.lab("Nobody here has begun to cultivate yet.", 16, Look.MUTED))
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
 	for k: String in Steward.STANDING:
 		h.body.add_child(h.row([h.col([h.lab(Steward.STANDING[k][0], 17, Look.TEXT, true), h.lab(Steward.STANDING[k][1], 16, Look.MUTED)], 0), h.chip("On" if g.standing[k] else "Off", g.standing[k], func() -> void: g.standing[k] = not g.standing[k])]))
@@ -152,6 +175,7 @@ func _go(id: String, where: String) -> void:
 		"battle": h.battle.show()
 		"peak": h.peak.show()
 		"treasures": h.treasure.show()
+		"signs": h.signs.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
 		"whispers": h.dark.show()
@@ -168,14 +192,3 @@ func _go(id: String, where: String) -> void:
 					h._tab = "Talk" if id == "loyal" else "Qi"
 					h.open_disciple(d.id)
 					return
-
-## Everything that has been explained so far, to read again.
-func lessons() -> void:
-	var v := h._modal("How things work", "", true)
-	var any := false
-	for id: String in Steward.LESSONS:
-		if not g.lessons.has(id): continue
-		any = true
-		v.add_child(h.col([h.lab(Steward.LESSONS[id][0], 18, Look.GOLD, true), h.lab(Steward.LESSONS[id][1], 16)], 0))
-	if not any: v.add_child(h.lab("Nothing yet. Each thing is explained when it first matters.", 17, Look.MUTED))
-	v.add_child(h.btn("Close", h.close_modal, true))

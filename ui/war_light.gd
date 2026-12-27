@@ -15,6 +15,7 @@ var under := Node2D.new()
 var spots := {}  ## where each figure stands on the screen, "d1" or "e1"
 var live: Array[Dictionary] = []
 var _t := 0.0
+var _since := 1.0
 var _lit := {"us": 0.0, "them": 0.0}
 var _was := {"us": "", "them": ""}
 var _glow: GradientTexture2D
@@ -77,7 +78,11 @@ func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 	visible = not live.is_empty()
 	under.visible = _lit.us > 0 or _lit.them > 0
 	if visible: queue_redraw()
-	if under.visible: under.queue_redraw()
+	# The lights on the ground turn slowly: thirty times a second is as smooth to the eye, and they are dear to draw.
+	_since += dt
+	if under.visible and _since > 0.03:
+		_since = 0.0
+		under.queue_redraw()
 
 # --- under the figures ---
 

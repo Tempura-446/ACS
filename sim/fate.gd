@@ -37,12 +37,12 @@ static func deal(g: Dictionary) -> Array:
 		if k == "book" and g.story.known: return false
 		return not held(g).any(func(c: Dictionary) -> bool: return c.id == k) and not g.story.get("passed", []).has(k))
 	var out := []
-	var most := 5 if g.story.start == "five" else 3
+	var most := (5 if g.story.start == "five" else 3) + Heaven.cards(g)
 	while out.size() < most and free:
 		var k: String = Rng.pick(g, free)
 		free.erase(k)
 		if Scroll.FATES[k].price and out.filter(func(c: Dictionary) -> bool: return Scroll.FATES[c.id].price > 0).size() >= most - 2: continue
-		out.append({"id": k, "great": bool(Scroll.FATES[k].bright) and Rng.chance(g, BRIGHT)})
+		out.append({"id": k, "great": bool(Scroll.FATES[k].bright) and Rng.chance(g, BRIGHT + Heaven.bright(g))})
 	return out
 
 static func take(g: Dictionary, c: Dictionary) -> void:

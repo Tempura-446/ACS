@@ -123,6 +123,8 @@ static func view(g: Dictionary) -> Dictionary:
 		"eve":
 			text = "Red paper on every door, and the kitchen has been shouting since noon. Tomorrow the year begins again and everybody is one season older."
 			o = [["Red envelopes", "Lose %d spirit stones. Everyone: loyalty +5, mood +8" % n, s.spirit >= n], ["One long table", "Lose 10 rice, mood +10, and everyone at it grows closer to everyone else", s.rice >= 10], ["Write to our friends", "Every sect that does not hate us warms by 5", true]]
+	# Nobody is held at the gate by a feast they cannot afford.
+	if not o.any(func(x: Array) -> bool: return x[2]): o.append(["Watch from the ridge", "Nothing changes", true])
 	return {"title": "%s %s" % [LIST[g.event.what].name, LIST[g.event.what].han], "text": text, "options": o}
 
 static func _fair(g: Dictionary, rice: int) -> int:

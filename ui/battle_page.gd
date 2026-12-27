@@ -129,6 +129,8 @@ func _slim(out: Array) -> Array:
 	var all := [line, h.row(last, 6)]
 	var light := h.aegis.bar()
 	if light: all.append(light)
+	var four := h.signs.bar()
+	if four: all.append(four)
 	var arts := h.spell.bar(2)
 	if arts: all.append(arts)
 	return all
@@ -195,6 +197,8 @@ func _bar() -> Array:
 	out.append(h.row(last, 6))
 	var light := h.aegis.bar()
 	if light: out.append(light)
+	var four := h.signs.bar()
+	if four: out.append(four)
 	var arts := h.spell.bar()
 	if arts: out.append(arts)
 	var papers := Talisman.in_fight(g)

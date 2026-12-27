@@ -34,7 +34,7 @@ static func ready(g: Dictionary, d: Dictionary) -> bool:
 ## How near someone is to it: a full mind, a curious one, a heavy loss, a narrow escape.
 static func pull(g: Dictionary, d: Dictionary) -> float:
 	var v: float = 0.3 + d.insight / 50.0 + (0.5 if d.traits.has("curious") else 0.0) + (0.5 if d.traits.has("prodigy") else 0.0) + (0.3 if d.traits.has("dreamer") else 0.0) + (0.4 if d.path == "heart" else 0.0)
-	v += 0.05 * Stats.edge(d, "luck")
+	v += 0.05 * Stats.edge(d, "luck") + (1.2 if Zodiac.own_year(g, d) else 0.0)
 	if d.mem.any(func(m: Dictionary) -> bool: return m.kind in ["loss", "danger"] and g.time - m.t < 8 * Data.DAY): v += 0.8
 	return maxf(0.05, v)
 

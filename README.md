@@ -9,18 +9,23 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.22.0`)
+## Latest Release (`v0.24.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.22.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.22.0/Cloudroot-0.22.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.22.0/Cloudroot-0.22.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.24.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.24.0/Cloudroot-0.24.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.24.0, the will of heaven 天道**: Choose who watches over a sect: a heaven that is constant, one that rests, or one that throws dice. Nine heavens to climb after a first win, two dials for growth and enemies, and eight letters that give a friend the same valley.
+- **v0.23.0, four guardians and twelve signs 四象生肖**: Everyone is born under a sign, twelve jades lie somewhere in the world, and four guardians look in, each in its own season, each with a trial of its own.
+- **v0.22.3, light on its feet 身轻如燕**: Pages open two to four times faster in Chinese, the valley asks half as much of the phone for every picture, and it stops at sixty pictures a second to stay cool.
+- **v0.22.2, a lighter pack 行囊**: Three save places, and sects that can be copied to a file. A handbook 万法阁 that opens beside any name you hold a finger on, deeds 功绩 across all games, livelier first days, somebody to keep the desk, and one tap to arm or call everyone.
+- **v0.22.1, a careful start**: If the game closes by itself, the next start leaves out sound, the language model and the finer lights, offers earlier saves, and has a report to copy.
 - **v0.22.0, the long scroll 长卷**: One of seven enemies is drawn by chance, and nobody tells you which. Five chapters with scenes drawn from a pool, clues to work out who it is, a card of fate after each chapter, five endings, and something for the next sect in every one of them. Can be left out for a game as before.
 - **v0.21.3, formation charts 阵图**: Thirteen mountain guarding formations in five tiers, and every world holds only some of them. They come from sellers, friends, fallen captains, secret realms, wars and the tribulation itself. You keep one of three, gather what it wants, and hope the last line closes. All music and sounds are new as well.
 - **v0.21.2, the mountain guarding formation 护山大阵**: Lay a heart beneath the great hall, set pillars around the sect, and one dome of light covers everything they enclose. Raiders have to wear it out or bring down a pillar. In the new discipline hall 执法堂 the accused are looked into and judged, and not everyone accused did it.

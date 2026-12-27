@@ -1312,7 +1312,7 @@ func test_every_tale() -> void:
 					g.event = {}
 					for res: String in g.stock: Roam.trip(g).loot[res] = 60
 					e = {"trip": g.roam.trip, "site": wild.id, "sect": ""}
-				elif t.at != "home":
+				elif not t.at in ["home", "early", "after"]:
 					var kind: String = t.at if t.at != "road" else "ruin"
 					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
 					s.ready = 0
@@ -1326,6 +1326,10 @@ func test_every_tale() -> void:
 				if g.event.is_empty(): continue
 				var v := Events.view(g)
 				ok("{" not in v.title + v.text + str(v.options.map(func(o: Array) -> String: return o[0] + o[1])), "%s has no gaps: %s" % [id, v])
+				var had: Dictionary = g.stock.duplicate()
+				for res: String in g.stock: g.stock[res] = 0
+				ok(Events.view(g).options.any(func(o: Array) -> bool: return o[2]), "%s can be answered with empty stores" % id)
+				g.stock.assign(had)
 				ok(v.options[i][2], "%s option %d affordable when rich" % [id, i])
 				var from: Dictionary = Roam.trip(g).loot if t.at == "roam" else g.stock
 				var before: int = from.herbs
@@ -2919,7 +2923,7 @@ func test_sounds() -> void:
 		ok(top > 3000 and sum / n > 60, "%s is heard: peak %d mean %d" % [name, top, sum / n])
 		ok(full < n / 200, "%s does not clip: %d of %d" % [name, full, n])
 		if w.loop_mode == AudioStreamWAV.LOOP_DISABLED: ok(absi(w.data.decode_s16(n * 2 - 2)) < 1300, "%s ends quietly: %d" % [name, w.data.decode_s16(n * 2 - 2)])
-		else: ok(absi(w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)) < 9000, "%s has no seam: %d" % [name, w.data.decode_s16(0) - w.data.decode_s16(n * 2 - 2)])
+		else: ok(absi(w.data.decode_s16(0) - w.data.decode_s16(w.loop_end * 2 - 2)) < 9000, "%s has no seam: %d" % [name, w.data.decode_s16(0) - w.data.decode_s16(w.loop_end * 2 - 2)])
 	for m: Dictionary in Sound.MODES.values() + [Sound.BATTLE]:
 		for i in 30:
 			var last := 0.0
@@ -6203,6 +6207,56 @@ func test_seats() -> void:
 				seen[l[1]] = true
 			eq(seen.size(), n, form + " leaves nobody out")
 
+## Somebody else can keep the desk: small things are answered and written down, great ones are not, and it stops when they go.
+func test_aide() -> void:
+	var g := game(5)
+	g.goal = 12
+	var d: Dictionary = g.disciples[0]
+	var o: Dictionary = g.disciples[1]
+	d.stage = 1
+	d.law = "greenwood"
+	o.law = ""
+	o.qi = 60.0
+	ok(Steward.aides(g).has(d) and not Steward.aides(g).has(o), "only those who cultivate can keep the desk")
+	Steward.hourly(g)
+	ok(not o.law, "nothing is settled while nobody keeps it")
+	Steward.set_aide(g, d.id)
+	Steward.hourly(g)
+	ok(o.law != "", "a law is chosen for them")
+	ok(Steward.did(g).any(func(x: Dictionary) -> bool: return "law" in x.text), "and it is written down: %s" % [g.standing.did])
+	o.stage = 4
+	o.path = ""
+	Steward.hourly(g)
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key == "fork%d" % o.id), "a fork in the way still waits for the master")
+	d.downed = true
+	ok(Steward.aide(g).is_empty(), "nobody keeps the desk from a sickbed")
+	d.downed = false
+	Person.remove(g, d, false)
+	o.law = ""
+	o.stage = 0
+	Steward.hourly(g)
+	ok(not o.law and Steward.aide(g).is_empty(), "it stops when they are gone")
+
+## A tale of the first weeks can call another one some days later, and never comes twice.
+func test_later_tales() -> void:
+	var g := game(9)
+	put(g, "dorm")
+	Tales.begin(g, ["fox"], {})
+	var who: int = g.event.who
+	Tales.choose(g, 0)
+	ok(g.later.size() == 1 and g.later[0].id == "fox2", "a bowl of rice is remembered")
+	ok("fox" not in Tales.pool(g, "early"), "and it is not told twice")
+	g.time = g.later[0].at + 1
+	g.next_event = 0
+	g.enemies = []
+	Events.step(g)
+	ok(g.event.get("id", "") == "fox2" and g.event.who == who and g.later.is_empty(), "the answer comes some days later: %s" % [g.event])
+	var old := game(9)
+	old.time = 40 * Data.DAY
+	old.next_event = 0
+	Events.step(old)
+	ok(old.next_event - old.time >= 1.8 * Data.DAY, "later the days have their old pace")
+
 func test_settle_simple() -> void:
 	var g := staffed(3, 4, 2)
 	for d: Dictionary in g.disciples: d.spells = {}
@@ -7343,3 +7397,517 @@ func test_story_chinese() -> void:
 			for line: String in t.split("\n", false): ok(latin.search(Zh.of(line).replace("%", "")) == null, "read in Chinese: %s => %s" % [line, Zh.of(line)])
 		_pages(g, func(_g: Dictionary, o: Array) -> int: return Rng.i(g, 0, mini(2, o.size() - 1)), 1)
 	Zh.turn(false)
+
+func test_guard() -> void:
+	Guard.path = "user://trail_test.txt"
+	Guard.logs = "user://no_logs"
+	DirAccess.remove_absolute(Guard.path)
+	Guard.begin()
+	ok(not Guard.crashed and not Guard.careful, "the first start is an ordinary one")
+	Guard.mark("page people")
+	Guard.begin("A phone")
+	ok(Guard.crashed and Guard.careful and Guard.times == 1, "one that never said goodbye is noticed")
+	ok(Guard.report.contains("page people") and Guard.report.contains("A phone"), "and tells where it was")
+	eq(Guard.full_report(), Guard.report, "away from Android there is nothing to add")
+	eq(Guard.end_line(5, 11, 512, "crash\nin audio"), "Android: a crash in native code, status 11, 512 MB, crash in audio", "why Android says it ended")
+	eq(Guard.end_line(99, 0, 0, "<null>"), "Android: reason 99, status 0, 0 MB", "even for a reason we do not know")
+	Guard.begin()
+	eq(Guard.times, 2, "twice in a row")
+	for bye: String in ["away", "closed"]:
+		Guard.mark(bye)
+		Guard.begin()
+		ok(not Guard.crashed and Guard.times == 0 and Guard.report == "", "%s is not a crash" % bye)
+	var f := FileAccess.open(Guard.path, FileAccess.WRITE)
+	f.store_string("crashes 0\n1 start\n4000 page world\n")
+	f.close()
+	Guard.begin()
+	ok(Guard.crashed and not Guard.careful, "after an hour of play the next start leaves nothing out")
+	Guard.begin()
+	ok(Guard.careful, "but a second time it does")
+	f = FileAccess.open(Guard.path, FileAccess.WRITE)
+	f.store_buffer(PackedByteArray([255, 0, 7, 10, 200]))
+	f.close()
+	Guard.begin()
+	ok(Guard.crashed, "a spoiled trail does no harm")
+	var g := game()
+	g.enemies = [{}, {}]
+	Guard.beat(g)
+	g.enemies = []
+	Guard.beat(g)
+	ok("fight of %d" % (g.disciples.size() + 2) in Guard.so_far(), "a fight is measured: %s" % Guard.so_far())
+	Guard.mark("closed")
+
+## Every label is first laid out in the engine's font. If that looks for Chinese in the system, each page opens 2 to 4 times slower.
+func test_engine_font_does_not_search() -> void:
+	ThemeDB.fallback_font.set("allow_system_fallback", true)
+	Look.theme()
+	for f: Font in [ThemeDB.fallback_font, ThemeDB.get_default_theme().default_font]: ok(not f.get("allow_system_fallback"), "the engine's own font does not search the phone for Chinese")
+
+## The stores can be lent to everyone at once, for a purpose, and collected again. Nobody loses anything of their own.
+func test_outfit() -> void:
+	var g := game(8)
+	var sword := Items.make(g, "weapon", "sword", 3)
+	var flute := Items.make(g, "weapon", "flute", 1)
+	var own := Items.make(g, "weapon", "spear", 0)
+	Items.receive(g, g.disciples[0], own)
+	g.vault.append_array([sword, flute, Items.make(g, "armor", "mail", 2), Items.make(g, "charm", "mirror", 2)])
+	var all: int = g.vault.size() + 1
+	var count := func() -> int: return g.vault.size() + g.disciples.reduce(func(v: int, d: Dictionary) -> int: return v + d.gear.size() + d.bag.size(), 0)
+	ok(Items.outfit(g, "battle") >= 2, "battle gear is lent out")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.gear.get("weapon", {}) == sword) and sword.loan, "the best sword among it")
+	eq(count.call(), all, "nothing is lost")
+	Items.outfit(g, "quiet")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.gear.get("charm", {}).get("kind", d.gear.get("charm", {}).get("shape", "")) == "mirror"), "a mirror for those who sit")
+	eq(count.call(), all, "still nothing is lost")
+	Items.outfit(g)
+	ok(g.vault.size() == all - 1 and g.disciples[0].gear.weapon == own, "all of it comes back, and their own spear is in their hand")
+
+func test_call_all() -> void:
+	var g := game(8)
+	Person.set_focus(g.disciples[1], "alchemy")
+	var was: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio.duplicate()])
+	Steward.call_all(g, "arms")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
+	Steward.call_all(g, "doors")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
+	Steward.call_all(g, "")
+	eq(g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio]), was, "and back to what each was doing")
+	Steward.call_all(g, "arms")
+	Person.set_focus(g.disciples[0], "labor")
+	Steward.call_all(g, "")
+	eq(g.disciples[0].focus, "labor", "whoever was told something else keeps to it")
+
+## Every page of the handbook can be read in both languages, the secret ones stay shut until met, and names are found in text.
+func test_codex() -> void:
+	Ledger.path = "user://ledger_test.save"
+	DirAccess.remove_absolute(Ledger.path)
+	var ids := {}
+	var n := 0
+	for s: String in Codex.SHELVES:
+		ok(Codex.shelf(s).size() > 2, "%s has something on it" % s)
+		for e: Dictionary in Codex.shelf(s):
+			n += 1
+			ok(not ids.has(e.id) and e.name and e.text and not e.text.any(func(t: String) -> bool: return "%" in t.replace("% ", "").replace("%.", "").replace("%,", "").replace("%;", "") or "{" in t), "%s reads well: %s" % [e.id, e.text])
+			ids[e.id] = true
+	print("  pages in the handbook: %d" % n)
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]{2,}")
+	for s: String in Codex.SHELVES:
+		for t: String in Codex.SHELVES[s]: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+		for e: Dictionary in Codex.shelf(s): for t: String in [e.name] + e.text: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+	for id: String in Ledger.DEEDS: for t: String in Ledger.DEEDS[id]: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s" % Zh.of(t))
+	ok(Codex.named(Zh.of("Greenwood Breathing"), true).any(func(e: Dictionary) -> bool: return e.id == "law:greenwood"), "a law is found by its Chinese name")
+	Zh.turn(false)
+	var got := Codex.named("They sat in the Meditation hall with Greenwood Breathing")
+	ok(got.any(func(e: Dictionary) -> bool: return e.id == "law:greenwood") and got.any(func(e: Dictionary) -> bool: return e.id == "room:hall"), "two names in one sentence")
+	ok(Codex.named("nothing of note").is_empty(), "and none where there is none")
+	var g := game(4)
+	var secret := Codex.find("relic:snowless")
+	ok(Codex.closed(secret) and Codex.named("Snowless").is_empty(), "a treasure nobody has met stays a blank page")
+	g.treasures.list.snowless.at = "ours"
+	put(g, "dorm")
+	put(g, "kitchen")
+	var new: Array = Ledger.look(g)
+	ok("roof" in new and "legend" in new and "core" not in new, "deeds are noticed: %s" % [new])
+	ok(not Codex.closed(secret), "and its page fills in")
+	eq(Ledger.look(g), [], "each only once")
+	Ledger._read = ""
+	ok(Ledger.done("roof") and Ledger.met("relic:snowless"), "they are kept for the next game")
+	for id: String in Ledger.DEEDS: Ledger._did(g, id)
+
+func test_save_places() -> void:
+	var was := SaveGame.spot
+	SaveGame.spot = 1
+	ok(SaveGame.at() == "user://sect2.save" and SaveGame.at(0) == "user://sect.save", "the first place is where the save always was")
+	for x: String in ["", ".old", ".day1", ".day2", ".day3"]: DirAccess.remove_absolute(SaveGame.at() + x)
+	eq(SaveGame.places()[1], {}, "nothing stands there")
+	var g := game(3)
+	g.sect = "Second"
+	ok(SaveGame.store(g) and SaveGame.load_game().sect == "Second" and SaveGame.places()[1].sect == "Second", "a sect is kept in the place in use")
+	ok(SaveGame.free_spot() != 1, "which is no longer free")
+	var bytes := SaveGame.pack(g)
+	ok(SaveGame.unpack(bytes) == g, "a copy is the same sect, in %d KB" % (bytes.size() / 1024))
+	for bad: PackedByteArray in [PackedByteArray(), PackedByteArray([1, 2, 3]), bytes.slice(0, 200), "CLOUDROOT1".to_ascii_buffer(), SaveGame.pack({"v": 1})]: eq(SaveGame.unpack(bad), {}, "anything else is not opened")
+	var huge := bytes.duplicate()
+	huge.encode_u32(10, 0xffffffff)
+	eq(SaveGame.unpack(huge), {}, "nor one that claims to be enormous")
+	g.v = Data.SAVE_VERSION + 1
+	eq(SaveGame.unpack(SaveGame.pack(g)), {}, "nor one from a newer game")
+	DirAccess.remove_absolute(SaveGame.at())
+	SaveGame.spot = was
+
+func test_earlier_saves() -> void:
+	var p := "user://days.save"
+	for x: String in ["", ".old", ".day0", ".day1", ".day2", ".day3"]: DirAccess.remove_absolute(p + x)
+	var g := game()
+	eq(SaveGame.earlier(p).size(), 0, "nothing yet")
+	for day in 6:
+		g.time = day * Data.DAY + 5
+		SaveGame.keep_day(g, p)
+		g.time += 30
+		SaveGame.store(g, p)
+	var had: Array = SaveGame.earlier(p).map(func(x: Dictionary) -> int: return x.time)
+	eq(had, [5 * Data.DAY + 5, 4 * Data.DAY + 35, 4 * Data.DAY + 5, 3 * Data.DAY + 5], "three mornings and the save before, newest first")
+	SaveGame.forget_days(p)
+	eq(SaveGame.earlier(p).size(), 1, "a new sect starts without them")
+
+# --- signs and guardians ---
+
+func _starred(s := 7) -> Dictionary:
+	var g := staffed(s)
+	g.goal = 8
+	g.event = {}
+	return g
+
+func test_signs() -> void:
+	var g := game()
+	for d: Dictionary in g.disciples: ok(d.sign == Zodiac.sign_at(g, d.born) and Zodiac.SIGNS.has(d.sign), "everyone is born under the sign of their year")
+	ok(Zodiac.sign_at(g, 0) != Zodiac.sign_at(g, Data.YEAR) and Zodiac.sign_at(g, 0) == Zodiac.sign_at(g, Data.YEAR * 12) and Zodiac.sign_at(g, -Data.YEAR * 12) == Zodiac.sign_at(g, 0), "the signs go round in twelve years")
+	for k: String in Zodiac.ORDER:
+		var all := Zodiac.ORDER.map(func(o: String) -> int: return Zodiac.fit(k, o))
+		ok(all.count(2) == 1 and all.count(1) == 2 and all.count(-1) == 1, "%s has one pair, two of its three and one clash" % k)
+		for o: String in Zodiac.ORDER: ok(Zodiac.fit(k, o) == Zodiac.fit(o, k), "and it goes both ways")
+		for st: String in Zodiac.SIGNS[k].gift.keys() + Zodiac.SIGNS[k].jade.keys(): ok(Data.STAT.has(st) or Laws.DEEDS.has(st), "%s counts somewhere" % st)
+		ok(Data.GEAR.charm.has(Zodiac.SIGNS[k].kind), "its jade is a kind of charm")
+	ok(Zodiac.fit("rat", "ox") == 2 and Zodiac.fit("horse", "goat") == 2 and Zodiac.fit("tiger", "pig") == 2, "六合")
+	ok(Zodiac.fit("monkey", "dragon") == 1 and Zodiac.fit("rat", "horse") == -1, "三合 and 六冲")
+	var d: Dictionary = g.disciples[0]
+	d.sign = "tiger"
+	Arts.tally(g, d)
+	ok(Person.sum(d, "attack") >= 0.05, "a tiger hits harder")
+	var c := {"disciples": [], "zodiac": {"shift": 0, "whole": false}, "time": 0}
+	for k: String in ["rat", "dragon", "monkey", "horse"]: c.disciples.append({"id": c.disciples.size(), "sign": k, "downed": false, "task": {"kind": "fight"}, "pos": Vector2.ZERO})
+	var all: Array = c.disciples
+	eq(Zodiac.beside(c, all[0]), 1.12, "three of a kind stand together")
+	c.disciples = [all[0], all[3]]
+	ok(Zodiac.beside(c, all[0]) < 1, "a clash weakens both")
+	c.disciples = [all[0]]
+	eq(Zodiac.beside(c, all[0]), 1.0, "alone nothing changes")
+
+func test_wheel() -> void:
+	var all := Zodiac.ORDER + ["@dragon", "@bird", "@tiger", "@tortoise", "@qilin"]
+	for k: String in all: eq(SignWheel.at(SignWheel.place(k)), k, "a tap on the wheel finds what is there")
+	for a: String in all: for b: String in all: ok(a == b or SignWheel.place(a).distance_to(SignWheel.place(b)) >= 60, "nothing on the wheel is in the way of anything else")
+
+func test_own_year() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	for o: Dictionary in g.disciples: o.sign = Zodiac.ORDER[(Zodiac.ORDER.find(Zodiac.now(g)) + 1) % 12]
+	var calm := Dawn.pull(g, d)
+	ok(not Zodiac.tie(g), "no thread where nobody needs one")
+	d.sign = Zodiac.now(g)
+	ok(Zodiac.perilous(g, d) and Dawn.pull(g, d) > calm + 1, "their own year is dangerous and close to understanding")
+	g.stock.spirit = 10
+	ok(Zodiac.tie(g) and g.stock.spirit == 10 - Zodiac.THREAD, "a red thread has its price")
+	ok(not Zodiac.perilous(g, d) and Dawn.pull(g, d) > calm + 1, "it takes the danger and leaves the understanding")
+	g.time += 12 * Data.YEAR
+	ok(Zodiac.perilous(g, d), "and holds for that one year only")
+
+func test_jades() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	d.sign = "ox"
+	var ox := Zodiac.make(g, "ox")
+	eq(Items.stats(ox, d).work, Items.stats(ox, {}).work * 2, "a jade is twice as strong on its own sign")
+	ok(Items.rank_for(d, ox) > Items.rank_for(d, Zodiac.make(g, "rat")), "and they would rather wear that one")
+	ok(Items.describe(g, ox, d).contains("born under it") and Items.value(ox) > 60, "it has words and a price")
+	g.vault.append(ox)
+	eq(Zodiac.missing(g).size(), 11, "there is one of each")
+	var got := {}
+	for i in 4000:
+		var it := Zodiac.luck(g, 100)
+		if it.is_empty(): break
+		got[it.jade] = got.get(it.jade, 0) + 1
+		g.vault.append(it)
+	ok(got.size() == 11 and got.values().max() == 1, "none is found twice")
+	Zodiac.settle(g)
+	ok(g.zodiac.whole and Person.sum(d, "work") >= 0.12, "all twelve wake, and every sign gives twice as much")
+	ok(not Zodiac.perilous(g, d), "nobody's own year is dangerous then")
+	g.vault.pop_back()
+	Zodiac.settle(g)
+	ok(not g.zodiac.whole and Zodiac.missing(g).size() == 1, "a lost one can be found again")
+
+func test_pedlar() -> void:
+	for real: bool in [true, false]:
+		for i in 3:
+			var g := _starred()
+			g.stock.spirit = 100
+			g.disciples[0].skills.craft = 20.0
+			g.event = {"id": "jade", "item": Zodiac.make(g, "pig"), "real": real, "price": 30}
+			eq(Events.view(g).options.size(), 3, "a pedlar can be answered three ways")
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "the pedlar goes")
+			if i == 0: ok(g.stock.spirit == 70 and Zodiac.ours(g).has("pig") == real, "what is bought is paid for, real or not")
+			if i == 1 and real: ok(g.stock.spirit == 62 and Zodiac.ours(g).has("pig"), "a real one costs more once we have looked")
+			if i == 2: ok(g.stock.spirit == 100, "nothing is spent")
+
+	var poor := _starred()
+	poor.stock.spirit = 0
+	poor.event = {"id": "jade", "item": Zodiac.make(poor, "pig"), "real": true, "price": 30}
+	ok(Events.view(poor).options[1][2] and Events.view(poor).options[-1][2], "nobody is stuck with him for want of money")
+
+func test_guardians() -> void:
+	var g := _starred()
+	g.stock.rice = 20
+	for k: String in Four.LIST:
+		var n: int = Four.LIST.keys().find(k)
+		var t := _starred()
+		t.time = ([0, 1, 3, 4][n] * Data.SEASON_DAYS + 1) * Data.DAY
+		eq(Four.of_season(t), k, "%s has its season" % k)
+		for i in 3:
+			var o := _starred(11 + i)
+			o.stock.rice = 20
+			o.vault.append(Items.make(o, "weapon", "sword", 3))
+			Four.come(o, k)
+			var v := Events.view(o)
+			ok(v.options.size() >= 2 and v.title.contains(Four.LIST[k].han), "%s sets a trial" % k)
+			var turns := 0
+			while o.event and o.event.k == k and turns < 9:
+				Events.choose(o, mini(i, Events.view(o).options.size() - 1))
+				turns += 1
+			ok(turns < 9, "%s ends" % k)
+			for d: Dictionary in o.disciples: ok(d.hp > 0, "nobody dies of a trial")
+	# The promise.
+	Four.come(g, "dragon")
+	Events.choose(g, 0)
+	ok(Four.vowed(g) and not Four.has(g, "dragon"), "a promise has to be kept first")
+	for d: Dictionary in g.disciples: d.loyal = 90.0
+	g.time += Four.VOW * Data.DAY
+	Four.hourly(g)
+	ok(Four.has(g, "dragon") and not Four.vowed(g), "and then the seal is ours")
+	for k: String in ["bird", "tiger", "tortoise"]: Four._seal(g, k, "")
+	ok(g.four.qilin and g.event.k == "qilin", "four seals bring the Qilin")
+	Events.choose(g, 0)
+	ok(g.event.is_empty() and g.disciples.all(func(d: Dictionary) -> bool: return d.insight >= 30), "and it gives what was asked")
+
+func test_promise_keeps_the_trees() -> void:
+	var g := _starred()
+	g.four.vow = {"until": g.time + Four.VOW * Data.DAY}
+	g.stock.wood = 0
+	var d: Dictionary = g.disciples[0]
+	d.prio.gather = 4
+	for x: Dictionary in g.disciples: x.loyal = 90.0
+	for i in 2 * Data.DAY:
+		Sim.step(g)
+		if g.event: _answer(g)
+		for o: Dictionary in g.disciples:
+			if o.task.get("kind", "") != "gather" or i < Data.DAY / 2: continue
+			for n: Dictionary in g.nodes: if n.id == o.task.node and n.kind == "tree": ok(false, "nobody fells a tree under a promise")
+	ok(true, "two days without an axe")
+
+func test_seals() -> void:
+	var g := raid(5)
+	g.four.seals = {}
+	eq(Four.side(Vector2(9, 0), Vector2.ZERO), "dragon", "the dragon watches the east")
+	eq(Four.side(Vector2(0, -9), Vector2.ZERO), "tortoise", "the tortoise the north")
+	eq(Four.guard(g, Aegis.heart(g) + Vector2(9, 0)), 1.0, "no seal, no guard")
+	g.four.seals = {"dragon": 0}
+	ok(Four.guard(g, Aegis.heart(g) + Vector2(9, 0)) < 0.7 and Four.guard(g, Aegis.heart(g) - Vector2(9, 0)) == 1, "a seal guards its own side")
+	ok(not Four.saves(g, g.disciples[0]), "only the bird gives a life back")
+	g.four.seals.bird = 0
+	ok(Four.saves(g, g.disciples[0]) and not Four.saves(g, g.disciples[0]), "and only once a year")
+
+func test_call() -> void:
+	for k: String in Four.LIST:
+		var g := raid(5)
+		for i in 400:
+			if Battle.on(g) and g.enemies: break
+			Sim.step(g)
+		ok(Battle.on(g) and not g.enemies.is_empty(), "there is a battle")
+		ok(not Four.call_down(g, k), "nobody comes without a seal")
+		g.four.seals[k] = 0
+		for d: Dictionary in g.disciples: d.hp = Person.max_hp(d) * 0.3
+		var foes: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		var us: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0)
+		ok(Four.call_down(g, k), "%s comes when called" % k)
+		var after: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		if k in ["bird", "tiger"]: ok(after < foes, "%s hurts them" % k)
+		if k == "dragon": ok(g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0) > us, "the dragon mends us")
+		if k == "tortoise": ok(g.enemies.all(func(e: Dictionary) -> bool: return e.still > g.time), "the tortoise holds them")
+		ok(not Four.call_down(g, k), "and only once in a battle")
+		g.four.qilin = true
+		ok(Four.call_down(g, k), "twice with the Qilin")
+
+func test_signs_in_an_old_save() -> void:
+	var g := game()
+	run_to(g, 1.0)
+	g.erase("zodiac")
+	g.erase("four")
+	for d: Dictionary in g.disciples: d.erase("sign")
+	Sim.upgrade(g)
+	ok(g.has("four") and g.disciples.all(func(d: Dictionary) -> bool: return d.sign == Zodiac.sign_at(g, d.born)), "an older sect gets its signs")
+
+func test_signs_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	for k: String in Zodiac.ORDER:
+		var s: Dictionary = Zodiac.SIGNS[k]
+		said += ["%s %s" % [s.name, s.han], s.text, "Jade of the %s" % s.name, "Born to it: " + Zodiac.gift_text(k), "Its jade: " + Items.stat_text(s.jade), "The year of the %s begins." % s.name, "The year of the %s" % s.name, "Clashes with the %s." % s.name]
+		for o: String in Zodiac.ORDER: said.append(Zodiac.fit_text({"sign": k}, {"sign": o}))
+	for k: String in Four.LIST:
+		var x: Dictionary = Four.LIST[k]
+		said += ["Its seal: %s." % x.gift, "Called in battle: %s." % x.call, "The %s %s" % [x.name, x.han], "%s. %s. %s." % [x.where, x.season, Data.EL_NAME[x.el]], "Call the %s" % x.name, "The %s comes down over the mountain. %s." % [x.name, x.call]]
+	var g := _starred()
+	g.vault.append(Items.make(g, "weapon", "sword", 3))
+	g.stock.spirit = 100
+	for k: String in Four.LIST.keys() + ["qilin"]:
+		for step in (4 if k == "tortoise" else 1):
+			g.event = {"id": "four", "k": k, "who": g.disciples[0].id, "step": step, "need": 4}
+			var v := Four.view(g)
+			said += [v.title, v.text]
+			for o: Array in v.options: said += [o[0], o[1]]
+	g.event = {"id": "jade", "item": Zodiac.make(g, "pig"), "real": true, "price": 30}
+	var v := Zodiac.view(g)
+	said += [v.title, v.text]
+	for o: Array in v.options: said += [o[0], o[1]]
+	g.event = {}
+	g.log.clear()
+	for d: Dictionary in g.disciples: d.sign = Zodiac.now(g)
+	Zodiac.tie(g)
+	Zodiac.turn_up(g, 100, "One of them dropped something green in the grass: %s.")
+	Zodiac.turn_up(g, 100, "With the prize came a small box, and in it lay %s.")
+	Zodiac.on_road(g, 100, {"party": [g.disciples[0]], "finds": []})
+	var how := {"dragon": "Three days, and not one tree fell. In the morning there is dew on every leaf, and a scale on the altar stone.", "bird": "The fire went out, and in the ash lay a feather that is still warm.",
+		"tiger": "%s came back with torn sleeves and a claw as long as a hand." % g.disciples[0].name, "tortoise": "It opened both eyes, looked at %s, and nodded. There is a black shell on the altar stone." % Lives.short(g.disciples[0])}
+	for k: String in how: Four._seal(g, k, how[k])
+	Four.saves(g, g.disciples[0])
+	for l: Dictionary in g.log: said.append(l.text)
+	for n: int in [5, 6]: said.append("We gave it our word: no tree falls for %d more hours." % n)
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)
+
+# --- the will of heaven ---
+
+func test_heaven_paces() -> void:
+	var usual := game()
+	eq([Heaven.gap(usual), Heaven.size(usual), Heaven.news(usual), Heaven.hit(usual), Heaven.health(usual), Heaven.qi(usual)], [1.0, 1.0, 1.0, 1.0, 1.0, 0], "the constant heaven is the game as it always was")
+	var idle := game()
+	Heaven.begin(idle, {"way": "idle"})
+	ok(Heaven.gap(idle) > 1.5 and Heaven.size(idle) > 1 and not Heaven.great(idle), "the resting one leaves time and sends more")
+	var wild := game()
+	Heaven.begin(wild, {"way": "fickle"})
+	var gaps := []
+	var sizes := []
+	for i in 400:
+		gaps.append(Heaven.gap(wild))
+		sizes.append(Heaven.size(wild))
+		if sizes[-1] >= Heaven.GREAT: ok(gaps[-1] >= 0.9, "what is terrible leaves time to get ready")
+	ok(gaps.min() < 0.6 and gaps.max() > 1.7 and sizes.min() < 0.6 and sizes.max() > 1.5, "the changing one throws dice")
+	ok(absf(sizes.reduce(func(a: float, b: float) -> float: return a + b) / 400 - 1.05) < 0.06, "and is no heavier than the others over time")
+
+func test_danger_is_announced() -> void:
+	var g := game()
+	g.heaven.size = 1.5
+	g.next_raid = g.time + 6 * Data.DAY
+	Heaven.hourly(g)
+	ok(g.heaven.told < 0, "not too early")
+	g.time = g.next_raid - int(2.5 * Data.DAY)
+	var n: int = g.log.size()
+	Heaven.hourly(g)
+	Heaven.hourly(g)
+	ok(g.heaven.told == g.next_raid and g.log.size() == n + 1, "said once, before the scouts could")
+	g.heaven.size = 1.0
+	g.next_raid += 9
+	Heaven.hourly(g)
+	eq(g.log.size(), n + 1, "an ordinary attack is left to the scouts")
+	g.heaven.size = 1.5
+	g.next_raid = g.time + int(0.8 * Data.DAY)
+	g.raid_warned = true
+	Heaven.hourly(g)
+	ok(not Heaven.great(g) and g.log.size() == n + 1, "what is brought forward is not a great danger any more")
+
+func test_nine_heavens() -> void:
+	var last := game()
+	for i in 10:
+		var g := game()
+		Heaven.begin(g, {"step": i, "grow": 2, "foe": 0})
+		if i: eq([g.heaven.grow, g.heaven.foe], [1, 1], "whoever climbs has the same difficulty as everyone")
+		if i: eq(g.hard, 2 if i >= 6 else 1, "merciless from the sixth")
+		var a := [Heaven.health(last), 1 / Heaven.sells(last), 1 / Heaven.heals(last), Heaven.hit(last), Heaven.more(last), Heaven.dies(last), 1 / Heaven.gap(last)]
+		var b := [Heaven.health(g), 1 / Heaven.sells(g), 1 / Heaven.heals(g), Heaven.hit(g), Heaven.more(g), Heaven.dies(g), 1 / Heaven.gap(g)]
+		if i > 1: for k in a.size(): ok(b[k] >= a[k], "heaven %d keeps the rules below it" % i)
+		if i > 1: ok(a != b or g.hard != last.hard or Heaven.pity(g) != Heaven.pity(last), "heaven %d adds one" % i)
+		last = g
+
+func test_climbing() -> void:
+	var was := Cycle.path
+	Cycle.path = "user://climb_test.save"
+	DirAccess.remove_absolute(Cycle.path)
+	eq(Cycle.reach(), 0, "nothing is open before a win")
+	var g := game()
+	ok(not Cycle.climb(g), "and a game under way opens nothing")
+	g.won = true
+	ok(Cycle.climb(g) and Cycle.reach() == 1, "a first win opens the first heaven")
+	ok(not Cycle.climb(g), "once for each game")
+	for i in range(1, 10):
+		var n := game()
+		Heaven.begin(n, {"step": i})
+		n.won = true
+		Cycle.climb(n)
+		eq(Cycle.reach(), mini(9, i + 1), "heaven %d opens the next" % i)
+	Cycle._read = ""
+	eq(Cycle.reach(), 9, "it is written down")
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.path = "user://climb_none.save"
+	eq(Cycle.reach(), 0, "each book by itself")
+	Cycle.path = was
+
+func test_word() -> void:
+	for s: int in [0, 1, 7, 4242, 999999]:
+		for way: String in Heaven.WAYS:
+			for step in 10:
+				var how := {"way": way, "step": step, "grow": step % 3, "foe": (step + 1) % 3}
+				var w := Heaven.word(s, step % 3, how)
+				ok(w.length() == 9, "eight letters and a dash")
+				var r := Heaven.read(w.to_lower().replace("-", " "))
+				ok(r and r.seed == s and r.hard == Heaven.hardness(how, step % 3) and r.way == way and r.step == step and r.grow == how.grow and r.foe == how.foe, "%s says what it was made of" % w)
+	var bad := 0
+	var good := Heaven.word(4242, 1, {"way": "idle"})
+	for i in 8:
+		for c: String in "0123456789ABCDEF":
+			var w := good.replace("-", "")
+			if w[i] == c: continue
+			w[i] = c
+			bad += int(not Heaven.read(w).is_empty())
+	ok(bad <= 2, "a wrong letter is noticed (%d were not)" % bad)
+	for t: String in ["", "hello", "ZZZZ-ZZZZ-Z", "????-????"]: ok(Heaven.read(t).is_empty(), "'%s' is no word" % t)
+	var a := game(4242)
+	var b := Sim.new_game(Heaven.read(Heaven.word_of(a)).seed, "Elsewhere", 1)
+	ok(a.terrain == b.terrain and a.disciples[0].name == b.disciples[0].name and a.disciples[2].roots == b.disciples[2].roots, "the same valley, the same people")
+
+func test_old_saves_have_a_heaven() -> void:
+	var g := game()
+	g.erase("heaven")
+	Sim.upgrade(g)
+	ok(g.heaven.way == "steady" and g.heaven.step == 0, "nothing changes for an older sect")
+
+func test_heaven_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["The will of heaven", "Copied.", "Any valley", "None", "Difficulty: True", "Difficulty: Merciless", "The birds have left the lower woods. Something large is coming, in about 3 days. Heal the wounded and call people home."]
+	for k: String in Heaven.WAYS:
+		said += ["%s %s" % [Heaven.WAYS[k].name, Heaven.WAYS[k].han], Heaven.WAYS[k].text]
+		for i in 10: for j in 3: said.append(HeavenPage.summary({"way": k, "step": i, "grow": j, "foe": 2 - j}))
+	for i in 9: said += [Heaven.NINE[i][0] + ".", "Heaven %d %s" % [i + 1, Heaven.NINE[i][1]], "Heaven %d is open to the next sect you found." % (i + 1)]
+	for x: Array in Heaven.GROW + Heaven.FOE: said.append(x[0])
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)
+
+## A ruined sect, one person and empty stores, can still answer whatever comes to its gate.
+func test_nobody_is_trapped() -> void:
+	var g := game()
+	while g.disciples.size() > 1: g.disciples.pop_back()
+	for k: String in g.stock: g.stock[k] = 0
+	var opens := func(what: String) -> void: ok(Events.view(g).options.any(func(o: Array) -> bool: return o[2]), "%s can be answered with nothing" % what)
+	for k: String in Year.LIST:
+		g.event = {"id": "year", "what": k}
+		opens.call(k)
+	for k: String in Events.IDS:
+		if not Events._can(g, k): continue
+		g.event = {"id": k, "who": g.disciples[0].id, "other": g.disciples[0].id}
+		opens.call(k)
+	g.event = {"id": "year", "what": "boats"}
+	var v := Events.view(g)
+	Events.choose(g, v.options.size() - 1)
+	ok(g.event.is_empty(), "and it goes by")
