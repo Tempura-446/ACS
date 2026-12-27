@@ -9,13 +9,13 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.27.0`)
+## Latest Release (`v0.28.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.27.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.27.0/Cloudroot-0.27.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.27.0/Cloudroot-0.27.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.28.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.28.0/Cloudroot-0.28.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.28.0/Cloudroot-0.28.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
