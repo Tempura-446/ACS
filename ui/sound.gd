@@ -24,6 +24,22 @@ const TRIBULATION := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.32, "l
 const WEDDING := {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.38, "lead": "flute", "support": "pipa", "rest": [1.0, 2.4]}
 const MOURN := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.82, "lead": "erhu", "support": "xiao", "rest": [3.6, 6.8]}
 
+## Long Story themes: one distinct motif mood per named enemy and per ending (routed via set_mood).
+const STORY_MODES := {
+	"foe-elder": {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.56, "lead": "erhu", "support": "pipa", "rest": [1.8, 3.6]},
+	"foe-demon": {"steps": [0, 2, 3, 7, 8], "root": 138.6, "beat": 0.72, "lead": "xiao", "support": "bell", "rest": [2.4, 4.6]},
+	"foe-thief": {"steps": [0, 2, 5, 7, 10], "root": 164.8, "beat": 0.42, "lead": "pipa", "support": "bell", "rest": [1.0, 2.2], "drums": true},
+	"foe-turned": {"steps": [0, 3, 5, 7, 10], "root": 155.6, "beat": 0.34, "lead": "erhu", "support": "pipa", "rest": [0.6, 1.5], "drums": true},
+	"foe-mask": {"steps": [0, 2, 5, 7, 9], "root": 196.0, "beat": 0.40, "lead": "flute", "support": "pipa", "rest": [1.2, 2.6]},
+	"foe-exile": {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.68, "lead": "xiao", "support": "bell", "rest": [2.6, 5.0]},
+	"foe-echo": {"steps": [0, 2, 4, 7, 9], "root": 174.6, "beat": 0.64, "lead": "pluck", "support": "erhu", "rest": [2.2, 4.4]},
+	"end-fight": {"steps": [0, 2, 4, 7, 9], "root": 196.0, "beat": 0.44, "lead": "pipa", "support": "flute", "rest": [1.4, 3.0]},
+	"end-friend": {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.46, "lead": "flute", "support": "pluck", "rest": [1.6, 3.2]},
+	"end-seal": {"steps": [0, 2, 5, 7, 10], "root": 146.8, "beat": 0.76, "lead": "bell", "support": "xiao", "rest": [2.8, 5.4]},
+	"end-ascend": {"steps": [0, 2, 4, 7, 9], "root": 246.9, "beat": 0.54, "lead": "flute", "support": "bell", "rest": [2.0, 4.0]},
+	"end-fall": {"steps": [0, 2, 3, 7, 8], "root": 130.8, "beat": 0.86, "lead": "erhu", "support": "xiao", "rest": [3.8, 6.8]},
+}
+
 ## What each room sounds like when someone works in it: [clip, pitch, seconds between].
 const HALLS := {
 	"forge": ["anvil", 1.0, 0.9], "loom": ["clack", 1.0, 0.7], "alchemy": ["bubble", 1.0, 0.8],
@@ -177,6 +193,7 @@ func set_mood(word: String) -> void:
 	_mood_override = "" if k in ["", "auto"] else k
 
 func _mode_by_word(word: String) -> Dictionary:
+	if STORY_MODES.has(word): return STORY_MODES[word]
 	match word:
 		"title": return TITLE
 		"spring": return MODES.Spring
@@ -254,7 +271,7 @@ func listen(g: Dictionary, at: Vector2, reach: float, running: bool, dt: float, 
 	danger = is_alarmed
 	var next_mode := select_mode(g, playing, running, 1 if is_alarmed else 0)
 	if next_mode != mode:
-		var urgent := (next_mode == BATTLE or next_mode == TRIBULATION) or (was_danger and not danger)
+		var urgent := (next_mode == BATTLE or next_mode == TRIBULATION) or (was_danger and not danger) or _mood_override != ""
 		mode = next_mode
 		if urgent:
 			_tune.clear()

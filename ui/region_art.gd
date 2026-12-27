@@ -72,6 +72,81 @@ static func land(ci: CanvasItem, f: Dictionary) -> void:
 				_paint_biome_patch(c, land_kind, skey))
 		if patch:
 			ci.draw_texture_rect(patch, Rect2(p.at - Vector2(36, 28), Vector2(72, 56)), false)
+	_draw_territories_and_leagues(ci, f)
+
+## 0.27.0 The Wide World (天下大势): painted spheres of influence around sect seats & claimed land,
+## elemental spirit-vein ley threads, league pact silk cords, and optional capital/assembly marks.
+static func _draw_territories_and_leagues(ci: CanvasItem, f: Dictionary) -> void:
+	var places: Array = f.get("places", [])
+	var home: Dictionary = f.get("home", {})
+	var seat_pos := {}
+	if not home.is_empty():
+		seat_pos["us"] = home.get("at", Region.HOME)
+	for p: Dictionary in places:
+		if p.get("sect", "") != "":
+			seat_pos[str(p.sect)] = p.at
+	# Soft ink-and-pigment territorial rings around sect seats and claimed sites (live from owner/sect).
+	var all_pts: Array = places + ([home] if not home.is_empty() else [])
+	for p: Dictionary in all_pts:
+		var owner: String = str(p.get("owner", ""))
+		var sect: String = str(p.get("sect", ""))
+		var kind: String = str(p.get("kind", ""))
+		if kind != "home" and owner == "" and sect == "":
+			continue
+		var at: Vector2 = p.get("at", Region.HOME)
+		var is_us := kind == "home" or owner == "us"
+		var is_dem := bool(p.get("demonic", false))
+		var col: Color = Look.GOLD if is_us else (Color("b52a48") if is_dem else Look.EL.get(str(p.get("el", "")) if sect != "" else str(p.get("owner_el", "")), Look.LINE))
+		var rx := 34.0 if (kind == "home" or sect != "") else 24.0
+		var ry := rx * 0.66
+		Art.oval(ci, at + Vector2(0, 2.0), Vector2(rx, ry), Color(col, 0.08 if is_us else 0.06))
+		# Hand-brushed dashed territorial boundary arc.
+		var segs := 20
+		for i in segs:
+			if i % 2 == 1:
+				continue
+			var a0 := float(i) * TAU / float(segs)
+			var a1 := (float(i) + 0.72) * TAU / float(segs)
+			var q0 := at + Vector2(cos(a0) * rx, sin(a0) * ry + 2.0)
+			var q1 := at + Vector2(cos(a1) * rx, sin(a1) * ry + 2.0)
+			ci.draw_line(q0, q1, Color(col, 0.44 if is_us else 0.34), 1.4, true)
+		# Spirit-vein ley thread linking any claimed vein back to its holder's seat.
+		if kind == "vein" and owner != "" and seat_pos.has(owner):
+			var holder_at: Vector2 = seat_pos[owner]
+			var vein_el: String = str(p.get("vein_el", p.get("owner_el", "")))
+			var vcol: Color = Look.EL.get(vein_el, Color("66dfd6"))
+			var pts := PackedVector2Array()
+			for k in 15:
+				pts.append(Lands.trail(at, holder_at, float(k) / 14.0))
+			ci.draw_polyline(pts, Color(vcol, 0.28), 3.2, true)
+			ci.draw_polyline(pts, Color(vcol.lightened(0.35), 0.52), 1.1, true)
+	# Optional 0.27.0 league alliance cords (when RegionMap.facts provides f.leagues: [{head, of, el}]).
+	for lg: Dictionary in f.get("leagues", []):
+		var head: String = str(lg.get("head", ""))
+		if not seat_pos.has(head):
+			continue
+		var hpos: Vector2 = seat_pos[head]
+		var lcol: Color = Look.GOLD if head == "us" else Look.EL.get(str(lg.get("el", "")), Color("d9b25a"))
+		for mem in lg.get("of", []):
+			var ms := str(mem)
+			if ms == head or not seat_pos.has(ms):
+				continue
+			var mpos: Vector2 = seat_pos[ms]
+			var pts := PackedVector2Array()
+			for k in 13:
+				pts.append(Lands.trail(hpos, mpos, float(k) / 12.0))
+			ci.draw_polyline(pts, Color(Look.INK, 0.24), 2.8, true)
+			ci.draw_polyline(pts, Color(lcol, 0.45), 1.3, true)
+	# Optional 0.27.0 Mortal Capital (朝廷) & Assembly Ground (万宗大会) map medallions when provided in facts.
+	for special: Array in [["capital", f.get("capital", {})], ["assembly", f.get("assembly", {})]]:
+		var sp_key: String = special[0]
+		var sp: Dictionary = special[1]
+		if sp.is_empty() or not sp.has("at"):
+			continue
+		var sat: Vector2 = sp.at
+		var stex := _sign({"kind": sp_key, "sect": "", "demonic": false, "sort": ""})
+		if stex:
+			ci.draw_texture_rect(stex, Rect2(sat + Vector2(-22, -30), Vector2(44, 44)), false)
 
 static func _patch_season(land_kind: String, season: String) -> String:
 	match land_kind:
@@ -477,6 +552,30 @@ static func _paint_site(ci: CanvasItem, kind: String) -> void:
 				Art.oval(ci, Vector2(p[0], p[1]), Vector2(p[2], p[2] * 0.52), Color(0.86, 0.89, 0.84, 0.88))
 			for p: Array in [[-4, -3, 4], [4, -3, 4.5]]:
 				Art.oval(ci, Vector2(p[0], p[1]), Vector2(p[2], p[2] * 0.45), Color(0.96, 0.96, 0.92, 0.75))
+		"capital":
+			# Mortal Imperial Capital (朝廷皇城): crenelated stone city wall + double-eave crimson imperial palace
+			Art.poly(ci, [Vector2(-19, 4), Vector2(-19, -5), Vector2(19, -5), Vector2(19, 4)], Color("9c9382"), o, 1.1)
+			for cx_i in range(-15, 16, 6):
+				ci.draw_rect(Rect2(float(cx_i) - 1.5, -7.5, 3.0, 2.8), Color("b0a794"))
+			ci.draw_rect(Rect2(-4.0, -2.5, 8.0, 6.5), Color("361c16"))
+			pavilion.call(Vector2(0, -5.0), 1.05, Color("b88b36"))
+			pavilion.call(Vector2(0, -16.0), 0.70, Color("d4a43c"))
+			ci.draw_circle(Vector2(0, -27.5), 2.1, Look.GOLD)
+		"assembly":
+			# Assembly of All Sects (万宗大会): terraced jade discussion ring + central pavilion & flanking five-element flags
+			Art.oval(ci, Vector2(0, 1.0), Vector2(18.0, 7.0), Color("c4baa4"))
+			Art.oval(ci, Vector2(0, 0.0), Vector2(14.5, 5.2), Color("e0d7c2"))
+			var f_els: Array[Color] = [Look.EL.wood as Color, Look.EL.fire as Color, Look.EL.earth as Color, Look.EL.metal as Color, Look.EL.water as Color]
+			# Rear center earth banner rising behind the pavilion ridge; four flanking elemental flags around the ring.
+			ci.draw_line(Vector2(0.0, -14.0), Vector2(0.0, -26.5), o, 1.5)
+			ci.draw_rect(Rect2(0.0, -26.5, 5.0, 3.2), f_els[2])
+			pavilion.call(Vector2(0, -2.0), 0.92, Color("3c6e78"))
+			var flag_xs: Array[float] = [-16.0, -10.5, 10.5, 16.0]
+			var flag_cols: Array[Color] = [f_els[0], f_els[1], f_els[3], f_els[4]]
+			for i in 4:
+				var fx: float = flag_xs[i]
+				ci.draw_line(Vector2(fx, 1.5), Vector2(fx, -10.5), o, 1.4)
+				ci.draw_rect(Rect2(fx, -10.5, 4.2, 3.0), flag_cols[i])
 		"seat", _:
 			pavilion.call(Vector2(0, 2), 1.08, Color("3c626e"))
 			pavilion.call(Vector2(0, -10.5), 0.68, Color("4d7a84"))
