@@ -45,6 +45,9 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `story/foe-<id>.png` | 128 x 160 | The enemies, head and shoulders with their own background: elder, demon, thief, turned, mask, exile, echo. Who they are is in `sim/scroll.gd` under `FOES`. The game shows them as a dark shape until they are named, so the outline should not give them away. Without one, a borrowed face. |
 | `simples/<name>.png`, `eggs/<element>.png` | 32 x 32 | Rare herbs, `core_<element>`, `star` iron, and eggs. |
 | `relics/made-<kind>.png` | 112 x 112 | A masterwork of our own smiths, with its own background. |
+| `essences/<element>.png` | 80 x 80 | The five materials, transparent like the items: wood a leafing bough, fire a small flame that burns alone, earth a handful of living soil, metal a lump of ringing iron, water a deep pearl. |
+| `anchors/<name>.png` | 112 x 112 | The six legendary anchors, transparent: `ladder` a branch of the tree people climbed to heaven, `crow` a feather out of the sun, `seal` a stone seal shaped like a mountain, `dawn` white iron that will be a sword, `eye` a drop of the deepest sea, `stone` a stone of five colours. |
+| `buildings/spec-<name>.png`, `buildings/spec-<name>-inside.png` | as the building it is made from | The nineteen specialty rooms, names in `Refit.LIST` (`sim/refit.gd`). Without one, the ordinary building is shown with the roof of its element. Rooms in the open air have only the inside. |
 | `banners/<bent>.png` | 80 x 120 | A hanging banner for each peak, transparent: sword, pill, craft, field, book. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
 | `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |

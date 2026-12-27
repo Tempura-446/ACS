@@ -56,6 +56,12 @@ static func reading(g: Dictionary, r: Dictionary) -> Dictionary:
 	if INSIDE.has(r.type):
 		add.call("The fire inside" if INSIDE[r.type] > 0 else "The ice inside", INSIDE[r.type])
 		v += INSIDE[r.type]
+	if Essence.heat(r):
+		add.call(r.anchor.name if r.has("anchor") else Refit.name_of(r), Essence.heat(r))
+		v += Essence.heat(r)
+	if roof and v < EVEN and "crow" in g.anchors.awake:
+		add.call("Golden Crow's Feather", EVEN - v)
+		v = EVEN
 	var mine := Rect2i(r.x, r.y, Data.ROOMS[r.type].w, Data.ROOMS[r.type].h).grow(NEAR)
 	var beside := 0.0
 	for o: Dictionary in g.rooms:

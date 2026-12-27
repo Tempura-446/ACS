@@ -179,6 +179,11 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Done when**: after three generations one can tell from a fighter who taught their teacher.
 - **Built**: `sim/lineage.gd` (manners, lines, peaks, quarrels), `sim/lecture.gd` (the hall), pages in `ui/lineage_page.gd` and `ui/lecture_page.gd`, the tree in `ui/teachers_view.gd`.
 
+### 0.25.1, specialty rooms 五行秘室, done by Claude
+
+- Five materials in five ranks, six legendary anchors (`sim/essence.gd`), nineteen specialty rooms (`sim/refit.gd`), `ui/anchor_page.gd`. Asked for by the owner.
+- **Gemini**: pictures for the five materials, the six anchors and the nineteen rooms.
+
 ### 0.26.0, ways of a sect 道统
 
 - **Claude**: a sect swears to a way made of a few beliefs, drawn and chosen by chance and deed. Beliefs change rules, feasts, dress, who

@@ -37,7 +37,8 @@ static func room_origin(r: Dictionary) -> Vector2:
 func inside(r: Dictionary) -> Texture2D:
 	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r)}
 	var made: Texture2D = null
-	if r.done and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
+	if r.done and r.has("spec"): made = Pictures.find("buildings/spec-%s-inside" % r.spec.key, room_size(r))
+	if r.done and not made and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
 	if r.done and not made: made = Pictures.find("buildings/%s-inside" % r.type, room_size(r))
 	if made: return made
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
@@ -53,11 +54,14 @@ func inside(r: Dictionary) -> Texture2D:
 func outside(r: Dictionary) -> Texture2D:
 	var grade := Works.grade(r)
 	var made: Texture2D = Pictures.find("buildings/%s-g%d" % [r.type, grade], room_size(r)) if grade > 1 else null
+	if r.has("spec"):
+		var own := Pictures.find("buildings/spec-" + r.spec.key, room_size(r))
+		if own: made = own
 	if not made: made = Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
 	if not made: made = Pictures.find("buildings/" + r.type, room_size(r))
 	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
-	var el := FengShui.element(r.type, r.mat)
+	var el := Essence.element(r)
 	return paint("out/%s/%s/%s/%d" % [r.type, r.mat, el, grade], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0)
 		if r.type == "great": CourtView.outside(ci, el, def.w * 32.0, def.h * 32.0)

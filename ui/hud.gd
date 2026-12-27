@@ -54,6 +54,7 @@ var signs := SignsPage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
 var lecture := LecturePage.new()
+var anchors := AnchorPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -221,7 +222,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, anchors, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -691,6 +692,7 @@ func follow(text: String, to: int) -> void:
 		else: aegis.show()
 	elif to == -22: story.show()
 	elif to == -23: lines.show()
+	elif to == -24: anchors.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -735,6 +737,7 @@ func _default_opener(kind: String) -> Callable:
 		"signs": return signs.show
 		"lines": return lines.show
 		"teach": return lecture.show
+		"anchors": return anchors.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -931,6 +934,7 @@ func show_build() -> void:
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
+		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
 		if _build_cat == "All":
 			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
@@ -1288,7 +1292,7 @@ func open_room(id: int) -> void:
 	if War.on(g):
 		if not Roam.here(g): toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
 		return
-	_open_sheet("room", def.name, func() -> String: return str([r.done, Works.grade(r), r.has("up"), g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
+	_open_sheet("room", Refit.name_of(r), func() -> String: return str([r.done, Works.grade(r), r.get("anchor", {}), r.get("spec", {}), r.has("remake"), g.vault.size(), r.has("up"), g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
 			if not _go_back(): close_sheet.call_deferred()
 			return
@@ -1306,7 +1310,8 @@ func open_room(id: int) -> void:
 		var s := FengShui.score(g, r)
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
-		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[FengShui.element(r.type, r.mat)].to_lower()], 16, Look.MUTED))
+		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[Essence.element(r)].to_lower()], 16, Look.MUTED))
+		anchors.part(r)
 		if r.done:
 			var t := Climate.reading(g, r)
 			body.add_child(section("Warmth %d°, %s" % [roundi(t.at), Climate.word(t.at).to_lower()]))
@@ -1761,7 +1766,7 @@ func start_place(type: String) -> void:
 ## The same strip as for a new building, but for one that stands already.
 func start_move(r: Dictionary) -> void:
 	close_sheet()
-	main.valley.ghost = {"type": r.type, "mat": r.mat, "x": r.x, "y": r.y, "done": true, "growth": 0.6, "id": r.id, "grade": Works.grade(r)}
+	main.valley.ghost = {"type": r.type, "mat": r.mat, "x": r.x, "y": r.y, "done": true, "growth": 0.6, "id": r.id, "grade": Works.grade(r)}.merged({} if not r.has("anchor") else {"anchor": r.anchor}).merged({} if not r.has("spec") else {"spec": r.spec})
 	place.show()
 	nav.hide()
 	main.focus_on(Vector2(World.room_rect(r).get_center()))

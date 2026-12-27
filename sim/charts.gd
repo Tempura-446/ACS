@@ -183,6 +183,7 @@ static func give(g: Dictionary, what: String, n := 1) -> void:
 
 ## Something has been lived through where charts can be found. Luck owes more to those it has passed over.
 static func hook(g: Dictionary, way: String) -> void:
+	Essence.hook(g, way)
 	if not open(g): return
 	var w: Dictionary = WAYS[way]
 	for k: String in RARE: if w.get(k, 0.0) and Rng.chance(g, w[k]): give(g, k)
