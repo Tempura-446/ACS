@@ -71,7 +71,7 @@ func _body() -> void:
 	h.body.add_child(h.flow([h.chip("They choose", g.battle.choose == "", func() -> void: g.battle.choose = "")] + g.battle.known.keys().map(func(k: String) -> Button: return h.chip("%s %s" % [Battle.FORMS[k].name.get_slice(" ", 0), Battle.FORMS[k].han], g.battle.choose == k, func() -> void: g.battle.choose = k))))
 	h.body.add_child(h.section("Provisions"))
 	h.body.add_child(h.cost_row(War.cost(maxi(3, who.size()))))
-	h.body.add_child(h.lab("%d hours on the road. Which way up the mountain is decided at its foot, when the scouts have looked." % (Region.road(War.seat(g, id), who)), 16, Look.MUTED))
+	h.body.add_child(h.lab("%d hours on the road. Which way up the mountain is decided at its foot, when the scouts have looked." % (Region.road(War.seat(g, id), who, g)), 16, Look.MUTED))
 	if g.raid_warned: h.body.add_child(h.lab("Attackers are a day away from our own valley.", 17, Look.tone("bad"), true))
 	var no := War.problem(g, _who, id)
 	var b := h.btn("March" if War.foe(g) == id else "Declare war and march", func() -> void:

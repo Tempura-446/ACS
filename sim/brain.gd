@@ -517,4 +517,4 @@ static func pill_chance(d: Dictionary, pill: String) -> int:
 	return clampi(int((85 if d.path == "cauldron" else 75) + (20 if d.traits.has("emberear") else 0) + Halls.grade(d, "cauldron") * 4 + (d.skills.alchemy - Data.PILLS[pill].diff) * 5 + Stats.edge(d, "sense") * 0.8), 25, 98)
 
 ## How fast somebody works, with what fate adds to it.
-static func _pace(g: Dictionary, d: Dictionary, skill: String) -> float: return Person.work_speed(d, skill) * (1.0 + Fate.sum(g, "work") / 100.0)
+static func _pace(g: Dictionary, d: Dictionary, skill: String) -> float: return Person.work_speed(d, skill) * Tenets.pace(g, skill) * (1.0 + Fate.sum(g, "work") / 100.0)

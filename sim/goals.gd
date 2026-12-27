@@ -146,4 +146,4 @@ static func step(g: Dictionary) -> void:
 	if g.goal == 7: g.next_raid = mini(g.next_raid, g.time + 2 * Data.DAY)
 
 static func unlocked(g: Dictionary, type: String) -> bool:
-	return g.goal >= Data.ROOMS[type].unlock
+	return g.goal >= Data.ROOMS[type].unlock or Tenets.opens(g, type)

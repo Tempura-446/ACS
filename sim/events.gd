@@ -14,7 +14,7 @@ static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	var young: bool = g.time < EARLY * Data.DAY
-	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Data.DAY)
+	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Tenets.news(g) * Data.DAY)
 	for x: Dictionary in g.later:
 		if x.at > g.time: continue
 		g.later.erase(x)
@@ -34,7 +34,9 @@ static func step(g: Dictionary) -> void:
 	if g.disciples.size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
 	g.last_event = id
 	var e := {"id": id, "who": Rng.pick(g, g.disciples).id}
-	if id == "wanderer": e.recruit = Person.create(g, Vector2(World.center(g)))
+	if id == "wanderer":
+		e.recruit = Person.create(g, Vector2(World.center(g)))
+		Tenets.draw(g, e.recruit)
 	if id == "quarrel":
 		var others: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.id != e.who)
 		e.other = Rng.pick(g, others).id
@@ -59,6 +61,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "dawn": return Dawn.view(g)
+	if e.id == "oath": return Tenets.view(g)
 	if e.id == "four": return Four.view(g)
 	if e.id == "line": return Lineage.view(g)
 	if e.id == "jade": return Zodiac.view(g)
@@ -126,6 +129,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "four": return Four.choose(g, i)
 	if g.event.id == "line": return Lineage.choose(g, i)
 	if g.event.id == "jade": return Zodiac.choose(g, i)
+	if g.event.id == "oath": return Tenets.choose(g, i)
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)
 		return

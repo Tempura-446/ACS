@@ -156,6 +156,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	if sum(d, "mood") >= 1: out.append(["Good things about them", int(sum(d, "mood"))])
 	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
 	if d.feud >= 0: out.append(["A feud", -5])
+	if d.get("faithful", 0): out.append(["What this sect believes", d.faithful])
 	if d.get("severed", ""): out.append(["Half of them is gone", -4])
 	out.append_array(d.get("court", {}).get("mood", []))
 	for m: Dictionary in d.moodlets:

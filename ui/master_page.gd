@@ -29,6 +29,7 @@ func _you() -> void:
 	if g.gate: h.body.add_child(h.btn("Go to the gate", gate, true))
 	if g.age: h.body.add_child(h.lab(Endless.AGES[g.age.id].desc, 16, Look.MUTED))
 	h.body.add_child(h.flow([h.btn("On your desk", h.desk.show), h.btn(g.peak.get("name", "A second mountain"), h.peak.show)] if Peak.problem(g) == "" or g.peak or g.endless or g.goal >= 18 else [h.btn("On your desk", h.desk.show)]))
+	h.body.add_child(h._card(h.row(([TenetsPage.plaque(Tenets.first(g), 54)] if Tenets.first(g) else []) + [h.col([h.lab(Tenets.called(g) if Tenets.called(g) else "A sect without a name for itself", 18, Look.TEXT, true), h.lab(", ".join(g.oath.held.map(func(t: Dictionary) -> String: return Tenets.LIST[t.id].name)) if g.oath.held else "What do we stand for?", 16, Look.MUTED)], 2)], 10), h.oath.show))
 	h.body.add_child(h.section("Who comes after you"))
 	var next := Heir.named(g)
 	h.body.add_child(h._card(h.row(([Portrait.make(next, 60)] if next else []) + [h.col([h.lab(next.name if next else "Nobody is named", 18, Look.TEXT, true), h.lab("%s. %d%% would follow them gladly" % [Data.RANKS[next.rank], Heir.standing(g, next)] if next else "You have about %d years" % maxi(0, Heir.years_left(g)), 16, Look.MUTED)], 2)], 10), heir))

@@ -27,6 +27,7 @@ static func applicant(g: Dictionary) -> Dictionary:
 	if Rng.chance(g, 0.15): season(d, 1)
 	d.purse = float(Rng.i(g, 0, 9))
 	d.hp = Person.max_hp(d)
+	Tenets.draw(g, d)
 	return d
 
 ## Gives someone the years of practice that belong to a stage.

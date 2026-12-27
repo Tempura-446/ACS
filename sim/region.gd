@@ -59,8 +59,9 @@ static func hours(s: Dictionary) -> int:
 	return maxi(5, roundi(Vector2(s.x, s.y).distance_to(HOME) * 0.16))
 
 ## How long the way is for these people.
-static func road(s: Dictionary, party: Array) -> int:
-	return maxi(3, hours(s) / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else hours(s)
+static func road(s: Dictionary, party: Array, g := {}) -> int:
+	var n := roundi(hours(s) / Tenets.mod(g, "road", 0.2))
+	return maxi(3, n / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else n
 
 static func might(party: Array) -> float:
 	var v := 0.0
@@ -127,7 +128,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
 	if aim == "trade":
 		var t: Dictionary = g.region.trips[-1]
 		t.cargo = Market.cargo(g, s, party.size())
@@ -198,7 +199,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + road(s, t.party) * Data.HOUR
+	t.at = g.time + road(s, t.party, g) * Data.HOUR
 	var lost := stranded(g, s.id)
 	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
 		t.well = false

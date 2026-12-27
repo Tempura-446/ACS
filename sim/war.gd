@@ -127,7 +127,7 @@ static func march(g: Dictionary, ids: Array, id: String) -> bool:
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
 	var s := seat(g, id)
-	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
+	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
 	g.next_id += 1
 	Sim.say(g, "%s march on the %s under our banner." % [Region.names(who), Sects.ALL[id].name], "info")
 	_talked(g, id, strong / all)
@@ -189,7 +189,7 @@ static func marching(g: Dictionary) -> bool:
 static func _turn_back(g: Dictionary, t: Dictionary) -> void:
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + Region.road(Region.site(g, t.site), t.party) * Data.HOUR
+	t.at = g.time + Region.road(Region.site(g, t.site), t.party, g) * Data.HOUR
 
 # --- questions put to the master ---
 

@@ -380,12 +380,13 @@ func refresh(dt: float, moving: bool) -> void:
 	if season_changed:
 		_season_sig = season_now
 	_forest(dt, season_changed)
+	Studio.way = Tenets.dress(g)
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec")])
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""])
 		if r.done: _raise(r, seen, dt, full)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
@@ -654,7 +655,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
 	_veil[r.id] = veil
 	# A building is many pieces, and most of the time nothing about them changes.
-	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), open, veil]
+	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil]
 	if not full and _built.get(r.id, []) == sig: return
 	_built[r.id] = sig
 	var corner := Vector2(r.x, r.y)
@@ -672,7 +673,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 			ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, 0) - org + top - ci.position, Vector2(x1 - x0, tex.get_height())), Rect2(x0, 0, x1 - x0, tex.get_height())))
 		var foot := Vector2(i + 0.5, h) if i < w else Vector2(w, h - (i - w) - 0.5)
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
-		f.show_as([r.mat, Works.grade(r), Essence.element(r), r.has("spec")])
+		f.show_as([r.mat, Works.grade(r), Essence.element(r), r.has("spec"), Studio.way if r.type == "great" else ""])
 		f.visible = open < 1
 		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
 	if tower: return
@@ -747,6 +748,7 @@ func _effect(x: Dictionary) -> void:
 		"rain": _showers.append({"pos": x.pos, "age": 0.0})
 		"broke", "ascend": burst(x.kind, x.pos)
 		"four":
+			sound.emit("guard_" + x.k)
 			burst("ascend", x.pos)
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Four.LIST[x.k].han, "color": Look.EL[Four.LIST[x.k].el].lightened(0.4), "age": -1.0, "size": 34})
 			_rings.append({"pos": _mid(x.pos), "color": Look.EL[Four.LIST[x.k].el], "age": 0.0, "wide": 150.0})

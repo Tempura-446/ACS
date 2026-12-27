@@ -39,7 +39,7 @@ static func good_name(k: String) -> String:
 # --- the purse and the books ---
 
 static func earn(g: Dictionary, what: String, v: float) -> void:
-	if what != "Gifts": v *= (1.0 + Fate.sum(g, "coin") / 100.0) * Heaven.sells(g)
+	if what != "Gifts": v *= (1.0 + Fate.sum(g, "coin") / 100.0) * Heaven.sells(g) * Tenets.sells(g)
 	g.market.small += v
 	var whole := floori(g.market.small)
 	g.market.small -= whole
@@ -221,6 +221,7 @@ static func sell_cargo(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	for k: String in t.cargo: _nudge(g, k, pow(0.97, t.cargo[k] / GOODS[k].lot))
 	t.taking = v
 	t.cargo = {}
+	g.market.carts = g.market.get("carts", 0) + 1
 	s.traded = g.time
 	if s.sect: Sects.change(g, s.sect, 3, "Honest trade at their gate")
 	Sim.say(g, "%s sold the whole cart at %s for %d spirit stones." % [Region.names(t.party), s.name, roundi(v)], "good")

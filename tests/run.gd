@@ -8244,6 +8244,230 @@ func test_a_room_is_rebuilt() -> void:
 		Sim.demolish(g, r.id)
 		eq(Essence.goods(g).size(), 1, "one of them is left when it is taken down")
 
+func _oath_game(kind := "plain", goal := 12) -> Dictionary:
+	var g := staffed()
+	g.goal = goal
+	g.next_raid = 9e9
+	g.next_event = 9e9
+	Tenets.begin(g, kind)
+	return g
+
+func _swear(g: Dictionary, k: String) -> void:
+	g.oath.offer = [[k, ""]]
+	g.oath.rest = 0
+	ok(Tenets.swear(g, k), "sworn: " + k)
+
+func test_an_oath_is_sworn() -> void:
+	var g := _oath_game("plain", 4)
+	ok(not Tenets.room(g), "nothing can be sworn before the fifth goal")
+	g.goal = 5
+	ok(Tenets.room(g), "then one can")
+	ok(Tenets.swear_problem(g, "sword") != "", "but only what was laid out")
+	Tenets.daily(g)
+	eq(g.oath.offer.size(), 3, "three are laid out")
+	var k: String = g.oath.offer[0][0]
+	ok(Tenets.swear(g, k), "one is sworn")
+	ok(Tenets.has(g, k) and g.oath.offer.is_empty() and not Tenets.room(g), "it is held, and there is no room for a second")
+	g.goal = 10
+	g.oath.offer = [["sword", ""], ["mercy", ""], ["fang", ""]]
+	ok(Tenets.swear_problem(g, "sword" if k != "sword" else "mercy") != "", "the next has to wait")
+	g = _oath_game()
+	_swear(g, "mercy")
+	g.oath.offer = [["fang", ""]]
+	g.oath.rest = 0
+	ok(Tenets.swear_problem(g, "fang") != "", "teeth and mercy do not go together")
+	for i in 40:
+		Tenets.lay(g)
+		ok(not g.oath.offer.any(func(o: Array) -> bool: return o[0] in ["fang", "mercy"]), "neither is it laid out")
+
+func test_beliefs_live_by_deeds() -> void:
+	var g := _oath_game()
+	_swear(g, "letters")
+	var z: float = Tenets.of(g, "letters").zeal
+	g.written += 1
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal > z, "a new art feeds it")
+	z = Tenets.of(g, "letters").zeal
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal <= z, "once")
+	Tenets.of(g, "letters").zeal = 100.0
+	for i in 10: Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal < 90, "and what burns high has to be fed")
+	Tenets.of(g, "letters").zeal = z
+	_swear(g, "mercy")
+	z = Tenets.of(g, "mercy").zeal
+	g.held.searched += 1
+	Tenets.daily(g)
+	ok(Tenets.of(g, "mercy").zeal < z - 20, "a torn memory hurts it")
+	g.held.searched += 3
+	Tenets.daily(g)
+	ok(not Tenets.has(g, "mercy"), "and in the end it breaks")
+	eq(g.oath.broken, 1, "which is counted")
+	z = Tenets.of(g, "letters").zeal
+	g.time += 12 * Data.DAY
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal < z, "what nobody does fades")
+
+func test_beliefs_change_rules() -> void:
+	var g := _oath_game("plain", 16)
+	var d: Dictionary = g.disciples[0]
+	Arts.tally(g, d)
+	var hit := Person.attack(d)
+	var qi: float = d.sum.get("qi", 0.0)
+	_swear(g, "sword")
+	ok(Person.attack(d) > hit * 1.04, "swords hit harder")
+	_swear(g, "fang")
+	ok(d.sum.get("qi", 0.0) > qi, "teeth gather Qi")
+	eq(Tenets.accords(g).size(), 1, "the two carry each other")
+	ok(Tenets.tilt(g, "iron") > 0 and Tenets.tilt(g, "reed") < 0, "dark sects like it, and upright ones do not")
+	g = _oath_game("plain", 16)
+	eq(Tenets.sells(g), 1.0, "no belief, no change")
+	var s: Dictionary = g.region.sites[0]
+	d = g.disciples[0]
+	var far := Region.road(s, [d], g)
+	_swear(g, "coin")
+	ok(Tenets.sells(g) > 1.1, "merchants sell for more")
+	_swear(g, "road")
+	ok(Region.road(s, [d], g) < far or far < 5, "the road is shorter")
+	eq(Region.road(s, [d]), far, "for us")
+	_swear(g, "cauldron")
+	ok(Tenets.pace(g, "alchemy") > 1.2 and Tenets.pace(g, "build") == 1.0, "pills go faster, and nothing else does")
+	ok(not Tenets.room(g), "three are enough")
+	ok(Tenets.give_up(g, "cauldron") and Tenets.room(g), "one can be taken back")
+
+func test_beliefs_are_tested() -> void:
+	for k: String in Tenets.LIST:
+		for i in 3:
+			for luck in 4:
+				var g := _oath_game()
+				g.oath.rng = 11 + luck * 977
+				for res: String in g.stock: g.stock[res] = 99
+				_swear(g, k)
+				g.event = {"id": "oath", "tenet": k, "who": Tenets._best(g, Tenets._skill(k)).id}
+				var v := Events.view(g)
+				eq(v.options.size(), 3, "three ways")
+				ok(v.options[2][2], "the last can always be taken")
+				var z: float = Tenets.of(g, k).zeal
+				Events.choose(g, i)
+				ok(g.event.is_empty() and Tenets.of(g, k).zeal != z, "%s %d changes it" % [k, i])
+	# Even with empty stores and nobody fit to go.
+	for k: String in Tenets.LIST:
+		var g := _oath_game()
+		_swear(g, k)
+		for res: String in g.stock: g.stock[res] = 0
+		for d: Dictionary in g.disciples: d.downed = true
+		g.event = {"id": "oath", "tenet": k, "who": -1}
+		var v := Events.view(g)
+		ok(v.options[2][2], "something can be done")
+		Events.choose(g, 2)
+		ok(g.event.is_empty(), "and is")
+		ok(g.stock.spirit >= 0, "nobody goes into debt over it")
+
+func test_challengers_come() -> void:
+	var g := _oath_game("sword")
+	g.time += 6 * Data.DAY - int(Brain.hour(g) * Data.HOUR) + 10 * Data.HOUR
+	Tenets.hourly(g)
+	ok(g.event.get("tenet", "") == "duel", "somebody comes to the gate")
+	var won := 0
+	for i in 60:
+		var c := g.duplicate(true)
+		c.oath.rng = i * 7919
+		Events.choose(c, 0)
+		won += c.oath.duels
+	ok(won > 5 and won < 60, "it can go either way: %d" % won)
+	var z: float = Tenets.of(g, "sword").zeal
+	Events.choose(g, 2)
+	Tenets.daily(g)
+	ok(Tenets.of(g, "sword").zeal < z - 10, "bowing costs belief")
+
+func test_kinds_of_sect() -> void:
+	for k: String in Tenets.KINDS:
+		var g := game(31)
+		Tenets.begin(g, k)
+		eq(g.oath.held.size(), 0 if k == "plain" else 1, k + " believes what it was founded on")
+		for t: String in Tenets.KINDS[k].get("opens", []): ok(Goals.unlocked(g, t), k + " can build " + t)
+		match k:
+			"sword": ok(g.disciples[0].traits.has("swordheart") and g.disciples[0].gear.has("weapon"), "one is born to it")
+			"yao": ok(g.disciples.all(func(d: Dictionary) -> bool: return Spirits.folk(d) == "beastborn") and g.den.size() == 2, "all of them were beasts")
+			"temple": ok(Faith.open(g) and Faith.villages(g).size() == 1, "one village prays")
+			"dark": ok(g.creed == "demonic" and Demonic.walkers(g).size() == 1 and Tenets.called(g) == "Demonic sect", "the other road")
+		for i in Data.DAY * 9:
+			Sim.step(g)
+			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		ok(not g.lost and g.disciples.size() >= 2, k + " lives through nine days")
+
+func test_the_gate_hears_what_we_are() -> void:
+	var g := _oath_game("yao")
+	var beasts := 0
+	for i in 200: beasts += int(Admission.applicant(g).traits.has("beastborn"))
+	ok(beasts > 12, "beasts come to a sect of beasts: %d" % beasts)
+	g = _oath_game()
+	var before: int = g.rng
+	Tenets.draw(g, g.disciples[0])
+	eq(g.rng, before, "a sect without a belief draws nobody in particular")
+	_swear(g, "coin")
+	before = g.rng
+	for i in 30: Tenets.draw(g, g.disciples[0])
+	Tenets.daily(g)
+	Tenets.lay(g)
+	eq(g.rng, before, "and beliefs have dice of their own")
+
+func test_old_saves_have_no_oath_yet() -> void:
+	for f: String in ["v0.4", "v0.5"]:
+		var g: Dictionary = SaveGame.load_game("res://tests/%s.save" % f)
+		if g.is_empty(): continue
+		ok(g.has("oath") and g.oath.held.is_empty(), "an old sect has not sworn")
+	var g := game()
+	g.erase("oath")
+	eq(Tenets.sums(g), {}, "and nothing breaks before it can")
+	Sim.upgrade(g)
+	ok(g.oath.kind == "plain", "it is given room for one")
+
+func test_beliefs_in_chinese() -> void:
+	Zh.on = true
+	Zh.missed = {}
+	Zh.leave(["Test"])
+	var say := func(t: String) -> void: if t: Zh.of(t)
+	for k: String in Tenets.LIST:
+		var x: Dictionary = Tenets.LIST[k]
+		for t: String in [x.name, x.sect, x.rule + ".", "It grows: %s." % x.keep.to_lower(), "It suffers: %s." % x.breaks_text.to_lower() if x.breaks_text else "", "Everyone: %s." % Tenets.sums_text(x.plus) if x.plus else "", x.name + "."]: say.call(t)
+		var g := _oath_game()
+		_swear(g, k)
+		for i in 3:
+			for who: int in [g.disciples[0].id, -1]:
+				g.event = {"id": "oath", "tenet": k, "who": who}
+				var v := Events.view(g)
+				say.call(v.title)
+				say.call(v.text)
+				for o: Array in v.options:
+					say.call(o[0])
+					say.call(o[1])
+			g.event.who = g.disciples[0].id
+			for res: String in g.stock: g.stock[res] = 99
+			Events.choose(g, i)
+		for l: Dictionary in g.log: say.call(l.text)
+		Tenets.give_up(g, k)
+		say.call(g.log[-1].text)
+	for k: String in Tenets.LIST: ok(TenetsPage.SEAL.has(k), k + " has a character of its own")
+	for k: String in Tenets.WHY: say.call(Tenets.WHY[k] % 3 + ".")
+	for k: String in Tenets.SAYS: say.call(Tenets.SAYS[k])
+	for a: Dictionary in Tenets.ACCORDS: for t: String in [a.name, "These two carry each other. Everyone: %s." % Tenets.sums_text(a.plus), "Two of our beliefs carry each other: %s." % a.name]: say.call(t)
+	for k: String in Tenets.KINDS: for t: String in [Tenets.KINDS[k].name, Tenets.KINDS[k].text + "."]: say.call(t)
+	var g := _oath_game("sword")
+	Tenets._challenge(g)
+	for o: Array in Events.view(g).options + [[Events.view(g).title, Events.view(g).text]]: for i in 2: say.call(o[i])
+	for i in 3:
+		for r in 6:
+			var c := g.duplicate(true)
+			c.oath.rng = r * 7919
+			if Events.view(c).options[i][2]: Events.choose(c, i)
+			for l: Dictionary in c.log: say.call(l.text)
+	for t: String in ["The sect could swear to something", "What we stand for", "What this sect believes", "Won a duel", "Lost a duel at our own gate", "Nothing comes of it", "Incense", "Duels", "Taken in battle",
+		Tenets.give_up_text("sword") + ". No new oath for 6 days.", "I did not come here to swear that", "I would have sworn it alone", "They took it down as if it had been a curtain", "Nobody asks me to believe that any more", "Test keeps thinking about it.", "Heyu would live by it gladly.", "Our training yard was built for it.", "They ran, and their purses did not: 5 spirit stones.", "Three are enough for any sect.", "Nobody has thought of it.", "The last oath is still in the air. Wait 3 days.", "It cannot stand beside this: One pot, one roof.", "We have sworn that already."]: say.call(t)
+	if OS.has_environment("ALLOF"): for t: String in Zh.missed: print("ZZ ", t)
+	eq(Zh.missed.size(), 0, "all of it can be said in Chinese: %s" % [Zh.missed.keys().slice(0, 6)])
+	Zh.on = false
+
 func test_work_that_waits_calls_louder() -> void:
 	var g := staffed()
 	var r := put(g, "hall")

@@ -41,10 +41,12 @@ func test_guofeng_synth_all_clips_quality_and_seams() -> void:
 		# 14 new instruments, hall accents, mountain ambience, and Aegis formation sounds
 		"pipa", "xiao", "erhu", "pad", "chime", "frost", "ember", "bird", "cricket",
 		"stream", "night_air", "aegis_raise", "aegis_strike", "aegis_break",
+		# the cries of the four guardians and the Qilin
+		"guard_dragon", "guard_bird", "guard_tiger", "guard_tortoise", "guard_qilin",
 	]
 	for k: String in expected:
 		ok(clips.has(k), "GuofengSynth produces clip '%s'" % k)
-	eq(clips.size(), expected.size(), "clip count matches expected 36 clips")
+	eq(clips.size(), expected.size(), "clip count matches expected 41 clips")
 	var looped := ["rain", "wind", "stream", "night_air"]
 	for name: String in clips:
 		var w: AudioStreamWAV = clips[name]
@@ -79,7 +81,7 @@ func test_sound_composer_buses_modes_and_halls() -> void:
 	var s := Sound.new()
 	s._clips = s.clips()
 	ok(s.ready_now(), "Sound.clips() populates _clips")
-	eq(s._clips.size(), 36, "Sound.clips() exposes all 36 clips")
+	eq(s._clips.size(), 41, "Sound.clips() exposes all 41 clips")
 	# All 14 modes produce valid, monotonic, strictly-in-scale phrases inside (0.2, 5.0)
 	var all_modes: Array = Sound.MODES.values() + [
 		Sound.BATTLE, Sound.TITLE, Sound.NIGHT, Sound.ROAM,

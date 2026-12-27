@@ -178,6 +178,7 @@ func _go(id: String, where: String) -> void:
 		"signs": h.signs.show()
 		"teach": h.lecture.show()
 		"anchors": h.anchors.show()
+		"oath": h.oath.show()
 		"lines": h.lines.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
