@@ -46,5 +46,5 @@ GitHub runs the first two and builds the APK on every pull request.
   inspirations for mood, never sources to copy or trace.
 - The game works without a connection and fetches nothing except its own updates.
 - The rules in `sim/` know nothing of the screen. They write English; `ui/zh.gd` and `lang/zh.tsv` turn it into Chinese.
-  A new English text needs a line in `lang/zh.tsv`, worded like a xianxia novel.
+  A new English text needs a line in `lang/zh.tsv`, written from the scene and not from the English. [docs/chinese.md](docs/chinese.md) has the voice and the words.
 - No words inside pictures, so both languages keep working. Seals and single decorative characters are fine.

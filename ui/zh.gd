@@ -58,6 +58,7 @@ static func words(text: String) -> PackedStringArray:
 		else: out.append(c)
 	return out
 
+const WAY := " (on the way)"
 const PATIENCE := 30000  ## forms held against one text before it is let go; the longest we wrote take a third of that
 static var _work := 0
 static var _runs := {}  ## several sentences or clauses together, as far as they were tried for this text
@@ -99,14 +100,19 @@ static var _bare: RegEx  ## 灵石 3
 static var _gap: RegEx
 static var _again: RegEx
 static var _whose: RegEx
+static var _comma: RegEx
+static var _pack: RegEx
+static var _herd: RegEx
 
 ## Amounts, their measure words and the space around figures, in one place for every sentence there is.
 static func neat(s: String) -> String:
 	if _digit.search(s):
 		s = _turned(_before, s, func(m: RegExMatch) -> String: return m.get_string(3) + _much(m.get_string(1), m.get_string(2), m.get_string(3)))
 		s = _turned(_bare, s, func(m: RegExMatch) -> String: return m.get_string(1) + _much(m.get_string(2), m.get_string(3), m.get_string(1)))
+		s = _herd.sub(_pack.sub(s, "$1只$2", true), "$1头$2", true)
 		s = _gap.sub(s, "", true)
 		s = _whose.sub(s, "$1", true)
+	s = _comma.sub(s, "，", true)
 	return _again.sub(s, "$1", true)
 
 static func _much(sign_: String, n: String, what: String) -> String:
@@ -122,7 +128,10 @@ static func _turned(rx: RegEx, s: String, how: Callable) -> String:
 
 static func _load() -> void:
 	var what := "(" + "|".join(COUNTED.keys()) + "|[\\x{4e00}-\\x{9fff}]{2,3}丹(?![\\x{4e00}-\\x{9fff}]))"
-	_said = RegEx.create_from_string("[+\\-%：；。！？（年日了]")
+	_said = RegEx.create_from_string("[+\\-%：；。！？（了是\\d]|器$|客$|谪仙$|^(得|失|这|人人|成|没|会|还|再|不|也)")
+	_comma = RegEx.create_from_string(", ?(?=[\\x{4e00}-\\x{9fff}])")
+	_pack = RegEx.create_from_string("(\\d) ?个(灰狼|雾猞)")
+	_herd = RegEx.create_from_string("(\\d) ?个(石野猪)")
 	_digit = RegEx.create_from_string("\\d")
 	_before = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?(?<![\\d./第+-])([+-]?)(\\d+(?:\\.\\d+)?) ?" + what)
 	_bare = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?" + what + " ?([+-]?)(\\d+(?:\\.\\d+)?)(?![\\d./%:]| ?[" + UNITS + "])")
@@ -162,7 +171,7 @@ static func _load() -> void:
 		plain += en.substr(at)
 		var words: Array = _words.search_all(plain.to_lower()).map(func(m: RegExMatch) -> String: return m.get_string())
 		for w: String in words: count[w] = count.get(w, 0) + 1
-		_forms.append({"rx": rx, "zh": zh, "names": names, "words": words, "size": plain.strip_edges().length(), "lines": en.contains("\n"), "open": en[-1] != "." and rx.ends_with(")$")})
+		_forms.append({"rx": rx, "zh": zh, "names": names, "words": words, "size": plain.strip_edges().length(), "figures": en.count("%d"), "tight": en.contains("%s %+d") or names.size() == 2 and en.ends_with(" %+d"), "lines": en.contains("\n"), "open": en[-1] != "." and rx.ends_with(")$")})
 	for f: Dictionary in _forms:
 		var key := ""
 		for w: String in f.words: if key == "" or count[w] < count[key]: key = w
@@ -193,6 +202,10 @@ static func _look(s: String, depth: int) -> Array:
 	if not _latin.search(s) or _own.has(s): return [s, 0]
 	if _exact.has(s): return [_exact[s], 0]
 	if _low.has(s.to_lower()): return [_low[s.to_lower()], 0]
+	if _exact.has(s + "."): return [_exact[s + "."].trim_suffix("。"), 0]  # a last sentence whose full stop was the form's
+	if s.ends_with(WAY):
+		var there := _find(s.trim_suffix(WAY), depth)
+		if there[1] == 0: return [there[0] + "（在路上）", 0]
 	var t := s.strip_edges()
 	if t != s and t != "":
 		# A space that parted two English words parts nothing in Chinese, but one beside a number stays.
@@ -203,6 +216,9 @@ static func _look(s: String, depth: int) -> Array:
 	var tail := s.substr(s.rfind(" ") + 1)
 	if tail != s and _han(tail[0]) and _han(tail[-1]) and not _latin.search(tail):
 		var head := _find(s.left(-tail.length() - 1), depth + 1)
+		# "Praise someone 嘉奖" would say it twice. A pet's name and what it is are two things.
+		var named := s.left(-tail.length() - 1)
+		if depth == 0 and tail.length() > 1 and head[0].length() < 6 and _low.has(named.to_lower()) and named not in PETS: return [tail, 0]
 		if head[1] == 0: return [head[0] if head[0].contains(tail) else tail if head[0][0] == tail[0] else head[0] + " " + tail, 0]
 	# The same at the end of a sentence.
 	if s.length() > 2 and s.ends_with(".") and _han(s[-2]):
@@ -234,7 +250,7 @@ static func _fit(s: String, depth: int, whole := false) -> Array:
 	# A form of one line does not reach over the end of it.
 	var lines := s.contains("\n")
 	some = some.filter(func(f: Dictionary) -> bool: return (f.lines or not lines) and f.size <= s.length() and f.words.all(func(w: String) -> bool: return had.has(w)))
-	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.size > b.size)
+	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.size > b.size or a.size == b.size and a.figures > b.figures)
 	var tries := 0
 	for f: Dictionary in some:
 		if _work > PATIENCE: break
@@ -247,14 +263,29 @@ static func _fit(s: String, depth: int, whole := false) -> Array:
 			if whole and f.open and m.get_string(f.names.size()).ends_with("."): continue  # its last hole would swallow the full stop
 			var parts: Array = []
 			var bad := 0
+			if _stretched(f, m): continue
 			for i in f.names.size():
 				var r := _find(m.get_string(i + 1), depth + 1)
 				parts.append(r[0])
 				if m.get_string(i + 1) != "s": bad += r[1]  # the ending of an English plural
 			if bad < best[1]: best = [_fill(f, parts), bad]
+			if f.zh == "%s，%s" and _listed(best[0]): best[0] = best[0].replace("，", "、")
 		tries += 1
 		if best[1] == 0 or tries > 9: break
 	return best
+
+## Whether a hole has taken in more than one thing: whose mood it is never reads "3 rice, the party". Nor does a
+## form of small words and holes reach over what stands before a colon or inside a bracket.
+const PETS := ["Cinnabar", "Lady Persimmon", "Thimble"]
+const SMALL := ["of", "the", "and", "a", "an", "to", "in", "on", "at", "by", "for", "from", "with", "s"]
+static func _stretched(f: Dictionary, m: RegExMatch) -> bool:
+	var little: bool = f.names.size() > 1 and f.words.all(func(w: String) -> bool: return w in SMALL)
+	if not f.tight and not little: return false
+	for i in f.names.size():
+		var part := m.get_string(i + 1)
+		if (f.tight or f.words == ["s"]) and (part.contains(", ") or part.contains(". ")): return true
+		if little and (part.contains(": ") or (part.contains(" (") and (f.words == ["of", "the"] or not part.ends_with(")")))): return true
+	return false
 
 ## Where one hole ends and the next begins can be read three ways: as early as possible, as late, or as late as the
 ## sentence goes.
@@ -326,7 +357,7 @@ static func _clauses(s: String, depth: int) -> Array:
 
 ## A row of names or things is parted by 、 and not by the comma of a sentence.
 static func _listed(s: String) -> bool:
-	return Array(s.split("，")).all(func(b: String) -> bool: return b.length() < 9 and not _said.search(b))
+	return Array(s.replace("、", "，").split("，")).all(func(b: String) -> bool: return b.length() < 9 and not _said.search(b))
 
 static func _run(bits: Array, glue: String, depth: int, zh_glue := "") -> Array:
 	if bits.size() < 2: return ["", 99]
