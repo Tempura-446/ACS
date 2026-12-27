@@ -29,28 +29,47 @@ func _draw() -> void:
 	draw_string(font, Vector2(mid - w / 2, 63), text, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Look.TEXT)
 	var box := Rect2(mid - 31, 69, 62, 17)
 	draw_rect(box, Look.INK)
-	draw_rect(Rect2(box.position + Vector2(1.5, 1.5), Vector2(59 * d.skills[skill] / 20.0, 14)), Color("c97a2c"))
-	draw_rect(box, Look.LINE, false, 1)
+	draw_rect(box.grow(-1.0), Color("281a14"))
+	var lv: float = clampf(float(d.skills[skill]), 0.0, 20.0)
+	var fill_w := 59.0 * lv / 20.0
+	if fill_w > 0.5:
+		var bar_col := Color("e4b244") if lv >= 15.0 else Color("c97a2c")
+		draw_rect(Rect2(box.position + Vector2(1.5, 1.5), Vector2(fill_w, 14.0)), bar_col.darkened(0.16))
+		draw_rect(Rect2(box.position + Vector2(1.5, 1.5), Vector2(fill_w, 7.0)), bar_col.lightened(0.14))
+		draw_line(box.position + Vector2(1.5, 2.2), box.position + Vector2(1.5 + fill_w, 2.2), Color("fff1c2", 0.45), 1.0)
+		if fill_w < 58.0:
+			draw_line(box.position + Vector2(1.5 + fill_w, 1.5), box.position + Vector2(1.5 + fill_w, 15.5), Color("ffe9a6", 0.72), 1.2)
+	draw_rect(box, Look.GOLD.darkened(0.28) if lv >= 15.0 else Look.LINE, false, 1.1)
 	var num := str(int(d.skills[skill]))
 	w = font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
 	draw_string_outline(font, Vector2(mid - w / 2, 83), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, 5, Look.INK)
-	draw_string(font, Vector2(mid - w / 2, 83), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Look.TEXT)
+	draw_string(font, Vector2(mid - w / 2, 83), num, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("fff3c4") if lv >= 15.0 else Look.TEXT)
 
 func _star(at: Vector2) -> void:
+	draw_circle(at, 8.6, Color("ffd24a", 0.22), true, -1, true)
 	var pts := []
 	for i in 10: pts.append(at + Vector2.from_angle(-PI / 2 + i * TAU / 10) * (8.0 if i % 2 == 0 else 3.5))
 	Art.poly(self, pts, Color("ffd24a"), Look.INK, 1.3)
+	draw_circle(at + Vector2(-1.2, -1.6), 1.6, Color("fff9dc", 0.85), true, -1, true)
 
 static func _paint(ci: CanvasItem, k: String) -> void:
 	var sky := Color(SKY[k])
 	var L := Color("2b1614")
 	var pale := Color("fdf3dc")
-	ci.draw_circle(Vector2.ZERO, 25, L, true, -1, true)
-	ci.draw_circle(Vector2.ZERO, 24, Color("b98a48"), true, -1, true)
-	ci.draw_arc(Vector2.ZERO, 23, PI, TAU, 30, Color("f0ce88"), 1.6, true)
-	ci.draw_circle(Vector2.ZERO, 20.5, sky.darkened(0.35), true, -1, true)
-	ci.draw_circle(Vector2(0, 1), 19.5, sky, true, -1, true)
-	Painter.soft(ci, Vector2(-3, -7), Vector2(15, 11), sky.lightened(0.5), 0.7)
+	# Cast-bronze Daoist medallion bezel with warm rim highlight, shadow arc & 8 compass studs
+	ci.draw_circle(Vector2.ZERO, 25.2, L, true, -1, true)
+	ci.draw_circle(Vector2.ZERO, 24.0, Color("b48442"), true, -1, true)
+	ci.draw_arc(Vector2.ZERO, 23.0, PI * 0.9, TAU + 0.1, 30, Color("f4d48e"), 1.8, true)
+	ci.draw_arc(Vector2.ZERO, 23.0, 0.1, PI * 0.9, 24, Color("6e4a1f"), 1.5, true)
+	for i in 8:
+		var sp := Vector2.from_angle(i * TAU / 8.0 + PI / 8.0) * 22.0
+		ci.draw_circle(sp, 1.15, Color("6e4a1f"), true, -1, true)
+		ci.draw_circle(sp + Vector2(-0.3, -0.3), 0.75, Color("fae0a0"), true, -1, true)
+	ci.draw_circle(Vector2.ZERO, 20.6, L, true, -1, true)
+	ci.draw_circle(Vector2.ZERO, 19.8, sky.darkened(0.38), true, -1, true)
+	ci.draw_circle(Vector2(0, 0.8), 18.8, sky, true, -1, true)
+	Painter.soft(ci, Vector2(-3.5, -7.5), Vector2(15.5, 11.5), sky.lightened(0.55), 0.72)
+	ci.draw_arc(Vector2.ZERO, 19.3, 0.0, TAU, 32, Color("f0ce88", 0.32), 0.9, true)
 	match k:
 		"combat":
 			for s: float in [-1.0, 1.0]:
