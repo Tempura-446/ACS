@@ -101,6 +101,9 @@ static func _fill(id: String) -> Array:
 		"heaven":
 			for k: String in Heaven.WAYS: out.append(_e("heaven:" + k, Heaven.WAYS[k].name, [Heaven.WAYS[k].text], Heaven.WAYS[k].han))
 			for i in Heaven.NINE.size(): out.append(_e("heaven:%d" % (i + 1), "Heaven %d" % (i + 1), [Heaven.NINE[i][0] + "."], Heaven.NINE[i][1]))
+			for k: String in Stars.SIGNS: out.append(_e("omen:" + k, Stars.SIGNS[k].name, [Stars.SIGNS[k].text + "."], Stars.SIGNS[k].han))
+			for k: String in Upper.AIRS: out.append(_e("air:" + k, Upper.AIRS[k].name, [Upper.AIRS[k].text + "."], Upper.AIRS[k].han))
+			for k: String in Upper.GIFTS: out.append(_e("gift:" + k, Upper.GIFTS[k].name, [Upper.GIFTS[k].text + "."], Upper.GIFTS[k].han))
 		"world":
 			for k: String in Sects.ALL: out.append(_e("sect:" + k, Sects.ALL[k].name, [Data.EL_NAME[Sects.ALL[k].el], Sects.ALL[k].desc]))
 			for k: String in Year.LIST: out.append(_e("year:" + k, Year.LIST[k].name, [_stop(Year.LIST[k].soon)], Year.LIST[k].han))

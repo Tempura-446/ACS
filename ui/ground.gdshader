@@ -7,6 +7,7 @@ uniform float sight = 0.0;
 uniform vec2 tiles = vec2(96.0);
 uniform vec4 season_w = vec4(1.0, 0.0, 0.0, 0.0); // spring, summer, autumn, winter
 uniform vec2 center_tile = vec2(48.0, 48.0);
+uniform float cloudy = 0.0; // 1 in the upper realm, where what would be water is drifting cloud
 
 float speck(vec2 p) { vec2 w = mod(p, 256.0); return fract(sin(dot(w, vec2(12.9898, 78.233))) * 43758.5453); }
 
@@ -85,6 +86,8 @@ void fragment() {
 	float ripple = smoothstep(1.02, 1.32, wave1) * 0.14 + smoothstep(1.15, 1.45, wave2) * 0.08;
 	float foam = smoothstep(0.47, 0.53, m.g) * (1.0 - smoothstep(0.53, 0.62, m.g)) * (0.65 + 0.35 * sin(t.x * 3.0 + TIME * 0.9));
 	wcol += vec3(0.75, 0.92, 0.94) * (ripple + foam * 0.22);
+	float puff = texture(grain, t * 0.09 + vec2(TIME * 0.006, -TIME * 0.002)).r * 0.6 + texture(grain, t * 0.21 - vec2(TIME * 0.009, 0.0)).r * 0.4;
+	wcol = mix(wcol, mix(vec3(0.66, 0.74, 0.88), vec3(0.97, 0.98, 1.0), smoothstep(0.34, 0.62, puff)), cloudy);
 	col = mix(col, wcol, water);
 
 	// Sculpted Shan-Shui mountain crags with ink crevices, mossy crowns, and winter snowcaps.

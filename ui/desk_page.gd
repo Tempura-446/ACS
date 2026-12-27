@@ -184,6 +184,8 @@ func _go(id: String, where: String) -> void:
 		"oath": h.oath.show()
 		"concord": h.concord.show()
 		"guest": h.concord.show("Guests")
+		"stars": h.stars.show("Sky")
+		"gate_up": h.stars.show("Gate")
 		"lines": h.lines.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()

@@ -2,7 +2,7 @@ class_name Bot
 extends RefCounted
 ## Plays the whole game the way a sensible newcomer would, on several seeds, to check balance.
 
-const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "teach", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "guest", "frost", "kiln", "altar", "stage", "field", "dorm"]
+const PLAN := ["dorm", "field", "kitchen", "hall", "dorm", "garden", "alchemy", "tower", "yard", "infirmary", "field", "forge", "great", "teach", "market", "library", "treasury", "outer", "hall", "dorm", "loom", "tower", "den", "cellar", "law", "cell", "ancestral", "guest", "frost", "kiln", "altar", "stage", "stars", "field", "dorm"]
 
 func run(t: Object, seeds: Array) -> void:
 	Zh.on = OS.has_environment("ZH")
@@ -41,6 +41,7 @@ func run(t: Object, seeds: Array) -> void:
 				Events.choose(g, way if ways[way][2] else ways.size() - 1)
 			elif g.event.get("id", "") == "realm": Events.choose(g, Realm.sensible(g))
 			elif g.event.get("id", "") == "roam": Events.choose(g, Roam.sensible(g))
+			elif g.event.get("id", "") == "upper": Events.choose(g, Upper.sensible(g))
 			elif g.event.get("id", "") == "town": Events.choose(g, Town.sensible(g))
 			elif g.event.get("id", "") == "concord": Events.choose(g, _vote(g))
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
@@ -117,6 +118,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  taught lessons %d lines %s deep %d rifts %s people %d of %d" % [g.lecture.held, Lineage.alive(g).map(func(l: Dictionary) -> String: return "%s:%d%s h%d" % [l.word, Lineage.members(g, l.id).size(), "/" + l.peak.bent + str(int(l.peak.content)) if l.peak else "", l.honour]), folk.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.gen), 0), g.lineage.rift.values().map(func(v: float) -> int: return int(v)), folk.filter(func(d: Dictionary) -> bool: return d.master != -1).size(), folk.size()])
 		print("  anchors found %d, rebuilt %s, set %s, goods %d, ring %d" % [g.anchors.found, g.rooms.filter(func(r: Dictionary) -> bool: return r.has("spec")).map(func(r: Dictionary) -> String: return "%s%d" % [r.spec.key, r.spec.tier]), g.rooms.filter(func(r: Dictionary) -> bool: return r.has("anchor")).map(func(r: Dictionary) -> String: return "%s:%s" % [r.type, r.anchor.legend]), Essence.goods(g).size(), g.anchors.ring])
 		print("  oath %s held %s kept %d broken %d duels %d bowed %d beasts %d folk %d" % [g.oath.kind, g.oath.held.map(func(t: Dictionary) -> String: return "%s:%d%s" % [t.id, int(t.zeal), "*" if Tenets.seated(g, t.id) else ""]), g.oath.kept, g.oath.broken, g.oath.duels, g.oath.bowed, g.den.size(), g.disciples.filter(func(d: Dictionary) -> bool: return Spirits.folk(d) != "").size()])
+		print("  sky seen %d moved %d failed %d; upper visits %d jade %d heaven %d gifts %s throne %s stayed %d folk %s" % [g.stars.seen, g.stars.turned, g.stars.failed, g.upper.visits, g.upper.jade, g.upper.heaven, g.upper.gifts.keys(), g.upper.throne, g.upper.stayed, g.upper.folk.map(func(f: Dictionary) -> int: return int(f.trust))])
 		print("  wide chair %d votes %d marks %d blame %d veins %s small %d league %s throne %s %d mandate %d falls %d hosted %d caught %d" % [g.concord.chairs, g.concord.votes, g.concord.marks, g.concord.blame, g.concord.veins.keys().map(func(id: int) -> String: return "%s:%.1f" % [Region.site(g, id).owner, Concord.part(g, id)]), Concord.serving(g).size(), Concord.league_of(g, "us").get("of", []), g.throne.temper, g.throne.favour, g.throne.mandate, g.throne.falls, g.envoys.hosted, g.envoys.caught])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
@@ -240,7 +242,20 @@ func _vote(g: Dictionary) -> int:
 	if (c[0] > c[1]) == (e.side > 0): return n - 1
 	return 0 if Concord.view(g).options[0][2] else n - 1
 
+## Pushes bad signs away, calls good ones down, and goes through the gate with the strongest.
+func _sky(g: Dictionary) -> void:
+	for x: Dictionary in g.stars.list.duplicate():
+		if g.stock.spirit < 30 or Stars.problem(g, x): continue
+		var ways := Stars.ways(x)
+		var way: String = ways[int(g.time / Data.DAY) % ways.size()]
+		if Stars.odds(g, way) > 45: Stars.turn(g, x.id, way)
+	if g.next_raid - g.time < 5 * Data.DAY or g.disciples.size() < 6: return
+	var them := Upper.able(g)
+	them.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Upper.set_out(g, them.slice(0, 4).map(func(d: Dictionary) -> int: return d.id), 5, mini(10, int(g.stock.spirit / 4)))
+
 func _manage(g: Dictionary, built: int) -> int:
+	_sky(g)
 	_oath(g)
 	_wide(g)
 	if built < PLAN.size() and not g.rooms.any(func(r: Dictionary) -> bool: return not r.done):

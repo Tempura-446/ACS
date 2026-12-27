@@ -39,6 +39,7 @@ static func fresh(g: Dictionary) -> Dictionary:
 	return {"sites": sites, "trips": [], "done": 0}
 
 static func site(g: Dictionary, id: int) -> Dictionary:
+	if id >= Upper.FIRST: return Upper.site(g, id)
 	return g.region.sites[id] if id >= 0 and id < g.region.sites.size() else {}
 
 static func trip(g: Dictionary, id: int) -> Dictionary:

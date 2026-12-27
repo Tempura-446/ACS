@@ -53,6 +53,8 @@ static func asks(g: Dictionary) -> Array:
 		var party := _fit(g).slice(0, 2)
 		if Afoot.problem(g, party.map(func(d: Dictionary) -> int: return d.id), m, "guard"): party = []
 		if party or m.to < 0: add.call("beset%d" % m.id, "%s is beset by bandits" % Afoot.name_of(g, m), -19, [["Send %s, %d%%" % [Region.names(party), Afoot.odds(g, party, m, "guard")], "send"]] if party else [])
+	for x: Dictionary in g.stars.list:
+		if x.known and not x.tried and not Stars.SIGNS[x.id_].good and x.at - g.time < 2 * Data.DAY and Stars.problem(g, x) == "": add.call("sign%d" % x.id, "A bad sign is near: %s" % Stars.SIGNS[x.id_].name, -31)
 	if Story.open(g) and Story.left(g).size() == 1 and Story.name_problem(g) == "": add.call("story", "We could name the one behind it all", -22)
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
 		var top := champion(g)
@@ -418,6 +420,8 @@ const LESSONS := {
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
+	"stars": ["The star terrace 观星台", "Signs come over the valley one after another now, good and bad. By night whoever keeps the terrace makes out the next one, and each can be wrestled with once: pushed aside, held back, called down. It takes somebody at Foundation, and when it fails it costs years.", "stars"],
+	"gate_up": ["The gate of heaven 通天门", "Somebody here is past the golden core, and at night there is a door over the star terrace. Behind it lies a second world of drifting islands, with people who rose before us, sky jade, and stairs that somebody keeps. What is won there works at home for good.", "gate_up"],
 	"concord": ["The wide world 天下大势", "The world has noticed us. Three great veins are worth more than any field, small sects look for a lord, and the throne wants its tax. Every thirty days all sects sit down and vote. Three condemnations end a sect, and leading them all three times is a victory without a sword.", "concord"],
 	"guest": ["The guest court 迎客院", "Envoys stay here, warm their sect to us and vote as friends. A hostage keeps their whole sect quiet. And now and then a guest counts the steps to the store room.", "guest"],
 	"bazaar": ["The disciples' market 弟子坊市", "On payday evenings people sell each other pills, old gear and things nobody can name. You may buy there too, take a share, or forbid it. Gear and medicine now find those who need them without you.", "life"],
@@ -457,6 +461,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"dawn": return g.dawns > 0
 		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()
 		"concord": return Concord.open(g) and not g.event
+		"stars": return Stars.grade(g) > 0 and g.stars.list.any(func(x: Dictionary) -> bool: return x.known)
+		"gate_up": return Stars.grade(g) > 0 and not Upper.able(g).is_empty() and not Roam.on(g)
 		"guest": return Envoys.grade(g) > 0
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
 		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)

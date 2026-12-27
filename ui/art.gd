@@ -86,6 +86,7 @@ static func tree_sprite(seed_: int, grown: bool, lush: bool, pos := Vector2i.ZER
 	# Eastern bamboo slope stays emerald even in Winter ("Three Friends of Winter").
 	if pos.x > 54 and pos.y > 32 and h % 100 < 45:
 		return "bamboo0" if (h / 100) % 2 == 0 else "bamboo1"
+	if season == "Blossom": return "blossom" if h % 7 else "oak0"  # the orchard above the clouds
 	if lush:
 		return "pale"
 	var pick := (h / 41) % 8

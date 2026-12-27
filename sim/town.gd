@@ -68,7 +68,7 @@ static func stalls(g: Dictionary, store: Dictionary, s: Dictionary, land: Dictio
 		var out := Vector2i(roundi(c.x), r.y + def.h if c.y < 17 else r.y - 1)
 		if absf(c.y - 17) < absf(c.x - 18): out = Vector2i(r.x + def.w if c.x < 18 else r.x - 1, roundi(c.y))
 		Roam._put(g, store, "sale" if role == "sale" else "keeper", out, {"role": role, "seen": true})
-	Roam._put(g, store, "board", land.post, {"seen": true})
+	if not Upper.is_place(s.id): Roam._put(g, store, "board", land.post, {"seen": true})
 
 ## A free tile before the front of a house.
 static func _doorstep(land: Dictionary, r: Dictionary) -> Vector2i:
@@ -100,7 +100,7 @@ static func arrive(g: Dictionary, s: Dictionary) -> void:
 	var t := _open(g, s)
 	for r: String in t.keepers: _restock(g, s, r)
 	_lots(g, s, t)
-	_post(g, s, t)
+	if not Upper.is_place(s.id): _post(g, s, t)
 	# Letters find their own way as soon as they are inside the gate.
 	for o: Dictionary in g.towns.values():
 		for j: Dictionary in o.jobs:
@@ -154,7 +154,7 @@ static func _restock(g: Dictionary, s: Dictionary, role: String) -> void:
 	p.sold = {}
 	var out := []
 	var tastes := Market.tastes(s)
-	var good := clampi(1 + int(Rng.chance(g, 0.35)) + int(s.sect != "" and Rng.chance(g, 0.4)), 1, 3)
+	var good := clampi(1 + int(Rng.chance(g, 0.35)) + int(s.sect != "" and Rng.chance(g, 0.4)), 1, 3) + (1 if Upper.is_place(s.id) else 0)
 	match role:
 		"store":
 			out.append(_good("pack", 2, "", 3))
@@ -376,7 +376,7 @@ static func _inn_options(g: Dictionary) -> Array:
 	var till := sale_in(g, t)
 	if till > 0 and till <= 3 * Data.DAY: out.append(["wait", "Stay until the auction", "%d hours. Lose %d spirit stones" % [ceili(till / float(Data.HOUR)), cost * ceili(till / float(Data.DAY))], Roam.purse(g) >= cost * ceili(till / float(Data.DAY))])
 	if t.pupil: out.append(["pupil", "Ask %s, who pours the tea, to come along" % Lives.short(t.pupil), "Gain a disciple. Their best root is %s, %d" % [Data.EL_NAME[Admission.best_root(t.pupil)].to_lower(), t.pupil.roots[Admission.best_root(t.pupil)]], Admission.free_beds(g) > 0])
-	if Outer.open(g): out.append(["hire", "Hire two hands for the outer court", "Lose 3 spirit stones. They walk home with us", Roam.purse(g) >= 3 and Outer.room_left(g) - Roam.trip(g).get("hands", 0) >= 2, "No mats left in the court" if Roam.purse(g) >= 3 else "You do not have enough"])
+	if Outer.open(g) and not Upper.here(g): out.append(["hire", "Hire two hands for the outer court", "Lose 3 spirit stones. They walk home with us", Roam.purse(g) >= 3 and Outer.room_left(g) - Roam.trip(g).get("hands", 0) >= 2, "No mats left in the court" if Roam.purse(g) >= 3 else "You do not have enough"])
 	out.append(["stay", "Go back out", "Nothing changes", true])
 	return out
 

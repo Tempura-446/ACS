@@ -228,6 +228,11 @@ The owner found many mistakes in the Chinese. Every line of `lang/zh.tsv` is wri
   Those who rose can come down for a while to teach.
 - **Gemini**: the upper realm, by day and by night, and its music.
 - **Done when**: day 200 of an endless game holds something day 100 did not.
+- **Built for 0.35.0** (Claude): `sim/stars.gd` keeps the star terrace (`g.stars`): fourteen signs in `SIGNS`, who reads them, and five ways to
+  turn one in `WAYS`. `sim/upper.gd` keeps the upper realm (`g.upper`): thirteen places in three heavens (`PLACES`, numbers from 1000 on), five
+  kinds of air that change every twenty days with the roads, eight people who rose long ago (`ANCIENTS`) next to our own, keepers of the
+  stairs, the sky market (`GIFTS`) and the empty throne. One walks there by the rules of `sim/roam.gd`. What signs and gifts do goes through
+  `Fate.sum` and `Endless.mod`. The page is `ui/stars_page.gd`, plain drawings for it are in `ui/stars_view.gd`.
 
 ### 1.0, the finished scroll 功成
 
