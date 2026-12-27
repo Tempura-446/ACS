@@ -23,6 +23,8 @@ const REALM := {"steps": [0, 2, 5, 7, 10], "root": 164.8, "beat": 0.66, "lead": 
 const TRIBULATION := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.32, "lead": "erhu", "support": "bell", "rest": [0.3, 0.8], "drums": true}
 const WEDDING := {"steps": [0, 2, 4, 7, 9], "root": 220.0, "beat": 0.38, "lead": "flute", "support": "pipa", "rest": [1.0, 2.4]}
 const MOURN := {"steps": [0, 3, 5, 7, 10], "root": 146.8, "beat": 0.82, "lead": "erhu", "support": "xiao", "rest": [3.6, 6.8]}
+const UPPER := {"steps": [0, 2, 4, 7, 9], "root": 246.9, "beat": 0.62, "lead": "flute", "support": "bell", "rest": [2.4, 4.8]}
+const UPPER_NIGHT := {"steps": [0, 2, 5, 7, 10], "root": 220.0, "beat": 0.76, "lead": "xiao", "support": "bell", "rest": [3.0, 5.8]}
 
 ## Long Story themes: one distinct motif mood per named enemy and per ending (routed via set_mood).
 const STORY_MODES := {
@@ -48,7 +50,7 @@ const HALLS := {
 	"infirmary": ["bubble", 1.5, 2.6], "market": ["coin", 1.0, 1.7], "build": ["thwack", 0.7, 0.9],
 	"outer": ["chime", 1.0, 5.5], "frost": ["frost", 1.0, 3.2], "kiln": ["ember", 1.0, 2.2],
 	"altar": ["bowl", 1.25, 6.5], "ancestral": ["chime", 0.85, 7.0], "den": ["thwack", 0.65, 2.8],
-	"law": ["clack", 0.82, 4.5], "great": ["chime", 0.92, 7.5],
+	"law": ["clack", 0.82, 4.5], "great": ["chime", 0.92, 7.5], "stars": ["chime", 1.18, 6.2],
 }
 
 const LEAD_DB := {"flute": -21.0, "xiao": -20.5, "erhu": -21.5, "pluck": -17.5, "pipa": -18.5, "bell": -23.0}
@@ -209,6 +211,8 @@ func _mode_by_word(word: String) -> Dictionary:
 		"raid", "battle": return BATTLE
 		"wedding": return WEDDING
 		"death", "mourn": return MOURN
+		"upper": return UPPER
+		"upper_night": return UPPER_NIGHT
 		_: return {}
 
 func _alarmed(g: Dictionary, running: bool) -> bool:
@@ -226,6 +230,9 @@ func select_mode(g: Dictionary, playing: bool, running: bool, precomputed_alarm 
 	var is_alarmed: bool = (precomputed_alarm == 1) if precomputed_alarm >= 0 else _alarmed(g, running)
 	if is_alarmed: return BATTLE
 	if Realm.inside(g) or Realm.fighting(g): return REALM
+	if Upper.here(g):
+		var uh := Brain.hour(g)
+		return UPPER_NIGHT if Roam.biome(g) in ["star", "void"] or uh >= 20.0 or uh < 5.0 else UPPER
 	if Roam.here(g) and Roam.biome(g) == "town": return TOWN
 	if Roam.walking(g): return ROAM
 	var h := Brain.hour(g)

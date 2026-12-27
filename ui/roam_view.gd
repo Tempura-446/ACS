@@ -42,6 +42,49 @@ static func _paint(ci: Figure) -> void:
 	if made:
 		ci.draw_texture_rect(made, Rect2(-Art.FOOT, Vector2(96, 128)), false)
 		return
+	if k == "jade":
+		# Floating Upper Realm Sky Jade cluster (天玉) hovering over pale cloud mist
+		Art.sprite(ci, "shadow")
+		Art.oval(ci, Vector2(0, 2), Vector2(18, 7.5), Color("9ef5d2", 0.22))
+		Art.oval(ci, Vector2(0, 1), Vector2(13, 5.0), Color("e6f8f4", 0.34))
+		var ink := Color("122a24")
+		var main := Color("56d4a8")
+		var hi := Color("d6fff0")
+		var deep := Color("24785e")
+		# Flanking celestial jade shards & central floating prism
+		Art.poly(ci, [Vector2(-11, -4), Vector2(-13, -18), Vector2(-7, -25), Vector2(-3, -14), Vector2(-5, -3)], deep, ink, 1.3)
+		Art.poly(ci, [Vector2(11, -3), Vector2(14, -15), Vector2(8, -22), Vector2(4, -12), Vector2(6, -2)], main.darkened(0.14), ink, 1.3)
+		Art.poly(ci, [Vector2(0, -38), Vector2(8, -22), Vector2(5, -5), Vector2(0, -2), Vector2(-5, -5), Vector2(-8, -22)], main, ink, 1.5)
+		Art.poly(ci, [Vector2(0, -37), Vector2(-7, -22), Vector2(-4, -6), Vector2(0, -4)], hi)
+		ci.draw_line(Vector2(0, -36), Vector2(0, -4), Color("ffffff", 0.72), 1.2, true)
+		for mp: Vector2 in [Vector2(-12, -28), Vector2(12, -26), Vector2(-2, -42)]:
+			ci.draw_circle(mp, 1.5, Color("fff6cc", 0.88))
+		return
+	if k == "throne":
+		# The Empty Throne of the Upper Realm (空座 / 天帝宝座): marble dais + golden dragon seat
+		Art.sprite(ci, "shadow")
+		Art.oval(ci, Vector2(0, 2), Vector2(24, 10), Color("f6d46e", 0.22))
+		var ink := Color("1c120d")
+		var marble := Color("dde2e6")
+		var gold := Color("e6bc54")
+		var gold_d := Color("9a7228")
+		var silk := Color("9a2e26")
+		# Stepped white-marble celestial dais
+		Art.poly(ci, [Vector2(-21, 1), Vector2(0, 11), Vector2(21, 1), Vector2(0, -9)], marble.darkened(0.14), ink, 1.4)
+		Art.poly(ci, [Vector2(-16, -3), Vector2(0, 5), Vector2(16, -3), Vector2(0, -11)], marble, ink, 1.3)
+		# Ornate sweeping golden imperial dragon-backrest
+		Art.poly(ci, [Vector2(-12, -10), Vector2(-15, -36), Vector2(-6, -44), Vector2(0, -47), Vector2(6, -44), Vector2(15, -36), Vector2(12, -10)], gold, ink, 1.6)
+		Art.poly(ci, [Vector2(-9, -13), Vector2(-11, -33), Vector2(0, -41), Vector2(11, -33), Vector2(9, -13)], silk, gold_d, 1.1)
+		# Golden cloud-scroll crest in the backrest & serene halo above the empty seat
+		ci.draw_arc(Vector2(0, -28), 6.0, 0.0, TAU, 20, Color("fff0b4", 0.78), 1.3, true)
+		ci.draw_circle(Vector2(0, -28), 2.4, Color("fff6d2"))
+		# Throne seat base, crimson silk cushion & carved golden armrests
+		Art.poly(ci, [Vector2(-12, -8), Vector2(0, -2), Vector2(12, -8), Vector2(0, -14)], silk.lightened(0.12), ink, 1.2)
+		Art.poly(ci, [Vector2(-12, -8), Vector2(0, -2), Vector2(0, 4), Vector2(-12, -2)], gold_d, ink, 1.2)
+		Art.poly(ci, [Vector2(12, -8), Vector2(0, -2), Vector2(0, 4), Vector2(12, -2)], gold_d.darkened(0.22), ink, 1.2)
+		for s: float in [-1.0, 1.0]:
+			Art.poly(ci, [Vector2(s * 12, -16), Vector2(s * 15, -13), Vector2(s * 13, -6), Vector2(s * 10, -9)], gold, ink, 1.2)
+		return
 	if k != "chest":
 		Art.sprite(ci, SPRITE[k])
 		if k in ["cave", "den"]:
