@@ -345,7 +345,7 @@ static func step(g: Dictionary) -> void:
 			if e.pos.distance_to(c) <= 7:
 				r.cool = 14
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
-				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Data.MATS[r.mat].el)
+				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Essence.strike(r))
 				break
 	if g.enemies.is_empty(): return
 	if g.time >= g.raid_ends:
@@ -593,7 +593,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 					g.vault.erase(f.item)
 					_carry(g, e, f.item)
 					return
-			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] if Works.best(g.rooms, "treasury") else 1.0)
+			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] * Refit.best(g, "treasury") if Works.best(g.rooms, "treasury") else 1.0)
 			e.loot = {}
 			for res: String in ["spirit", "herbs", "rice", "ore"]:
 				var n := int(g.stock[res] * part + 0.5)
@@ -614,7 +614,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 				return
 			r.harm = r.get("harm", 0.0) + e.atk * 1.4
 			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
-			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)]: return
+			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)] * Essence.firm(g): return
 			r.harm = 0.0
 			r.done = false
 			r.progress = 0.45

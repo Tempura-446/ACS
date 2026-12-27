@@ -89,7 +89,7 @@ static func problem(g: Dictionary, r: Dictionary) -> String:
 	if not GIVES.has(r.type): return "It is as good as it will ever be"
 	if grade(r) >= TOP: return "There is no higher grade"
 	if not r.done: return "Finish it first"
-	if r.has("up"): return "The work is under way"
+	if r.has("up") or r.has("remake"): return "The work is under way"
 	var n := grade(r) + 1
 	if g.goal < GOAL[n]: return "Not before this: %s" % Goals.LIST[GOAL[n] - 1][0]
 	if r.type != "great" and best(g.rooms, "great") < n: return "The great hall must reach %s first" % NAMES[n] if best(g.rooms, "great") else "Build the great hall first"
@@ -116,7 +116,13 @@ static func stop(g: Dictionary, id: int) -> void:
 	r.erase("up")
 
 ## Does this room want builders?
-static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up")
+static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up") or r.has("remake")
+
+## How loudly it calls for builders. A specialty room that has waited for days calls louder, so that it is not forgotten behind the next
+## new roof. Ordinary building does not: it keeps the pace it always had.
+static func call_for(g: Dictionary, r: Dictionary) -> float:
+	if not r.done: return 1.6
+	return 1.1 if r.has("up") else 1.6 * (1.0 + clampf((g.time - r.remake.since) / Data.DAY * 0.25, 0.0, 1.0))
 
 ## One step of a builder's work. True when nothing is left to do here.
 static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
@@ -135,6 +141,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.erase("power")
 			Sim.say(g, "The %s now stands at %s." % [Data.ROOMS[r.type].name.to_lower(), title(r)], "good")
 			g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
+	elif r.has("remake"): Refit.work(g, r, speed)
 	return not wanted(r)
 
 ## What was put into raising it so far.

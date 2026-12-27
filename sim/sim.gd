@@ -47,6 +47,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not g.has("four"): Four.setup(g)
 	if not g.has("heaven"): Heaven.setup(g)
 	if not g.has("lecture"): Lecture.setup(g)
+	if not g.has("anchors"): Essence.setup(g)
 	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -206,6 +207,7 @@ static func step(g: Dictionary) -> void:
 		Four.hourly(g)
 		Heaven.hourly(g)
 		Lecture.hourly(g)
+		Essence.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
@@ -437,7 +439,9 @@ static func demolish(g: Dictionary, id: int) -> void:
 	if r.is_empty(): return
 	var back := refund(r)
 	for res: String in back: g.stock[res] += back[res]
+	Refit.undo(g, r)
 	g.rooms.erase(r)
+	Essence.settle(g)
 	for d: Dictionary in g.disciples:
 		if d.task.get("room", -1) == id: d.task = {}
 

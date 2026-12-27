@@ -20,8 +20,9 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		var s: int = FengShui.score(g, room).score
 		if s: out.append(["Hall feng shui", s])
 		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
+		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
 		if law:
-			var h := FengShui.harmony(FengShui.element(room.type, room.mat), Data.LAWS[law].el)
+			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
 			if h: out.append(["Hall element and law", h])
 		for o: Dictionary in g.disciples:
 			if o.id != d.id and o.task.get("room", -1) == room.id:

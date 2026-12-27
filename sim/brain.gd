@@ -90,7 +90,7 @@ static func _body(g: Dictionary, d: Dictionary) -> void:
 	d.food = maxf(0, d.food - 0.11 * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
 	if not asleep: d.rest = maxf(0, d.rest - 0.2 * easier)
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
-	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")]
+	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")] * Refit.best(g, "infirmary")
 	if d.food <= 0: heal = -0.04
 	if heal > 0: heal *= Heaven.heals(g) * (1.5 if Four.on(g, "dragon") else 1.0)
 	d.hp = clampf(d.hp + heal, 0, Person.max_hp(d))
@@ -208,7 +208,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.build:
 		for r: Dictionary in g.rooms:
 			if Works.wanted(r) and builders(g, r.id) < 3:
-				found.append({"kind": "build", "prio": p.build * (1.1 if r.done else 1.6), "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
+				found.append({"kind": "build", "prio": p.build * Works.call_for(g, r), "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
 	if p.farm or hungry:
 		for type: String in ["field", "garden"]:
 			for r: Dictionary in _open(g, type, d):

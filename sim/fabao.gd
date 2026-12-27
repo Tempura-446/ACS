@@ -49,7 +49,7 @@ static func things(g: Dictionary) -> Array:
 	for el: String in Data.ELS: if g.cores.get(el, 0): out.append({"key": "core_" + el, "name": Furnace.core_name(el), "stat": "attack", "power": "strike", "el": el, "soul": 0.5})
 	for k: String in Furnace.SIMPLES: if g.simples.get(k, 0): out.append({"key": "herb_" + k, "name": Furnace.SIMPLES[k].name, "stat": "health", "power": "mend", "el": Furnace.SIMPLES[k].el, "soul": 0.45 if Furnace.SIMPLES[k].power == 3 else 0.15})
 	for it: Dictionary in g.vault:
-		if it.slot not in ["weapon", "armor", "charm"] or it.get("unique", "") or is_one(it): continue
+		if it.slot not in ["weapon", "armor", "charm"] or it.get("unique", "") or is_one(it) or Essence.is_one(it): continue
 		var st := "attack"
 		for x: String in WORTH: if Data.GEAR[it.slot][it.kind].has(x): st = x if it.slot == "charm" else st
 		if it.slot == "armor": st = "armor"

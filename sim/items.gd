@@ -56,6 +56,7 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 	var out := {}
 	if it.is_empty() or it.slot == "manual": return out
 	if Zodiac.is_jade(it): return Zodiac.stats(it, d)
+	if Essence.is_one(it): return Essence.stats(it, d)
 	if Fabao.is_one(it):
 		var own := Fabao.stats(it, d)
 		for k: String in own: out[k] = own[k] * (fit(d, it.el) if Data.STAT.has(k) else 1.0)
@@ -73,6 +74,7 @@ static func stats(it: Dictionary, d := {}) -> Dictionary:
 static func describe(g: Dictionary, it: Dictionary, d := {}) -> String:
 	if it.slot == "manual": return Arts.describe(g.arts[it.art], d)
 	if Zodiac.is_jade(it): return stat_text(stats(it, d)) + (". Twice as strong, for someone born under it" if d and Zodiac.suits(it, d) else ". Twice as strong on a %s" % Zodiac.SIGNS[it.jade].name)
+	if it.has("legend"): return stat_text(stats(it, d)) + ". Set in a room: " + Essence.LEGENDS[it.legend].more
 	if Fabao.is_one(it): return Laws.text(stats(it, d)) + ". " + Fabao.text(it, d)
 	return stat_text(stats(it, d)) + (". " + Relics.power_text(it) if it.get("unique", "") else "")
 
@@ -93,6 +95,7 @@ static func grade(it: Dictionary) -> int:
 ## Where something stands among all others: its tier first, then its grade.
 static func rank(it: Dictionary) -> int:
 	if it.get("unique", ""): return 28 if it.get("myth", false) else 24
+	if it.has("legend"): return 24
 	return it.tier * 4 + grade(it)
 
 static func mult(it: Dictionary) -> float:
@@ -107,6 +110,8 @@ static func roll_grade(g: Dictionary, skill := 6.0) -> int:
 ## Its place on the ladder in words: "high grade spirit artifact", "Profound tier, low grade", "third order".
 static func tier_text(it: Dictionary) -> String:
 	if it.get("unique", ""): return "mythical treasure" if it.myth else ("legendary beast, " + Relics.stage_text(it) if it.slot == "beast" else "legendary treasure")
+	if it.has("legend"): return "legendary anchor"
+	if it.has("essence"): return "material for rooms"
 	if it.get("slot", "") == "beast": return Data.BEAST_TIERS[it.tier][0].to_lower()
 	if is_art(it): return "%s tier, %s grade" % [Data.ART_TIERS[it.tier][0], Data.GRADES[grade(it)][0]]
 	return "%s grade %s" % [Data.GRADES[grade(it)][0], Data.GEAR_TIERS[it.tier][0].to_lower()]
@@ -114,6 +119,8 @@ static func tier_text(it: Dictionary) -> String:
 ## The same as a stamp: 上品灵器, 玄阶下品, 三阶.
 static func stamp(it: Dictionary) -> String:
 	if it.get("unique", ""): return "先天至宝" if it.myth else ("神兽" if it.slot == "beast" else "传世灵宝")
+	if it.has("legend"): return "传世镇物"
+	if it.has("essence"): return Essence.TIERS[it.tier][1]
 	if it.get("slot", "") == "beast": return Data.BEAST_TIERS[it.tier][1]
 	if is_art(it): return Data.ART_TIERS[it.tier][1] + Data.GRADES[grade(it)][1]
 	return Data.GRADES[grade(it)][1] + Data.GEAR_TIERS[it.tier][1]
@@ -129,6 +136,7 @@ static func cap(s: String) -> String:
 
 static func value(it: Dictionary) -> int:
 	if Zodiac.is_jade(it): return 120
+	if Essence.is_one(it): return Essence.value(it)
 	if it.get("unique", ""): return 900 if it.myth else 260
 	return maxi(1, roundi(Data.TIER_VALUE[it.tier] * Data.GRADE_MULT[grade(it)] * (1.2 + it.fab.lv * 0.1 if Fabao.is_one(it) else 1.0)))
 
@@ -139,7 +147,9 @@ static func find(g: Dictionary, s: Dictionary) -> Dictionary:
 	var slot: String = Rng.pick(g, {"ruin": ["manual", "manual", "charm", "weapon"], "lair": ["beast", "beast", "armor", "weapon"], "vale": ["beast", "manual", "charm"], "vein": ["weapon", "armor", "charm"],
 		"village": ["weapon", "armor", "manual"], "shrine": ["manual", "charm"], "rift": ["charm", "manual", "weapon", "armor", "beast"], "seat": ["manual", "weapon"]}[s.kind])
 	if slot == "manual": return manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), tier, ""))
-	return make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier)
+	var it := make(g, slot, Rng.pick(g, Data.GEAR[slot].keys()), tier)
+	# Every third treasure is a thing full of one element instead. Its chances are its own, so nothing else changes with it.
+	return Essence.make(g, Rng.pick(g.anchors, Data.ELS), tier) if slot == "charm" and g.has("anchors") and g.goal >= Essence.OPEN and Rng.chance(g.anchors, 0.35) else it
 
 static func all_of(d: Dictionary) -> Array:
 	return d.gear.values() + d.bag
@@ -219,7 +229,7 @@ static func outfit(g: Dictionary, aim := "") -> int:
 			for it: Dictionary in d.bag.duplicate(): if it.slot == slot and not it.has("price") and not it.get("hidden", false) and better(d, it): wear(g, d, it)
 	if not aim: return 0
 	var n := 0
-	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor", "charm"] and not it.get("unique", ""))
+	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon", "armor", "charm"] and not it.get("unique", "") and not Essence.is_one(it))
 	while spare:
 		var most := 0.001
 		var who := {}

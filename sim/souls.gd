@@ -85,7 +85,7 @@ static func offer(g: Dictionary, id: int, kind: String) -> bool:
 	if t.is_empty() or offer_problem(g, t, kind): return false
 	Sim.pay(g, OFFER[kind][1])
 	t.fed = g.time
-	t.peace = minf(100, t.peace + OFFER[kind][2] * Works.FORCE[Works.best(g.rooms, "ancestral")])
+	t.peace = minf(100, t.peace + OFFER[kind][2] * Works.FORCE[Works.best(g.rooms, "ancestral")] * Refit.best(g, "ancestral"))
 	var d := _friend(g, t)
 	if d: Person.feel(g, d, "The master remembered %s" % t.name.get_slice(" ", 1), 5, 3)
 	return true

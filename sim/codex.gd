@@ -16,6 +16,7 @@ const SHELVES := {
 	"beasts": ["Spirit beasts 灵兽", "What they can become"],
 	"charts": ["Great formations 大阵", "The mountain guarding formations of this world"],
 	"signs": ["Signs and guardians 四象生肖", "The twelve signs people are born under, and the four who watch the four sides"],
+	"anchors": ["Rooms and elements 五行秘室", "Specialty rooms, what they are built with, and the six legendary anchors"],
 	"lines": ["Teacher and pupil 师承", "The manners a teacher leaves on a pupil, and what a peak can be good at"],
 	"heaven": ["The will of heaven 天道", "The three who may watch over a sect, and the nine heavens"],
 	"world": ["The world 天下", "The sects, the festivals of the year and hard times"],
@@ -78,6 +79,11 @@ static func _fill(id: String) -> Array:
 		"signs":
 			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
 			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
+		"anchors":
+			for k: String in Essence.LEGENDS: out.append(_e("anchor:" + k, Essence.LEGENDS[k].name, [Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + "."], Essence.LEGENDS[k].han))
+			for k: String in Data.ELS: out.append(_e("essence:" + k, Essence.KINDS[k].name, [Essence.KINDS[k].text, "Worn: %s." % Items.stat_text(Essence.stats({"essence": k, "tier": 2, "el": k}, {})).to_lower()], Essence.KINDS[k].han))
+			for k: String in Refit.LIST: out.append(_e("refit:" + k, Refit.LIST[k].name, [Refit.LIST[k].text, "Built out of %s." % Data.a_room(Refit.LIST[k].type)] + Refit.gives(k, {"tier": 2, "fine": false}).map(func(t: String) -> String: return t + "."), Refit.LIST[k].han))
+			out.append(_e("anchor:tiers", "Their ranks", [", ".join(Essence.TIERS.map(func(t: Array) -> String: return t[0])) + "."], "五阶"))
 		"lines":
 			for k: String in Lineage.MANNERS: out.append(_e("manner:" + k, Lineage.MANNERS[k].name, [Items.stat_text(Lineage.MANNERS[k].plus) + "."], Lineage.MANNERS[k].han))
 			for k: String in Lineage.BENTS: out.append(_e("bent:" + k, "A peak of %s" % Lineage.BENTS[k].name.to_lower(), [Lineage.BENTS[k].text + "."], Lineage.BENTS[k].han + "峰"))

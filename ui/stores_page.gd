@@ -74,6 +74,7 @@ func _armoury() -> void:
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
 	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
 	h.body.add_child(h.btn("Signs and guardians 四象生肖", h.signs.show))
+	if Essence.open(g): h.body.add_child(h.btn("Specialty rooms 五行秘室", h.anchors.show))
 	if g.vault or g.disciples.any(func(d: Dictionary) -> bool: return d.gear.values().any(func(it: Dictionary) -> bool: return it.get("loan", false))):
 		h.body.add_child(h.section("Dress everyone"))
 		h.body.add_child(h.lab("Lends the stores to whoever they do most for. Nobody's own things are touched.", 16, Look.MUTED))
@@ -99,6 +100,9 @@ func _item(it: Dictionary) -> void:
 	if not Fabao.is_one(it): v.add_child(ItemArt.of(g, it, 104))
 	h.person.tale_button(v, it)
 	h.refine.about(v, it)
+	if Essence.is_one(it):
+		h.anchors.about(v, it)
+		v.add_child(h.section("Or give it to someone"))
 	var el := Items.element(it) if it.slot != "manual" else g.arts[it.art].el as String
 	if el: v.add_child(h.lab("%s. Those with a strong %s root get more from it, and stand first here." % [Items.element_text(el), Items.element_text(el).to_lower()] if el != "any" else "It takes the element of whoever holds it.", 16, Look.EL.get(el, Look.TEXT)))
 	var line: Array = g.disciples.duplicate()

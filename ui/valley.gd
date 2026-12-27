@@ -385,7 +385,7 @@ func refresh(dt: float, moving: bool) -> void:
 		seen[id] = true
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r)])
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec")])
 		if r.done: _raise(r, seen, dt, full)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
@@ -654,7 +654,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
 	_veil[r.id] = veil
 	# A building is many pieces, and most of the time nothing about them changes.
-	var sig := [r.x, r.y, r.mat, Works.grade(r), open, veil]
+	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), open, veil]
 	if not full and _built.get(r.id, []) == sig: return
 	_built[r.id] = sig
 	var corner := Vector2(r.x, r.y)
@@ -672,7 +672,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 			ci.draw_texture_rect_region(tex, Rect2(Vector2(x0, 0) - org + top - ci.position, Vector2(x1 - x0, tex.get_height())), Rect2(x0, 0, x1 - x0, tex.get_height())))
 		var foot := Vector2(i + 0.5, h) if i < w else Vector2(w, h - (i - w) - 0.5)
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
-		f.show_as([r.mat, Works.grade(r)])
+		f.show_as([r.mat, Works.grade(r), Essence.element(r), r.has("spec")])
 		f.visible = open < 1
 		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
 	if tower: return
@@ -977,6 +977,9 @@ func _draw_over() -> void:
 		var c := Art.iso(Vector2(r.x, r.y) + size / 2)
 		if not r.done: _bar(c, r.progress, Look.GOLD)
 		elif r.has("up"): _bar(c, r.up, Look.tone("good"))
+		elif r.has("remake"): _bar(c, r.remake.p, Look.EL.get(Refit.LIST[r.remake.key].el, Look.GOLD))
+		if Essence.turned(r) and r.id != selected: over.draw_polyline(_diamond(Vector2(r.x, r.y), size), Color(Look.EL[Essence.element(r)].lightened(0.2), 0.75), 2.5, true)
+		if Essence.turned(r) and (sight > 0.5 or r.id == selected): _seal(c - Vector2(0, 26), Essence.element(r))
 		if r.id == selected: over.draw_polyline(_diamond(Vector2(r.x, r.y), size), Look.GOLD, 2)
 		if sight > 0.5 and r.id != ghost.get("id", -1):
 			var s: int = FengShui.score(g, r).score

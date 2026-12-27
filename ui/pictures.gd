@@ -45,6 +45,11 @@ static func slots() -> Dictionary:
 		out["eggs/" + e] = Vector2i(32, 32)
 		out["flags/" + e] = BeastView.FLAG
 	for n: String in Zodiac.ORDER: out["signs/" + n] = Vector2i(80, 80)
+	for n: String in Data.ELS: out["essences/" + n] = Vector2i(80, 80)
+	for n: String in Essence.LEGENDS: out["anchors/" + n] = Vector2i(112, 112)
+	for n: String in Refit.LIST:
+		out["buildings/spec-%s-inside" % n] = Studio.room_size({"type": Refit.LIST[n].type})
+		if Refit.LIST[n].type not in Data.OPEN_AIR: out["buildings/spec-" + n] = Studio.room_size({"type": Refit.LIST[n].type})
 	for n: String in Lineage.BENTS: out["banners/" + n] = Vector2i(80, 120)
 	for n: String in Heaven.WAYS.keys() + range(1, 10).map(func(i: int) -> String: return str(i)): out["heavens/" + n] = Vector2i(80, 80)
 	for n: String in Four.LIST.keys() + ["qilin"]: out["guards/" + n] = Vector2i(388, 236)

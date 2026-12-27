@@ -1350,6 +1350,7 @@ func test_journeys() -> void:
 	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vale")[0]
 	ok(Region.problem(g, ids, s) == "Someone must stay home", "the mountain is never left empty")
 	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 1 and Person.everyone(g).size() == 3, "two leave, one stays")
+	var first: int = g.region.trips[0].id
 	ok(Region.problem(g, [ids[2]], s) != "", "nobody follows to the same place")
 	SaveGame.store(g, "user://j.save")
 	g = SaveGame.load_game("user://j.save")
@@ -1357,7 +1358,8 @@ func test_journeys() -> void:
 	for i in Data.DAY * 9:
 		Sim.step(g)
 		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
-	ok(g.region.trips.is_empty() and g.disciples.size() >= 3 and g.region.done == 1, "they come home")
+	# Somebody may have gone somewhere on their own by now, but this journey is over.
+	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == first) and ids.all(func(id: int) -> bool: return Person.any(g, id) != {}) and g.region.done >= 1, "they come home")
 	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.mem.any(func(m: Dictionary) -> bool: return m.kind == "journey")), "and remember the road")
 	ok(g.region.sites[s.id].known and g.region.sites[s.id].ready > 0, "the place is marked and needs time")
 	var weak := Region.odds(g, g.disciples.slice(0, 1), s)
@@ -8198,6 +8200,356 @@ func test_lines_in_chinese() -> void:
 			g.event.merge(e)
 			if e.k in ["rift", "contest"]: Events.choose(g, i)
 	for t: String in Works.gains("teach", 2): said.append(t)
+	for t: Dictionary in g.log: said.append(t.text)
+	for t: String in said:
+		var z := Zh.of(t)
+		ok(not latin.search(z), "%s -> %s" % [t, z])
+	Zh.turn(false)
+
+# --- rooms rebuilt with one element, and the legendary anchors ---
+
+func _stuff(g: Dictionary, key: String, tier: int) -> void:
+	var need := Refit.recipe(key)
+	for el: String in need: for i: int in need[el]: g.vault.append(Essence.make(g, el, tier))
+
+func test_a_room_is_rebuilt() -> void:
+	for key: String in Refit.LIST:
+		var g := staffed()
+		g.goal = 20
+		g.stock.spirit = 900
+		var x: Dictionary = Refit.LIST[key]
+		var r := put(g, x.type)
+		var before := FengShui.power(g, r)
+		ok(Refit.reach(g, key) == -1 and not Refit.begin(g, r.id, key, 0), "nothing to build %s with" % key)
+		_stuff(g, key, 2)
+		eq(Refit.reach(g, key), 2, "enough for %s" % key)
+		var stones: float = g.stock.spirit
+		ok(Refit.begin(g, r.id, key, 2), "begun: %s" % key)
+		eq(Essence.goods(g).size(), 0, "they are used")
+		ok(g.stock.spirit < stones and Works.wanted(r), "paid, and builders are wanted")
+		Refit.stop(g, r)
+		ok(g.stock.spirit == stones and Refit.reach(g, key) == 2 and not r.has("remake"), "all of it comes back")
+		Refit.begin(g, r.id, key, 2)
+		var n := 0
+		while r.has("remake") and n < 9999:
+			Works.work(g, r, 1.0)
+			n += 1
+		ok(r.has("spec") and n > 50, "built in %d steps" % n)
+		eq(Refit.name_of(r), x.name, "it has its own name")
+		if x.el: eq(Essence.element(r), x.el, "and its element")
+		if x.has("force"): ok(FengShui.power(g, r) > before * 1.1, "%s does its work better: %.2f to %.2f" % [key, before, FengShui.power(g, r)])
+		if x.has("best"): ok(Refit.best(g, x.type) > 1.3, "%s does more for everyone" % key)
+		if x.has("sums"): ok(not Essence.sums(g).is_empty(), "%s is felt everywhere" % key)
+		ok(Refit.problem(g, r, key, 2) != "", "not twice")
+		Sim.demolish(g, r.id)
+		eq(Essence.goods(g).size(), 1, "one of them is left when it is taken down")
+
+func test_work_that_waits_calls_louder() -> void:
+	var g := staffed()
+	var r := put(g, "hall")
+	r.remake = {"key": "pool", "tier": 0, "p": 0.0, "used": [], "fee": 0, "since": g.time}
+	var now := Works.call_for(g, r)
+	g.time += 3 * Data.DAY
+	ok(Works.call_for(g, r) > now * 1.5, "three days later it calls louder")
+	g.time += 90 * Data.DAY
+	ok(Works.call_for(g, r) <= now * 2.0, "but not without end")
+	r = {"done": false}
+	eq(Works.call_for(g, r), 1.6, "ordinary building calls as it always did")
+	eq(Works.call_for(g, {"done": true, "up": 0.2}), 1.1, "and so does raising")
+	# People at home do build it.
+	g = staffed()
+	g.goal = 12
+	g.next_raid = 9e9
+	for res: String in g.stock: g.stock[res] = 200
+	r = put(g, "hall")
+	_stuff(g, "pool", 0)
+	ok(Refit.begin(g, r.id, "pool", 0), "begun")
+	for i in Data.DAY * 6:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+		if r.has("spec"): break
+	ok(r.has("spec"), "done within six days")
+
+func test_a_better_rank_builds_a_better_room() -> void:
+	var g := staffed()
+	var r := put(g, "hall")
+	var last := 0
+	for t in 5:
+		r.spec = {"key": "pool", "tier": t, "fine": false}
+		ok(Refit.qi(r) > last, "rank %d gives more" % t)
+		last = Refit.qi(r)
+	r.spec.fine = true
+	ok(Refit.qi(r) > last, "and a fine one more still")
+	# The hall of five suits every law.
+	r.spec = {"key": "five", "tier": 2, "fine": false}
+	var d: Dictionary = g.disciples[0]
+	for l: String in ["greenwood", "ember", "mountain", "blade", "tide"]:
+		d.law = l
+		ok(Cultivation.qi_reasons(g, d, r).any(func(w: Array) -> bool: return w[0] == "Hall element and law" and w[1] == 30), "the hall of five suits %s" % l)
+	# Lower things are spent before higher ones.
+	r.erase("spec")
+	g.goal = 20
+	g.stock.spirit = 900
+	_stuff(g, "pool", 1)
+	_stuff(g, "pool", 3)
+	ok(Refit.begin(g, r.id, "pool", 1), "begun")
+	ok(Essence.goods(g).all(func(it: Dictionary) -> bool: return it.tier == 3), "the good ones are kept")
+
+func test_things_set_in_a_room() -> void:
+	var g := staffed()
+	g.goal = 12
+	var r := put(g, "forge")
+	var plain := Essence.make(g, "water", 4)
+	g.vault = [plain]
+	ok(Essence.place(g, r, plain.id) and Essence.element(r) == "water", "a material turns the room too")
+	eq(Essence.strength(r), 2.5, "but half as strongly as a rebuilt one")
+	ok(Essence.LOOSE.max() < Essence.STEADY and Essence.LOOSE[4] < Refit.STEADY[4], "and steadies it less")
+	Essence.take_out(g, r)
+	eq(g.vault, [plain], "and back it goes")
+	# It makes way when the room is rebuilt.
+	_stuff(g, "star", 0)
+	g.stock.spirit = 900
+	Essence.place(g, r, plain.id)
+	ok(Refit.begin(g, r.id, "star", 0), "begun around it")
+	while r.has("remake"): Works.work(g, r, 1.0)
+	ok(not r.has("anchor") and g.vault == [plain] and Essence.element(r) == "fire", "and it is in the stores again")
+	ok(not Essence.place(g, r, plain.id), "nothing weaker goes into a rebuilt room")
+	r.erase("spec")
+	for k: String in Essence.LEGENDS:
+		var it := Essence.legend(g, k)
+		g.vault = [it]
+		var el := "metal" if k == "stone" else Essence.LEGENDS[k].el as String
+		var would := Essence.would(g, r, it, el)
+		ok(Essence.place(g, r, it.id, el), "set: %s" % k)
+		eq(Essence.element(r), el, "a room of %s" % el)
+		eq(int(FengShui.score(g, r).score), would, "as the page said")
+		ok(g.vault.is_empty() and Essence.ours(g).has(k), "it is in the room")
+		if Essence.awake(g, r): ok(k in g.anchors.awake, "and awake")
+		Essence.take_out(g, r)
+		ok(g.vault.size() == 1 and g.anchors.awake.is_empty() and Essence.element(r) == "fire", "and out again")
+	# In a rebuilt room only one of the same element.
+	r.spec = {"key": "star", "tier": 1, "fine": false}
+	g.vault = [Essence.legend(g, "eye"), Essence.legend(g, "crow"), Essence.legend(g, "stone")]
+	ok(not Essence.place(g, r, g.vault[0].id), "water does not go into the forge of fire")
+	ok(Essence.place(g, r, g.vault[1].id), "the feather does")
+	ok(Essence.place(g, r, g.vault[1].id) and r.anchor.el == "fire", "and the stone, as fire")
+	eq(g.vault.size(), 2, "one at a time")
+	Sim.demolish(g, r.id)
+	ok(Essence.ours(g).size() == 3, "none is lost when the room goes")
+
+func test_what_the_legends_do() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	var r := put(g, "yard")
+	var field := put(g, "field")
+	var set_one := func(k: String) -> void:
+		Essence.take_out(g, r)
+		g.vault = [Essence.legend(g, k)]
+		Essence.place(g, r, g.vault[0].id, "earth")
+		g.anchors.awake = [k]
+		for o: Dictionary in g.disciples: Arts.tally(g, o)
+	var was := Essence.force(g, field)
+	set_one.call("ladder")
+	ok(is_equal_approx(Essence.force(g, field) - was, 0.2), "the fields grow")
+	set_one.call("seal")
+	eq(Essence.firm(g), 2.0, "the walls stand")
+	for x: Array in [["dawn", "attack"], ["eye", "insight"], ["stone", "mood"], ["seal", "armor"]]:
+		g.anchors.awake = []
+		Arts.tally(g, d)
+		var low := Person.sum(d, x[1])
+		set_one.call(x[0])
+		ok(Person.sum(d, x[1]) > low, "%s gives everyone %s" % x)
+	set_one.call("crow")
+	var dorm: Dictionary = g.rooms.filter(func(o: Dictionary) -> bool: return o.type == "dorm")[0]
+	g.time = Data.DAY * Data.SEASON_DAYS * 4 + 10
+	ok(Climate.reading(g, dorm).at > 8, "no room is cold")
+	# Proud: asleep in a bad place.
+	g.vein.fill(-3.0)
+	ok(not Essence.awake(g, r) or FengShui.score(g, r).score >= 0, "it sleeps where it is bad")
+
+func test_what_a_turned_room_does_for_people() -> void:
+	var g := staffed()
+	var r := put(g, "yard")
+	var d: Dictionary = g.disciples[0]
+	for o: Dictionary in g.disciples: o.pos = Vector2(-9, -9)
+	d.pos = Vector2(r.x + 1, r.y + 1)
+	d.hp = 10.0
+	d.demon = 50.0
+	d.insight = 10.0
+	var by := {"wood": "grove", "fire": "flame", "earth": "soil", "metal": "edge", "water": "pool"}
+	for el: String in Data.ELS:
+		r.spec = {"key": by[el], "tier": 2, "fine": false}
+		var was := [d.hp, d.demon, d.insight, d.skills.combat]
+		Essence.hourly(g)
+		var now := [d.hp, d.demon, d.insight, d.skills.combat]
+		var i: int = {"wood": 0, "earth": 1, "water": 2, "metal": 3}.get(el, -1)
+		for k in 4: ok((now[k] != was[k]) == (k == i), "%s changes only what it says: %d" % [el, k])
+
+func test_the_circle_of_five() -> void:
+	var g := staffed()
+	put(g, "field")
+	var d: Dictionary = g.disciples[0]
+	Essence.settle(g)
+	var mood := Person.sum(d, "mood")
+	var by := ["grove", "flame", "soil", "edge", "pool"]
+	var rooms: Array = g.rooms.slice(0, 5)
+	eq(rooms.size(), 5, "five rooms")
+	for i in 5:
+		eq(g.anchors.ring, -1, "not yet")
+		rooms[i].spec = {"key": by[i], "tier": 3 if i else 1, "fine": false}
+		Essence.settle(g)
+	eq(g.anchors.ring, 1, "closed, as strong as the weakest")
+	ok(Person.sum(d, "mood") > mood, "and everyone feels it")
+	rooms[2].erase("spec")
+	Essence.settle(g)
+	eq(g.anchors.ring, -1, "broken")
+	eq(Person.sum(d, "mood"), mood, "and gone again")
+	rooms[2].spec = {"key": "five", "tier": 2, "fine": false}
+	Essence.settle(g)
+	eq(g.anchors.ring, 1, "the hall of five stands for the missing one")
+
+func test_materials_are_ordinary_goods() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	for el: String in Data.ELS:
+		var last := 0.0
+		for t in 5:
+			var it := Essence.make(g, el, t)
+			var v: float = Items.stats(it, d).values()[0]
+			ok(v > last, "%s of rank %d gives its wearer more" % [el, t])
+			last = v
+			ok(Items.describe(g, it, d) != "" and Items.tier_text(it) != "" and Items.stamp(it) != "", "it can be described")
+	var it := Essence.make(g, "metal", 3)
+	g.vault = [it]
+	Items.give(g, d, it)
+	ok(Items.all_of(d).has(it), "given")
+	Items.take_off(g, d, "charm")
+	g.vault = [Essence.make(g, "fire", 2), Essence.legend(g, "crow")]
+	Items.outfit(g, "battle")
+	eq(g.vault.size(), 2, "they are not lent out as charms")
+	var had: float = g.stock.spirit
+	Items.sell(g, g.vault[0])
+	ok(g.stock.spirit > had and g.vault.size() == 1, "sold")
+
+func test_materials_are_found_joined_and_turned() -> void:
+	var won := 0
+	var g := staffed()
+	g.goal = 20
+	for i in 200:
+		g.stock.spirit = 500
+		g.vault = []
+		for k in 3: g.vault.append(Essence.make(g, "wood", 1))
+		var how := Essence.fuse(g, g.vault[0].id)
+		won += how
+		eq(g.vault.size(), 1 if how else 2, "three become one, or one is lost")
+		if how: eq(g.vault[0].tier, 2, "a rank higher")
+	ok(won > 60 and won < 190, "a matter of chance: %d" % won)
+	g.vault = [Essence.make(g, "wood", 4)]
+	for el: String in ["fire", "earth", "metal", "water", "wood"]:
+		ok(Essence.turn(g, g.vault[0].id), "turned")
+		ok(g.vault[0].el == el and g.vault[0].essence == el and Essence.KINDS[el].name in g.vault[0].name, "along the circle")
+	# Three primal ones may become the one there is.
+	for i in 200:
+		g.stock.spirit = 500
+		g.vault = g.vault.filter(func(it: Dictionary) -> bool: return it.has("legend"))
+		if g.vault: break
+		for k in 3: g.vault.append(Essence.make(g, "wood", 4))
+		Essence.fuse(g, g.vault[0].id)
+	ok(g.vault.size() == 1 and g.vault[0].legend == "ladder", "the branch")
+	for k in 3: g.vault.append(Essence.make(g, "wood", 4))
+	eq(Essence.fuse(g, g.vault[1].id), -1, "there is only one")
+	g.vault = []
+	g.cores["fire"] = 3
+	ok(Essence.press(g, "fire") and not Essence.press(g, "fire"), "three cores, one ember")
+	g.vault = []
+	var tiers := {}
+	for i in 600: Essence.hook(g, "realm")
+	for a: Dictionary in Essence.goods(g): tiers[a.tier] = tiers.get(a.tier, 0) + 1
+	ok(tiers.size() == 5 and tiers[0] > tiers[3] and tiers[4] < 60, "the great ones are rare: %s" % tiers)
+	eq(Essence.ours(g).size(), 6, "all six turn up in the end")
+	eq(g.vault.filter(func(it: Dictionary) -> bool: return it.has("legend")).size(), 6, "and none of them twice")
+	g.goal = 5
+	g.vault = []
+	for i in 200: Essence.hook(g, "war")
+	ok(g.vault.all(func(a: Dictionary) -> bool: return a.tier <= 1 and not a.has("legend")), "and not early")
+	g.goal = 20
+	var lies := 0
+	for i in 200:
+		g.anchors.offer = {}
+		g.anchors.next = 0
+		Essence._offers(g)
+		var o: Dictionary = g.anchors.offer
+		ok(o.price > 0 and o.what.tier <= o.says, "an offer")
+		lies += int(o.what.tier < o.says)
+		g.stock.spirit = 9999
+		ok(Essence.buy(g) and g.anchors.offer.is_empty(), "bought")
+	ok(lies > 5 and lies < 60, "some lie: %d" % lies)
+
+func test_old_saves_have_anchors() -> void:
+	var g := game()
+	g.erase("anchors")
+	Sim.upgrade(g)
+	ok(g.anchors.ring == -1 and g.anchors.awake.is_empty(), "nothing yet")
+	for i in Data.DAY: Sim.step(g)
+
+func test_specialty_rooms_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	var g := staffed()
+	g.goal = 20
+	for res: String in g.stock: g.stock[res] = 900
+	for k: String in Refit.LIST:
+		var x: Dictionary = Refit.LIST[k]
+		var need := Refit.recipe(k)
+		said += [x.name, x.text, "Built out of %s, with %s." % [Data.a_room(x.type), ", ".join(need.keys().map(func(el: String) -> String: return "%s × %d" % [Essence.KINDS[el].name, need[el]]))], "Built out of %s." % Data.a_room(x.type),
+			"We have %s." % ", ".join(need.keys().map(func(el: String) -> String: return "%s %d/%d" % [Essence.KINDS[el].name, 0, need[el]])), "Being rebuilt as the %s. It stays in use meanwhile." % x.name.to_lower(), "Rebuild the %s here, feng shui %+d: %d spirit stones" % [Data.ROOMS[x.type].name.to_lower(), 8, 12], "Rebuild the %s here, feng shui %+d: %d spirit stones" % [x.name.to_lower(), 8, 12],
+			"Something for the %s" % x.name.to_lower(), "In the %s" % x.name.to_lower(), "Asleep in the %s: the feng shui there is bad" % x.name.to_lower()]
+		for t in 5:
+			said.append("%s, %s" % [x.name, Essence.TIERS[t][0]])
+			for s: String in Refit.gives(k, {"tier": t, "fine": t == 2}): said.append(s + ".")
+		var r := put(g, x.type)
+		r.spec = {"key": k, "tier": 1, "fine": false}
+		for w: Array in FengShui.score(g, r).why: said.append(w[0])
+		for w: Array in Climate.reading(g, r).why: said.append(w[0])
+		if x.type == "hall": for w: Array in Cultivation.qi_reasons(g, g.disciples[0], r): said.append(w[0])
+		g.rooms.erase(r)
+	for t in 5: said.append("%s %s" % ["With things of this rank:", Essence.TIERS[t][0]])
+	for el: String in Data.ELS:
+		said += [Essence.KINDS[el].text, "Turn it into %s (%d spirit stones)" % [Data.EL_NAME[el].to_lower(), 7], "This room was rebuilt for %s." % Data.EL_NAME[el].to_lower()]
+		var into := Refit.LIST.keys().filter(func(k: String) -> bool: return Refit.recipe(k).has(el)).map(func(k: String) -> String: return Refit.LIST[k].name)
+		said.append(", ".join(into) + ".")
+		for t in 5:
+			var it := Essence.make(g, el, t)
+			said.append(Essence.aura_text(el, (t + 1) * 0.5) + ".")
+			said += [it.name, Items.describe(g, it), Items.cap(Items.tier_text(it)), "Worn: %s." % Items.stat_text(Items.stats(it)).to_lower(), "%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "%s. %s." % [Items.cap(Items.tier_text(it)), Items.describe(g, it)]]
+	for k: String in Essence.LEGENDS:
+		var it := Essence.legend(g, k)
+		said += [it.name, Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + ".", "%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "%s. %s." % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "The %s is being carried by one of ours." % it.name]
+		for r: Dictionary in g.rooms:
+			g.vault = [it]
+			if not Essence.place(g, r, it.id, "water"): continue
+			for w: Array in FengShui.score(g, r).why: said.append(w[0])
+			for w: Array in Climate.reading(g, r).why: said.append(w[0])
+			Essence.take_out(g, r)
+	for n in 5: said.append(Items.stat_text(Essence.ring_plus(n)) + ".")
+	for r: Dictionary in g.rooms: for el: String in Data.ELS: said.append(AnchorPage._turns(r, el))
+	for el: String in Data.ELS: said.append(AnchorPage._turns({"type": "forge", "mat": "jade", "anchor": Essence.legend(g, "crow")}, el))
+	for way: String in Essence.WAYS: for i in 40: Essence.hook(g, way)
+	for i in 6:
+		g.anchors.offer = {}
+		g.anchors.next = 0
+		Essence._offers(g)
+		said.append(Essence.says(g.anchors.offer))
+		Essence.buy(g)
+	for i in 8:
+		var three := [Essence.make(g, "wood", i % 5), Essence.make(g, "wood", i % 5), Essence.make(g, "wood", i % 5)]
+		g.vault += three
+		g.stock.spirit = 900
+		Essence.fuse(g, three[0].id)
+	Essence.turn(g, Essence.goods(g)[0].id)
+	g.cores.fire = 3
+	Essence.press(g, "fire")
 	for t: Dictionary in g.log: said.append(t.text)
 	for t: String in said:
 		var z := Zh.of(t)

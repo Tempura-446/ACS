@@ -92,6 +92,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  new walks %d towns %d hermits %s hands %d mood %d made %s raised %d places %d" % [g.walks, g.towns.size(), g.hermits.map(func(h: Dictionary) -> int: return h.trust), g.outer.n, g.outer.mood, g.outer.made, g.outer.raised, g.lands.size()])
 		print("  realms %d seeds %d walked %d" % [g.realms, g.seeds, g.disciples.reduce(func(n: int, d: Dictionary) -> int: return n + d.get("deeds", {}).get("realm", 0), 0)])
 		print("  taught lessons %d lines %s deep %d rifts %s people %d of %d" % [g.lecture.held, Lineage.alive(g).map(func(l: Dictionary) -> String: return "%s:%d%s h%d" % [l.word, Lineage.members(g, l.id).size(), "/" + l.peak.bent + str(int(l.peak.content)) if l.peak else "", l.honour]), folk.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.gen), 0), g.lineage.rift.values().map(func(v: float) -> int: return int(v)), folk.filter(func(d: Dictionary) -> bool: return d.master != -1).size(), folk.size()])
+		print("  anchors found %d, rebuilt %s, set %s, goods %d, ring %d" % [g.anchors.found, g.rooms.filter(func(r: Dictionary) -> bool: return r.has("spec")).map(func(r: Dictionary) -> String: return "%s%d" % [r.spec.key, r.spec.tier]), g.rooms.filter(func(r: Dictionary) -> bool: return r.has("anchor")).map(func(r: Dictionary) -> String: return "%s:%s" % [r.type, r.anchor.legend]), Essence.goods(g).size(), g.anchors.ring])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
@@ -183,6 +184,19 @@ func _manage(g: Dictionary, built: int) -> int:
 		for r: Dictionary in line:
 			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
 	if Lineage.grade(g) and not g.lecture.auto: g.lecture.merge({"auto": true, "topic": "art"}, true)
+	if g.anchors.offer and g.stock.spirit > g.anchors.offer.price * 2: Essence.buy(g)
+	for it: Dictionary in g.vault.duplicate():
+		if not it.has("legend"): continue
+		var spots: Array = g.rooms.filter(func(r: Dictionary) -> bool: return not r.has("anchor") and Essence.problem(g, r, it) == "")
+		if spots: Essence.place(g, spots.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return b if Essence.would(g, b, it) > Essence.would(g, a, it) else a), it.id)
+	for el: String in Data.ELS: if g.cores.get(el, 0) >= 5: Essence.press(g, el)
+	for it: Dictionary in Essence.goods(g):
+		if Essence.same(g, it).size() > 5: Essence.fuse(g, it.id)
+		elif Essence.goods(g, it.essence).size() > 2 and Essence.goods(g, Data.GENERATES[it.essence]).size() == 0 and g.stock.spirit > 30: Essence.turn(g, it.id)
+	for r: Dictionary in g.rooms:
+		for k: String in Refit.LIST:
+			var t := Refit.reach(g, k)
+			if Refit.LIST[k].type == r.type and t >= 0 and (not r.has("spec") or r.spec.key == k) and g.stock.spirit > Refit.fee(k, t) + 20: Refit.begin(g, r.id, k, t)
 	for l: Dictionary in Lineage.peaks(g): if l.peak.wish: Lineage.grant(g, l)
 	for d: Dictionary in g.disciples:
 		if d.stage > 3 or not Lineage.may_ask(g, d): continue
@@ -204,6 +218,7 @@ func _manage(g: Dictionary, built: int) -> int:
 		if Lives.may_rise(d): Lives.promote(g, d)
 		if Lives.can_say(g, d, "praise") and d.loyal < 60: Lives.tell(g, d, "praise")
 	for it: Dictionary in g.vault.duplicate():
+		if Essence.is_one(it): continue
 		for d: Dictionary in g.disciples:
 			if Items.better(d, it):
 				Items.give(g, d, it)
