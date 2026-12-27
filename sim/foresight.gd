@@ -92,7 +92,7 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for o: Dictionary in g.disciples:
 		if o.id == d.id or o.get("ill", {}).is_empty() or o.downed or o.get("nursed", -9999) > g.time - Data.DAY / 2: continue
 		var f := Mind.feeling(g, d, o)
-		if f < 0 or g.disciples.any(func(x: Dictionary) -> bool: return x.task.get("kind", "") == "nurse" and x.task.with == o.id): continue
+		if f < 0 or Crowd.cared(g, o.id, "nurse"): continue
 		out.append({"kind": "nurse", "prio": 0.9 + f * 0.02 + d.skills.heal * 0.04 + (1.0 if o.id == d.partner else 0.0), "note": "they are ill", "pos": Vector2i(o.pos.round()), "left": 34, "extra": {"with": o.id}})
 	return out
 

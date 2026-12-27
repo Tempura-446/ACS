@@ -36,7 +36,7 @@ static func begin(g: Dictionary, start := "plain", open_ := [], last := {}, foe 
 	var s: Dictionary = g.story
 	match start:
 		"ashes":
-			var d: Dictionary = g.disciples[0]
+			var d: Dictionary = Person.folk(g)[0]
 			Admission.season(d, 2)
 			d.insight = 40.0
 			Person.scar(g, d, "limp")
@@ -205,7 +205,7 @@ static func _act(g: Dictionary) -> void:
 		"poison": for r: String in ["rice", "meals", "herbs"]: g.stock[r] = int(g.stock[r] * 0.67)
 		"turn":
 			Lives.loyalty(g, who, -14, "Someone made a better offer")
-			if who.loyal < 12 and g.disciples.size() > 4 and who.id != g.me.heir and not who.get("spouse", false) and who.partner < 0: Lives.betray(g, who, Rng.pick(g, g.sects.keys()))
+			if who.loyal < 12 and Person.folk(g).size() > 4 and who.id != g.me.heir and not who.get("spouse", false) and who.partner < 0: Lives.betray(g, who, Rng.pick(g, g.sects.keys()))
 		"dream": for d: Dictionary in g.disciples: d.demon = minf(90, d.demon + 9)
 		"rumour":
 			g.fame = maxi(0, g.fame - 5)
@@ -217,7 +217,7 @@ static func _act(g: Dictionary) -> void:
 
 ## Whoever is easiest to talk to.
 static func _soft(g: Dictionary) -> Dictionary:
-	return g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.loyal <= b.loyal else b) if g.disciples else {}
+	return Person.folk(g).reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.loyal <= b.loyal else b) if Person.folk(g) else {}
 
 static func _pal(g: Dictionary) -> String:
 	var best := ""
@@ -306,7 +306,7 @@ static func _scene(g: Dictionary) -> void:
 	if free.is_empty(): return
 	var id: String = Rng.pick(g, free)
 	s.seen.append(id)
-	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Rng.pick(g, g.disciples).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
+	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Rng.pick(g, Person.folk(g)).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
 
 static func heading(g: Dictionary) -> String: return "Chapter %s: %s" % [["None", "One", "Two", "Three", "Four", "Five"][g.story.chapter], Scroll.CHAPTERS[g.story.chapter].name]
 

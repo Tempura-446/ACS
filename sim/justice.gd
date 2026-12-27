@@ -88,7 +88,7 @@ static func daily(g: Dictionary) -> void:
 ## Two who cannot stand each other, the worst pair first. It takes less than a quarrel to come to blows.
 static func rough(g: Dictionary) -> Array:
 	var out := []
-	for a: Dictionary in g.disciples: for b: Dictionary in g.disciples:
+	for a: Dictionary in Person.folk(g): for b: Dictionary in Person.folk(g):
 		if a.id >= b.id or a.downed or b.downed or a.get("spouse", false) or b.get("spouse", false) or a.get("penance", {}) or b.get("penance", {}): continue
 		var v: float = minf(a.bonds.get(b.id, 0.0), b.bonds.get(a.id, 0.0)) - (30.0 if a.feud == b.id or b.feud == a.id else 0.0)
 		if v <= -6: out.append([a, b, v])
@@ -115,21 +115,21 @@ static func _enemy(g: Dictionary) -> String:
 ## Something has happened. Returns the case, or {}.
 static func accuse(g: Dictionary, want := "") -> Dictionary:
 	var kinds := {}
-	if g.disciples.size() < 4: return {}
+	if Person.folk(g).size() < 4: return {}
 	for k: String in CRIMES:
 		if want and k != want or k == "rule" and not g.court.rule or k == "theft" and g.stock.spirit < 8 or k == "leak" and (_enemy(g) == "" or not g.flags and not g.aegis.pillars): continue
 		if k == "brawl":
 			var pairs := rough(g)
 			if pairs: kinds[k] = 1.2 if pairs[0][2] <= -20 else 0.7
 			continue
-		var all: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + _lean(g, d, k), 0.0)
+		var all: float = Person.folk(g).reduce(func(v: float, d: Dictionary) -> float: return v + _lean(g, d, k), 0.0)
 		if all > 0.05: kinds[k] = minf(1.5, all) * (0.4 if k == "leak" else 1.0)
 	if kinds.is_empty(): return {}
 	# Seldom the same thing twice in a row.
 	if kinds.has(g.justice.get("last", "")): kinds[g.justice.last] *= 0.4
 	var kind: String = kinds.keys()[Rng.weighted(g, kinds.values())]
 	var c := {"id": g.next_id, "kind": kind, "who": -1, "real": -1, "harmed": -1, "loss": 0, "sect": "", "sure": Rng.between(g, 40, 60), "clues": [], "at": g.time, "heard": -Data.DAY}
-	var free: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.get("spouse", false) and not d.downed)
+	var free: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return not d.get("spouse", false) and not d.downed)
 	if kind == "brawl":
 		var q: Array = rough(g)[0].slice(0, 2)
 		if Rng.chance(g, 0.5): q.reverse()
@@ -139,7 +139,7 @@ static func accuse(g: Dictionary, want := "") -> Dictionary:
 		c.harmed = q[1].id if c.who == q[0].id else q[0].id
 		for d: Dictionary in q: d.hp = maxf(Person.max_hp(d) * 0.4, d.hp - Person.max_hp(d) * 0.2)
 	else:
-		c.real = g.disciples[Rng.weighted(g, g.disciples.map(func(d: Dictionary) -> float: return _lean(g, d, kind)))].id
+		c.real = Person.folk(g)[Rng.weighted(g, Person.folk(g).map(func(d: Dictionary) -> float: return _lean(g, d, kind)))].id
 		c.who = c.real
 		var others := free.filter(func(d: Dictionary) -> bool: return d.id != c.real)
 		if others and Rng.chance(g, 0.3): c.who = Rng.pick(g, others).id
@@ -227,7 +227,7 @@ static func looked(g: Dictionary, d: Dictionary, id: int) -> void:
 static func bar(g: Dictionary, c: Dictionary, how: String) -> String:
 	if away(g, c): return "They are on the road"
 	if how == "fine" and c.kind == "rule": return "Too small a thing for a fine"
-	if how == "out" and g.disciples.size() <= 3: return "We are too few"
+	if how == "out" and Person.folk(g).size() <= 3: return "We are too few"
 	return ""
 
 ## How the others would take it if the accused did it: "fair", "hard" or "soft".
@@ -263,7 +263,7 @@ static func judge(g: Dictionary, c: Dictionary, how: String, by := {}) -> bool:
 			"hard":
 				_order(g, 3)
 				Lives.loyalty(g, d, -9, "They judged me harder than I deserved")
-				for o: Dictionary in g.disciples: if o.id != d.id: Lives.loyalty(g, o, -3 if o.bonds.get(d.id, 0.0) >= 40 else -1, "That sentence was too hard")
+				for o: Dictionary in Person.folk(g): if o.id != d.id: Lives.loyalty(g, o, -3 if o.bonds.get(d.id, 0.0) >= 40 else -1, "That sentence was too hard")
 			"soft":
 				_order(g, -6)
 				if hurt: Lives.loyalty(g, hurt, -4, "Nobody cared what was done to me")
@@ -296,7 +296,7 @@ static func _carry_out(g: Dictionary, c: Dictionary, d: Dictionary, how: String)
 			d.penance = {"kind": how, "until": g.time + DAYS[how] * Data.DAY}
 			d.task = {}
 		"out":
-			for o: Dictionary in g.disciples: if o.id != d.id and o.bonds.get(d.id, 0.0) >= 40: Lives.loyalty(g, o, -5, "They cast out my friend")
+			for o: Dictionary in Person.folk(g): if o.id != d.id and o.bonds.get(d.id, 0.0) >= 40: Lives.loyalty(g, o, -5, "They cast out my friend")
 			Sim.say(g, "%s hands back the token, bows once to the gate, and walks down the stair." % d.name, "bad")
 			Saga.leave(g, d, "", "foe" if not guilty(c) or d.loyal < 35 else "friend")
 			Person.remove(g, d, false)

@@ -132,6 +132,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
 	if g.has("treasures"): Relics.spoils(g, id, by)
 	if War.foe(g) == id: g.feud = {}
+	Concord.fell(g, id)
 	st.gen = st.get("gen", 0) + 1
 	st.merge({"rel": float(kind[1]), "power": Rng.between(g, 45, 70), "pact": false, "ally": false, "gift": -9999, "caravan": 0, "notes": [], "grudge": 0.0, "ties": {}, "wealth": 50.0, "seen": {}, "ways": {}, "came": {}, "bow": 0, "truce": 0, "struck": -99999}, true)
 	for o: String in g.sects: if o != id: g.sects[o].ties.erase(id)
@@ -164,7 +165,7 @@ static func daily(g: Dictionary) -> void:
 	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) - st.grudge * 0.5, 0.4)
+		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) + Tenets.tilt(g, id) - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)
@@ -176,7 +177,7 @@ static func daily(g: Dictionary) -> void:
 	if g.event: return
 	# A hungry sect looks for people who are unhappy where they are.
 	if g.goal >= 6 and Rng.chance(g, 0.12):
-		var sad: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1 and d.job.is_empty())
+		var sad: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.loyal < 42 and d.stage >= 1 and d.job.is_empty())
 		if sad: Tales.begin(g, ["poach"], {"who": Rng.pick(g, sad).id, "sect": Rng.pick(g, g.sects.keys().filter(func(s: String) -> bool: return not g.sects[s].ally))})
 
 ## The five have quarrels, wars and friendships of their own.

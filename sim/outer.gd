@@ -224,9 +224,9 @@ static func _matter(g: Dictionary) -> void:
 		var p := talent(g)
 		g.event = {"id": "outer", "mode": "talent", "recruit": p, "face": p, "line": Rng.i(g, 0, LINE.size() - 1)}
 		return
-	if g.time >= o.talk and o.n >= 4 and g.disciples.size() > 2 and Rng.chance(g, 0.35):
+	if g.time >= o.talk and o.n >= 4 and Person.folk(g).size() > 2 and Rng.chance(g, 0.35):
 		o.talk = g.time + 6 * Data.DAY
-		var all: Array = g.disciples.duplicate()
+		var all: Array = Person.folk(g).duplicate()
 		all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Mind.temper(a).social < Mind.temper(b).social)
 		g.event = {"id": "outer", "mode": "bucket", "who": all[Rng.i(g, 0, mini(2, all.size() - 1))].id}
 

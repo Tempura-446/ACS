@@ -16,7 +16,10 @@ const SHELVES := {
 	"beasts": ["Spirit beasts 灵兽", "What they can become"],
 	"charts": ["Great formations 大阵", "The mountain guarding formations of this world"],
 	"signs": ["Signs and guardians 四象生肖", "The twelve signs people are born under, and the four who watch the four sides"],
+	"oath": ["Beliefs 道统", "What a sect can swear to, which beliefs carry each other, and what a sect can be founded as"],
+	"anchors": ["Rooms and elements 五行秘室", "Specialty rooms, what they are built with, and the six legendary anchors"],
 	"lines": ["Teacher and pupil 师承", "The manners a teacher leaves on a pupil, and what a peak can be good at"],
+	"wide": ["The wide world 天下大势", "Great veins, small sects, what an assembly decides, and who sits on the throne"],
 	"heaven": ["The will of heaven 天道", "The three who may watch over a sect, and the nine heavens"],
 	"world": ["The world 天下", "The sects, the festivals of the year and hard times"],
 }
@@ -78,9 +81,23 @@ static func _fill(id: String) -> Array:
 		"signs":
 			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
 			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
+		"anchors":
+			for k: String in Essence.LEGENDS: out.append(_e("anchor:" + k, Essence.LEGENDS[k].name, [Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + "."], Essence.LEGENDS[k].han))
+			for k: String in Data.ELS: out.append(_e("essence:" + k, Essence.KINDS[k].name, [Essence.KINDS[k].text, "Worn: %s." % Items.stat_text(Essence.stats({"essence": k, "tier": 2, "el": k}, {})).to_lower()], Essence.KINDS[k].han))
+			for k: String in Refit.LIST: out.append(_e("refit:" + k, Refit.LIST[k].name, [Refit.LIST[k].text, "Built out of %s." % Data.a_room(Refit.LIST[k].type)] + Refit.gives(k, {"tier": 2, "fine": false}).map(func(t: String) -> String: return t + "."), Refit.LIST[k].han))
+			out.append(_e("anchor:tiers", "Their ranks", [", ".join(Essence.TIERS.map(func(t: Array) -> String: return t[0])) + "."], "五阶"))
 		"lines":
 			for k: String in Lineage.MANNERS: out.append(_e("manner:" + k, Lineage.MANNERS[k].name, [Items.stat_text(Lineage.MANNERS[k].plus) + "."], Lineage.MANNERS[k].han))
 			for k: String in Lineage.BENTS: out.append(_e("bent:" + k, "A peak of %s" % Lineage.BENTS[k].name.to_lower(), [Lineage.BENTS[k].text + "."], Lineage.BENTS[k].han + "峰"))
+		"oath":
+			for k: String in Tenets.LIST: out.append(_e("tenet:" + k, Tenets.LIST[k].name, [Tenets.LIST[k].rule + ".", "It grows: %s." % Tenets.LIST[k].keep.to_lower()] + (["It suffers: %s." % Tenets.LIST[k].breaks_text.to_lower()] if Tenets.LIST[k].breaks_text else []), Tenets.LIST[k].han))
+			for a: Dictionary in Tenets.ACCORDS: out.append(_e("accord:" + a.han, a.name, ["%s and %s." % [Tenets.LIST[a.of[0]].name, Tenets.LIST[a.of[1]].name], Items.stat_text(a.plus) + "."], a.han))
+			for k: String in Tenets.KINDS: if k != "plain": out.append(_e("kind:" + k, Tenets.KINDS[k].name, [Tenets.KINDS[k].text + "."], Tenets.KINDS[k].han))
+		"wide":
+			for k: String in Concord.VEINS: out.append(_e("dvein:" + k, Concord.VEINS[k][1], ["Whoever holds it gathers Qi 5% faster, and 12% with a law of this element."], Concord.VEINS[k][0]))
+			for k: String in Concord.SMALL: out.append(_e("small:" + k, Concord.SMALL[k].name, [Concord.SMALL[k].text + ".", "Tribute: %s." % Sim.cost_text(Concord.SMALL[k].gives)], Concord.SMALL[k].han))
+			for k: String in ["truce", "roads", "blame", "pardon"]: out.append(_e("motion:" + k, Concord.MOTIONS[k][0], [Concord.MOTIONS[k][2] + "."]))
+			for k: String in Throne.TEMPERS: out.append(_e("throne:" + k, Throne.TEMPERS[k].name, [Throne.TEMPERS[k].text + "."]))
 		"heaven":
 			for k: String in Heaven.WAYS: out.append(_e("heaven:" + k, Heaven.WAYS[k].name, [Heaven.WAYS[k].text], Heaven.WAYS[k].han))
 			for i in Heaven.NINE.size(): out.append(_e("heaven:%d" % (i + 1), "Heaven %d" % (i + 1), [Heaven.NINE[i][0] + "."], Heaven.NINE[i][1]))

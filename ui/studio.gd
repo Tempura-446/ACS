@@ -3,6 +3,7 @@ extends Node
 ## Paints people and buildings once as pixel art and keeps the pictures.
 
 static var me: Studio
+static var way := ""  ## how the sect dresses, see Tenets.dress; the valley keeps it up to date
 var _pictures := {}
 
 func _enter_tree() -> void:
@@ -35,9 +36,11 @@ static func room_origin(r: Dictionary) -> Vector2:
 	return Vector2(Data.ROOMS[r.type].h * 32 + PAD.x, PAD.y)
 
 func inside(r: Dictionary) -> Texture2D:
-	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r)}
+	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r), "way": way if r.type == "great" else ""}
 	var made: Texture2D = null
-	if r.done and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
+	if r.done and r.type == "great" and way: made = Pictures.find("buildings/great-of-%s-inside" % way, room_size(r))
+	if r.done and r.has("spec"): made = Pictures.find("buildings/spec-%s-inside" % r.spec.key, room_size(r))
+	if r.done and not made and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
 	if r.done and not made: made = Pictures.find("buildings/%s-inside" % r.type, room_size(r))
 	if made: return made
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
@@ -53,12 +56,18 @@ func inside(r: Dictionary) -> Texture2D:
 func outside(r: Dictionary) -> Texture2D:
 	var grade := Works.grade(r)
 	var made: Texture2D = Pictures.find("buildings/%s-g%d" % [r.type, grade], room_size(r)) if grade > 1 else null
+	if r.type == "great" and way:
+		var ours := Pictures.find("buildings/great-of-" + way, room_size(r))
+		if ours: made = ours
+	if r.has("spec"):
+		var own := Pictures.find("buildings/spec-" + r.spec.key, room_size(r))
+		if own: made = own
 	if not made: made = Pictures.find("buildings/%s-%s" % [r.type, r.mat], room_size(r))
 	if not made: made = Pictures.find("buildings/" + r.type, room_size(r))
 	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
-	var el := FengShui.element(r.type, r.mat)
-	return paint("out/%s/%s/%s/%d" % [r.type, r.mat, el, grade], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
+	var el := Essence.element(r)
+	return paint("out/%s/%s/%s/%d/%s" % [r.type, r.mat, el, grade, way if r.type == "great" else ""], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0)
 		if r.type == "great": CourtView.outside(ci, el, def.w * 32.0, def.h * 32.0)
 		GradeView.outside(ci, grade, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)

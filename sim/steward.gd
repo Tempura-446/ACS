@@ -4,6 +4,7 @@ class_name Steward
 
 const HOUR := 6  ## when the morning report is laid on the table
 const STANDING := {
+	"halls": ["Let the halls run themselves", "Whoever leads a hall hands out the work each morning, and new hands go where they are needed"],
 	"raise": ["Agree to fair raises", "As long as the stores can cover the next payday"],
 	"rank": ["Raise those who have earned it", "Nobody waits for a rank they have reached"],
 	"work": ["Take paid work", "Accept what outsiders ask of our halls, and hand it over when it is ready"],
@@ -15,7 +16,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "did": [], "call": {}}
+	return {"halls": true, "raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "doors": "fed", "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -26,7 +27,7 @@ static func asks(g: Dictionary) -> Array:
 	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		var n: String = d.name
 		if not d.law and d.qi >= 40:
 			var law := best_law(d)
@@ -41,7 +42,7 @@ static func asks(g: Dictionary) -> Array:
 			var some := Spells.offers(g, d)
 			if some: add.call("spell%d" % d.id, "%s can learn a spell" % n, d.id, [[Spells.KINDS[some[0]].name, "learn"]])
 		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
-		if Lives.may_rise(d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
+		if Lives.may_rise(g, d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
 	for s: Dictionary in g.region.sites:
 		if s.owner != "us" or not s.threat: continue
 		var party := defenders(g, s)
@@ -119,6 +120,12 @@ static func asks(g: Dictionary) -> Array:
 	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
 	for l: Dictionary in Lineage.peaks(g):
 		if l.peak.wish: add.call("peak%d" % l.id, "%s: %s" % [Lineage.peak_name(l), Lineage.wish_text(l)], -23, [[Lineage.WISHES[l.peak.wish.kind].act, "grant"]] if Lineage.wish_problem(g, l) == "" else [])
+	if g.anchors.offer: add.call("anchor%d" % g.anchors.offer.until, "Somebody has a rare material to sell", -24)
+	if g.oath.offer and Tenets.room(g): add.call("oath%d" % g.oath.next, "The sect could swear to something", -25)
+	if g.concord.doom: add.call("doom%d" % g.concord.doom, "Our mountain will be sealed in %d days" % Concord.days(g, g.concord.doom), -26)
+	elif Concord.open(g):
+		var glad: Array = g.concord.small.keys().filter(func(k: String) -> bool: return g.concord.small[k].lord == "" and Concord.take_problem(g, k) == "")
+		if glad: add.call("wing", "The %s would serve us" % Concord.SMALL[glad[0]].name, -26)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
 	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
@@ -201,7 +208,7 @@ static func best_law(d: Dictionary) -> String:
 	return best
 
 static func _fit(g: Dictionary) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
+	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return Region.can_go(d) == "")
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
 	return out
 
@@ -234,7 +241,7 @@ static func call_all(g: Dictionary, k: String) -> void:
 	g.standing.call = {}
 	if not k: return
 	var was := {}
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		was[d.id] = [d.focus, d.prio.duplicate()]
 		Person.set_focus(d, CALLS[k][2])
 	g.standing.call = {"kind": k, "was": was}
@@ -243,13 +250,13 @@ static func call_all(g: Dictionary, k: String) -> void:
 
 ## Who could keep the desk: anyone at home who has begun to cultivate, the most trusted and best spoken first.
 static func aides(g: Dictionary) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
+	var out: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and not d.downed)
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.loyal + a.rank * 20 > b.loyal + b.rank * 20)
 	return out
 
 ## Whoever keeps the desk, when they are here and fit to. {} otherwise, and everything waits for the master again.
 static func aide(g: Dictionary) -> Dictionary:
-	for d: Dictionary in g.disciples: if d.id == g.standing.aide and not d.downed: return d
+	for d: Dictionary in Person.folk(g): if d.id == g.standing.aide and not d.downed: return d
 	return {}
 
 static func set_aide(g: Dictionary, id: int) -> void:
@@ -391,9 +398,13 @@ const LESSONS := {
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"signs": ["The twelve signs 十二生肖", "Everyone is born under a sign, and each gives a little of its nature. Some signs get on, and people like that become friends sooner and fight better side by side. When somebody's own year comes round, they are in danger, and closer to understanding. Twelve jades lie somewhere in the world, one for each sign.", "signs"],
 	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
+	"anchors": ["Specialty rooms 五行秘室", "Two things full of one element, and one of the element that feeds it, turn a room into a specialty room. It takes the element and works much better. Set down in a room as they are, they do half as much. The six legendary anchors do it in full, and give the whole mountain something. Five rooms of five elements close a circle.", "anchors"],
 	"teach": ["The teaching hall 传功堂", "One speaks here and many listen: about the Way, a form or a craft. What each of them hears depends on how quick they are, on their roots, on whether they slept, and on what they think of the speaker. It can be left to run by itself every other day.", "teach"],
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
+	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
+	"concord": ["The wide world 天下大势", "The world has noticed us. Three great veins are worth more than any field, small sects look for a lord, and the throne wants its tax. Every thirty days all sects sit down and vote. Three condemnations end a sect, and leading them all three times is a victory without a sword.", "concord"],
+	"guest": ["The guest court 迎客院", "Envoys stay here, warm their sect to us and vote as friends. A hostage keeps their whole sect quiet. And now and then a guest counts the steps to the store room.", "guest"],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
 
@@ -421,10 +432,14 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"sky": return not g.sky.is_empty()
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
+		"anchors": return g.anchors.found > 0 or not g.anchors.offer.is_empty()
 		"teach": return Lineage.grade(g) > 0
 		"lines": return not g.lineage.lines.is_empty()
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
+		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()
+		"concord": return Concord.open(g) and not g.event
+		"guest": return Envoys.grade(g) > 0
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()
 		"four": return g.event.get("id", "") == "four" or not g.four.seals.is_empty() or Four.vowed(g)
 		"roam": return g.time > 7 * Data.DAY and not Roam.on(g) and Roam.problem(g, [g.disciples[0].id] if g.disciples else []) == ""
@@ -436,7 +451,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"aegis": return Aegis.open(g)
 		"charts": return Aegis.open(g) and (g.aegis.laid or g.charts.offers or not g.charts.ware.is_empty())
 		"justice": return Justice.open(g)
-		"spell": return g.disciples.any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
+		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
 		"quest": return not g.quest.offers.is_empty()

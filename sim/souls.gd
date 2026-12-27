@@ -85,7 +85,8 @@ static func offer(g: Dictionary, id: int, kind: String) -> bool:
 	if t.is_empty() or offer_problem(g, t, kind): return false
 	Sim.pay(g, OFFER[kind][1])
 	t.fed = g.time
-	t.peace = minf(100, t.peace + OFFER[kind][2] * Works.FORCE[Works.best(g.rooms, "ancestral")])
+	g.offered = g.get("offered", 0) + 1
+	t.peace = minf(100, t.peace + OFFER[kind][2] * Works.FORCE[Works.best(g.rooms, "ancestral")] * Refit.best(g, "ancestral"))
 	var d := _friend(g, t)
 	if d: Person.feel(g, d, "The master remembered %s" % t.name.get_slice(" ", 1), 5, 3)
 	return true
@@ -104,7 +105,7 @@ static func mourned(g: Dictionary) -> void:
 static func _friend(g: Dictionary, t: Dictionary) -> Dictionary:
 	var best := {}
 	var bonds: Dictionary = t.person.get("bonds", {})
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		if bonds.get(d.id, 0.0) > (bonds.get(best.id, 0.0) if best else 10.0): best = d
 	return best
 
@@ -154,7 +155,7 @@ static func places(g: Dictionary) -> Array:
 static func _reborn(g: Dictionary, t: Dictionary) -> void:
 	# Some come back to the same mountain.
 	if g.children.size() < 3 and Rng.chance(g, 0.3):
-		for a: Dictionary in g.disciples:
+		for a: Dictionary in Person.folk(g):
 			var b := Person.find(g, a.partner)
 			if b.is_empty() or b.id < a.id or Lives.age(g, a) > 60 or g.children.any(func(c: Dictionary) -> bool: return a.id in c.parents): continue
 			Lives._child(g, a, b)
@@ -362,11 +363,11 @@ static func _dream(g: Dictionary) -> void:
 	g.next_dream = g.time + Rng.i(g, 5, 8) * Data.DAY
 	var t: Dictionary = Rng.pick(g, pool)
 	var d := _friend(g, t)
-	if d.is_empty(): d = Rng.pick(g, g.disciples)
+	if d.is_empty(): d = Rng.pick(g, Person.folk(g))
 	var kinds := ["insight"]
 	var thief := Husk.culprit(g)
 	if not thief: thief = Demonic.culprit(g)
-	if thief and g.disciples.has(thief) and thief.id != d.id and g.disciples.size() >= 4: kinds = ["thief"]
+	if thief and g.disciples.has(thief) and thief.id != d.id and Person.folk(g).size() >= 4: kinds = ["thief"]
 	elif not sought(g).is_empty(): kinds.append("child")
 	if Laws.lost(g): kinds.append("page")
 	if g.region.sites.any(func(s: Dictionary) -> bool: return not s.known): kinds.append("road")
@@ -377,7 +378,7 @@ static func _tell(g: Dictionary, t: Dictionary, d: Dictionary, kind: String) -> 
 		"thief":
 			var dark := Husk.culprit(g).is_empty()
 			var x := Demonic.culprit(g) if dark else Husk.culprit(g)
-			var rest: Array = g.disciples.filter(func(o: Dictionary) -> bool: return x and o.id != x.id and o.id != d.id)
+			var rest: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return x and o.id != x.id and o.id != d.id)
 			if x.is_empty() or rest.is_empty(): return
 			var two := [x, Rng.pick(g, rest)]
 			two.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)

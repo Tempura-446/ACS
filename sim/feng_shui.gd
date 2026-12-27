@@ -8,10 +8,10 @@ static func element(type: String, mat: String) -> String:
 ## `r` needs type, mat, x, y, and id when the room already exists.
 static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	var d: Dictionary = Data.ROOMS[r.type]
-	var el := element(r.type, r.mat)
+	var el := Essence.element(r)
 	var mat: String = Data.MATS[r.mat].el
 	var why := []
-	if d.el:
+	if d.el or Essence.turned(r):
 		var m: String = Data.EL_NAME[mat]
 		var e: String = Data.EL_NAME[el]
 		if Data.GENERATES[mat] == el:
@@ -43,7 +43,7 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	for o: Dictionary in g.rooms:
 		if o.id == r.get("id", -1) or not mine.intersects(World.room_rect(o)):
 			continue
-		var oe := element(o.type, o.mat)
+		var oe := Essence.element(o)
 		var v := 8 if Data.GENERATES[oe] == el else (-9 if Data.CONTROLS[oe] == el else 0)
 		var limited := clampi(near + v, -24, 24)
 		if limited != near:
@@ -58,9 +58,15 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 		if limited != charm:
 			why.append(["%s nearby" % Data.DECOR[o.kind].name, limited - charm])
 		charm = limited
+	var order := Layout.luck(g, r)
+	if order: why.append(["Stands where the plan has it", order])
 	var total := 0
 	for w: Array in why:
 		total += w[1]
+	if Essence.turned(r):
+		var from := why.size()
+		Essence.weigh(r, total, why)
+		for w: Array in why.slice(from): total += w[1]
 	return {"score": total, "why": why}
 
 static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> bool:
@@ -71,7 +77,7 @@ static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> b
 	return false
 
 static func power(g: Dictionary, r: Dictionary) -> float:
-	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8) * Works.force(r)
+	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8) * Works.force(r) * Essence.force(g, r)
 
 static func grade(s: int) -> String:
 	if s >= 50: return "Blessed"

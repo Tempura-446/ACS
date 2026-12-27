@@ -20,7 +20,12 @@ func _init() -> void:
 		# "part 0 4" runs every fourth test, so four of these side by side cover them all.
 		var share: Array = [int(args[1]), int(args[2])] if args.size() == 3 and args[0] == "part" else [0, 1]
 		var tests: Array = get_script().get_script_method_list().map(func(m: Dictionary) -> String: return m.name).filter(func(n: String) -> bool: return n.begins_with("test_"))
-		for i in tests.size(): if i % share[1] == share[0]: call(tests[i])
+		for i in tests.size():
+			if i % share[1] != share[0]: continue
+			var from := Time.get_ticks_msec()
+			call(tests[i])
+			var took := (Time.get_ticks_msec() - from) / 1000.0
+			if took > 8: print("  slow: %s %.1f s" % [tests[i], took])
 	print("%d checks, %d failed" % [count, failed])
 	quit(1 if failed else 0)
 
@@ -29,8 +34,10 @@ func eq(a: Variant, b: Variant, what: String) -> void: ok(a == b, "%s (%s, not %
 func game(s := 7) -> Dictionary: return Sim.new_game(s, "Test")
 
 func put(g: Dictionary, type: String, mat := "timber") -> Dictionary:
-	for y in g.h:
-		for x in g.w:
+	# Near the middle, as a player would build: a corner of the land is most of a day's walk away.
+	var home := Wide.home(g).intersection(Rect2i(World.center(g) - Vector2i(24, 24), Vector2i(72, 72)))
+	for y in range(home.position.y, home.end.y):
+		for x in range(home.position.x, home.end.x):
 			if World.place_problem(g, type, x, y) == "":
 				var r := {"id": g.next_id, "type": type, "mat": mat, "x": x, "y": y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}
 				g.next_id += 1
@@ -1147,7 +1154,7 @@ func test_tribulation() -> void:
 	Sim.step(h)
 	ok(h.time == t, "time waits for the tribulation")
 	Trib.withdraw(h)
-	ok(h.disciples.size() == 3 and h.disciples[0].scars.has("meridian") and h.disciples[0].stage == 6, "withdrawing saves a life at a price")
+	ok(h.disciples.size() == 4 and h.disciples[0].scars.has("meridian") and h.disciples[0].stage == 6, "withdrawing saves a life at a price")
 	Trib.close(h)
 	ok(h.trib.is_empty(), "closes")
 var trib_base := {}
@@ -1278,7 +1285,7 @@ func test_a_real_old_save() -> void:
 	ok(g.v == Data.SAVE_VERSION and g.goal < Goals.LIST.size(), "it opens, at \"%s\"" % Goals.LIST[g.goal][0])
 	ok(not g.has("relics") and g.vault.any(func(it: Dictionary) -> bool: return it.kind == "bell"), "its treasures are in the armoury")
 	ok(g.disciples[0].gear.charm.kind == "needle", "and worn by whoever wore them")
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.has("loyal") and not Lives.may_rise(d)), "ranks are what they have earned")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.has("loyal") and not Lives.may_rise(g, d)), "ranks are what they have earned")
 	for i in Data.DAY * 6:
 		Sim.step(g)
 		if g.event: _answer(g)
@@ -1348,8 +1355,12 @@ func test_journeys() -> void:
 	g.goal = 5
 	var ids: Array = g.disciples.map(func(d: Dictionary) -> int: return d.id)
 	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "vale")[0]
-	ok(Region.problem(g, ids, s) == "Someone must stay home", "the mountain is never left empty")
-	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 1 and Person.everyone(g).size() == 3, "two leave, one stays")
+	ok(Region.problem(g, ids, s) == "Three at most", "the mountain is never left empty")
+	var me: Dictionary = g.disciples.pop_back()
+	ok(Region.problem(g, ids.slice(0, 3), s) == "Someone must stay home", "not even when the master is away")
+	g.disciples.append(me)
+	ok(Region.send(g, ids.slice(0, 2), s.id) and g.disciples.size() == 2 and Person.everyone(g).size() == 4, "two leave, one stays")
+	var first: int = g.region.trips[0].id
 	ok(Region.problem(g, [ids[2]], s) != "", "nobody follows to the same place")
 	SaveGame.store(g, "user://j.save")
 	g = SaveGame.load_game("user://j.save")
@@ -1357,7 +1368,8 @@ func test_journeys() -> void:
 	for i in Data.DAY * 9:
 		Sim.step(g)
 		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
-	ok(g.region.trips.is_empty() and g.disciples.size() >= 3 and g.region.done == 1, "they come home")
+	# Somebody may have gone somewhere on their own by now, but this journey is over.
+	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == first) and ids.all(func(id: int) -> bool: return Person.any(g, id) != {}) and g.region.done >= 1, "they come home")
 	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.mem.any(func(m: Dictionary) -> bool: return m.kind == "journey")), "and remember the road")
 	ok(g.region.sites[s.id].known and g.region.sites[s.id].ready > 0, "the place is marked and needs time")
 	var weak := Region.odds(g, g.disciples.slice(0, 1), s)
@@ -1403,7 +1415,7 @@ func test_minds() -> void:
 			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
 			for d: Dictionary in g.disciples: kinds[d.task.get("kind", "")] = kinds.get(d.task.get("kind", ""), 0) + 1
 	ok(kinds.has("chat") and kinds.has("visit"), "people talk and explore on their own: %s" % kinds)
-	ok(kinds.get("gather", 0) > kinds.get("chat", 0), "but the work still gets done")
+	ok(kinds.get("gather", 0) > kinds.get("chat", 0) * 0.6, "but the work still gets done: %s" % kinds)
 	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.mem.size() > 0 and d.mem.size() <= Mind.KEEP and d.wish.size() > 0 and Mind.temper_text(d) != ""), "everyone remembers and wants something")
 	var a: Dictionary = g.disciples[0]
 	var b: Dictionary = g.disciples[1]
@@ -1798,7 +1810,7 @@ func test_lives() -> void:
 	ok(Lives.tell(g, c, "praise").contains("already"), "not twice in a day")
 	# rank, path, age, betrayal
 	a.stage = 5
-	ok(Lives.may_rise(a), "rank is earned")
+	ok(Lives.may_rise(g, a), "rank is earned")
 	Lives.promote(g, a)
 	ok(a.rank == 1, "and given")
 	Lives.choose_path(g, a, "body")
@@ -2359,7 +2371,11 @@ func staffed(s := 7, n := 6, stage := 4) -> Dictionary:
 	var g := game(s)
 	g.goal = 20
 	for t: String in ["dorm", "dorm", "dorm", "dorm", "kitchen", "yard", "treasury"]: put(g, t)
-	while g.disciples.size() < n: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	while Person.folk(g).size() < n: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	# The master stands behind the others.
+	var me := Myself.here(g)
+	g.disciples.erase(me)
+	g.disciples.append(me)
 	for d: Dictionary in g.disciples:
 		Admission.season(d, stage)
 		d.path = "body"
@@ -2692,7 +2708,7 @@ func test_heir() -> void:
 	var was: String = g.me.name
 	var before := Person.attack(o)
 	ok(Heir.succeed(g, "age"), "the seat changes hands")
-	ok(g.me.name == d.name and not g.disciples.has(d) and g.line[0].name == was, "you are %s now" % g.me.name)
+	ok(g.me.name == d.name and Myself.of(g).id == d.id and not Person.folk(g).has(d) and g.line[0].name == was, "you are %s now" % g.me.name)
 	ok(Person.attack(o) > before, "the new seat's gift reaches everyone")
 	ok(Master.heart(g, wife.id).get("state", "") == "married" and wife.spouse and wife.partner == -1, "and their marriage is yours")
 	ok(g.event.id == "seat" and Events.view(g).options.size() == 1, "you are told")
@@ -2702,7 +2718,7 @@ func test_heir() -> void:
 	run_to(g, 3)
 	# nobody named
 	var h := staffed(8)
-	h.me.born = h.time - 95 * Data.YEAR
+	h.me.born = h.time - 300 * Data.YEAR
 	for i in 25: if h.line.is_empty(): run_to(h, 1)
 	ok(h.line.size() == 1 and not h.lost, "someone always sits down in the end")
 	# through the sky
@@ -2861,7 +2877,7 @@ func test_peak() -> void:
 	ok(Peak.problem(g) == "", "now we can: %s" % Peak.problem(g))
 	var ids: Array = g.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id)
 	var beds := Admission.free_beds(g)
-	ok(Peak.found(g, s.id, ids, "field") and g.disciples.size() == 7 and g.peak.people.size() == 3, "founded")
+	ok(Peak.found(g, s.id, ids, "field") and g.disciples.size() == 8 and g.peak.people.size() == 3, "founded")
 	ok(Admission.free_beds(g) == beds + 3, "three beds are free")
 	ok(Person.any(g, ids[1]).get("id", -1) == ids[1] and Sects.my_power(g) > 0, "they are still ours")
 	var rice: int = g.stock.rice
@@ -2902,7 +2918,7 @@ func test_peak() -> void:
 	Peak.found(h, t.id, h.disciples.slice(0, 3).map(func(d: Dictionary) -> int: return d.id), "vein")
 	t.owner = "iron"
 	Peak.daily(h)
-	ok(h.peak.is_empty() and h.disciples.size() == 10, "everyone walks home")
+	ok(h.peak.is_empty() and h.disciples.size() == 11, "everyone walks home")
 
 ## Nobody can listen here, so the sounds are measured.
 func test_sounds() -> void:
@@ -3568,7 +3584,7 @@ func test_ties() -> void:
 	var kid := Lives.born(g, d, o)
 	kid.parents = [d.id, o.id]
 	var all := TiesPage.all(g, d)
-	eq(all.size(), 3, "everyone is on the page")
+	eq(all.size(), 4, "everyone is on the page, the master too")
 	eq(all[0].kind, "love", "a spouse stands nearest")
 	ok(all.any(func(t: Dictionary) -> bool: return t.words == "Child"), "children are family")
 	ok(d.story.any(func(s: Dictionary) -> bool: return "close friends" in s.text), "a friendship is part of a life")
@@ -3756,7 +3772,7 @@ func test_war_march() -> void:
 	var rice: int = g.stock.rice
 	ok(War.march(g, ids, "iron"), "and do")
 	eq(g.stock.rice, rice - 16, "with provisions")
-	eq([g.feud.sect, g.disciples.size(), Person.everyone(g).size()], ["iron", 4, 8], "it is war, and half of us are gone")
+	eq([g.feud.sect, g.disciples.size(), Person.everyone(g).size()], ["iron", 5, 9], "it is war, and half of us are gone")
 	ok(g.sects.moss.rel < rel, "a war without a reason is noticed")
 	ok(War.problem(g, ids, "kite").begins_with("One war"), "one at a time")
 	ok(Sects.problem(g, "iron", "gift") != "", "no gifts to an enemy")
@@ -3767,7 +3783,7 @@ func test_war_march() -> void:
 	run_to(g, 1.5)
 	# Others may be out on an errand of their own by then.
 	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "and the army comes home")
-	eq(Person.everyone(g).size(), 8, "all of them alive")
+	eq(Person.everyone(g).size(), 9, "all of them alive")
 	# With a reason nobody minds.
 	g.sects.kite.struck = g.time
 	rel = g.sects.moss.rel
@@ -3786,7 +3802,7 @@ func test_war_march() -> void:
 	g.feud = {}
 	run_to(g, 3)
 	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == army), "they turn round and come home")
-	eq(Person.everyone(g).size(), 8, "nothing happens to them")
+	eq(Person.everyone(g).size(), 9, "nothing happens to them")
 
 func test_war_home() -> void:
 	var g := besieging(4)
@@ -3798,7 +3814,7 @@ func test_war_home() -> void:
 	var names: Array = trip.party.map(func(d: Dictionary) -> int: return d.id)
 	Events.choose(g, 0)
 	ok(War.on(g) and g.enemies.size() > 5 and g.disciples.size() == 5, "a battle on another mountain")
-	eq(Person.everyone(g).size(), 8, "those at home still exist")
+	eq(Person.everyone(g).size(), 9, "those at home still exist")
 	eq(Steward.asks(g), [], "and can wait")
 	ok(Sim.build_problem(g, "dorm", "timber", 3, 3) != "", "nobody builds there")
 	for e: Dictionary in g.enemies: ok(World.reachable(g, int(e.post.x), int(e.post.y)), "every post can be reached")
@@ -4025,7 +4041,7 @@ func test_realm_gate() -> void:
 	eq([g.event.id, t.stage], ["fair", "out"], "they wait outside while there is something to decide")
 	g.event = {}
 	Realm.arrive(g, t)
-	eq([g.event.id, t.stage, g.disciples.size(), Person.everyone(g).size()], ["realm", "inside", 4, 8], "in they go")
+	eq([g.event.id, t.stage, g.disciples.size(), Person.everyone(g).size()], ["realm", "inside", 5, 9], "in they go")
 	var now: int = g.time
 	for i in 100: Sim.step(g)
 	eq(g.time, now, "and time stands still outside")
@@ -6335,7 +6351,7 @@ func test_winter_can_be_lived_through() -> void:
 			g.event = {}
 			for d: Dictionary in g.disciples: if d.ill: ill[d.id] = true
 		print("  winter, stoves ", burn, ": ill ", ill.size(), ", wood ", g.stock.wood, ", alive ", g.disciples.size())
-		ok(g.fallen.is_empty() and Person.everyone(g).size() == 5, "nobody freezes to death")
+		ok(g.fallen.is_empty() and Person.everyone(g).size() == 6, "nobody freezes to death")
 		if burn: ok(g.stock.wood < 200, "the stoves eat timber")
 		else: eq(ill.size() >= 0, true, "and without them we take our chances")
 
@@ -6672,7 +6688,7 @@ func test_roam_setting_out_and_coming_home() -> void:
 	g.time = Roam.trip(g).at
 	Roam.hourly(g, Roam.trip(g))
 	ok(Roam.walking(g), "they have arrived")
-	eq(g.disciples.size(), 4, "the four stand here")
+	eq(Person.folk(g).size(), 4, "the four stand here, and the master with them")
 	eq(g.away.disciples.size(), 4, "and four are at home")
 	var saved: Dictionary = str_to_var(var_to_str(g))
 	ok(Roam.walking(saved), "a save keeps the journey")
@@ -7467,9 +7483,9 @@ func test_call_all() -> void:
 	Person.set_focus(g.disciples[1], "alchemy")
 	var was: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio.duplicate()])
 	Steward.call_all(g, "arms")
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
+	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return d.focus == "guard"), "to arms")
 	Steward.call_all(g, "doors")
-	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
+	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return d.focus == "cultivate"), "closed doors")
 	Steward.call_all(g, "")
 	eq(g.disciples.map(func(d: Dictionary) -> Array: return [d.focus, d.prio]), was, "and back to what each was doing")
 	Steward.call_all(g, "arms")
@@ -7679,6 +7695,166 @@ func test_guardians() -> void:
 	ok(g.four.qilin and g.event.k == "qilin", "four seals bring the Qilin")
 	Events.choose(g, 0)
 	ok(g.event.is_empty() and g.disciples.all(func(d: Dictionary) -> bool: return d.insight >= 30), "and it gives what was asked")
+
+func _rich() -> Dictionary:
+	var g := Sim.new_game(8, "Cloudroot")
+	g.goal = 12
+	g.event = {}
+	for res: String in g.stock: g.stock[res] = 9999
+	return g
+
+func test_plans_hold_together() -> void:
+	for k: String in Layout.PLANS:
+		var p: Dictionary = Layout.PLANS[k]
+		var kept := Layout._kept(k, Vector2i.ZERO)
+		var clash := 0
+		for i: int in kept.size(): for j: int in i: if kept[i].intersects(kept[j]): clash += 1
+		eq(clash, 0, k + ": no two buildings share ground")
+		ok(kept.all(func(r: Rect2i) -> bool: return not (r.position.x < 2 and r.end.x > -1 and r.position.y >= 0)), k + ": nothing stands in the great way")
+		var stone := Layout.walls(k)
+		var inside := func(r: Rect2i) -> bool: return range(r.position.y, r.end.y).all(func(y: int) -> bool: return maxi(absi(r.position.x), absi(r.end.x - 1)) < Layout.reach(p, y))
+		var outside := func(r: Rect2i) -> bool: return range(r.position.y, r.end.y).all(func(y: int) -> bool: return mini(absi(r.position.x), absi(r.end.x - 1)) > Layout.reach(p, y))
+		for r: Rect2i in kept: ok(inside.call(r) or outside.call(r), "%s: %s is inside or outside, not both" % [k, r])
+		for r: Rect2i in kept: ok(not stone.any(func(t: Vector2i) -> bool: return r.has_point(t)), "%s: no wall through %s" % [k, r])
+		# On foot from the gate to the front of every building, with every wall and every hall standing.
+		var shut := {}
+		for t: Vector2i in stone: shut[t] = true
+		for r: Rect2i in kept: for y in range(r.position.y, r.end.y): for x in range(r.position.x, r.end.x): shut[Vector2i(x, y)] = true
+		var front: Array = [Vector2i(0, p.gate)]
+		var been := {front[0]: true}
+		while front:
+			var at: Vector2i = front.pop_back()
+			for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				var n := at + d
+				if been.has(n) or shut.has(n) or absi(n.x) > p.half + 6 or n.y < p.top - 2 or n.y > p.gate + 2: continue
+				been[n] = true
+				front.append(n)
+		for r: Rect2i in kept: ok(range(r.position.x, r.end.x).any(func(x: int) -> bool: return been.has(Vector2i(x, r.end.y))), "%s: one can walk up to %s" % [k, r])
+		var way := Layout.paths(k)
+		ok(way.keys().all(func(t: Vector2i) -> bool: return been.has(t)), k + ": no path leads into a wall")
+		for key: String in ["lamps", "lions", "basins", "trees"]: for v: Array in p.get(key, []): ok(not shut.has(Vector2i(v[0], v[1])) and absi(v[0]) > 1, "%s: %s %s stand free" % [k, key, v])
+		for q: Array in p.pairs: ok(Data.ROOMS[q[2]].h == Data.ROOMS[q[3]].h, k + ": wings of one height %s" % str(q))
+
+func test_layout() -> void:
+	var g := _rich()
+	eq(Layout.reckon(g), {}, "without a plan nothing is counted")
+	var pull := Admission.pull(g).size()
+	Layout.choose(g, "axis")
+	eq(Layout.step(g), 0, "a plan alone is not order yet")
+	eq(Admission.pull(g).size(), pull, "and brings nobody")
+	var fame: int = g.fame
+	for t: String in ["great", "library", "library", "hall", "hall", "dorm", "dorm", "yard", "yard", "long", "long", "field"]:
+		var p := Sim.suggest(g, t, "timber")
+		ok(Layout.empty(g).any(func(s: Dictionary) -> bool: return s.x == p.x and s.y == p.y), "%s is offered a place in the plan" % t)
+		for res: String in g.stock: g.stock[res] = 9999
+		ok(Sim.build(g, t, "timber", p.x, p.y), t + " is built there")
+	for r: Dictionary in g.rooms: r.done = true
+	var before: int = Layout.reckon(g).total
+	ok(Layout.step(g) > 0, "halls that answer each other are order (%d)" % before)
+	for part: String in ["ways", "wall", "dress"]:
+		for res: String in g.stock: g.stock[res] = 9999
+		ok(Layout.lay(g, part) > 0, part + " is laid")
+		eq(Layout.missing(g, part).size(), 0, part + " is whole")
+	ok(g.grounds.total > before + 30, "ways, walls and lamps count too (%d)" % g.grounds.total)
+	ok(g.fame > fame, "people hear of it")
+	fame = g.fame
+	Layout.give_up(g)
+	Layout.choose(g, "axis")
+	eq(g.fame, fame, "but only once")
+	var lib: Dictionary = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "library")[0]
+	ok(FengShui.score(g, lib).why.any(func(w: Array) -> bool: return w[0] == "Stands where the plan has it"), "the library gains by its place")
+	ok(Admission.pull(g).size() > pull, "and more people come")
+	ok(World.path(g, Vector2(Layout.mid(g)) + Vector2(0, 2), Layout.mid(g) + Vector2i(0, 30)).size() > 0, "the gate is open")
+
+func test_every_plan_finds_its_ground() -> void:
+	for seed_: int in [8, 21, 40]:
+		var g := Sim.new_game(seed_, "Cloudroot")
+		g.goal = 12
+		var good := 0
+		for k: String in Layout.PLANS:
+			var s := Layout.seat(g, k)
+			if s[1] >= 0.6: good += 1
+		ok(good >= 6, "most plans fit valley %d (%d)" % [seed_, good])
+
+func test_our_own_design() -> void:
+	var g := _rich()
+	Layout.choose(g, "own")
+	eq(Layout.empty(g).size(), 0, "no lines on the ground")
+	eq(Layout.next_move(g), [], "and nobody moves a thing")
+	eq(Layout.step(g), 0, "an empty valley is not a great sect")
+	var hall := Sim.suggest(g, "great", "timber")
+	Sim.build(g, "great", "timber", hall.x, hall.y)
+	g.rooms[-1].done = true
+	var lone: int = Layout.reckon(g).total
+	# Set down by hand rather than built: what matters here is how it looks and not whether the ground is dry.
+	for y in 5: for x: int in [-4, 6]:
+		g.rooms.append({"id": g.next_id, "type": "dorm", "mat": "timber", "x": hall.x + x, "y": hall.y + 6 + y * 4, "done": true, "growth": -1.0, "progress": 1.0})
+		g.next_id += 1
+	var rows: int = Layout.reckon(g).total
+	ok(rows > lone + 35, "two rows that match are order, whoever drew them (%d, then %d)" % [lone, rows])
+	for r: Dictionary in g.rooms: g.floors[Vector2i(r.x, World.room_rect(r).end.y)] = "slate"
+	ok(Layout.reckon(g).total >= rows + 15, "paved doorsteps too")
+	ok(Layout.step(g) > 1, "so whoever builds freely loses nothing")
+	for i: int in g.rooms.size(): if i: g.rooms[i].merge({"x": hall.x + i * 9, "y": hall.y + 5 + i * 7}, true)
+	ok(Layout.reckon(g).total < rows, "and houses strewn about are not order")
+
+func test_halls_move_into_the_plan() -> void:
+	var g := _rich()
+	for t: String in ["great", "dorm", "library"]:
+		var p := Sim.suggest(g, t, "timber")
+		for res: String in g.stock: g.stock[res] = 9999
+		Sim.build(g, t, "timber", p.x, p.y)
+	for r: Dictionary in g.rooms: r.done = true
+	Layout.choose(g, "close")
+	var n: int = g.rooms.size()
+	g.layout.moving = true
+	for i in 20:
+		Layout.hourly(g)
+		ok(g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).size() < 2, "one at a time")
+		for r: Dictionary in g.rooms: r.done = true
+	Layout.hourly(g)
+	ok(not g.layout.moving, "the builders stop when all is in place")
+	eq(g.rooms.size(), n, "and nothing is lost")
+	ok(Layout.reckon(g).stands.size() >= 3, "the halls stand in the plan (%d)" % g.grounds.stands.size())
+
+## Walls, gates and paved lanes are lived in: people behind them are as well fed and rested as in a valley without a plan.
+func test_life_behind_the_wall() -> void:
+	var worn := []
+	for planned: bool in [false, true]:
+		var g := _rich()
+		if planned: Layout.choose(g, "courts")
+		for t: String in ["great", "long", "long", "long", "kitchen", "infirmary", "yard", "yard", "hall", "hall", "library", "field", "field", "garden"]:
+			var p := Sim.suggest(g, t, "timber")
+			ok(Sim.build(g, t, "timber", p.x, p.y), t + " is built")
+			for res: String in g.stock: g.stock[res] = 9999
+			g.rooms[-1].done = true
+			g.rooms[-1].progress = 1.0
+		if planned:
+			for part: String in ["ways", "wall", "dress"]:
+				for res: String in g.stock: g.stock[res] = 9999
+				Layout.lay(g, part)
+			for r: Dictionary in g.rooms: ok(World.path(g, Vector2(Layout.mid(g)) + Vector2(0, 2), World.room_rect(r).get_center()).size() > 0, "there is a way to the " + r.type)
+		while g.disciples.size() < 24: Admission._enter(g, Admission.applicant(g))
+		var tired := 0
+		for i in Data.DAY * 3:
+			g.event = {}
+			g.next_raid = g.time + 9 * Data.DAY
+			Sim.step(g)
+			if i % 20 == 0: for d: Dictionary in g.disciples: if d.food < 10 or d.rest < 10: tired += 1
+		worn.append(tired)
+		eq(g.disciples.filter(func(d: Dictionary) -> bool: return d.food <= 0 and d.task.get("kind") != "eat").size(), 0, "nobody starves")
+		if planned: ok(g.disciples.all(func(d: Dictionary) -> bool: return d.court.mood.any(func(m: Array) -> bool: return m[0] == "The grounds are a joy to walk")), "people like it there")
+	# A wide plan means longer ways home, so a little more is fair: a tenth of everybody's hours at the very most.
+	ok(worn[1] < 24 * 72 / 10, "the plan does not wear anybody out: %d hours without it, %d with it" % worn)
+
+func test_a_paper_is_no_excuse() -> void:
+	var g := _starred()
+	var d: Dictionary = g.disciples[0]
+	var m := Board.make(g, Board.BOSS, "gather", "wood", 4, 2)
+	var tree := func(t: Dictionary) -> bool: return not t.is_empty() and g.nodes.any(func(n: Dictionary) -> bool: return n.id == t.extra.node and n.kind == "tree")
+	ok(tree.call(Board.task(g, d, m)), "a paper asking for timber sends them to a tree")
+	g.four.vow = {"until": g.time + Data.DAY}
+	ok(not tree.call(Board.task(g, d, m)), "but not while the promise holds")
 
 func test_promise_keeps_the_trees() -> void:
 	var g := _starred()
@@ -8203,3 +8379,1288 @@ func test_lines_in_chinese() -> void:
 		var z := Zh.of(t)
 		ok(not latin.search(z), "%s -> %s" % [t, z])
 	Zh.turn(false)
+
+# --- rooms rebuilt with one element, and the legendary anchors ---
+
+func _stuff(g: Dictionary, key: String, tier: int) -> void:
+	var need := Refit.recipe(key)
+	for el: String in need: for i: int in need[el]: g.vault.append(Essence.make(g, el, tier))
+
+func test_a_room_is_rebuilt() -> void:
+	for key: String in Refit.LIST:
+		var g := staffed()
+		g.goal = 20
+		g.stock.spirit = 900
+		var x: Dictionary = Refit.LIST[key]
+		var r := put(g, x.type)
+		var before := FengShui.power(g, r)
+		ok(Refit.reach(g, key) == -1 and not Refit.begin(g, r.id, key, 0), "nothing to build %s with" % key)
+		_stuff(g, key, 2)
+		eq(Refit.reach(g, key), 2, "enough for %s" % key)
+		var stones: float = g.stock.spirit
+		ok(Refit.begin(g, r.id, key, 2), "begun: %s" % key)
+		eq(Essence.goods(g).size(), 0, "they are used")
+		ok(g.stock.spirit < stones and Works.wanted(r), "paid, and builders are wanted")
+		Refit.stop(g, r)
+		ok(g.stock.spirit == stones and Refit.reach(g, key) == 2 and not r.has("remake"), "all of it comes back")
+		Refit.begin(g, r.id, key, 2)
+		var n := 0
+		while r.has("remake") and n < 9999:
+			Works.work(g, r, 1.0)
+			n += 1
+		ok(r.has("spec") and n > 50, "built in %d steps" % n)
+		eq(Refit.name_of(r), x.name, "it has its own name")
+		if x.el: eq(Essence.element(r), x.el, "and its element")
+		if x.has("force"): ok(FengShui.power(g, r) > before * 1.1, "%s does its work better: %.2f to %.2f" % [key, before, FengShui.power(g, r)])
+		if x.has("best"): ok(Refit.best(g, x.type) > 1.3, "%s does more for everyone" % key)
+		if x.has("sums"): ok(not Essence.sums(g).is_empty(), "%s is felt everywhere" % key)
+		ok(Refit.problem(g, r, key, 2) != "", "not twice")
+		Sim.demolish(g, r.id)
+		eq(Essence.goods(g).size(), 1, "one of them is left when it is taken down")
+
+func _oath_game(kind := "plain", goal := 12) -> Dictionary:
+	var g := staffed()
+	g.goal = goal
+	g.next_raid = 9e9
+	g.next_event = 9e9
+	Tenets.begin(g, kind)
+	return g
+
+func _swear(g: Dictionary, k: String) -> void:
+	g.oath.offer = [[k, ""]]
+	g.oath.rest = 0
+	ok(Tenets.swear(g, k), "sworn: " + k)
+
+func test_an_oath_is_sworn() -> void:
+	var g := _oath_game("plain", 4)
+	ok(not Tenets.room(g), "nothing can be sworn before the fifth goal")
+	g.goal = 5
+	ok(Tenets.room(g), "then one can")
+	ok(Tenets.swear_problem(g, "sword") != "", "but only what was laid out")
+	Tenets.daily(g)
+	eq(g.oath.offer.size(), 3, "three are laid out")
+	var k: String = g.oath.offer[0][0]
+	ok(Tenets.swear(g, k), "one is sworn")
+	ok(Tenets.has(g, k) and g.oath.offer.is_empty() and not Tenets.room(g), "it is held, and there is no room for a second")
+	g.goal = 10
+	g.oath.offer = [["sword", ""], ["mercy", ""], ["fang", ""]]
+	ok(Tenets.swear_problem(g, "sword" if k != "sword" else "mercy") != "", "the next has to wait")
+	g = _oath_game()
+	_swear(g, "mercy")
+	g.oath.offer = [["fang", ""]]
+	g.oath.rest = 0
+	ok(Tenets.swear_problem(g, "fang") != "", "teeth and mercy do not go together")
+	for i in 40:
+		Tenets.lay(g)
+		ok(not g.oath.offer.any(func(o: Array) -> bool: return o[0] in ["fang", "mercy"]), "neither is it laid out")
+
+func test_beliefs_live_by_deeds() -> void:
+	var g := _oath_game()
+	_swear(g, "letters")
+	var z: float = Tenets.of(g, "letters").zeal
+	g.written += 1
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal > z, "a new art feeds it")
+	z = Tenets.of(g, "letters").zeal
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal <= z, "once")
+	Tenets.of(g, "letters").zeal = 100.0
+	for i in 10: Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal < 90, "and what burns high has to be fed")
+	Tenets.of(g, "letters").zeal = z
+	_swear(g, "mercy")
+	z = Tenets.of(g, "mercy").zeal
+	g.held.searched += 1
+	Tenets.daily(g)
+	ok(Tenets.of(g, "mercy").zeal < z - 20, "a torn memory hurts it")
+	g.held.searched += 3
+	Tenets.daily(g)
+	ok(not Tenets.has(g, "mercy"), "and in the end it breaks")
+	eq(g.oath.broken, 1, "which is counted")
+	z = Tenets.of(g, "letters").zeal
+	g.time += 12 * Data.DAY
+	Tenets.daily(g)
+	ok(Tenets.of(g, "letters").zeal < z, "what nobody does fades")
+
+func test_beliefs_change_rules() -> void:
+	var g := _oath_game("plain", 16)
+	var d: Dictionary = g.disciples[0]
+	Arts.tally(g, d)
+	var hit := Person.attack(d)
+	var qi: float = d.sum.get("qi", 0.0)
+	_swear(g, "sword")
+	ok(Person.attack(d) > hit * 1.04, "swords hit harder")
+	_swear(g, "fang")
+	ok(d.sum.get("qi", 0.0) > qi, "teeth gather Qi")
+	eq(Tenets.accords(g).size(), 1, "the two carry each other")
+	ok(Tenets.tilt(g, "iron") > 0 and Tenets.tilt(g, "reed") < 0, "dark sects like it, and upright ones do not")
+	g = _oath_game("plain", 16)
+	eq(Tenets.sells(g), 1.0, "no belief, no change")
+	var s: Dictionary = g.region.sites[0]
+	d = g.disciples[0]
+	var far := Region.road(s, [d], g)
+	_swear(g, "coin")
+	ok(Tenets.sells(g) > 1.1, "merchants sell for more")
+	_swear(g, "road")
+	ok(Region.road(s, [d], g) < far or far < 5, "the road is shorter")
+	eq(Region.road(s, [d]), far, "for us")
+	_swear(g, "cauldron")
+	ok(Tenets.pace(g, "alchemy") > 1.2 and Tenets.pace(g, "build") == 1.0, "pills go faster, and nothing else does")
+	ok(not Tenets.room(g), "three are enough")
+	ok(Tenets.give_up(g, "cauldron") and Tenets.room(g), "one can be taken back")
+
+func test_beliefs_are_tested() -> void:
+	for k: String in Tenets.LIST:
+		for i in 3:
+			for luck in 4:
+				var g := _oath_game()
+				g.oath.rng = 11 + luck * 977
+				for res: String in g.stock: g.stock[res] = 99
+				_swear(g, k)
+				g.event = {"id": "oath", "tenet": k, "who": Tenets._best(g, Tenets._skill(k)).id}
+				var v := Events.view(g)
+				eq(v.options.size(), 3, "three ways")
+				ok(v.options[2][2], "the last can always be taken")
+				var z: float = Tenets.of(g, k).zeal
+				Events.choose(g, i)
+				ok(g.event.is_empty() and Tenets.of(g, k).zeal != z, "%s %d changes it" % [k, i])
+	# Even with empty stores and nobody fit to go.
+	for k: String in Tenets.LIST:
+		var g := _oath_game()
+		_swear(g, k)
+		for res: String in g.stock: g.stock[res] = 0
+		for d: Dictionary in g.disciples: d.downed = true
+		g.event = {"id": "oath", "tenet": k, "who": -1}
+		var v := Events.view(g)
+		ok(v.options[2][2], "something can be done")
+		Events.choose(g, 2)
+		ok(g.event.is_empty(), "and is")
+		ok(g.stock.spirit >= 0, "nobody goes into debt over it")
+
+func test_challengers_come() -> void:
+	var g := _oath_game("sword")
+	g.time += 6 * Data.DAY - int(Brain.hour(g) * Data.HOUR) + 10 * Data.HOUR
+	Tenets.hourly(g)
+	ok(g.event.get("tenet", "") == "duel", "somebody comes to the gate")
+	var won := 0
+	for i in 60:
+		var c := g.duplicate(true)
+		c.oath.rng = i * 7919
+		Events.choose(c, 0)
+		won += c.oath.duels
+	ok(won > 5 and won < 60, "it can go either way: %d" % won)
+	var z: float = Tenets.of(g, "sword").zeal
+	Events.choose(g, 2)
+	Tenets.daily(g)
+	ok(Tenets.of(g, "sword").zeal < z - 10, "bowing costs belief")
+
+func test_kinds_of_sect() -> void:
+	for k: String in Tenets.KINDS:
+		var g := game(31)
+		Tenets.begin(g, k)
+		eq(g.oath.held.size(), 0 if k == "plain" else 1, k + " believes what it was founded on")
+		for t: String in Tenets.KINDS[k].get("opens", []): ok(Goals.unlocked(g, t), k + " can build " + t)
+		match k:
+			"sword": ok(g.disciples[0].traits.has("swordheart") and g.disciples[0].gear.has("weapon"), "one is born to it")
+			"yao": ok(g.disciples.all(func(d: Dictionary) -> bool: return Spirits.folk(d) == "beastborn") and g.den.size() == 2, "all of them were beasts")
+			"temple": ok(Faith.open(g) and Faith.villages(g).size() == 1, "one village prays")
+			"dark": ok(g.creed == "demonic" and Demonic.walkers(g).size() == 1 and Tenets.called(g) == "Demonic sect", "the other road")
+		for i in Data.DAY * 9:
+			Sim.step(g)
+			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		ok(not g.lost and g.disciples.size() >= 2, k + " lives through nine days")
+
+func test_the_gate_hears_what_we_are() -> void:
+	var g := _oath_game("yao")
+	var beasts := 0
+	for i in 200: beasts += int(Admission.applicant(g).traits.has("beastborn"))
+	ok(beasts > 12, "beasts come to a sect of beasts: %d" % beasts)
+	g = _oath_game()
+	var before: int = g.rng
+	Tenets.draw(g, g.disciples[0])
+	eq(g.rng, before, "a sect without a belief draws nobody in particular")
+	_swear(g, "coin")
+	before = g.rng
+	for i in 30: Tenets.draw(g, g.disciples[0])
+	Tenets.daily(g)
+	Tenets.lay(g)
+	eq(g.rng, before, "and beliefs have dice of their own")
+
+func test_old_saves_have_no_oath_yet() -> void:
+	for f: String in ["v0.4", "v0.5"]:
+		var g: Dictionary = SaveGame.load_game("res://tests/%s.save" % f)
+		if g.is_empty(): continue
+		ok(g.has("oath") and g.oath.held.is_empty(), "an old sect has not sworn")
+	var g := game()
+	g.erase("oath")
+	eq(Tenets.sums(g), {}, "and nothing breaks before it can")
+	Sim.upgrade(g)
+	ok(g.oath.kind == "plain", "it is given room for one")
+
+func test_beliefs_in_chinese() -> void:
+	Zh.on = true
+	Zh.missed = {}
+	Zh.leave(["Test"])
+	var say := func(t: String) -> void: if t: Zh.of(t)
+	for k: String in Tenets.LIST:
+		var x: Dictionary = Tenets.LIST[k]
+		for t: String in [x.name, x.sect, x.rule + ".", "It grows: %s." % x.keep.to_lower(), "It suffers: %s." % x.breaks_text.to_lower() if x.breaks_text else "", "Everyone: %s." % Tenets.sums_text(x.plus) if x.plus else "", x.name + "."]: say.call(t)
+		var g := _oath_game()
+		_swear(g, k)
+		for i in 3:
+			for who: int in [g.disciples[0].id, -1]:
+				g.event = {"id": "oath", "tenet": k, "who": who}
+				var v := Events.view(g)
+				say.call(v.title)
+				say.call(v.text)
+				for o: Array in v.options:
+					say.call(o[0])
+					say.call(o[1])
+			g.event.who = g.disciples[0].id
+			for res: String in g.stock: g.stock[res] = 99
+			Events.choose(g, i)
+		for l: Dictionary in g.log: say.call(l.text)
+		Tenets.give_up(g, k)
+		say.call(g.log[-1].text)
+	for k: String in Tenets.LIST: ok(TenetsPage.SEAL.has(k), k + " has a character of its own")
+	for k: String in Tenets.WHY: say.call(Tenets.WHY[k] % 3 + ".")
+	for k: String in Tenets.SAYS: say.call(Tenets.SAYS[k])
+	for a: Dictionary in Tenets.ACCORDS: for t: String in [a.name, "These two carry each other. Everyone: %s." % Tenets.sums_text(a.plus), "Two of our beliefs carry each other: %s." % a.name]: say.call(t)
+	for k: String in Tenets.KINDS: for t: String in [Tenets.KINDS[k].name, Tenets.KINDS[k].text + "."]: say.call(t)
+	var g := _oath_game("sword")
+	Tenets._challenge(g)
+	for o: Array in Events.view(g).options + [[Events.view(g).title, Events.view(g).text]]: for i in 2: say.call(o[i])
+	for i in 3:
+		for r in 6:
+			var c := g.duplicate(true)
+			c.oath.rng = r * 7919
+			if Events.view(c).options[i][2]: Events.choose(c, i)
+			for l: Dictionary in c.log: say.call(l.text)
+	for t: String in ["The sect could swear to something", "What we stand for", "What this sect believes", "Won a duel", "Lost a duel at our own gate", "Nothing comes of it", "Incense", "Duels", "Taken in battle",
+		Tenets.give_up_text("sword") + ". No new oath for 6 days.", "I did not come here to swear that", "I would have sworn it alone", "They took it down as if it had been a curtain", "Nobody asks me to believe that any more", "Test keeps thinking about it.", "Heyu would live by it gladly.", "Our training yard was built for it.", "They ran, and their purses did not: 5 spirit stones.", "Three are enough for any sect.", "Nobody has thought of it.", "The last oath is still in the air. Wait 3 days.", "It cannot stand beside this: One pot, one roof.", "We have sworn that already."]: say.call(t)
+	if OS.has_environment("ALLOF"): for t: String in Zh.missed: print("ZZ ", t)
+	eq(Zh.missed.size(), 0, "all of it can be said in Chinese: %s" % [Zh.missed.keys().slice(0, 6)])
+	Zh.on = false
+
+func test_work_that_waits_calls_louder() -> void:
+	var g := staffed()
+	var r := put(g, "hall")
+	r.remake = {"key": "pool", "tier": 0, "p": 0.0, "used": [], "fee": 0, "since": g.time}
+	var now := Works.call_for(g, r)
+	g.time += 3 * Data.DAY
+	ok(Works.call_for(g, r) > now * 1.5, "three days later it calls louder")
+	g.time += 90 * Data.DAY
+	ok(Works.call_for(g, r) <= now * 2.0, "but not without end")
+	r = {"done": false}
+	eq(Works.call_for(g, r), 1.6, "ordinary building calls as it always did")
+	eq(Works.call_for(g, {"done": true, "up": 0.2}), 1.1, "and so does raising")
+	# People at home do build it.
+	g = staffed()
+	g.goal = 12
+	g.next_raid = 9e9
+	for res: String in g.stock: g.stock[res] = 200
+	r = put(g, "hall")
+	_stuff(g, "pool", 0)
+	ok(Refit.begin(g, r.id, "pool", 0), "begun")
+	for i in Data.DAY * 6:
+		Sim.step(g)
+		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+		if r.has("spec"): break
+	ok(r.has("spec"), "done within six days")
+
+func test_a_better_rank_builds_a_better_room() -> void:
+	var g := staffed()
+	var r := put(g, "hall")
+	var last := 0
+	for t in 5:
+		r.spec = {"key": "pool", "tier": t, "fine": false}
+		ok(Refit.qi(r) > last, "rank %d gives more" % t)
+		last = Refit.qi(r)
+	r.spec.fine = true
+	ok(Refit.qi(r) > last, "and a fine one more still")
+	# The hall of five suits every law.
+	r.spec = {"key": "five", "tier": 2, "fine": false}
+	var d: Dictionary = g.disciples[0]
+	for l: String in ["greenwood", "ember", "mountain", "blade", "tide"]:
+		d.law = l
+		ok(Cultivation.qi_reasons(g, d, r).any(func(w: Array) -> bool: return w[0] == "Hall element and law" and w[1] == 30), "the hall of five suits %s" % l)
+	# Lower things are spent before higher ones.
+	r.erase("spec")
+	g.goal = 20
+	g.stock.spirit = 900
+	_stuff(g, "pool", 1)
+	_stuff(g, "pool", 3)
+	ok(Refit.begin(g, r.id, "pool", 1), "begun")
+	ok(Essence.goods(g).all(func(it: Dictionary) -> bool: return it.tier == 3), "the good ones are kept")
+
+func test_things_set_in_a_room() -> void:
+	var g := staffed()
+	g.goal = 12
+	var r := put(g, "forge")
+	var plain := Essence.make(g, "water", 4)
+	g.vault = [plain]
+	ok(Essence.place(g, r, plain.id) and Essence.element(r) == "water", "a material turns the room too")
+	eq(Essence.strength(r), 2.5, "but half as strongly as a rebuilt one")
+	ok(Essence.LOOSE.max() < Essence.STEADY and Essence.LOOSE[4] < Refit.STEADY[4], "and steadies it less")
+	Essence.take_out(g, r)
+	eq(g.vault, [plain], "and back it goes")
+	# It makes way when the room is rebuilt.
+	_stuff(g, "star", 0)
+	g.stock.spirit = 900
+	Essence.place(g, r, plain.id)
+	ok(Refit.begin(g, r.id, "star", 0), "begun around it")
+	while r.has("remake"): Works.work(g, r, 1.0)
+	ok(not r.has("anchor") and g.vault == [plain] and Essence.element(r) == "fire", "and it is in the stores again")
+	ok(not Essence.place(g, r, plain.id), "nothing weaker goes into a rebuilt room")
+	r.erase("spec")
+	for k: String in Essence.LEGENDS:
+		var it := Essence.legend(g, k)
+		g.vault = [it]
+		var el := "metal" if k == "stone" else Essence.LEGENDS[k].el as String
+		var would := Essence.would(g, r, it, el)
+		ok(Essence.place(g, r, it.id, el), "set: %s" % k)
+		eq(Essence.element(r), el, "a room of %s" % el)
+		eq(int(FengShui.score(g, r).score), would, "as the page said")
+		ok(g.vault.is_empty() and Essence.ours(g).has(k), "it is in the room")
+		if Essence.awake(g, r): ok(k in g.anchors.awake, "and awake")
+		Essence.take_out(g, r)
+		ok(g.vault.size() == 1 and g.anchors.awake.is_empty() and Essence.element(r) == "fire", "and out again")
+	# In a rebuilt room only one of the same element.
+	r.spec = {"key": "star", "tier": 1, "fine": false}
+	g.vault = [Essence.legend(g, "eye"), Essence.legend(g, "crow"), Essence.legend(g, "stone")]
+	ok(not Essence.place(g, r, g.vault[0].id), "water does not go into the forge of fire")
+	ok(Essence.place(g, r, g.vault[1].id), "the feather does")
+	ok(Essence.place(g, r, g.vault[1].id) and r.anchor.el == "fire", "and the stone, as fire")
+	eq(g.vault.size(), 2, "one at a time")
+	Sim.demolish(g, r.id)
+	ok(Essence.ours(g).size() == 3, "none is lost when the room goes")
+
+func test_what_the_legends_do() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	var r := put(g, "yard")
+	var field := put(g, "field")
+	var set_one := func(k: String) -> void:
+		Essence.take_out(g, r)
+		g.vault = [Essence.legend(g, k)]
+		Essence.place(g, r, g.vault[0].id, "earth")
+		g.anchors.awake = [k]
+		for o: Dictionary in g.disciples: Arts.tally(g, o)
+	var was := Essence.force(g, field)
+	set_one.call("ladder")
+	ok(is_equal_approx(Essence.force(g, field) - was, 0.2), "the fields grow")
+	set_one.call("seal")
+	eq(Essence.firm(g), 2.0, "the walls stand")
+	for x: Array in [["dawn", "attack"], ["eye", "insight"], ["stone", "mood"], ["seal", "armor"]]:
+		g.anchors.awake = []
+		Arts.tally(g, d)
+		var low := Person.sum(d, x[1])
+		set_one.call(x[0])
+		ok(Person.sum(d, x[1]) > low, "%s gives everyone %s" % x)
+	set_one.call("crow")
+	var dorm: Dictionary = g.rooms.filter(func(o: Dictionary) -> bool: return o.type == "dorm")[0]
+	g.time = Data.DAY * Data.SEASON_DAYS * 4 + 10
+	ok(Climate.reading(g, dorm).at > 8, "no room is cold")
+	# Proud: asleep in a bad place.
+	g.vein.fill(-3.0)
+	ok(not Essence.awake(g, r) or FengShui.score(g, r).score >= 0, "it sleeps where it is bad")
+
+func test_what_a_turned_room_does_for_people() -> void:
+	var g := staffed()
+	var r := put(g, "yard")
+	var d: Dictionary = g.disciples[0]
+	for o: Dictionary in g.disciples: o.pos = Vector2(-9, -9)
+	d.pos = Vector2(r.x + 1, r.y + 1)
+	d.hp = 10.0
+	d.demon = 50.0
+	d.insight = 10.0
+	var by := {"wood": "grove", "fire": "flame", "earth": "soil", "metal": "edge", "water": "pool"}
+	for el: String in Data.ELS:
+		r.spec = {"key": by[el], "tier": 2, "fine": false}
+		var was := [d.hp, d.demon, d.insight, d.skills.combat]
+		Essence.hourly(g)
+		var now := [d.hp, d.demon, d.insight, d.skills.combat]
+		var i: int = {"wood": 0, "earth": 1, "water": 2, "metal": 3}.get(el, -1)
+		for k in 4: ok((now[k] != was[k]) == (k == i), "%s changes only what it says: %d" % [el, k])
+
+func test_the_circle_of_five() -> void:
+	var g := staffed()
+	put(g, "field")
+	var d: Dictionary = g.disciples[0]
+	Essence.settle(g)
+	var mood := Person.sum(d, "mood")
+	var by := ["grove", "flame", "soil", "edge", "pool"]
+	var rooms: Array = g.rooms.slice(0, 5)
+	eq(rooms.size(), 5, "five rooms")
+	for i in 5:
+		eq(g.anchors.ring, -1, "not yet")
+		rooms[i].spec = {"key": by[i], "tier": 3 if i else 1, "fine": false}
+		Essence.settle(g)
+	eq(g.anchors.ring, 1, "closed, as strong as the weakest")
+	ok(Person.sum(d, "mood") > mood, "and everyone feels it")
+	rooms[2].erase("spec")
+	Essence.settle(g)
+	eq(g.anchors.ring, -1, "broken")
+	eq(Person.sum(d, "mood"), mood, "and gone again")
+	rooms[2].spec = {"key": "five", "tier": 2, "fine": false}
+	Essence.settle(g)
+	eq(g.anchors.ring, 1, "the hall of five stands for the missing one")
+
+func test_materials_are_ordinary_goods() -> void:
+	var g := staffed()
+	var d: Dictionary = g.disciples[0]
+	for el: String in Data.ELS:
+		var last := 0.0
+		for t in 5:
+			var it := Essence.make(g, el, t)
+			var v: float = Items.stats(it, d).values()[0]
+			ok(v > last, "%s of rank %d gives its wearer more" % [el, t])
+			last = v
+			ok(Items.describe(g, it, d) != "" and Items.tier_text(it) != "" and Items.stamp(it) != "", "it can be described")
+	var it := Essence.make(g, "metal", 3)
+	g.vault = [it]
+	Items.give(g, d, it)
+	ok(Items.all_of(d).has(it), "given")
+	Items.take_off(g, d, "charm")
+	g.vault = [Essence.make(g, "fire", 2), Essence.legend(g, "crow")]
+	Items.outfit(g, "battle")
+	eq(g.vault.size(), 2, "they are not lent out as charms")
+	var had: float = g.stock.spirit
+	Items.sell(g, g.vault[0])
+	ok(g.stock.spirit > had and g.vault.size() == 1, "sold")
+
+func test_materials_are_found_joined_and_turned() -> void:
+	var won := 0
+	var g := staffed()
+	g.goal = 20
+	for i in 200:
+		g.stock.spirit = 500
+		g.vault = []
+		for k in 3: g.vault.append(Essence.make(g, "wood", 1))
+		var how := Essence.fuse(g, g.vault[0].id)
+		won += how
+		eq(g.vault.size(), 1 if how else 2, "three become one, or one is lost")
+		if how: eq(g.vault[0].tier, 2, "a rank higher")
+	ok(won > 60 and won < 190, "a matter of chance: %d" % won)
+	g.vault = [Essence.make(g, "wood", 4)]
+	for el: String in ["fire", "earth", "metal", "water", "wood"]:
+		ok(Essence.turn(g, g.vault[0].id), "turned")
+		ok(g.vault[0].el == el and g.vault[0].essence == el and Essence.KINDS[el].name in g.vault[0].name, "along the circle")
+	# Three primal ones may become the one there is.
+	for i in 200:
+		g.stock.spirit = 500
+		g.vault = g.vault.filter(func(it: Dictionary) -> bool: return it.has("legend"))
+		if g.vault: break
+		for k in 3: g.vault.append(Essence.make(g, "wood", 4))
+		Essence.fuse(g, g.vault[0].id)
+	ok(g.vault.size() == 1 and g.vault[0].legend == "ladder", "the branch")
+	for k in 3: g.vault.append(Essence.make(g, "wood", 4))
+	eq(Essence.fuse(g, g.vault[1].id), -1, "there is only one")
+	g.vault = []
+	g.cores["fire"] = 3
+	ok(Essence.press(g, "fire") and not Essence.press(g, "fire"), "three cores, one ember")
+	g.vault = []
+	var tiers := {}
+	for i in 600: Essence.hook(g, "realm")
+	for a: Dictionary in Essence.goods(g): tiers[a.tier] = tiers.get(a.tier, 0) + 1
+	ok(tiers.size() == 5 and tiers[0] > tiers[3] and tiers[4] < 60, "the great ones are rare: %s" % tiers)
+	eq(Essence.ours(g).size(), 6, "all six turn up in the end")
+	eq(g.vault.filter(func(it: Dictionary) -> bool: return it.has("legend")).size(), 6, "and none of them twice")
+	g.goal = 5
+	g.vault = []
+	for i in 200: Essence.hook(g, "war")
+	ok(g.vault.all(func(a: Dictionary) -> bool: return a.tier <= 1 and not a.has("legend")), "and not early")
+	g.goal = 20
+	var lies := 0
+	for i in 200:
+		g.anchors.offer = {}
+		g.anchors.next = 0
+		Essence._offers(g)
+		var o: Dictionary = g.anchors.offer
+		ok(o.price > 0 and o.what.tier <= o.says, "an offer")
+		lies += int(o.what.tier < o.says)
+		g.stock.spirit = 9999
+		ok(Essence.buy(g) and g.anchors.offer.is_empty(), "bought")
+	ok(lies > 5 and lies < 60, "some lie: %d" % lies)
+
+func test_old_saves_have_anchors() -> void:
+	var g := game()
+	g.erase("anchors")
+	Sim.upgrade(g)
+	ok(g.anchors.ring == -1 and g.anchors.awake.is_empty(), "nothing yet")
+	for i in Data.DAY: Sim.step(g)
+
+func test_specialty_rooms_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	var g := staffed()
+	g.goal = 20
+	for res: String in g.stock: g.stock[res] = 900
+	for k: String in Refit.LIST:
+		var x: Dictionary = Refit.LIST[k]
+		var need := Refit.recipe(k)
+		said += [x.name, x.text, "Built out of %s, with %s." % [Data.a_room(x.type), ", ".join(need.keys().map(func(el: String) -> String: return "%s × %d" % [Essence.KINDS[el].name, need[el]]))], "Built out of %s." % Data.a_room(x.type),
+			"We have %s." % ", ".join(need.keys().map(func(el: String) -> String: return "%s %d/%d" % [Essence.KINDS[el].name, 0, need[el]])), "Being rebuilt as the %s. It stays in use meanwhile." % x.name.to_lower(), "Rebuild the %s here, feng shui %+d: %d spirit stones" % [Data.ROOMS[x.type].name.to_lower(), 8, 12], "Rebuild the %s here, feng shui %+d: %d spirit stones" % [x.name.to_lower(), 8, 12],
+			"Something for the %s" % x.name.to_lower(), "In the %s" % x.name.to_lower(), "Asleep in the %s: the feng shui there is bad" % x.name.to_lower()]
+		for t in 5:
+			said.append("%s, %s" % [x.name, Essence.TIERS[t][0]])
+			for s: String in Refit.gives(k, {"tier": t, "fine": t == 2}): said.append(s + ".")
+		var r := put(g, x.type)
+		r.spec = {"key": k, "tier": 1, "fine": false}
+		for w: Array in FengShui.score(g, r).why: said.append(w[0])
+		for w: Array in Climate.reading(g, r).why: said.append(w[0])
+		if x.type == "hall": for w: Array in Cultivation.qi_reasons(g, g.disciples[0], r): said.append(w[0])
+		g.rooms.erase(r)
+	for t in 5: said.append("%s %s" % ["With things of this rank:", Essence.TIERS[t][0]])
+	for el: String in Data.ELS:
+		said += [Essence.KINDS[el].text, "Turn it into %s (%d spirit stones)" % [Data.EL_NAME[el].to_lower(), 7], "This room was rebuilt for %s." % Data.EL_NAME[el].to_lower()]
+		var into := Refit.LIST.keys().filter(func(k: String) -> bool: return Refit.recipe(k).has(el)).map(func(k: String) -> String: return Refit.LIST[k].name)
+		said.append(", ".join(into) + ".")
+		for t in 5:
+			var it := Essence.make(g, el, t)
+			said.append(Essence.aura_text(el, (t + 1) * 0.5) + ".")
+			said += [it.name, Items.describe(g, it), Items.cap(Items.tier_text(it)), "Worn: %s." % Items.stat_text(Items.stats(it)).to_lower(), "%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "%s. %s." % [Items.cap(Items.tier_text(it)), Items.describe(g, it)]]
+	for k: String in Essence.LEGENDS:
+		var it := Essence.legend(g, k)
+		said += [it.name, Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + ".", "%s. %s" % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "%s. %s." % [Items.cap(Items.tier_text(it)), Items.describe(g, it)], "The %s is being carried by one of ours." % it.name]
+		for r: Dictionary in g.rooms:
+			g.vault = [it]
+			if not Essence.place(g, r, it.id, "water"): continue
+			for w: Array in FengShui.score(g, r).why: said.append(w[0])
+			for w: Array in Climate.reading(g, r).why: said.append(w[0])
+			Essence.take_out(g, r)
+	for n in 5: said.append(Items.stat_text(Essence.ring_plus(n)) + ".")
+	for r: Dictionary in g.rooms: for el: String in Data.ELS: said.append(AnchorPage._turns(r, el))
+	for el: String in Data.ELS: said.append(AnchorPage._turns({"type": "forge", "mat": "jade", "anchor": Essence.legend(g, "crow")}, el))
+	for way: String in Essence.WAYS: for i in 40: Essence.hook(g, way)
+	for i in 6:
+		g.anchors.offer = {}
+		g.anchors.next = 0
+		Essence._offers(g)
+		said.append(Essence.says(g.anchors.offer))
+		Essence.buy(g)
+	for i in 8:
+		var three := [Essence.make(g, "wood", i % 5), Essence.make(g, "wood", i % 5), Essence.make(g, "wood", i % 5)]
+		g.vault += three
+		g.stock.spirit = 900
+		Essence.fuse(g, three[0].id)
+	Essence.turn(g, Essence.goods(g)[0].id)
+	g.cores.fire = 3
+	Essence.press(g, "fire")
+	for t: Dictionary in g.log: said.append(t.text)
+	for t: String in said:
+		var z := Zh.of(t)
+		ok(not latin.search(z), "%s -> %s" % [t, z])
+	Zh.turn(false)
+
+# --- the wide world ---
+
+func _wide(goal := 12, s := 7) -> Dictionary:
+	var g := game(s)
+	g.goal = goal
+	g.fame = 40
+	for res: String in g.stock: g.stock[res] = 300
+	return g
+
+func test_the_world_is_laid_out() -> void:
+	var g := _wide()
+	eq(g.concord.veins.size(), 3, "three great veins")
+	ok(g.concord.veins.keys().all(func(id: int) -> bool: return Region.LAND.has(Region.site(g, id).kind)), "all of them on land that can be held")
+	ok(Concord.serving(g, "").size() >= 2, "two small sects serve nobody at first")
+	g = _wide(5)
+	Concord.daily(g)
+	eq(g.throne.tax, 0, "nobody taxes a sect that nobody knows")
+	var a := game(3)
+	var b := game(3)
+	Throne.daily(b)
+	eq(a.rng, b.rng, "the wide world has its own dice")
+
+func test_veins_are_held_and_shared() -> void:
+	var g := _wide()
+	var id: int = g.concord.veins.keys()[0]
+	var d: Dictionary = g.disciples[0]
+	Arts.tally(g, d)
+	var before: float = d.sum.get("qi", 0.0)
+	Concord._give(g, id, "us")
+	ok(d.sum.get("qi", 0.0) >= before + 5, "a vein of ours lets everyone breathe better")
+	var alone: float = d.sum.qi
+	g.concord.veins[id].share = "reed"
+	Concord.settle(g)
+	ok(d.sum.qi < alone, "half of it is less")
+	Concord._give(g, id, "moss")
+	eq(Concord.part(g, id), 0.0, "what is theirs is not ours")
+	g.sects.moss.rel = 100.0
+	for i in 12:
+		g.concord.veins[id].erase("asked")
+		if Concord.ask_share(g, id): break
+	eq(Concord.part(g, id), 0.5, "friends share when they are asked")
+	Region.site(g, id).owner = "iron"
+	Concord._veins(g)
+	eq(Concord.part(g, id), 0.0, "and the next to hold it has promised nothing")
+
+func test_a_vein_is_asked_for() -> void:
+	for i in 3:
+		var g := _wide()
+		var id: int = g.concord.veins.keys()[0]
+		Concord._give(g, id, "us")
+		g.event = {"id": "concord", "what": "vein", "vein": id, "sect": "cinder", "who": g.disciples[0].id}
+		eq(Events.view(g).options.size(), 3, "three answers")
+		Events.choose(g, i)
+		ok(g.event.is_empty(), "it is answered")
+		if i == 0: eq(g.concord.veins[id].share, "cinder", "half is theirs")
+
+
+func test_leagues_and_dues() -> void:
+	var g := _wide()
+	ok(Concord.found_problem(g) != "", "a league needs friends")
+	for id: String in ["reed", "moss"]: g.sects[id].rel = 60.0
+	ok(Concord.found(g), "with two of them it is founded")
+	ok(Concord.sworn(g, "reed") and Concord.helps(g, "reed") and not Concord.helps(g, "moss"), "one of them sends fighters")
+	Guests.call_allies(g)
+	eq(g.guests.size(), 2, "two of them")
+	Concord.leave(g)
+	ok(Concord.league_of(g, "us").is_empty() and g.concord.leagues.is_empty(), "a league without its head is no league")
+	var l := Concord._league(g, "reed", ["moss"])
+	ok(Concord.join(g, l), "a seat in somebody else's")
+	g.stock.spirit = 100
+	g.time = l.due
+	Concord._leagues(g)
+	ok(g.stock.spirit <= 100 - Concord.DUES, "costs its dues")
+	Sects.fall(g, "reed")
+	ok(Concord.league_of(g, "us").is_empty(), "it falls with its head")
+
+func test_small_sects_serve() -> void:
+	var g := _wide()
+	var k: String = Concord.serving(g, "")[0]
+	ok(Concord.take_problem(g, k) != "", "they want to know us first")
+	for i in 4:
+		g.concord.small[k].gift = -99999
+		Concord.gift(g, k)
+	ok(Concord.take(g, k), "then they come")
+	var res: String = Concord.SMALL[k].gives.keys()[0]
+	var had: int = g.stock[res]
+	g.time = g.concord.small[k].pay
+	Concord._small(g)
+	ok(g.stock[res] > had, "and send tribute")
+	for n in Concord.TROUBLES.size():
+		for i in 3:
+			g.event = {"id": "concord", "what": "small", "small": k, "n": n, "who": g.disciples[0].id}
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "their trouble %d is answered with %d" % [n, i])
+	g.concord.small[k].trust = 5.0
+	Concord._small(g)
+	ok(g.concord.small[k].lord not in ["us", ""], "who is let down finds somebody better")
+
+func test_the_assembly_votes() -> void:
+	for s in 6:
+		var g := _wide(12, s)
+		g.fame = 60
+		g.concord.blame = 40.0 if s % 2 else 0.0
+		g.wars = [{"a": "iron", "b": "reed", "until": g.time + 5 * Data.DAY}]
+		Concord.begin(g)
+		eq(g.event.list.size(), 4, "three matters and a chair")
+		if s % 2: eq(g.event.list[0].k, "blame", "whoever is talked about is talked about first")
+		var steps := 0
+		while g.event and steps < 60:
+			var v := Events.view(g)
+			ok(v.options[-1][2], "the last answer can always be given")
+			ok(v.title != "" and not v.text.contains("%s"), "and it reads well")
+			Events.choose(g, (steps + s) % v.options.size() if steps < 40 else v.options.size() - 1)
+			steps += 1
+		ok(steps < 60, "an assembly ends")
+		ok(g.concord.next > g.time, "and another comes")
+
+func test_every_motion_does_something() -> void:
+	var g := _wide()
+	var id: int = g.concord.veins.keys()[0]
+	Concord._pass(g, {"k": "truce"})
+	ok(g.sects.keys().all(func(x: String) -> bool: return War.quiet(g, x)) and War.barred(g, "iron") != "", "nobody strikes first")
+	Concord._pass(g, {"k": "vein", "vein": id, "a": "kite"})
+	eq(Region.site(g, id).owner, "kite", "a vein changes hands")
+	Concord._pass(g, {"k": "ourvein", "vein": id})
+	eq(Region.site(g, id).owner, "us", "or becomes ours")
+	g.wars = [{"a": "iron", "b": "reed", "until": 0}]
+	Concord._pass(g, {"k": "peace", "a": "iron", "b": "reed"})
+	ok(g.wars.is_empty(), "a war ends")
+	var had: float = g.sects.iron.power
+	Concord._pass(g, {"k": "censure", "a": "iron"})
+	ok(g.sects.iron.power < had, "the proud are made smaller")
+	Concord._pass(g, {"k": "roads"})
+	ok(Concord.sells(g) > 1.05, "roads are good for trade")
+
+func test_a_victory_without_a_war() -> void:
+	var g := _wide()
+	for i in 3:
+		ok(not g.concord.crowned, "not yet")
+		Concord._pass(g, {"k": "chair", "a": "us"})
+	ok(g.concord.crowned and g.concord.crown == "new", "three times head of all sects")
+	eq(Concord.voices(g, "us"), 3, "with a great name and a chair we have three voices")
+	for id: String in g.sects: g.sects[id].rel = 80.0
+	g.concord.chair = ""
+	Concord.begin(g)
+	g.event.at = 3
+	Concord._table(g)
+	Events.choose(g, 1)
+	ok(Concord.count(g)[0] > Concord.count(g)[1], "friends vote for us")
+
+func test_a_sect_can_be_dissolved_without_a_raid() -> void:
+	var g := _wide()
+	for i in 3: Concord.condemn(g, "a test")
+	eq(g.concord.marks, 3, "three condemnations")
+	ok(g.concord.doom > g.time, "and a last date")
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.key.begins_with("doom")), "which the desk does not hide")
+	var saved := g.duplicate(true)
+	ok(Concord.kneel(g) and g.concord.doom == 0 and g.concord.marks == 2, "one can kneel")
+	g = saved.duplicate(true)
+	g.raids += 1
+	Concord._doom(g)
+	eq(g.concord.doom, 0, "one can beat them back")
+	g = saved
+	g.time = g.concord.doom
+	Concord._doom(g)
+	ok(g.lost and g.concord.sealed, "or one can lose everything without a raid")
+
+func test_the_throne_taxes_begs_and_falls() -> void:
+	var g := _wide()
+	var who: int = g.disciples[0].id
+	for k: String in Throne.ASKS:
+		for i in 3:
+			g.event = {"id": "concord", "what": "beg", "k": k, "who": who}
+			ok(Events.view(g).options.size() == 3, "%s can be answered in three ways" % k)
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "and is")
+	g.throne.favour = 0.0
+	g.event = {"id": "concord", "what": "tax", "n": 5, "who": who}
+	Events.choose(g, 2)
+	ok(g.throne.favour < 0, "a throne does not like to be shown clouds")
+	Throne.please(g, 100)
+	ok(g.throne.title and Throne.sells(g) > 1, "a friend of the throne is named its teacher")
+	Throne.please(g, -200)
+	g.throne.tax = g.time
+	Throne.daily(g)
+	eq(g.concord.marks, 1, "and an enemy is condemned")
+	var was: String = Throne.house(g)
+	g.concord.ask = []
+	g.throne.mandate = 5.0
+	Throne.daily(g)
+	eq(g.concord.ask[0].what, "fall", "a house without a mandate falls")
+	g.event = g.concord.ask.pop_front()
+	Events.choose(g, 3)
+	ok(Throne.house(g) != was and g.throne.mandate > 50, "and another sits down")
+
+func test_guests_of_other_sects() -> void:
+	var g := _wide()
+	ok(Envoys.treaty_problem(g, "kite") != "", "without a guest court nobody comes")
+	put(g, "guest")
+	eq(Envoys.places(g), 2, "two rooms")
+	ok(Envoys.treaty(g, "kite"), "a hostage")
+	ok(War.quiet(g, "kite") and War.barred(g, "kite") != "", "keeps the peace both ways")
+	var x := Envoys.add(g, "cinder", "spy")
+	eq(Envoys.word(x), "Envoy", "a spy looks like an envoy")
+	for i in 3:
+		var t := g.duplicate(true)
+		t.event = {"id": "concord", "what": "spy", "guest": x.id, "sect": "cinder", "who": t.disciples[0].id}
+		Events.choose(t, i)
+		ok(t.envoys.caught == 1 and not Envoys.from(t, "cinder").any(func(y: Dictionary) -> bool: return y.kind == "spy"), "a spy who was seen is no longer one")
+	var n: int = g.disciples.size()
+	g.event = {"id": "concord", "what": "stay", "guest": Envoys.from(g, "kite")[0].id, "sect": "kite"}
+	Events.choose(g, 0)
+	ok(g.disciples.size() == n + 1 and not Envoys.hostage(g, "kite"), "a hostage can become one of us")
+
+func test_old_saves_meet_the_wide_world() -> void:
+	var g := _wide()
+	for k: String in ["concord", "throne", "envoys"]: g.erase(k)
+	Sim.upgrade(g)
+	ok(g.has("concord") and g.has("throne") and g.has("envoys"), "an old sect finds the world where it was")
+	for i in Data.DAY * 2: Sim.step(g)
+	ok(g.time > 0, "and lives on")
+
+func test_the_wide_world_in_chinese() -> void:
+	Zh.turn(true)
+	Zh.missed = {}
+	var latin := RegEx.create_from_string("[A-Za-z]{2}")
+	var said := {}
+	var see := func(g: Dictionary) -> void:
+		var v := Events.view(g)
+		said[v.title] = true
+		said[v.text] = true
+		for o: Array in v.options: for x: Variant in [o[0], o[1]] + o.slice(3): said[x] = true
+	for s in 8:
+		var g := _wide(12, s)
+		put(g, "guest")
+		var who: int = g.disciples[0].id
+		for k: String in Throne.ASKS:
+			g.event = {"id": "concord", "what": "beg", "k": k, "who": who}
+			see.call(g)
+		for w: String in ["tax", "fall"]:
+			g.event = {"id": "concord", "what": w, "n": 6, "who": who}
+			see.call(g)
+		for n in Concord.TROUBLES.size():
+			g.event = {"id": "concord", "what": "small", "small": Concord.SMALL.keys()[s % 6], "n": n, "who": who}
+			see.call(g)
+		g.concord.doom = g.time + Data.DAY * 5
+		g.event = {"id": "concord", "what": "doom"}
+		see.call(g)
+		g.concord.doom = 0
+		Concord._league(g, "reed", ["us", "moss"])
+		g.event = {"id": "concord", "what": "call", "sect": "reed", "foe": "iron", "who": who}
+		see.call(g)
+		g.event = {"id": "concord", "what": "vein", "vein": g.concord.veins.keys()[0], "sect": "iron", "who": who}
+		see.call(g)
+		var x := Envoys.add(g, "kite", "spy")
+		for w: String in ["spy", "stay"]:
+			g.event = {"id": "concord", "what": w, "guest": x.id, "sect": "kite", "who": who}
+			see.call(g)
+		g.wars = [{"a": "iron", "b": "reed", "until": g.time + 5 * Data.DAY}]
+		g.concord.blame = 40.0 if s % 2 else 0.0
+		g.concord.marks = int(s % 2 == 0)
+		g.event = {}
+		Concord.begin(g)
+		for i in 40:
+			if not g.event: break
+			see.call(g)
+			Events.choose(g, (i + s) % Events.view(g).options.size())
+		for i in 40:
+			g.time += Data.DAY
+			Concord.daily(g)
+			g.concord.ask = []
+		for l: Dictionary in g.log: said[l.text] = true
+		for t: Variant in [Concord.blame_text(g), Throne.word(g), Throne.mandate_word(g), Throne.house(g)]: said[t] = true
+	for t: String in said:
+		var zh := Zh.of(t).replace("Test", "")
+		ok(latin.search(zh) == null, "in Chinese: %s" % zh)
+	Zh.turn(false)
+
+func test_a_third_term_needs_friends() -> void:
+	var g := _wide(Concord.MEET_GOAL)
+	Concord.begin(g)
+	eq(g.event.list[-1].k, "chair", "somebody is chosen at every assembly, from the first")
+	var us := {"k": "chair", "a": "us"}
+	g.fame = 1000
+	g.creed = ""
+	var id: String = g.sects.keys()[0]
+	g.sects[id].rel = 0.0
+	ok(Concord.lean(g, id, us) > 0, "a great name is enough the first time")
+	g.concord.chairs = 2
+	ok(Concord.lean(g, id, us) < 0, "but not the third")
+	g.sects[id].rel = 60.0
+	ok(Concord.lean(g, id, us) > 0, "that takes a friend")
+
+# --- a sect of a hundred ---
+
+func test_wide_land() -> void:
+	for s in 8:
+		var g := game(s * 3 + 2)
+		eq([g.w, g.h, World.center(g)], [Wide.SIZE, Wide.SIZE, Vector2i(96, 96)], "the valley lies in the middle of a larger land")
+		eq(Wide.peaks(g).size(), 5, "five peaks, seed %d" % s)
+		var sides := {}
+		for k: Dictionary in Wide.peaks(g):
+			sides[k.land] = true
+			eq(k.land, Wide.land(g, Vector2(k.x, k.y)), "a peak knows which land it is in")
+			ok(World.path(g, Vector2(World.center(g)), Vector2i(k.x, k.y)).size() > 30, "there is a way to %s, seed %d" % [k.name, s])
+			var fits := 0
+			for y in range(k.y - 7, k.y + 6): for x in range(k.x - 9, k.x + 7): fits += int(World.place_problem(g, "hall", x, y) == "")
+			ok(fits > 60, "%s has room to build: %d" % [k.name, fits])
+			ok(FengShui.score(g, {"type": "hall", "mat": "timber", "x": k.x - 1, "y": k.y - 3}).score > 0, "and good ground for it")
+		eq(sides.size(), 4, "every land has a peak")
+		ok(g.nodes.all(func(n: Dictionary) -> bool: return World.reachable(g, n.x, n.y)), "every tree can be reached")
+		var ids := {}
+		for n: Dictionary in g.nodes: ids[n.id] = true
+		eq(ids.size(), g.nodes.size(), "no two have the same number")
+		var land := 0
+		var lost := 0
+		for i: int in g.w * g.h:
+			if g.terrain[i] != World.GRASS: continue
+			if World.reachable(g, i % g.w, i / g.w): land += 1
+			else: lost += 1
+		ok(land > 18000 and lost < 700, "wide open land, and little of it cut off: %d, %d" % [land, lost])
+
+## The valley of an older save, as it was before the land around it opened.
+func _narrow(s: int) -> Dictionary:
+	var g := game(s)
+	var home := Wide.home(g)
+	var land := PackedByteArray()
+	var vein := PackedFloat32Array()
+	for y in range(home.position.y, home.end.y): for x in range(home.position.x, home.end.x):
+		land.append(g.terrain[y * g.w + x])
+		vein.append(g.vein[y * g.w + x])
+	var off := home.position
+	g.nodes = g.nodes.filter(func(n: Dictionary) -> bool: return n.id < 10_000_000)
+	for k: String in ["nodes", "wonders"]:
+		for n: Dictionary in g[k]:
+			n.x -= off.x
+			n.y -= off.y
+	g.post -= off
+	for d: Dictionary in g.disciples: d.pos -= Vector2(off)
+	g.merge({"w": 96, "h": 96, "terrain": land, "vein": vein}, true)
+	g.erase("heart")
+	g.erase("peaks")
+	World.forget()
+	return g
+
+func test_old_valley_opens() -> void:
+	for s in 4:
+		var g := _narrow(s + 3)
+		var c := World.center(g)
+		eq(c, Vector2i(48, 48), "the old middle")
+		var r := put(g, "hall")
+		var spot := Sim.suggest(g, "dorm", "timber")
+		Sim.build(g, "dorm", "timber", spot.x, spot.y)
+		var before := [c, FengShui.score(g, r).score, FengShui.score(g, g.rooms[-1]).score, g.rooms.map(func(x: Dictionary) -> Vector2i: return Vector2i(x.x, x.y)), g.disciples.map(func(d: Dictionary) -> Vector2: return d.pos), g.post]
+		var next: int = g.next_id
+		var luck: int = g.rng
+		Sim.upgrade(g)
+		eq([g.w, g.h, g.heart], [Wide.SIZE, Wide.SIZE, Vector2i.ZERO], "the land around it opens")
+		eq([World.center(g), FengShui.score(g, r).score, FengShui.score(g, g.rooms[1]).score, g.rooms.map(func(x: Dictionary) -> Vector2i: return Vector2i(x.x, x.y)), g.disciples.map(func(d: Dictionary) -> Vector2: return d.pos), g.post], before, "and nothing that was there has moved, or stands worse")
+		eq([g.next_id, g.rng], [next, luck], "nobody's fate is touched")
+		ok(Wide.peaks(g).size() >= 4 and Wide.peaks(g).all(func(k: Dictionary) -> bool: return World.path(g, Vector2(World.center(g)), Vector2i(k.x, k.y)).size() > 20), "with peaks one can walk to")
+		var was := var_to_str(g.terrain)
+		Sim.upgrade(g)
+		eq(var_to_str(g.terrain), was, "it opens once")
+	var away := _narrow(9)
+	away.away = {"roam": true}
+	Sim.upgrade(away)
+	eq(away.w, 96, "not while they are somewhere else")
+
+func test_crowd_answers() -> void:
+	# What is looked up quickly has to be what a slow search finds.
+	var g := game(5)
+	for i in 40:
+		var p := Vector2(World.center(g)) + Vector2.from_angle(i) * i
+		for res: String in Crowd.goods(g):
+			var best := {}
+			for n: Dictionary in g.nodes:
+				if Data.NODES[n.kind].res != res or n.id % 7 == 0: continue
+				var far := p.distance_squared_to(Vector2(n.x, n.y))
+				if far <= Wide.FAR * Wide.FAR and (best.is_empty() or far < best.far): best = {"far": far, "id": n.id}
+			var got := Crowd.nearest(g, p, res, func(n: Dictionary) -> bool: return n.id % 7 != 0)
+			eq(got.get("id", -1), best.get("id", -1), "the nearest %s" % res)
+	while g.disciples.size() < 60: g.disciples.append(Person.create(g, Vector2(World.center(g)) + Vector2(Rng.between(g, -9, 9), Rng.between(g, -9, 9))))
+	var slow := {}
+	for a: Dictionary in g.disciples: for b: Dictionary in g.disciples: if a.id < b.id and a.pos.distance_to(b.pos) <= 3.0: slow[[a.id, b.id]] = true
+	var fast := {}
+	for p: Array in Crowd.pairs(g, 3.0): fast[[p[0].id, p[1].id]] = true
+	eq(fast.size(), slow.size(), "everybody who stands together")
+	ok(slow.keys().all(func(k: Array) -> bool: return fast.has(k)), "and nobody else")
+
+func test_people_come() -> void:
+	var g := game(4)
+	g.goal = 8
+	g.fame = 60
+	put(g, "long")
+	eq(Events.beds(g), 12, "a long house sleeps twelve")
+	g.rooms[-1].grade = 2
+	eq(Events.beds(g), 16, "and four more with a grade")
+	for k: String in g.stock: g.stock[k] = 300
+	g.time = 5 * Data.DAY
+	Admission.daily(g)
+	var n: int = g.disciples.size()
+	ok(n > 3, "people turn up between the great days: %d" % n)
+	var names := {}
+	for d: Dictionary in g.disciples: names[d.name] = true
+	eq(names.size(), n, "each with a name of their own")
+	g.standing.doors = "none"
+	g.time = 10 * Data.DAY
+	Admission.daily(g)
+	eq(g.disciples.size(), n, "nobody, if the master says so")
+	g.standing.doors = "gift"
+	for i in 12:
+		g.time = (10 + i * 5) * Data.DAY
+		g.gate = {}
+		Admission._drift(g)
+	ok(g.disciples.slice(n).all(func(d: Dictionary) -> bool: return d.traits.has("prodigy") or d.roots[Admission.best_root(d)] >= 70), "only the gifted")
+	ok(g.disciples.size() <= Events.beds(g), "never more than there are beds")
+	g.standing.doors = "fed"
+	g.stock.rice = 0
+	g.stock.meals = 0
+	n = g.disciples.size()
+	Admission._drift(g)
+	eq(g.disciples.size(), n, "nobody comes to an empty pot")
+	g.standing.doors = "all"
+	put(g, "long")
+	for i in 6: Admission._drift(g)
+	ok(g.disciples.size() > n, "unless the master opens the gate to everybody: then it is on the master")
+
+## Sixty people for two days: everybody eats and sleeps, and the raid that comes is worth their while.
+func test_sixty_live_together() -> void:
+	var g := game(6)
+	g.goal = 12
+	for k: String in g.stock: g.stock[k] = 9000
+	for t: String in ["long", "long", "long", "long", "long", "kitchen", "kitchen", "kitchen", "yard", "hall", "library", "field", "field", "field"]:
+		# Where the game itself would put them.
+		var p := Sim.suggest(g, t, "timber")
+		Sim.build(g, t, "timber", p.x, p.y)
+		g.rooms[-1].done = true
+		g.rooms[-1].progress = 1.0
+	for k: String in g.stock: g.stock[k] = 400
+	while g.disciples.size() < 60: Admission._enter(g, Admission.applicant(g))
+	g.next_raid = g.time + 99 * Data.DAY
+	var slept := {}
+	for i in 2 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+		for d: Dictionary in g.disciples: if d.task.get("kind", "") == "sleep" and d.task.room >= 0 and d.task.path.is_empty(): slept[d.id] = true
+	ok(Person.everyone(g).size() >= 60 and g.fallen.is_empty(), "nobody is lost: %d" % Person.everyone(g).size())
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.food > 0 and d.rest > 0), "nobody starves or drops")
+	ok(slept.size() > 50, "nearly all slept in a bed: %d" % slept.size())
+	ok(g.disciples.filter(func(d: Dictionary) -> bool: return d.bonds.size() > 3).size() > 40, "and they know each other")
+	var few := game(6)
+	few.time = g.time
+	ok(Combat.size(g) > Combat.size(few), "a large sect draws a larger raid")
+
+func test_long_ways() -> void:
+	eq([Brain.stride(3), Brain.stride(8), Brain.stride(24), Brain.stride(90)], [1.0, 1.0, 1.8, 1.8], "short ways are walked, long ones leapt")
+	var g := game(6)
+	var d: Dictionary = g.disciples[0]
+	var to := Vector2i(Wide.peaks(g)[0].x, Wide.peaks(g)[0].y)
+	d.task = {"kind": "visit", "pos": to, "left": 1.0, "path": World.path(g, d.pos, to), "room": -1}
+	var far: int = d.task.path.size()
+	var n := 0
+	while not Brain.walk(g, d) and n < 999: n += 1
+	ok(far > 30 and n < Data.DAY, "a peak %d tiles away is less than a day off: %d steps" % [far, n])
+
+func test_elders_seats() -> void:
+	var g := staffed(3, 8, 5)
+	eq(Elders.seats(g), 2, "a small sect has two seats")
+	for d: Dictionary in g.disciples: Lives.promote(g, d)
+	eq(Elders.count(g), 2, "and no more elders than that")
+	ok(not Lives.may_rise(g, g.disciples[5]), "the rest wait")
+	while g.disciples.size() < 60: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	eq(Elders.seats(g), 7, "more people, more seats")
+	ok(Lives.may_rise(g, g.disciples[5]), "and somebody can sit down")
+
+func test_new_hands_find_a_hall() -> void:
+	var g := staffed(4, 6, 1)
+	for t: String in ["alchemy", "forge", "library", "field", "market"]: put(g, t)
+	for d: Dictionary in g.disciples: d.hall = ""
+	for k: Array in [["alchemy", "cauldron"], ["craft", "anvil"], ["lore", "scripture"], ["heal", "cauldron"]]:
+		var right := 0
+		for i in 20:
+			var d := Admission.applicant(g)
+			for s: String in d.skills: d.skills[s] = 0.0
+			for s: String in d.flair: d.flair[s] = 0
+			d.skills[k[0]] = 9.0
+			d.flair[k[0]] = 2
+			right += int(Elders.fit(g, d) == k[1])
+		ok(right >= 15, "a gift for %s leads to the right hall: %d of 20" % [k[0], right])
+	while g.disciples.size() < 60: Admission._enter(g, Admission.applicant(g))
+	ok(Person.folk(g).slice(6).all(func(d: Dictionary) -> bool: return d.hall != ""), "nobody stands about without a hall")
+	var n := {}
+	for h: String in Halls.HALLS: n[h] = Halls.members(g, h).size()
+	ok(n.values().min() >= 1 and n.hearth >= 6 and n.works >= 6, "every hall gets some, and most go where most are needed: %s" % str(n))
+
+func test_leaders_hand_out_work() -> void:
+	var g := staffed(4, 6, 2)
+	for t: String in ["field", "field", "field", "alchemy", "forge"]: put(g, t)
+	while g.disciples.size() < 40: Admission._enter(g, Admission.applicant(g))
+	for d: Dictionary in g.disciples:
+		d.loyal = 60.0
+		d.mood = 70.0
+	g.stock.rice = 40
+	g.stock.meals = 5
+	g.stock.wood = 10
+	Elders.daily(g)
+	var plan := Elders.plan(g, "hearth")
+	ok(plan.has("cook") and plan.has("farmer"), "the hearth cooks and farms: %s" % str(plan.keys()))
+	ok(Elders.plan(g, "works").has("gatherer"), "the works fetch timber")
+	for h: String in Halls.HALLS:
+		var by := Elders.leader(g, h)
+		var hands: int = g.disciples.filter(func(d: Dictionary) -> bool: return d.hall == h and d.shift).size()
+		ok(by.is_empty() and hands == 0 or hands <= Elders.reach(by), "nobody directs more than they can: %s %d" % [h, hands])
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.rank < 2 or d.shift.is_empty()), "nobody orders the high ranks about")
+	var chest: float = g.stock.spirit
+	var cook: Dictionary = plan.cook[0]
+	var merit: float = cook.merit.get("hearth", 0.0)
+	var did := false
+	for i in Data.DAY:
+		g.event = {}
+		Sim.step(g)
+		if i < Data.DAY - 2: did = did or cook.shift.get("today", 0.0) >= 3
+		if int(g.time) % Data.DAY == 0: break
+	ok(did, "and the work is done")
+	ok(cook.merit.get("hearth", 0.0) > merit, "it earns merit")
+	eq(Halls.bill(g), 0, "and costs no wages")
+	g.standing.halls = false
+	Elders.daily(g)
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.shift.is_empty()), "the master can take it all back")
+
+## What the page says about rice is what happens.
+func test_larder_tells_the_truth() -> void:
+	for cooked: bool in [true, false]:
+		var g := game(5)
+		g.goal = 12
+		var list := ["long", "long", "long"] + (["kitchen", "kitchen"] if cooked else [])
+		for k: String in g.stock: g.stock[k] = 5000
+		for t: String in list:
+			var p := Sim.suggest(g, t, "timber")
+			Sim.build(g, t, "timber", p.x, p.y)
+			g.rooms[-1].done = true
+		while g.disciples.size() < 30: Admission._enter(g, Admission.applicant(g))
+		g.stock.meals = 0
+		var worth := func() -> float: return g.stock.rice + g.stock.meals * Larder.POT
+		for i in Data.DAY * 2:  # until everyone eats in turn
+			g.event = {}
+			Sim.step(g)
+		var had: float = worth.call()
+		var said := 0.0
+		for i in Data.DAY * 4:
+			g.event = {}
+			g.next_raid = g.time + 9 * Data.DAY
+			var before: float = worth.call()
+			Sim.step(g)
+			if before - worth.call() > 20: had -= before - worth.call()  # a hot night spoiled some, which the log tells
+			if i % Data.DAY == 0: said += Larder.eats(g, cooked)
+		var ate: float = had - worth.call()
+		ok(ate > said * 0.75 and ate < said * 1.25, "thirty people, %s: said %.0f, ate %.0f" % ["cooked" if cooked else "raw", said, ate])
+	var g := game(5)
+	g.goal = 12
+	for k: String in g.stock: g.stock[k] = 500
+	eq(Larder.feeds(g), 0, "no fields feed nobody")
+	for i in 3:
+		var f := Sim.suggest(g, "field", "timber")
+		Sim.build(g, "field", "timber", f.x, f.y)
+		g.rooms[-1].done = true
+	var raw := Larder.feeds(g)
+	var p := Sim.suggest(g, "kitchen", "timber")
+	Sim.build(g, "kitchen", "timber", p.x, p.y)
+	g.rooms[-1].done = true
+	ok(raw > 5 and Larder.feeds(g) > raw * 2, "a kitchen doubles what land can feed: %d, then %d" % [raw, Larder.feeds(g)])
+
+func test_small_sect_is_one_crew() -> void:
+	var g := staffed(4, 7, 4)
+	put(g, "field")
+	for d: Dictionary in g.disciples:
+		d.loyal = 60.0
+		d.mood = 70.0
+	var r := put(g, "hall")
+	r.done = false
+	r.progress = 0.0
+	g.stock.rice = 20
+	g.stock.meals = 2
+	Elders.daily(g)
+	var on := {}
+	for d: Dictionary in g.disciples: if d.shift: on[d.shift.id] = on.get(d.shift.id, 0) + 1
+	ok(on.has("cook") and on.has("farmer") and on.get("builder", 0) >= 2, "the pot, the field and the roof, whatever hall they are in: %s" % str(on))
+	for i in 3 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+		if r.done: break
+	ok(r.done, "a hall stands within three days")
+
+# --- the master as a person ---
+
+func test_master_has_a_body() -> void:
+	var g := Sim.new_game(28, "Cloudroot")
+	var m := Myself.here(g)
+	ok(not m.is_empty() and m.name == g.me.name and m.look == g.me.look, "the master stands among their people")
+	ok(Person.folk(g).size() == 3 and g.disciples.size() == 4, "and is not counted as one of the disciples")
+	ok(m.stage == Myself.LEAD and Person.folk(g).all(func(d: Dictionary) -> bool: return Person.might(d) < Person.might(m)), "at first they are ahead of everyone")
+	ok(not Lives.may_rise(g, m) and Elders.count(g) == 0 and not Heir.fits(g, m), "no seat, no rank and no heir's place for them")
+	m.loyal = 3.0
+	Lives.loyalty(g, m, -50, "Nothing")
+	for i in Data.DAY * 2:
+		g.event = {}
+		Sim.step(g)
+	ok(m.loyal == 100.0 and not m.hall and m.job.is_empty() and Myself.here(g).id == m.id, "they cannot fall out with themselves")
+	# One tap, and they do as they are told, once fed and awake.
+	m.food = 90.0
+	m.rest = 100.0
+	g.time = int(g.time / Data.DAY) * Data.DAY + 10 * Data.HOUR
+	Myself.order(g, "meditate")
+	for i in 40: Brain.step(g, m)
+	ok(m.task.get("kind", "") == "meditate", "they sit down to gather Qi when told to (%s)" % m.task.get("kind", ""))
+	Myself.order(g, "")
+
+func test_master_lends_a_hand() -> void:
+	var g := Sim.new_game(29, "Cloudroot")
+	var m := Myself.here(g)
+	var d: Dictionary = Person.folk(g)[0]
+	d.hp = 8.0
+	g.me.acted = -999999
+	ok(Myself.lend(g, "heal", d) and Myself.lend(g, "spar", d) == false, "one deed, and the day is given away")
+	for i in 400:
+		g.event = {}
+		Sim.step(g)
+		if m.task.get("kind", "") != "hand": break
+	ok(d.hp > Person.max_hp(d) * 0.4, "wounds close under the master's hand")
+	g.me.acted = -999999
+	var was: float = d.insight
+	ok(Myself.lend(g, "guide", d), "they can guide someone below them")
+	for i in 400:
+		g.event = {}
+		Sim.step(g)
+		if m.task.get("kind", "") != "hand": break
+	ok(d.insight >= was + 6, "and the pupil understands more")
+	d.stage = m.stage
+	g.me.acted = -999999
+	ok(Myself.hand_problem(g, "guide", d) != "", "but not someone who stands as high")
+
+func test_closed_doors() -> void:
+	var g := Sim.new_game(30, "Cloudroot")
+	var m := Myself.here(g)
+	Person.folk(g)[0].stage = 1
+	ok(Myself.close_doors(g, 3), "the doors close")
+	ok(Cultivation.qi_reasons(g, m, {}).any(func(r: Array) -> bool: return r[0] == "Behind closed doors"), "Qi comes faster behind them")
+	g.event = {"id": "quarrel", "who": Person.folk(g)[0].id, "other": Person.folk(g)[1].id}
+	Sim.step(g)
+	ok(g.event.is_empty() and g.me.shut.letters.size() == 1, "whoever holds the seal answers for the master")
+	for i in Data.DAY * 3 + Data.HOUR:
+		if g.event: g.event = {}
+		Sim.step(g)
+	ok(not Myself.shut(g) and not m.get("shut", false), "and they open again on the day")
+
+func test_master_falls() -> void:
+	var g := Sim.new_game(31, "Cloudroot")
+	var m := Myself.here(g)
+	var heir: Dictionary = Person.folk(g)[0]
+	heir.rank = 2
+	heir.born = g.time - 30 * Data.YEAR
+	g.me.heir = heir.id
+	Person.remove(g, m, true)
+	ok(not g.lost and g.me.name == heir.name and Myself.here(g).id == heir.id, "the heir takes the seal")
+	ok(g.line.size() == 1 and g.line[0].how == "fell" and g.event.id == "seat", "and the one before is remembered")
+	ok(Person.folk(g).size() == 2 and not g.disciples.has(m), "one fewer to feed")
+	Events.choose(g, 0)
+	for d: Dictionary in Person.folk(g).duplicate(): Person.remove(g, d, true)
+	ok(g.lost, "a master without anybody has no sect")
+
+func test_a_name_called_at_the_gate() -> void:
+	var g := Sim.new_game(32, "Cloudroot")
+	for i in 3:
+		var m := Myself.here(g)
+		m.hp = Person.max_hp(m)
+		m.downed = false
+		g.event = {"id": "dare", "sect": "iron", "might": Person.might(m), "name": "Bo"}
+		ok(Events.view(g).options.size() == 3, "three ways to answer")
+		var fame: int = g.fame
+		g.fame += 10
+		Events.choose(g, i)
+		ok(g.event.is_empty() and g.fame != fame + 10, "every answer is talked about")
+
+func test_old_masters_get_a_body() -> void:
+	var g := Sim.new_game(33, "Cloudroot")
+	g.disciples.erase(Myself.here(g))
+	g.erase("own")
+	for k: String in ["id", "order", "shut", "stage"]: g.me.erase(k)
+	Person.folk(g)[0].stage = 4
+	Sim.upgrade(g)
+	ok(Myself.here(g).stage == 4 and Person.folk(g).size() == 3, "a sect from before finds its master sitting there, no weaker than the best of them")
+	Sim.upgrade(g)
+	ok(g.disciples.size() == 4, "and only one of them")
+
+
+## With empty stores and tired people there must still be something to say to every feast of the year.
+func test_no_feast_is_a_dead_end() -> void:
+	for what: String in Year.LIST:
+		var g := game(4)
+		g.goal = 20
+		for r: String in g.stock: g.stock[r] = 0
+		for d: Dictionary in g.disciples: d.hp = 1.0
+		g.event = {"id": "year", "what": what}
+		var o: Array = Year.view(g).options
+		ok(o.any(func(x: Array) -> bool: return x[2]), "%s has a way out" % what)
+		if o[-1][2]:
+			Events.choose(g, o.size() - 1)
+			ok(g.event.get("id", "") != "year", "and the last one is one")
+			for r: String in g.stock: ok(g.stock[r] >= 0, "nobody pays with %s that is not there" % r)

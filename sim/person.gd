@@ -67,6 +67,10 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 			return d
 	return {}
 
+## Those at home who answer to the master, which is everybody but the master.
+static func folk(g: Dictionary) -> Array:
+	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.get("me", false))
+
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
 	var out: Array = g.disciples + g.get("away", {}).get("disciples", [])
@@ -156,6 +160,7 @@ static func mood_reasons(d: Dictionary) -> Array:
 	if sum(d, "mood") >= 1: out.append(["Good things about them", int(sum(d, "mood"))])
 	if d.demon >= 40: out.append(["An inner demon stirs", int(d.demon * -0.15)])
 	if d.feud >= 0: out.append(["A feud", -5])
+	if d.get("faithful", 0): out.append(["What this sect believes", d.faithful])
 	if d.get("severed", ""): out.append(["Half of them is gone", -4])
 	out.append_array(d.get("court", {}).get("mood", []))
 	for m: Dictionary in d.moodlets:
@@ -189,20 +194,23 @@ static func click(a: Dictionary, b: Dictionary) -> float:
 
 ## Called once an hour: people who share a place grow closer, or don't.
 static func mingle(g: Dictionary) -> void:
-	var n: int = g.disciples.size()
-	for i in n:
-		for j in range(i + 1, n):
-			var a: Dictionary = g.disciples[i]
-			var b: Dictionary = g.disciples[j]
-			if a.pos.distance_to(b.pos) > 3.0 or a.downed or b.downed:
-				continue
-			var v := click(a, b) * 0.8 - 0.2 + Zodiac.warmth(a, b)
-			if Climate.strain(a) > 4 and Climate.strain(b) > 4: v -= 0.25  # heat shortens tempers
-			for t: Dictionary in [a, b]:
-				v += 0.02 * Stats.edge(t, "grace")
-				if t.traits.has("warm"): v += 0.35
-				if t.traits.has("proud"): v -= 0.3
-			_bond(g, a, b, v)
+	var own := {}
+	# Among many, a quarter of the pairs is looked at each hour, for four hours at once.
+	var part := 4 if Crowd.many(g) else 1
+	var turn := int(g.time / Data.HOUR) % part
+	for p: Array in Crowd.pairs(g, 3.0):
+		var a: Dictionary = p[0]
+		var b: Dictionary = p[1]
+		if a.downed or b.downed or (int(a.id) + int(b.id)) % part != turn: continue
+		for t: Dictionary in p:
+			if not own.has(t.id): own[t.id] = [Climate.strain(t) > 4, 0.02 * Stats.edge(t, "grace"), 0.35 if t.traits.has("warm") else 0.0, -0.3 if t.traits.has("proud") else 0.0]
+		var v := click(a, b) * 0.8 - 0.2 + Zodiac.warmth(a, b)
+		if own[a.id][0] and own[b.id][0]: v -= 0.25  # heat shortens tempers
+		for t: Dictionary in p:
+			v += own[t.id][1]
+			v += own[t.id][2]
+			v += own[t.id][3]
+		_bond(g, a, b, v * part)
 
 static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
 	var old: float = a.bonds.get(b.id, 0.0)
@@ -225,6 +233,14 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	if d.get("me", false):
+		# On the road somebody always finds the master in time.
+		if died and Roam.on(g):
+			d.merge({"hp": 1.0, "downed": true}, true)
+			return
+		# The seat does not stay empty: somebody takes it, or it is over.
+		if not Heir.succeed(g, "fell" if died else "aside"): g.lost = true
+		return
 	Kin.gone(g, d, died)
 	Lineage.gone(g, d, died)
 	g.disciples.erase(d)
@@ -250,5 +266,5 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 		if died and d.id in [o.partner, o.master]: o.demon = minf(100, o.demon + 30)
 	if died:
 		g.fallen.append(d.name)
-	if everyone(g).is_empty():
+	if everyone(g).all(func(o: Dictionary) -> bool: return o.get("me", false)):
 		g.lost = true

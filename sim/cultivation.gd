@@ -20,8 +20,9 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		var s: int = FengShui.score(g, room).score
 		if s: out.append(["Hall feng shui", s])
 		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
+		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
 		if law:
-			var h := FengShui.harmony(FengShui.element(room.type, room.mat), Data.LAWS[law].el)
+			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
 			if h: out.append(["Hall element and law", h])
 		for o: Dictionary in g.disciples:
 			if o.id != d.id and o.task.get("room", -1) == room.id:
@@ -39,6 +40,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if worn: out.append(["Gear and beast", int(worn)])
 	if d.core and Data.CORES[d.core][2]: out.append(["%s core" % d.core, Data.CORES[d.core][2]])
 	if Flags.flow(g, d.pos): out.append([Flags.PATTERNS.spring.name, Flags.flow(g, d.pos)])
+	if d.get("shut", false): out.append(["Behind closed doors", Myself.DEEP])
 	if d.get("severed", ""): out.append(["A bond cut in two", -6])
 	if d.get("toxin", 0.0) >= 15: out.append(["Pill poison", -int(d.toxin * 0.5)])
 	out.append_array(Court.qi(g, d))

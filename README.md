@@ -9,22 +9,26 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v0.25.0`)
+## Latest Release (`v0.29.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-0.25.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.25.0/Cloudroot-0.25.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.25.0/Cloudroot-0.25.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-0.29.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v0.29.0/Cloudroot-0.29.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v0.29.0/Cloudroot-0.29.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v0.29.0, laid-out grounds 宗门规制**: Choose one of nine plans for the whole sect, from one long way to a ring of eight sides, water gardens, a fortress or a phoenix with its wings spread. The plan lies on the ground as gold lines, your halls can move into it by themselves, and good order brings luck, joy and people. Or build wherever you please and be judged by your own design.
+- **v0.28.0, a sect of a hundred 百人宗门**: You walk the grounds yourself, with stats, gear and wounds, and guide, heal and spar with your own hands. The valley is four times as large, people come between the great days, halls lead themselves, and the great hall wears what the sect believes;
+- **v0.27.0, the wide world 天下大势**: Three great spirit veins that every sect wants, leagues with dues, six small sects that look for a lord, and a mortal throne that taxes, begs and falls. Every thirty days all sects sit down and vote. Lead them three times and the game is won without a war; be condemned three times and it is lost without a raid.
+- **v0.26.0, ways of a sect 道统**: Swear to up to three of twelve beliefs, laid out by chance and by what a sect has done. Each changes a rule, wants a building, draws its own kind of people, and is put to the test. Found a sword sect that lives by its duels, a sect of beasts in human form, a temple of incense, or start on the demonic way.
+- **v0.25.1, specialty rooms 五行秘室**: Things full of one element are goods like any other, and the ingredients of nineteen specialty rooms that take an element and do their work much better. They can be set down in a room as they are for a weaker turn. Six legendary anchors do it in full, and more.
 - **v0.25.0, teacher and pupil 师承**: Every teacher leaves a manner on their pupils, and half of it on theirs, so a fighter shows who taught their teacher. A teaching hall where each hearer hears something else, lines with a family tree, and peaks of their own with banners, wishes and a contest.
 - **v0.24.0, the will of heaven 天道**: Choose who watches over a sect: a heaven that is constant, one that rests, or one that throws dice. Nine heavens to climb after a first win, two dials for growth and enemies, and eight letters that give a friend the same valley.
 - **v0.23.0, four guardians and twelve signs 四象生肖**: Everyone is born under a sign, twelve jades lie somewhere in the world, and four guardians look in, each in its own season, each with a trial of its own.
-- **v0.22.3, light on its feet 身轻如燕**: Pages open two to four times faster in Chinese, the valley asks half as much of the phone for every picture, and it stops at sixty pictures a second to stay cool.
 - **v0.22.2, a lighter pack 行囊**: Three save places, and sects that can be copied to a file. A handbook 万法阁 that opens beside any name you hold a finger on, deeds 功绩 across all games, livelier first days, somebody to keep the desk, and one tap to arm or call everyone.
 - **v0.22.1, a careful start**: If the game closes by itself, the next start leaves out sound, the language model and the finer lights, offers earlier saves, and has a report to copy.
 - **v0.22.0, the long scroll 长卷**: One of seven enemies is drawn by chance, and nobody tells you which. Five chapters with scenes drawn from a pool, clues to work out who it is, a card of fate after each chapter, five endings, and something for the next sect in every one of them. Can be left out for a game as before.

@@ -96,7 +96,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"boats":
 			var us := crew(g)
 			text = "Drums on the river since dawn. Nine villages have a dragon on the water, and there is an empty boat with our name on it, spelled wrong."
-			o = [["Race them", "%d%%: fame +4, 8 spirit stones. Otherwise a cold bath and a good story. Rowing: %s" % [boat_odds(g), Region.names(us)], us.size() >= 2], ["Send rice dumplings", "Lose 8 rice, fame +2, and every village thinks better of us", s.rice >= 8], ["Hang herbs over the doors", "Lose 5 herbs. Nobody falls ill with heat or cold before winter", s.herbs >= 5]]
+			o = [["Race them", "%d%%: fame +4, 8 spirit stones. Otherwise a cold bath and a good story. Rowing: %s" % [boat_odds(g), Region.names(us)], us.size() >= 2], ["Send rice dumplings", "Lose 8 rice, fame +2, and every village thinks better of us", s.rice >= 8], ["Hang herbs over the doors", "Up to 5 herbs, as many as there are. Nobody falls ill with heat or cold before winter", true]]
 		"dog":
 			text = "The dogs lie flat. The bell rope is too hot to hold, and a line of carters has stopped in the shade of our gate because there is no other."
 			o = [["Cold tea for the road", "Lose 4 herbs, fame +4", s.herbs >= 4], ["Rest through the noon hours", "Everyone is rested, and nobody falls ill for five days", true], ["Sweat it out in the yard", "Everyone's Fighting +0.6, and those who temper the body gain a great deal. All lose a fifth of their health", true]]
@@ -176,7 +176,7 @@ static func choose(g: Dictionary, i: int) -> void:
 			for x: Dictionary in g.region.sites: Faith.warm(g, x, 8)
 			say.call("Dumplings in bamboo leaves, tied with five colours of thread. The baskets come back empty and washed.")
 		["boats", 2], ["dog", 1]:
-			if what == "boats": s.herbs -= 5
+			if what == "boats": s.herbs = maxf(0, s.herbs - 5)
 			g.year.safe = g.time + (17 if what == "boats" else 5) * Data.DAY
 			if what == "dog": for d: Dictionary in all: d.rest = 100.0
 			say.call("Mugwort and sweet flag over every door. The whole mountain smells like a medicine chest." if what == "boats" else "From noon to the fourth hour nothing moves on the mountain but the fans.")

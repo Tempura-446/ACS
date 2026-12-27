@@ -16,10 +16,10 @@ const LONG := [0.0, 0.0, 1.0, 1.6]  ## days of work, against building it the fir
 
 ## One word for what a kind of room gives: work done, seats, people housed and so on.
 const GIVES := {
-	"dorm": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
+	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -29,7 +29,10 @@ static func force(r: Dictionary) -> float: return FORCE[grade(r)]
 ## How many can use the room at once.
 static func seats(r: Dictionary) -> int:
 	var n: int = Data.ROOMS[r.type].cap
-	return n + (grade(r) - 1 if "seat" in GIVES.get(r.type, []) or "bed" in GIVES.get(r.type, []) else 0)
+	return n + ((grade(r) - 1) * bunk(r.type) if "seat" in GIVES.get(r.type, []) or "bed" in GIVES.get(r.type, []) else 0)
+
+## What one grade more adds in beds or seats.
+static func bunk(type: String) -> int: return {"long": 4, "dorm": 2}.get(type, 1)
 
 ## The best grade among finished rooms of a kind, 0 without one.
 static func best(rooms: Array, type: String) -> int:
@@ -50,10 +53,10 @@ static func gains(type: String, n: int) -> Array:
 	var out := []
 	for k: String in GIVES.get(type, []):
 		match k:
-			"force": out.append(("Hits %d%% harder" if type == "tower" else ("Grows %d%% faster" if type in ["field", "garden"] else ("People sleep %d%% faster" if type == "dorm" else "Everything done here goes %d%% better"))) % roundi((FORCE[n] - 1) * 100))
+			"force": out.append(("Hits %d%% harder" if type == "tower" else ("Grows %d%% faster" if type in ["field", "garden"] else ("People sleep %d%% faster" if type in ["dorm", "long"] else "Everything done here goes %d%% better"))) % roundi((FORCE[n] - 1) * 100))
 			"qi": out.append("Whoever sits here gathers Qi with +%d%%" % QI[n])
 			"seat": out.append("Room for %d at once" % (Data.ROOMS[type].cap + n - 1))
-			"bed": out.append("%d beds" % (Data.ROOMS[type].cap + n - 1))
+			"bed": out.append("%d beds" % (Data.ROOMS[type].cap + (n - 1) * bunk(type)))
 			"skin": out.append("Walls keep out %d%% more of the weather" % roundi(SKIN[n] * 100))
 			"peace": out.append("Offerings give the dead %d%% more peace" % roundi((FORCE[n] - 1) * 100))
 			"mend": out.append("The struck down recover %d%% faster still" % roundi((FORCE[n] - 1) * 100))
@@ -72,6 +75,7 @@ static func gains(type: String, n: int) -> Array:
 				out.append("Room for %d hearers" % Lecture.SEATS[n])
 				out.append("Everyone may have %d more pupils" % n)
 				out.append("Room for %d peaks" % mini(Lineage.MOST, n + 1))
+			"guest": out.append("Rooms for %d guests of other sects" % (n + 1))
 			"ward": out.append("Softens the lightning by %d points more" % WARD[n])
 	out.append("Takes %d%% more to wreck" % roundi((FIRM[n] - 1) * 100))
 	return out
@@ -89,7 +93,7 @@ static func problem(g: Dictionary, r: Dictionary) -> String:
 	if not GIVES.has(r.type): return "It is as good as it will ever be"
 	if grade(r) >= TOP: return "There is no higher grade"
 	if not r.done: return "Finish it first"
-	if r.has("up"): return "The work is under way"
+	if r.has("up") or r.has("remake"): return "The work is under way"
 	var n := grade(r) + 1
 	if g.goal < GOAL[n]: return "Not before this: %s" % Goals.LIST[GOAL[n] - 1][0]
 	if r.type != "great" and best(g.rooms, "great") < n: return "The great hall must reach %s first" % NAMES[n] if best(g.rooms, "great") else "Build the great hall first"
@@ -116,7 +120,13 @@ static func stop(g: Dictionary, id: int) -> void:
 	r.erase("up")
 
 ## Does this room want builders?
-static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up")
+static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up") or r.has("remake")
+
+## How loudly it calls for builders. A specialty room that has waited for days calls louder, so that it is not forgotten behind the next
+## new roof. Ordinary building does not: it keeps the pace it always had.
+static func call_for(g: Dictionary, r: Dictionary) -> float:
+	if not r.done: return 1.6
+	return 1.1 if r.has("up") else 1.6 * (1.0 + clampf((g.time - r.remake.since) / Data.DAY * 0.25, 0.0, 1.0))
 
 ## One step of a builder's work. True when nothing is left to do here.
 static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
@@ -135,6 +145,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.erase("power")
 			Sim.say(g, "The %s now stands at %s." % [Data.ROOMS[r.type].name.to_lower(), title(r)], "good")
 			g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
+	elif r.has("remake"): Refit.work(g, r, speed)
 	return not wanted(r)
 
 ## What was put into raising it so far.

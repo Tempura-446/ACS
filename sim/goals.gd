@@ -37,12 +37,12 @@ static func met(g: Dictionary) -> bool:
 		1: return _has(g, "field")
 		2: return _has(g, "kitchen")
 		3: return _has(g, "hall")
-		4: return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 1)
-		5: return _has(g, "alchemy") and g.disciples.any(func(d: Dictionary) -> bool: return d.brewed > 0)
+		4: return Person.folk(g).any(func(d: Dictionary) -> bool: return d.stage >= 1)
+		5: return _has(g, "alchemy") and Person.folk(g).any(func(d: Dictionary) -> bool: return d.brewed > 0)
 		6: return _has(g, "yard") or _has(g, "tower")
 		7: return g.raids > 0
 		8: return _has(g, "library")
-		9: return g.disciples.any(func(d: Dictionary) -> bool: return d.stage >= 4)
+		9: return Person.folk(g).any(func(d: Dictionary) -> bool: return d.stage >= 4)
 		10: return _has(g, "altar")
 		11: return g.crafted > 0
 		12: return g.tasks_done >= 3
@@ -74,8 +74,8 @@ static func next(g: Dictionary) -> Dictionary:
 			var d := _first(g)
 			if d.is_empty(): return {}
 			if not d.law and d.qi >= 40: return {"text": "%s is ready. Choose a law for them." % d.name, "to": "person:%d" % d.id}
-			if g.disciples.all(func(x: Dictionary) -> bool: return x.prio.meditate == 0): return {"text": "Nobody is set to meditate. Give someone the Cultivate focus.", "to": "work:%d" % d.id}
-			if g.disciples.all(func(x: Dictionary) -> bool: return x.prio.meditate < 2) and g.disciples.size() > 2: return {"text": "%s has gathered %d of %d Qi. The Cultivate focus in their Work tab would make it quicker." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "work:%d" % d.id}
+			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.meditate == 0): return {"text": "Nobody is set to meditate. Give someone the Cultivate focus.", "to": "work:%d" % d.id}
+			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.meditate < 2) and Person.folk(g).size() > 2: return {"text": "%s has gathered %d of %d Qi. The Cultivate focus in their Work tab would make it quicker." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "work:%d" % d.id}
 			return {"text": "%s has gathered %d of %d Qi, and meditates when nothing else is urgent." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "person:%d" % d.id}
 		5:
 			for t: String in ["garden", "alchemy"]: if not _has(g, t): return _raise(g, t)
@@ -83,7 +83,7 @@ static func next(g: Dictionary) -> Dictionary:
 			if want.is_empty(): return {"text": "The furnace is cold. Order a pill.", "to": "stores:Pills"}
 			var easy: Array = want.filter(func(p: String) -> bool: return Sim.can_afford(g, Data.PILLS[p].cost))
 			if easy.is_empty(): return {"text": "A %s needs %s." % [Data.PILLS[want[0]].name, Sim.cost_text(Data.PILLS[want[0]].cost)], "to": "stores:Pills"}
-			if g.disciples.all(func(x: Dictionary) -> bool: return x.prio.alchemy == 0): return {"text": "Nobody is set to refine pills.", "to": "people"}
+			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.alchemy == 0): return {"text": "Nobody is set to refine pills.", "to": "people"}
 			return {"text": "Everything is ready. Someone will light the furnace when they are free.", "to": "stores:Pills"}
 		6: return _raise(g, "yard" if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "yard") else "tower")
 		7:
@@ -113,14 +113,14 @@ static func next(g: Dictionary) -> Dictionary:
 
 ## Whoever stands highest.
 static func _first(g: Dictionary) -> Dictionary:
-	return g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage * 1000 + a.qi >= b.stage * 1000 + b.qi else b) if g.disciples else {}
+	return Person.folk(g).reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage * 1000 + a.qi >= b.stage * 1000 + b.qi else b) if Person.folk(g) else {}
 
 ## How far a building is, and what holds it up.
 static func _raise(g: Dictionary, type: String) -> Dictionary:
 	var what: String = Data.ROOMS[type].name.to_lower()
 	for r: Dictionary in g.rooms:
 		if r.type != type or r.done: continue
-		if g.disciples.all(func(d: Dictionary) -> bool: return d.prio.build == 0): return {"text": "Nobody is set to build.", "to": "people"}
+		if Person.folk(g).all(func(d: Dictionary) -> bool: return d.prio.build == 0): return {"text": "Nobody is set to build.", "to": "people"}
 		return {"text": "The %s is being built: %d%%." % [what, int(r.progress * 100)], "to": ""}
 	var cost := Sim.room_cost(type, "timber")
 	var short := {}
@@ -146,4 +146,4 @@ static func step(g: Dictionary) -> void:
 	if g.goal == 7: g.next_raid = mini(g.next_raid, g.time + 2 * Data.DAY)
 
 static func unlocked(g: Dictionary, type: String) -> bool:
-	return g.goal >= Data.ROOMS[type].unlock
+	return g.goal >= Data.ROOMS[type].unlock or Tenets.opens(g, type)

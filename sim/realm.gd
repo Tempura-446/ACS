@@ -112,7 +112,7 @@ static func problem(g: Dictionary, ids: Array) -> String:
 	for id: int in ids:
 		var d := Person.find(g, id)
 		if d.is_empty() or Region.can_go(d): return "Someone is not fit to travel"
-	if Region.road(Region.site(g, g.realm.site), War.party(g, ids)) >= hours_left(g): return "They would not get there in time"
+	if Region.road(Region.site(g, g.realm.site), War.party(g, ids), g) >= hours_left(g): return "They would not get there in time"
 	return ""
 
 static func send(g: Dictionary, ids: Array) -> bool:
@@ -124,7 +124,7 @@ static func send(g: Dictionary, ids: Array) -> bool:
 		d.roamed = g.time
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
-	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "realm", "own": false, "well": true, "cargo": {}, "taking": 0.0})
+	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "realm", "own": false, "well": true, "cargo": {}, "taking": 0.0})
 	g.next_id += 1
 	Sim.say(g, "%s set out for the gate at %s." % [Region.names(who), s.name], "info")
 	return true

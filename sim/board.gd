@@ -196,6 +196,7 @@ static func _let_go(g: Dictionary, d: Dictionary) -> void:
 
 ## The paper someone standing at the board would take, if any.
 static func choose(g: Dictionary, d: Dictionary) -> void:
+	if Myself.is_me(d): return
 	var best := {}
 	var top := 44
 	for m: Dictionary in g.board:
@@ -220,7 +221,7 @@ static func task(g: Dictionary, d: Dictionary, m: Dictionary) -> Dictionary:
 				var near := {}
 				for n: Dictionary in g.nodes:
 					var def: Dictionary = Data.NODES[n.kind]
-					if n.regrow > g.time or not (def.res == m.what or def.has(m.what)): continue
+					if n.regrow > g.time or not (def.res == m.what or def.has(m.what)) or n.kind == "tree" and Four.vowed(g): continue
 					if near.is_empty() or d.pos.distance_squared_to(Vector2(n.x, n.y)) < d.pos.distance_squared_to(Vector2(near.x, near.y)): near = n
 				if near: out = {"kind": "gather", "pos": Vector2i(near.x, near.y), "left": Data.NODES[near.kind].work, "extra": {"node": near.id}}
 		"brew":
@@ -308,7 +309,7 @@ static func daily(g: Dictionary) -> void:
 			if m.official: Lives.loyalty(g, d, -2, "I let the master down")
 		remove(g, m)
 	if g.goal < 4: return
-	for d: Dictionary in g.disciples:
+	for d: Dictionary in Person.folk(g):
 		if g.board.size() >= 9: return
 		if g.board.any(func(m: Dictionary) -> bool: return m.by == d.id): continue
 		var m := _elder_wants(g, d) if d.rank >= 2 and g.rules.elders and Rng.chance(g, 0.4) else {}
@@ -323,7 +324,7 @@ static func _elder_wants(g: Dictionary, d: Dictionary) -> Dictionary:
 		if m.is_empty() and g.stock[res] < 15: m = make(g, d.id, "gather", res, 15, pay, "The stores are low")
 	if m.is_empty() and Rng.chance(g, 0.4): m = make(g, d.id, "watch", "", 8, pay, "I do not like the look of the pass")
 	if m.is_empty():
-		var weak: Array = g.disciples.filter(func(o: Dictionary) -> bool: return o.id != d.id and o.stage + 2 <= d.stage)
+		var weak: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and o.stage + 2 <= d.stage)
 		if weak: m = make(g, d.id, "teach", Rng.pick(g, weak).id, 1, pay, "They have promise. Someone should tell them how to use it")
 	if m: m.official = true
 	return m
@@ -339,7 +340,7 @@ static func _wants(g: Dictionary, d: Dictionary) -> Dictionary:
 	if has.call("loom") and not d.gear.has("armor"): picks.append(["craft", "armor", 1, "My robe has more wind in it than cloth"])
 	if d.mood < 45 or t.social > 0.65: picks.append(["company", d.id, 1, "Bring tea. Or do not talk. Either is fine"])
 	if t.brave > 0.55 and g.goal >= 6: picks.append(["spar", d.id, 1, "I will go easy. I will not go easy"])
-	if d.stage < 4 and g.disciples.any(func(o: Dictionary) -> bool: return o.stage > d.stage + 1): picks.append(["teach", d.id, 1, "I have been stuck on the same breath for a week"])
+	if d.stage < 4 and Person.folk(g).any(func(o: Dictionary) -> bool: return o.stage > d.stage + 1): picks.append(["teach", d.id, 1, "I have been stuck on the same breath for a week"])
 	if t.curious > 0.5 and Region.open(g):
 		var far: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return not s.known and Region.hours(s) < 26)
 		if far: picks.append(["journey", Rng.pick(g, far).id, 1, "There is a light out there at night. Somebody go and look"])

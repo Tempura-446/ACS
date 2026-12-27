@@ -35,7 +35,7 @@ static func bowed(g: Dictionary, id: String) -> bool:
 
 ## Those who will not raise a hand against us for now: they bow to us, or a peace has just been made.
 static func quiet(g: Dictionary, id: String) -> bool:
-	return bowed(g, id) or g.sects[id].get("truce", 0) > g.time
+	return bowed(g, id) or g.sects[id].get("truce", 0) > g.time or Concord.still(g, id)
 
 # --- before ---
 
@@ -52,6 +52,8 @@ static func barred(g: Dictionary, id: String) -> String:
 	if g.goal < 6: return "We are too few to think of war"
 	if g.sects[id].ally: return "We are sworn allies"
 	if bowed(g, id): return "They have bowed to us"
+	if Envoys.hostage(g, id): return "One of theirs lives in our house"
+	if Concord.still(g, id): return "The truce of the assembly holds for %d more days" % Concord.days(g, g.concord.truce)
 	if quiet(g, id): return "We made peace. It holds for %d days" % ceili((g.sects[id].truce - g.time) / float(Data.DAY))
 	if foe(g) not in ["", id]: return "One war at a time. We are fighting the %s" % Sects.ALL[foe(g)].name
 	return ""
@@ -106,6 +108,7 @@ static func declare(g: Dictionary, id: String, by := "us") -> bool:
 		Sim.say(g, "We are at war with the %s%s." % [Sects.ALL[id].name, ". " + why if why else ", and the others ask themselves who is next"], "bad")
 		if why: return true
 		g.virtue = maxf(-100, g.virtue - 5)
+		Concord.blame(g, 25, "We started a war without a reason")
 		for o: String in g.sects: if o != id and Sects.tie(g, o, id) > -30: Sects.change(g, o, -7, "We started a war with the %s" % Sects.ALL[id].name)
 	else:
 		Sects.change(g, id, -12, "They declared war")
@@ -127,7 +130,7 @@ static func march(g: Dictionary, ids: Array, id: String) -> bool:
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
 	var s := seat(g, id)
-	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
+	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
 	g.next_id += 1
 	Sim.say(g, "%s march on the %s under our banner." % [Region.names(who), Sects.ALL[id].name], "info")
 	_talked(g, id, strong / all)
@@ -189,7 +192,7 @@ static func marching(g: Dictionary) -> bool:
 static func _turn_back(g: Dictionary, t: Dictionary) -> void:
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + Region.road(Region.site(g, t.site), t.party) * Data.HOUR
+	t.at = g.time + Region.road(Region.site(g, t.site), t.party, g) * Data.HOUR
 
 # --- questions put to the master ---
 

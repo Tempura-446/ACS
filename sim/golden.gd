@@ -48,7 +48,7 @@ static func reasons(g: Dictionary, d: Dictionary, pill := false) -> Array:
 	var a := Trib.altar(g)
 	if a:
 		out.append(["Feng shui of the altar", clampi(int(FengShui.score(g, a).score * 0.1), -5, 9)])
-		var h := FengShui.harmony(FengShui.element(a.type, a.mat), el)
+		var h := FengShui.harmony(Essence.element(a), el)
 		out.append(["Altar and law", clampi(int(h * 0.3), -4, 5)])
 		if Flags.flow(g, Vector2(a.x + 1.5, a.y + 1.5)): out.append(["A formation around the altar", 4])
 	var s: Array = Cultivation.season(g)

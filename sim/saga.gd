@@ -34,10 +34,10 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 
 static func _friend(g: Dictionary, x: Dictionary) -> Dictionary:
 	var best := {}
-	for o: Dictionary in g.disciples:
+	for o: Dictionary in Person.folk(g):
 		var v: float = x.person.bonds.get(o.id, 0.0)
 		if v > 0 and (best.is_empty() or v > x.person.bonds.get(best.id, 0.0)): best = o
-	if best.is_empty() and g.disciples: best = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Mind.temper(a).social >= Mind.temper(b).social else b)
+	if best.is_empty() and Person.folk(g): best = Person.folk(g).reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Mind.temper(a).social >= Mind.temper(b).social else b)
 	return best
 
 static func _strongest(g: Dictionary) -> Dictionary:
@@ -92,8 +92,8 @@ static func daily(g: Dictionary) -> void:
 		return
 	if _letters(g): return
 	_vows(g)
-	if g.event or g.exiles.size() >= 2 or g.disciples.size() < 5 or g.time < g.next_leave or not Rng.chance(g, 0.08): return
-	var restless: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 6 and d.job.is_empty() and d.partner < 0 and d.mission < 0 and not d.get("spouse", false) and d.id != g.me.heir and (Mind.temper(d).curious > 0.55 or d.traits.has("proud")))
+	if g.event or g.exiles.size() >= 2 or Person.folk(g).size() < 5 or g.time < g.next_leave or not Rng.chance(g, 0.08): return
+	var restless: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.stage >= 1 and d.stage < 6 and d.job.is_empty() and d.partner < 0 and d.mission < 0 and not d.get("spouse", false) and d.id != g.me.heir and (Mind.temper(d).curious > 0.55 or d.traits.has("proud")))
 	if restless.is_empty(): return
 	g.next_leave = g.time + Rng.i(g, 15, 26) * Data.DAY
 	Tales.begin(g, ["wander"], {"who": Rng.pick(g, restless).id})
@@ -147,7 +147,7 @@ static func _letters(g: Dictionary) -> bool:
 	var h := {}
 	for y: Dictionary in Master.with(g, "lover"): if y.secret: h = y
 	if h.is_empty() or Master.with(g, "married").is_empty(): return false
-	for c: Dictionary in g.children + g.disciples:
+	for c: Dictionary in g.children + Person.folk(g):
 		if not c.get("mine", false) or c.has("since") and g.time - c.since < 9 * Data.DAY: continue
 		if c.get("knows", 0):
 			# Keeping a parent's secret is heavy.

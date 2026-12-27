@@ -4,8 +4,9 @@ class_name Guests
 static func edge(g: Dictionary) -> Vector2:
 	var c := Vector2(World.center(g))
 	var got := Vector2i(c)
+	var home := Wide.home(g)
 	for _i in 400:
-		var p := Vector2i(Rng.i(g, 1, g.w - 2), Rng.i(g, 1, g.h - 2))
+		var p := home.position + Vector2i(Rng.i(g, 1, home.size.x - 2), Rng.i(g, 1, home.size.y - 2))
 		var far := Vector2(p).distance_to(c)
 		if far > 15 and far < 22 and World.reachable(g, p.x, p.y): return Vector2(p)
 		if World.reachable(g, p.x, p.y) and far < 22: got = p
@@ -25,7 +26,7 @@ static func stranger(g: Dictionary, sect := "") -> Dictionary:
 
 static func call_allies(g: Dictionary) -> void:
 	for id: String in g.sects:
-		if not g.sects[id].ally and not War.bowed(g, id): continue
+		if not g.sects[id].ally and not War.bowed(g, id) and not Concord.helps(g, id): continue
 		for i in 2: arrive(g, stranger(g, id), Sects.ALL[id].fighter, {})
 		for u: Dictionary in g.guests.slice(-2):
 			u.stage = "fight"

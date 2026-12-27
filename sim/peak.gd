@@ -29,7 +29,7 @@ static func may_go(d: Dictionary) -> bool:
 	return not d.downed and d.job.is_empty() and d.mission < 0 and not d.get("spouse", false)
 
 static func heads(g: Dictionary) -> Array:
-	return g.disciples.filter(func(d: Dictionary) -> bool: return d.rank >= 2 and may_go(d))
+	return Person.folk(g).filter(func(d: Dictionary) -> bool: return d.rank >= 2 and may_go(d))
 
 ## Raises the house. ids: who goes, the first of them to lead.
 static func found(g: Dictionary, site: int, ids: Array, lean: String) -> bool:

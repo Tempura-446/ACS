@@ -11,7 +11,7 @@ const BESIDE := {"forge": 7.0, "kitchen": 4.0, "alchemy": 5.0, "kiln": 9.0, "fro
 const THINGS := {"brazier": 5.0, "basin": -3.0}
 const NEAR := 2  ## tiles within which one room warms another
 const STOVE := 12.0
-const LIVED := ["dorm", "hall", "infirmary", "library", "ancestral"]  ## where a stove is lit on cold nights
+const LIVED := ["dorm", "long", "hall", "infirmary", "library", "ancestral"]  ## where a stove is lit on cold nights
 const LIT_AT := 9.0
 const EASY := Vector2(7, 29)  ## what a mortal in a plain robe can stand for hours
 const REALM := [Vector2(0, 0), Vector2(-8, 6), Vector2(-16, 13), Vector2(-60, 60)]
@@ -56,6 +56,12 @@ static func reading(g: Dictionary, r: Dictionary) -> Dictionary:
 	if INSIDE.has(r.type):
 		add.call("The fire inside" if INSIDE[r.type] > 0 else "The ice inside", INSIDE[r.type])
 		v += INSIDE[r.type]
+	if Essence.heat(r):
+		add.call(r.anchor.name if r.has("anchor") else Refit.name_of(r), Essence.heat(r))
+		v += Essence.heat(r)
+	if roof and v < EVEN and "crow" in g.anchors.awake:
+		add.call("Golden Crow's Feather", EVEN - v)
+		v = EVEN
 	var mine := Rect2i(r.x, r.y, Data.ROOMS[r.type].w, Data.ROOMS[r.type].h).grow(NEAR)
 	var beside := 0.0
 	for o: Dictionary in g.rooms:

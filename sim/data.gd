@@ -26,9 +26,10 @@ const MATS := {
 
 ## unlock = index of the objective at which the room becomes available. el "" = takes its material's element.
 const ROOMS := {
-	"dorm": {"name": "Dormitory", "w": 3, "h": 3, "el": "earth", "units": 14, "extra": {}, "cap": 2, "unlock": 0, "desc": "Two beds. Disciples sleep faster and wake happier."},
+	"dorm": {"name": "Dormitory", "w": 3, "h": 3, "el": "earth", "units": 14, "extra": {}, "cap": 4, "unlock": 0, "desc": "Four beds. Disciples sleep faster and wake happier."},
+	"long": {"name": "Long house", "w": 6, "h": 3, "el": "earth", "units": 34, "extra": {"rice": 10}, "cap": 12, "unlock": 5, "desc": "Twelve beds under one long roof. Nobody sleeps alone, and nobody keeps a secret."},
 	"field": {"name": "Rice terrace", "w": 4, "h": 3, "el": "wood", "units": 8, "extra": {}, "cap": 1, "unlock": 1, "desc": "Grows rice. Slower in winter."},
-	"kitchen": {"name": "Kitchen", "w": 3, "h": 2, "el": "fire", "units": 12, "extra": {}, "cap": 1, "unlock": 2, "desc": "Turns rice into meals, which fill more and lift moods."},
+	"kitchen": {"name": "Kitchen", "w": 3, "h": 2, "el": "fire", "units": 12, "extra": {}, "cap": 2, "unlock": 2, "desc": "Turns rice into meals, which fill more and lift moods. Two can cook at once, more with every grade."},
 	"hall": {"name": "Meditation hall", "w": 3, "h": 3, "el": "", "units": 16, "extra": {}, "cap": 2, "unlock": 3, "desc": "Gathers Qi. It takes the element of its material, so match it to a disciple's law."},
 	"great": {"name": "Great hall", "w": 5, "h": 4, "el": "earth", "units": 30, "extra": {"spirit": 4}, "cap": 0, "unlock": 4, "desc": "The heart of the sect. You hold court here, guests are received here, and no other building stands at a higher grade."},
 	"garden": {"name": "Herb garden", "w": 3, "h": 3, "el": "wood", "units": 10, "extra": {}, "cap": 1, "unlock": 5, "desc": "Grows spirit herbs for pills."},
@@ -51,6 +52,7 @@ const ROOMS := {
 	"stage": {"name": "Contest stage", "w": 4, "h": 4, "el": "earth", "units": 24, "extra": {"spirit": 5}, "cap": 2, "unlock": 11, "desc": "Bouts here teach twice as much, and guests spread our name."},
 	"teach": {"name": "Teaching hall", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 2}, "cap": 0, "unlock": 7, "desc": "One speaks here and many listen, and each hears something else. Lines of teachers and pupils begin here, and peaks of their own."},
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
+	"guest": {"name": "Guest court", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 3}, "cap": 0, "unlock": 9, "desc": "Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
@@ -184,8 +186,8 @@ const SCARS := {
 	"limp": ["Old wound", "10% less health"],
 }
 
-const NAME_A := ["Lin", "Shen", "Mo", "Qiu", "Yan", "Bai", "Luo", "Tan", "Wei", "Xun", "Gao", "Hua", "Jiang", "Ruan", "Song", "Zhu"]
-const NAME_B := ["Heyu", "Anzhi", "Wuchen", "Suyin", "Tingfeng", "Yunxi", "Kesong", "Ruolan", "Zhiyao", "Haoran", "Minglu", "Qingshi", "Daoxin", "Xueyi", "Feiyan", "Chengwan", "Lanzhi", "Jingxu"]
+const NAME_A := ["Lin", "Shen", "Mo", "Qiu", "Yan", "Bai", "Luo", "Tan", "Wei", "Xun", "Gao", "Hua", "Jiang", "Ruan", "Song", "Zhu", "Fang", "Gu", "Han", "He", "Ji", "Lu", "Meng", "Nie", "Pei", "Qin", "Su", "Tao", "Wen", "Xie", "Ye", "Yun", "Zhao", "Zhong", "Duan", "Cheng", "Du", "Fu", "Ning", "Sang"]
+const NAME_B := ["Heyu", "Anzhi", "Wuchen", "Suyin", "Tingfeng", "Yunxi", "Kesong", "Ruolan", "Zhiyao", "Haoran", "Minglu", "Qingshi", "Daoxin", "Xueyi", "Feiyan", "Chengwan", "Lanzhi", "Jingxu", "Anran", "Baiyu", "Boyan", "Changqing", "Chenxi", "Chuyun", "Danqiu", "Dongli", "Fanyin", "Fuling", "Fusheng", "Guanlan", "Guiyuan", "Hanshuang", "Hansheng", "Hongye", "Huaijin", "Jiangli", "Jinghong", "Jingyan", "Jiuge", "Junshan", "Lianqiao", "Linchuan", "Lingxi", "Liuyun", "Mingche", "Mingzhu", "Moran", "Muxue", "Nanxing", "Nianci", "Pinghu", "Qianxun", "Qingfeng", "Qinghe", "Qiubai", "Rongyue", "Ruchu", "Shaoyao", "Shihan", "Shouzhuo", "Shuyu", "Sinian", "Songyue", "Suwen", "Taoyao", "Tianqing", "Tingyu", "Wangshu", "Weilan", "Weiming", "Wuyou", "Xiangsi", "Xiaoman", "Xingchen", "Xinghe", "Xiuzhu", "Xuanqing", "Xunzhi", "Yanqiu", "Yaoguang", "Yeqing", "Yichen", "Yinshan", "Yuchi", "Yuheng", "Zhaolu", "Zhiwei", "Zhiyuan", "Zijin", "Ziling"]
 
 ## Laid by dragging. `per` tiles cost one unit of `res`.
 const FLOORS := {

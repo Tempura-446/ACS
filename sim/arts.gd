@@ -120,6 +120,9 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	add.call(Golden.sums(d))
 	add.call(Zodiac.sums(g, d))
 	add.call(Lineage.sums(d))
+	add.call(Essence.sums(g))
+	add.call(Tenets.sums(g))
+	add.call(Concord.sums(g, d))
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum
 	d.hp = minf(d.hp, Person.max_hp(d))
@@ -129,7 +132,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 static func may_write(g: Dictionary, d: Dictionary) -> bool:
 	if d.muse: return true
 	if d.stage < (1 if d.traits.has("prodigy") else 4) or not d.law: return false
-	return d.insight >= 30 and g.time - d.mused > (9 + 5 * d.get("wrote", 0)) * Data.DAY
+	return d.insight >= 30 and g.time - d.mused > (9 + 5 * d.get("wrote", 0)) / Tenets.mod(g, "letters", 0.5) * Data.DAY
 
 static func tier_guess(d: Dictionary) -> float:
 	return -0.5 + d.insight / 34.0 + maxi(0, d.stage - 3) * 0.32 + (0.7 if d.traits.has("prodigy") else 0.0) + (0.3 if d.path == "heart" else 0.0)

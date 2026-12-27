@@ -23,6 +23,7 @@ const MYTH := Color("fff0a0")
 ## The colour a thing's name is written in.
 static func item(it: Dictionary) -> Color:
 	if it.get("unique", ""): return MYTH if it.myth else LEGEND
+	if it.has("legend"): return LEGEND
 	return TIER[it.tier]
 
 static func tone(t: String) -> Color:

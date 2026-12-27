@@ -59,8 +59,9 @@ static func hours(s: Dictionary) -> int:
 	return maxi(5, roundi(Vector2(s.x, s.y).distance_to(HOME) * 0.16))
 
 ## How long the way is for these people.
-static func road(s: Dictionary, party: Array) -> int:
-	return maxi(3, hours(s) / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else hours(s)
+static func road(s: Dictionary, party: Array, g := {}) -> int:
+	var n := roundi(hours(s) / Tenets.mod(g, "road", 0.2))
+	return maxi(3, n / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else n
 
 static func might(party: Array) -> float:
 	var v := 0.0
@@ -127,7 +128,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
 	if aim == "trade":
 		var t: Dictionary = g.region.trips[-1]
 		t.cargo = Market.cargo(g, s, party.size())
@@ -198,7 +199,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + road(s, t.party) * Data.HOUR
+	t.at = g.time + road(s, t.party, g) * Data.HOUR
 	var lost := stranded(g, s.id)
 	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
 		t.well = false
@@ -244,6 +245,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 			else:
 				if t.aim == "hold": _taken(g, s)
 				Sim.say(g, "%s could not hold %s, and are limping home." % [names(t.party), s.name], "bad")
+			if t.aim == "seize": Concord.blame(g, 10, "We took land by force")
 			Sects.change(g, foe, -14 if t.aim == "seize" else -5, "Blood at %s" % s.name)
 			return
 	s.visits += 1
@@ -359,18 +361,19 @@ static func reveal(g: Dictionary, n: int) -> int:
 
 ## Where someone would go by themselves, and with whom. {} when they would rather not.
 static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
+	if Myself.is_me(d): return {}
 	if not open(g) or g.enemies or g.raid_warned or can_go(d) or d.mission >= 0 or d.job: return {}
 	if g.time - d.roamed < 5 * Data.DAY or d.stage < 1 or d.food < 35 or d.rest < 30: return {}
 	var away: int = g.region.trips.reduce(func(n: int, t: Dictionary) -> int: return n + t.party.size(), 0)
-	if g.disciples.size() < 4 or away >= 1 + (g.disciples.size() + away) / 3: return {}
+	if Person.folk(g).size() < 4 or away >= 1 + (Person.folk(g).size() + away) / 3: return {}
 	var t := Mind.temper(d)
 	var with := {}
-	for o: Dictionary in g.disciples:
+	for o: Dictionary in Person.folk(g):
 		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
 		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
 		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
 	var party := [d]
-	if with and g.disciples.size() >= 5: party.append(with)
+	if with and Person.folk(g).size() >= 5: party.append(with)
 	var best := {}
 	var top := 0.0
 	for s: Dictionary in g.region.sites:

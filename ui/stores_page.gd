@@ -26,6 +26,8 @@ func _body() -> void:
 		"Arts": _arts()
 
 func _goods() -> void:
+	h.body.add_child(h.section("Rice, each day"))
+	larder()
 	h.body.add_child(h.section("Gather until we have"))
 	for res: String in g.targets: h.body.add_child(h._stepper(res, Data.RES_NAME[res], "", g.targets, res, 10 if res != "spirit" else 5, 200))
 	if Beasts.all(g) or g.eggs: h.body.add_child(h.btn("Spirit beasts, %d" % Beasts.all(g).size(), func() -> void: h.beasts.show()))
@@ -34,6 +36,15 @@ func _goods() -> void:
 	for r: Array in [["ore", "Turns up in boulders, spirit veins and ruins"], ["hide", "From beasts we defeat, lairs and vales"]]:
 		h.body.add_child(h.row([Icon.make(r[0], 24), h.col([h.lab(Data.RES_NAME[r[0]], 17, Look.TEXT, true), h.lab(r[1], 16, Look.MUTED)], 0), h.lab(str(int(g.stock[r[0]])), 19, Look.TEXT, true, false)]))
 	h.body.add_child(h.lab("The sect's name: %d. Contests, missions, land and fine work spread it, and better recruits follow." % g.fame, 16, Look.MUTED))
+
+## What goes into the pot and what comes out of the fields. Also shown beside the rule of the gate.
+func larder() -> void:
+	var need := Larder.eats(g, Larder.cooked(g))
+	var gets := Larder.brings(g)
+	h.body.add_child(h.row([Icon.make("rice", 24), h.col([h.lab("We eat %.1f, our fields bring %.1f" % [need, gets], 18, Look.tone("bad") if gets < need else Look.TEXT, true),
+		h.lab("The land feeds %d people; %d live here" % [Larder.feeds(g), g.disciples.size()], 16, Look.MUTED)], 0)], 8))
+	h.body.add_child(h.lab("The stores would last %d days without a harvest." % int(Larder.lasts(g)), 16, Look.MUTED))
+	if not Larder.cooked(g): h.body.add_child(h.lab("Raw rice fills less than half as well as a meal. A kitchen would bring this down to %.1f." % Larder.eats(g, true), 16, Look.GOLD))
 
 func _pills() -> void:
 	if not Goals.unlocked(g, "alchemy"):
@@ -74,6 +85,7 @@ func _armoury() -> void:
 	h.body.add_child(h.btn("How things are ranked", func() -> void: Ladder.things(h)))
 	h.body.add_child(h.btn("Treasures of the world", h.treasure.show))
 	h.body.add_child(h.btn("Signs and guardians 四象生肖", h.signs.show))
+	if Essence.open(g): h.body.add_child(h.btn("Specialty rooms 五行秘室", h.anchors.show))
 	if g.vault or g.disciples.any(func(d: Dictionary) -> bool: return d.gear.values().any(func(it: Dictionary) -> bool: return it.get("loan", false))):
 		h.body.add_child(h.section("Dress everyone"))
 		h.body.add_child(h.lab("Lends the stores to whoever they do most for. Nobody's own things are touched.", 16, Look.MUTED))
@@ -99,6 +111,9 @@ func _item(it: Dictionary) -> void:
 	if not Fabao.is_one(it): v.add_child(ItemArt.of(g, it, 104))
 	h.person.tale_button(v, it)
 	h.refine.about(v, it)
+	if Essence.is_one(it):
+		h.anchors.about(v, it)
+		v.add_child(h.section("Or give it to someone"))
 	var el := Items.element(it) if it.slot != "manual" else g.arts[it.art].el as String
 	if el: v.add_child(h.lab("%s. Those with a strong %s root get more from it, and stand first here." % [Items.element_text(el), Items.element_text(el).to_lower()] if el != "any" else "It takes the element of whoever holds it.", 16, Look.EL.get(el, Look.TEXT)))
 	var line: Array = g.disciples.duplicate()

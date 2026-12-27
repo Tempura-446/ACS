@@ -7,14 +7,16 @@ const IDS := ["wanderer", "merchant", "herbs", "quarrel", "rain", "tribute", "ma
 static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
 	return Person.find(g, e.get(k, -1))
 
+const SLEEP := ["dorm", "long"]  ## where people sleep
+
 static func beds(g: Dictionary) -> int:
-	return Works.room(g.rooms, "dorm", 2, 1) + Peak.here(g).size()
+	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(g.rooms, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
 
 static func step(g: Dictionary) -> void:
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	var young: bool = g.time < EARLY * Data.DAY
-	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Data.DAY)
+	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Tenets.news(g) * Data.DAY)
 	for x: Dictionary in g.later:
 		if x.at > g.time: continue
 		g.later.erase(x)
@@ -29,21 +31,23 @@ static func step(g: Dictionary) -> void:
 		return
 	var pool := IDS.filter(func(id: String) -> bool: return id != g.last_event and _can(g, id))
 	# An empty bed attracts people more often: a sect needs disciples.
-	if _can(g, "wanderer") and g.last_event != "wanderer" and g.disciples.size() < 5: pool += ["wanderer", "wanderer"]
+	if _can(g, "wanderer") and g.last_event != "wanderer" and Person.folk(g).size() < 5: pool += ["wanderer", "wanderer"]
 	var id: String = Rng.pick(g, pool)
-	if g.disciples.size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
+	if Person.folk(g).size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
 	g.last_event = id
-	var e := {"id": id, "who": Rng.pick(g, g.disciples).id}
-	if id == "wanderer": e.recruit = Person.create(g, Vector2(World.center(g)))
+	var e := {"id": id, "who": Rng.pick(g, Person.folk(g)).id}
+	if id == "wanderer":
+		e.recruit = Person.create(g, Vector2(World.center(g)))
+		Tenets.draw(g, e.recruit)
 	if id == "quarrel":
-		var others: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.id != e.who)
+		var others: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.id != e.who)
 		e.other = Rng.pick(g, others).id
 	g.event = e
 
 static func _can(g: Dictionary, id: String) -> bool:
 	match id:
 		"wanderer": return Person.everyone(g).size() < beds(g)
-		"quarrel": return g.disciples.size() > 1
+		"quarrel": return Person.folk(g).size() > 1
 		"tribute": return g.time > 14 * Data.DAY and g.sects.iron.rel < 25 and not g.sects.iron.get("gen", 0)
 		"merchant": return g.goal >= 3
 		"manuscript", "comet": return g.goal >= 4
@@ -55,10 +59,13 @@ static func view(g: Dictionary) -> Dictionary:
 	if Tales.LIST.has(e.id): return Tales.view(g)
 	if e.id == "fair": return Fairs.view(g)
 	if e.id == "found": return Master.view(g)
+	if e.id == "dare": return Myself.view(g)
 	if e.id == "saga": return Saga.view(g)
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "dawn": return Dawn.view(g)
+	if e.id == "oath": return Tenets.view(g)
+	if e.id == "concord": return Concord.view(g)
 	if e.id == "four": return Four.view(g)
 	if e.id == "line": return Lineage.view(g)
 	if e.id == "jade": return Zodiac.view(g)
@@ -114,6 +121,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "fair":
 		Fairs.choose(g, i)
 		return
+	if g.event.id == "dare": return Myself.answer(g, i)
 	if g.event.id == "found":
 		Master.choose(g, i)
 		return
@@ -126,6 +134,8 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "four": return Four.choose(g, i)
 	if g.event.id == "line": return Lineage.choose(g, i)
 	if g.event.id == "jade": return Zodiac.choose(g, i)
+	if g.event.id == "oath": return Tenets.choose(g, i)
+	if g.event.id == "concord": return Concord.choose(g, i)
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)
 		return

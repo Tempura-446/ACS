@@ -15,8 +15,8 @@ Neither waits for the other, and no two people hold the same file.
 Next:
 
     version      0.23.0           0.24.0          0.25.0          0.26.0          0.27.0          0.28.0         1.0
-    Claude    signs, guardians  will of heaven  teacher & peak  ways of a sect  the wide world  upper realm    balance
-    Gemini    guardians, jades  nine heavens    teaching hall   sect dress      court & banners star terrace   one style
+    Claude    signs, guardians  will of heaven  teacher & peak  ways of a sect  the wide world  a great sect   balance
+    Gemini    guardians, jades  nine heavens    teaching hall   sect dress      court & banners halls & gates  one style
 
 ## Who holds what now
 
@@ -179,23 +179,40 @@ of RimWorld and Slay the Spire comes from search summaries.
 - **Done when**: after three generations one can tell from a fighter who taught their teacher.
 - **Built**: `sim/lineage.gd` (manners, lines, peaks, quarrels), `sim/lecture.gd` (the hall), pages in `ui/lineage_page.gd` and `ui/lecture_page.gd`, the tree in `ui/teachers_view.gd`.
 
-### 0.26.0, ways of a sect 道统
+### 0.25.1, specialty rooms 五行秘室, done by Claude
+
+- Five materials in five ranks, six legendary anchors (`sim/essence.gd`), nineteen specialty rooms (`sim/refit.gd`), `ui/anchor_page.gd`. Asked for by the owner.
+- **Gemini**: pictures for the five materials, the six anchors and the nineteen rooms.
+
+### 0.26.0, ways of a sect 道统, done by Claude
 
 - **Claude**: a sect swears to a way made of a few beliefs, drawn and chosen by chance and deed. Beliefs change rules, feasts, dress, who
   wants to join and who takes offence. New beginnings that play differently: a sword sect that lives by its duels, a sect of beasts in human form 妖宗,
   a temple that lives on incense, and one that starts on the demonic path.
 - **Gemini**: robes, gates and hall ornaments for each kind of sect.
 - **Done when**: two games with different ways ask for different buildings, people and fights.
+- **Built**: `sim/tenets.gd` (twelve beliefs, eight pairs, zeal, trials, duels, five beginnings), `ui/tenets_page.gd`. `Studio.way` says how the sect dresses; robes can read it in `ui/painter.gd`.
 
-### 0.27.0, the wide world 天下大势
+### 0.27.0, the wide world 天下大势, done by Claude
 
 - **Claude**: spirit veins that all sects want, leagues of several sects, small sects that serve us or somebody else and send tribute, a meeting of
   all sects every few years where things are settled by votes, favours and duels, and a mortal court 朝廷 that taxes, begs, and falls. A guest court 迎客院
   for envoys, spies and hostages.
 - **Gemini**: borders and banners on the world map, the meeting ground and the mortal capital.
 - **Done when**: one can win a game without a war, and lose one without a raid.
+- **Built**: `sim/concord.gd` (veins, leagues, small sects, the assembly every thirty days), `sim/throne.gd`, `sim/envoys.gd`, `ui/concord_page.gd`. What the map can read: `g.concord.veins`, `g.concord.leagues`, `g.concord.small`, `g.throne`.
 
-### 0.28.0, the upper realm 上界
+### 0.28.0 to 0.33.0, a great sect 百人宗门
+
+The owner's wish of 27 December. The whole design is in [2026-12-27-great-sect-design.md](superpowers/specs/2026-12-27-great-sect-design.md):
+a sect of a hundred (0.28.0), the master in person (also 0.28.0), a sect laid out on an axis (0.29.0), nine provinces (0.30.0), a hundred arms (0.31.0),
+arts and heart methods (0.32.0), a sect that lives by itself (0.33.0).
+
+- **Built for 0.29.0**: `sim/layout.gd` (nine plans in `Layout.PLANS`, plus the master's own design), `ui/plan_page.gd`. A plan is drawn for the right side and mirrored; `Layout.walls` and `Layout.paths` give its tiles.
+- **Gemini** can prepare: gate, covered walks, courtyard walls, pools and lamps for 0.29.0, and a world map of about 784 x 860 for 0.30.0. Sizes follow in
+  [ART.md](ART.md) before each of them.
+
+### 0.34.0, the upper realm 上界
 
 - **Claude**: a star terrace 观星台 to read and turn what is coming, and gates to a small upper realm for those past the Golden Core: a second place with its
   own ground, dangers and old faces who rose before. What is won there comes home, and people can choose to stay.

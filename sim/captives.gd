@@ -136,6 +136,7 @@ static func win_odds(g: Dictionary, p: Dictionary) -> Dictionary:
 	var why := [["They trust us", roundi(p.trust * 0.9)], ["Their pride", -roundi(p.will * 0.3)], ["What people say of us", clampi(roundi(g.virtue * 0.2) + int(g.fame) / 20, -20, 20)]]
 	if p.captain: why.append(["Somebody others follow", -12])
 	if not p.sect: why.append(["Nobody is waiting for them", 15])
+	if Tenets.has(g, "mercy"): why.append([Tenets.LIST.mercy.name, roundi(18 * Tenets.strength(g, "mercy"))])
 	return {"chance": Mind.total(why, 2, 95, 15), "why": why}
 
 static func win(g: Dictionary, p: Dictionary) -> bool:

@@ -36,8 +36,18 @@ const DEEDS := {
 	"end": ["The last line", "Reach an ending of the long scroll"],
 	"ends": ["Every way it can go", "See all the endings of the long scroll"],
 	"hard": ["Merciless", "Bring someone to Golden Core on Merciless"],
+	"circle": ["The circle of five", "Have a room turned to each of the five elements"],
+	"rebuilt": ["Not on the plans", "Finish a specialty room"],
+	"inlaid": ["There is only one", "Set a legendary anchor in a room"],
 	"third": ["Whose hand is that?", "Have a pupil of a pupil of a founder"],
 	"peaks": ["Many peaks", "Have three peaks on one mountain"],
+	"sworn": ["Three beams, one roof", "Hold three beliefs at once"],
+	"zeal": ["To the letter", "Keep a belief until its zeal is full"],
+	"voice": ["Hands up", "Vote on ten matters at the assembly of all sects"],
+	"chair": ["First chair", "Be chosen to lead all sects"],
+	"crown": ["Without a sword", "Lead all sects three times"],
+	"wings": ["Under one wing", "Have three small sects serve you at once"],
+	"realm": ["Teacher of the realm", "Be named so by the mortal court"],
 	"sky": ["The first heaven", "Win under the first of the nine heavens"],
 	"nine": ["Above the ninth", "Win under the ninth heaven"],
 	"whole": ["Nobody left behind", "Win without losing anyone"],
@@ -93,6 +103,16 @@ static func _did(g: Dictionary, id: String) -> bool:
 		"end": return g.story.get("ending", "") != "" or not Cycle.open().is_empty()
 		"ends": return Scroll.ENDS.keys().all(func(k: String) -> bool: return k in Cycle.open() or k == g.story.get("ending", ""))
 		"hard": return g.hard == 2 and g.won
+		"rebuilt": return g.rooms.any(func(r: Dictionary) -> bool: return r.has("spec"))
+		"inlaid": return g.rooms.any(func(r: Dictionary) -> bool: return Essence.great(r))
+		"sworn": return g.oath.held.size() >= 3
+		"voice": return g.concord.votes >= 10
+		"chair": return g.concord.chairs > 0
+		"crown": return g.concord.crowned
+		"wings": return Concord.serving(g).size() >= 3
+		"realm": return g.throne.title
+		"zeal": return g.oath.held.any(func(t: Dictionary) -> bool: return t.zeal >= 99)
+		"circle": return g.anchors.ring >= 0
 		"third": return g.lineage.lines.values().any(func(l: Dictionary) -> bool: return l.deep >= 3)
 		"peaks": return Lineage.peaks(g).size() >= 3
 		"sky": return g.won and g.heaven.step >= 1

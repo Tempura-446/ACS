@@ -345,7 +345,7 @@ static func step(g: Dictionary) -> void:
 			if e.pos.distance_to(c) <= 7:
 				r.cool = 14
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
-				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Data.MATS[r.mat].el)
+				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Essence.strike(r))
 				break
 	if g.enemies.is_empty(): return
 	if g.time >= g.raid_ends:
@@ -377,6 +377,7 @@ static func _won(g: Dictionary) -> void:
 		Sim.say(g, "The thieves are caught, and everything is back where it belongs." if not g.band.get("lost", false) else "The rest of the thieves are caught.", "good")
 		return
 	Battle.over(g, true)
+	Tenets.beaten(g)
 	if g.band.get("night", false): Year.seen_out(g)
 	elif g.raid_kind == "beast": Beasts.wounded(g)
 	_turn(g)
@@ -593,7 +594,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 					g.vault.erase(f.item)
 					_carry(g, e, f.item)
 					return
-			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] if Works.best(g.rooms, "treasury") else 1.0)
+			var part: float = [0.08, 0.12, 0.16][g.hard] * (1.5 if g.plan == "purse" else 1.0) / (Works.GUARD[Works.best(g.rooms, "treasury")] * Refit.best(g, "treasury") if Works.best(g.rooms, "treasury") else 1.0)
 			e.loot = {}
 			for res: String in ["spirit", "herbs", "rice", "ore"]:
 				var n := int(g.stock[res] * part + 0.5)
@@ -614,7 +615,7 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 				return
 			r.harm = r.get("harm", 0.0) + e.atk * 1.4
 			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
-			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)]: return
+			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)] * Essence.firm(g): return
 			r.harm = 0.0
 			r.done = false
 			r.progress = 0.45
@@ -666,6 +667,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		return
 	d.hp = 0.0
 	d.downed = true
+	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
 	d.task = {}
@@ -696,14 +698,18 @@ static func strength(g: Dictionary) -> Array:
 	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g), (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
 
 static func size(g: Dictionary) -> int:
-	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]), 1, 8)
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8, 1, 8 + _crowd(g) / 6)
+
+## A large sect is worth a larger raid.
+static func _crowd(g: Dictionary) -> int: return maxi(0, g.disciples.size() - 14)
 
 static func _spawn(g: Dictionary, what: String) -> void:
 	var day := pressure(g)
 	var c := Vector2(World.center(g))
 	var at := Vector2i.ZERO
+	var home := Wide.home(g)
 	for _i in 3000:
-		var p := Vector2i(Rng.i(g, 1, g.w - 2), Rng.i(g, 1, g.h - 2))
+		var p := home.position + Vector2i(Rng.i(g, 1, home.size.x - 2), Rng.i(g, 1, home.size.y - 2))
 		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19 and _road(g, p) <= 28:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
@@ -718,7 +724,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	if what == "thief": n = 1 + int(day / 25.0)
 	var plan: String = g.plan if what in ["rival", "siege"] else ""
 	if plan == "away" and g.region.trips.reduce(func(v: int, t: Dictionary) -> int: return v + t.party.size(), 0) >= 2: n += 2
-	n = mini(n, [8, 9, 12][g.hard])
+	n = mini(n, [8, 9, 12][g.hard] + _crowd(g) / 6)
 	if what != "thief" and g.raids > 1: n += Heaven.more(g)
 	var band := Battle.muster(g, n) if human and what != "thief" else [n, 1.0]
 	n = band[0]
