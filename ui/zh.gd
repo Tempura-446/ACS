@@ -72,7 +72,7 @@ static func of(text: String) -> String:
 		_work = 0
 		_runs = {}
 		var r := _find(text, 0)
-		out = _twice.sub(_watches(r[0]), "$1", true)
+		out = neat(_twice.sub(_watches(r[0]), "$1", true))
 		if r[1]: missed[text] = out
 	if _seen.size() > 6000: _seen = {}
 	_seen[text] = out
@@ -89,8 +89,47 @@ static func _watches(s: String) -> String:
 		s = s.replace(m.get_string(), said)
 	return s
 
+## What is counted, and the word it is counted by. The thing comes first, as in the account books: 灵石三十枚.
+const COUNTED := {"灵石": "枚", "灵米": "斗", "木材": "根", "石料": "块", "矿石": "块", "兽皮": "张", "灵草": "株", "饭食": "份", "丹药": "枚", "兵器": "件", "护甲": "件", "符箓": "张", "灵晶": "枚"}
+const UNITS := "枚斗根块张株份件个日天年月次名人位场议章重阶层票处座级步里岁载时小颗只卷页句道片面席笔套种条顶双柄把口盏炉方格成分点倍元宿站桩间家派匹头卦刻秒秋度半"
+static var _digit: RegEx
+static var _said: RegEx  ## signs that a bit is more than a name
+static var _before: RegEx  ## 3 灵石
+static var _bare: RegEx  ## 灵石 3
+static var _gap: RegEx
+static var _again: RegEx
+static var _whose: RegEx
+
+## Amounts, their measure words and the space around figures, in one place for every sentence there is.
+static func neat(s: String) -> String:
+	if _digit.search(s):
+		s = _turned(_before, s, func(m: RegExMatch) -> String: return m.get_string(3) + _much(m.get_string(1), m.get_string(2), m.get_string(3)))
+		s = _turned(_bare, s, func(m: RegExMatch) -> String: return m.get_string(1) + _much(m.get_string(2), m.get_string(3), m.get_string(1)))
+		s = _gap.sub(s, "", true)
+		s = _whose.sub(s, "$1", true)
+	return _again.sub(s, "$1", true)
+
+static func _much(sign_: String, n: String, what: String) -> String:
+	return sign_ + n + (COUNTED.get(what, "枚") as String)
+
+static func _turned(rx: RegEx, s: String, how: Callable) -> String:
+	var out := ""
+	var at := 0
+	for m: RegExMatch in rx.search_all(s):
+		out += s.substr(at, m.get_start() - at) + how.call(m)
+		at = m.get_end()
+	return out + s.substr(at)
+
 static func _load() -> void:
-	_hours = RegEx.create_from_string("(?:(\\d+)/)?(\\d+) 小时")
+	var what := "(" + "|".join(COUNTED.keys()) + "|[\\x{4e00}-\\x{9fff}]{2,3}丹(?![\\x{4e00}-\\x{9fff}]))"
+	_said = RegEx.create_from_string("[+\\-%：；。！？（年日了]")
+	_digit = RegEx.create_from_string("\\d")
+	_before = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?(?<![\\d./第+-])([+-]?)(\\d+(?:\\.\\d+)?) ?" + what)
+	_bare = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?" + what + " ?([+-]?)(\\d+(?:\\.\\d+)?)(?![\\d./%:]| ?[" + UNITS + "])")
+	_gap = RegEx.create_from_string("(?<=[\\x{4e00}-\\x{9fff}]) (?=[+-]?\\d)|(?<=\\d) (?=[" + UNITS + "])")
+	_whose = RegEx.create_from_string("的(心境|悟性|灵气|忠诚|心魔|气血)(?=[+-]\\d)")
+	_again = RegEx.create_from_string("([\\x{4e00}-\\x{9fff}]{2,})（\\1）")
+	_hours = RegEx.create_from_string("(?:(\\d+)/)?(\\d+) ?小时")
 	_latin = RegEx.create_from_string("[A-Za-z]{2}|\\b[A-Za-z]\\b")
 	_twice = RegEx.create_from_string("(?|([\\x{4e00}-\\x{9fff}]{2,}) \\1|([\\x{4e00}-\\x{9fff}]{4,})\\1)(?![\\x{4e00}-\\x{9fff}])")
 	_words = RegEx.create_from_string("[A-Za-z]+")
@@ -280,9 +319,14 @@ static func _clauses(s: String, depth: int) -> Array:
 		if not s.contains(by[0]): continue
 		var bits: Array = Array(s.split(by[0]))
 		var r := _run(bits, by[0], depth, by[1])
+		if by[0] == ", " and _listed(r[0]): r[0] = r[0].replace("，", "、")
 		if r[1] < best[1]: best = r
 		if best[1] == 0: break
 	return best
+
+## A row of names or things is parted by 、 and not by the comma of a sentence.
+static func _listed(s: String) -> bool:
+	return Array(s.split("，")).all(func(b: String) -> bool: return b.length() < 9 and not _said.search(b))
 
 static func _run(bits: Array, glue: String, depth: int, zh_glue := "") -> Array:
 	if bits.size() < 2: return ["", 99]
