@@ -108,6 +108,6 @@ static func worth(d: Dictionary) -> float:
 static func bring(g: Dictionary, party: Array, own: bool) -> void:
 	if g.event or free_beds(g) < 1: return
 	for d: Dictionary in party:
-		if (d.rank < 2 and d.stage < 4) or d.student >= 0 or not Rng.chance(g, 0.4 if own else 0.2): continue
+		if (d.rank < 2 and d.stage < 4) or Lineage.pupils(g, d.id).size() >= Lineage.room(g, d.id) or not Rng.chance(g, 0.4 if own else 0.2): continue
 		Tales.begin(g, ["protege"], {"who": d.id})
 		return

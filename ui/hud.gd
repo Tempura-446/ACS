@@ -52,6 +52,8 @@ var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var signs := SignsPage.new()
 var heaven := HeavenPage.new()
+var lines := LineagePage.new()
+var lecture := LecturePage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
 var _sort := ""
@@ -219,7 +221,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
+	for p: RefCounted in [board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, signs, heaven, lines, lecture, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -688,6 +690,7 @@ func follow(text: String, to: int) -> void:
 		if text.contains("chart"): charts.show()
 		else: aegis.show()
 	elif to == -22: story.show()
+	elif to == -23: lines.show()
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -730,6 +733,8 @@ func _default_opener(kind: String) -> Callable:
 		"beasts": return beasts.show
 		"treasures": return treasure.show
 		"signs": return signs.show
+		"lines": return lines.show
+		"teach": return lecture.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -997,6 +1002,7 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
+		body.add_child(btn("Teachers and pupils 师承", lines.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
@@ -1289,6 +1295,7 @@ func open_room(id: int) -> void:
 		body.add_child(lab(def.desc, 17, Look.MUTED))
 		if r.done and r.type == "great": body.add_child(btn("Enter the hall", func() -> void: court.show(), true))
 		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
+		if r.done and r.type == "teach": body.add_child(btn("Enter the teaching hall", func() -> void: lecture.show(), true))
 		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))

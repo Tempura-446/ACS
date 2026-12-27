@@ -117,6 +117,8 @@ static func asks(g: Dictionary) -> Array:
 			add.call("bath%d" % d.id, "%s is ready for a medicine bath" % d.name, d.id, [["Temper: %s" % Flesh.PARTS[part][0].to_lower(), "bath"]] if part else [])
 	if g.refine and g.refine.offer: add.call("rune", "The %s wants a rune" % g.refine.thing.name, -12)
 	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
+	for l: Dictionary in Lineage.peaks(g):
+		if l.peak.wish: add.call("peak%d" % l.id, "%s: %s" % [Lineage.peak_name(l), Lineage.wish_text(l)], -23, [[Lineage.WISHES[l.peak.wish.kind].act, "grant"]] if Lineage.wish_problem(g, l) == "" else [])
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
 	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
@@ -150,6 +152,7 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"idle": while Outer.idle(g) > 0: Outer._place(g)
 		"flags": return Flags.mend(g)
 		"pillar": return Aegis.mend(g)
+		"peak": return Lineage.grant(g, Lineage.line(g, int(a.key.trim_prefix("peak"))))
 		"dark", "judge", "deep": return Demonic.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"husk", "stray": return Husk.confront(g, int(a.key.lstrip("abcdefghijklmnopqrstuvwxyz")))
 		"jar": return Husk.feed(g, int(a.key.trim_prefix("jar")))
@@ -388,6 +391,8 @@ const LESSONS := {
 	"outer": ["The outer court 外院", "Mortals live here who farm, haul and cook for us. Say how many do what, pay them, and give them somebody who listens. Content hands get more done, and unhappy ones stop. Keep an eye on them: some are more than they seem.", "outer"],
 	"signs": ["The twelve signs 十二生肖", "Everyone is born under a sign, and each gives a little of its nature. Some signs get on, and people like that become friends sooner and fight better side by side. When somebody's own year comes round, they are in danger, and closer to understanding. Twelve jades lie somewhere in the world, one for each sign.", "signs"],
 	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
+	"teach": ["The teaching hall 传功堂", "One speaks here and many listen: about the Way, a form or a craft. What each of them hears depends on how quick they are, on their roots, on whether they slept, and on what they think of the speaker. It can be left to run by itself every other day.", "teach"],
+	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"dawn": ["Sudden revelation 顿悟", "Now and then the world opens for someone, in the middle of anything. You choose what to guard: a rise in cultivation, a gift for life, or a blessing. Insight and strong feelings bring it closer.", ""],
 }
@@ -416,6 +421,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"sky": return not g.sky.is_empty()
 		"peak": return Peak.problem(g) == ""
 		"relic": return not Relics.with(g, "rumour").is_empty()
+		"teach": return Lineage.grade(g) > 0
+		"lines": return not g.lineage.lines.is_empty()
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
 		"signs": return g.time > 9 * Data.DAY and not Zodiac.bare(g).is_empty() or not g.zodiac.seen.is_empty()

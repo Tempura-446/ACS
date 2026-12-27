@@ -46,6 +46,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not g.has("zodiac"): Zodiac.setup(g)
 	if not g.has("four"): Four.setup(g)
 	if not g.has("heaven"): Heaven.setup(g)
+	if not g.has("lecture"): Lecture.setup(g)
 	for d: Dictionary in _elsewhere(g): Stats.fresh(d)
 	for res: String in Data.RARE: if not g.stock.has(res): g.stock[res] = 6
 	for p: String in Data.PILLS:
@@ -109,6 +110,8 @@ static func upgrade(g: Dictionary) -> void:
 		if d.get("relic", ""): d.gear.charm = Items.make(g, "charm", d.relic, 2)
 		d.erase("relic")
 		Arts.tally(g, d)
+	# Once everybody has everything a teacher is judged by.
+	if not g.has("lineage"): Lineage.setup(g)
 	if not g.has("lessons"):
 		g.lessons = {}
 		if g.time > Data.DAY: Steward.catch_up(g)
@@ -202,6 +205,7 @@ static func step(g: Dictionary) -> void:
 		Zodiac.hourly(g)
 		Four.hourly(g)
 		Heaven.hourly(g)
+		Lecture.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
@@ -227,6 +231,7 @@ static func step(g: Dictionary) -> void:
 			Story.daily(g)
 			Region.daily(g)
 			Lives.daily(g)
+			Lineage.daily(g)
 			Board.daily(g)
 			Cup.daily(g)
 			Endless.daily(g)

@@ -60,6 +60,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "dawn": return Dawn.view(g)
 	if e.id == "four": return Four.view(g)
+	if e.id == "line": return Lineage.view(g)
 	if e.id == "jade": return Zodiac.view(g)
 	if e.id == "war": return War.view(g)
 	if e.id == "realm": return Realm.view(g)
@@ -123,6 +124,7 @@ static func choose(g: Dictionary, i: int) -> void:
 		Relics.choose(g, i)
 		return
 	if g.event.id == "four": return Four.choose(g, i)
+	if g.event.id == "line": return Lineage.choose(g, i)
 	if g.event.id == "jade": return Zodiac.choose(g, i)
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)

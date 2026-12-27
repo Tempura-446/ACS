@@ -304,16 +304,11 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 # --- teachers ---
 
 static func _teacher(g: Dictionary, d: Dictionary) -> void:
-	if d.master >= 0 or d.stage > 3: return
+	if d.stage > 3: return
 	for o: Dictionary in g.disciples:
-		if o.id == d.id or o.student >= 0 or o.stage < d.stage + 2 or o.stage < 3 or o.id == d.partner or o.id in d.parents: continue
+		if Lineage.problem(g, o.id, d): continue
 		if d.bonds.get(o.id, 0.0) < 25 or not Rng.chance(g, 0.35): continue
-		d.master = o.id
-		o.student = d.id
-		Mind.remember(g, d, "taught", "%s drank my tea and called me student" % short(o), 9, o.id)
-		Mind.remember(g, o, "taught", "%s is my student now" % short(d), 7, d.id)
-		Person.change_bond(g, d, o, 10)
-		Sim.say(g, "%s has taken %s as a student." % [o.name, d.name], "good", o.id)
+		Lineage.take(g, o.id, d)
 		return
 
 # --- feuds ---

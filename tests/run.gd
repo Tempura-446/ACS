@@ -7911,3 +7911,295 @@ func test_nobody_is_trapped() -> void:
 	var v := Events.view(g)
 	Events.choose(g, v.options.size() - 1)
 	ok(g.event.is_empty(), "and it goes by")
+
+# --- teacher and pupil ---
+
+## Six people who can teach and be taught: 0 leads, 1 and 2 are half way, the rest are young.
+func school(s := 7) -> Dictionary:
+	var g := staffed(s, 6, 1)
+	g.time = 20 * Data.DAY + 9 * Data.HOUR
+	for i in 6:
+		var d: Dictionary = g.disciples[i]
+		d.stage = [9, 5, 5, 2, 2, 1][i]
+		d.partner = -1
+		d.feud = -1
+		d.parents = []
+		d.master = -1
+		d.erase("line")
+		Lineage.fresh(d)
+	return g
+
+## A hall people can walk to.
+func school_hall(g: Dictionary, grade := 1) -> Dictionary:
+	var r := near(g, "teach")
+	r.grade = grade
+	for d: Dictionary in g.disciples:
+		d.food = 100.0
+		d.rest = 100.0
+		d.mood = 70.0
+		d.hp = Person.max_hp(d)
+		d.pos = Vector2(World.center(g))
+		d.task = {}
+	return r
+
+func test_a_manner_is_handed_down() -> void:
+	var g := school()
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[3]
+	var before := Person.sum(b, Lineage.MANNERS[Lineage.manner(g, a.id)].plus.keys()[0])
+	eq(Lineage.problem(g, a.id, b), "", "they may be taught")
+	Lineage.take(g, a.id, b)
+	eq(b.master, a.id, "a teacher")
+	eq(a.gen, 1, "the teacher founds a line")
+	eq(b.gen, 2, "and the pupil is the second of it")
+	eq(a.line, b.line, "of one line")
+	var m := Lineage.manner(g, a.id)
+	eq(b.ways[m], 1.0, "the whole manner")
+	b.steep = 1.0
+	Arts.tally(g, b)
+	var k: String = Lineage.MANNERS[m].plus.keys()[0]
+	ok(absf(Person.sum(b, k) - before - Lineage.MANNERS[m].plus[k]) < 0.001, "and it does what it says")
+	# The manner does not change, whatever the teacher learns later.
+	for s: String in a.skills: a.skills[s] = 20.0 if s == "craft" else 0.0
+	eq(Lineage.manner(g, a.id), m, "a manner is for life")
+	# Three generations, and the fighter still shows it after both are gone.
+	b.stage = 5
+	var c: Dictionary = g.disciples[4]
+	Lineage.take(g, b.id, c)
+	eq(c.gen, 3, "third generation")
+	eq(Lineage.signs(g, c).size(), 2, "one can tell who taught them, and who taught their teacher")
+	ok(Lineage.signs(g, c)[1].contains(a.name), "by name")
+	Person.remove(g, a, true)
+	Person.remove(g, b, true)
+	ok(Lineage.signs(g, c).size() == 2 and Lineage.signs(g, c)[1].contains(a.name), "even when both are gone")
+	ok(g.lineage.book[a.id].end > 0, "the book remembers them")
+	g.time += 60 * Data.DAY
+	Lineage._prune(g)
+	ok(g.lineage.book.has(a.id) and g.lineage.book.has(b.id), "whoever has taught is never forgotten")
+
+func test_who_may_teach_whom() -> void:
+	var g := school()
+	var a: Dictionary = g.disciples[0]
+	ok(Lineage.problem(g, a.id, g.disciples[1]) != "", "too far along")
+	ok(Lineage.problem(g, g.disciples[3].id, g.disciples[5]) != "", "too young to teach")
+	Lineage.take(g, a.id, g.disciples[3])
+	ok(Lineage.problem(g, g.disciples[1].id, g.disciples[3]) != "", "one teacher only")
+	a.rank = 0
+	eq(Lineage.problem(g, a.id, g.disciples[4]), "Has no room for another pupil", "one pupil without a hall")
+	school_hall(g, 2)
+	eq(Lineage.problem(g, a.id, g.disciples[4]), "", "more with one")
+	var yes := 0
+	for i in 60:
+		var h := school(100 + i)
+		var o := Lineage.odds(h, h.disciples[0].id, h.disciples[3])
+		ok(o.chance >= 5 and o.chance <= 95, "odds stay odds")
+		if Lineage.ask(h, h.disciples[0].id, h.disciples[3]): yes += 1
+		else: ok(not Lineage.may_ask(h, h.disciples[3]), "a refusal stands for a while")
+	ok(yes > 5 and yes < 58, "it is a matter of chance: %d" % yes)
+	# The master teaches too, and an heir begins a line of their own.
+	g.lineage.manner = "wind"
+	var me := Lineage.me(g)
+	Lineage.take(g, me, g.disciples[5])
+	eq(g.disciples[5].ways.get("wind", 0), 1.0, "the manner the master chose")
+	ok(Lineage.name_of(g, me) == g.me.name, "the master by name")
+
+func test_a_lesson() -> void:
+	var g := school()
+	eq(Lecture.problem(g, Lineage.me(g)), "Needs a teaching hall", "it needs a hall")
+	school_hall(g)
+	var a: Dictionary = g.disciples[0]
+	g.raid_warned = true
+	for topic: String in ["way", "craft", "art"]:
+		if topic == "art":
+			var f := -1
+			for x: int in g.arts: if g.arts[x].type == "form": f = x
+			if f < 0: f = Arts.invent(g, "form", "metal", 1, "Test")
+			a.forms[f] = 80.0
+		g.lecture.next = 0
+		g.time = (g.time / Data.DAY + 1) * Data.DAY + 9 * Data.HOUR
+		school_ready(g)
+		eq(Lecture.problem(g, a.id), "", "ready for " + topic)
+		var forms := 0
+		for d: Dictionary in g.disciples: forms += d.forms.size()
+		ok(Lecture.begin(g, a.id, topic), "it begins: " + topic)
+		ok(not Lecture.begin(g, a.id, topic), "one at a time")
+		for i in (Lecture.LONG + Lecture.LATE + 1) * Data.HOUR:
+			g.event = {}
+			Sim.step(g)
+			if not g.lecture.on: break
+		ok(g.lecture.on.is_empty(), "it ends")
+		eq(g.lecture.last.get("topic", ""), topic, "and is written down")
+		ok(g.lecture.last.rows.size() >= 3, "most were there: %d" % g.lecture.last.rows.size())
+	eq(g.lecture.held, 3, "three lessons")
+	# What is heard depends on the hearer.
+	var d: Dictionary = g.disciples[3]
+	d.rest = 100.0
+	var fresh := Lecture.ear(g, d, a.id, "way").chance as int
+	d.rest = 10.0
+	ok(Lecture.ear(g, d, a.id, "way").chance < fresh, "a tired hearer hears less")
+	d.rest = 100.0
+	Lineage.take(g, a.id, d)
+	ok(Lecture.ear(g, d, a.id, "way").chance > fresh, "one's own teacher is easier to follow")
+
+func school_ready(g: Dictionary) -> void:
+	for d: Dictionary in g.disciples:
+		d.food = 100.0
+		d.rest = 100.0
+		d.mood = 70.0
+		d.hp = Person.max_hp(d)
+		d.pos = Vector2(World.center(g))
+		d.downed = false
+		d.task = {}
+
+func test_peaks_and_quarrels() -> void:
+	var g := school()
+	school_hall(g, 3)
+	for res: String in g.stock: g.stock[res] = 200
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	a.rank = 3
+	b.rank = 3
+	Lineage.take(g, a.id, g.disciples[3])
+	var la := Lineage.line(g, a.line)
+	ok(Lineage.peak_problem(g, la) != "", "two are not enough")
+	Lineage.take(g, a.id, g.disciples[4])
+	eq(Lineage.peak_problem(g, la), "", "three are")
+	g.event = {"id": "line", "k": "peak", "a": la.id, "bent": "sword", "who": a.id}
+	Events.choose(g, 0)
+	ok(la.peak and g.event.is_empty(), "the peak is open")
+	eq(g.disciples[3].bent, "sword", "and helps those who live on it")
+	Lineage.content(g, la, -50)
+	eq(g.disciples[3].bent, "", "but not while they sulk")
+	Lineage.content(g, la, 50)
+	# Wishes.
+	la.peak.wish = {"kind": "gift", "until": g.time + 99, "had": 3}
+	var was: float = la.peak.content
+	ok(Lineage.grant(g, la) and la.peak.wish.is_empty() and la.peak.content > was, "a wish granted")
+	la.peak.wish = {"kind": "gift", "until": g.time - 1, "had": 3}
+	was = la.peak.content
+	Lineage._wishes(g)
+	ok(la.peak.content < was, "a wish forgotten")
+	# A second line, and what is between them.
+	Lineage.take(g, b.id, g.disciples[5])
+	var lb := Lineage.line(g, b.line)
+	ok(la.id != lb.id and la.word != lb.word, "two lines with two names")
+	Lineage.open(g, lb, "pill")
+	lb.peak = {"bent": "pill", "since": 0, "content": 60.0, "wish": {}, "next": g.time + 99999}
+	for i in 4:
+		g.lineage.rift = {}
+		Lineage.push(g, la.id, lb.id, 60)
+		g.event = {"id": "line", "k": "rift", "a": la.id, "b": lb.id, "why": i}
+		eq(Events.view(g).options.size(), 4, "four ways")
+		Events.choose(g, i)
+		ok(g.event.is_empty() and Lineage.rift(g, la.id, lb.id) != 60, "it moves: %d" % i)
+	for i in 3:
+		g.event = {"id": "line", "k": "contest"}
+		Events.choose(g, i)
+		ok(g.event.is_empty() and g.lineage.cup > g.time, "a contest: %d" % i)
+	g.event = {"id": "line", "k": "kneel", "who": g.disciples[2].id}
+	g.disciples[2].stage = 1
+	Events.choose(g, 0)
+	ok(Lineage.is_me(g, g.disciples[2].master), "the master drinks the tea")
+
+func test_lines_leave_no_one_stuck() -> void:
+	for who in 3:
+		var g := school(20 + who)
+		for res: String in g.stock: g.stock[res] = 0
+		school_hall(g)
+		for x: int in [3, 4]: Lineage.take(g, g.disciples[0].id, g.disciples[x])
+		Lineage.take(g, g.disciples[1].id, g.disciples[5])
+		var a: int = g.disciples[0].line
+		var b: int = g.disciples[1].line
+		for l: int in [a, b]: Lineage.line(g, l).peak = {"bent": "book", "since": 0, "content": 60.0, "wish": {}, "next": g.time}
+		for e: Dictionary in [{"k": "kneel", "who": g.disciples[2].id}, {"k": "peak", "a": a, "bent": "book", "who": g.disciples[0].id}, {"k": "contest"}, {"k": "rift", "a": a, "b": b, "why": 0}]:
+			g.event = {"id": "line"}
+			g.event.merge(e)
+			var o: Array = Events.view(g).options
+			ok(o[1][2] and o[-1][2], "the second and the last can always be chosen: " + e.k)
+	# Whoever a matter was about may be gone by the time it is answered.
+	var g := school(3)
+	Lineage.take(g, g.disciples[0].id, g.disciples[3])
+	for k: String in ["kneel", "peak", "rift"]:
+		var who: int = g.disciples[0].id if k == "peak" else g.disciples[5].id
+		g.event = {"id": "line", "k": k, "who": who, "a": g.disciples[0].line, "b": g.disciples[3].line, "bent": "book", "why": 1}
+		var d := Person.find(g, who)
+		Person.remove(g, d, true)
+		if g.event:
+			var v := Events.view(g)
+			ok(v.options[-1][2], "still a way out: " + k)
+			Events.choose(g, v.options.size() - 1)
+		ok(g.event.is_empty(), "answered: " + k)
+		if g.disciples.size() < 6: g.disciples.append(d)
+
+func test_old_saves_have_lines() -> void:
+	var n := Person.create(game(), Vector2.ZERO)
+	for k: String in ["line", "gen", "steep", "ways", "bent", "asked"]: ok(n.has(k), "whoever comes later has it too: " + k)
+	var g := school()
+	g.disciples[3].master = g.disciples[0].id
+	g.disciples[0].student = g.disciples[3].id
+	g.erase("lineage")
+	g.erase("lecture")
+	for d: Dictionary in g.disciples: for k: String in ["line", "gen", "steep", "ways", "bent", "asked"]: d.erase(k)
+	Sim.upgrade(g)
+	eq(g.disciples[3].line, g.disciples[0].line, "teacher and pupil keep each other")
+	ok(g.disciples[3].ways.size() > 0 and g.disciples[3].steep > 0, "and it shows")
+	ok(g.lecture.auto == false, "nobody teaches unasked")
+	for i in 2 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+
+func test_every_old_save_has_lines() -> void:
+	for f: String in DirAccess.get_files_at("res://tests"):
+		if not f.ends_with(".save"): continue
+		var g := SaveGame.load_game("res://tests/" + f)
+		if g.is_empty(): continue
+		ok(g.get("lineage", {}).has("next"), "%s has lines" % f)
+		for d: Dictionary in Person.everyone(g): ok(d.line >= 0 and d.gen > 1 if Person.any(g, d.master) else d.line >= -1, "%s: %s stands in the line of their teacher" % [f, d.name])
+
+func test_lines_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	var g := school()
+	for res: String in g.stock: g.stock[res] = 200
+	school_hall(g, 3)
+	for k: String in Lineage.MANNERS:
+		var m: Dictionary = Lineage.MANNERS[k]
+		said += [m.name, "%s: %s." % [m.name, Items.stat_text(m.plus).to_lower()]]
+		for w: String in m.words: said += ["%s line" % w, "%s Peak" % w, "Side with the %s line" % w, "Side with %s Peak" % w, "The banner of %s Peak is up again." % w, "%s Peak: %s" % [w, "They want one more pupil"]]
+	for k: String in Lineage.BENTS:
+		said += [Lineage.BENTS[k].name, Lineage.BENTS[k].text + ".", "A peak of %s" % Lineage.BENTS[k].name.to_lower()]
+		said.append(Lineage.wish_text({"peak": {"wish": {"kind": "gift"}, "bent": k}}) + ".")
+	for k: String in Lineage.WISHES: said += [Lineage.WISHES[k].name, Lineage.WISHES[k].act]
+	for t: Dictionary in Lecture.TOPICS.values(): said += ["%s %s" % [t.name, t.han], t.text + "."]
+	for t: Array in Lecture.HEARD: said.append("%s %s" % t)
+	for v: float in [0.0, 30.0, 50.0, 80.0]: said += [Lineage.rift_text(v), Lineage.content_text(v) + ".", Lineage.depth({"steep": v / 80.0})]
+	var a: Dictionary = g.disciples[0]
+	var b: Dictionary = g.disciples[1]
+	a.rank = 3
+	for w: Array in Lineage.odds(g, a.id, g.disciples[3]).why + Lecture.ear(g, g.disciples[3], a.id, "way").why: said.append(w[0])
+	Lineage.take(g, a.id, g.disciples[3])
+	Lineage.take(g, a.id, g.disciples[4])
+	Lineage.take(g, g.disciples[3].id, g.disciples[5])
+	said += Lineage.signs(g, g.disciples[5]) + ["%s before them." % Lineage.signs(g, g.disciples[5])[1]]
+	Lineage.take(g, Lineage.me(g), b)
+	b.master = -1
+	b.line = -1
+	Lineage.take(g, b.id, g.disciples[2])
+	for e: Dictionary in [{"k": "kneel", "who": g.disciples[2].id}, {"k": "peak", "a": a.line, "bent": "book", "who": a.id}, {"k": "contest"}] + range(5).map(func(i: int) -> Dictionary: return {"k": "rift", "a": a.line, "b": b.line, "why": i}):
+		if e.k == "contest": for l: int in [a.line, b.line]: Lineage.line(g, l).peak = {"bent": "book", "since": 0, "content": 60.0, "wish": {}, "next": g.time}
+		g.event = {"id": "line"}
+		g.event.merge(e)
+		var v := Events.view(g)
+		said += [v.title, v.text]
+		for i: int in v.options.size(): said += [v.options[i][0], v.options[i][1]]
+		for i: int in v.options.size():
+			g.event = {"id": "line"}
+			g.event.merge(e)
+			if e.k in ["rift", "contest"]: Events.choose(g, i)
+	for t: String in Works.gains("teach", 2): said.append(t)
+	for t: Dictionary in g.log: said.append(t.text)
+	for t: String in said:
+		var z := Zh.of(t)
+		ok(not latin.search(z), "%s -> %s" % [t, z])
+	Zh.turn(false)

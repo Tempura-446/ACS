@@ -16,6 +16,7 @@ const SHELVES := {
 	"beasts": ["Spirit beasts 灵兽", "What they can become"],
 	"charts": ["Great formations 大阵", "The mountain guarding formations of this world"],
 	"signs": ["Signs and guardians 四象生肖", "The twelve signs people are born under, and the four who watch the four sides"],
+	"lines": ["Teacher and pupil 师承", "The manners a teacher leaves on a pupil, and what a peak can be good at"],
 	"heaven": ["The will of heaven 天道", "The three who may watch over a sect, and the nine heavens"],
 	"world": ["The world 天下", "The sects, the festivals of the year and hard times"],
 }
@@ -77,6 +78,9 @@ static func _fill(id: String) -> Array:
 		"signs":
 			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
 			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
+		"lines":
+			for k: String in Lineage.MANNERS: out.append(_e("manner:" + k, Lineage.MANNERS[k].name, [Items.stat_text(Lineage.MANNERS[k].plus) + "."], Lineage.MANNERS[k].han))
+			for k: String in Lineage.BENTS: out.append(_e("bent:" + k, "A peak of %s" % Lineage.BENTS[k].name.to_lower(), [Lineage.BENTS[k].text + "."], Lineage.BENTS[k].han + "峰"))
 		"heaven":
 			for k: String in Heaven.WAYS: out.append(_e("heaven:" + k, Heaven.WAYS[k].name, [Heaven.WAYS[k].text], Heaven.WAYS[k].han))
 			for i in Heaven.NINE.size(): out.append(_e("heaven:%d" % (i + 1), "Heaven %d" % (i + 1), [Heaven.NINE[i][0] + "."], Heaven.NINE[i][1]))
