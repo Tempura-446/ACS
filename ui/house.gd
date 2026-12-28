@@ -670,22 +670,95 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				rod(ci, Vector3(w / 2 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.1), 1.8)
 				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.1), 1.8)
 		"relay":
-			# A landing deck with perches, a trough, and a pole with the station's flag.
-			quad(ci, p3(3, 3, 3), p3(w - 3, 3, 3), p3(w - 3, d - 3, 3), p3(3, d - 3, 3), Color("a87a48"))
-			for k in range(10, int(w) - 4, 9): ci.draw_line(p3(k, 4, 3), p3(k, d - 4, 3), Color("83592f"), 1.1)
-			ring(ci, w / 2, d / 2, 3.4, 19, Color("e9d9b0"), 2.0)
-			ring(ci, w / 2, d / 2, 3.4, 12, Color("a8322a"), 1.6)
-			for k: float in [12.0, w - 26.0]:
-				rod(ci, Vector3(k, 8, 3), Vector3(k, 8, 24), wood, 2.8)
-				rod(ci, Vector3(k + 14, 8, 3), Vector3(k + 14, 8, 24), wood, 2.8)
-				rod(ci, Vector3(k - 3, 8, 23), Vector3(k + 17, 8, 23), wood.lightened(0.15), 3.2)
-			box(ci, 8, d - 18, 3, 24, 9, 6, wood)
-			quad(ci, p3(10, d - 16, 9.4), p3(30, d - 16, 9.4), p3(30, d - 11, 9.4), p3(10, d - 11, 9.4), Color("e6cf8f"), false)
-			rod(ci, Vector3(w - 7, d - 8, 3), Vector3(w - 7, d - 8, 58), wood, 3.0)
-			var flag := p3(w - 7, d - 8, 57)
-			Art.poly(ci, [flag, flag + Vector2(24, 3), flag + Vector2(19, 9), flag + Vector2(24, 16), flag + Vector2(0, 14)], Color("a8322a"), Color("e3b85c"), 1.3)
-			ci.draw_circle(p3(w - 7, d - 8, 40), 4.2, Color("ffb84d", 0.35))
-			Art.oval(ci, p3(w - 7, d - 8, 39), Vector2(3.2, 4.2), Color("d6452c"))
+			# Raised stone-plinth cedar landing terrace for spirit cranes and mountain rocs.
+			box(ci, 2, 2, 0, w - 4, d - 4, 4.5, Color("8a8576"))
+			# Subtle stone-course joints along the visible south and east plinth faces.
+			for sx in range(16, int(w) - 6, 16):
+				ci.draw_line(p3(sx, d - 2, 0.2), p3(sx, d - 2, 4.4), Color("5a564c", 0.65), 0.9)
+			for sy in range(14, int(d) - 6, 16):
+				ci.draw_line(p3(w - 2, sy, 0.2), p3(w - 2, sy, 4.4), Color("4a463d", 0.65), 0.9)
+			# Dark perimeter timber beam & warm cedar planking deck.
+			quad(ci, p3(3, 3, 4.5), p3(w - 3, 3, 4.5), p3(w - 3, d - 3, 4.5), p3(3, d - 3, 4.5), Color("6b4628"))
+			quad(ci, p3(6, 6, 4.6), p3(w - 6, 6, 4.6), p3(w - 6, d - 6, 4.6), p3(6, d - 6, 4.6), Color("b0804b"), false)
+			for k in range(12, int(w) - 6, 8):
+				if ((k - 12) / 8) % 2 == 0:
+					quad(ci, p3(k, 6.2, 4.6), p3(minf(k + 8, w - 6), 6.2, 4.6), p3(minf(k + 8, w - 6), d - 6.2, 4.6), p3(k, d - 6.2, 4.6), Color("9d6e3e", 0.35), false)
+				ci.draw_line(p3(k, 6, 4.65), p3(k, d - 6, 4.65), Color("7a522a", 0.8), 1.0)
+			# Low carved corner bollards with gilded brass caps (south middle left open for approach).
+			for bp: Vector2 in [Vector2(5, 5), Vector2(w - 5, 5), Vector2(5, d - 5)]:
+				rod(ci, Vector3(bp.x, bp.y, 4.5), Vector3(bp.x, bp.y, 13.5), Color("6d2c20"), 2.6)
+				ci.draw_circle(p3(bp.x, bp.y, 14.2), 1.8, O)
+				ci.draw_circle(p3(bp.x, bp.y, 14.2), 1.2, Color("e3b85c"))
+			# Inlaid cloud-compass landing circle (起降阵) centered on the deck.
+			var cx := w * 0.5
+			var cy := d * 0.5 + 1.0
+			disc(ci, cx, cy, 4.7, 21.0, Color("5a4028", 0.48))
+			ring(ci, cx, cy, 4.8, 20.5, Color("dfd0a8"), 2.2)
+			ring(ci, cx, cy, 4.85, 16.5, Color("d9ad54", 0.8), 1.1)
+			ring(ci, cx, cy, 4.9, 12.2, Color("a8322a"), 1.8)
+			for a_i in 4:
+				var ang := a_i * PI * 0.5
+				var p_in := p3(cx + cos(ang) * 12.5, cy + sin(ang) * 12.5, 4.9)
+				var p_out := p3(cx + cos(ang) * 20.0, cy + sin(ang) * 20.0, 4.9)
+				ci.draw_line(p_in, p_out, Color("e3b85c"), 1.6, true)
+			disc(ci, cx, cy, 4.95, 3.2, Color("a8322a"))
+			disc(ci, cx, cy, 5.05, 1.7, Color("f0ca6d"))
+			# Twin sculpted spirit-crane perches along the north rail with stone shoes, braces, hemp wrap & bronze finials.
+			for px: float in [11.0, w - 27.0]:
+				for leg: float in [px, px + 16.0]:
+					box(ci, leg - 2.2, 7.5, 4.5, 4.4, 4.4, 3.0, Color("9a9688"), false)
+					rod(ci, Vector3(leg, 9.5, 7.2), Vector3(leg, 9.5, 25.5), Color("7a2c1e"), 2.7)
+				# Diagonal timber knee-braces.
+				rod(ci, Vector3(px, 9.5, 17.5), Vector3(px + 4.5, 9.5, 24.0), Color("8d542d"), 1.4)
+				rod(ci, Vector3(px + 16.0, 9.5, 17.5), Vector3(px + 11.5, 9.5, 24.0), Color("8d542d"), 1.4)
+				# Main perch bar wrapped in pale hemp cord with bronze end-caps.
+				rod(ci, Vector3(px - 3.5, 9.5, 24.5), Vector3(px + 19.5, 9.5, 24.5), Color("b8894c"), 3.2)
+				rod(ci, Vector3(px + 2.5, 9.5, 24.7), Vector3(px + 13.5, 9.5, 24.7), Color("dfd1ae"), 2.6)
+				for cap_x: float in [px - 3.5, px + 19.5]:
+					ci.draw_circle(p3(cap_x, 9.5, 24.5), 2.1, O)
+					ci.draw_circle(p3(cap_x, 9.5, 24.5), 1.3, Color("e3b85c"))
+			# Spirit-grain feed trough with iron bands and heaped golden grain, plus a cedar water bucket beside it.
+			box(ci, 8, d - 19, 4.5, 23, 9, 6.2, Color("7d4f2a"))
+			for strap: float in [10.0, 29.0]:
+				ci.draw_line(p3(strap, d - 10, 4.6), p3(strap, d - 10, 10.6), Color("3c3f44"), 1.3)
+			quad(ci, p3(9.5, d - 17.5, 10.9), p3(29.5, d - 17.5, 10.9), p3(29.5, d - 11.5, 10.9), p3(9.5, d - 11.5, 10.9), Color("e6cb7e"), false)
+			for gk in 6:
+				ci.draw_circle(p3(12.5 + gk * 3.0, d - 14.5 + (gk % 2 - 0.5) * 2.0, 11.4), 1.3, Color("f6e4a8") if gk % 2 == 0 else Color("c99e44"))
+			# Round cedar water bucket next to the trough (solid body -> iron hoop -> top rim -> water).
+			var bc := p3(37.5, d - 14.0, 4.6)
+			disc(ci, 37.5, d - 14.0, 4.6, 4.6, Color("5a361b"))
+			quad(ci, bc + Vector2(-4.5, 0), bc + Vector2(4.5, 0), bc + Vector2(4.4, -5.0), bc + Vector2(-4.4, -5.0), Color("724624"), false)
+			ring(ci, 37.5, d - 14.0, 7.2, 4.5, Color("3c3f44"), 1.0)
+			disc(ci, 37.5, d - 14.0, 9.6, 4.5, Color("8a5730"))
+			disc(ci, 37.5, d - 14.0, 9.9, 3.3, Color("5699b0"))
+			ci.draw_circle(p3(36.5, d - 14.8, 10.1), 1.1, Color("c4ecf7", 0.7))
+			# Grand relay banner mast in carved stone socket with fluttering swallowtail pennant and hanging signal lantern.
+			var mx := w - 7.5
+			var my := d - 7.5
+			box(ci, mx - 3.5, my - 3.5, 4.5, 7.0, 7.0, 4.2, Color("a29f92"))
+			rod(ci, Vector3(mx, my, 8.5), Vector3(mx, my, 60.0), Color("7a2c1e"), 3.0)
+			var finial := p3(mx, my, 61.5)
+			ci.draw_circle(finial, 3.0, O)
+			ci.draw_circle(finial, 2.0, Color("e6be63"))
+			# Swallowtail crimson silk relay banner edged in gold.
+			var fl := p3(mx, my, 58.0)
+			Art.poly(ci, [fl, fl + Vector2(26, 2.5), fl + Vector2(20, 9.5), fl + Vector2(26, 16.5), fl + Vector2(0, 15.0)], Color("a82d24"), Color("e6be63"), 1.4)
+			ci.draw_line(fl + Vector2(2, 4.5), fl + Vector2(18, 8.8), Color("f0ce74", 0.85), 1.3, true)
+			ci.draw_line(fl + Vector2(2, 10.5), fl + Vector2(18, 12.2), Color("f0ce74", 0.65), 1.0, true)
+			# Projecting lantern bracket and warm glowing signal lantern.
+			var arm0 := p3(mx, my, 43.5)
+			var arm1 := arm0 + Vector2(-7.5, -1.0)
+			ci.draw_line(arm0, arm1, O, 2.2, true)
+			ci.draw_line(arm0, arm1, Color("5a5248"), 1.2, true)
+			var lp := arm1 + Vector2(0, 5.2)
+			ci.draw_circle(lp, 7.8, Color("ffb84d", 0.28))
+			ci.draw_circle(lp, 4.6, Color("ffd47a", 0.25))
+			Art.oval(ci, lp, Vector2(3.5, 4.4), O)
+			Art.oval(ci, lp, Vector2(2.7, 3.6), Color("d94128"))
+			Art.oval(ci, lp + Vector2(-0.5, -0.5), Vector2(1.2, 2.0), Color("ffa34f", 0.8))
+			ci.draw_line(lp + Vector2(-2.2, -3.6), lp + Vector2(2.2, -3.6), Color("e6be63"), 1.4, true)
+			ci.draw_line(lp + Vector2(-2.0, 3.6), lp + Vector2(2.0, 3.6), Color("e6be63"), 1.3, true)
+			ci.draw_line(lp + Vector2(0, 4.0), lp + Vector2(0, 8.0), Color("d94128"), 1.1, true)
 		"market":
 			quad(ci, p3(4, 4), p3(w - 4, 4), p3(w - 4, d - 4), p3(4, d - 4), Color("c9b083"), false)
 			for k in 40: ci.draw_circle(p3(8 + (k * 41) % int(w - 16), 8 + (k * 29) % int(d - 16)), 1.3, Color("ab9067"))
@@ -775,3 +848,34 @@ static func _plot(ci: CanvasItem, r: Dictionary, w: float, d: float) -> void:
 			for k: float in [-3, 0, 3]:
 				ci.draw_line(b, b + Vector2(k, -tall + absf(k)), c.darkened(0.3 if k > 0 else 0.0), 1.7)
 			if not field and r.growth > 0.7: ci.draw_circle(b + Vector2(0, -tall), 2.4, Color("bfeaff"))
+
+## Collapsed, scorched ruin in place of a fallen building (1.1.0), ready to wire in place of exterior/inside.
+static func ruin(ci: CanvasItem, w: float, d: float) -> void:
+	# Cracked, ash-stained stone foundation pad.
+	box(ci, 2, 2, 0, w - 4, d - 4, 3.0, Color("6d6a62"))
+	quad(ci, p3(4, 4, 3.1), p3(w - 4, 4, 3.1), p3(w - 4, d - 4, 3.1), p3(4, d - 4, 3.1), Color("585249"), false)
+	# Scorched soot patches across the floor.
+	disc(ci, w * 0.42, d * 0.48, 3.2, minf(w, d) * 0.28, Color(0.14, 0.12, 0.11, 0.45))
+	disc(ci, w * 0.66, d * 0.56, 3.2, minf(w, d) * 0.20, Color(0.16, 0.14, 0.12, 0.36))
+	# Broken corner masonry stubs along the back and side walls.
+	box(ci, 3, 3, 3, 12, 5, 13, Color("8a8579"))
+	box(ci, 3, 8, 3, 5, 11, 8, Color("7b766c"))
+	box(ci, w - 15, 3, 3, 12, 5, 11, Color("868175"))
+	box(ci, w - 8, 8, 3, 5, 14, 7, Color("726d63"))
+	box(ci, 3, d - 12, 3, 9, 5, 6, Color("7e796e"))
+	# Snapped charred timber rafters fallen across the floor.
+	rod(ci, Vector3(10, 12, 5), Vector3(w * 0.58, d * 0.55, 4), Color("4a3222"), 3.0)
+	rod(ci, Vector3(w - 14, 14, 4), Vector3(w * 0.42, d - 12, 4), Color("3c281c"), 2.8)
+	rod(ci, Vector3(w * 0.28, d * 0.62, 4), Vector3(w * 0.72, d * 0.36, 4.5), Color("5a3e2a"), 2.2)
+	# Scattered broken stone chunks and roof tile shards.
+	var cols: Array[Color] = [Color("566668"), Color("8e897d"), Color("48585b"), Color("6b665c")]
+	for k in 12:
+		var rx := 10.0 + fmod(k * 23.7 + 7.0, maxf(12.0, w - 20.0))
+		var ry := 10.0 + fmod(k * 17.3 + 5.0, maxf(12.0, d - 20.0))
+		var p := p3(rx, ry, 3.6)
+		Art.poly(ci, [p + Vector2(-4.2, 0.6), p + Vector2(-0.8, -2.6), p + Vector2(4.0, -0.6), p + Vector2(1.4, 2.2)], cols[k % cols.size()], O, 0.8)
+	# Faint smoke wisps rising from the charred center.
+	for k in 3:
+		var sp := p3(w * (0.38 + k * 0.13), d * (0.44 + (k % 2) * 0.14), 10.0 + k * 5.0)
+		ci.draw_circle(sp, 4.5 + k * 1.4, Color(0.26, 0.24, 0.23, 0.24 - k * 0.04))
+
