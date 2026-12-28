@@ -260,7 +260,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		for type: String in ["field", "garden"]:
 			for r: Dictionary in _open(g, type, d):
 				if type == "field" and g.stock.rice > mouths * 8 or type == "garden" and g.stock.herbs > 60: continue
-				if r.growth < 0 or r.growth >= 1:
+				if r.growth < 0 and not Draft.leaves(g, r) or r.growth >= 1:
 					found.append({"kind": "farm", "prio": maxf(1, p.farm) * (3.0 if hungry and type == "field" else 1.3), "pos": _spot(g, r), "left": 40, "extra": {"room": r.id}})
 	if (p.cook or g.stock.meals < 1) and not Spirits.refuses(d, "cook") and g.stock.rice >= 3 and g.stock.meals < mouths * 4:
 		for r: Dictionary in _open(g, "kitchen", d):

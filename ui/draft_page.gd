@@ -93,7 +93,7 @@ func bar() -> void:
 			leave()
 		else: bar(), true)
 	go.disabled = list.is_empty()
-	parts.append(h.flow([h.btn("Tidy up", _tidy), h.btn("Order and sheets", sheets), go]))
+	parts.append(h.flow([h.btn("Lay streets", streets), h.btn("Tidy up", _tidy), h.btn("Order and sheets", sheets), go]))
 	_strip(parts)
 
 func _buildings() -> void:
@@ -119,6 +119,22 @@ func _tidy() -> void:
 	h.main.sfx.play("good", 0.75)
 	h.main.focus_on(Vector2(Draft.rect(c).get_center()))
 	h.toast("%s: this is what would move in. Undo takes it back." % Zh.of(Precinct.KINDS[c.kind].name))
+	bar()
+
+## The whole sect along streets, from here or from the page of the roads.
+func streets() -> void:
+	var no := Streets.problem(g)
+	if no:
+		h.toast(no, "bad")
+		return
+	if not on: enter()
+	var x := Streets.lay(g)
+	if x.is_empty():
+		h.toast("Every house has its street already.", "info")
+		return
+	h.main.sfx.play("good", 0.75)
+	h.main.focus_on(Vector2(Streets.middle(g)))
+	h.toast("%d buildings move, and %d steps of road are laid. Undo takes it back." % [x.moved, x.tiles])
 	bar()
 
 # --- One thing on the paper ---

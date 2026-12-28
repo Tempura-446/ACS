@@ -443,7 +443,7 @@ func _ghost_to(w: Vector2) -> void:
 		var in_plan := Layout.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y))
 		valley.ghost.x = in_plan.x
 		valley.ghost.y = in_plan.y
-	elif not free_hand and valley.ghost.type not in Layout.FIELD:
+	elif not free_hand:
 		var by_way := Roads.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y), valley.ghost.get("id", -1))
 		valley.ghost.x = by_way.x
 		valley.ghost.y = by_way.y

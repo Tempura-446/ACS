@@ -75,6 +75,9 @@ static func _ground(g: Dictionary) -> AStarGrid2D:
 	for p: Vector2i in g.walls: _grid.set_point_solid(p)
 	for p: Vector2i in g.floors: if _grid.is_in_boundsv(p): _grid.set_point_weight_scale(p, 0.35)
 	for o: Dictionary in g.decor: _grid.set_point_solid(Vector2i(o.x, o.y))
+	for o: Dictionary in g.get("wonders", []): _grid.set_point_solid(Vector2i(o.x, o.y))
+	# Nobody paves the roots of a great tree: the way leads round it.
+	for o: Dictionary in Giants.of(g): _grid.fill_solid_region(Giants.roots(o).intersection(_grid.region))
 	for p: Vector2i in Slope.edges(g): _grid.set_point_weight_scale(p, Slope.CLIMB)
 	return _grid
 
@@ -130,7 +133,7 @@ static func loose(g: Dictionary) -> Array:
 
 ## When a building is begun, or moved.
 static func built(g: Dictionary, r: Dictionary) -> void:
-	if not of(g).get("auto", false) or g.goal <= 0: return
+	if not of(g).get("auto", false) or g.goal <= 0 or Draft.paving(g): return
 	if r.type not in Layout.FIELD: join(g, r, KEEP)
 	# It may stand on somebody else's path: that one is led round it.
 	for o: Dictionary in loose(g): join(g, o, KEEP)
@@ -219,7 +222,7 @@ static func daily(g: Dictionary) -> void:
 		if now and not w.trail: Sim.say(g, "Feet have worn a trail into the grass. It can be paved with one tap, under Build.", "info")
 		w.trail = now
 		g.edit_n += 1
-	if w.auto and g.goal > 0:
+	if w.auto and g.goal > 0 and not Draft.paving(g):
 		# What came too dear yesterday, or was cut off by something new. One a day.
 		var left := loose(g)
 		if left: join(g, left[int(g.time / Data.DAY) % left.size()], KEEP)
@@ -258,8 +261,9 @@ static func _direct(g: Dictionary, a: Vector2i, b: Vector2i) -> Array:
 
 ## What a spot is worth for getting about: not on anybody's doorstep, its own door free, and a way close by.
 static func ease_of(g: Dictionary, type: String, at: Vector2i, but := -1) -> float:
-	if type in Layout.FIELD: return -40.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.id != but and r.type not in Layout.FIELD and _covers(type, at, door(r))) else 0.0
-	var v := 0.0
+	if type in Layout.FIELD: return -8.0 * Streets.close(g, type, at, but).size() + (-40.0 if g.rooms.any(func(r: Dictionary) -> bool: return r.id != but and r.type not in Layout.FIELD and _covers(type, at, door(r))) else 0.0)
+	# Wall to wall there is no room for a road.
+	var v := -12.0 * Streets.close(g, type, at, but).size()
 	var mine := door({"type": type, "x": at.x, "y": at.y})
 	for r: Dictionary in g.rooms:
 		if r.id == but: continue
@@ -284,10 +288,10 @@ static func snap(g: Dictionary, type: String, at: Vector2i, but := -1) -> Vector
 			var inside := false
 			# It should stand beside the way, not on top of it.
 			for i in s.x: if g.floors.has(p + Vector2i(i, s.y - 1)): inside = true
-			if inside or World.place_problem(g, type, p.x, p.y, but): continue
+			if inside or World.place_problem(g, type, p.x, p.y, but) or Streets.close(g, type, p, but): continue
 			best = p
 			near = d
-	return best
+	return Streets.snap(g, type, best, but)
 
 ## How far it is from this door: [[what, steps], …], leaving out whatever the sect does not have.
 static func steps(g: Dictionary, r: Dictionary) -> Array:

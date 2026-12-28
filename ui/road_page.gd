@@ -27,6 +27,8 @@ func _work(what: String, why: String, tiles: int, kind: String, go: Callable) ->
 
 func _body() -> void:
 	h.hint("roads", "People walk faster on a way than in the grass: a trail a little, gravel more, slate more still, jade tile most. Paths also lead them round the buildings.")
+	var bad := not Streets.tight(g).is_empty()
+	if bad: _streets()
 	var q: Dictionary = g.ways.gate
 	var n: int = q.get("grade", 0)
 	h.body.add_child(h.section(Roads.GATES[n - 1].name if n else "The mountain gate 山门"))
@@ -43,6 +45,7 @@ func _body() -> void:
 		h.body.add_child(h.lab("Costs %s" % Sim.cost_text(next.cost), 16, Look.GOLD))
 		h.body.add_child(b)
 	h.body.add_child(h.btn("Move the gate" if n else "Choose the place myself", func() -> void: h.start_paint("gate")))
+	if not bad: _streets()
 	var way := Roads.main_way(g).filter(func(p: Vector2i) -> bool: return g.floors.get(p, "") != "slate")
 	if n and way:
 		h.body.add_child(h.section("The main way"))
@@ -65,3 +68,13 @@ func _body() -> void:
 	if not worn: h.body.add_child(h.lab("No trails yet. Where many walk the same way every day, the grass gives way.", 16, Look.MUTED))
 	else: _work("Pave the trails", "%d steps of trail. This is where your people really walk." % worn, worn, "gravel", func() -> bool: return Roads.pave_trails(g))
 	h.body.add_child(h.btn("Draw ways by hand", func() -> void: h.start_paint("gravel")))
+
+## A sect that grew wall to wall is set out along streets, on the drawing first.
+func _streets() -> void:
+	h.body.add_child(h.section("Streets and lanes 街巷"))
+	var n := Streets.tight(g).size()
+	h.body.add_child(h.lab("%d houses stand wall to wall, with no room for a road between them." % n if n else "There is a lane round every house.", 16, Look.tone("bad") if n else Look.MUTED))
+	var b := h.btn("Set the sect out along streets", h.draft.streets, n > 0)
+	b.disabled = Streets.problem(g) != ""
+	h.body.add_child(h.lab("Draws a broad way through the middle, streets across it, and every house with its door on a street. You see it on the drawing first, and nothing is lost if you do not like it.", 16, Look.MUTED))
+	h.body.add_child(b)
