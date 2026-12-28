@@ -247,6 +247,117 @@ No new systems in 1.0.
   themselves, the rest wait on the desk (`Steward.unread`), and `Events.breath` keeps questions apart in the first weeks. Joys and sorrows wear thin
   (`Person._wear`). `CROWD=100` with the picture part `speed` in `tests/shots.gd` measures a fight of a hundred.
 
+## From 1.1 to 2.0: a mountain that is planned 营造
+
+The owner decided in December 2026 that everything from 1.2 to 2.0 goes into building: a sect that is planned, connected and
+worth looking at. What had been thought of for the time after 1.1 (people one remembers, power one can feel) waits until after 2.0.
+
+### Why
+
+Building was our weakest part. In a sect of 55 buildings that the computer player had raised by day 75 not one tile was
+paved, no plan was chosen, and nothing was the worse for it. From a long house it was 17 tiles on average to the kitchens, halls and fields. The
+best order there is gave a building 10 points of feng shui and everybody 5 of mood. Our plans were a drawing one could follow, and the rules never asked for
+a road, a neighbour or a middle.
+
+What others do, and what we take from it:
+
+| Game | What it does | What we take |
+| --- | --- | --- |
+| Foundation | People wear paths into the grass by walking, and living quarters are painted as areas | Trails that appear by themselves and can be paved; areas instead of single houses |
+| Anno 1800 | What a public building offers travels along the roads | Reach is counted along the way, not as a circle |
+| Against the Storm | Houses, ornaments and services within a hearth's circle raise its level | Courts that grow as a whole |
+| Farthest Frontier | Homes only improve in pleasant surroundings | Good and bad neighbours |
+| Manor Lords | A main street first, and plots along it | The way from the gate comes first, and buildings turn their doors to it |
+| Amazing Cultivation Simulator | Rooms of one's own making, where walls, doors and elements decide how good they are | Feng shui for a whole court and a whole mountain |
+
+### Rules for all of these versions
+
+- **One may build anywhere, always.** A building without a road or a court works, only less well. Nothing is forbidden for the sake of order.
+- **The land makes every mountain different.** No plan is best in every valley.
+- **A finger is enough.** Drag, tap, undo. No version may need more taps for the same sect than the one before.
+- **Old saves go on.** What stands keeps standing, and there is an easy way to bring it into order piece by piece.
+- **Each reason can be read.** Whatever a place gives or takes is shown before one builds, as feng shui is today.
+- **Measured.** The computer player builds with and without a plan on several maps. Order has to pay, and never to be the only way.
+
+### The order
+
+    version   1.2          1.3        1.4         1.5         1.6         1.7          1.8           1.9            2.0
+    Claude    roads        courts     planning    goods       slopes      defence      feng shui     a lived-in     the immortal
+              and doors               mode        on the way  and water   by layout    of the whole  mountain       mountain
+    Gemini    paving,      walls,     drawing     carts,      stairs,     gates,       Qi one        wonders,       one style,
+              trails       gates      style       stores      bridges     damage       can see       gardens        far view
+
+### 1.2, roads 山道
+
+- **Claude**: the mountain gate 山门 as the first thing one places, and a main way from it. Every building has a door, turns it to the
+  nearest way and clicks into place beside it. Feet wear trails into the grass where people really walk; a trail can be paved with one tap. Three
+  kinds of way with their own speed. A building shows how many steps it is from the gate, a bed, a kitchen.
+- **Gemini**: worn earth, gravel, flagstones and imperial stone with proper corners and crossings; the gate in three grades; doors that face either way.
+- **Done when**: nine of ten buildings of the computer player's sect stand on a way without being told to, and its people spend a quarter less time walking.
+
+### 1.3, courts 院落
+
+- **Claude**: drag out a court and give it a purpose: living, study, craft, fields, guard, guests. It brings its wall, gate and paving. Halls of the same purpose
+  strengthen each other, and a court rises in grade as a whole. Bad neighbours: a forge beside a meditation hall, a beast garden beside beds. A name on every gate.
+- **Gemini**: walls in the dress of each creed, moon gates, corner towers, a ground of its own for each purpose, trees cleared inside.
+- **Done when**: from the far view one can tell the courts apart without reading a word.
+
+### 1.4, planning mode 蓝图
+
+- **Claude**: time stands still and the whole mountain is seen from above. Draw ways, courts and buildings for nothing, move them, undo, compare two drawings. Builders follow in
+  the order one gives. Layers show where people walk, what reaches where, noise, Qi. Keep a court as a pattern and set it down again. Tidying up for old sects: what
+  would move, what it costs, one court at a time.
+- **Gemini**: the look of a drawing on silk, and of a building that is only planned.
+- **Done when**: a court of eight buildings takes under a minute on the phone, and a sect from 1.0 can be put in order without a loss.
+
+### 1.5, goods on the way 物流
+
+- **Claude**: timber, rice and ore lie where they were made until somebody carries them. Stores and larders by district, porters and ox carts on wide ways, a kitchen that feeds as far as its
+  way reaches. Quiet by default: it runs by itself and only a bad layout makes it slow.
+- **Gemini**: heaps that grow and shrink, carts, people with loads.
+- **Done when**: the same buildings in a good layout yield a fifth more than scattered ones, and nobody has to give a single carrying order.
+
+### 1.6, slopes and water 依山傍水
+
+- **Claude**: the ground gets height: terraces, stairs, retaining walls, cliffs one builds against, bridges, a stream one can lead through a court. High places are quiet and rich in Qi, and far to carry to.
+- **Gemini**: cliffs, waterfalls, stairs, water in motion, mist below the upper terraces.
+- **Done when**: two maps call for two different sects, and the upper court is somewhere one wants to send people.
+
+### 1.7, defence by layout 山门防务
+
+- **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.
+- **Gemini**: gates open, shut and broken; scorched ground; scaffolding for repairs.
+- **Done when**: the same people hold a good layout against an attack that breaks a scattered sect, and the report shows where it was decided.
+
+### 1.8, feng shui of the whole mountain 风水大局
+
+- **Claude**: Qi flows down from the peaks, along water and ways, and gathers or is lost. Gates, ponds, trees and walls lead it. The five elements of the courts feed one another or not. The great formation follows the ground plan.
+- **Gemini**: the flow of Qi as a layer one wants to look at, and what a blessed court looks like.
+- **Done when**: a player can say why a place is good after looking at the layer once.
+
+### 1.9, a lived-in mountain 人间烟火
+
+- **Claude**: people use what one lays out: morning practice in the square, tea by the pond, stalls along the way, lanterns at a feast. Guests walk a route and tell others what they saw. Great works 奇观 raised in stages over many days. The other sects' mountains follow the same rules and can be walked through.
+- **Gemini**: the great works, gardens by season, squares full of people.
+- **Done when**: watching the sect for five minutes without touching it is a pleasure.
+
+### 2.0, the immortal mountain 仙山
+
+- **Claude**: a sect grows visibly from three huts to an immortal city in five forms, and each form asks something of the ground plan. A new first hour that teaches planning by doing. Balance over long games, speed with everything built, a picture of the whole mountain one can keep.
+- **Gemini**: one pass over everything for a single style; the mountain from far away, in cloud and at night.
+- **Done when**: two players' mountains look nothing alike, both look planned, and a hundred people walk them smoothly on the phone.
+
+No new systems in 2.0.
+
+### 1.1, choices that count 取舍, built by Claude
+
+It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something
+come one at a time; every side has a price, and most return days later. `sim/karma.gd` holds the rules, the tales marked "matter" and "due" in
+`sim/tales.gd` the questions. A new sect starts with less, is attacked on the fifth day, and can bear its gate falling twice.
+
+`sim/renown.gd` is the other half: six steps of a name decide who comes by themselves, everybody has a reason for coming (`d.came`), thanks and family letters
+bring people in spite of a small name, parties can look for talent, and late bloomers wake where somebody has patience.
+
 ## The music 音律
 
 Gemini overhauls the music and the sounds. Today `ui/sound.gd` makes all of it from sums when the game starts: a plucked

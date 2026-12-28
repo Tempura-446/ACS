@@ -1091,16 +1091,8 @@ static func home(g: Dictionary, t: Dictionary) -> void:
 static func ordinary(g: Dictionary) -> bool:
 	return g.event.id in Events.IDS or Tales.LIST.has(g.event.id) and Tales.LIST[g.event.id].at == "home" and not g.event.has("trip")
 
-## Whoever holds the seal decides as they are: the bold take chances, the careful do not spend.
-static func decide(g: Dictionary) -> void:
-	var seat: Dictionary = g.roam if on(g) else g.me.shut
-	var d := Person.find(g, seat.deputy)
-	if d.is_empty():
-		var them := deputies(g, [])
-		if them.is_empty(): return
-		d = them[0]
-		seat.deputy = d.id
-	var v := Events.view(g)
+## What somebody would choose, being who they are.
+static func lean(g: Dictionary, v: Dictionary, d: Dictionary) -> int:
 	var temper := Mind.temper(d)
 	var best := -1
 	var top := -99.0
@@ -1115,7 +1107,19 @@ static func decide(g: Dictionary) -> void:
 		if s > top:
 			top = s
 			best = i
-	if best < 0: best = v.options.size() - 1
+	return best if best >= 0 else v.options.size() - 1
+
+## Whoever holds the seal decides as they are: the bold take chances, the careful do not spend.
+static func decide(g: Dictionary) -> void:
+	var seat: Dictionary = g.roam if on(g) else g.me.shut
+	var d := Person.find(g, seat.deputy)
+	if d.is_empty():
+		var them := deputies(g, [])
+		if them.is_empty(): return
+		d = them[0]
+		seat.deputy = d.id
+	var v := Events.view(g)
+	var best := lean(g, v, d)
 	var did: String = v.options[best][0]
 	Events.choose(g, best)
 	# Whatever it was, it is over: nobody leaves a question on the table for weeks.

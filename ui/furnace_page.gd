@@ -35,6 +35,7 @@ func _body() -> void:
 	if _p.kind == "try":
 		var idea := Furnace.hunch(g, Person.find(g, _p.who), Furnace.pair_of(_p.mix)) if _p.mix.size() >= 2 and _p.who >= 0 else ""
 		if idea: h.body.add_child(h.lab("%s sniffs at it. %s." % [Lives.short(Person.find(g, _p.who)), idea], 17, Look.GOLD))
+	if Karma.on(g): h.body.add_child(h.flow([_chip("They tend it", not g.karma.tend, func() -> void: g.karma.tend = false), _chip("Tend it ourselves", g.karma.tend, func() -> void: g.karma.tend = true)]))
 	var no := Furnace.problem(g, _p)
 	var b := h.btn(no if no else "Light the fire", func() -> void:
 		if not Furnace.light(g, _p): return

@@ -317,7 +317,7 @@ static func step(g: Dictionary) -> void:
 			_spawn(g, g.band.kind)
 		return
 	if g.enemies.is_empty():
-		if g.time >= g.next_raid:
+		if g.time >= g.next_raid and not Karma.spared(g):
 			g.band = {"kind": g.raid_kind, "seen": true, "next": 0, "waves": (1 + g.hard) if g.raid_kind == "siege" else 0}
 			g.treasures.blood = g.time
 			g.band.woken = not Relics.home(g, "wake").is_empty()
@@ -390,6 +390,7 @@ static func _won(g: Dictionary) -> void:
 	if g.band.get("night", false): Year.seen_out(g)
 	elif g.raid_kind == "beast": Beasts.wounded(g)
 	_turn(g)
+	Karma.held(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
 	if g.raid_kind in ["rival", "siege"]: Zodiac.turn_up(g, 14, "One of them dropped something green in the grass: %s.")
@@ -443,9 +444,11 @@ static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, -1)
 	_over(g)
+	var broken: bool = robbed or Karma.broken(g)
 	if g.band.get("kind", "") == "thief": g.raiding = false
 	else: _schedule(g)
 	Sim.say(g, text, "info")
+	if broken and g.band.get("kind", "") != "thief": Karma.fell(g)
 	Story.after(g, false, robbed)
 
 ## Where an attacker is heading: a person, the stores, a building, or away with what they took.
@@ -712,7 +715,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return (minf(day, day * 0.35 + Sects.my_power(g) * 0.17) if Heaven.pity(g) else day) * Endless.mod(g, "raid", 1.0) * Heaven.size(g) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g)
+	return (minf(day, day * 0.35 + Sects.my_power(g) * 0.17) if Heaven.pity(g) else day) * Endless.mod(g, "raid", 1.0) * Heaven.size(g) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g) * Karma.grip(g)
 
 ## Raiders talk. A sect that buried people is left with less worth taking; on Merciless, one that never bleeds draws bigger bands.
 static func _turn(g: Dictionary) -> void:
@@ -724,10 +727,11 @@ static func _turn(g: Dictionary) -> void:
 ## Health and blow of an ordinary attacker today.
 static func strength(g: Dictionary) -> Array:
 	var day := pressure(g)
-	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g), (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
+	var k := sqrt(Karma.mod(g, "raid"))  # half of what a decision changed shows in their health, half in their blows
+	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g) * k, (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard] * k]
 
 static func size(g: Dictionary) -> int:
-	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8, 1, 8 + _crowd(g) / 6)
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8 + Karma.pack(g), 1, 8 + _crowd(g) / 6)
 
 ## A large sect is worth a larger raid.
 static func _crowd(g: Dictionary) -> int: return maxi(0, g.disciples.size() - 14)

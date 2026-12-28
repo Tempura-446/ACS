@@ -120,6 +120,7 @@ static func grows(g: Dictionary, d: Dictionary) -> bool:
 static func gain(g: Dictionary, d: Dictionary, qi: float) -> void:
 	if not grows(g, d):
 		return
+	if qi > 0: qi *= Karma.mod(g, "qi")
 	var was := step(d)
 	d.qi = minf(need(d), d.qi + qi)
 	if d.stage and step(d) in [1, 2] and step(d) > was: g.fx.append({"kind": "layer", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "text": han(d)})

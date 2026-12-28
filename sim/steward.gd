@@ -363,6 +363,7 @@ static func _lay(g: Dictionary) -> void:
 
 ## id: [title, what it means, where to go]. In the order in which they would matter.
 const LESSONS := {
+	"karma": ["Cause and effect 因果", "Decisions with a price come to you every few days, and most of them come back. What is still to come stands on your desk. Small matters are settled by whoever they concern. If an attack breaks us, the gate has fallen, and a sect can only bear that so often. Every attack we beat back mends one fall.", ""],
 	"story": ["Somebody is behind this", "Whoever is working against us has four marks out of eight, and every clue is one of them. Decide what to keep watch over: whatever they try there is caught, and leaves a certain clue. Name them early, and you have the better of them for the rest of the story.", "story"],
 	"law": ["Choosing a law", "A disciple who has gathered enough Qi needs a law to go further. Each law follows one element. Pick the one that matches their strongest root: the number beside the element is how well they will do.", "person"],
 	"raid": ["Something is coming", "Attackers are a day away. People fight if Guard is switched on in their Work tab, and ward towers shoot by themselves. Anyone below a third of their health falls back.", "people"],
@@ -437,6 +438,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 	match id:
 		"story": return Story.open(g) and g.story.chapter >= 1 and not g.story.clues.is_empty() and not g.story.known
 		"law": return g.disciples.any(func(d: Dictionary) -> bool: return not d.law and d.qi >= 40)
+		"karma": return Karma.on(g) and g.karma.n >= 1
 		"raid": return g.raid_warned
 		"world": return Region.open(g)
 		"posts": return Halls.open(g)
@@ -507,7 +509,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.
 ## Only what cannot wait is explained unasked. The rest lies on the desk until somebody wants to read it.
-const URGENT := ["law", "raid", "world", "posts", "break", "battle", "war", "want", "loyal", "trib", "siege", "story", "heart", "heir", "core", "dark", "husk"]
+const URGENT := ["karma", "law", "raid", "world", "posts", "break", "battle", "war", "want", "loyal", "trib", "siege", "story", "heart", "heir", "core", "dark", "husk"]
 
 static func lesson(g: Dictionary) -> String:
 	if not g.standing.teach or g.time - g.lessons.get("at", -9999) < (12 if Events.young(g) and not g.raid_warned else 6) * Data.HOUR: return ""

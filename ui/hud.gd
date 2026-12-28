@@ -1650,7 +1650,7 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "steal": "Read their books by night", "affair": "Settle it", "seek": "Look for the child"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "steal": "Read their books by night", "affair": "Settle it", "seek": "Look for the child", "scout": "Look for talent 访才"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
@@ -1660,6 +1660,7 @@ func _aims(s: Dictionary) -> Array:
 	if Nine.affair(g, s.id): out.append("affair")
 	if Souls.sought(g).any(func(t: Dictionary) -> bool: return Souls.left(g, t).has(s)): out.append("seek")
 	out.append("journey")
+	if Renown.can_look(s): out.append("scout")
 	if Market.takes_trade(g, s): out.append("trade")
 	if s.owner not in ["", "us"] and s.known: out.append("seize")
 	if s.kind == "seat" and Lore.open(g) and Lore.worth_stealing(g, s.sect): out.append("steal")
@@ -1805,7 +1806,8 @@ func _site_panel() -> void:
 	into.add_child(flow(chips))
 	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	if s.known and _aim != "trade":
-		if _aim == "steal": into.add_child(lab("Light feet, a good eye and luck count here, not strength. Whoever goes alone is seen least. %d%%." % Region.odds(g, party, s, _aim) if party else "Who has light feet?", 16))
+		if _aim == "scout": into.add_child(lab("Whoever speaks well and looks closely finds more. The gifted want something before they come along. %s" % ("Chance to find somebody: %d%%." % Renown.odds(g, party) if party else "Who has an eye for people?"), 16))
+		elif _aim == "steal": into.add_child(lab("Light feet, a good eye and luck count here, not strength. Whoever goes alone is seen least. %d%%." % Region.odds(g, party, s, _aim) if party else "Who has light feet?", 16))
 		else: into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
 		var el := Elements.site(s, _aim)
 		if el:
@@ -2228,7 +2230,7 @@ func _show_event() -> void:
 		v.move_child(p, 1)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
-		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". " + (o[3] if o.size() > 3 else "You do not have enough") + ".", 16, Look.MUTED)], 0), func() -> void:
+		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1], 16, Look.MUTED)] + ([] if o[2] else [lab(o[3] if o.size() > 3 else "You do not have enough", 16, Look.tone("bad"))]), 0), func() -> void:
 			if not o[2]: return
 			Events.choose(g, i)
 			close_modal())
@@ -2291,6 +2293,12 @@ func _show_won() -> void:
 
 func _show_lost() -> void:
 	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1] if g.time >= Data.DAY else "%s stood for a single day. The mist has taken the steps back." % g.sect)
+	if g.karma.falls >= Karma.STAND[g.hard]: v.add_child(lab("The gate fell once too often. What led to it stands in the chronicle.", 17, Look.MUTED))
+	for old: Dictionary in SaveGame.earlier().filter(func(x: Dictionary) -> bool: return not x.lost and x.sect == g.sect).slice(0, 2):
+		v.add_child(btn("Go back to day %d, %02d:%02d" % [int(old.time / Data.DAY) + 1, int(Brain.hour(old)), int(fposmod(Brain.hour(old), 1.0) * 60)], func() -> void:
+			close_modal()
+			main.back_to(old)
+			main.resume()))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
 
 func show_title(can_continue: bool) -> void:

@@ -304,7 +304,7 @@ const RANK_STAGE := [0, 1, 4, 5]  ## the stage at which someone has earned each 
 const YEAR := SEASON_DAYS * DAY  ## a season on the mountain counts as a year of a life
 const LIFESPAN := [80, 120, 200, 500, 1000, 2000, 3000, 5000, 9000, 99999]
 
-const HARD := [["Gentle", "Fewer, weaker enemies. Almost nobody dies."], ["True", "Raids test you, thieves come at night, and people can be lost."], ["Merciless", "Raiders look for your weak spot, rice goes bad, and winter kills. You can lose."]]
+const HARD := [["Gentle", "Fewer, weaker enemies, and the first of them on day 9. The gate can fall four times."], ["True", "Thin stores, and an attack on day 6. People can be lost. The gate can fall twice, and the third time ends it."], ["Merciless", "Raiders look for your weak spot, rice goes bad, and winter kills. The gate can fall once."]]
 
 const NODES := {
 	"tree": {"name": "Tree", "res": "wood", "yield": 6, "work": 30, "regrow": 12},

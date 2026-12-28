@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.0.2`)
+## Latest Release (`v1.1.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.0.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.0.2/Cloudroot-1.0.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.0.2/Cloudroot-1.0.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.1.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.1.0/Cloudroot-1.1.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.1.0/Cloudroot-1.1.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.1.0, choices that count 取舍**: Decisions with a price, and most of them come back. Small matters settle themselves. A new sect starts with less, is attacked early, and can be lost. People need a reason to join: our name, a life saved, family, or a scout who found them. And some of those the great sects sent home are only late.
 - **v1.0.2, a careful look around 里外走一遍**: A round of polish and repairs: saves no longer mix up the names of the sects, a sect with only its master left goes on, armies survive the fall of their leader, and every page fits the screen, upright or sideways.
 - **v1.0.1, stalls under the lanterns 灯下摆摊**: Four different stalls on market evening, a marble star terrace with a real night sky on its chart, and pictures and music of its own for the upper realm.
 - **v1.0.0, the finished scroll 功成**: Big battles and big sects run much more smoothly. The first weeks explain only what cannot wait and leave time between questions. In long games moods mean something again, because joys and sorrows wear thin.

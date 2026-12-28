@@ -154,6 +154,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.traits.has("dreamer"): v *= 0.85
 	if skill == "alchemy" and d.traits.has("emberear"): v *= 1.3
 	if d.mood < 25: v *= 0.7
+	v *= d.get("yoke", 1.0)
 	if d.get("spur", 0) > 0: v *= 1.2
 	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
