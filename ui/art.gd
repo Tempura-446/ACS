@@ -108,6 +108,9 @@ static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
 	if made:
 		ci.draw_texture_rect(made, Rect2(at - FOOT, CELL), false)
 		return
+	if name == "blossom":  # the ornament is a young cherry, like those of the groves
+		Woods.draw(ci, "w:cherry1", at)
+		return
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 
