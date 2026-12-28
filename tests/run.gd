@@ -11667,6 +11667,174 @@ func test_renown_letter_home() -> void:
 		ok(Arts.may_write(g, d), "and they may write one")
 
 
+## A sect on open ground with everything in store, and a free rectangle to build a court on.
+func court_game(n: int) -> Array:
+	var g := Sim.new_game(n, "T")
+	g.goal = 20
+	for k: String in g.stock: g.stock[k] = 9000
+	var size := Vector2i(14, 12)
+	var bad := {}
+	for y in g.h: for x in g.w: if not World.reachable(g, x, y) or g.post == Vector2i(x, y): bad[Vector2i(x, y)] = true
+	for o: Dictionary in g.decor + g.wonders: bad[Vector2i(o.x, o.y)] = true
+	for r: Dictionary in g.rooms: for p: Vector2i in Precinct.ring(World.room_rect(r)): bad[p] = true
+	# The nearest one to the middle of the valley.
+	var c := Vector2(World.center(g))
+	var all := []
+	for y in range(2, g.h - size.y - 2): for x in range(2, g.w - size.x - 2): all.append(Rect2i(x, y, size.x, size.y))
+	all.sort_custom(func(a: Rect2i, b: Rect2i) -> bool: return c.distance_to(Vector2(a.get_center())) < c.distance_to(Vector2(b.get_center())))
+	for s: Rect2i in all:
+		var firm := true
+		for y in range(s.position.y, s.end.y):
+			for x in range(s.position.x, s.end.x): if bad.has(Vector2i(x, y)): firm = false; break
+			if not firm: break
+		if firm: return [g, s]
+	return [g, Rect2i()]
+
+func stand(g: Dictionary, type: String, p: Vector2i) -> Dictionary:
+	if not Sim.build(g, type, "timber", p.x, p.y): return {}
+	g.rooms[-1].done = true
+	g.rooms[-1].progress = 1.0
+	g.edit_n += 1
+	return g.rooms[-1]
+
+func test_court_made() -> void:
+	var x := court_game(61)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	ok(s.has_area(), "there is room for a court")
+	ok(Precinct.problem(g, Rect2i(s.position, Vector2i(4, 9))) != "", "too small is refused")
+	var stone: int = g.stock.stone
+	var c := Precinct.make(g, "study", s)
+	ok(not c.is_empty(), "a court can be drawn on open ground")
+	ok(g.stock.stone < stone and Precinct.closed(g, c), "its wall costs stone and stands at once")
+	ok(not g.walls.has(c.gate), "with a gate left open")
+	ok(Precinct.facing(c) != Vector2i.ZERO, "that is not in a corner")
+	var mid := Vector2(Precinct.inner(c).get_center())
+	var way := World.path(g, Vector2(World.center(g)), Vector2i(mid))
+	ok(way.size() > 0 and way.all(func(p: Vector2i) -> bool: return not g.walls.has(p)), "people go in through the gate, not over the wall")
+	ok(Precinct.make(g, "craft", Rect2i(s.position + Vector2i(3, 3), Vector2i(8, 8))).is_empty(), "no court is cut out of another")
+	var p := Sim.suggest(g, "hall", "timber")
+	ok(Precinct.inner(c).encloses(Rect2i(p, Vector2i(3, 3))), "a hall looks for its place in the study court")
+	var q := Sim.suggest(g, "forge", "timber")
+	ok(not Precinct.inner(c).has_point(q), "a forge does not")
+	var back: Dictionary = SaveGame._check(bytes_to_var(var_to_bytes(g)))
+	eq(back.courts.size(), 1, "it is there after saving")
+	var walls: int = g.walls.size()
+	Precinct.take_down(g, c)
+	ok(g.courts.is_empty() and g.walls.size() < walls, "and it can be taken down again")
+	g.erase("courts")
+	eq(SaveGame._check(g).courts, [], "an old save has none, and nothing else changes")
+
+func test_court_worth() -> void:
+	var x := court_game(62)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	var c := Precinct.make(g, "study", s)
+	var made := []
+	for t: String in ["hall", "library", "hall"]:
+		var p := Sim.suggest(g, t, "timber")
+		ok(Precinct.inner(c).encloses(Rect2i(p, Vector2i(3, 3))), "the %s goes inside" % t)
+		made.append(stand(g, t, p))
+	var worth := func(r: Dictionary) -> int: return Precinct.why(g, r).reduce(func(n: int, w: Array) -> int: return n + w[1], 0)
+	eq(worth.call(made[0]), 10, "two neighbours of its kind strengthen a hall")
+	ok(Precinct.rise(g, c), "with three halls a court can be raised: %s" % Precinct.rise_problem(g, c))
+	eq(worth.call(made[0]), 16, "a finer court is worth more")
+	ok(not Precinct.rise(g, c), "the finest needs more than that")
+	ok(FengShui.score(g, made[0]).why.any(func(w: Array) -> bool: return w[1] == 16 and "own kind" in w[0]), "and the reason is written on the hall")
+	Precinct.turn(g, c, "guard")
+	eq(worth.call(made[0]), 0, "in a court for something else it is only a guest")
+	eq(c.grade, 1, "which begins at the bottom again")
+
+func test_court_noise() -> void:
+	var x := court_game(63)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	var hall := stand(g, "hall", s.position + Vector2i(2, 2))
+	var forge := stand(g, "forge", Vector2i(s.position.x + 6, s.position.y + 2))
+	ok(hall and forge, "a hall and a forge stand side by side")
+	eq(Precinct.quarrels(g).size(), 1, "and that is bad")
+	ok(Precinct.why(g, hall).any(func(w: Array) -> bool: return w[1] == Precinct.HURT), "the hall suffers")
+	var c := Precinct.make(g, "study", Rect2i(s.position + Vector2i(0, 0), Vector2i(6, 7)))
+	ok(c and Precinct.quarrels(g).is_empty(), "a wall between them ends it")
+	var cut: Vector2i = Precinct.ring(Precinct.rect(c)).filter(func(p: Vector2i) -> bool: return g.walls.has(p))[0]
+	for i in 4: g.walls.erase(Precinct.ring(Precinct.rect(c)).filter(func(p: Vector2i) -> bool: return g.walls.has(p))[0])
+	ok(not Precinct.closed(g, c) and Precinct.quarrels(g).size() == 1, "through a broken wall one hears it again")
+	g.stock.stone = 9000
+	ok(Precinct.mend(g, c) == 4 and g.walls.has(cut) and Precinct.closed(g, c), "until it is mended")
+
+func test_court_cleared() -> void:
+	var x := court_game(65)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	for i in 3: g.nodes.append({"id": g.next_id + i, "kind": "tree", "x": s.position.x + 3 + i * 3, "y": s.position.y + 4, "regrow": 0})
+	g.next_id += 3
+	var c := Precinct.make(g, "living", s)
+	var n := Precinct.to_clear(g, c)
+	ok(n >= 3 and Precinct.littered(g, "wood"), "trees stand in the new court (%d)" % n)
+	var t: Dictionary = Crowd.nearest(g, Vector2(World.center(g)), "wood", func(_n: Dictionary) -> bool: return true)
+	ok(Vector2(World.center(g)).distance_to(Vector2(s.get_center())) > 38 or Precinct.inner(c).has_point(Vector2i(t.x, t.y)), "they are cut before all others")
+	for o: Dictionary in g.nodes: if Precinct.inner(c).has_point(Vector2i(o.x, o.y)): o.regrow = Precinct.again(g, o)
+	ok(not Precinct.littered(g, "wood") and Precinct.to_clear(g, c) == 0, "and then the ground is clear")
+	g.time += 90 * Data.DAY
+	eq(Precinct.to_clear(g, c), 0, "for good")
+	Precinct.set_clear(g, c, false)
+	g.time += 20 * Data.DAY
+	ok(Precinct.to_clear(g, c) >= 3, "unless one lets them grow again")
+	var out: Dictionary = g.nodes.filter(func(o: Dictionary) -> bool: return o.kind == "tree" and Precinct.at(g, Vector2i(o.x, o.y)).is_empty())[0]
+	eq(Precinct.again(g, out), g.time + Data.NODES.tree.regrow * Data.DAY, "a tree outside grows as before")
+
+## A sect that has more than enough of everything still clears its court.
+func test_court_life() -> void:
+	var x := court_game(66)
+	var g: Dictionary = x[0]
+	var c := Precinct.make(g, "living", x[1])
+	for i in 4:
+		var q: Vector2i = c.gate - Precinct.facing(c) * (2 + i)
+		g.nodes.append({"id": g.next_id, "kind": "tree", "x": q.x, "y": q.y, "regrow": 0})
+		g.next_id += 1
+	var n := Precinct.to_clear(g, c)
+	for i in 2 * Data.DAY:
+		g.event = {}
+		for k: String in ["wood", "stone", "meals", "rice"]: g.stock[k] = 9000
+		Sim.step(g)
+		if Precinct.to_clear(g, c) < n: break
+	ok(Precinct.to_clear(g, c) < n, "somebody goes and cuts them (%d of %d left)" % [Precinct.to_clear(g, c), n])
+
+func test_court_moves_in() -> void:
+	var x := court_game(67)
+	var g: Dictionary = x[0]
+	var a := World.center(g)
+	var made := []
+	for t: String in ["dorm", "kitchen", "forge"]:
+		var p := Sim.suggest(g, t, "timber")
+		made.append(stand(g, t, p))
+	var s := Precinct.site(g)
+	ok(s.has_area() and Precinct.problem(g, s) == "", "open ground is found by itself")
+	var c := Precinct.make(g, "living", s)
+	ok(Precinct.strays(g, c).size() >= 2, "beds and pots stand elsewhere")
+	c.moving = true
+	for i in 12:
+		for r: Dictionary in g.rooms: r.done = true
+		Precinct.hourly(g)
+	ok(Precinct.of(g, made[0]).get("id", -1) == c.id and Precinct.of(g, made[1]).get("id", -1) == c.id, "both were carried in, one at a time")
+	ok(Precinct.of(g, made[2]).is_empty(), "the forge stays where it is")
+	ok(not c.moving, "and then the builders are done")
+	eq(Precinct.gaps(g, c).size(), 0, "with the wall still whole")
+
+func test_court_around() -> void:
+	var x := court_game(64)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	eq(Precinct.propose(g, "craft"), Rect2i(), "nothing to wall in yet")
+	stand(g, "forge", s.position + Vector2i(2, 2))
+	stand(g, "alchemy", s.position + Vector2i(7, 2))
+	var r := Precinct.propose(g, "craft")
+	ok(r.has_area() and Precinct.problem(g, r) == "", "two workshops side by side can be walled in")
+	var c := Precinct.make(g, "craft", r)
+	eq(Precinct.own(g, c).size(), 2, "with both of them inside")
+	eq(Precinct.propose(g, "craft"), Rect2i(), "and that is that")
+	ok(Precinct.problem(g, Rect2i(r.position + Vector2i(3, -4), Vector2i(8, 9))) != "", "a wall never runs through a building")
+
 func test_haul() -> void:
 	var g := staffed(71)
 	var d: Dictionary = g.disciples[0]

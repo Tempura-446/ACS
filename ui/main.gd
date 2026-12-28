@@ -27,6 +27,7 @@ var config := ConfigFile.new()
 var casting := {}  ## {id, k}: someone is about to cast a spell, and the next tap says where
 var waiting := false  ## the days run fast until something comes up
 var _wait_for := {}
+var court_rect := Rect2i()  ## the court a finger is drawing
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
@@ -349,11 +350,22 @@ func center_sect() -> void:
 	else:
 		focus_on(g.away.stand if War.on(g) else Vector2(World.center(g)), true)
 
+## The outline of a court, as drawn or as suggested.
+func show_court(s: Rect2i) -> void:
+	court_rect = s
+	valley.paint_plan = Precinct.ring(s)
+	valley.paint_ok = Precinct.problem(g, s) == ""
+	hud.paint_note()
+
 func _plan(to: Vector2i) -> void:
 	aim = to
 	if tool == "gate":
 		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
 		valley.paint_ok = Roads.gate_problem(g, to) == ""
+		return
+	if tool.begins_with("court_"):
+		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
+		show_court(Rect2i(s.position, s.size + Vector2i.ONE))
 		return
 	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
 	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
@@ -365,6 +377,10 @@ func _lay() -> void:
 		if no: hud.toast(no, "bad")
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif tool.begins_with("court_"):
+		# The outline stays until somebody says yes to it.
+		hud.paint_note()
+		return
 	elif valley.paint_plan:
 		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
 		else: hud.toast("Not enough materials for that many tiles", "bad")
@@ -436,6 +452,14 @@ func _tap(screen: Vector2) -> void:
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
+	if Precinct.home(g):
+		for up: float in [0.0, 24.0, 44.0]:
+			var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+			for o: Dictionary in g.courts:
+				if Vector2i(o.gate) == tile:
+					sfx.play("tap")
+					hud.precinct.open(o.id)
+					return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")

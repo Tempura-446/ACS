@@ -12838,3 +12838,109 @@ None yet. Choose a place on the World map and open a station there. Every road t
 See the flying beasts	看看飞禽
 %d of our relay stations on this road: %d%% shorter.	这条路上有%d座自家驿站，路程缩短%d%%。
 Open a relay station here, %s	在这里开一座驿站，%s
+Courts	院落
+Courts 院落	院落
+Drag out a court, give it a purpose, and keep the noise outside.	圈一个院子，定个用处，把吵闹关在墙外。
+A court is a wall, a gate and one purpose. Buildings of that purpose strengthen each other inside it, and noise and smoke stay outside. What stands alone still works as it always did.	一圈墙，一道门，一个用处，就是一个院子。同类的房子住在一个院里会互相帮衬，吵声和烟都关在墙外。不圈院子也照样能过。
+Our courts	咱们的院子
+%s, %s, %d of its own kind inside	%s，%s，院里有%d间本行的房子
+Bad neighbours	恶邻
+Nobody gets in anybody's way.	各过各的，谁也不碍谁。
+Move one of the two away, or put a court's wall between them.	要么搬走一个，要么在中间隔一道院墙。
+And %d more.	还有%d处。
+Found a court	圈新院子
+Wall in what stands, %s	就地围起来，%s
+The wall has %d gaps. Noise comes through until it is closed.	院墙有%d处缺口，没补好之前挡不住声音。
+Close the wall, %s	补上院墙，%s
+At home here	本行的房子
+Nothing yet. New buildings that belong here look for a place in this court first.	还空着。以后盖这一行的房子，会先在这个院里找地方。
+%s: being built	%s：还在盖
+Only guests here: %s.	借住在这儿的：%s。
+Belongs here: %s.	这院子该放：%s。
+Raise the whole court	整院升格
+Neighbours of one kind strengthen each other by %d percent more than now. Fame %+d.	同院帮衬比现在多%d%%。声望%+d。
+Change it	改一改
+Another name	换个名字
+All courts	所有院子
+Take the wall down	拆掉院墙
+Yes, take it down	真的拆
+The buildings stay where they are. The stone is lost.	房子不动，石料可拿不回来了。
+Another purpose begins as a plain court again.	改了用处，就得从素院重新来过。
+Drag from corner to corner, around what stands or on open ground.	从一角拖到对角。圈空地行，把现成的房子圈进去也行。
+%d by %d steps: %s	长%d步，宽%d步：%s
+It stands in the %s	在%s里
+Living court	居院
+Study court	学院
+Craft court	工院
+Farm court	田庄
+Guard court	武院
+Beds, food, and somebody who looks at your tongue. People sleep deeper here.	有床，有饭，还有人看舌苔。在这儿睡得特别沉。
+Halls to sit in, books, and nobody who runs.	能打坐，能看书，谁也不许跑。
+Fire, metal, thread and smoke, all behind one wall.	火、铁、线、烟，全关在一道墙里。
+Terraces, herbs and beasts, with a fence between them and the pots.	种田种草，养着灵兽，隔着墙，省得它们惦记锅里的。
+Whoever comes for trouble finds this court first.	来找麻烦的，先得过这个院子。
+Where strangers see us at our best, and no further than we like.	让外人看见咱们最体面的一面，再往里就不让看了。
+Plain court	素院
+Fine court	雅院
+Famous court	名院
+Court of Listening Bamboo	听竹院
+Court of Late Risers	晏起院
+Court of Three Kettles	三壶院
+Court of the Warm Wall	暖墙院
+Court of Falling Ink	落墨院
+Court of the Quiet Crane	静鹤院
+Court of One Breath	一息院
+Court of Unasked Questions	不问院
+Court of a Hundred Hammers	百锤院
+Court of the Ninth Furnace	九炉院
+Court of Sparks	星火院
+Court of the Patient Thread	慢线院
+Farm of Bent Backs	弯腰庄
+Farm of the First Rain	头雨庄
+Farm of Frogs	蛙声庄
+Farm of Full Baskets	满筐庄
+Court of Drawn Swords	出鞘院
+Court of the Iron Rooster	铁鸡院
+Court of Short Tempers	急性院
+Court of the North Wind	北风院
+Court of Welcome Dust	洗尘院
+Court of the Two Teapots	双壶院
+Court of Returning Geese	归雁院
+Court of Good Manners	知礼院
+Hammering from the forge	炼器房打铁太吵
+Shouting from the training yard	演武场喊得太响
+Cheering from the contest stage	论剑台那边老有人叫好
+Haggling from the market	坊市里讨价还价
+The smell of the beast garden	灵兽园的味儿飘过来
+Smoke from the furnace	丹炉的烟熏得慌
+Cursing from the cell	囚室里有人骂街
+Among its own kind in the living court	居院里同行帮衬
+Among its own kind in the study court	学院里同行帮衬
+Among its own kind in the craft court	工院里同行帮衬
+Among its own kind in the farm court	田庄里同行帮衬
+Among its own kind in the guard court	武院里同行帮衬
+Among its own kind in the welcome court	客院里同行帮衬
+A court is at least %d steps wide	院子每边至少%d步
+A court is at most %d steps wide	院子每边最多%d步
+This would cut into another court	会切进别的院子
+The wall would run through the %s	院墙会从%s中间穿过去
+There is not enough firm ground here	这儿的平地不够
+There is no finer court	没有更好的院子了
+Needs %d buildings that belong here, %d stand	要有%d间本行的房子，现在有%d间
+Half of them must be raised first, %d are	得先把一半房子升过级，现在升了%d间
+The wall has gaps	院墙有缺口
+%s has a gate now. Whoever goes in knows what for.	%s的院门立起来了。往里走的人，都知道自己是来干什么的。
+%s is a %s now. People walk through its gate more slowly than they need to.	%s如今是%s了。大伙儿进门时，脚步都故意放慢。
+Welcome court	客院
+Trees are cleared away	院里的树都清掉
+Trees may stay	院里的树留着
+%d trees and rocks still in the way. Whoever goes for timber or stone starts here.	院里还有%d处树和石头碍事。砍柴采石的人会先来这儿。
+the court has to be cleared	院子得清出来
+Choose the place	选地方
+Build it here	就建在这儿
+Find open ground	找块空地
+No room for a court near the sect	宗门附近没有圈院子的空地了
+%d buildings that belong here stand elsewhere: %s.	还有%d间本行的房子在外头：%s。
+Bring them in, one at a time	一间一间搬进来
+Stop moving	先别搬了
+The builders carry the %s over to the %s, beam by beam.	工匠们把%s一根梁一根梁地搬进了%s。

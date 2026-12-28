@@ -121,6 +121,8 @@ static func goods(g: Dictionary) -> Array:
 
 ## The nearest tree or stone that gives something, that is ready, and that `fits`. Searches outwards, square by square.
 static func nearest(g: Dictionary, pos: Vector2, res: String, fits: Callable) -> Dictionary:
+	var court := Precinct.first(g, pos, res, fits)
+	if court: return court
 	_chart(g)
 	var squares: Dictionary = _map.get(res, {})
 	if squares.is_empty(): return {}
