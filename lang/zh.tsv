@@ -12944,3 +12944,63 @@ No room for a court near the sect	宗门附近没有圈院子的空地了
 Bring them in, one at a time	一间一间搬进来
 Stop moving	先别搬了
 The builders carry the %s over to the %s, beam by beam.	工匠们把%s一根梁一根梁地搬进了%s。
+The drawing 蓝图	蓝图
+The drawing	蓝图
+Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.	先在纸上铺路、圈院、摆屋子，画着不花一文。工匠照你排的先后来盖。
+Time stands still. Draw what you like, it costs nothing. Tap a building to draw it somewhere else.	山中光阴停住了。想怎么画就怎么画，不花一文。点一下屋子，就能把它画到别处去。
+Feng shui on average	平均风水
+Costs nothing but time	只费工夫，不费料
+Costs nothing but time. Still missing: %s	只费工夫，不费料。还缺%s
+Costs %s. Still missing: %s	共费%s。还缺%s
+Add a building	添屋子
+Add a court	添院子
+Draw a way	画路
+Undo	撤一步
+Where people walk	人走在哪儿
+How far to the stores	离库房多远
+Where it is loud	哪儿吵
+Where Qi gathers	灵气聚在哪儿
+Tidy up	整顿
+Order and sheets	先后与画稿
+Let them build	动工
+Stop building	停工
+They begin with the first thing on the list.	工匠从单子上头一件干起。
+Draw a building	画一间屋子
+Draw a court	画一座院子
+Pattern: %s, buildings: %d	存下的样式：%s，屋子%d间
+Nothing left to put in order, or no open ground for a court	没什么可整顿的了，要么就是没有空地圈院子
+%s: this is what would move in. Undo takes it back.	%s：这些屋子会搬进去。不合意就撤一步。
+Move the %s	搬迁%s
+%s: %d steps long	%s，长%d步
+Carry elsewhere	挪个地方
+Build this first	先盖这个
+Do this first	先办这件
+Keep as a pattern	存作样式
+Kept. You find it under Add a court.	存好了，在“添院子”里找得到。
+Rub out	擦掉
+Has to wait: %s.	还得等：%s。
+Back to the drawing	回到蓝图
+No room left for that in this court	这院子里放不下它了
+Tap what belongs in it. Each finds its own place.	点一下该放进来的屋子，它自己会找好位置。
+Two sheets, for two ideas. Only the one on top is built. The builders go through its list from the top, and pass over what still has to wait for something else.	画稿有两张，好容得下两个主意。只有上面那张会照着盖。工匠从头一件往下做，要等别的事先成的，就先跳过去。
+As it is now	眼下的样子
+Sheet %d	第%d张画稿
+Sheet %d (on top)	第%d张画稿（在上面）
+Buildings %d, courts %d. Feng shui %s on average, bad neighbours %d.	屋子%d间，院子%d座。平均风水%s，犯冲的邻居%d对。
+In this order	先后次序
+Nothing is drawn yet.	还没画什么。
+Rub out everything	全擦了
+Yes, all of it	对，全擦了
+Take out the drawing	摊开蓝图
+The last line of the drawing is built. The builders roll it up and ask for the next one.	蓝图上最后一笔也落了地。工匠把图卷起来，问下一张画什么。
+Draw it here	就画在这儿
+Put it here	放在这儿
+Move the court	挪院子
+Set the pattern down	照样式再画一座
+Drag it to where it should stand.	把它拖到该在的地方。
+Not everything in it fits there	里头的屋子在那边放不全
+This building is gone	这屋子已经没了
+Somebody is still at work on it	还有人在那儿干活
+The harvest has to come in first	得先把庄稼收了
+It would stand in a court's wall	会压着院墙
+Another one like it is being put up first	得等同样的那间先盖好

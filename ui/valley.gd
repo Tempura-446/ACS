@@ -921,6 +921,7 @@ func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying
 	f.modulate = Color(1, 1, 1, 0.9) if lying else Color.WHITE
 
 func night() -> float:
+	if paper and paper.on: return 0.0  # one draws by daylight
 	var h := Brain.hour(g)
 	return clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.5, 21.5, h), 0, 1)
 
@@ -1247,8 +1248,36 @@ func _banner(at: Vector2) -> void:
 	over.draw_colored_polygon(cloth, Look.CINNABAR)
 	over.draw_polyline(cloth, Look.INK, 1.2, true)
 
+var paper: DraftPage  ## the drawing board, when it is out
+
+## The drawing on the ground: while one draws, and faintly while the builders follow it.
+func _draw_paper() -> void:
+	if not g.has("draft") or War.on(g) or Roam.here(g): return
+	var drawing: bool = paper != null and paper.on
+	if not drawing and not g.draft.on: return
+	if drawing:
+		var dust := paper.dust()
+		for p: Vector2i in dust: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE).slice(0, 4), dust[p])
+	var list := Draft.items(g)
+	var held: int = ghost.get("plan", -1)
+	for k: String in ["court", "way", "move", "room"]:
+		for i: int in list.size():
+			var it: Dictionary = list[i]
+			if it.k != k or it.id == held: continue
+			var mine: bool = drawing and paper.chosen == it.id
+			match k:
+				"court": DraftArt.court(over, it, mine)
+				"way": DraftArt.way(over, it, mine)
+				_:
+					if k == "move":
+						var r := Brain.room(g, it.room)
+						if r: DraftArt.arrow(over, Vector2(World.room_rect(r).get_center()), Vector2(Draft.rect(it).get_center()))
+					DraftArt.building(over, it, mine)
+			if drawing and k != "way": _label(Art.iso(Vector2(it.x, it.y) + Vector2(Draft.size_of(it)) * (0.5 if k != "court" else 0.06)) + Vector2(0, 6), str(i + 1), 18, DraftArt.LINE)
+
 func _draw_over() -> void:
 	if g.is_empty(): return
+	_draw_paper()
 	if g.get("flags", []) or paint_flags: _lines()
 	if Aegis.home(g) and (g.aegis.up or paint_pillars): AegisView.dome(over, g, paint_pillars)
 	for r: Dictionary in g.rooms:

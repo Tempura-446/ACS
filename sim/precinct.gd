@@ -94,9 +94,14 @@ static func gaps(g: Dictionary, c: Dictionary) -> Array[Vector2i]:
 
 static var _shut := {}  ## court to [the court, changes made to the land, walls, floors, closed]
 
+## Would a building here stand in the wall of a court?
+static func in_wall(g: Dictionary, s: Rect2i) -> bool:
+	for c: Dictionary in g.get("courts", []): if s.intersects(rect(c)) and not inner(c).encloses(s): return true
+	return false
+
 static func closed(g: Dictionary, c: Dictionary) -> bool:
 	var was: Array = _shut.get(c.id, [])
-	var now := [g.edit_n, g.walls.size(), g.floors.size()]
+	var now := [g.edit_n, g.walls.size(), g.floors.size(), g.has("drawn")]
 	if was and is_same(was[0], c) and was[1] == now: return was[2]
 	var v := gaps(g, c).size() <= 2
 	_shut[c.id] = [c, now, v]
@@ -281,7 +286,7 @@ static func rise(g: Dictionary, c: Dictionary) -> bool:
 
 ## Reasons for a building's score, as FengShui lists them. `r` may be a building that is only being placed.
 static func why(g: Dictionary, r: Dictionary) -> Array:
-	if g.get("courts", []).is_empty() or not r.get("done", false): return _why(g, r)
+	if g.get("courts", []).is_empty() or not r.get("done", false) or g.has("drawn"): return _why(g, r)
 	var was: Array = _whys.get(r.id, [])
 	var now := [g.edit_n, g.rooms.size(), g.walls.size(), int(g.time / Data.HOUR), g.courts.size()]
 	if was and is_same(was[0], r) and was[1] == now: return was[2]
@@ -328,7 +333,7 @@ static func spot(g: Dictionary, type: String, mat: String, but := -1, only := -1
 	var top := -1e9
 	var can: Array[Vector2i] = []
 	for c: Dictionary in g.courts:
-		if not fits(c, type) or only >= 0 and c.id != only: continue
+		if not fits(c, type) or only != -1 and c.id != only: continue
 		var s := inner(c)
 		var d: Dictionary = Data.ROOMS[type]
 		for y in range(s.position.y, s.end.y - d.h + 1): for x in range(s.position.x, s.end.x - d.w + 1):
@@ -347,7 +352,7 @@ static func spot(g: Dictionary, type: String, mat: String, but := -1, only := -1
 	return best
 
 ## Open ground for a new court, as near to the middle of the sect as it goes, or an empty one.
-static func site(g: Dictionary) -> Rect2i:
+static func site(g: Dictionary, sizes := [Vector2i(18, 14), Vector2i(15, 12), Vector2i(12, 10)]) -> Rect2i:
 	# How much of what is in the way lies above and to the left of each tile, so that any rectangle is counted in one step.
 	var w: int = g.w + 1
 	var bad := PackedInt32Array()
@@ -365,7 +370,7 @@ static func site(g: Dictionary) -> Rect2i:
 		bad[(y + 1) * w + x + 1] = v + bad[y * w + x + 1] + bad[(y + 1) * w + x] - bad[y * w + x]
 		ley[(y + 1) * w + x + 1] = g.vein[y * g.w + x] + ley[y * w + x + 1] + ley[(y + 1) * w + x] - ley[y * w + x]
 	var mid: Vector2 = Vector2(Roads.root(g)) if g.rooms.is_empty() else g.rooms.reduce(func(m: Vector2, r: Dictionary) -> Vector2: return m + Vector2(World.room_rect(r).get_center()), Vector2.ZERO) / g.rooms.size()
-	for size: Vector2i in [Vector2i(18, 14), Vector2i(15, 12), Vector2i(12, 10)]:
+	for size: Vector2i in sizes:
 		var best := Rect2i()
 		var top := 1e9
 		for y in range(1, g.h - size.y - 1): for x in range(1, g.w - size.x - 1):

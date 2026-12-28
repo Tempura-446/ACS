@@ -98,6 +98,7 @@ var land := LandPage.new()
 var plan := PlanPage.new()
 var roads := RoadPage.new()
 var precinct := PrecinctPage.new()
+var draft := DraftPage.new()
 var relay := RelayPage.new()
 var self_ := MyselfPage.new()
 var court := CourtPage.new()
@@ -243,7 +244,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [relay, precinct, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
+	for p: RefCounted in [relay, precinct, draft, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -612,7 +613,8 @@ func _process(dt: float) -> void:
 	if _tick > 0: return
 	_tick = 0.15
 	_nav_counts = UiKit.nav_counts(g)
-	_meet()
+	if draft.on and not sheet.visible and not place.visible and not modal: draft.bar()
+	if not draft.on: _meet()
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
 	for x: Array in _live:
 		var v: Variant = x[2].call()
@@ -815,6 +817,12 @@ func _fit_title(head: Label, name: String, room: float) -> void:
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
 	Guard.mark("page " + kind)
 	cancel_place()
+	if draft.on:
+		# A list of the drawing board takes the board's place. Any other page puts the drawing away.
+		if kind.begins_with("draft_"):
+			place.hide()
+			nav.show()
+		else: draft.leave()
 	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
 		_history.append(_current_opener)
 		if _history.size() > 8: _history.pop_front()
@@ -959,7 +967,8 @@ func back() -> bool:
 		return true
 	if modal: return false
 	if place.visible:
-		cancel_place()
+		if draft.on and main.tool == "" and main.valley.ghost.is_empty() and draft.chosen < 0: draft.leave()
+		else: cancel_place()
 		return true
 	if sheet.visible:
 		if _go_back(): return true
@@ -989,6 +998,7 @@ func show_build() -> void:
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门规制", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
 			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
@@ -999,6 +1009,7 @@ func show_build() -> void:
 		if _build_cat == "All":
 			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if Layout.open(g): quick.append(btn("The plan of the sect", plan.show))
+			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
 			if g.goal > 0: quick.append(btn("Courts", precinct.show))
 			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
@@ -1956,22 +1967,29 @@ func start_paint(tool: String) -> void:
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
+	if tool.begins_with("shift_") or tool.begins_with("kept_"):
+		_note = lab("", 16, Look.MUTED)
+		_found = btn("Put it here", func() -> void: main.put_down(), true)
+		place.add_child(col([title("Move the court" if tool.begins_with("shift_") else "Set the pattern down", 22), _note, row([btn("Cancel", cancel_place), _found])], 7))
+		paint_note()
+		_layout()
+		return
 	if tool.begins_with("court_"):
 		_note = lab("", 16, Look.MUTED)
 		var end := btn("Cancel", cancel_place)
 		end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var kind := tool.trim_prefix("court_")
-		_found = btn("Build it here", func() -> void:
+		_found = btn("Draw it here" if draft.on else "Build it here", func() -> void:
 			var s: Rect2i = main.court_rect
 			cancel_place()
 			precinct.found(kind, s), true)
 		var look := btn("Find open ground", func() -> void:
-			var s := Precinct.site(g)
+			var s := Precinct.site(draft.land())
 			if not s.has_area(): toast("No room for a court near the sect", "bad")
 			else:
 				main.show_court(s)
 				main.focus_on(Vector2(s.get_center())))
-		place.add_child(col([title(Precinct.KINDS[kind].name, 22), _note, flow([_found, look]), row([chip("All courts", false, precinct.show), end])], 7))
+		place.add_child(col([title(Precinct.KINDS[kind].name, 22), _note, flow([_found, look]), row([chip("All courts", false, precinct.show), end] if not draft.on else [end])], 7))
 		paint_note()
 		_layout()
 		return
@@ -1985,7 +2003,7 @@ func start_paint(tool: String) -> void:
 		parts.append(flow(picks))
 	else:
 		var cats := []
-		for cat: String in UiKit.PAINT_CATS:
+		for cat: String in (UiKit.PAINT_CATS if not draft.on else ["Floors", "Walls"]):
 			var cb := chip(cat, _paint_cat == cat and tool != "erase", func() -> void:
 				_paint_cat = cat
 				var list := UiKit.paint_tools_for(cat)
@@ -2033,9 +2051,13 @@ func paint_note() -> void:
 	var n: int = main.valley.paint_plan.size()
 	var hint := "Drag to draw. Two fingers move the view."
 	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
+	elif main.tool.begins_with("shift_") or main.tool.begins_with("kept_"):
+		_note.text = main.put_no + "." if n and main.put_no else "Drag it to where it should stand."
+		_found.disabled = n == 0 or main.put_no != ""
+		return
 	elif main.tool.begins_with("court_"):
 		var s: Vector2i = main.court_rect.size
-		var no := Precinct.problem(g, main.court_rect) if n else ""
+		var no := Precinct.problem(draft.land(), main.court_rect) if n else ""
 		_found.disabled = n == 0 or no != ""
 		_note.text = "Drag from corner to corner, around what stands or on open ground." if not n else (no + "." if no else "%d by %d steps: %s" % [s.x, s.y, Sim.cost_text(Precinct.cost(g, main.court_rect))])
 		return
@@ -2072,6 +2094,7 @@ func cancel_place() -> void:
 	place.hide()
 	nav.show()
 	_sync_map_bar()
+	if draft.on: draft.bar()
 
 func _nudge_place(delta: Vector2i) -> void:
 	if main.valley.ghost.is_empty(): return
@@ -2084,15 +2107,16 @@ func ghost_moved() -> void:
 	var r: Dictionary = main.valley.ghost
 	if r.is_empty(): return
 	var old := Brain.room(g, r.get("id", -1))
-	if r.has("id") and old.is_empty():
+	if r.has("id") and old.is_empty() and not r.has("plan"):
 		cancel_place()
 		return
 	var problem := Works.move_problem(g, old, r.x, r.y) if old else Sim.build_problem(g, r.type, r.mat, r.x, r.y)
+	if draft.on: problem = Draft.room_problem(g, r.type, r.x, r.y, r.get("id", -1))
 	main.valley.ghost_ok = problem == ""
 	for c in place.get_children():
 		place.remove_child(c)
 		c.queue_free()
-	var s := FengShui.score(g, r)
+	var s := FengShui.score(draft.land(), r)
 	var mats := row([], 4)
 	for m: String in Data.MATS:
 		var b := chip("Brick" if m == "brick" else Data.MATS[m].name, r.mat == m, func() -> void:
@@ -2147,10 +2171,13 @@ func ghost_moved() -> void:
 		main.free_hand = not main.free_hand
 		ghost_moved())
 	hand.add_theme_font_size_override("font_size", 15)
-	var ok := btn("Build here" if not problem else problem, func() -> void:
+	var ok := btn(("Draw it here" if draft.on else "Build here") if not problem else problem, func() -> void:
 		var name: String = Data.ROOMS[r.type].name
 		var rtype: String = r.type
 		var rmat: String = r.mat
+		if draft.on:
+			_draw_room(r)
+			return
 		if Sim.build(g, rtype, rmat, r.x, r.y):
 			main.sfx.play("good", 0.75)
 			if _keep_placing:
@@ -2171,6 +2198,10 @@ func ghost_moved() -> void:
 		mats.queue_free()
 		ok.queue_free()
 		ok = btn("Move here" if not problem else problem, func() -> void:
+			if draft.on:
+				if Draft.add_move(g, old.id, r.x, r.y): main.sfx.play("good", 0.75)
+				cancel_place()
+				return
 			if Works.move(g, old.id, r.x, r.y):
 				main.sfx.play("good", 0.75)
 				cancel_place()
@@ -2188,12 +2219,29 @@ func ghost_moved() -> void:
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
 		_tight(nudge_items)] + [flow([hand] + _steps_from(r))] + [
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
-			var p := Sim.suggest(g, r.type, r.mat, r.get("id", -1))
+			var p := Sim.suggest(draft.land(), r.type, r.mat, r.get("id", -1))
 			r.x = p.x
 			r.y = p.y
 			main.focus_on(Vector2(p.x + 1, p.y + 1))
 			ghost_moved()), ok])], 6))
 	_layout()
+
+## A building lands on the paper instead of the ground.
+func _draw_room(r: Dictionary) -> void:
+	if r.has("plan"):
+		Draft.shift(g, r.plan, r.x, r.y, r.mat)
+		draft.pick(r.plan)
+		return
+	if Draft.add_room(g, r.type, r.mat, r.x, r.y).is_empty(): return
+	main.sfx.play("good", 0.75)
+	if not _keep_placing:
+		cancel_place()
+		return
+	var next := Sim.suggest(draft.land(), r.type, r.mat)
+	r.x = next.x
+	r.y = next.y
+	main.focus_on(Vector2(World.room_rect(r).get_center()))
+	ghost_moved()
 
 # --- dialogs ---
 

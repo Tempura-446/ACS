@@ -45,7 +45,8 @@ static func winter_need(g: Dictionary) -> int:
 
 ## How much of something is worth gathering: what the master asked for, or more when we can see the need coming.
 static func target(g: Dictionary, res: String) -> int:
-	return maxi(g.targets[res], sense(g).wood + 10) if res == "wood" and sense(g).wood else int(g.targets[res])
+	var for_us := maxi(g.targets[res], sense(g).wood + 10) if res == "wood" and sense(g).wood else int(g.targets[res])
+	return maxi(for_us, Draft.wants(g, res))
 
 ## Adds what this person can see coming to the reasons for or against something.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary, why: Array) -> void:

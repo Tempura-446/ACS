@@ -180,6 +180,7 @@ class FakeValley extends Node2D:
 	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
 
 class FakeMain extends Node:
+	func _zoom_to(_k: float) -> void: pass
 	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
 	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
 	var free_hand := false
@@ -521,6 +522,56 @@ func test_the_library_page() -> void:
 	hud.open_disciple(d.id)
 	hud._tab = "Gear"
 	hud.open_disciple(d.id)
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
+## The drawing board: everything a thumb does there, in the order it does it.
+func test_the_drawing() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var main: Variant = hud.main
+	g.goal = 20
+	hud.draft.enter()
+	ok(hud.draft.on and hud.place.visible, "the drawing board comes out")
+	var stock: Dictionary = g.stock.duplicate()
+	var s := Precinct.site(g)
+	ok(s.has_area(), "there is ground for a court")
+	hud.precinct.found("study", s)
+	ok(hud.draft.chosen >= 0 and g.courts.is_empty(), "a court is on the paper, not on the ground")
+	var id: int = hud.draft.chosen
+	for t: String in ["hall", "library"]: ok(not Draft.add_in(g, Draft.VIRTUAL - id, t, "timber").is_empty(), "the %s goes in" % t)
+	hud.draft.pick(Draft.items(g)[1].id)
+	hud.draft._carry(Draft.items(g)[1])
+	ok(main.valley.ghost.has("plan"), "what is drawn can be picked up")
+	hud._draw_room(main.valley.ghost)
+	ok(hud.draft.chosen == Draft.items(g)[1].id, "and put down")
+	hud.start_place("dorm")
+	ok(main.valley.ghost.type == "dorm", "a building is drawn with the same gestures")
+	hud.cancel_place()
+	ok(hud.draft.on and hud.place.visible, "and leads back to the board")
+	hud.draft._buildings()
+	ok(hud.sheet.visible and not hud.place.visible, "a list takes the board's place")
+	hud.draft._courts()
+	hud.draft.sheets()
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	ok(said.size() > 8, "the order is written down")
+	hud.close_sheet()
+	for t: String in ["kitchen", "forge"]:
+		var p := Sim.suggest(Draft.seen(g), t, "timber")
+		Draft.add_room(g, t, "timber", p.x, p.y)
+	for k: String in DraftArt.LAYERS:
+		hud.draft.layer = k
+		hud.draft.bar()
+		ok(k == "walk" or not hud.draft.dust().is_empty(), "the layer %s shows something" % k)
+	eq(g.stock, stock, "all of it for nothing")
+	hud.draft.leave()
+	ok(not hud.draft.on and not hud.place.visible and hud.nav.visible, "the drawing is put away")
+	eq(Draft.items(g).size(), 5, "and kept")
+	hud.draft.enter()
+	hud._open_sheet("other", "Other", func() -> String: return "", func() -> void: pass)
+	ok(not hud.draft.on, "another page puts it away as well")
 	hud.close_sheet()
 	_cleanup_hud(pack)
 
