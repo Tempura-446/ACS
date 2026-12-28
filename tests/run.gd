@@ -9595,7 +9595,7 @@ func test_larder_tells_the_truth() -> void:
 			g.next_raid = g.time + 9 * Data.DAY
 			var before: float = worth.call()
 			Sim.step(g)
-			if before - worth.call() > 20: had -= before - worth.call()  # a hot night spoiled some, which the log tells
+			if before - worth.call() > 9: had -= before - worth.call()  # a hot night spoiled some, which the log tells
 			if i % Data.DAY == 0: said += Larder.eats(g, cooked)
 		var ate: float = had - worth.call()
 		ok(ate > said * 0.75 and ate < said * 1.25, "thirty people, %s: said %.0f, ate %.0f" % ["cooked" if cooked else "raw", said, ate])
