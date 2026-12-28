@@ -11501,3 +11501,15 @@ func test_renown_in_chinese() -> void:
 	Zh.turn(false)
 
 const LIST_TITLE := "Two at the gate, one mat"
+
+## Whoever wrote home about us goes on counting the arts they wrote.
+func test_renown_letter_home() -> void:
+	var g := staffed(62)
+	g.time = 40 * Data.DAY
+	for d: Dictionary in g.disciples: d.merge({"mood": 95.0, "loyal": 95.0, "made": 0}, true)
+	for i in 400: Renown.daily(g)
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.has("homely")), "somebody wrote home")
+	for d: Dictionary in g.disciples:
+		ok(d.get("wrote", 0) is int, "arts are still counted in numbers")
+		d.merge({"stage": 5, "insight": 60.0, "law": Data.LAWS.keys()[0], "mused": 0}, true)
+		ok(Arts.may_write(g, d), "and they may write one")

@@ -147,10 +147,10 @@ static func daily(g: Dictionary) -> void:
 	_bloom(g)
 	# Whoever is happy here writes home about it.
 	if not r.thanks.any(func(t: Dictionary) -> bool: return t.k == "family"):
-		var glad: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.mood > 58 and d.loyal > 55 and not d.get("wrote", false) and g.time - d.get("made", 0) > 5 * Data.DAY)
+		var glad: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.mood > 58 and d.loyal > 55 and not d.has("homely") and g.time - d.get("made", 0) > 5 * Data.DAY)
 		if glad and Rng.chance(r, minf(0.25, 0.03 * glad.size())):
 			var d: Dictionary = Rng.pick(r, glad)
-			d.wrote = true
+			d.homely = true
 			_owe(g, "family", d, "")
 	if g.enemies: return
 	for t: Dictionary in r.thanks.duplicate():
