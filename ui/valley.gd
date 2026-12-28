@@ -489,7 +489,7 @@ func refresh(dt: float, moving: bool) -> void:
 		if pose == "stand":
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
-		var carry := Haul.seen(d) if not lying else ""
+		var carry := Haul.seen(d) if not lying and not d.has("cart") else ""
 		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
 		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
 		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
@@ -532,6 +532,22 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: AegisView.pillar(ci, ci.key[0], ci.key[1]))
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
 		f.show_as([x.down, g.aegis.up])
+	for x: Dictionary in (g.goods.heaps if g.has("goods") and Precinct.home(g) else []):
+		var id := "h%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: GoodsArt.heap(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.show_as([Haul.seen({"load": x.res}), clampi(Goods.units(x.res) / 25, 0, 3)])
+	for d: Dictionary in g.disciples:
+		if not d.has("cart") or not figs.has("d%d" % d.id): continue
+		var id := "ox%d" % d.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: GoodsArt.cart(ci, ci.key[0], ci.key[1], ci.key[2] / 6.0))
+		var who: Figure = figs["d%d" % d.id]
+		var way := Vector2.RIGHT
+		if d.task.get("path", []): way = Art.iso(Vector2(d.task.path[0])) - Art.iso(d.pos)
+		f.position = who.position + Vector2(-46 if way.x >= 0 else 46, 3)
+		f.show_as([Haul.seen(d), 1.0 if way.x >= 0 else -1.0, (Time.get_ticks_msec() / 90) % 600 if moving and d.task.get("path", []) else 0])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person

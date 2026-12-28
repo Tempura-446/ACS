@@ -654,6 +654,13 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				box(ci, q[0], q[1], 10, 20, 14, 4, Color(q[2]).lightened(0.15))
 				ci.draw_circle(p3(q[0] + 10, q[1] + 14, 9), 2, Color("f2c355"))
 			for k in 7: ci.draw_circle(p3(w / 2 - 8 + (k * 5) % 17, d / 2 + 6 + (k * 7) % 11, 2), 2.6, Color("7fd8d2") if k % 2 else Color("f2c355"))
+		"depot":
+			# Plain, for Gemini to paint over: sacks, logs and crates under one roof.
+			for q: Array in [[8, 8, "8a5a33"], [32, 10, "9a7b4a"], [w - 30, 8, "7a4f2c"]]:
+				box(ci, q[0], q[1], 0, 20, 14, 10, Color(q[2]))
+				box(ci, q[0] + 3, q[1] + 2, 10, 14, 10, 7, Color(q[2]).lightened(0.15))
+			for k in 4: disc(ci, 14 + k * 9, d - 18, 1, 5, Color("d9c27a").darkened(0.06 * (k % 2)))
+			for k in 3: rod(ci, Vector3(w - 34, d - 22 + k * 5, 3), Vector3(w - 10, d - 22 + k * 5, 3), Color("8a5a33").lightened(0.08 * k), 4.0)
 		"den":
 			quad(ci, p3(2, 2), p3(w - 2, 2), p3(w - 2, d - 2), p3(2, d - 2), Color("6f8a3c"), false)
 			for k in 26: ci.draw_line(p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)), p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)) - Vector2(0, 4), Color("9ab552"), 1.4)

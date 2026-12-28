@@ -525,6 +525,23 @@ func test_the_library_page() -> void:
 	hud.close_sheet()
 	_cleanup_hud(pack)
 
+func test_goods_page() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 20
+	hud.goods.show()
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("Nobody has counted yet")), "a new sect has nothing to tell")
+	for i in 60: g.goods.feet = {"all": 100.0, "eat": 30.0, "sleep": 20.0}
+	hud._rebuild("")
+	said.clear()
+	_find_texts(hud.body, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("5.0 on their feet")), "then it says how much people walk")
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
 ## The drawing board: everything a thumb does there, in the order it does it.
 func test_the_drawing() -> void:
 	var pack := _make_hud()

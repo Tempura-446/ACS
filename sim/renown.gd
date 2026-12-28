@@ -76,7 +76,7 @@ static func stranger(g: Dictionary) -> Dictionary:
 		return d
 	var top: int = GRADES[n if heard else mini(n, 1)][3] - Rng.i(r, 0, 9)
 	for e: String in d.roots: d.roots[e] = mini(d.roots[e], top)
-	d.traits.erase("prodigy")
+	Person.lose(r, d, "prodigy")
 	if heard and Rng.chance(r, GRADES[n][4]):
 		d.traits.append("prodigy")
 		var best := Admission.best_root(d)
@@ -89,7 +89,7 @@ static func stranger(g: Dictionary) -> Dictionary:
 static func late(g: Dictionary, d: Dictionary) -> void:
 	var r: Dictionary = g.renown
 	for e: String in d.roots: d.roots[e] = mini(d.roots[e], Rng.i(r, 25, 48))
-	d.traits.erase("prodigy")
+	Person.lose(r, d, "prodigy")
 	d.bloom = {"n": 0.0, "need": Rng.i(r, 34, 60), "from": Rng.pick(r, g.sects.keys()), "told": false, "done": false}
 
 ## A day in a good place: a teacher, a light heart and something to think about bring it nearer. Where nobody cares it stays asleep.

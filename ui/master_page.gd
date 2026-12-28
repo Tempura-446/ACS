@@ -86,7 +86,7 @@ func person(x: Dictionary) -> void:
 	var d := Master.them(g, x)
 	if d.is_empty(): return
 	var v := h._modal(d.name, "", true)
-	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %d" % [Cultivation.title(d), Lives.age(g, d)], 17, Look.GOLD, true), h.lab("%s. %s" % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[d.traits[1]][0]], 16), h.lab(Master.pull_text(g, x) + ".", 16, Look.MUTED), h.lab("Bond %d" % x.bond, 16, Look.MUTED), h.bar(func() -> float: return x.bond / 100.0, Look.CINNABAR, 10)], 4)], 12))
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%s, %d" % [Cultivation.title(d), Lives.age(g, d)], 17, Look.GOLD, true), h.lab("%s. %s" % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[Person.other_side(d)][0]], 16), h.lab(Master.pull_text(g, x) + ".", 16, Look.MUTED), h.lab("Bond %d" % x.bond, 16, Look.MUTED), h.bar(func() -> float: return x.bond / 100.0, Look.CINNABAR, 10)], 4)], 12))
 	if said.has(d.id): v.add_child(h.lab("\u201c%s\u201d" % said[d.id], 19, Look.GOLD))
 	for a: String in Master.ACTS:
 		if a == "court" and x.state != "met" or a == "propose" and x.state != "lover" or a == "letter" and x.state == "married" or a == "part" and x.state == "met": continue

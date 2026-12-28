@@ -54,8 +54,11 @@ static func layer(g: Dictionary, v: Dictionary, kind: String) -> Dictionary:
 			for p: Vector2i in g.ways.trail: out[p] = Color(1.0, 0.72, 0.25, 0.3)
 			for p: Vector2i in feet: if feet[p] > most * 0.04: out[p] = Color(1.0, 0.72 - 0.5 * sqrt(feet[p] / most), 0.2, 0.25 + 0.5 * sqrt(feet[p] / most))
 		"reach":
-			var far := steps(v)
-			for p: Vector2i in far: out[p] = Color(Color("4fc36a").lerp(Color("e8c14a"), far[p] / 14.0) if far[p] < 14 else Color("e8c14a").lerp(Color("d0452f"), (far[p] - 14) / 20.0), 0.42)
+			var far := Goods.reach(v)
+			for i in far.size():
+				var n := far[i] / 20.0
+				if n >= Goods.MOST: continue
+				out[Vector2i(i % int(g.w), i / int(g.w))] = Color(Color("4fc36a").lerp(Color("e8c14a"), n / 14.0) if n < 14 else Color("e8c14a").lerp(Color("d0452f"), (n - 14) / 16.0), 0.42)
 		"noise":
 			for r: Dictionary in v.rooms:
 				if not Precinct.LOUD.has(r.type) or not r.done: continue
@@ -69,26 +72,3 @@ static func layer(g: Dictionary, v: Dictionary, kind: String) -> Dictionary:
 		"qi":
 			for i: int in g.vein.size(): if g.vein[i] > 0.15: out[Vector2i(i % g.w, i / g.w)] = Color(0.3, 0.95, 0.85, clampf(g.vein[i] * 0.55, 0.1, 0.6))
 	return out
-
-## Steps to the nearest place where goods are set down, through gates and round houses.
-static func steps(v: Dictionary, most := 34) -> Dictionary:
-	var far := {}
-	var queue: Array[Vector2i] = []
-	var shut := {}
-	for r: Dictionary in v.rooms:
-		var s := World.room_rect(r)
-		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): shut[Vector2i(x, y)] = true
-		if r.type in ["treasury", "great", "kitchen"]:
-			far[Roads.door(r)] = 0
-			queue.append(Roads.door(r))
-	var k := 0
-	while k < queue.size():
-		var p := queue[k]
-		k += 1
-		if far[p] >= most: continue
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var q := p + d
-			if far.has(q) or shut.has(q) or v.walls.has(q) or World.at(v, q.x, q.y) != World.GRASS: continue
-			far[q] = far[p] + 1
-			queue.append(q)
-	return far

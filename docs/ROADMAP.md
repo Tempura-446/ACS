@@ -328,6 +328,9 @@ What others do, and what we take from it:
   way reaches. Quiet by default: it runs by itself and only a bad layout makes it slow.
 - **Gemini**: heaps that grow and shrink, carts, people with loads.
 - **Done when**: the same buildings in a good layout yield a fifth more than scattered ones, and nobody has to give a single carrying order.
+- **Built** in 1.5.0 (`sim/goods.gd`, `ui/goods_page.gd`; plain drawings in `ui/goods_art.gd`: heaps, ox and cart, and `"depot"` in `ui/house.gd`, for Gemini to redraw). The same buildings well laid out
+  brought in about half as much again as scattered ones (three days, two runs each: 636 against 422). Most of that was there before: walking to bed and to meals takes a quarter of the hours in a scattered sect, carrying only 2 to 3 of 100.
+  A storehouse alone changes the yield too little to measure; its larder cuts the walking for meals by about a fifth. Goods are left lying only where a cart can come, because a second person on foot saves nothing.
 
 ### 1.6, slopes and water 依山傍水
 

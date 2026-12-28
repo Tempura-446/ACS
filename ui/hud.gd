@@ -99,6 +99,7 @@ var plan := PlanPage.new()
 var roads := RoadPage.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
+var goods := GoodsPage.new()
 var relay := RelayPage.new()
 var self_ := MyselfPage.new()
 var court := CourtPage.new()
@@ -244,7 +245,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [relay, precinct, draft, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
+	for p: RefCounted in [relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1012,6 +1013,7 @@ func show_build() -> void:
 			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
 			if g.goal > 0: quick.append(btn("Courts", precinct.show))
 			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
+			if g.goal >= 3: quick.append(btn("Goods on the way", goods.show))
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
 			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
@@ -1429,6 +1431,8 @@ func open_room(id: int) -> void:
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "outer": body.add_child(btn("See the outer court", func() -> void: outer.show(), true))
+		if r.done and r.type in Goods.NEEDY: body.add_child(goods.said(r))
+		if r.done and r.type == Goods.ROOM: body.add_child(btn("See the goods on the way", goods.show, true))
 		if r.done and r.type == "relay": body.add_child(btn("See the flying beasts", func() -> void: relay.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))

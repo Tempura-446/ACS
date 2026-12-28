@@ -10,7 +10,7 @@ const DOING := {
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
-	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home",
+	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -80,12 +80,13 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 		path = d.task.path
 		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * World.pace(g, d.pos)) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01:
 		if not Travel.aloft(d): Roads.tread(g, path[0])
 		if d.task.has("hop") and path.size() == 1: return false
 		path.pop_front()
 		if d.has("load"): Haul.passing(g, d)
+		elif g.has("goods"): Goods.along(g, d)
 	return path.is_empty()
 
 static func step(g: Dictionary, d: Dictionary) -> void:
@@ -114,7 +115,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 static func _decide(g: Dictionary, d: Dictionary) -> void:
 	if not Crowd.turn(g): return
 	Crowd.look(g)
-	if Haul.due(g, d): _start(g, d, "haul", Haul.store(g, d), 1)
+	if Haul.due(g, d) and not Goods.leave(g, d): _start(g, d, "haul", Haul.store(g, d), 1)
 	else: _choose(g, d)
 	Crowd.done()
 
@@ -144,11 +145,13 @@ static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 	if d.downed and d.food < 20: _eat(g, d)
 	d.mood = move_toward(d.mood, Person.mood_target(d), 0.06 * n)
 
-static func _eat(g: Dictionary, d: Dictionary) -> bool:
+static func _eat(g: Dictionary, d: Dictionary, trek := false, cold := false) -> bool:
 	if g.stock.meals >= 1:
 		g.stock.meals -= 1
 		d.food = minf(100, d.food + 70)
-		Person.feel(g, d, "A warm meal", 6, 1)
+		if trek: Person.feel(g, d, "A long walk for a warm meal", 2, 1)
+		elif cold: Person.feel(g, d, "Something from the larder", 4, 1)
+		else: Person.feel(g, d, "A warm meal", 6, 1)
 	elif g.stock.rice >= 1:
 		g.stock.rice -= 1
 		d.food = minf(100, d.food + 40)
@@ -165,12 +168,14 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	var ready := Foresight.ready_for(g, d)
 	var c := World.center(g)
 	# Whoever has far to go sets out in time.
-	if (d.food < 35 + minf(25, _way_to(g, d, ["kitchen"]) * 0.11) or ready == "eat") and g.stock.meals + g.stock.rice >= 1:
-		var k: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "kitchen" and r.done)
+	if (d.food < 35 + minf(25, _way_to(g, d, Goods.LARDERS) * 0.11) or ready == "eat") and g.stock.meals + g.stock.rice >= 1:
+		var k: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and r.type in Goods.LARDERS)
 		var to := c
-		k.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _near(d, a) < _near(d, b))
+		k.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Goods.table(d, a) < Goods.table(d, b))
 		if k: to = _spot(g, k[0])
 		_start(g, d, "eat", to, 12, {"room": k[0].id if k else -1})
+		if d.task.path.size() > Goods.HOT and Goods.open(g): d.task.trek = true
+		if k and k[0].type == Goods.ROOM: d.task.cold = true
 		return
 	var h := hour(g)
 	var dark: bool = h >= 22 - minf(3, _way_to(g, d, ["dorm", "long"]) / Data.HOUR) or h < 5
@@ -280,6 +285,10 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 			if n.is_empty() or full and Precinct.at(g, Vector2i(n.x, n.y)).is_empty(): continue
 			var lack: float = maxf(0, 1.0 - float(g.stock[res]) / Foresight.target(g, res))
 			found.append({"kind": "gather", "note": "the court has to be cleared" if full else "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": res, "node": n.id}})
+	var heap := Goods.task(g, d) if p.gather or p.farm or hungry else {}
+	if heap:
+		heap.prio *= maxf(1, maxi(p.gather, p.farm)) * (1.5 if hungry and Goods.find(g, heap.extra.heap).res.has("rice") else 1.0) * 0.6
+		found.append(heap)
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
@@ -348,6 +357,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"haul":
 			Haul.drop(g, d)
 			t.left = 0
+		"port":
+			t.left -= 1
+			if t.left <= 0: Goods.pick(g, d, t.heap)
 		"farm":
 			t.left -= speed
 			Person.learn(d, "farm", 0.006)
@@ -387,11 +399,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 						Haul.more(d)
 						g.fx.append({"kind": "fell", "pos": Vector2(n.x, n.y), "node": n.id, "what": n.kind, "from": d.pos})
 		"alchemy":
-			t.left -= _pace(g, d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
+			t.left -= _pace(g, d, "alchemy") * FengShui.power(g, r) * Goods.at_hand(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
 			Person.learn(d, "alchemy", 0.01)
 			if t.left <= 0: _finish_pill(g, d, t.pill)
 		"forge":
-			t.left -= _pace(g, d, "craft") * FengShui.power(g, r)
+			t.left -= _pace(g, d, "craft") * FengShui.power(g, r) * Goods.at_hand(g, r)
 			Person.learn(d, "craft", 0.01)
 			if t.left <= 0: _finish_craft(g, d, t)
 		"forage":
@@ -517,7 +529,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				Souls.mourned(g)
 		"eat":
 			t.left -= 1
-			if t.left <= 0: _eat(g, d)
+			if t.left <= 0: _eat(g, d, t.has("trek"), t.has("cold"))
 		"sleep":
 			_sleep(g, d, t, r, 1.0)
 		_:

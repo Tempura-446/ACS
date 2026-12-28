@@ -11088,7 +11088,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 61, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 62, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -12028,6 +12028,155 @@ func test_haul_life() -> void:
 				hauled += 1
 	ok(hauled > 0, "people are seen carrying things")
 	ok(most < Haul.LONG + Data.DAY / 2, "and nobody carries them about for ever (%d steps)" % most)
+
+## A field far from every store, a paved way past it, and a storehouse with a cart when asked for.
+func _outlying(seed_: int, carts := 1) -> Array:
+	var g := staffed(seed_, 10)
+	g.time = 10 * Data.DAY + 10 * Data.HOUR
+	var c := World.center(g)
+	var p := c
+	for i in range(14, 40):
+		var q := c + Vector2i(i, 0)
+		if World.reachable(g, q.x, q.y): p = q
+		if Goods.steps(g, p) > Goods.FAR + 4: break
+	g.floors[p] = "slate"
+	g.edit_n += 1
+	g.goods.carts = carts
+	return [g, p]
+
+func test_two_sides() -> void:
+	var g := staffed(88)
+	var sword: Array = Tenets.LIST.keys().filter(func(k: String) -> bool: return Tenets.LIST[k].who == "sword")
+	g.oath.held = [{"id": sword[0], "zeal": 50.0, "since": g.time}]
+	var least := 9
+	var timid := 0
+	for i in 900:
+		var x := Renown.stranger(g)
+		least = mini(least, x.traits.size())
+		timid += int(x.traits.has("timid"))
+	eq(least, 2, "nobody comes to the gate with only one side to them")
+	ok(timid > 0, "some are timid all the same")
+	var r := Renown.stranger(g)
+	r.traits = ["lazy" if Data.TRAITS.has("lazy") else Data.TRAITS.keys()[0]]
+	g.event = {"id": "wanderer", "who": g.disciples[0].id, "recruit": r}
+	eq(Events.view(g).options.size(), 3, "and whoever did in an older sect can still be answered")
+
+func test_goods_steps() -> void:
+	var g := staffed(81)
+	var c := World.center(g)
+	var r: Dictionary = g.rooms.filter(func(x: Dictionary) -> bool: return x.type == "kitchen")[0]
+	ok(Goods.steps(g, Roads.door(r)) <= 1, "a kitchen is a store itself")
+	var far := Vector2i(-1, -1)
+	var ground := []
+	for y in g.h: for x in g.w:
+		var p := Vector2i(x, y)
+		if not World.reachable(g, x, y): continue
+		ground.append(p)
+		var n := Goods.steps(g, p)
+		if n > 20 and n < 28 and (far.x < 0 or n > Goods.steps(g, far)): far = p
+	ok(far.x >= 0, "somewhere is far away")
+	var was := Goods.steps(g, far)
+	for p: Vector2i in ground: g.floors[p] = "slate"
+	g.edit_n += 1
+	ok(Goods.steps(g, far) < was * 0.75, "paving brings it closer (%.1f, was %.1f)" % [Goods.steps(g, far), was])
+
+## The measure has to agree with how people walk, or workshops are called cut off that nobody goes around to.
+func test_goods_true_steps() -> void:
+	var g := staffed(87)
+	var c := World.center(g)
+	for i in 8:
+		var p := c + Vector2i(-12 + i * 3, 9 - i * 2)
+		if not World.reachable(g, p.x, p.y): continue
+		var real := 999
+		for r: Dictionary in g.rooms: if r.type in Haul.STORES and r.done: real = mini(real, World.path(g, Vector2(p), Roads.door(r)).size())
+		var said := Goods.steps(g, p)
+		ok(said <= real * 1.5 + 1 and (said >= real * 0.7 - 2 or said >= Goods.MOST), "%s is %d steps on foot, and it says %.1f" % [p - c, real, said])
+
+func test_goods_cart() -> void:
+	var x := _outlying(82)
+	var g: Dictionary = x[0]
+	var p: Vector2i = x[1]
+	ok(Goods.steps(g, p) >= Goods.FAR, "it is far from a store (%.1f)" % Goods.steps(g, p))
+	var d: Dictionary = g.disciples[0]
+	d.pos = Vector2(p)
+	d.task = {}
+	var wood: int = g.stock.wood
+	for i in 4:
+		Haul.take(g, d, "wood", 18)
+		d.loads = 3
+		ok(Goods.leave(g, d) and not d.has("load"), "what was cut is set down")
+	ok(g.goods.heaps.size() == 1 and Goods.waiting(g) == 72 and Goods.lying(g, "wood") == 72, "all on one heap")
+	ok(g.stock.wood == wood and Haul.coming(g, "wood") == 72, "not in the store, but on its way")
+	var t := Goods.task(g, d)
+	ok(not t.is_empty() and t.kind == "port", "somebody thinks of fetching it")
+	d.task = {"kind": "port", "pos": p, "path": [], "left": 1.0, "room": -1, "heap": t.extra.heap}
+	Brain._work(g, d)
+	ok(d.get("cart", false) and d.load.wood == 72 and g.goods.heaps.is_empty(), "the cart takes all of it at once")
+	ok(Haul.due(g, d) and not Goods.leave(g, d), "and nobody puts it down again half way")
+	eq(Goods.out_with(g), 1, "the cart is out")
+	g.floors.erase(p)
+	ok(Goods.drag(g, d) < 1, "off the way the ox is slow")
+	Haul.drop(g, d)
+	ok(g.stock.wood == wood + 72 and not d.has("cart") and Goods.out_with(g) == 0, "home, counted, and the cart is free")
+
+func test_goods_no_cart() -> void:
+	var x := _outlying(83, 0)
+	var g: Dictionary = x[0]
+	var d: Dictionary = g.disciples[0]
+	d.pos = Vector2(x[1])
+	Haul.take(g, d, "wood", 18)
+	ok(not Goods.leave(g, d) and d.load.wood == 18, "without a cart everybody carries their own home")
+	g.goods.carts = 1
+	g.floors.clear()
+	g.edit_n += 1
+	ok(not Goods.leave(g, d), "and so they do where no way goes")
+	ok(Goods.cart_problem(g) != "", "no storehouse, no ox")
+	g.erase("goods")
+	Sim.upgrade(g)
+	ok(g.goods.heaps.is_empty() and g.goods.carts == 0, "an older sect starts with none")
+
+func test_goods_kept() -> void:
+	var x := _outlying(84)
+	var g: Dictionary = x[0]
+	g.goods.heaps.append({"id": 1, "x": x[1].x, "y": x[1].y, "res": {"rice": 9}, "since": g.time})
+	var rice: int = g.stock.rice
+	Goods.daily(g)
+	eq(g.goods.heaps.size(), 1, "a fresh heap lies where it is")
+	g.goods.heaps[0].since -= (Goods.LOST + 1) * Data.DAY
+	Goods.daily(g)
+	ok(g.goods.heaps.is_empty() and g.stock.rice == rice + 9, "nothing is ever lost")
+
+func test_goods_depot() -> void:
+	var x := _outlying(85)
+	var g: Dictionary = x[0]
+	var p: Vector2i = x[1]
+	for y in range(-6, 7): for i in range(-6, 7):
+		if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "forge"): break
+		if World.place_problem(g, "forge", p.x + i, p.y + y) == "" and Goods.steps(g, p + Vector2i(i, y)) > 16: stand(g, "forge", p + Vector2i(i, y))
+	var forge: Dictionary = g.rooms[-1]
+	eq(forge.type, "forge", "a forge out there")
+	g.edit_n += 1
+	var was := Goods.at_hand(g, forge)
+	ok(was < 1.05, "far from its material (%.2f)" % was)
+	var q := Goods.suggest(g)
+	ok(q.x >= 0 and World.place_problem(g, "depot", q.x, q.y) == "", "there is a good place for a storehouse")
+	stand(g, "depot", q)
+	g.edit_n += 1
+	ok(Goods.at_hand(g, forge) > was + 0.05, "it works faster beside one (%.2f)" % Goods.at_hand(g, forge))
+	g.goods.carts = 0
+	for k: String in Goods.CART_COST: g.stock[k] = 200
+	ok(Goods.buy_cart(g) and Goods.buy_cart(g) and not Goods.buy_cart(g), "two carts stand beside it, and no third")
+	ok(Goods.suggest(g) != q, "another one there would not help")
+
+func test_goods_feet() -> void:
+	var g := staffed(86, 10)
+	ok(Goods.walking(g).share < 0, "nobody has counted yet")
+	for d: Dictionary in g.disciples: d.task = {"kind": "eat", "path": [Vector2i.ONE], "pos": Vector2i.ONE, "left": 1, "room": -1}
+	g.disciples[0].task = {"kind": "sleep", "path": [], "pos": Vector2i.ONE, "left": 1, "room": -1}
+	g.disciples[1].task = {"kind": "forge", "path": [], "pos": Vector2i.ONE, "left": 1, "room": -1}
+	for i in 12: Goods.hourly(g)
+	var w := Goods.walking(g)
+	ok(w.most[0][0] == "eat" and w.share > 0.8 and w.share < 1.0, "most of them walk to the kitchen (%.2f)" % w.share)
 
 ## Two stations with everything between them, and somebody who has to cross.
 func _far_apart(seed_: int) -> Dictionary:

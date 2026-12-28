@@ -653,7 +653,7 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		Sim.say(g, "%d new places marked on the map." % n if n else "Every place they name is already on our map.", "good")
 	if o.has("recruit") and (not trip or Person.everyone(g).size() < Events.beds(g) + 1):
 		var r: Dictionary = e.recruit
-		if str(o.recruit) == "plain": r.traits.erase("prodigy")
+		if str(o.recruit) == "plain": Person.lose(g, r, "prodigy")
 		if not r.has("came"): Renown.mark(r, "tale", {}, LIST[e.id].title)
 		if trip:
 			r.pos = Vector2(World.center(g))

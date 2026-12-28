@@ -1,13 +1,13 @@
 class_name Haul
 ## Bringing it home 搬运. What is cut, dug, picked or harvested is on somebody's shoulder first, and counts from the moment it is set
-## down at a store: the treasury, the great hall, a kitchen, or the middle of the sect while there is none of these. People take a few loads
+## down at a store: the treasury, the great hall, a kitchen, a storehouse, or the middle of the sect while there is none of these. People take a few loads
 ## before they walk back, and set them down in passing when their way leads by a store.
 ## d.load: {res: how much}; d.loads: how many times something was added; d.laden: since when
 
 const FULL := 3
 const LONG := 200  ## steps after which nobody carries a thing about any longer
 const NEAR := 3.2
-const STORES := ["treasury", "great", "kitchen"]
+const STORES := ["treasury", "great", "kitchen", "depot"]
 
 static func take(g: Dictionary, d: Dictionary, res: String, n: int) -> void:
 	if n <= 0: return
@@ -20,11 +20,14 @@ static func more(d: Dictionary) -> void:
 
 static func drop(g: Dictionary, d: Dictionary) -> void:
 	for res: String in d.get("load", {}): g.stock[res] += d.load[res]
-	for k: String in ["load", "loads", "laden"]: d.erase(k)
+	clear(d)
+
+static func clear(d: Dictionary) -> void:
+	for k: String in ["load", "loads", "laden", "porting", "cart"]: d.erase(k)
 
 ## How much of it is on its way, so that nobody fetches what is coming anyway.
 static func coming(g: Dictionary, res: String) -> int:
-	var n := 0
+	var n := Goods.lying(g, res)
 	for d: Dictionary in g.disciples: if d.has("load"): n += d.load.get(res, 0)
 	return n
 
