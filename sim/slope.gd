@@ -157,12 +157,12 @@ static func _soften(g: Dictionary, h: PackedByteArray) -> void:
 				h[i] = least + 1
 				again = true
 
-## Two streams up from the river, east and west of home, with places to cross.
+## Two streams up from the river, east and west of home, with places to cross. Between them there is room for a whole sect.
 static func _brooks(g: Dictionary, c: RandomNumberGenerator, mid: Vector2i) -> void:
 	var t: PackedByteArray = g.terrain.duplicate()
 	var w: int = g.w
 	for side: int in [-1, 1]:
-		var x := float(mid.x + side * c.randi_range(18, 22))
+		var x := float(mid.x + side * c.randi_range(25, 28))
 		var turn := 0.0
 		var from := mid.y + 20
 		while from > mid.y and t[from * w + int(x)] != World.WATER: from -= 1
@@ -172,7 +172,7 @@ static func _brooks(g: Dictionary, c: RandomNumberGenerator, mid: Vector2i) -> v
 		for k in range(1, up):
 			var y := from - k
 			turn = clampf(turn + c.randf_range(-0.25, 0.25), -0.6, 0.6)
-			x = clampf(x + turn, mid.x + side * 20 - 4, mid.x + side * 20 + 4)
+			x = clampf(x + turn, mid.x + side * 27 - 4, mid.x + side * 27 + 4)
 			if k % 9 in [cross, cross + 1]: continue
 			for dx in 2: t[y * w + int(x) + dx] = World.WATER
 	g.terrain = t

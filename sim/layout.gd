@@ -416,7 +416,7 @@ static func outlines(g: Dictionary, kind: String, at: Vector2i) -> Array:
 ## Could it stand here if nothing of ours were in the way?
 static func sound(g: Dictionary, s: Dictionary) -> bool:
 	var d: Dictionary = Data.ROOMS[s.type]
-	if Rect2i(s.x, s.y, d.w, d.h).has_point(g.post): return false
+	if Rect2i(s.x, s.y, d.w, d.h).has_point(g.post) or not Slope.level(g, Rect2i(s.x, s.y, d.w, d.h)): return false
 	for y in range(s.y, s.y + d.h): for x in range(s.x, s.x + d.w):
 		if not World.reachable(g, x, y) or not World.wonder_at(g, Vector2i(x, y)).is_empty(): return false
 	return true

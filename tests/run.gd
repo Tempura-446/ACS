@@ -12471,3 +12471,11 @@ func test_slope_picking() -> void:
 		eq(Vector2i(Art.ground_at(Art.iso(mid)).floor()), p, "a tap finds the tile it is on")
 	Art.high = PackedByteArray()
 	eq(Art.iso(Vector2(3, 5)), Art.ISO * (Vector2(3, 5) * Art.T), "flat land is drawn as it always was")
+
+func test_slope_plans() -> void:
+	for s in 4:
+		var g := Sim.new_game(s, "Test")
+		g.goal = 20
+		Layout.choose(g, "axis")
+		ok(Layout.empty(g).size() > 5, "seed %d, %s: the plan finds room (%d outlines)" % [s, g.lay, Layout.empty(g).size()])
+		for o: Dictionary in Layout.outlines(g, "axis", Layout.mid(g)): ok(Slope.level(g, Layout.rect(o)), "seed %d: every outline lies on level ground" % s)

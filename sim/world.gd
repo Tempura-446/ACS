@@ -236,7 +236,6 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 			if not reachable(g, i, j):
 				return "Nobody can walk here"
 	var rect := Rect2i(x, y, d.w, d.h)
-	if not Slope.level(g, rect): return "The ground is not level here"
 	for r: Dictionary in g.rooms:
 		if r.id != but and rect.intersects(room_rect(r)):
 			return "Overlaps the %s" % Data.ROOMS[r.type].name.to_lower()
@@ -249,7 +248,7 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
-	return ""
+	return Slope.problem(g, rect)
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:
 	return g.rooms.any(func(r: Dictionary) -> bool: return room_rect(r).has_point(p))
