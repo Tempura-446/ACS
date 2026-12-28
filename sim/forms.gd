@@ -4,7 +4,7 @@ class_name Forms
 ## and then somebody has to understand it, before anyone can stand in it.
 ##
 ## way: a point breaks wings, wings close around a shell, a shell turns a point. A wheel has no weak side, and beats nobody.
-## hit, take: what it does to blows given and received. need: how many it takes. squad: how many make one figure.
+## hit, take: what it does to blows given and received. need: how many it takes. squad: how many it can hold.
 ## Its own strength, for both sides: reach (longer blows), miss (blows that find nobody), share (the linked carry part of a wound),
 ## gather (how fast light gathers), mend (health for each step), daze (whoever stands inside strikes less often), evens (no weak element),
 ## wild (what it costs the heart).
@@ -22,7 +22,7 @@ const LIST := {
 	"geese": {"name": "Wild Geese Formation", "han": "雁行阵", "tier": 1, "school": "army", "way": "point", "need": 4, "squad": 12, "hit": 1.1, "take": 1.02, "reach": 1.4,
 		"text": "Nobody stands in another's line of flight. Blows carry further.", "from": "Sun Bin gave it to the archers.", "strike": [0.34, 3, "The flock turns"]},
 	"three": {"name": "Three Powers Formation", "han": "三才阵", "tier": 1, "school": "dao", "way": "wheel", "need": 3, "squad": 3, "hit": 1.06, "take": 0.94, "gather": 1.4,
-		"text": "Threes, wherever three can stand. Light gathers much faster.", "from": "Heaven, earth, and the one who stands between them.", "strike": [0.4, 1, "Heaven, earth and man"]},
+		"text": "Three people, no more. Light gathers much faster.", "from": "Heaven, earth, and the one who stands between them.", "strike": [0.4, 1, "Heaven, earth and man"]},
 	"duck": {"name": "Mandarin Duck Formation", "han": "鸳鸯阵", "tier": 2, "school": "army", "way": "shell", "need": 6, "squad": 12, "hit": 1.05, "take": 0.79, "reach": 0.8,
 		"text": "Two files: shields in front, spears behind them. Hard to hurt, and it reaches far.", "from": "General Qi drew it up against pirates: one leader, two of everything, and nobody walks home without their pair.", "strike": [0.38, 2, "The pair does not part"]},
 	"maze": {"name": "Dark Banners Formation", "han": "玄襄阵", "tier": 2, "school": "army", "way": "wing", "need": 6, "squad": 12, "hit": 1.07, "take": 0.97, "miss": 0.15,
@@ -67,6 +67,11 @@ const WAYS := {
 const LIKE := 45  ## how well a sect has to like us before it shows us a manual
 const GIFT := 10
 
+## The great one of a whole sect 镇宗绝阵 (see Grand). It is in no book, and nobody finds it.
+const GREAT := {"name": "Last Formation", "han": "镇宗绝阵", "tier": 4, "school": "xian", "way": "wheel", "need": 12, "squad": 121, "hit": 1.1, "take": 0.7, "strike": [0.0, 0, ""]}
+
+static func info(k: String) -> Dictionary: return GREAT if k == "grand" else LIST[k]
+
 static func fresh(g: Dictionary) -> void:
 	var b: Dictionary = g.battle
 	for k: Array in [["books", {}], ["book", ""], ["ware", {}], ["asked", {}]]: if not b.has(k[0]): b[k[0]] = k[1]
@@ -84,7 +89,7 @@ static func fresh(g: Dictionary) -> void:
 static func beats(a: String, b: String) -> bool:
 	return LIST.has(a) and LIST.has(b) and BEATS.get(LIST[a].way, "") == LIST[b].way
 
-static func gift(form: String, what: String) -> float: return LIST[form].get(what, 0.0) if form else 0.0
+static func gift(form: String, what: String) -> float: return info(form).get(what, 0.0) if form else 0.0
 
 # --- finding a manual ---
 
@@ -119,6 +124,10 @@ static func problem(g: Dictionary, k: String) -> String:
 static func study(g: Dictionary, d: Dictionary, much: float) -> void:
 	var b: Dictionary = g.battle
 	if not b.books.has(b.book): b.book = b.books.keys()[0] if b.books else ""
+	# Half of a formation master's time goes to the great one, while it is being drawn.
+	if g.grand.work > 0 and d in Halls.holders(g, "arraymaster"):
+		much *= 0.5
+		Grand.work(g, d, much)
 	var k: String = b.book
 	if k and problem(g, k): k = ""
 	if k == "":

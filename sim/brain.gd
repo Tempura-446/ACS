@@ -131,7 +131,7 @@ static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")] * Refit.best(g, "infirmary")
 	if d.food <= 0: heal = -0.04
-	if heal > 0: heal *= Heaven.heals(g) * (1.5 if Four.on(g, "dragon") else 1.0)
+	if heal > 0: heal *= Heaven.heals(g) * (1.5 if Four.on(g, "dragon") else 1.0) * Wardens.gift(g, "heal")
 	d.hp = clampf(d.hp + heal * n, 0, Person.max_hp(d))
 	if d.food <= 0 and d.hp <= 0:
 		Sim.say(g, "%s starved to death." % d.name, "bad")
@@ -579,7 +579,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if not Sim.can_afford(g, def.cost): return
 	Sim.pay(g, def.cost)
 	var slow := Relics.on(g, "cauldron")
-	if slow or Rng.chance(g, (pill_chance(d, pill) + (12 if Four.has(g, "bird") else 0)) / 100.0):
+	if slow or Rng.chance(g, (pill_chance(d, pill) + (12 if Four.has(g, "bird") else 0) + int(Wardens.gift(g, "pills"))) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
 		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
 		Furnace.store(g, pill, 2 if two else 1, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2))

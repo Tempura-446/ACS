@@ -34,7 +34,12 @@ static func guard(k: String, px := 120) -> Control:
 		t.custom_minimum_size = Vector2(310, 189)
 		t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		return t
+	if Wardens.LIST.has(k): return _centred(make(Wardens.LIST[k].char, Wardens.LIST[k].el, px, true, true))
 	var s := make("麒" if k == "qilin" else Four.LIST[k].char, "earth" if k == "qilin" else Four.LIST[k].el, px, true, true)
+	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return s
+
+static func _centred(s: SignSeal) -> SignSeal:
 	s.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	return s
 

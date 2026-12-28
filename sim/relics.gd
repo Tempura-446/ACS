@@ -541,7 +541,7 @@ static func brought(g: Dictionary, d: Dictionary, it: Dictionary, own: bool) -> 
 
 static func hourly(g: Dictionary) -> void:
 	rouse(g)
-	g.treasures.rain = (2.0 if on(g, "seed") else 1.0) * (1.25 if Four.has(g, "dragon") else 1.0) * (1.25 if g.disciples.any(func(d: Dictionary) -> bool: return beast_age(d, "dragon") >= 3) else 1.0)
+	g.treasures.rain = (2.0 if on(g, "seed") else 1.0) * (1.25 if Four.has(g, "dragon") else 1.0) * Wardens.gift(g, "grow") * (1.25 if g.disciples.any(func(d: Dictionary) -> bool: return beast_age(d, "dragon") >= 3) else 1.0)
 	for d: Dictionary in g.disciples:
 		var fox := beast_age(d, "fox")
 		if fox >= 0: d.demon = maxf(0, d.demon - 0.08 * (fox + 1))

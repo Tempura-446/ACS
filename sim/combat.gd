@@ -197,19 +197,20 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	if (int(g.time) + d.id) % 3 and d.task.has("foe"):
 		for e: Dictionary in g.enemies: if e.id == d.task.foe: foe = e
 	if foe.is_empty():
-		var seat: Variant = Zhen.seat(Zhen.of(g, "us"), d.id)
+		var seat: Variant = Zhen.seat(Zhen.mine(g, "us", d.id), d.id)
 		foe = _pick(g, d, d.pos if seat == null else seat)
 		d.task.foe = foe.id
 		d.task.post = null if seat != null else Battle.post(g, d)
 	var post: Variant = d.task.post
 	var best: float = d.pos.distance_to(foe.pos)
 	# In a formation everyone fights from their own place.
-	var own: Variant = Zhen.seat(Zhen.of(g, "us"), d.id)
+	var fig := Zhen.mine(g, "us", d.id)
+	var own: Variant = Zhen.seat(fig, d.id)
 	var arm := reach(d)
 	if own != null:
 		Zhen.go(g, d, own)
 		best = d.pos.distance_to(foe.pos)
-		if d.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(Zhen.of(g, "us").form, "reach")
+		if d.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(fig.form, "reach")
 		if best > arm:
 			Arts.loose(g, d, foe, best)
 			d.cool -= 1
@@ -283,9 +284,9 @@ static func _thunder(g: Dictionary, d: Dictionary) -> void:
 
 static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "") -> void:
 	var k := Elements.edge(el, e.get("el", ""))
-	if by and Battle.evens(g): k = maxf(k, 1.0)
+	if by and Battle.evens(g, by): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
-	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0)
+	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
@@ -535,13 +536,14 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
 		dist = 99.0
 	var arm := 1.4
-	var own: Variant = Zhen.seat(Zhen.of(g, "them"), e.id) if e.aim == "people" and Battle.on(g) else null
+	var fig := Zhen.mine(g, "them", e.id) if e.aim == "people" and Battle.on(g) else {}
+	var own: Variant = Zhen.seat(fig, e.id)
 	if own != null:
 		to = Vector2i((own as Vector2).round())
 		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
 			e.path = []
 			e.pos = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
-			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(Zhen.of(g, "them").form, "reach")
+			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(fig.form, "reach")
 	if dist <= arm and foe:
 		e.path = []
 		if e.cool <= 0:
@@ -553,7 +555,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 			if e.get("power", "") == "stagger": foe.cool += 8
 			blow = Lore.strikes(g, e, foe, blow)
 			_swing(g, e, foe.pos, e.get("el", ""), 1.3 if e.get("captain", false) else 1.0)
-			_hurt(g, foe, blow, e.get("el", ""))
+			_hurt(g, foe, blow, e.get("el", ""), e)
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")
 			if Person.sum(foe, "thorns") and g.enemies.has(e): _hit_enemy(g, e, blow * Person.sum(foe, "thorns"), foe)
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
@@ -678,10 +680,10 @@ static func _rob(g: Dictionary) -> void:
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.", true)
 
-static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
+static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}) -> void:
 	var k := Elements.edge(el, Elements.guards(d))
-	if Battle.evens(g): k = minf(k, 1.0)
-	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d) * (Battle.PACE if Battle.on(g) else 1.0)
+	if Battle.evens(g, d): k = minf(k, 1.0)
+	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d, from) * (Battle.PACE if Battle.on(g) else 1.0)
 	if g.disciples.any(func(o: Dictionary) -> bool: return not o.downed and Relics.has(o, "gate") and o.pos.distance_to(d.pos) < 5.5): raw *= 0.6
 	if d.slip > 0 and Rng.chance(g, d.slip):
 		d.slip = maxf(0, d.slip - 0.25)
@@ -695,14 +697,15 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		Person.learn(d, "step", 0.4)
 		return
 	if g.raiding: raw *= 1.0 - g.array * 0.0015
-	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Heaven.hit(g)
+	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Wardens.gift(g, "take") * Heaven.hit(g)
 	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)
-	var part := Forms.gift(g.battle.now.get("us", ""), "share") if Battle.on(g) else 0.0
+	var fig := Zhen.mine(g, "us", d.id) if Battle.on(g) else {}
+	var part := Forms.gift(fig.form, "share") if fig and fig.up else 0.0
 	if part:
 		# The links carry it on. Nobody falls from a wound that was not theirs.
-		var by := Zhen.beside(g, Zhen.of(g, "us"), d, Zhen.ours(g))
+		var by := Zhen.beside(g, fig, d, Zhen.ours(g))
 		for o: Dictionary in by: o.hp = maxf(minf(o.hp, 1), o.hp - dmg * part / by.size())
 		if by: dmg *= 1.0 - part
 	if d.ward > 0:

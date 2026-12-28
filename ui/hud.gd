@@ -53,6 +53,8 @@ var treasure := TreasurePage.new()
 var arms := ArmsPage.new()
 var lore := LorePage.new()
 var signs := SignsPage.new()
+var teams := TeamsPage.new()
+var grand := GrandPage.new()
 var nine := NinePage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
@@ -245,7 +247,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
+	for p: RefCounted in [teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -719,6 +721,7 @@ func follow(text: String, to: int) -> void:
 		if text.contains("chart"): charts.show()
 		else: aegis.show()
 	elif to == -22: story.show()
+	elif to == -40: grand.beasts()
 	elif to == -23: lines.show()
 	elif to == -24: anchors.show()
 	elif to == -25: oath.show()
@@ -774,6 +777,9 @@ func _default_opener(kind: String) -> Callable:
 		"arms": return arms.show
 		"lore": return lore.show
 		"signs": return signs.show
+		"teams": return teams.show
+		"grand": return grand.show
+		"beasts_guard": return grand.beasts
 		"nine": return nine.show
 		"lines": return lines.show
 		"teach": return lecture.show
@@ -1827,6 +1833,7 @@ func _site_panel() -> void:
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
 		into.add_child(btn("Signs and guardians 四象生肖", signs.show))
+		if g.goal >= Wardens.GOAL[0]: into.add_child(btn("Guardian beasts 护山灵兽", grand.beasts))
 		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
