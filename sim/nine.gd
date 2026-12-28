@@ -244,6 +244,7 @@ static func settle(g: Dictionary, t: Dictionary, s: Dictionary, chance: int) -> 
 		g.fame += 1
 		Sim.say(g, "%s did what they could at %s, and it was not enough." % [Region.names(t.party), s.name], "bad")
 		return
+	if a.id in ["flood", "plague", "bandits", "beast", "heretic"]: Renown.thank(g, Rng.pick(g.renown, t.party), s.name, 0.75)
 	g.region.nine.affairs.erase(a)
 	_follows(g, k, def.good)
 	var top := lord(g, k)

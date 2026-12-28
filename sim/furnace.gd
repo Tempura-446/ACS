@@ -301,6 +301,10 @@ static func light(g: Dictionary, p: Dictionary) -> bool:
 		at = clampf(at + Rng.pick(g, [-2.0, -1.2, 0.0, 1.2, 2.0]), 1.6, 8.6)
 	_lean(g)
 	g.event = {"id": "work"}
+	# A thing we have made before is left to the one who makes it. Only the lightning still asks.
+	if Karma.on(g) and not g.karma.tend:
+		act(g, "auto")
+		if g.work.stage == "done": act(g, "take")
 	return true
 
 static func lit(g: Dictionary) -> bool:

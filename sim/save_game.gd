@@ -110,5 +110,7 @@ static func _check(v: Variant) -> Dictionary:
 		if not v.has(k): return {}
 	# Older sects are brought up to date; one from a newer game is left alone.
 	if not v.v is int or v.v < 1 or v.v > Data.SAVE_VERSION: return {}
+	var older: bool = not v.has("karma")
 	Sim.upgrade(v)
+	if older: Karma.join(v)
 	return v

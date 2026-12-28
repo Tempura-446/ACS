@@ -132,6 +132,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	_kept = -1
 	var made := Sim.new_game(how.seed if how.get("seed", -1) >= 0 else randi() % 1000000, sect, Heaven.hardness(how, hard))
 	Heaven.begin(made, how)
+	Karma.begin(made)
 	_open(made)
 	resume()
 	save()

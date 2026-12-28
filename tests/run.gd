@@ -1319,7 +1319,7 @@ func test_every_tale() -> void:
 					g.event = {}
 					for res: String in g.stock: Roam.trip(g).loot[res] = 60
 					e = {"trip": g.roam.trip, "site": wild.id, "sect": ""}
-				elif not t.at in ["home", "early", "after"]:
+				elif not t.at in ["home", "early", "after", "matter", "due"]:
 					var kind: String = t.at if t.at != "road" else "ruin"
 					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
 					s.ready = 0
@@ -11213,3 +11213,281 @@ func test_old_age_waits_for_the_way_home() -> void:
 	g.event = {}
 	for i in 60: Heir.daily(g)
 	ok(g.me.name != was, "at home they do")
+
+func test_karma_choices_have_a_price() -> void:
+	# On every side of a matter, somebody pays: no option is simply the best one.
+	var costly := func(o: Dictionary, f: Callable) -> bool:
+		if o.has("chance"): return true
+		if o.get("gain", {}).values().any(func(n: int) -> bool: return n < 0): return true
+		if ["then", "hurt", "demon", "gone", "depart", "wreck", "raid", "storm", "betray", "scar"].any(func(k: String) -> bool: return o.has(k) and (k != "demon" or o[k] > 0)): return true
+		if ["loyal", "loyal1", "virtue", "fame", "rel"].any(func(k: String) -> bool: return o.get(k, 0) < 0): return true
+		if ["mood", "mine"].any(func(k: String) -> bool: return o.has(k) and o[k][1] < 0): return true
+		return o.get("yoke", []).any(func(y: Array) -> bool: return (y[1] < 1) != (y[0] == "raid"))
+	var n := 0
+	for id: String in Tales.LIST:
+		var t: Dictionary = Tales.LIST[id]
+		if t.at == "matter":
+			n += 1
+			for o: Dictionary in t.options: ok(costly.call(o, costly), "%s, %s has a price" % [id, o.label])
+			ok(t.options.any(func(o: Dictionary) -> bool: return str(o).contains("then")) or t.options.any(func(o: Dictionary) -> bool: return o.has("yoke") or o.has("depart")), "%s leaves something behind" % id)
+		if t.at == "due": ok(t.get("omen", "") != "", "%s is announced" % id)
+		for o: Dictionary in t.options:
+			for part: Dictionary in [o, o.get("win", {}), o.get("fail", {})]: if part.has("then"): ok(Tales.LIST.has(part.then[0]) , "%s leads somewhere" % id)
+	ok(n >= 16, "there are enough of them")
+
+func test_karma_comes_back() -> void:
+	var g := rich()
+	Karma.begin(g)
+	g.next_raid = g.time + 99 * Data.DAY
+	Tales.begin(g, ["seedrice"], {})
+	eq(g.event.id, "seedrice", "the question is asked")
+	ok(not Karma.small(g), "and nobody else answers it")
+	Tales.choose(g, 0)
+	ok(Karma.mod(g, "work") < 1, "thin soup slows everybody down")
+	eq(Karma.threads(g).size(), 1, "and the desk knows that more will come")
+	g.later[0].at = g.time
+	g.karma.next = g.time + 99 * Data.DAY
+	for h in 30:
+		g.time += Data.HOUR
+		Karma.hourly(g)
+		if g.event: break
+	eq(g.event.get("id", ""), "seedrice2", "it comes back by itself")
+	ok(Karma.threads(g).is_empty(), "once")
+	g.time += 20 * Data.DAY
+	Karma.hourly(g)
+	eq(Karma.mod(g, "work"), 1.0, "nothing hangs over us for ever")
+	ok(g.disciples.all(func(d: Dictionary) -> bool: return d.get("yoke", 1.0) == 1.0), "and everybody works as before")
+
+func test_karma_small_things() -> void:
+	for on in 2:
+		var g := rich()
+		if on: Karma.begin(g)
+		g.next_raid = g.time + 99 * Data.DAY
+		Tales.begin(g, ["snore"], {})
+		Sim.step(g)
+		eq(g.event.is_empty(), on == 1, "a small matter settles itself where the new rules hold")
+		if on:
+			ok(g.standing.did.size() == 1, "and stands on the desk")
+			g.karma.ask = true
+			Tales.begin(g, ["kite"], {})
+			Sim.step(g)
+			eq(g.event.get("id", ""), "kite", "unless the master wants to be asked")
+	var g := rich()
+	Karma.begin(g)
+	put(g, "dorm")
+	put(g, "dorm")
+	for id: String in ["lamp2", "courting", "protege"]:
+		g.event = {}
+		Tales.begin(g, [id], {})
+		if id != "courting": ok(not Karma.small(g), "%s is not small" % id)
+
+func test_karma_gate() -> void:
+	for hard in 3:
+		var g: Dictionary = Sim.new_game(11, "Test", hard)
+		var rice: int = g.stock.rice
+		Karma.begin(g)
+		ok(g.stock.rice < rice, "a new sect has little")
+		ok(g.next_raid <= 8 * Data.DAY, "and not much time")
+		for n in 6: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+		for n in 4: put(g, "field")
+		for n: int in Karma.STAND[hard]:
+			ok(not g.lost, "fall %d can still be borne" % n)
+			Karma.fell(g)
+			ok(g.lost or g.next_raid >= g.time + Karma.REST * Data.DAY, "nobody comes back at once")
+		ok(g.lost, "the last fall ends it")
+	var g := rich()
+	Karma.fell(g)
+	ok(g.karma.falls == 0 and not g.lost, "a sect from before is spared all this")
+	var hurt := rich()
+	Karma.begin(hurt)
+	Karma.fell(hurt)
+	hurt.next_raid = hurt.time
+	Combat.step(hurt)
+	ok(hurt.enemies.is_empty() and hurt.next_raid > hurt.time + 5 * Data.DAY, "nobody kicks a sect that lies on the ground")
+	Karma.begin(g)
+	Karma.fell(g)
+	Karma.held(g)
+	eq(g.karma.falls, 0, "a fight won mends a fall")
+
+func test_karma_old_saves() -> void:
+	var g := game()
+	g.erase("karma")
+	var back := SaveGame._check(g)
+	ok(back.karma.on and not back.karma.toll, "an old sect gets the choices and keeps its peace")
+
+func test_karma_in_chinese() -> void:
+	Zh.turn(true)
+	Zh.missed.clear()
+	var g := rich()
+	Karma.begin(g)
+	put(g, "dorm")
+	put(g, "dorm")
+	for id: String in Tales.LIST:
+		if Tales.LIST[id].at not in ["matter", "due"]: continue
+		g.later = []
+		g.guests = []
+		g.event = {}
+		if Tales.LIST[id].has("sect"): for s: String in g.sects: g.sects[s].rel = clampf(g.sects[s].rel, Tales.LIST[id].sect[0], Tales.LIST[id].sect[1])
+		Tales.begin(g, [id], {})
+		var v := Tales.view(g)
+		for t: String in [v.title, v.text, Tales.LIST[id].get("omen", "").replace("{sect}", Sects.ALL.values()[0].name)]: if t: Zh.of(t)
+		for o: Array in v.options:
+			Zh.of(o[0])
+			Zh.of(o[1])
+	for falls in 3:
+		g.karma.falls = falls
+		for hard in 3:
+			g.hard = hard
+			if Karma.left(g) > 0:
+				Zh.of(Karma.warning(g))
+				Zh.of(Karma.standing(g))
+	for k: String in Karma.YOKES: for v: float in [0.5, 1.5]: Zh.of(Karma.yoke_text(k, v, 3))
+	for d in [0, 3, 9]: Zh.of(Karma.when(d))
+	for x: Array in Data.HARD: Zh.of(x[1])
+	for t: String in Steward.LESSONS.karma: if t: Zh.of(t)
+	ok(Zh.missed.is_empty(), "matters in Chinese: %s" % str(Zh.missed.keys()))
+	Zh.turn(false)
+
+func test_renown_strangers() -> void:
+	var best := []
+	for fame: int in [0, 50, 250]:
+		var g := rich()
+		g.fame = fame
+		g.renown.grade = Renown.grade(g)
+		var sum := 0.0
+		var gifted := 0
+		var heard := 0
+		for i in 200:
+			var d := Renown.stranger(g)
+			sum += d.roots[Admission.best_root(d)]
+			gifted += int(d.traits.has("prodigy"))
+			heard += int(d.came.k == "name")
+			ok(Renown.why(d) != "", "everybody has a reason")
+			if fame == 0: ok(d.came.k == "need", "nobody comes for a name nobody knows")
+			if d.has("bloom"): ok(d.roots[Admission.best_root(d)] < 50, "a late bloomer looks like nothing much")
+		best.append(sum / 200.0)
+		if fame == 0: ok(gifted < 12, "the gifted do not knock at a gate without a name: %d" % gifted)
+		if fame == 250: ok(gifted > 15 and heard > 150, "they do knock at a famous one: %d" % gifted)
+	ok(best[0] + 8 < best[1] and best[1] + 5 < best[2], "a name brings better people: %s" % str(best))
+
+func test_renown_thanks() -> void:
+	for k: String in ["saved", "kin", "family"]:
+		var g := rich()
+		g.next_event = g.time + 99 * Data.DAY
+		put(g, "dorm")
+		put(g, "dorm")
+		var who: Dictionary = Person.folk(g)[0]
+		Renown._owe(g, k, who, "The Ford")
+		var n: int = g.disciples.size()
+		Renown.daily(g)
+		eq(g.disciples.size(), n, "it takes some days")
+		g.renown.thanks[0].at = g.time
+		g.renown.thanks[0].until = g.time + Data.DAY
+		Renown.daily(g)
+		eq(g.disciples.size(), n + 1, "then they stand at the gate")
+		var d: Dictionary = g.disciples[-1]
+		ok(Lives.short(who) in Renown.why(d), "and say whom they came for: %s" % Renown.why(d))
+		ok(who.bonds.get(d.id, 0.0) >= 30 and d.loyal >= 58, "they already belong to somebody")
+		if k == "family": eq(d.name.get_slice(" ", 0), who.name.get_slice(" ", 0), "family has one name")
+	var g := rich()
+	Renown._owe(g, "saved", Person.folk(g)[0], "")
+	g.standing.doors = "none"
+	g.renown.thanks[0].at = g.time
+	Renown.daily(g)
+	eq(g.renown.thanks.size(), 1, "with the gate shut they wait")
+	g.time += 20 * Data.DAY
+	Renown.daily(g)
+	ok(not g.renown.thanks.any(func(t: Dictionary) -> bool: return t.k == "saved"), "and in the end go home")
+
+func test_renown_late_bloomers() -> void:
+	var days := []
+	for kind in 2:
+		var g := rich()
+		var d: Dictionary = Person.folk(g)[0]
+		Renown.late(g, d)
+		d.bloom.need = 40
+		var fame: int = g.fame
+		var n := 0
+		while not d.bloom.done and n < 400:
+			d.mood = 75 if kind == 0 else 45
+			d.insight = 60 if kind == 0 else 0
+			d.master = Person.folk(g)[1].id if kind == 0 else -1
+			Renown._bloom(g)
+			n += 1
+			if n == 1: eq(Renown.hint(d), "", "nobody can tell at first")
+		days.append(n)
+		ok(d.bloom.done and d.roots[Admission.best_root(d)] >= 88 and g.fame > fame, "what was asleep wakes")
+	ok(days[0] <= 14 and days[1] >= days[0] * 3, "care brings it nearer: %s" % str(days))
+
+func test_renown_scouts() -> void:
+	var found := 0
+	for s in 12:
+		var g := rich(s + 5)
+		g.goal = 10
+		put(g, "dorm")
+		put(g, "dorm")
+		g.next_event = g.time + 99 * Data.DAY
+		var at: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village" and not x.sect)[0]
+		at.known = true
+		var who: int = Person.folk(g)[0].id
+		ok(Region.send(g, [who], at.id, "scout"), "a scout sets out: %s" % Region.problem(g, [who], at, "scout"))
+		var t: Dictionary = g.region.trips[-1]
+		t.road = false
+		Renown.look(g, t, at)
+		ok(Renown.look_problem(g, at) != "", "nobody looks twice in a week")
+		if not g.event: continue
+		found += 1
+		ok(not Karma.small(g), "the master decides")
+		var e: Dictionary = g.event
+		var v := Tales.view(g)
+		ok("{" not in v.text + v.title + str(v.options) and "  " not in v.text, "it reads well: %s" % v.text)
+		Tales.choose(g, 0)
+		for d: Dictionary in t.party: if d.id == e.recruit.id: ok(d.came.k == "scout", "they remember who found them")
+	ok(found > 3, "scouts find people: %d" % found)
+
+func test_renown_in_chinese() -> void:
+	Zh.turn(true)
+	Zh.missed.clear()
+	var g := rich()
+	var who: Dictionary = Person.folk(g)[0]
+	for n in Renown.GRADES.size():
+		g.fame = Renown.GRADES[n][1]
+		for t: String in [Renown.title(g), Renown.text(g), Renown.next_text(g), "Our name has grown: %s." % Renown.title(g), "Our name has shrunk: %s." % Renown.title(g)]: if t: Zh.of(t)
+	for k: String in Renown.WORTH:
+		for n in Renown.NEED.size():
+			for place: String in ["", g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0].name]:
+				Renown.mark(who, k, who, LIST_TITLE if k == "tale" else place, n)
+				Zh.of(Renown.why(who) + ".")
+				Zh.of("%s knocked at the gate, and stayed. %s." % [who.name, Renown.why(who)])
+				Zh.of("%s has come up the stair and wants to stay. %s." % [who.name, Renown.why(who)])
+	who.bloom = {"n": 30.0, "need": 40, "done": false}
+	for mood in [20, 90]:
+		who.mood = mood
+		who.insight = mood
+		Zh.of(Renown.hint(who) + ".")
+	who.bloom.done = true
+	Zh.of(Renown.hint(who) + ".")
+	for id: String in Renown.TALENTS:
+		g.event = {}
+		Tales.begin(g, [id], {"who": who.id, "sect": g.sects.keys()[0], "recruit": Admission.applicant(g)})
+		var v := Tales.view(g)
+		for t: String in [v.title, v.text]: Zh.of(t)
+		for o: Array in v.options:
+			Zh.of(o[0])
+			Zh.of(o[1])
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0]
+	s.known = true
+	s.looked = g.time
+	g.goal = 10
+	for n in 2: put(g, "dorm")
+	for t: String in [Renown.look_problem(g, s), "This is not the sect they told me about", "They waited for me", "It opened late, and it opened here", "We kept the one they sent away",
+			"%s has done the same form nine hundred times, and never well. This morning it looked different." % Lives.short(who), "%s sat down a slow learner and stood up somebody else. The fire root rings like a bell." % who.name,
+			"The %s once sent them home. It is said that somebody there has been shouted at." % Sects.ALL.values()[0].name, "Somebody waited 6 days at the gate to thank %s, and there was no place for them." % Lives.short(who),
+			"%s looked at every child in %s. Two can whistle. Nobody can hold Qi." % [Lives.short(who), s.name], "%s was there when nobody else was" % Lives.short(who), "%s set out for %s to look for talent." % [Lives.short(who), s.name],
+			"Look for talent 访才", "Our name 名望", "People with nowhere else to go", "Whoever speaks well and looks closely finds more. The gifted want something before they come along. Chance to find somebody: 55%.",
+			"Whoever speaks well and looks closely finds more. The gifted want something before they come along. Who has an eye for people?",
+			"Help places in trouble, and people come to say thank you. Happy disciples write to their families. On the World map a party can look for talent."]: Zh.of(t)
+	ok(Zh.missed.is_empty(), "the name in Chinese: %s" % str(Zh.missed.keys()))
+	Zh.turn(false)
+
+const LIST_TITLE := "Two at the gate, one mat"

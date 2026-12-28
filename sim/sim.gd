@@ -77,6 +77,8 @@ static func upgrade(g: Dictionary) -> void:
 	Roam.fresh(g)
 	Town.fresh(g)
 	Outer.fresh(g)
+	Karma.fresh(g)
+	Renown.fresh(g)
 	Afoot.fresh(g)
 	Bazaar.fresh(g)
 	Beds.fresh(g)
@@ -202,7 +204,7 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 ## What is done once a day, in this order.
 static var _daily: Array[Callable] = []
 static func dailies() -> Array[Callable]:
-	if _daily.is_empty(): _daily = [Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
+	if _daily.is_empty(): _daily = [Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
 	return _daily
 
 ## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
@@ -220,6 +222,7 @@ static func _dues(g: Dictionary, n: int) -> void:
 static func step(g: Dictionary) -> void:
 	if g.enemies or Crowd.many(g): Person.fighting()
 	_step(g)
+	if g.event and Karma.small(g): Karma.settle(g)
 	Person.rested()
 
 static func _step(g: Dictionary) -> void:
@@ -241,7 +244,7 @@ static func _step(g: Dictionary) -> void:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
-			r.growth = minf(1, r.growth + pace * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
+			r.growth = minf(1, r.growth + pace * Karma.mod(g, "grow") * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
 	Combat.step(g)
 	Guests.step(g)
 	if not g.raid_warned and not g.enemies and g.next_raid - g.time < Data.DAY:
@@ -296,6 +299,7 @@ static func _step(g: Dictionary) -> void:
 		Contest.hourly(g)
 		Stars.hourly(g)
 		Upper.hourly(g)
+		Karma.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			_dues(g, 999)  # whatever a very long night left over
@@ -494,6 +498,7 @@ static func alerts(g: Dictionary) -> Array:
 	var road := []
 	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
 	var read := Steward.unread(g).size()
+	if Karma.toll(g) and Karma.left(g) == 1: road.append([Karma.standing(g), -7])
 	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
 
 ## A job that has work waiting but that no disciple's priorities allow.

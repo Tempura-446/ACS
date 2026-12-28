@@ -27,6 +27,7 @@ func talk(d: Dictionary) -> void:
 	h.self_.hands(d)
 	body.add_child(h.section(Lives.loyal_text(d)))
 	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))
+	for t: String in [Renown.why(d), Renown.hint(d)]: if t: body.add_child(h.lab(t + ".", 16, Look.MUTED if t != Renown.hint(d) else Look.GOLD))
 	body.add_child(h.reasons(d.notes.filter(func(n: Array) -> bool: return n[1] != 0)))
 	body.add_child(h.section("Tasks"))
 	var m := Board.find(g, d.mission)

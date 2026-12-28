@@ -28,6 +28,12 @@ func _you() -> void:
 		h.lab("Admission day in %d days" % Admission.days_left(g) if g.gate.is_empty() else "The gate is open today", 16, Look.MUTED)] + ([h.lab("%s, %d days left" % [Endless.AGES[g.age.id].name, ceili((g.age.until - g.time) / float(Data.DAY))], 16, Look.MUTED)] if g.age else []), 4)], 12))
 	if g.gate: h.body.add_child(h.btn("Go to the gate", gate, true))
 	h.self_.card()
+	h.body.add_child(h.section("Our name 名望"))
+	h.body.add_child(h.lab(Renown.title(g), 19, Look.GOLD, true))
+	h.body.add_child(h.lab(Renown.text(g), 16))
+	var next_name := Renown.next_text(g)
+	if next_name: h.body.add_child(h.col([h.bar(func() -> float: return g.fame / float(Renown.GRADES[mini(Renown.grade(g) + 1, Renown.GRADES.size() - 1)][1]), Look.GOLD, 8), h.lab(next_name, 16, Look.MUTED)], 2))
+	h.body.add_child(h.lab("Help places in trouble, and people come to say thank you. Happy disciples write to their families. On the World map a party can look for talent.", 16, Look.MUTED))
 	h.body.add_child(h.section("Who may stay"))
 	h.body.add_child(h.lab("Every %d days a few people turn up by themselves. The gate decides by your rule, also about those still waiting when admission day ends." % Admission.EVERY, 16, Look.MUTED))
 	h.body.add_child(h.flow(Admission.DOORS.keys().map(func(k: String) -> Control: return h.chip(Admission.DOORS[k][0], g.standing.doors == k, func() -> void: g.standing.doors = k))))
@@ -157,7 +163,7 @@ func gate() -> void:
 		var best := Admission.best_root(d)
 		var root: String = "%s root %d" % [Data.EL_NAME[best], d.roots[best]] if "stone" in known else "Says their %s root is strong" % Data.EL_NAME[best].to_lower()
 		var kind: String = ("A prodigy. " if d.traits.has("prodigy") else "") + ", ".join(d.traits.filter(func(t: String) -> bool: return t != "prodigy").map(func(t: String) -> String: return Data.TRAITS[t][0])) if "steps" in known else ""
-		v.add_child(h._card(h.row([Portrait.make(d, 60), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab("%d years old, %s" % [Lives.age(g, d), Cultivation.title(d)], 16, Look.MUTED), h.lab(root, 16, Look.EL[best])] + ([h.lab(kind, 16, Look.GOLD if d.traits.has("prodigy") else Look.TEXT)] if kind else []), 0)], 10), func() -> void: applicant(d)))
+		v.add_child(h._card(h.row([Portrait.make(d, 60), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab("%d years old, %s" % [Lives.age(g, d), Cultivation.title(d)], 16, Look.MUTED), h.lab(root, 16, Look.EL[best]), h.lab(Renown.why(d) + ".", 16, Look.MUTED)] + ([h.lab(kind, 16, Look.GOLD if d.traits.has("prodigy") else Look.TEXT)] if kind else []), 0)], 10), func() -> void: applicant(d)))
 	if g.gate.people.is_empty(): v.add_child(h.lab("The steps are empty.", 17))
 	v.add_child(h.btn("Close", h.close_modal))
 
@@ -167,7 +173,7 @@ func applicant(d: Dictionary) -> void:
 		return
 	var known: Array = g.gate.seen.get(d.id, [])
 	var v := h._modal(d.name, "", true)
-	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%d years old" % Lives.age(g, d), 17, Look.GOLD, true), h.lab(Cultivation.title(d), 16), h.lab("%d %s left today" % [g.gate.trials, "trial" if g.gate.trials == 1 else "trials"], 16, Look.MUTED)], 4)], 12))
+	v.add_child(h.row([Portrait.make(d, 104), h.col([h.lab("%d years old" % Lives.age(g, d), 17, Look.GOLD, true), h.lab(Cultivation.title(d), 16), h.lab(Renown.why(d) + ".", 16, Look.MUTED), h.lab("%d %s left today" % [g.gate.trials, "trial" if g.gate.trials == 1 else "trials"], 16, Look.MUTED)], 4)], 12))
 	for t: String in Admission.TESTS:
 		if t in known:
 			match t:

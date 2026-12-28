@@ -25,7 +25,7 @@ static func step(g: Dictionary) -> void:
 	var young: bool = g.time < EARLY * Data.DAY
 	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Tenets.news(g) * Data.DAY)
 	for x: Dictionary in g.later:
-		if x.at > g.time: continue
+		if x.at > g.time or Tales.LIST[x.id].at == "due": continue
 		g.later.erase(x)
 		var here: bool = g.disciples.any(func(d: Dictionary) -> bool: return d.id == x.who)
 		return Tales.begin(g, [x.id], {"who": x.who} if here else {})
@@ -44,8 +44,7 @@ static func step(g: Dictionary) -> void:
 	g.last_event = id
 	var e := {"id": id, "who": Person.someone(g).id}
 	if id == "wanderer":
-		e.recruit = Person.create(g, Vector2(World.center(g)))
-		Tenets.draw(g, e.recruit)
+		e.recruit = Renown.stranger(g)
 	if id == "quarrel":
 		var others: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.id != e.who)
 		e.other = Rng.pick(g, others).id

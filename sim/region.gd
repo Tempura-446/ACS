@@ -107,6 +107,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
 	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
 	if aim == "steal" and (not s.sect or not Lore.open(g) or Lore.worth_stealing(g, s.sect).is_empty()): return "Nothing left to read there"
+	if aim == "scout" and Renown.look_problem(g, s): return Renown.look_problem(g, s)
 	if aim == "affair" and Nine.affair(g, s.id).is_empty(): return "Nothing is happening there now"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out" and t.aim != "meet"): return "A party is already on its way"
@@ -141,7 +142,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "trade": " with a loaded cart", "affair": " to see what can be done", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "scout": " to look for talent", "trade": " with a loaded cart", "affair": " to see what can be done", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -228,6 +229,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"scout":
+			Renown.look(g, t, s)
+			return
 		"seek":
 			Souls.arrive(g, t, s)
 			return
@@ -347,6 +351,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
 	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
 	if t.well: Charts.hook(g, "trip")
+	if t.well and t.aim == "journey" and s.kind == "village": Renown.thank(g, t.party[0], s.name, 0.2)
 	var once := []
 	for n: String in rare: if n not in once: once.append(n)
 	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(once.map(func(n: String) -> String: return n if rare.count(n) == 1 else "%s ×%d" % [n, rare.count(n)])), "good")
@@ -368,7 +373,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 

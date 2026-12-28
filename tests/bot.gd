@@ -11,6 +11,7 @@ func run(t: Object, seeds: Array) -> void:
 		Tenets.begin(g, OS.get_environment("KIND") if OS.has_environment("KIND") else "plain")
 		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
 		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
+		Karma.begin(g)
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0
@@ -48,6 +49,7 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
+			elif Tales.LIST.has(g.event.get("id", "")): Events.choose(g, weigh(g))
 			elif g.event:
 				var open_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
 				Events.choose(g, open_[0] if open_ and (open_[0] == 0 or not open_.has(Events.view(g).options.size() - 1)) else Events.view(g).options.size() - 1)
@@ -224,6 +226,39 @@ func _wide(g: Dictionary) -> void:
 		if g.concord.small[k].lord == "" and g.stock.spirit > 25 and Concord.serving(g).size() < Concord.most(g) and Concord.gift(g, k): return
 	for id: int in g.concord.veins: if g.stock.spirit > 40 and Concord.part(g, id) == 0 and Concord.share_odds(g, id) > 40: Concord.ask_share(g, id)
 	if not Concord.found(g): for l: Dictionary in g.concord.leagues: if Concord.join(g, l): return
+
+## Reads what each side costs and what it brings, and looks into the stores before it answers.
+static func weigh(g: Dictionary) -> int:
+	var all := Tales.options(g.event)
+	var v := Tales.view(g)
+	var best: int = v.options.size() - 1
+	var top := -INF
+	for i: int in v.options.size():
+		if not v.options[i][2] or i >= all.size(): continue
+		var o: Dictionary = all[i]
+		var worth := _worth(g, o)
+		if o.has("chance"):
+			var p := Tales.percent(g, g.event, o) / 100.0
+			worth += p * _worth(g, o.win) + (1 - p) * _worth(g, o.fail)
+		if worth > top:
+			top = worth
+			best = i
+	return best
+
+static func _worth(g: Dictionary, o: Dictionary) -> float:
+	var v := 0.0
+	var k := Karma.scale(g)
+	var folk: int = Person.everyone(g).size()
+	for res: String in o.get("gain", {}):
+		var n: float = o.gain[res]
+		v += n / k * {"spirit": 1.6, "herbs": 1.0, "rice": 0.9, "meals": 1.1, "wood": 0.35, "stone": 0.4}.get(res, 0.7)
+		if n < 0 and res in ["rice", "meals"] and g.stock.rice + g.stock.meals + n < folk * 2: v -= 25
+	for y: Array in o.get("yoke", []): v += (y[1] - 1) * {"raid": -45.0, "qi": 30.0, "work": 28.0, "grow": 16.0}[y[0]] * minf(1.5, y[2] / 7.0)
+	for x: Array in [["recruit", 26], ["gone", -30], ["betray", -40], ["depart", -16], ["wreck", -20], ["raid", -20], ["storm", -10], ["item", 9], ["leap", 14], ["then", -3]]: if o.has(x[0]): v += x[1]
+	v += o.get("loyal", 0) + o.get("loyal1", 0) * 0.25 + o.get("mood", ["", 0])[1] * 0.6 + o.get("mine", ["", 0])[1] * 0.2 + o.get("virtue", 0) * 0.3 + o.get("fame", 0) * 0.8
+	v += o.get("insight", 0) + o.get("learn", 0) * 0.3 + o.get("qi", 0) * 0.3 + o.get("delay", 0) * 2 + o.get("rel", 0) * 0.3
+	v -= o.get("hurt", 0) * (0.3 if g.raid_warned else 0.15) + o.get("demon", 0) * 0.2 + (12 if o.has("scar") else 0)
+	return v
 
 ## Votes for what helps us, and stands up when it can.
 func _vote(g: Dictionary) -> int:
