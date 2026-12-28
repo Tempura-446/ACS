@@ -225,7 +225,7 @@ static func options(g: Dictionary) -> Array:
 				if Lore.theirs(g, id).any(func(a: int) -> bool: return Lore.missing(g, a)): out.append(["books", "The key to their library", "Every art of their house, whole. They will want it back one day. Relations -15"])
 				if st.power < Sects.my_power(g) * 0.7: out.append(["bow", "They bow to us", "3 spirit stones every four days and two fighters when we need them, for as long as we are clearly stronger. The others like us less"])
 				if st.power < 45: out.append(["end", "Put out their lamps", "The %s ends today. Fame +8, virtue -15, and every other sect remembers it" % name])
-			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they teach us a formation" if _new_form(g, id) else "")])
+			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they give us a formation manual" if _new_form(g, id) else "")])
 	return out
 
 static func view(g: Dictionary) -> Dictionary:
