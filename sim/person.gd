@@ -78,6 +78,11 @@ static func find(g: Dictionary, id: int) -> Dictionary:
 static func folk(g: Dictionary) -> Array:
 	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.get("me", false))
 
+## One of the disciples by chance, or the master when nobody else is left.
+static func someone(g: Dictionary) -> Dictionary:
+	var all := folk(g)
+	return Rng.pick(g, all if all else g.disciples)
+
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
 	var out: Array = g.disciples + g.get("away", {}).get("disciples", [])

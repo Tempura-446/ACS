@@ -119,6 +119,9 @@ func _compose_body() -> void:
 	body.add_child(h.flow(kinds))
 	var ask: String = Board.KINDS[draft.kind].ask
 	if ask:
+		# Whoever or whatever was chosen may be gone by now, or the first choice may only just have come.
+		var can := _choices(draft.kind)
+		if can and not can.any(func(c: Array) -> bool: return is_same(c[0], draft.what)): draft.what = can[0][0]
 		var picks := []
 		for c: Array in _choices(draft.kind): picks.append(h.chip(c[1], str(c[0]) == str(draft.what), func() -> void:
 			draft.what = c[0]

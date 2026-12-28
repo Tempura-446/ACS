@@ -306,7 +306,7 @@ static func _scene(g: Dictionary) -> void:
 	if free.is_empty(): return
 	var id: String = Rng.pick(g, free)
 	s.seen.append(id)
-	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Rng.pick(g, Person.folk(g)).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
+	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Person.someone(g).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
 
 static func heading(g: Dictionary) -> String: return "Chapter %s: %s" % [["None", "One", "Two", "Three", "Four", "Five"][g.story.chapter], Scroll.CHAPTERS[g.story.chapter].name]
 

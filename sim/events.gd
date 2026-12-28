@@ -42,7 +42,7 @@ static func step(g: Dictionary) -> void:
 	var id: String = Rng.pick(g, pool)
 	if Person.folk(g).size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
 	g.last_event = id
-	var e := {"id": id, "who": Rng.pick(g, Person.folk(g)).id}
+	var e := {"id": id, "who": Person.someone(g).id}
 	if id == "wanderer":
 		e.recruit = Person.create(g, Vector2(World.center(g)))
 		Tenets.draw(g, e.recruit)

@@ -73,6 +73,14 @@ static func of(text: String) -> String:
 		_work = 0
 		_runs = {}
 		var r := _find(text, 0)
+		# "1 day" where the sentence was written down with "%d days".
+		var many := Sim.plural(text) if r[1] else text
+		if many != text:
+			_parts = {}
+			_work = 0
+			_runs = {}
+			var again := _find(many, 0)
+			if again[1] < r[1]: r = again
 		out = neat(_twice.sub(_watches(r[0]), "$1", true))
 		if r[1]: missed[text] = out
 	if _seen.size() > 6000: _seen = {}

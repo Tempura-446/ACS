@@ -191,6 +191,11 @@ func flow(kids: Array) -> HFlowContainer:
 	for k: Node in kids: f.add_child(k)
 	return f
 
+func _tight(kids: Array) -> HFlowContainer:
+	var f := flow(kids)
+	f.add_theme_constant_override("h_separation", 4)
+	return f
+
 ## Keeps a property up to date while the node lives.
 func live(n: Node, prop: String, fn: Callable) -> Node:
 	n.set(prop, fn.call())
@@ -310,7 +315,7 @@ func _layout() -> void:
 	_safe_t = t
 	nav.position = Vector2(0, s.y - 64 - b)
 	nav.size = Vector2(s.x, 64 + b)
-	var side := minf(400, s.x * 0.44) if wide else s.x
+	var side := _side()
 	top.position = Vector2(l, t)
 	var top_w := s.x - l - r if not wide else minf(s.x * 0.56 - l, s.x - side - r - 60.0 - l)
 	top.size = Vector2(maxf(280.0, top_w), 0)
@@ -332,6 +337,9 @@ func _layout() -> void:
 	orders.position = Vector2(s.x - side - (r if wide else 0.0), s.y - 64 - b - tall)
 	_place_layout()
 
+## The pages are laid out for a phone held upright, so beside the valley they need as much room as there.
+func _side() -> float: return minf(432, root.size.x * 0.6) if wide else root.size.x
+
 func _place_layout() -> void:
 	var h := place.get_combined_minimum_size().y
 	place.size.y = h
@@ -347,8 +355,7 @@ func _sync_map_bar() -> void:
 	map_bar.size = bar_sz
 	var right_x := s.x - _safe_r - 8.0
 	if wide and (sheet.visible or place.visible or orders.visible):
-		var side := minf(400.0, s.x * 0.44)
-		right_x = s.x - side - _safe_r - 8.0
+		right_x = s.x - _side() - _safe_r - 8.0
 	var floor_y := nav.position.y - 10.0
 	if not wide:
 		if sheet.visible: floor_y = minf(floor_y, sheet.position.y - 10.0)
@@ -434,6 +441,7 @@ func _build_top() -> void:
 	var stock_btn := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: stock_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	stock_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	stock_btn.custom_minimum_size.y = 36
 	stock_btn.tooltip_text = "Stores"
 	stock_btn.pressed.connect(func() -> void:
 		main.sfx.play("tap")
@@ -791,6 +799,16 @@ func _scroll_top() -> void:
 	while up and not up is ScrollContainer: up = up.get_parent()
 	if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0)
 
+## A long title first goes without its second name, then gets smaller, before anything of it is cut off.
+func _fit_title(head: Label, name: String, room: float) -> void:
+	var font := head.get_theme_font("font")
+	var long := func(size: int) -> bool: return font.get_string_size(Zh.of(head.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room
+	var tail := name.substr(name.rfind(" ") + 1)
+	if long.call(24) and not Zh.on and tail and tail[0] >= "\u3000": head.text = name.trim_suffix(" " + tail)
+	var size := 24
+	while size > 18 and long.call(size): size -= 1
+	head.add_theme_font_size_override("font_size", size)
+
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
 	Guard.mark("page " + kind)
 	cancel_place()
@@ -861,6 +879,7 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header
 	var head := title(name, 24)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_fit_title(head, name, 410.0 - 44.0 * (left_btns.size() + (2 if wide else 3)) - header_extra.size() * 44.0)
 	var header_row := row(left_btns + [head] + header_extra + [_ask] + ([] if wide else [grow]) + [x], 0)
 	sheet.add_child(col([header_row, pinned, scroll], 4))
 	_sheet_sig = sig
@@ -885,6 +904,12 @@ func _rebuild(s: String) -> void:
 	_pass_drag(body)
 
 ## Lets a finger that lands on a button still scroll the list.
+## A button with a line of its own may say more than fits into it.
+func _wrap(n: Node) -> void:
+	for c in n.get_children():
+		if c is Button and n is VBoxContainer: c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_wrap(c)
+
 func _pass_drag(n: Node) -> void:
 	for c in n.get_children():
 		if c is Button: c.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -1002,7 +1027,14 @@ func _toggle(kind: String) -> bool:
 ## A tappable panel holding arbitrary content, with bronze top bevel and right chevron affordance.
 func _card(content: Control, cb: Callable) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.card_box(false))
+	# The whole card answers to the finger, its rim too.
+	var box := Look.card_box(false)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "top", "right", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, int(box["content_margin_" + side]))
+		box["content_margin_" + side] = 0
+	p.add_theme_stylebox_override("panel", box)
 	var b := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 0.92, 0.72, 0.12), 4, 0))
@@ -1013,7 +1045,8 @@ func _card(content: Control, cb: Callable) -> Control:
 	var wrap := row([content, Icon.make("chevron", 14, Color(Look.MUTED, 0.72))], 6)
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore(wrap)
-	p.add_child(wrap)
+	pad.add_child(wrap)
+	p.add_child(pad)
 	p.add_child(b)
 	return p
 
@@ -1038,7 +1071,7 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
-		body.add_child(row([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)], 6))
+		body.add_child(flow([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)]))
 		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
@@ -1793,6 +1826,8 @@ func _site_panel() -> void:
 			_site_panel(), true)
 	go.disabled = no != ""
 	into.add_child(go)
+	# Some of these say a lot: why not, and what it would cost.
+	_wrap(into)
 	_pass_drag(into)
 
 func _sect_panel(into: VBoxContainer, id: String) -> void:
@@ -2064,6 +2099,7 @@ func ghost_moved() -> void:
 				cancel_place()
 				toast("%s taken apart. Disciples will put it up again here." % Data.ROOMS[r.type].name), true)
 	ok.disabled = problem != ""
+	ok.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # some reasons are long
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var list := reasons(why.slice(0, 4))
 	list.custom_minimum_size.y = 56 if not wide else 0
@@ -2073,7 +2109,7 @@ func ghost_moved() -> void:
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
-		row(nudge_items, 4)] + ([flow([hand])] if Layout.drawn(g) else []) + [
+		_tight(nudge_items)] + ([flow([hand])] if Layout.drawn(g) else []) + [
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
 			var p := Sim.suggest(g, r.type, r.mat, r.get("id", -1))
 			r.x = p.x
@@ -2293,7 +2329,7 @@ func show_title(can_continue: bool) -> void:
 		main.resume(), true))
 	if Guard.crashed: v.add_child(btn("The game closed by itself last time", _after_crash))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
-	var side := row([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)], 8)
+	var side := flow([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)])
 	for b: Button in side.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(side)
 	var fresh: bool = main.updater.state in ["found", "ready"]

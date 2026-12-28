@@ -90,7 +90,8 @@ static func daily(g: Dictionary) -> void:
 	if left <= 8 and not g.me.get("warned", false):
 		g.me.warned = true
 		Sim.say(g, "You are %d. The stairs have grown steeper this year, and people have begun to look past you, wondering who is next." % age(g), "bad")
-	if left > 0 or g.event or g.enemies or g.trib or g.bout or not Rng.chance(g, 0.35): return
+	# A journey or a war is not left without its leader: old age waits at the gate.
+	if left > 0 or Roam.on(g) or War.on(g) or g.event or g.enemies or g.trib or g.bout or not Rng.chance(g, 0.35): return
 	succeed(g, "age")
 
 # --- the seat changes hands ---
@@ -161,8 +162,10 @@ static func succeed(g: Dictionary, how: String) -> bool:
 
 ## The one who sat here before goes. What they wore stays in the house.
 static func _take_off(g: Dictionary, d: Dictionary) -> void:
-	for t: Dictionary in g.region.trips: t.party.erase(d)
-	g.region.trips = g.region.trips.filter(func(t: Dictionary) -> bool: return not t.party.is_empty())
+	# Only a journey they made alone ends with them. One whose people stand in a battle right now looks empty as well.
+	for t: Dictionary in g.region.trips.filter(func(t: Dictionary) -> bool: return t.party.has(d)):
+		t.party.erase(d)
+		if t.party.is_empty(): g.region.trips.erase(t)
 	for it: Dictionary in Items.all_of(d):
 		it.loan = false
 		if Relics.bound(it): Relics._grieve(g, d, it.unique, false)
@@ -175,10 +178,12 @@ static func _take_off(g: Dictionary, d: Dictionary) -> void:
 	g.lost = false
 
 static func aside_problem(g: Dictionary) -> String:
+	if War.on(g) or Roam.on(g): return "Not while you are away"
 	if named(g).is_empty(): return "Name an heir first"
 	return "You have only just sat down" if g.time - g.me.get("since", -99999) < 10 * Data.DAY and g.line else ""
 
 static func sky_problem(g: Dictionary) -> String:
+	if War.on(g) or Roam.on(g): return "Not while you are away"
 	if named(g).is_empty(): return "Name an heir first"
 	if not g.endless or g.risen < 1: return "Nobody from here has shown the way yet"
 	if Trib.altar(g).is_empty(): return "Needs a thunder altar"

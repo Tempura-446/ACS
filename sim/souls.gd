@@ -363,7 +363,7 @@ static func _dream(g: Dictionary) -> void:
 	g.next_dream = g.time + Rng.i(g, 5, 8) * Data.DAY
 	var t: Dictionary = Rng.pick(g, pool)
 	var d := _friend(g, t)
-	if d.is_empty(): d = Rng.pick(g, Person.folk(g))
+	if d.is_empty(): d = Person.someone(g)
 	var kinds := ["insight"]
 	var thief := Husk.culprit(g)
 	if not thief: thief = Demonic.culprit(g)

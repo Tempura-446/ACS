@@ -11137,3 +11137,79 @@ func test_back_to_an_empty_house() -> void:
 	g.disciples = g.disciples.filter(func(d: Dictionary) -> bool: return Myself.is_me(d))
 	ok(g.disciples.size() == 1, "only the master is there")
 	eq(Saga._friend(g, {"person": x}).get("id", -1), g.disciples[0].id, "who goes down in person")
+
+## A look at the other saves leaves the world of the open one alone.
+func test_other_saves_keep_their_names() -> void:
+	var there := game(11)
+	there.rivals_seed = 1
+	var bytes := SaveGame.pack(there)
+	var p := "user://names.save"
+	ok(SaveGame.store(there, p), "one sect lies on the shelf")
+	Sects.wake(game(12))
+	var ours := Sects.ALL
+	SaveGame.unpack(bytes)
+	ok(is_same(Sects.ALL, ours), "a copy that is looked into")
+	SaveGame.earlier(p)
+	ok(is_same(Sects.ALL, ours), "its earlier days")
+	SaveGame.places()
+	ok(is_same(Sects.ALL, ours), "and every place")
+	DirAccess.remove_absolute(p)
+
+func test_one_of_a_thing() -> void:
+	eq(Sim.plain("Home in 1 days, with 1 spirit stones."), "Home in 1 day, with 1 spirit stone.", "one is one")
+	eq(Sim.plain("Home in 11 days, 2.1 days, -1 days"), "Home in 11 days, 2.1 days, -1 days", "and only one")
+	eq(Sim.plural("Beat back 1 attack in 11 days."), "Beat back 1 attacks in 11 days.", "the sentence as it was written down")
+	eq(Sim.plural("1 day left"), "1 days left", "and back again")
+	Zh.turn(true)
+	for t: String in ["We let Tingfeng walk the demonic way -6", "Beat back 1 attack", "Boyan and Suwen set out for Anvil City to look for a child who knows us."]:
+		Zh.missed.erase(t)
+		Zh.of(t)
+		ok(not Zh.missed.has(t), "said in Chinese: %s" % Zh.of(t))
+	Zh.turn(false)
+
+## Everyone has left. What happens by chance still finds somebody, or waits.
+func test_the_master_alone() -> void:
+	var g := staffed(13)
+	g.disciples = g.disciples.filter(func(d: Dictionary) -> bool: return Myself.is_me(d))
+	ok(Myself.is_me(Person.someone(g)), "the master stands in for them all")
+	for id: String in Tales.LIST:
+		if Tales.LIST[id].at != "home" or Tales.LIST[id].has("sect"): continue
+		g.event = {}
+		Tales.begin(g, [id], {})
+		if g.event: ok(Events.view(g).options.size() > 0, "%s can be told" % id)
+	g.event = {}
+	g.disciples = []
+	Tales.begin(g, ["fox" if Tales.LIST.has("fox") else Tales.LIST.keys()[0]], {})
+	eq(g.event, {}, "with nobody at home nothing happens")
+
+## A new master takes the seat while a party of ours stands in a battle: the party is still on the road.
+func test_seat_changes_during_a_battle() -> void:
+	var g := besieging(41)
+	eq(g.event.get("tale", ""), "foot", "they wait below the mountain")
+	Events.choose(g, 0)
+	ok(War.on(g), "and go up")
+	var n: int = g.region.trips.size()
+	ok(Heir.aside_problem(g) != "" and Heir.sky_problem(g) != "", "nobody steps aside in the middle of it")
+	ok(Heir.succeed(g, "fell"), "but the seat may fall empty")
+	eq(g.region.trips.size(), n, "the journey goes on")
+	Events.choose(g, 0)
+	fought(g)
+	ok(not War.on(g), "and comes to its end")
+
+func test_old_age_waits_for_the_way_home() -> void:
+	var g := staffed(42)
+	for s: Dictionary in g.region.sites: s.known = true
+	g.region.on = true
+	for res: String in g.stock: g.stock[res] = 100
+	var ids: Array = Person.folk(g).slice(0, 2).map(func(d: Dictionary) -> int: return d.id)
+	ok(Roam.set_out(g, ids, g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == "village")[0].id, 3, 10), "out they go")
+	g.me.born = g.time - 400 * Data.YEAR
+	g.event = {}
+	var was: String = g.me.name
+	for i in 60: Heir.daily(g)
+	eq(g.me.name, was, "nobody dies of old age on the road")
+	g.roam = {}
+	g.region.trips = []
+	g.event = {}
+	for i in 60: Heir.daily(g)
+	ok(g.me.name != was, "at home they do")
