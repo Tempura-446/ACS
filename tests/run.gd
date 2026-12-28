@@ -1223,7 +1223,7 @@ func test_neglect() -> void:
 		var g := game(s)
 		for i in Data.DAY * 25:
 			Sim.step(g)
-			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+			if g.event: last_answer(g)
 			if g.lost: break
 		for res: String in g.stock: ok(g.stock[res] >= 0, "stock never negative")
 
@@ -1412,7 +1412,7 @@ func test_minds() -> void:
 		g.stock.rice = 200
 		for i in Data.DAY * 8:
 			Sim.step(g)
-			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+			if g.event: last_answer(g)
 			for d: Dictionary in g.disciples: kinds[d.task.get("kind", "")] = kinds.get(d.task.get("kind", ""), 0) + 1
 	ok(kinds.has("chat") and kinds.has("visit"), "people talk and explore on their own: %s" % kinds)
 	ok(kinds.get("gather", 0) > kinds.get("chat", 0) * 0.6, "but the work still gets done: %s" % kinds)
@@ -1739,7 +1739,7 @@ func test_stranded() -> void:
 	ok(Region.problem(g, [g.disciples[0].id], s, "rescue") == "" and Region.send(g, [g.disciples[0].id], s.id, "rescue"), "a rescue can set out")
 	for i in Data.DAY * 8:
 		Sim.step(g)
-		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if g.event: last_answer(g)
 	ok(g.disciples.has(d) and d.mem.any(func(m: Dictionary) -> bool: return m.kind == "saved"), "and brings them home")
 
 func test_land() -> void:
@@ -1758,7 +1758,7 @@ func test_land() -> void:
 	ok(Region.send(g, [d.id], s.id, "hold"), "someone goes to hold it")
 	for i in Data.DAY * 6:
 		Sim.step(g)
-		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if g.event: last_answer(g)
 		if s.threat.is_empty(): break
 	ok(s.threat.is_empty(), "and it is settled there")
 	s.owner = "us"
@@ -2366,10 +2366,20 @@ func run_to(g: Dictionary, days: float) -> void:
 	var end: int = g.time + int(days * Data.DAY)
 	while g.time < end and not g.lost:
 		Sim.step(g)
-		if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+		if g.event: last_answer(g)
 		if g.trib: g.trib = {}
 		if g.bout: g.bout = {}
 		g.fx.clear()
+
+## The last answer that is open. There has to be one, or the game would stand still.
+func last_answer(g: Dictionary) -> void:
+	var all: Array = Events.view(g).options
+	for i in range(all.size() - 1, -1, -1):
+		if not all[i][2]: continue
+		Events.choose(g, i)
+		return
+	ok(false, "a question that nobody can answer: %s" % g.event)
+	g.event = {}
 
 func staffed(s := 7, n := 6, stage := 4) -> Dictionary:
 	var g := game(s)
@@ -8633,7 +8643,7 @@ func test_kinds_of_sect() -> void:
 			"dark": ok(g.creed == "demonic" and Demonic.walkers(g).size() == 1 and Tenets.called(g) == "Demonic sect", "the other road")
 		for i in Data.DAY * 9:
 			Sim.step(g)
-			if g.event: Events.choose(g, Events.view(g).options.size() - 1)
+			if g.event: last_answer(g)
 		ok(not g.lost and g.disciples.size() >= 2, k + " lives through nine days")
 
 func test_the_gate_hears_what_we_are() -> void:
