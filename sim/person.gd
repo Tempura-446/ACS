@@ -1,6 +1,16 @@
 class_name Person
 ## A disciple's creation, body, mood and bonds.
 
+## Takes a trait away. Another side of them shows instead: everybody has two at least.
+static func lose(r: Dictionary, d: Dictionary, what: String) -> void:
+	d.traits.erase(what)
+	while d.traits.size() < 2:
+		var t: String = Rng.pick(r, Data.TRAITS.keys().slice(0, Data.BORN))
+		if t != what and t not in d.traits and t not in Data.RARE_TRAITS: d.traits.append(t)
+
+## The second thing one would say about them. Sects from before 1.5 may know people with only one.
+static func other_side(d: Dictionary) -> String: return d.traits[mini(1, d.traits.size() - 1)]
+
 static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var name := ""
 	# Given names are what the player sees, so they are kept apart while there are enough to go round.

@@ -11088,7 +11088,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 61, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 62, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -12043,6 +12043,23 @@ func _outlying(seed_: int, carts := 1) -> Array:
 	g.edit_n += 1
 	g.goods.carts = carts
 	return [g, p]
+
+func test_two_sides() -> void:
+	var g := staffed(88)
+	var sword: Array = Tenets.LIST.keys().filter(func(k: String) -> bool: return Tenets.LIST[k].who == "sword")
+	g.oath.held = [{"id": sword[0], "zeal": 50.0, "since": g.time}]
+	var least := 9
+	var timid := 0
+	for i in 900:
+		var x := Renown.stranger(g)
+		least = mini(least, x.traits.size())
+		timid += int(x.traits.has("timid"))
+	eq(least, 2, "nobody comes to the gate with only one side to them")
+	ok(timid > 0, "some are timid all the same")
+	var r := Renown.stranger(g)
+	r.traits = ["lazy" if Data.TRAITS.has("lazy") else Data.TRAITS.keys()[0]]
+	g.event = {"id": "wanderer", "who": g.disciples[0].id, "recruit": r}
+	eq(Events.view(g).options.size(), 3, "and whoever did in an older sect can still be answered")
 
 func test_goods_steps() -> void:
 	var g := staffed(81)

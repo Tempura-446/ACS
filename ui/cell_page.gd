@@ -27,7 +27,7 @@ func _one(p: Dictionary) -> void:
 	var d: Dictionary = p.person
 	var from: String = "A thief, and nobody's" if not p.sect else ("Captain of the %s" if p.captain else "Of the %s") % Sects.ALL[p.sect].name
 	h.body.add_child(h.section(d.name))
-	h.body.add_child(h.row([Portrait.make(d, 72), h.col([h.lab(from, 17, Look.GOLD, true), h.lab(Cultivation.title(d) if d.stage else "Mortal", 16), h.lab("%s and %s. Best root: %s %d." % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[d.traits[1]][0].to_lower(), Data.EL_NAME[Admission.best_root(d)].to_lower(), d.roots[Admission.best_root(d)]], 16, Look.MUTED)], 0)], 10))
+	h.body.add_child(h.row([Portrait.make(d, 72), h.col([h.lab(from, 17, Look.GOLD, true), h.lab(Cultivation.title(d) if d.stage else "Mortal", 16), h.lab("%s and %s. Best root: %s %d." % [Data.TRAITS[d.traits[0]][0], Data.TRAITS[Person.other_side(d)][0].to_lower(), Data.EL_NAME[Admission.best_root(d)].to_lower(), d.roots[Admission.best_root(d)]], 16, Look.MUTED)], 0)], 10))
 	h.body.add_child(_meter("Silence", p, "will", Look.CINNABAR))
 	h.body.add_child(_meter("Trust", p, "trust", Look.MALACHITE))
 	if p.said: h.body.add_child(h.lab(p.said, 16, Look.GOLD))

@@ -97,7 +97,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"wanderer":
 			var r: Dictionary = e.recruit
 			var best: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if r.roots[a] >= r.roots[b] else b)
-			return {"title": "A stranger at the gate", "text": "%s has walked nine days to find a teacher. %s and %s, with a %s root of %d." % [r.name, Data.TRAITS[r.traits[0]][0], Data.TRAITS[r.traits[1]][0].to_lower(), Data.EL_NAME[best].to_lower(), r.roots[best]],
+			return {"title": "A stranger at the gate", "text": "%s has walked nine days to find a teacher. %s and %s, with a %s root of %d." % [r.name, Data.TRAITS[r.traits[0]][0], Data.TRAITS[Person.other_side(r)][0].to_lower(), Data.EL_NAME[best].to_lower(), r.roots[best]],
 				"options": [["Take them in", "Gain a disciple", true], ["Send them on with rice", "Lose 3 rice, everyone's mood +4", s.rice >= 3], ["Turn them away", "Nothing changes", true]]}
 		"merchant": return {"title": "The jade peddler", "text": "A peddler with one ear and three donkeys unrolls a cloth of goods. The donkeys have opinions about the price.",
 			"options": [["Buy spirit stones", "Give 25 timber, gain 6 spirit stones", s.wood >= 25], ["Sell spirit stones", "Give 4 spirit stones, gain 14 herbs", s.spirit >= 4], ["Wave them on", "Nothing changes", true]]}

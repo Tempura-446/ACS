@@ -210,7 +210,7 @@ static func draw(g: Dictionary, d: Dictionary) -> void:
 		"sword":
 			give.call("combat", 5)
 			if Rng.chance(g.oath, 0.08): mark.call("swordheart", "timid")
-			else: d.traits.erase("timid")
+			else: Person.lose(g.oath, d, "timid")
 		"heal": give.call("heal", 5)
 		"beast":
 			give.call("beast", 4)
