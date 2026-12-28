@@ -284,7 +284,7 @@ func canvas_at(screen: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * screen
 
 func world_at(screen: Vector2) -> Vector2:
-	return Art.ISO.affine_inverse() * canvas_at(screen)
+	return Art.ground_at(canvas_at(screen)) * Art.T
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -493,7 +493,7 @@ func _tap(screen: Vector2) -> void:
 		return
 	for up: float in [0.0, 30.0, 58.0]:
 		# the ground first, then walls and roofs standing in front of it
-		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+		var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())
 		for r: Dictionary in g.rooms:
 			if up > 0 and r.type in Data.OPEN_AIR: continue
 			if World.room_rect(r).has_point(tile):
@@ -502,7 +502,7 @@ func _tap(screen: Vector2) -> void:
 				return
 	if Precinct.home(g):
 		for up: float in [0.0, 24.0, 44.0]:
-			var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+			var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())
 			for o: Dictionary in g.courts:
 				if Vector2i(o.gate) == tile:
 					sfx.play("tap")

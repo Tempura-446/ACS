@@ -60,6 +60,9 @@ static func reach(g: Dictionary) -> PackedInt32Array:
 	for i in cost.size(): cost[i] = 20 * World._reach[i]
 	for p: Vector2i in Roads.of(g).get("trail", {}): cost[p.y * w + p.x] = 15
 	for p: Vector2i in g.floors: cost[p.y * w + p.x] = int(20.0 / Roads.pace(g, p))
+	if g.get("high", PackedByteArray()):
+		for p: Vector2i in g.stairs: cost[p.y * w + p.x] = int(20 * Slope.STEP)
+		for p: Vector2i in Slope.edges(g): cost[p.y * w + p.x] = int(20 * Slope.CLIMB)
 	for p: Vector2i in g.walls: cost[p.y * w + p.x] = 500
 	for i in cost.size(): if World._reach[i] != 1: cost[i] = 0
 	var last := int(MOST * 20)

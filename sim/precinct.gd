@@ -123,6 +123,7 @@ static func problem(g: Dictionary, s: Rect2i, but := -1) -> String:
 	for r: Dictionary in g.rooms:
 		var b := World.room_rect(r)
 		if s.intersects(b) and not within.encloses(b): return "The wall would run through the %s" % Data.ROOMS[r.type].name.to_lower()
+	if but == -1 and not Slope.level(g, s): return "The ground is not level here"
 	var firm := ring(s).filter(func(p: Vector2i) -> bool: return World.reachable(g, p.x, p.y)).size()
 	return "" if firm * 2 >= ring(s).size() else "There is not enough firm ground here"
 
@@ -312,7 +313,7 @@ static func _why(g: Dictionary, r: Dictionary) -> Array:
 	var bad := 0
 	var mine := World.room_rect(r).grow(NEAR)
 	for o: Dictionary in g.rooms:
-		if o.id == r.get("id", -1) or not o.done or not LOUD.has(o.type) or r.type not in LOUD[o.type][0] or not mine.intersects(World.room_rect(o)) or apart(g, c, of(g, o)): continue
+		if o.id == r.get("id", -1) or not o.done or not LOUD.has(o.type) or r.type not in LOUD[o.type][0] or not mine.intersects(World.room_rect(o)) or apart(g, c, of(g, o)) or Slope.above(g, r, o): continue
 		var v := maxi(WORST, bad + HURT)
 		if v != bad: out.append([LOUD[o.type][1], v - bad])
 		bad = v
@@ -328,7 +329,7 @@ static func quarrels(g: Dictionary) -> Array:
 	var out := []
 	for r: Dictionary in g.rooms:
 		for o: Dictionary in g.rooms:
-			if o.id != r.id and LOUD.has(o.type) and r.type in LOUD[o.type][0] and World.room_rect(r).grow(NEAR).intersects(World.room_rect(o)) and not apart(g, of(g, r), of(g, o)): out.append([r, o])
+			if o.id != r.id and LOUD.has(o.type) and r.type in LOUD[o.type][0] and World.room_rect(r).grow(NEAR).intersects(World.room_rect(o)) and not apart(g, of(g, r), of(g, o)) and not Slope.above(g, r, o): out.append([r, o])
 	return out
 
 ## A free place for this building in a court of its kind, or (-1, -1). `but` is a building that is about to move, `only` the one court asked for.
@@ -370,6 +371,7 @@ static func site(g: Dictionary, sizes := [Vector2i(18, 14), Vector2i(15, 12), Ve
 	_mark(taken, Roads.gate_rect(g), 99)
 	for o: Dictionary in g.decor + g.wonders: taken[Vector2i(o.x, o.y)] = 99
 	for p: Vector2i in g.floors: taken[p] = maxi(taken.get(p, 0), 2)
+	for p: Vector2i in Slope.edges(g): taken[p] = 99
 	for y in g.h: for x in g.w:
 		var v: int = taken.get(Vector2i(x, y), 0 if World.reachable(g, x, y) else 1)
 		bad[(y + 1) * w + x + 1] = v + bad[y * w + x + 1] + bad[(y + 1) * w + x] - bad[y * w + x]

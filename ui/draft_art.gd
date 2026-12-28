@@ -10,7 +10,8 @@ const LAYERS := {"walk": "Where people walk", "reach": "How far to the stores", 
 static func shape(s: Rect2i) -> PackedVector2Array:
 	var a := Vector2(s.position)
 	var b := Vector2(s.end)
-	return PackedVector2Array([Art.iso(a), Art.iso(Vector2(b.x, a.y)), Art.iso(b), Art.iso(Vector2(a.x, b.y)), Art.iso(a)])
+	var h := Art.stands(s.position)
+	return PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y), a].map(func(p: Vector2) -> Vector2: return Art.on_level(p, h)))
 
 static func building(ci: CanvasItem, it: Dictionary, chosen: bool) -> void:
 	var s := Draft.rect(it)
