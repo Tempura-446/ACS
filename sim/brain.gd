@@ -10,7 +10,7 @@ const DOING := {
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
-	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest",
+	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -49,6 +49,8 @@ static func _start(g: Dictionary, d: Dictionary, kind: String, to: Vector2i, lef
 	d.task = {"kind": kind, "pos": to, "left": left, "path": World.path(g, d.pos, to), "room": -1}
 	d.task.merge(extra, true)
 	if kind in Mind.SOCIAL: Mind.plan_talk(g, d, d.task)
+	Travel.start(d)
+	Relay.start(g, d)
 
 ## A standing place in the room, chosen so companions do not overlap.
 static func _spot(g: Dictionary, r: Dictionary) -> Vector2i:
@@ -73,15 +75,24 @@ static func _way_to(g: Dictionary, d: Dictionary, types: Array) -> float:
 static func walk(g: Dictionary, d: Dictionary) -> bool:
 	var path: Array = d.task.path
 	if path.is_empty(): return true
+	if d.task.has("hop"):
+		if Relay.holds(g, d): return false
+		path = d.task.path
+		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * stride(path.size()) * World.pace(g, d.pos) * Flags.drag(g, d.pos, false))
-	if d.pos.distance_to(to) < 0.01: path.pop_front()
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * World.pace(g, d.pos)) * Flags.drag(g, d.pos, false))
+	if d.pos.distance_to(to) < 0.01:
+		if not Travel.aloft(d): Roads.tread(g, path[0])
+		if d.task.has("hop") and path.size() == 1: return false
+		path.pop_front()
+		if d.has("load"): Haul.passing(g, d)
 	return path.is_empty()
 
 static func step(g: Dictionary, d: Dictionary) -> void:
 	var alarm := Combat.alarm(g)
 	if not Crowd.many(g): _body(g, d)
 	elif (int(g.time) + int(d.id)) % 4 == 0: _body(g, d, 4.0)
+	if Relay.riding(d): return  # nobody gets off up there
 	if d.downed: return
 	if alarm and Aegis.holds(g, d):
 		Aegis.uphold(g, d)
@@ -92,7 +103,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 	if alarm and Combat.falls_back(g, d): return
 	if d.task.get("kind", "") in ["fight", "flee", "uphold"]: d.task = {}
 	if d.task.is_empty(): _decide(g, d)
-	elif d.task.kind not in ["eat", "sleep"] and (d.food < 15 or d.rest < 8) and int(g.time) % 40 == 0:
+	elif d.task.kind not in ["eat", "sleep"] and int(g.time) % 40 == 0 and (d.food < 15 or d.rest < 16 + minf(20, _way_to(g, d, ["dorm", "long"]) * 0.22)):
 		d.task = {}
 		_decide(g, d)
 	if d.task.is_empty(): return  # waiting for a turn to think
@@ -103,7 +114,8 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 static func _decide(g: Dictionary, d: Dictionary) -> void:
 	if not Crowd.turn(g): return
 	Crowd.look(g)
-	_choose(g, d)
+	if Haul.due(g, d): _start(g, d, "haul", Haul.store(g, d), 1)
+	else: _choose(g, d)
 	Crowd.done()
 
 ## Hunger, sleep and wounds, for `n` steps at once.
@@ -114,7 +126,7 @@ static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 	easier *= 1.0 - minf(0.8, Person.sum(d, "hunger"))
 	if d.traits.has("toolborn"): d.food = maxf(d.food, 60)  # metal does not get hungry
 	d.food = maxf(0, d.food - 0.11 * n * easier * (1.4 if d.traits.has("gluttonous") else 1.0) * (0.5 if asleep else 1.0))
-	if not asleep: d.rest = maxf(0, d.rest - 0.2 * n * easier)
+	if not asleep and not Relay.at_rest(d): d.rest = maxf(0, d.rest - 0.2 * n * easier)
 	var heal := 0.03 * (3.0 if asleep or d.downed else 1.0) * (2.0 if d.law == "greenwood" else 1.0) * (2.0 if d.traits.has("lotusborn") else 1.0) * (1.0 + Person.sum(d, "heal"))
 	if d.downed and g.rooms.any(func(r: Dictionary) -> bool: return r.type == "infirmary" and r.done): heal *= 3.0 * Works.FORCE[Works.best(g.rooms, "infirmary")] * Refit.best(g, "infirmary")
 	if d.food <= 0: heal = -0.04
@@ -163,7 +175,7 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	var h := hour(g)
 	var dark: bool = h >= 22 - minf(3, _way_to(g, d, ["dorm", "long"]) / Data.HOUR) or h < 5
 	if Halls.works_nights(d): dark = h >= 4 and h < 13
-	if d.rest < 12 or (d.rest < 75 and dark) or ready == "sleep" or d.ill and d.rest < 85:
+	if d.rest < 12 + minf(24, _way_to(g, d, ["dorm", "long"]) * 0.22) or (d.rest < 75 and dark) or ready == "sleep" or d.ill and d.rest < 85:
 		Beds.go(g, d)
 		return
 	if d.hp < Person.max_hp(d) * 0.35:
@@ -261,7 +273,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.gather and not Spirits.refuses(d, "gather"):
 		var vowed := Four.vowed(g)
 		for res: String in Crowd.goods(g):
-			if g.stock[res] >= Foresight.target(g, res): continue
+			if g.stock[res] + Haul.coming(g, res) >= Foresight.target(g, res): continue
 			var n := Crowd.nearest(g, d.pos, res, func(x: Dictionary) -> bool: return not (vowed and x.kind == "tree") and not Crowd.claimed(g, x.id, d.id))
 			if n.is_empty(): continue
 			var lack: float = 1.0 - float(g.stock[res]) / Foresight.target(g, res)
@@ -331,16 +343,20 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
 		"court", "penance", "lesson": t.left -= 1
+		"haul":
+			Haul.drop(g, d)
+			t.left = 0
 		"farm":
 			t.left -= speed
 			Person.learn(d, "farm", 0.006)
 			if t.left <= 0:
 				if r.growth >= 1:
-					if r.type == "field": g.stock.rice += 14 + (4 if Rng.chance(g, d.skills.farm * 0.025) else 0)
+					if r.type == "field": Haul.take(g, d, "rice", 14 + (4 if Rng.chance(g, d.skills.farm * 0.025) else 0))
 					else:
-						g.stock.herbs += 7
+						Haul.take(g, d, "herbs", 7)
 						if Rng.chance(g, 0.25): _rare(g, d, 0.1, Climate.air(g, r))
 					r.growth = -1.0
+					Haul.more(d)
 				else:
 					r.growth = 0.0
 		"cook":
@@ -357,15 +373,17 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				for n: Dictionary in [Crowd.node(g, t.node)]:
 					if n and n.regrow <= g.time:
 						var def: Dictionary = Data.NODES[n.kind]
-						g.stock[def.res] += maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0)))
+						Haul.take(g, d, def.res, maxi(1, int(def.yield * (Hardship.mod(g, "vein", 1.0) if def.res == "spirit" else 1.0))))
 						var more: float = Person.sum(d, "find") * def.yield
-						if more > 0: g.stock[def.res] += int(more) + int(Rng.chance(g, fmod(more, 1.0)))
+						if more > 0: Haul.take(g, d, def.res, int(more) + int(Rng.chance(g, fmod(more, 1.0))))
 						Board.did(g, d, "gather", def.res, def.yield)
-						if hand == "mine" and Rng.chance(g, d.skills.mine * 0.025): g.stock[def.res] += 1
+						if hand == "mine" and Rng.chance(g, d.skills.mine * 0.025): Haul.take(g, d, def.res, 1)
 						if def.has("ore"):
-							g.stock.ore += def.ore
+							Haul.take(g, d, "ore", def.ore)
 							Board.did(g, d, "gather", "ore", def.ore)
 						n.regrow = g.time + def.regrow * Data.DAY
+						Haul.more(d)
+						g.fx.append({"kind": "fell", "pos": Vector2(n.x, n.y), "node": n.id, "what": n.kind, "from": d.pos})
 		"alchemy":
 			t.left -= _pace(g, d, "alchemy") * FengShui.power(g, r) * (1.5 if d.law == "ember" else 1.0) * (1.0 + Person.sum(d, "brew"))
 			Person.learn(d, "alchemy", 0.01)
@@ -378,7 +396,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= speed
 			Person.learn(d, "gather", 0.004)
 			if t.left <= 0:
-				g.stock.herbs += 3
+				Haul.take(g, d, "herbs", 3)
+				Haul.more(d)
 				if Rng.chance(g, 0.35): _rare(g, d, 0.1, Climate.outside(g))
 				Board.did(g, d, "gather", "herbs", 3)
 		"hunt":
@@ -386,7 +405,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "combat", 0.008)
 			Person.learn(d, "beast", 0.004)
 			if t.left <= 0:
-				g.stock.hide += 1
+				Haul.take(g, d, "hide", 1)
+				Haul.more(d)
 				if Rng.chance(g, 0.4): g.stock.meals += 2
 				if Rng.chance(g, 0.04): d.hp = maxf(5, d.hp - 18)
 		"copy":

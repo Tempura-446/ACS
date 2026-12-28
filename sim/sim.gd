@@ -79,6 +79,9 @@ static func upgrade(g: Dictionary) -> void:
 	Outer.fresh(g)
 	Karma.fresh(g)
 	Renown.fresh(g)
+	Travel.fresh(g)
+	Relay.fresh(g)
+	Roads.fresh(g)
 	Afoot.fresh(g)
 	Bazaar.fresh(g)
 	Beds.fresh(g)
@@ -204,7 +207,7 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 ## What is done once a day, in this order.
 static var _daily: Array[Callable] = []
 static func dailies() -> Array[Callable]:
-	if _daily.is_empty(): _daily = [Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
+	if _daily.is_empty(): _daily = [Haul.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
 	return _daily
 
 ## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
@@ -240,6 +243,7 @@ static func _step(g: Dictionary) -> void:
 	var here: int = g.disciples.size()
 	for d: Dictionary in g.disciples.duplicate():
 		if g.disciples.size() == here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
+	Relay.step(g)
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
@@ -372,6 +376,7 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 	g.next_id += 1
 	g.rooms.append(r)
 	settle(g, r)
+	Roads.built(g, r)
 	return true
 
 ## Whatever grows or lies on the plot goes to the stores.
@@ -520,13 +525,16 @@ static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 
 	if Layout.drawn(g) and but < 0:
 		var kept := Layout.spot(g, type)
 		if kept.x >= 0: return kept
+	if type == Relay.ROOM and but < 0:
+		var away := Relay.suggest(g)
+		if away.x >= 0: return away
 	var c := World.center(g)
 	var best := c
 	var top := -1e9
 	for y in range(c.y - far, c.y + far + 1):
 		for x in range(c.x - far, c.x + far + 1):
 			if World.place_problem(g, type, x, y, but): continue
-			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
+			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5 + Roads.ease_of(g, type, Vector2i(x, y), but)
 			if s > top:
 				top = s
 				best = Vector2i(x, y)

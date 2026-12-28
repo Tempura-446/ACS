@@ -669,6 +669,23 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				rod(ci, Vector3(0, d - 2, z), Vector3(w / 2 - 16, d - 2, z), wood.lightened(0.1), 1.8)
 				rod(ci, Vector3(w / 2 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.1), 1.8)
 				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.1), 1.8)
+		"relay":
+			# A landing deck with perches, a trough, and a pole with the station's flag.
+			quad(ci, p3(3, 3, 3), p3(w - 3, 3, 3), p3(w - 3, d - 3, 3), p3(3, d - 3, 3), Color("a87a48"))
+			for k in range(10, int(w) - 4, 9): ci.draw_line(p3(k, 4, 3), p3(k, d - 4, 3), Color("83592f"), 1.1)
+			ring(ci, w / 2, d / 2, 3.4, 19, Color("e9d9b0"), 2.0)
+			ring(ci, w / 2, d / 2, 3.4, 12, Color("a8322a"), 1.6)
+			for k: float in [12.0, w - 26.0]:
+				rod(ci, Vector3(k, 8, 3), Vector3(k, 8, 24), wood, 2.8)
+				rod(ci, Vector3(k + 14, 8, 3), Vector3(k + 14, 8, 24), wood, 2.8)
+				rod(ci, Vector3(k - 3, 8, 23), Vector3(k + 17, 8, 23), wood.lightened(0.15), 3.2)
+			box(ci, 8, d - 18, 3, 24, 9, 6, wood)
+			quad(ci, p3(10, d - 16, 9.4), p3(30, d - 16, 9.4), p3(30, d - 11, 9.4), p3(10, d - 11, 9.4), Color("e6cf8f"), false)
+			rod(ci, Vector3(w - 7, d - 8, 3), Vector3(w - 7, d - 8, 58), wood, 3.0)
+			var flag := p3(w - 7, d - 8, 57)
+			Art.poly(ci, [flag, flag + Vector2(24, 3), flag + Vector2(19, 9), flag + Vector2(24, 16), flag + Vector2(0, 14)], Color("a8322a"), Color("e3b85c"), 1.3)
+			ci.draw_circle(p3(w - 7, d - 8, 40), 4.2, Color("ffb84d", 0.35))
+			Art.oval(ci, p3(w - 7, d - 8, 39), Vector2(3.2, 4.2), Color("d6452c"))
 		"market":
 			quad(ci, p3(4, 4), p3(w - 4, 4), p3(w - 4, d - 4), p3(4, d - 4), Color("c9b083"), false)
 			for k in 40: ci.draw_circle(p3(8 + (k * 41) % int(w - 16), 8 + (k * 29) % int(d - 16)), 1.3, Color("ab9067"))
