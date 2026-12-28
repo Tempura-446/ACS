@@ -3978,7 +3978,7 @@ func test_war_terms() -> void:
 			"tribute": ok(g.stock.spirit > spirit, "they pay")
 			"relic": eq([Relics.entry(g, id).at, g.vault.any(func(it: Dictionary) -> bool: return it.get("unique", "") == id)], ["ours", true], "it is ours")
 			"land": eq(g.region.sites[7].owner, "us", "so is the land")
-			"mercy": ok(g.sects.kite.grudge == 0 and g.battle.known.size() == 2, "forgiven, and taught")
+			"mercy": ok(g.sects.kite.grudge == 0 and g.battle.books.size() == 1 and g.battle.known.size() == 1, "forgiven, and given a manual")
 			"end":
 				eq(g.sects.kite.get("gen", 0), 1, "others live there now")
 				ok(War.foe(g) == "" and Sects.ALL.kite.name != "Kite Pavilion", "with another name")
