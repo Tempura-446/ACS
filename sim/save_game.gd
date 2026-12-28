@@ -9,9 +9,16 @@ static func at(i := spot) -> String: return "user://sect.save" if i == 0 else "u
 
 ## What stands in every place, {} where nothing does.
 static func places() -> Array:
-	return range(SPOTS).map(func(i: int) -> Dictionary:
+	return _aside(func() -> Array: return range(SPOTS).map(func(i: int) -> Dictionary:
 		var g := _read(at(i))
-		return g if g else _read(at(i) + ".old"))
+		return g if g else _read(at(i) + ".old")))
+
+## Reading a sect puts the names of its world in place. When we only look into it, those of the open one stay.
+static func _aside(look: Callable) -> Variant:
+	var was := Sects.ALL
+	var out: Variant = look.call()
+	Sects.ALL = was
+	return out
 
 ## A place where nothing stands yet, or -1.
 static func free_spot() -> int:
@@ -39,7 +46,7 @@ static func unpack(data: PackedByteArray) -> Dictionary:
 	if size < 8 or size > MOST: return {}
 	var raw := data.slice(n + 4).decompress(size, FileAccess.COMPRESSION_ZSTD)
 	if raw.size() != size: return {}
-	return _check(bytes_to_var(raw))
+	return _aside(func() -> Dictionary: return _check(bytes_to_var(raw)))
 
 const KEYS := ["v", "rng", "time", "terrain", "vein", "disciples", "rooms", "stock", "goal", "trib", "event", "floors", "walls", "decor", "log_n"]
 
@@ -64,7 +71,9 @@ static func keep_day(g: Dictionary, path := at()) -> bool:
 	return true
 
 ## Every save that can still be opened and is older than the present one, the newest first.
-static func earlier(path := at()) -> Array:
+static func earlier(path := at()) -> Array: return _aside(_earlier.bind(path))
+
+static func _earlier(path: String) -> Array:
 	var out := []
 	var now := _read(path)
 	var times := [now.time] if now else []

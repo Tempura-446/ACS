@@ -102,6 +102,7 @@ func _open(game: Dictionary) -> void:
 	if game.is_empty(): return
 	g = game
 	voice.forget()
+	Sects.wake(g)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -387,6 +388,7 @@ func _tap(screen: Vector2) -> void:
 	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
+		if not valley.figs.has("d%d" % d.id): continue  # came through the gate since the last picture
 		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 28)
 		if at.distance_to(c) < best:
 			best = at.distance_to(c)
@@ -451,7 +453,7 @@ func _stroll(w: Vector2, c: Vector2) -> void:
 		if not Roam.touch(g, want): hud.toast("There is no way through", "bad")
 		return
 	for d: Dictionary in g.disciples:
-		if (valley.figs["d%d" % d.id].position - Vector2(0, 28)).distance_to(c) < 20:
+		if valley.figs.has("d%d" % d.id) and (valley.figs["d%d" % d.id].position - Vector2(0, 28)).distance_to(c) < 20:
 			sfx.play("tap")
 			hud.open_disciple(d.id)
 			return

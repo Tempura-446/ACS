@@ -65,7 +65,7 @@ func _memory() -> void:
 	if not g.line and not g.sky and not g.exiles and not g.fallen: h.body.add_child(h.lab("Nothing yet. The mountain is young.", 17, Look.MUTED))
 	if g.line:
 		h.body.add_child(h.section("Those who sat here before"))
-		for x: Dictionary in g.line: h.body.add_child(h.row([Portrait.make({"look": x.look, "law": x.law, "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 48), h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("Day %d to day %d. %s" % [int(x.from / Data.DAY) + 1, int(x.to / Data.DAY) + 1, {"age": "Died at %d, in their own bed" % x.age, "aside": "Grows chrysanthemums now", "sky": "Stepped off the altar and did not come down"}[x.how]], 16, Look.MUTED)], 0)], 10))
+		for x: Dictionary in g.line: h.body.add_child(h.row([Portrait.make({"look": x.look, "law": x.law, "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 48), h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("Day %d to day %d. %s" % [int(x.from / Data.DAY) + 1, int(x.to / Data.DAY) + 1, {"age": "Died at %d, in their own bed" % x.age, "fell": "Fell at %d, with a sword in one hand" % x.age, "up": "Stepped off the altar and did not come down", "aside": "Grows chrysanthemums now", "sky": "Stepped off the altar and did not come down"}[x.how]], 16, Look.MUTED)], 0)], 10))
 	if g.sky:
 		h.body.add_child(h.section("Those above"))
 		h.body.add_child(h.lab(", ".join(g.sky.map(func(x: Dictionary) -> String: return x.name)), 17))

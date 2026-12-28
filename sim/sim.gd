@@ -174,8 +174,19 @@ static func valley_sky(g: Dictionary) -> String:
 	return "rain" if roll < (32 if s == "Spring" else 18) else "clear"
 
 ## One day is a day, however the sentence was put together.
+const COUNTED := "day|hour|trial|hopeful|year|piece|time|stone|point|flag|thing|prisoner|place|pill|hand|building|attacker|seat|mark|beast|step|stage|prayer|pillar|other|lesson|journey|chapter|camp|breath|art|wound|wedding|weapon|tile|stroke|stop|stall|spell|sleeve|sign|shrine|sheet|second|scrap|room|recipe|rank|raid|quarrel|pot|peak|page|order|offering|mission|miracle|land|herb|hearer|guest|friendship|favour|evening|clue|charm|broom|bout|bed|attack|realm|disciple|contest|friend|scar|core|wave|pupil|lot|gathering"
+static var _many: RegEx
+static var _one: RegEx
 static func plain(text: String) -> String:
-	return text.replace(" 1 days", " 1 day").replace(" 1 trials", " 1 trial").replace(" 1 hopefuls", " 1 hopeful")
+	if not text.contains("1 "): return text
+	if not _many: _many = RegEx.create_from_string("(?<![\\w.,/+-])(1 (?:(?:more|spirit|new|torn|secret|young|small|close|lasting|beast) )?(?:%s))s\\b" % COUNTED)
+	return _many.sub(text, "$1", true)
+
+## The other way round, for whoever only knows the sentence with many of them.
+static func plural(text: String) -> String:
+	if not text.contains("1 "): return text
+	if not _one: _one = RegEx.create_from_string("(?<![\\w.,/+-])(1 (?:(?:more|spirit|new|torn|secret|young|small|close|lasting|beast) )?(?:%s))\\b" % COUNTED)
+	return _one.sub(text, "$1s", true)
 
 static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1

@@ -18,9 +18,14 @@ static func describe(d: Dictionary, g := {}) -> String:
 	if d.task.is_empty(): return "Thinking"
 	var doing: String = Myself.HANDS[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
-	if "%s" in doing: doing = doing % (Person.find(g, d.task.with).get("name", "a friend").get_slice(" ", 1) if g else "a friend")
+	if "%s" in doing: doing = doing % _whom(g, d.task.with)
 	if d.task.kind == "visit": doing = "Visiting %s" % Data.WONDERS[d.task.wonder].name.to_lower()
 	return doing if d.task.path.is_empty() else "%s (on the way)" % doing
+
+## The other one in what somebody does, or just a friend when they have left meanwhile.
+static func _whom(g: Dictionary, id: int) -> String:
+	var o := Person.find(g, id) if g else {}
+	return Lives.short(o) if o else "a friend"
 
 static func room(g: Dictionary, id: int) -> Dictionary:
 	for r: Dictionary in g.rooms:

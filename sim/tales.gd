@@ -287,7 +287,8 @@ static func sects_for(g: Dictionary, id: String) -> Array:
 
 ## Fills in who and where, then opens the story, or sends a visitor walking in to bring it.
 static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
-	if ids.is_empty(): return
+	# A tale needs somebody at home to happen to.
+	if ids.is_empty() or present(g, e).is_empty(): return
 	# Whatever has been told least comes next, so nothing comes round again while something else is waiting.
 	var least: int = ids.reduce(func(v: int, x: String) -> int: return mini(v, g.told.get(x, 0)), 9999)
 	var fresh_ids := ids.filter(func(x: String) -> bool: return x != g.last_event and g.told.get(x, 0) <= least)
@@ -296,7 +297,6 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	g.told[e.id] = g.told.get(e.id, 0) + 1
 	var t: Dictionary = LIST[e.id]
 	var party: Array = present(g, e)
-	if party.is_empty(): return
 	if e.has("trip"): party = party.duplicate()
 	party.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	var who: Dictionary = _find(g, e.who) if e.has("who") else Rng.pick(g, party)

@@ -523,3 +523,37 @@ func test_the_library_page() -> void:
 	hud.open_disciple(d.id)
 	hud.close_sheet()
 	_cleanup_hud(pack)
+
+func test_the_polish_of_1_0_2() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# The rim of a card answers to the finger as well.
+	var card := hud._card(hud.lab("A card"), func() -> void: pass)
+	card.size = Vector2(300, 60)
+	hud.add_child(card)
+	card.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	var b: Button = card.get_children().filter(func(c: Node) -> bool: return c is Button)[0]
+	eq(b.size, card.size, "the whole card can be pressed")
+	hud.remove_child(card)
+	card.free()
+	# A letter of commission does not keep somebody who has left.
+	hud.board.draft = {"kind": "duel", "what": 987654, "n": 1, "pay": 2, "item": {}}
+	for k: String in Board.KINDS:
+		if Board.KINDS[k].ask != "person": continue
+		hud.board.compose(-1, k)
+		hud.board.draft.what = 987654
+		hud._fill() if hud.has_method("_fill") else hud.board._compose_body()
+		ok(hud.board._choices(k).any(func(c: Array) -> bool: return c[0] == hud.board.draft.what), "%s names somebody who is here" % k)
+	hud.close_sheet()
+	# Those who fell have their place among the masters.
+	g.line = [{"name": "Yun Test", "look": g.me.look, "law": "", "from": 0, "to": 10, "how": "fell", "age": 40}, {"name": "Yun Next", "look": g.me.look, "law": "", "from": 10, "to": 20, "how": "up", "age": 90}]
+	hud.me.tab = "Memory"
+	hud.me.show()
+	var said: Array[String] = []
+	_find_texts(hud, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("Yun Test")), "the fallen master is remembered")
+	hud.close_sheet()
+	g.plan = Combat.PLANS.keys()[0]
+	ok(not Combat.sign_text(g).contains("{"), "the signs before a raid are written out")
+	_cleanup_hud(pack)
