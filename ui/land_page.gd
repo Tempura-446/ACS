@@ -25,6 +25,9 @@ func _body() -> void:
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.body.add_child(c)
 	h.body.add_child(h._card(h.col([h.lab("Home", 19, Look.GOLD, true), h.lab("%d buildings, %d people" % [g.rooms.size() - Wide.peaks(g).reduce(func(v: int, k: Dictionary) -> int: return v + houses(g, k), 0), g.disciples.size()], 16, Look.MUTED)], 2), func() -> void: go(Vector2(World.center(g)))))
+	if Slope.lay(g):
+		var l: Array = Slope.LAYS[Slope.lay(g)]
+		h.body.add_child(h._card(h.col([h.lab(l[0], 19, Look.GOLD, true), h.lab(l[2], 16, Look.MUTED)], 2), func() -> void: go(Vector2(World.center(g)))))
 	for k: Dictionary in Wide.peaks(g):
 		var n := houses(g, k)
 		h.body.add_child(h._card(h.col([h.row([h.lab(k.name, 19, Look.TEXT, true), h.lab(Wide.LANDS[k.land][0], 16, Look.GOLD, true, false)]), h.lab(Wide.LANDS[k.land][1], 16, Look.MUTED),
@@ -40,6 +43,7 @@ class Chart extends Control:
 	var went: Callable
 	static var _tex: ImageTexture
 	static var _of := PackedByteArray()
+	static var _tall := PackedByteArray()
 
 	func _ready() -> void: tooltip_text = ""
 
@@ -53,8 +57,10 @@ class Chart extends Control:
 			if Rect2(0, 0, g.w, g.h).has_point(p): went.call(p)
 
 	func _paint() -> void:
-		if _tex and is_same(_of, g.terrain): return
+		var tall: PackedByteArray = g.get("high", PackedByteArray())
+		if _tex and is_same(_of, g.terrain) and is_same(_tall, tall): return
 		_of = g.terrain
+		_tall = tall
 		var bytes := PackedByteArray()
 		bytes.resize(g.w * g.h * 3)
 		var wood := {}
@@ -63,6 +69,7 @@ class Chart extends Control:
 			var c: Color = KIND[g.terrain[i]]
 			if wood.has(i): c = Color("4c6e3c")
 			elif g.terrain[i] == World.GRASS: c = c.lerp(Color("d9cf8a"), g.vein[i] * 0.45)
+			if tall and tall[i]: c = c.lightened(tall[i] * 0.13) if i + g.w >= tall.size() or tall[i + g.w] >= tall[i] else c.darkened(0.3)
 			bytes[i * 3] = c.r8
 			bytes[i * 3 + 1] = c.g8
 			bytes[i * 3 + 2] = c.b8

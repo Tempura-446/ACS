@@ -67,6 +67,7 @@ static func generate(g: Dictionary) -> void:
 	forget()
 	_scatter(g, c)
 	Wide.grow(g)
+	Slope.lay_out(g)
 
 ## The ground has changed under us.
 static func forget() -> void: _for = -1
@@ -187,9 +188,12 @@ static func _prepare(g: Dictionary) -> void:
 		if g.terrain[i] != GRASS:
 			_astar.set_point_solid(Vector2i(i % g.w, i / g.w))
 	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
-	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
 	for p: Vector2i in Roads.of(g).get("trail", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.trail)
 	for p: Vector2i in g.get("floors", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED))
+	if g.get("high", PackedByteArray()):
+		for p: Vector2i in g.stairs: _astar.set_point_weight_scale(p, Slope.STEP)
+		for p: Vector2i in Slope.edges(g): _astar.set_point_weight_scale(p, Slope.CLIMB)
+	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
 	# On the mountains of others the middle can be a lake or a cliff. The road up lies south of it.
 	var from := center(g)
 	while at(g, from.x, from.y) != GRASS and from.y < g.h - 1: from.y += 1
@@ -244,7 +248,7 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
-	return ""
+	return Slope.problem(g, rect)
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:
 	return g.rooms.any(func(r: Dictionary) -> bool: return room_rect(r).has_point(p))
@@ -256,4 +260,7 @@ static func room_rect(r: Dictionary) -> Rect2i:
 static func pace(g: Dictionary, pos: Vector2) -> float:
 	var p := Vector2i(pos.round())
 	if g.walls.has(p): return 0.25
+	if g.get("high", PackedByteArray()):
+		if g.stairs.has(p): return 1.0 / Slope.STEP
+		if Slope.edge(g, p): return 0.25
 	return Roads.pace(g, p)

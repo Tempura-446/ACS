@@ -38,6 +38,7 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	if _has(g, r, r.y - 4, r.y - 1, World.WATER):
 		why.append(["Water at its back (north)", -6])
 
+	why.append_array(Slope.why(g, r))
 	var near := 0
 	var mine := Rect2i(r.x, r.y, d.w, d.h).grow(3)
 	for o: Dictionary in g.rooms:

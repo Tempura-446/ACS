@@ -84,6 +84,7 @@ static func upgrade(g: Dictionary) -> void:
 	Precinct.fresh(g)
 	Draft.fresh(g)
 	Goods.fresh(g)
+	Slope.fresh(g)
 	Roads.fresh(g)
 	Afoot.fresh(g)
 	Bazaar.fresh(g)
@@ -407,9 +408,13 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
 	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
 	if Data.DECOR.has(tool) or tool.begins_with("flag_") or tool in ["pillar", "unpillar"]: rect = Rect2i(b, Vector2i.ZERO)
+	var axis := World.center(g).x * 2
+	if Slope.TOOLS.has(tool):
+		var them := Slope.plan(g, tool, rect)
+		if mirror: for p: Vector2i in Slope.plan(g, tool, Rect2i(Vector2i(axis - rect.end.x, rect.position.y), rect.size)): if p not in them: them.append(p)
+		return them
 	var out: Array[Vector2i] = []
 	var seen := {}
-	var axis := World.center(g).x * 2
 	for y in range(rect.position.y, rect.end.y + 1):
 		for x in range(rect.position.x, rect.end.x + 1):
 			if tool == "wall" and x > rect.position.x and x < rect.end.x and y > rect.position.y and y < rect.end.y: continue
@@ -426,7 +431,7 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	if tool == "unpillar": return not Aegis.at(g, p).is_empty() and not g.enemies
 	if tool == "pillar": return Aegis.problem(g, p) == ""
-	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
+	if tool == "erase": return g.stairs.has(p) or g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
 	if not Flags.at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return false
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
@@ -442,6 +447,7 @@ static func plan_cost(tool: String, n: int) -> Dictionary:
 		var each := {}
 		for res: String in Flags.COST: each[res] = Flags.COST[res] * n
 		return each
+	if Slope.TOOLS.has(tool): return Slope.cost(tool, n)
 	if tool == "wall": return {"stone": ceili(n / float(Data.WALL_PER))}
 	if Data.FLOORS.has(tool): return {Data.FLOORS[tool].res: ceili(n / float(Data.FLOORS[tool].per))}
 	var cost: Dictionary = Data.DECOR[tool].cost.duplicate()
@@ -451,6 +457,11 @@ static func plan_cost(tool: String, n: int) -> Dictionary:
 static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	var cost := plan_cost(tool, tiles.size())
 	if tiles.is_empty() or not can_afford(g, cost): return false
+	if Slope.TOOLS.has(tool):
+		if not Slope.paint(g, tool, tiles): return false
+		pay(g, cost)
+		if tool == "stream": for n: Dictionary in g.nodes.duplicate(): if Vector2i(n.x, n.y) in tiles: _clear_node(g, n)
+		return true
 	pay(g, cost)
 	var hit := {}
 	for p in tiles: hit[p] = true
@@ -460,8 +471,7 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	for p in tiles:
 		match tool:
 			"erase":
-				g.floors.erase(p)
-				g.walls.erase(p)
+				if not g.floors.erase(p) and not g.walls.erase(p): g.stairs.erase(p)
 				g.decor.erase(decor_at(g, p))
 				Flags.remove(g, Flags.at(g, p))
 			"pillar": Aegis.plant(g, p)

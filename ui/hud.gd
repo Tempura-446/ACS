@@ -1003,6 +1003,7 @@ func show_build() -> void:
 			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
@@ -1970,6 +1971,7 @@ func start_paint(tool: String) -> void:
 	var names := {"wall": "Wall", "erase": "Remove"}
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
+	for t: String in Slope.TOOLS: names[t] = Slope.TOOLS[t].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
 	if tool.begins_with("shift_") or tool.begins_with("kept_"):
 		_note = lab("", 16, Look.MUTED)
@@ -2067,6 +2069,7 @@ func paint_note() -> void:
 		return
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
 	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
+	elif Slope.TOOLS.has(main.tool): hint = Slope.TOOLS[main.tool].hint
 	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
 	var cost: Dictionary = Sim.plan_cost(main.tool, maxi(1, n)) if main.tool != "gate" else ({} if g.ways.gate else Roads.gate_cost(g))
 	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]

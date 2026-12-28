@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.5.0`)
+## Latest Release (`v1.6.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.5.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.5.0/Cloudroot-1.5.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.5.0/Cloudroot-1.5.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.6.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.6.0/Cloudroot-1.6.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.6.0/Cloudroot-1.6.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.6.0, slopes and water 依山傍水**: The ground has height. Every new valley lies in one of four ways, and you can raise terraces, cut stairs, bridge the river and lead a stream to a door. High places are quiet and clear in Qi, and a long way to carry things.
 - **v1.5.0, goods on the way 物流**: See where everybody's hours go. Storehouses with a larder bring the store and a meal to the far end of a sect, ox carts fetch what lies beside the ways, and a workshop with its material at hand works faster. Nobody needs an order.
 - **v1.4.0, planning mode 蓝图**: Time stands still while you draw. Lay out ways, courts and buildings for nothing, compare two drawings, and let the builders follow in your order. One button puts an old sect in order, court by court.
 - **v1.3.0, courts 院落**: Draw a court, give it a purpose, and see it from far away. Buildings of one kind strengthen each other inside, noise and smoke stay outside, and a court rises as a whole. One button carries in what belongs there.

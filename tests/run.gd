@@ -12317,3 +12317,165 @@ func test_relay_roads() -> void:
 	g.erase("relay")
 	Sim.upgrade(g)
 	eq(g.relay.beasts.size(), 0, "a save from before has none yet")
+
+# --- slopes and water (1.6) ---
+
+## An open, level field round home, with a river along its south.
+func _field(seed_: int) -> Dictionary:
+	var g := Sim.new_game(seed_, "Test")
+	var c := World.center(g)
+	var t: PackedByteArray = g.terrain.duplicate()
+	for y in range(-18, 19): for x in range(-18, 19): t[(c.y + y) * g.w + c.x + x] = World.WATER if y in [12, 13] and x < 16 else World.GRASS
+	g.terrain = t
+	g.high = PackedByteArray()
+	g.stairs = {}
+	g.nodes = []
+	g.wonders = []
+	g.goal = 20
+	g.edit_n += 1
+	for k: String in ["stone", "wood"]: g.stock[k] = 3000
+	return g
+
+func _shape(g: Dictionary, tool: String, a: Vector2i, b: Vector2i) -> int:
+	var c := World.center(g)
+	var p := Sim.plan(g, tool, c + a, c + b, false)
+	return p.size() if Sim.paint(g, tool, p) else 0
+
+func test_slope_lays() -> void:
+	var kinds := {}
+	for s in 10:
+		var g := Sim.new_game(s, "Test")
+		var c := World.center(g)
+		kinds[g.lay] = true
+		if s < 2: ok(g.high == Sim.new_game(s, "Test").high, "the same seed gives the same heights")
+		ok(Slope.level(g, Rect2i(c - Vector2i(9, 7), Vector2i(18, 14))) and Slope.at(g, c) == 0, "seed %d: home stands on level ground" % s)
+		var steep := 0
+		for i in g.high.size() - int(g.w): if absi(g.high[i] - g.high[i + int(g.w)]) > 1 or i % int(g.w) and absi(g.high[i] - g.high[i - 1]) > 1: steep += 1
+		eq(steep, 0, "seed %d: never more than one level at once" % s)
+		for p: Vector2i in g.stairs: ok(Slope.down(g, p) != Vector2i.ZERO and World.reachable(g, p.x, p.y), "seed %d: stairs lead down" % s)
+	eq(kinds.size(), Slope.LAYS.size(), "ten valleys show every way the land can lie")
+
+func test_slope_terrace() -> void:
+	var g := _field(3)
+	var c := World.center(g)
+	var before: int = g.stock.stone
+	eq(_shape(g, "raise", Vector2i(-6, -10), Vector2i(5, -3)), 96, "a terrace of 12 by 8")
+	eq(g.stock.stone, before - 48, "paid for in stone")
+	ok(World.place_problem(g, "hall", c.x - 2, c.y - 8) == "", "a hall fits on top")
+	eq(World.place_problem(g, "hall", c.x - 6, c.y - 8), "The ground is not level here", "but not on its edge")
+	eq(_shape(g, "raise", Vector2i(-6, -10), Vector2i(5, -3)), 60, "the second level keeps a step free all round")
+	eq(Slope.at(g, c + Vector2i(0, -6)), 2, "two up")
+	var to := c + Vector2i(0, -7)
+	var cost := func() -> float: return World.path(g, Vector2(c), to).reduce(func(v: float, p: Vector2i) -> float: return v + 1.0 / World.pace(g, Vector2(p)), 0.0)
+	var hard: float = cost.call()
+	eq(_shape(g, "stairs", Vector2i(0, -3), Vector2i(0, -3)) + _shape(g, "stairs", Vector2i(0, -4), Vector2i(0, -4)), 2, "stairs up both walls")
+	ok(cost.call() < hard * 0.7, "stairs save most of the climb (%.1f, before %.1f)" % [cost.call(), hard])
+	_shape(g, "lower", Vector2i(-6, -10), Vector2i(5, -3))
+	_shape(g, "lower", Vector2i(-6, -10), Vector2i(5, -3))
+	ok(Slope.at(g, to) == 0 and g.stairs.is_empty(), "taken down again, and the stairs with it")
+
+func test_slope_steady() -> void:
+	var g := _field(4)
+	var c := World.center(g)
+	g.rooms = [{"id": 900, "type": "hall", "mat": "timber", "x": c.x, "y": c.y - 6, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}]
+	var s := World.room_rect(g.rooms[0])
+	_shape(g, "raise", Vector2i(1, -10), Vector2i(8, -2))
+	ok(Slope.level(g, s), "a house is never left half up a wall")
+	eq(Slope.at(g, s.position), 0, "the part under it stayed down")
+	_shape(g, "raise", Vector2i(-6, -12), Vector2i(10, 2))
+	ok(Slope.level(g, s) and Slope.at(g, s.position) == 1, "all of it raised at once, house and all")
+	_shape(g, "lower", s.position - c, s.position - c)
+	ok(Slope.level(g, s) and Slope.at(g, s.position) == 1, "nobody digs its corner away")
+
+func test_slope_good_for() -> void:
+	var g := _field(5)
+	var c := World.center(g)
+	g.vein.fill(0.0)
+	var hall := {"id": -2, "type": "hall", "mat": "timber", "x": c.x, "y": c.y - 7}
+	var shed := hall.merged({"type": "treasury"}, true)
+	var was: int = FengShui.score(g, hall).score
+	var shed_was: int = FengShui.score(g, shed).score
+	_shape(g, "raise", Vector2i(-6, -11), Vector2i(8, -1))
+	eq(FengShui.score(g, hall).score, was + Slope.LIFT, "a meditation hall gains by height")
+	eq(FengShui.score(g, shed).score, shed_was, "a treasury does not")
+	var low := {"id": -2, "type": "treasury", "mat": "timber", "x": c.x, "y": c.y}
+	ok(FengShui.score(g, low).why.any(func(w: Array) -> bool: return w[1] == Slope.BACKED), "a terrace wall is a mountain at one's back")
+	# The hammering stays below.
+	hall.id = 901
+	hall.done = true
+	var forge := {"id": 902, "type": "forge", "mat": "timber", "x": c.x, "y": c.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}
+	hall.y = c.y - 4
+	g.rooms = [hall, forge]
+	ok(Slope.above(g, hall, forge) and Precinct.quarrels(g).is_empty(), "nobody up there hears the forge")
+	g.high = PackedByteArray()
+	g.edit_n += 1
+	eq(Precinct.quarrels(g).size(), 1, "on the flat they do")
+
+func test_slope_water() -> void:
+	var g := _field(6)
+	var c := World.center(g)
+	eq(_shape(g, "stream", Vector2i(5, 2), Vector2i(5, 8)), 0, "water comes from somewhere")
+	eq(_shape(g, "stream", Vector2i(5, 4), Vector2i(5, 11)), 8, "led up from the river")
+	ok(World.at(g, c.x + 5, c.y + 4) == World.WATER and not World.reachable(g, c.x + 5, c.y + 6), "it is water")
+	var hall := {"id": -2, "type": "hall", "mat": "timber", "x": c.x + 4, "y": c.y}
+	ok(FengShui.score(g, hall).why.any(func(w: Array) -> bool: return w[0] == "Water at its front (south)"), "and counts as water before a door")
+	var far := World.path(g, Vector2(c + Vector2i(8, 11)), c + Vector2i(2, 11)).size()
+	eq(_shape(g, "span", Vector2i(5, 10), Vector2i(5, 10)), 1, "a bridge")
+	ok(World.path(g, Vector2(c + Vector2i(8, 11)), c + Vector2i(2, 11)).size() < far, "is the shorter way")
+	_shape(g, "fill", Vector2i(5, 10), Vector2i(5, 10))
+	eq(World.at(g, c.x + 5, c.y + 10), World.WATER, "without the bridge the water is back")
+	_shape(g, "fill", Vector2i(5, 4), Vector2i(5, 11))
+	ok(World.at(g, c.x + 5, c.y + 6) == World.GRASS and g.streams.is_empty(), "and filled in it is dry land")
+	eq(_shape(g, "fill", Vector2i(0, 12), Vector2i(3, 13)), 0, "nobody fills in the river itself")
+
+func test_slope_not_cut_off() -> void:
+	var g := _field(7)
+	var c := World.center(g)
+	var t: PackedByteArray = g.terrain.duplicate()
+	for y in range(-18, 19): for x in range(-18, 19): if absi(x) == 18 or y in [-18, 18]: t[(c.y + y) * g.w + c.x + x] = World.ROCK
+	g.terrain = t
+	g.edit_n += 1
+	g.rooms = [{"id": 900, "type": "field", "mat": "timber", "x": c.x + 12, "y": c.y - 6, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0}]
+	var stone: int = g.stock.wood
+	eq(_shape(g, "stream", Vector2i(8, -17), Vector2i(8, 11)), 0, "a stream that would cut a house off is not dug")
+	eq(g.stock.wood, stone, "and costs nothing")
+	ok(World.reachable(g, c.x + 12, c.y - 6), "the house can still be reached")
+
+func test_slope_old_save() -> void:
+	var g := _field(8)
+	for k: String in ["high", "stairs", "spans", "streams", "lay"]: g.erase(k)
+	Sim.upgrade(g)
+	ok(g.high.is_empty() and Slope.lay(g) == "", "an older valley stays as flat as it was")
+	ok(_shape(g, "raise", Vector2i(-4, -8), Vector2i(4, -2)) > 0, "and can be built up")
+	var high: PackedByteArray = g.high
+	War.aside(g, [], {"terrain": g.terrain}, "", {})
+	ok(g.high.is_empty(), "their mountain does not have our heights")
+	War.restore(g)
+	ok(is_same(g.high, high) or g.high == high, "ours are there when we come home")
+
+func test_slope_picking() -> void:
+	var g := _field(9)
+	var c := World.center(g)
+	_shape(g, "raise", Vector2i(-6, -10), Vector2i(5, -3))
+	_shape(g, "raise", Vector2i(-6, -10), Vector2i(5, -3))
+	_shape(g, "stairs", Vector2i(0, -3), Vector2i(0, -3))
+	Art.high = g.high
+	Art.across = g.w
+	Art.ramps = {c + Vector2i(0, -3): Vector2i.DOWN}
+	for y in range(-9, 6): for x in range(-9, 9):
+		var p := c + Vector2i(x, y)
+		if Slope.edge(g, p) or Slope.at(g, p) == 0 and y < -8: continue
+		var mid := Vector2(p) + Vector2(0.5, 0.5)
+		# What lies close behind a terrace is hidden by it.
+		if Slope.at(g, p) == 0 and (Slope.at(g, p + Vector2i.ONE) or Slope.at(g, p + Vector2i.DOWN) or Slope.at(g, p + Vector2i.RIGHT)): continue
+		eq(Vector2i(Art.ground_at(Art.iso(mid)).floor()), p, "a tap finds the tile it is on")
+	Art.high = PackedByteArray()
+	eq(Art.iso(Vector2(3, 5)), Art.ISO * (Vector2(3, 5) * Art.T), "flat land is drawn as it always was")
+
+func test_slope_plans() -> void:
+	for s in 4:
+		var g := Sim.new_game(s, "Test")
+		g.goal = 20
+		Layout.choose(g, "axis")
+		ok(Layout.empty(g).size() > 5, "seed %d, %s: the plan finds room (%d outlines)" % [s, g.lay, Layout.empty(g).size()])
+		for o: Dictionary in Layout.outlines(g, "axis", Layout.mid(g)): ok(Slope.level(g, Layout.rect(o)), "seed %d: every outline lies on level ground" % s)

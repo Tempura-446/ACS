@@ -243,6 +243,11 @@ func _grounds() -> void:
 	var sig := "%d %d %s" % [g.edit_n, g.rooms.size(), g.rooms.map(func(r: Dictionary) -> bool: return r.done)]
 	if sig == _grounds_sig: return
 	_grounds_sig = sig
+	Art.high = g.get("high", PackedByteArray())
+	Art.across = g.w
+	Art.ramps = {}
+	for p: Vector2i in g.get("stairs", {}): Art.ramps[p] = Slope.down(g, p)
+	_heights()
 	_bridges = find_bridges(g)
 	lush.resize(g.w * g.h)
 	lush.fill(0.0)
@@ -275,6 +280,17 @@ func _grounds() -> void:
 	(ground.material as ShaderMaterial).set_shader_parameter("map", ImageTexture.create_from_image(img))
 	_regrow()
 	tiles.queue_redraw()
+
+## Tells the ground how high each tile is, and where there are stairs.
+func _heights() -> void:
+	var mat := ground.material as ShaderMaterial
+	mat.set_shader_parameter("tallest", 0 if Art.high.is_empty() else int(Array(Art.high).max()))
+	if Art.high.is_empty(): return
+	var b := PackedByteArray()
+	b.resize(Art.high.size() * 2)
+	for i in Art.high.size(): b[i * 2] = Art.high[i]
+	for p: Vector2i in Art.ramps: b[(p.y * Art.across + p.x) * 2 + 1] = [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP].find(Art.ramps[p]) + 1
+	mat.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(Art.across, Art.high.size() / Art.across, false, Image.FORMAT_RG8, b)))
 
 var _base := PackedByteArray()
 var _base_of := PackedByteArray()
@@ -333,7 +349,7 @@ func _draw_tiles() -> void:
 		var o := Vector2(p)
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if World.at(g, p.x + e[0].x, p.y + e[0].y) == World.WATER:
-				tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("4d3624"), 2.4)
+				tiles.draw_line(Art.on_level(o + e[1], Art.stands(p)), Art.on_level(o + e[2], Art.stands(p)), Color("4d3624"), 2.4)
 	if Precinct.home(g):
 		for c: Dictionary in g.courts:
 			var s := Precinct.inner(c)
@@ -350,7 +366,7 @@ func _draw_tiles() -> void:
 		var o := Vector2(p)
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if g.floors.get(p + e[0], "") == g.floors[p]: continue
-			tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("d9a94e") if g.floors[p] == "carpet" else Color("2a1c18"), 2)
+			tiles.draw_line(Art.on_level(o + e[1], Art.stands(p)), Art.on_level(o + e[2], Art.stands(p)), Color("d9a94e") if g.floors[p] == "carpet" else Color("2a1c18"), 2)
 
 func _joins(p: Vector2i) -> int:
 	return int(g.walls.has(p + Vector2i.UP)) + int(g.walls.has(p + Vector2i.LEFT)) * 2 + int(g.walls.has(p + Vector2i.DOWN)) * 4 + int(g.walls.has(p + Vector2i.RIGHT)) * 8
@@ -1403,4 +1419,5 @@ func outline_at(tile: Vector2i) -> Dictionary:
 	return {}
 
 func _diamond(at: Vector2, size: Vector2) -> PackedVector2Array:
-	return PackedVector2Array([Art.iso(at), Art.iso(at + Vector2(size.x, 0)), Art.iso(at + size), Art.iso(at + Vector2(0, size.y)), Art.iso(at)])
+	var h := Art.stands(Vector2i((at + Vector2(0.01, 0.01)).floor()))
+	return PackedVector2Array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y), at].map(func(p: Vector2) -> Vector2: return Art.on_level(p, h)))

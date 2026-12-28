@@ -17,7 +17,7 @@ const WAYS := {
 }
 const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night", "crane": "path", "ink": "gate", "silk": "path", "night": "night", "scale": "gate", "maw": "gate"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
-const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
+const HOME := ["w", "h", "terrain", "high", "stairs", "spans", "streams", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
 const MAT := {"wood": "timber", "fire": "brick", "earth": "stone", "metal": "bronze", "water": "jade"}
 const SIGN := {"wood": "blossom", "fire": "brazier", "earth": "lion", "metal": "pagoda", "water": "basin"}
 
@@ -420,6 +420,7 @@ static func aside(g: Dictionary, who: Array, land: Dictionary, sect: String, mor
 	keep.merge(more)
 	for k: String in HOME: keep[k] = g[k]
 	g.away = keep
+	g.merge({"high": PackedByteArray(), "stairs": {}, "spans": {}, "streams": {}}, true)
 	g.merge(land, true)
 	g.edit_n += 1
 	g.merge({"disciples": who, "enemies": [], "band": {"kind": "war", "seen": true, "next": 0, "waves": 0}, "raiding": true, "raid_kind": "rival" if sect else "beast", "raid_sect": sect, "raid_ends": g.time + LAST, "plan": "", "array": 0.0, "foretold": false}, true)

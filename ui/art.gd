@@ -21,7 +21,36 @@ static func poly(ci: CanvasItem, pts: Array, col: Color, line := Color.TRANSPARE
 const ISO := Transform2D(Vector2(1, 0.5), Vector2(-1, 0.5), Vector2.ZERO)
 
 static func iso(tile: Vector2) -> Vector2:
-	return ISO * (tile * T)
+	return ISO * (tile * T) - Vector2(0, lift(tile) * RISE) if high else ISO * (tile * T)
+
+const RISE := 20.0  ## one terrace, in pixels
+## The heights of the land that is on show (see Slope). Everything that asks where a tile is on the screen is lifted with it.
+static var high := PackedByteArray()
+static var across := 0
+static var ramps := {}  ## {tile with stairs: the way down}
+
+static func stands(p: Vector2i) -> int:
+	return high[p.y * across + p.x] if high and p.x >= 0 and p.y >= 0 and p.x < across and p.y * across + p.x < high.size() else 0
+
+## How many terraces up. Half way down the stairs it is half of one.
+static func lift(tile: Vector2) -> float:
+	var p := Vector2i(tile.floor())
+	var h := float(stands(p))
+	if h == 0 or not ramps.has(p): return h
+	var d: Vector2i = ramps[p]
+	var u := tile - Vector2(p)
+	return h - (u.x if d.x > 0 else (1 - u.x if d.x < 0 else (u.y if d.y > 0 else 1 - u.y)))
+
+## The same place with the height given: for corners, which lie between tiles.
+static func on_level(tile: Vector2, h: float) -> Vector2: return ISO * (tile * T) - Vector2(0, h * RISE)
+
+## What piece of ground is seen at this point of the picture.
+static func ground_at(at: Vector2) -> Vector2:
+	if high:
+		for h in range(3, 0, -1):
+			var t := ISO.affine_inverse() * (at + Vector2(0, h * RISE)) / T
+			if stands(Vector2i(t.floor())) >= h: return t
+	return ISO.affine_inverse() * at / T
 
 const SPRITES := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "stump",
 	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",

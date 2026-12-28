@@ -9,6 +9,10 @@ uniform vec4 season_w = vec4(1.0, 0.0, 0.0, 0.0); // spring, summer, autumn, win
 uniform vec2 center_tile = vec2(48.0, 48.0);
 uniform float cloudy = 0.0; // 1 in the upper realm, where what would be water is drifting cloud
 
+uniform sampler2D heights : filter_nearest; // r level, g which way the stairs lead down (1 south, 2 east, 3 west, 4 north)
+uniform int tallest = 0;
+const float RISE = 20.0; // as Art.RISE
+
 float speck(vec2 p) { vec2 w = mod(p, 256.0); return fract(sin(dot(w, vec2(12.9898, 78.233))) * 43758.5453); }
 
 void fragment() {
@@ -16,6 +20,33 @@ void fragment() {
 	vec2 q = UV * tiles;
 	vec2 px = floor(vec2(q.x - q.y, (q.x + q.y) * 0.5) * 32.0) + 0.5;
 	vec2 t = vec2(px.y / 32.0 + px.x / 64.0, px.y / 32.0 - px.x / 64.0);
+	// Terraces: whatever is tallest hides what lies behind it. `wall` is how far down its face this pixel is, 0 on level ground.
+	float wall = 0.0;
+	float side = 0.0;
+	float up = 0.0;
+	float steps_ = 0.0;
+	for (int l = min(tallest, 3); l > 0; l--) {
+		float reach = float(l) * RISE / 32.0;
+		vec2 h = texture(heights, (floor(t + reach) + 0.5) / tiles).rg * 255.0;
+		if (h.r > float(l) - 0.5) { t += reach; up = float(l); steps_ = h.g; break; }
+		bool hit = false;
+		for (int k = 1; k <= 5; k++) {
+			float d = reach - float(k) / 5.0 * RISE / 32.0;
+			vec2 p = t + d;
+			h = texture(heights, (floor(p) + 0.5) / tiles).rg * 255.0;
+			if (h.r > float(l) - 0.5) {
+				vec2 was = fract(p);
+				side = was.x > was.y ? 1.0 : 0.0;
+				wall = float(k) / 5.0;
+				up = float(l);
+				steps_ = h.g;
+				t = p;
+				hit = true;
+				break;
+			}
+		}
+		if (hit) break;
+	}
 	float n = texture(grain, t * 0.035).r;
 	float o = texture(grain, t * 0.052 + 0.41).r;
 	float f = texture(grain, t * 0.22).r;
@@ -109,6 +140,33 @@ void fragment() {
 	vec3 crown_col = mix(mix(vec3(0.44, 0.54, 0.34), vec3(0.64, 0.54, 0.35), season_w.z), vec3(0.89, 0.93, 0.96), season_w.w);
 	crag = mix(crag, crown_col, (1.0 - smoothstep(0.46, 0.54, above)) * 0.85);
 	col = mix(col, crag, rock);
+
+	if (up > 0.5) {
+		vec2 in_ = fract(t);
+		if (wall > 0.0) {
+			// Dressed stone in courses, darker on the side away from the light.
+			float along = (side > 0.5 ? px.x + px.y * 0.0 : px.x) / 16.0;
+			float course = floor(px.y / 5.0 + (side > 0.5 ? px.x : -px.x) * 0.1);
+			float joint = step(0.90, fract(along + 0.5 * mod(course, 2.0)));
+			vec3 stone = mix(vec3(0.47, 0.44, 0.38), vec3(0.62, 0.67, 0.73), season_w.w * 0.5) * (0.84 + 0.22 * speck(vec2(floor(along + 0.5 * mod(course, 2.0)), course)));
+			stone *= (side > 0.5 ? 0.72 : 1.0) * (1.0 - joint * 0.35) * mix(1.05, 0.72, wall);
+			col = stone;
+		} else {
+			// A kerb along the edge.
+			float south = texture(heights, (floor(t) + vec2(0.5, 1.5)) / tiles).r * 255.0;
+			float east = texture(heights, (floor(t) + vec2(1.5, 0.5)) / tiles).r * 255.0;
+			float west = texture(heights, (floor(t) + vec2(-0.5, 0.5)) / tiles).r * 255.0;
+			float north = texture(heights, (floor(t) + vec2(0.5, -0.5)) / tiles).r * 255.0;
+			float k = max(max(step(0.86, in_.y) * step(south, up - 0.5), step(0.86, in_.x) * step(east, up - 0.5)), max(step(in_.x, 0.10) * step(west, up - 0.5), step(in_.y, 0.10) * step(north, up - 0.5)));
+			if (steps_ < 0.5) col = mix(col, vec3(0.70, 0.67, 0.58) * (0.9 + s * 0.12), k);
+			col *= 1.0 + up * 0.03;
+		}
+		if (steps_ > 0.5) {
+			float go = steps_ < 1.5 ? in_.y : (steps_ < 2.5 ? in_.x : (steps_ < 3.5 ? 1.0 - in_.x : 1.0 - in_.y));
+			float tread = fract(go * 5.0);
+			col = mix(vec3(0.66, 0.63, 0.55), vec3(0.36, 0.33, 0.29), step(0.72, tread)) * (0.92 + s * 0.12) * (1.0 - wall * 0.25);
+		}
+	}
 
 	// Feng Shui dragon-vein sight: serene blue-ink wash with glowing gold-and-jade currents.
 	if (sight > 0.0) {
