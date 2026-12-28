@@ -167,8 +167,8 @@ static func spot(form: String, i: int, n: int, way: Vector2) -> Vector2:
 	if n <= one: return place(form, i, n, way)
 	var many := ceili(n / float(one))
 	var k := i / one
-	var room: Vector2 = {"crane": Vector2(16, 5.5), "snake": Vector2(19, 3.4), "geese": Vector2(16, 6), "three": Vector2(3.4, 3.4), "maze": Vector2(9.6, 5.4), "duck": Vector2(4.6, 9), "two": Vector2(7, 7),
-		"five": Vector2(8.6, 8.6), "four": Vector2(8.6, 8.6), "eight": Vector2(6.6, 6.6), "dipper": Vector2(8.6, 4), "nine": Vector2(5.2, 5.2), "stars": Vector2(14.5, 14.5), "gates": Vector2(9, 9), "blood": Vector2(9.4, 9.4)}.get(form, Vector2(8.5, 6.5))
+	var room: Vector2 = {"crane": Vector2(16, 2.6), "snake": Vector2(19, 3.4), "geese": Vector2(16, 6), "three": Vector2(3.4, 3.4), "maze": Vector2(9.6, 5.4), "duck": Vector2(4.6, 9), "two": Vector2(7, 7),
+		"five": Vector2(8.6, 8.6), "four": Vector2(8.6, 8.6), "eight": Vector2(6.6, 6.6), "dipper": Vector2(8.6, 4), "nine": Vector2(5.2, 5.2), "stars": Vector2(14.5, 14.5), "gates": Vector2(9, 9), "blood": Vector2(8.4, 8.4)}.get(form, Vector2(8.5, 6.5))
 	# Wide enough that the whole is about as broad as it is deep.
 	var wide := clampi(roundi(sqrt(many * room.y / room.x)), 1, many)
 	if form in ["dipper", "three", "duck"]: wide = clampi(wide + 1, 1, many)

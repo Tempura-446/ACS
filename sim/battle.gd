@@ -242,7 +242,7 @@ static func _joint(g: Dictionary, side: String) -> void:
 	var us := standing(g, foe)
 	if us.size() < 3: return
 	var lead := leads(us)
-	var near: Array = (g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and not Spells.hidden(g, d)) if foe else g.enemies).filter(func(x: Dictionary) -> bool: return x.pos.distance_to(lead.pos) < 9)
+	var near: Array = (g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and not Spells.hidden(g, d)) if foe else g.enemies).filter(func(x: Dictionary) -> bool: return x.pos.distance_to(lead.pos) < 9 or us.any(func(u: Dictionary) -> bool: return u.pos.distance_to(x.pos) < 5))
 	if near.is_empty(): return
 	var first: Callable = func(x: Dictionary) -> float: return x.pos.distance_to(lead.pos) - (4.0 if x.get("captain", false) or foe and x.id == b.foe.get("mark", -1) else 0.0)
 	near.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return first.call(x) < first.call(y))
