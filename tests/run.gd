@@ -4033,7 +4033,9 @@ func test_war_tally() -> void:
 	g.enemies = []
 	Combat._won(g)
 	eq([g.feud.score, g.feud.ask], [2, "terms"], "two ahead, and they talk")
-	ok(not War.options({"event": {"sect": "reed", "tale": "terms"}, "sects": g.sects, "feud": g.feud, "region": g.region, "treasures": g.treasures, "stock": g.stock, "battle": g.battle, "disciples": g.disciples, "peak": {}, "rooms": g.rooms}).any(func(o: Array) -> bool: return o[0] in ["bow", "end"]), "but keep their gate")
+	var asked := g.duplicate(true)
+	asked.event = {"sect": "reed", "tale": "terms"}
+	ok(not War.options(asked).any(func(o: Array) -> bool: return o[0] in ["bow", "end"]), "but keep their gate")
 	eq(War.cause(g, "reed"), "They declared this war", "and it was theirs")
 	g.feud.merge({"score": -1, "ask": ""}, true)
 	War.tally(g, "reed", -1)
