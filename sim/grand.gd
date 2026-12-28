@@ -170,7 +170,7 @@ static func tick(g: Dictionary) -> void:
 		var f := _fig(g, side)
 		if side == "us":
 			var r: int = g.grand.rank
-			if g.battle.foe.get("fled", false): return lower(g, side, "They are leaving")
+			if g.battle.foe.get("fled", false) or g.enemies.all(func(e: Dictionary) -> bool: return e.aim == "away"): return lower(g, side, "They are leaving")
 			if (g.time - x.since) % Data.HOUR == Data.HOUR - 1:
 				if g.stock.spirit < RUN[r - 1]: return lower(g, side, "The last spirit stone has turned to dust")
 				Market.spend(g, "Formations", RUN[r - 1])
