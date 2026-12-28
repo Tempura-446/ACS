@@ -9,8 +9,10 @@ static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
 
 const SLEEP := ["dorm", "long"]  ## where people sleep
 
+## The beds we have. A house that is only being carried elsewhere keeps its beds: nobody is turned away for the sake of half a day.
 static func beds(g: Dictionary) -> int:
-	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(g.rooms, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
+	var up: Array = g.rooms.map(func(r: Dictionary) -> Dictionary: return r if not r.has("moved") else r.merged({"done": true}, true))
+	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(up, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
 
 ## The first weeks, when everything is new.
 static func young(g: Dictionary) -> bool: return g.time < 20 * Data.DAY

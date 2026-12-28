@@ -11941,7 +11941,9 @@ func test_draft_one_roof() -> void:
 	var b := stand(g, "dorm", s.position + Vector2i(5, 1))
 	var c := stand(g, "library", s.position + Vector2i(9, 1))
 	for r: Dictionary in [a, b, c]: Draft.add_move(g, r.id, r.x, r.y + 5)
+	var beds := Events.beds(g)
 	Draft.start(g, true)
+	eq(Events.beds(g), beds, "a house on its way keeps its beds, so newcomers are not turned away")
 	eq([a.done, b.done, c.done], [false, true, false], "one sleeping house at a time, but the library need not wait")
 	a.done = true
 	Draft.hourly(g)
