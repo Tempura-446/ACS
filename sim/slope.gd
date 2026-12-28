@@ -136,15 +136,21 @@ static func lay_out(g: Dictionary) -> void:
 	_flights(g, Vector2(mid))
 	g.edit_n += 1
 
+## The numbers of all tiles that are not on the valley floor. None of them lies at the border of the map.
+static func _tall(h: PackedByteArray) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for i in h.size(): if h[i]: out.append(i)
+	return out
+
 ## Water lies at the bottom, and nowhere does the ground rise by more than one level at once.
 static func _soften(g: Dictionary, h: PackedByteArray) -> void:
 	var w: int = g.w
-	for i in h.size(): if g.terrain[i] == World.WATER: h[i] = 0
+	var tall := _tall(h)
+	for i in tall: if g.terrain[i] == World.WATER: h[i] = 0
 	var again := true
 	while again:
 		again = false
-		for y in range(1, int(g.h) - 1): for x in range(1, w - 1):
-			var i := y * w + x
+		for i in tall:
 			if h[i] == 0: continue
 			var least := mini(mini(h[i - 1], h[i + 1]), mini(h[i - w], h[i + w]))
 			if h[i] > least + 1:
@@ -178,9 +184,10 @@ static func _brooks(g: Dictionary, c: RandomNumberGenerator, mid: Vector2i) -> v
 static func _flights(g: Dictionary, home: Vector2) -> void:
 	var h: PackedByteArray = g.high
 	var w: int = g.w
+	var tall := _tall(h)
 	for l in range(1, MOST + 1):
 		var seen := {}
-		for i in h.size():
+		for i in tall:
 			if h[i] < l or seen.has(i): continue
 			var queue := PackedInt32Array([i])
 			seen[i] = true
