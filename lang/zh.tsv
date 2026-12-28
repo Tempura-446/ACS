@@ -13004,3 +13004,42 @@ Somebody is still at work on it	还有人在那儿干活
 The harvest has to come in first	得先把庄稼收了
 It would stand in a court's wall	会压着院墙
 Another one like it is being put up first	得等同样的那间先盖好
+Storehouse	货仓
+Things are set down here instead of being carried home, and there is a larder, so that nobody crosses the mountain for a meal. Workshops close to it have their material at hand, and two ox carts can stand beside it.	东西就近入仓，不必再背回山上。仓里备着干粮，吃口饭也不用翻过半座山。左近的工坊取料方便，仓旁还能停两辆牛车。
+Something from the larder	吃了口仓里的干粮
+A long walk for a warm meal	为一口热饭走了老远
+Fetching what lies out there	去取外头堆着的东西
+it lies out there and somebody has to fetch it	东西还堆在外头，总得有人去取
+room for %d ox carts	可停牛车%d辆
+Goods on the way 物流	物流
+Goods on the way	物流
+See the goods on the way	查看物流
+Nobody needs an order here. Whoever cuts or harvests something carries it to the nearest store. Short ways between beds, kitchen, stores and work are worth more than many hands.	这里不用你下令。谁砍了柴、收了谷，自会送进最近的仓房。床铺、膳房、仓房、工坊离得近，比多添人手更管用。
+Where the hours go	工夫都花在哪了
+Nobody has counted yet. Ask again tomorrow.	还没人算过，明日再来问。
+Of ten waking hours, people spend %.1f on their feet, going from one thing to another.	众人醒着的时候，十成里有%.1f成在赶路。
+To bed	回房歇息
+To the kitchen	去膳房
+To the trees and rocks	去砍柴采石
+Fetching heaps	去取堆放的东西
+To the fields	下田
+To the building sites	去工地
+To the halls	去静修
+Here and there	四处走动
+Workshops	工坊
+No workshop yet.	还没有工坊。
+Storehouses 货仓	货仓
+We have %d. Things are set down there instead of being carried home.	现有%d座。东西就近入仓，不必再背回山上。
+None yet. Things are set down there instead of being carried home.	还没有货仓。有了它，东西就近入仓，不必再背回山上。
+Build one where it helps most	在最用得上的地方建一座
+Everything lies close to a store. Another one would hardly help.	处处离仓房都近，再添一座也没什么用。
+Ox carts 牛车	牛车
+Far from the stores, but beside a paved way, things are left lying for the cart. One trip saves seven on foot.	离仓房远、又靠着石路的地方，东西先堆在路边，等牛车来拉。跑一趟车，顶人走七趟。
+Carts: %d of %d. Lying out there now: %d. Brought in so far: %d.	牛车%d辆，最多可停%d辆。外头还堆着%d，至今拉回%d。
+Buy a cart and an ox, %s	置办一辆牛车，%s
+Nearest store: %d steps. Work goes %s.	最近的仓房在%d步外，活计%s。
+%d%% faster	快%d%%
+%d%% slower	慢%d%%
+at its usual pace	照常
+An ox needs a storehouse to stand beside	牛车得有货仓才停得下
+Every storehouse has its carts	各处货仓的车位都满了
