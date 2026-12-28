@@ -428,6 +428,7 @@ func _lay() -> void:
 		if Draft.erase(g, valley.paint_plan) if tool == "erase" else Draft.add_way(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
 	elif valley.paint_plan:
 		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
+		elif tool == "stream" and Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size())): hud.toast("The water would cut a building off. Leave a way across.", "bad")
 		else: hud.toast("Not enough materials for that many tiles", "bad")
 	valley.paint_plan.clear()
 	valley._slow = 0

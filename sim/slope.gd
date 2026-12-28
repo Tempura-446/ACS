@@ -122,7 +122,7 @@ static func lay_out(g: Dictionary) -> void:
 			"steps": if absf(v.x) + n < 32: u = (-v.y - 19 + n) / 8.0
 			"bluff": if v.y + n > -15 and v.y + n < 9: u = (v.x * side - 18 + n) / 8.0
 			"mesa": u = (17 - Vector2(x, y).distance_to(top) + n) / 5.0
-		if u > 0: h[y * int(g.w) + x] = clampi(int(ceilf(u)), 0, MOST)
+		if u > 0 and Vector2(v.x / 16.0, v.y / 13.0).length() > 1: h[y * int(g.w) + x] = clampi(int(ceilf(u)), 0, MOST)
 	# The peaks of the high terrace and of the hills stand on a level of their own.
 	for o: Dictionary in g.get("peaks", []):
 		if o.land not in ["terrace", "hills"]: continue

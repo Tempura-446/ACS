@@ -337,6 +337,9 @@ What others do, and what we take from it:
 - **Claude**: the ground gets height: terraces, stairs, retaining walls, cliffs one builds against, bridges, a stream one can lead through a court. High places are quiet and rich in Qi, and far to carry to.
 - **Gemini**: cliffs, waterfalls, stairs, water in motion, mist below the upper terraces.
 - **Done when**: two maps call for two different sects, and the upper court is somewhere one wants to send people.
+- **Built** in 1.6.0 (`sim/slope.gd`; `g.high` holds a level from 0 to 3 for every tile, `Art.iso` lifts whatever stands there, `Art.ground_at` finds the tile under a finger, and `ui/ground.gdshader`
+  draws walls, kerbs and stairs, for Gemini to redraw). New valleys lie in one of four ways. In 8 of 12 valleys the best ground for a meditation hall within 40 steps is now on a height, for a treasury in 3.
+  Older valleys stay flat until their master raises something.
 
 ### 1.7, defence by layout 山门防务
 

@@ -3,7 +3,7 @@ class_name UiKit
 ## room/paint categorization, Wu Xing material synergy, ghost nudging, and disciple cycling.
 
 const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds"]
-const PAINT_CATS := ["Floors", "Walls", "Decor", "Land"]
+const PAINT_CATS := ["Floors", "Walls", "Decor", "Slopes"]
 
 const ROOM_CAT := {
 	"dorm": "Living", "long": "Living", "field": "Living", "kitchen": "Living", "garden": "Living",
@@ -75,14 +75,14 @@ static func paint_tools_for(cat: String) -> Array[String]:
 			out.append("wall")
 		"Decor":
 			for o: String in Data.DECOR: out.append(o)
-		"Land":
+		"Slopes":
 			for t: String in Slope.TOOLS: out.append(t)
 	return out
 
 static func paint_category_of(tool: String) -> String:
 	if tool == "wall": return "Walls"
 	if Data.DECOR.has(tool): return "Decor"
-	if Slope.TOOLS.has(tool): return "Land"
+	if Slope.TOOLS.has(tool): return "Slopes"
 	return "Floors"
 
 ## Exact Wu Xing material-to-room Feng Shui delta (+20 feeds, +14 matches, -20 stifles, -6 drains, 0 neutral).
