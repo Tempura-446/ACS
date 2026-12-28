@@ -47,6 +47,11 @@ func _list() -> void:
 		h.body.add_child(h.col(parts, 4))
 
 func found(kind: String, s: Rect2i) -> void:
+	if h.draft.on:
+		var drawn := Draft.add_court(g, kind, s)
+		if drawn: h.draft.pick(drawn.id)
+		else: h.toast(Precinct.problem(Draft.seen(g), s), "bad")
+		return
 	var c := Precinct.make(g, kind, s)
 	if c.is_empty():
 		h.toast(Precinct.problem(g, s), "bad")

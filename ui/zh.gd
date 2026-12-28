@@ -227,7 +227,7 @@ static func _look(s: String, depth: int) -> Array:
 		# "Praise someone 嘉奖" would say it twice. A pet's name and what it is are two things.
 		var named := s.left(-tail.length() - 1)
 		if depth == 0 and tail.length() > 1 and head[0].length() < 6 and _low.has(named.to_lower()) and named not in PETS: return [tail, 0]
-		if head[1] == 0: return [head[0] if head[0].contains(tail) else tail if head[0][0] == tail[0] else head[0] + " " + tail, 0]
+		if head[1] == 0 and head[0] != "": return [head[0] if head[0].contains(tail) else tail if head[0][0] == tail[0] else head[0] + " " + tail, 0]
 	# The same at the end of a sentence.
 	if s.length() > 2 and s.ends_with(".") and _han(s[-2]):
 		var head := _find(s.left(-1), depth + 1)

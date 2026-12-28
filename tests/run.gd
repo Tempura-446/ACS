@@ -11835,6 +11835,160 @@ func test_court_around() -> void:
 	eq(Precinct.propose(g, "craft"), Rect2i(), "and that is that")
 	ok(Precinct.problem(g, Rect2i(r.position + Vector2i(3, -4), Vector2i(8, 9))) != "", "a wall never runs through a building")
 
+func test_draft_drawn() -> void:
+	var x := court_game(71)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	Draft.forget()
+	var stock: Dictionary = g.stock.duplicate()
+	var rooms: int = g.rooms.size()
+	var c := Draft.add_court(g, "study", s)
+	ok(not c.is_empty(), "a court can be drawn")
+	for t: String in ["hall", "library", "hall"]:
+		var it := Draft.add_in(g, Draft.number(c), t, "timber")
+		ok(not it.is_empty() and Draft.rect(c).grow(-1).encloses(Draft.rect(it)), "the %s finds its place in it" % t)
+	eq(g.stock, stock, "and it costs nothing")
+	ok(g.rooms.size() == rooms and g.courts.is_empty() and g.walls.is_empty(), "the ground is as it was")
+	ok(Draft.sound(g), "everything drawn could be built")
+	var v := Draft.seen(g)
+	eq(Draft.worth(v).rooms, rooms + 3, "but one sees the sect as it will be")
+	eq(Precinct.own(v, v.courts[0]).size(), 3, "with the halls in their court")
+	ok(Draft.room_problem(g, "dorm", s.position.x, s.position.y + 3) != "", "no building is drawn into the wall")
+	var lib: Dictionary = Draft.items(g)[2]
+	ok(Draft.room_problem(g, "dorm", lib.x, lib.y) != "", "nor on top of another")
+	ok(Draft.cost(g).stone > 0 and Draft.cost(g).wood > 0, "the cost is added up")
+	var cheap: Dictionary = Draft.cost(g)
+	Draft.shift(g, lib.id, lib.x, lib.y, "jade")
+	ok(Draft.cost(g) != cheap and Draft.seen(g).rooms[-2].mat == "jade", "drawn in jade it costs something else")
+	Draft.undo(g)
+	eq(Draft.cost(g), cheap, "and undone it does not")
+	lib = Draft.find(g, lib.id)
+	c = Draft.find(g, c.id)
+	ok(Draft.shift(g, c.id, c.x + 1, c.y) or Draft.shift(g, c.id, c.x - 1, c.y) or Draft.shift(g, c.id, c.x, c.y + 1), "a court moves on the paper")
+	ok(Draft.rect(Draft.find(g, c.id)).grow(-1).encloses(Draft.rect(Draft.find(g, lib.id))), "and takes along what is in it")
+	for i in 5: ok(Draft.undo(g), "undo %d" % i)
+	ok(Draft.items(g).is_empty() and not Draft.undo(g), "until the paper is empty again")
+
+func test_draft_built() -> void:
+	var x := court_game(72)
+	var g: Dictionary = x[0]
+	Draft.forget()
+	var c := Draft.add_court(g, "study", x[1])
+	for t: String in ["hall", "library", "hall"]: Draft.add_in(g, Draft.number(c), t, "timber")
+	var gate := Precinct._gate(Draft.seen(g), x[1])
+	Draft.add_way(g, "gravel", range(3).map(func(i: int) -> Vector2i: return gate + Precinct._out(x[1], gate) * (i + 1)))
+	eq(Draft.items(g).size(), 5, "a court, three halls and a way")
+	g.stock.stone = 0
+	Draft.start(g, true)
+	eq(g.courts.size(), 0, "without stone nothing begins")
+	ok(Foresight.target(g, "stone") >= Draft.cost_of(g, Draft.items(g)[0]).stone, "but it is gathered")
+	g.stock.stone = 9000
+	Draft.hourly(g)
+	ok(g.courts.size() == 1 and g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).size() == Draft.AHEAD, "then the court and the first two halls are begun, and no more")
+	for i in 6:
+		for r: Dictionary in g.rooms: r.done = true
+		Draft.hourly(g)
+	ok(Draft.items(g).is_empty() and not g.draft.on, "until all of it stands")
+	eq(Precinct.own(g, g.courts[0]).size(), 3, "where it was drawn")
+	var back: Dictionary = SaveGame._check(bytes_to_var(var_to_bytes(g)))
+	ok(back.has("draft"), "the paper is saved")
+	back.erase("draft")
+	eq(SaveGame._check(back).draft.sheets.size(), 2, "an old save gets two empty sheets")
+
+func test_draft_moves() -> void:
+	var x := court_game(73)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	Draft.forget()
+	var a := stand(g, "dorm", s.position + Vector2i(1, 1))
+	var b := stand(g, "hall", s.position + Vector2i(6, 1))
+	ok(Draft.add_move(g, a.id, s.position.x + 1, s.position.y + 6), "a building that stands can be drawn elsewhere")
+	ok(Draft.add_move(g, b.id, s.position.x + 1, s.position.y + 1), "and another into its old place")
+	eq(Vector2i(a.x, a.y), s.position + Vector2i(1, 1), "so far on paper only")
+	Draft.first(g, Draft.items(g)[1].id)
+	eq(Draft.blocked(g, Draft.items(g)[0]) != "", true, "the second has to wait for the first")
+	Draft.start(g, true)
+	for i in 4:
+		for r: Dictionary in g.rooms: r.done = true
+		Draft.hourly(g)
+	eq([Vector2i(a.x, a.y), Vector2i(b.x, b.y)], [s.position + Vector2i(1, 6), s.position + Vector2i(1, 1)], "and does")
+	g.draft.at = 1
+	Draft.forget()
+	Draft.add_move(g, a.id, s.position.x + 8, s.position.y + 6)
+	Draft.add_move(g, a.id, a.x, a.y)
+	ok(Draft.items(g).is_empty(), "drawn back to where it stands, the wish is gone")
+	Draft.add_move(g, a.id, s.position.x + 8, s.position.y + 6)
+	g.rooms.erase(a)
+	g.edit_n += 1
+	Draft.seen(g)
+	Draft.start(g, true)
+	ok(not g.draft.on and Draft.items(g).is_empty(), "a building that is gone is not carried anywhere")
+
+func test_court_wall_stays() -> void:
+	var x := court_game(76)
+	var g: Dictionary = x[0]
+	Precinct.make(g, "study", x[1])
+	for t: String in ["dorm", "forge", "field", "kitchen"]:
+		var p := Sim.suggest(g, t, "timber")
+		ok(not Precinct.in_wall(g, Rect2i(p, Vector2i(Data.ROOMS[t].w, Data.ROOMS[t].h))), "no %s is suggested in the wall" % t)
+		ok(not Precinct.rect(g.courts[0]).has_point(p), "nor in a court for study")
+
+func test_draft_one_roof() -> void:
+	var x := court_game(77)
+	var g: Dictionary = x[0]
+	var s: Rect2i = x[1]
+	Draft.forget()
+	var a := stand(g, "dorm", s.position + Vector2i(1, 1))
+	var b := stand(g, "dorm", s.position + Vector2i(5, 1))
+	var c := stand(g, "library", s.position + Vector2i(9, 1))
+	for r: Dictionary in [a, b, c]: Draft.add_move(g, r.id, r.x, r.y + 5)
+	var beds := Events.beds(g)
+	Draft.start(g, true)
+	eq(Events.beds(g), beds, "a house on its way keeps its beds, so newcomers are not turned away")
+	eq([a.done, b.done, c.done], [false, true, false], "one sleeping house at a time, but the library need not wait")
+	a.done = true
+	Draft.hourly(g)
+	ok(not b.done, "the second follows when the first stands")
+
+func test_draft_kept() -> void:
+	var x := court_game(74)
+	var g: Dictionary = x[0]
+	Draft.forget()
+	var c := Draft.add_court(g, "living", Rect2i(x[1].position, Vector2i(12, 10)))
+	Draft.add_in(g, Draft.number(c), "dorm", "timber")
+	Draft.add_in(g, Draft.number(c), "kitchen", "timber")
+	ok(Draft.keep(g, Draft.number(c)), "a court can be kept")
+	var s := Precinct.site(Draft.seen(g), [Vector2i(12, 10)])
+	ok(s.has_area(), "there is ground for another")
+	ok(Draft.keep_problem(g, g.draft.kept[0], Vector2i(c.x, c.y)) != "", "not in the same place")
+	var n: int = Draft.items(g).size()
+	if Draft.keep_problem(g, g.draft.kept[0], s.position) == "":
+		ok(Draft.set_down(g, g.draft.kept[0], s.position), "and set down again")
+		eq(Draft.items(g).size(), 2 * n, "with everything in it")
+		Draft.remove(g, Draft.items(g)[n].id, true)
+		eq(Draft.items(g).size(), n, "and rubbed out with everything in it")
+	Draft.turn(g, 1)
+	ok(Draft.items(g).is_empty(), "the other sheet is still empty")
+	eq(Draft.worth(Draft.seen(g, 0)).courts, 1, "and the first can be looked at beside it")
+
+func test_draft_tidy() -> void:
+	var x := court_game(75)
+	var g: Dictionary = x[0]
+	Draft.forget()
+	var a: Vector2i = x[1].position + Vector2i(1, 1)
+	# Beds, a forge and a furnace all in one heap, as people built it before there were courts.
+	for q: Array in [["dorm", 0, 0], ["forge", 3, 0], ["dorm", 6, 0], ["alchemy", 9, 0], ["dorm", 0, 4], ["kitchen", 3, 4], ["dorm", 6, 4]]: stand(g, q[0], a + Vector2i(q[1], q[2]))
+	var was := Draft.worth(g)
+	ok(was.quarrels > 0, "it is a loud heap (%d)" % was.quarrels)
+	var stock: Dictionary = g.stock.duplicate()
+	var c := Draft.tidy(g)
+	ok(not c.is_empty() and c.kind == "living", "the beds get a court of their own")
+	var now := Draft.worth(Draft.seen(g))
+	ok(now.quarrels < was.quarrels, "it is quieter there (%d)" % now.quarrels)
+	ok(now.luck >= was.luck - 2, "and no worse (%.1f, was %.1f)" % [now.luck, was.luck])
+	eq(g.stock, stock, "on paper it costs nothing")
+	ok(Draft.undo(g) and Draft.items(g).is_empty(), "one step back takes all of it away")
+
 func test_haul() -> void:
 	var g := staffed(71)
 	var d: Dictionary = g.disciples[0]

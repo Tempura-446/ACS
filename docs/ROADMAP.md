@@ -320,6 +320,7 @@ What others do, and what we take from it:
   would move, what it costs, one court at a time.
 - **Gemini**: the look of a drawing on silk, and of a building that is only planned.
 - **Done when**: a court of eight buildings takes under a minute on the phone, and a sect from 1.0 can be put in order without a loss.
+- **Built** in 1.4.0 (`sim/draft.gd`, `ui/draft_page.gd`; plain drawings in `ui/draft_art.gd`: courts, ways, planned buildings, arrows, layers, for Gemini to redraw). A court of eight takes about a dozen taps. Two grown sects of 58 and 81 people, put in order court by court over nine days: feng shui on average from 37 to 39 and from 39 to 43, quarrels from 9 to 0 and to 2, no building and nobody lost, as many newcomers, and the mood as good as in the same sect left alone.
 
 ### 1.5, goods on the way 物流
 

@@ -141,6 +141,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 		if r.progress >= 1:
 			r.progress = 1.0
 			r.done = true
+			r.erase("moved")
 			Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
 	elif r.has("up"):
 		r.up += speed / (units * 10.0 * LONG[grade(r) + 1])
@@ -176,7 +177,9 @@ static func move(g: Dictionary, id: int, x: int, y: int) -> bool:
 	_free(g, r)
 	r.x = x
 	r.y = y
-	if r.done: r.progress = 0.5
+	if r.done:
+		r.progress = 0.5
+		r.moved = true
 	r.done = false
 	r.growth = -1.0
 	for k: String in ["power", "air", "old"]: r.erase(k)

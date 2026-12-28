@@ -62,7 +62,7 @@ static var _for := []
 
 ## The ground as somebody sees it who lays a path: round buildings, along what is paved already, and not through walls.
 static func _ground(g: Dictionary) -> AStarGrid2D:
-	var key := [g.get("edit_n", 0), g.rooms.size(), g.floors.size(), hash(g.terrain), g.rooms.reduce(func(n: int, r: Dictionary) -> int: return n * 31 + r.x * 7 + r.y, 0)]
+	var key := [g.get("edit_n", 0), g.rooms.size(), g.floors.size(), g.walls.size(), g.has("drawn"), hash(g.terrain), g.rooms.reduce(func(n: int, r: Dictionary) -> int: return n * 31 + r.x * 7 + r.y, 0)]
 	if key == _for: return _grid
 	_for = key
 	_grid = AStarGrid2D.new()

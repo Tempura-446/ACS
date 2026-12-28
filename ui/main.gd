@@ -67,6 +67,7 @@ func _ready() -> void:
 	add_child(valley)
 	add_child(cam)
 	hud.main = self
+	valley.paper = hud.draft
 	add_child(hud)
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
@@ -102,6 +103,8 @@ func _open(game: Dictionary) -> void:
 	_dome = -1
 	if game.is_empty(): return
 	g = game
+	hud.draft.on = false
+	Draft.forget()
 	voice.forget()
 	Sects.wake(g)
 	hud.g = g
@@ -224,7 +227,7 @@ func _process(dt: float) -> void:
 		if _away:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
-	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
+	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
 		# Steps that take long are spread over the coming pictures instead of holding one up.
@@ -341,6 +344,10 @@ func _zoom(k: float, at: Vector2) -> void:
 func zoom_step(k: float) -> void:
 	_zoom(k, get_viewport().get_visible_rect().size * 0.5)
 
+func _zoom_to(k: float) -> void:
+	_glide = Vector2.ZERO
+	if cam.zoom.x > k: cam.zoom = Vector2(k, k)
+
 func center_sect() -> void:
 	_glide = Vector2.ZERO
 	cam.zoom = Vector2(1.1, 1.1)
@@ -354,10 +361,42 @@ func center_sect() -> void:
 func show_court(s: Rect2i) -> void:
 	court_rect = s
 	valley.paint_plan = Precinct.ring(s)
-	valley.paint_ok = Precinct.problem(g, s) == ""
+	valley.paint_ok = Precinct.problem(hud.draft.land(), s) == ""
 	hud.paint_note()
 
+var put_no := ""  ## what speaks against setting a court of the drawing down here
+
+## A court of the drawing that is being moved, or a kept one that is being set down, with its middle under the finger.
+func _carry_court(to: Vector2i) -> void:
+	var size := Vector2i.ZERO
+	var n := int(tool.get_slice("_", 1))
+	if tool.begins_with("shift_"):
+		var it := Draft.find(g, n)
+		if it.is_empty(): return
+		size = Vector2i(it.w, it.h)
+	else: size = Vector2i(g.draft.kept[n].w, g.draft.kept[n].h)
+	court_rect = Rect2i(to - size / 2, size)
+	if tool.begins_with("shift_"): put_no = Precinct.problem(Draft.seen(g), court_rect, Draft.VIRTUAL - n)
+	else: put_no = Draft.keep_problem(g, g.draft.kept[n], court_rect.position)
+	valley.paint_plan = Precinct.ring(court_rect)
+	valley.paint_ok = put_no == ""
+	hud.paint_note()
+
+func put_down() -> void:
+	var n := int(tool.get_slice("_", 1))
+	var was := tool
+	var at := court_rect.position
+	hud.cancel_place()
+	if was.begins_with("shift_"):
+		if not Draft.shift(g, n, at.x, at.y): hud.toast("Not everything in it fits there", "bad")
+		hud.draft.pick(n)
+	elif Draft.set_down(g, g.draft.kept[n], at): sfx.play("good", 0.75)
+
 func _plan(to: Vector2i) -> void:
+	if tool.begins_with("shift_") or tool.begins_with("kept_"):
+		aim = to
+		_carry_court(to)
+		return
 	aim = to
 	if tool == "gate":
 		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
@@ -367,8 +406,12 @@ func _plan(to: Vector2i) -> void:
 		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
 		show_court(Rect2i(s.position, s.size + Vector2i.ONE))
 		return
-	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
-	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
+	valley.paint_plan = Sim.plan(hud.draft.land(), tool, _paint_from, to, mirror)
+	if hud.draft.on and tool == "erase":
+		valley.paint_plan.clear()
+		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
+		for y in range(s.position.y, s.end.y + 1): for x in range(s.position.x, s.end.x + 1): valley.paint_plan.append(Vector2i(x, y))
+	valley.paint_ok = hud.draft.on or Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
 	hud.paint_note()
 
 func _lay() -> void:
@@ -377,10 +420,12 @@ func _lay() -> void:
 		if no: hud.toast(no, "bad")
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
-	elif tool.begins_with("court_"):
+	elif tool.begins_with("court_") or tool.begins_with("shift_") or tool.begins_with("kept_"):
 		# The outline stays until somebody says yes to it.
 		hud.paint_note()
 		return
+	elif valley.paint_plan and hud.draft.on:
+		if Draft.erase(g, valley.paint_plan) if tool == "erase" else Draft.add_way(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
 	elif valley.paint_plan:
 		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
 		else: hud.toast("Not enough materials for that many tiles", "bad")
@@ -411,6 +456,9 @@ func _tap(screen: Vector2) -> void:
 		return
 	if casting:
 		hud.spell.fall(w / Art.T)
+		return
+	if hud.draft.on:
+		hud.draft.tap(Vector2i((w / Art.T).floor()))
 		return
 	if Roam.walking(g):
 		_stroll(w, c)

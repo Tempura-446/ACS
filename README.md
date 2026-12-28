@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.3.0`)
+## Latest Release (`v1.4.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.3.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.3.0/Cloudroot-1.3.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.3.0/Cloudroot-1.3.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.4.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.4.0/Cloudroot-1.4.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.4.0/Cloudroot-1.4.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.4.0, planning mode 蓝图**: Time stands still while you draw. Lay out ways, courts and buildings for nothing, compare two drawings, and let the builders follow in your order. One button puts an old sect in order, court by court.
 - **v1.3.0, courts 院落**: Draw a court, give it a purpose, and see it from far away. Buildings of one kind strengthen each other inside, noise and smoke stay outside, and a court rises as a whole. One button carries in what belongs there.
 - **v1.2.0, roads and travel 山道与行旅**: A mountain gate, a main way, and paths to every door. Feet wear trails that one tap paves. Relay stations with cranes that fetch the weary. People ride, drive and fly over the map. Everybody is seen at their work, trees fall, and what is gathered is carried home.
 - **v1.1.0, choices that count 取舍**: Decisions with a price, and most of them come back. Small matters settle themselves. A new sect starts with less, is attacked early, and can be lost. People need a reason to join: our name, a life saved, family, or a scout who found them. And some of those the great sects sent home are only late.
