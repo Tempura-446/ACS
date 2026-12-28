@@ -1062,6 +1062,12 @@ func _effect(x: Dictionary) -> void:
 			burst("ascend", x.pos)
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Four.LIST[x.k].han, "color": Look.EL[Four.LIST[x.k].el].lightened(0.4), "age": -1.0, "size": 34})
 			_rings.append({"pos": _mid(x.pos), "color": Look.EL[Four.LIST[x.k].el], "age": 0.0, "wide": 150.0})
+		"warden", "grand":
+			var el: String = Wardens.LIST[x.k].el if x.kind == "warden" else x.el
+			sound.emit("aegis_strike" if x.kind == "warden" else "gong")
+			burst("ascend", x.pos)
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Wardens.LIST[x.k].han if x.kind == "warden" else x.text, "color": Look.EL[el].lightened(0.4), "age": -1.0, "size": 34})
+			_rings.append({"pos": _mid(x.pos), "color": Look.EL[el], "age": 0.0, "wide": 150.0 if x.kind == "warden" else 420.0})
 		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)

@@ -67,6 +67,7 @@ static func _fill(id: String) -> Array:
 			for k: String in Data.WONDERS: out.append(_e("wonder:" + k, Data.WONDERS[k].name, [_stop(Data.WONDERS[k].desc)]))
 		"battle":
 			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + [Battle.FORMS[k].from, KIND[Battle.FORMS[k].way]], Battle.FORMS[k].han))
+			for k: String in Grand.KINDS: out.append(_e("grand:" + k, Grand.KINDS[k].name, [Grand.KINDS[k].text], Grand.KINDS[k].han, true))
 			for k: String in Flags.PATTERNS: out.append(_e("flag:" + k, Flags.PATTERNS[k].name, [Flags.PATTERNS[k].text, _flags(Flags.PATTERNS[k].get("need", {}))], Flags.PATTERNS[k].han))
 			for el: String in Data.ELS: out.append(_e("el:" + el, Data.EL_NAME[el], [Elements.WHY[el] + ".", "Feeds %s." % Data.EL_NAME[Data.GENERATES[el]].to_lower()], Elements.HAN[el]))
 		"furnace":
@@ -84,6 +85,7 @@ static func _fill(id: String) -> Array:
 		"signs":
 			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
 			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
+			for k: String in Wardens.LIST: out.append(_e("warden:" + k, Wardens.LIST[k].name, [Wardens.LIST[k].text, Wardens.gift_text(k) + "."], Wardens.LIST[k].han, true))
 		"anchors":
 			for k: String in Essence.LEGENDS: out.append(_e("anchor:" + k, Essence.LEGENDS[k].name, [Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + "."], Essence.LEGENDS[k].han))
 			for k: String in Data.ELS: out.append(_e("essence:" + k, Essence.KINDS[k].name, [Essence.KINDS[k].text, "Worn: %s." % Items.stat_text(Essence.stats({"essence": k, "tier": 2, "el": k}, {})).to_lower()], Essence.KINDS[k].han))
@@ -126,6 +128,9 @@ static func around(g: Dictionary) -> Array:
 	for b: Dictionary in Beasts.all(g): if b.get("form", ""): out["beast:" + b.form] = true
 	for c: Dictionary in g.charts.known: out["chart:" + c.kind] = true
 	for e: Dictionary in g.elixirs: if e.has("kind"): out["elixir:" + e.kind] = true
+	for k: String in g.wardens.kept: out["warden:" + k] = true
+	if g.wardens.guest: out["warden:" + g.wardens.guest.k] = true
+	if g.grand.kind: out["grand:" + g.grand.kind] = true
 	return out.keys()
 
 # --- a word on a page ---

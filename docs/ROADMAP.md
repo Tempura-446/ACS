@@ -341,6 +341,9 @@ What others do, and what we take from it:
   draws walls, kerbs and stairs, for Gemini to redraw). New valleys lie in one of four ways. In 8 of 12 valleys the best ground for a meditation hall within 40 steps is now on a height, for a treasury in 3.
   Older valleys stay flat until their master raises something.
 
+- **After it**: 1.6.1 gave everyone in a formation a place of their own and made manuals of them (`sim/zhen.gd`, `sim/forms.gd`). 1.6.2 lets a side stand in several at once (`sim/teams.gd`), adds the last
+  formation of a sect (`sim/grand.gd`) and guardian beasts below the four guardians (`sim/wardens.gd`). For Gemini: pictures of the twelve (`art/pictures/guards/KEY`, 388 by 236) and the look of the last formation in `ui/war_light.gd`.
+
 ### 1.7, defence by layout 山门防务
 
 - **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.

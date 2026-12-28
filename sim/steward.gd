@@ -55,6 +55,7 @@ static func asks(g: Dictionary) -> Array:
 		if party or m.to < 0: add.call("beset%d" % m.id, "%s is beset by bandits" % Afoot.name_of(g, m), -19, [["Send %s, %d%%" % [Region.names(party), Afoot.odds(g, party, m, "guard")], "send"]] if party else [])
 	for x: Dictionary in g.stars.list:
 		if x.known and not x.tried and not Stars.SIGNS[x.id_].good and x.at - g.time < 2 * Data.DAY and Stars.problem(g, x) == "": add.call("sign%d" % x.id, "A bad sign is near: %s" % Stars.SIGNS[x.id_].name, -31)
+	if g.wardens.guest and g.wardens.kept.size() < Wardens.most(g): add.call("warden" + g.wardens.guest.k, "%s watches our gate" % Wardens.LIST[g.wardens.guest.k].name, -40)
 	if Story.open(g) and Story.left(g).size() == 1 and Story.name_problem(g) == "": add.call("story", "We could name the one behind it all", -22)
 	if Cup.open(g) and g.cup.next and Cup.days_left(g) <= 4 and g.cup.who < 0:
 		var top := champion(g)

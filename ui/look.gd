@@ -146,8 +146,9 @@ static func board(bg := LACQUER, pad := 14) -> StyleBoxTexture:
 
 static func theme() -> Theme:
 	var t := Theme.new()
-	# The Latin fonts have no Chinese characters. Each borrows them from a face of its own weight.
-	for f: Array in [[preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-400-normal.woff2")], [preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-700-normal.woff2")], [preload("res://fonts/alegreya-latin-700-normal.woff2"), preload("res://fonts/noto-serif-sc-chinese-simplified-700-normal.woff2")]]: f[0].fallbacks = [f[1]] as Array[Font]
+	# The Latin fonts have no Chinese characters. Each borrows them from a face of its own weight, and
+	# the few that this one lacks from a small one made for the game.
+	for f: Array in [[preload("res://fonts/alegreya-sans-latin-400-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-400-normal.woff2"), preload("res://fonts/more-noto-sans-sc-400.woff2")], [preload("res://fonts/alegreya-sans-latin-700-normal.woff2"), preload("res://fonts/noto-sans-sc-chinese-simplified-700-normal.woff2"), preload("res://fonts/more-noto-sans-sc-700.woff2")], [preload("res://fonts/alegreya-latin-700-normal.woff2"), preload("res://fonts/noto-serif-sc-chinese-simplified-700-normal.woff2"), preload("res://fonts/more-noto-serif-sc-700.woff2")]]: f[0].fallbacks = [f[1], f[2]] as Array[Font]
 	# Every control is first laid out in the engine's own font, before it learns of ours. That one has no Chinese either,
 	# and would look through all fonts of the phone for it, for every single label.
 	for f: Font in [ThemeDB.fallback_font, ThemeDB.get_default_theme().default_font]:

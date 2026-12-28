@@ -253,6 +253,7 @@ static func call_down(g: Dictionary, k: String) -> bool:
 	g.fx.append({"kind": "four", "k": k, "pos": Aegis.heart(g) if k in ["dragon", "tortoise"] else mid})
 	Sim.say(g, "The %s comes down over the mountain. %s." % [LIST[k].name, LIST[k].call], "good")
 	Battle._mark(g, "The %s came" % LIST[k].name)
+	g.battle.came.append({"do": {"dragon": "mend", "bird": "fire", "tiger": "bite", "tortoise": "wall"}[k], "p": 1.0, "name": LIST[k].name})
 	match k:
 		"dragon":
 			for d: Dictionary in g.disciples:

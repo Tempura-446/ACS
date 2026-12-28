@@ -73,8 +73,14 @@ func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 	_seated = {}
 	if fighting:
 		for id: String in figs: if id[0] in ["d", "e"]: spots[id] = figs[id].position
-		for d: Dictionary in Battle.standing(g, false): _seated["d%d" % d.id] = true
-		for e: Dictionary in Battle.standing(g, true): _seated["e%d" % e.id] = true
+		_arrays = []
+		for side: String in ["us", "them"]:
+			var foe := side == "them"
+			for f: Dictionary in Zhen.all(g, side):
+				if not f.up: continue
+				var all := Battle.standing(g, foe, f)
+				_arrays.append([f, all, foe])
+				for x: Dictionary in all: _seated[("e%d" if foe else "d%d") % x.id] = true
 	visible = not live.is_empty()
 	under.visible = _lit.us > 0 or _lit.them > 0
 	if visible: queue_redraw()
@@ -87,6 +93,7 @@ func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 # --- under the figures ---
 
 var _seated := {}
+var _arrays := []  ## [figure, those who stand in it, is it theirs]
 
 func _in(id: String) -> bool: return _seated.has(id)
 
@@ -99,20 +106,20 @@ func _ground() -> void:
 		if box != Rect2():
 			box = box.grow_individual(150, 95, 150, 95)
 			for k in 1 if simple else 2: under.draw_texture_rect(_glow, box, false, Color(0.02, 0.03, 0.09, 0.62 * side[1]))
-	_array(Battle.standing(g, false), "d%d", _lit.us, _was.us, false)
-	_array(Battle.standing(g, true), "e%d", _lit.them, _was.them, true)
+	for a: Array in _arrays: _array(a[0], a[1], "e%d" if a[2] else "d%d", _lit.them if a[2] else _lit.us, a[2])
 
-func _array(all: Array, mark: String, lit: float, form: String, foe: bool) -> void:
-	var f := Zhen.of(g, "them" if foe else "us")
-	if lit <= 0 or all.size() < 3 or form == "" or not f: return
+func _array(f: Dictionary, all: Array, mark: String, lit: float, foe: bool) -> void:
+	var form: String = f.form
+	if lit <= 0 or all.size() < 3: return
 	var here := {}  # person to where they are seen, for those who stand in their place
 	for x: Dictionary in all: if spots.has(mark % x.id): here[x.id] = spots[mark % x.id]
 	if here.size() < 3: return
 	var head := Battle.leads(all)
-	var ready: float = clampf(g.battle.joint.them if foe else g.battle.joint.us, 0, Battle.JOINT) / Battle.JOINT
+	var ready: float = clampf(f.light, 0, Battle.JOINT) / Battle.JOINT
 	var base := THEIRS if foe else Color("35c4ff")
+	if form == "grand": base = Look.EL[Grand.KINDS[Grand.OF_SECT.get(g.raid_sect, ["stars"])[0] if foe else g.grand.kind].el].lerp(base, 0.35 if foe else 0.0).lightened(0.15)
 	# The array turns under the middle of a ring, and under whoever leads a wedge or a pair of wings.
-	_wheel(here.values().reduce(func(v: Vector2, p: Vector2) -> Vector2: return v + p, Vector2.ZERO) / here.size() if Forms.LIST[form].way in ["shell", "wheel"] or not here.has(head.id) else here[head.id], base, lit, ready, form)
+	_wheel(here.values().reduce(func(v: Vector2, p: Vector2) -> Vector2: return v + p, Vector2.ZERO) / here.size() if Forms.info(form).way in ["shell", "wheel"] or not here.has(head.id) else here[head.id], base, lit, ready, form, 4.2 if form == "grand" else 1.0)
 	# A link is there only while both ends of it are held.
 	for l: Array in Zhen.links(form, f.who.size()):
 		if here.has(f.who[l[0]]) and here.has(f.who[l[1]]): _link(here[f.who[l[0]]], here[f.who[l[1]]], base, lit * (0.6 + 0.4 * ready))
@@ -147,8 +154,8 @@ func _link(a: Vector2, b: Vector2, c: Color, lit: float) -> void:
 
 ## The array itself, flat on the ground under the leader: rings, spokes and the eight trigrams, turning. The outer ring
 ## fills as the next joint strike comes closer.
-func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String) -> void:
-	var r := 62.0 * (0.7 + 0.3 * lit)
+func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String, big := 1.0) -> void:
+	var r := 62.0 * (0.7 + 0.3 * lit) * big
 	var flat := Vector2(1, 0.5)
 	under.draw_texture_rect(_glow, Rect2(at - Vector2(r * 1.5, r * 0.75), Vector2(r * 3, r * 1.5)), false, Color(c, 0.3 * lit))
 	for x: Array in [[1.0, 2.0, 0.75], [0.93, 1.0, 0.5], [0.66, 1.4, 0.6], [0.36, 1.0, 0.45]]:
@@ -168,7 +175,7 @@ func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String) -> vo
 			var half := side * r * 0.12
 			if i >> k & 1: under.draw_line(at + (mid - half) * flat, at + (mid + half) * flat, Color(c.lightened(0.3), 0.9 * lit), 1.8, true)
 			else: for s: float in [-1.0, 1.0]: under.draw_line(at + (mid + half * s) * flat, at + (mid + half * s * 0.25) * flat, Color(c.lightened(0.3), 0.9 * lit), 1.8, true)
-	var n: int = {"sword": 3, "three": 3, "blood": 3, "crane": 4, "four": 4, "gates": 4, "geese": 3, "two": 2, "five": 5, "dipper": 7, "eight": 8, "nine": 9}.get(form, 6)
+	var n: int = {"sword": 3, "three": 3, "blood": 3, "crane": 4, "four": 4, "gates": 4, "geese": 3, "two": 2, "five": 5, "dipper": 7, "eight": 8, "nine": 9, "grand": 8}.get(form, 6)
 	for turn in 2 if n != 5 else 1:
 		var pts := PackedVector2Array()
 		for i in n + 1: pts.append(at + Vector2.from_angle(i * TAU / n * (2 if n == 5 else 1) - spin * 1.4 + turn * PI / n) * flat * r * 0.64)
