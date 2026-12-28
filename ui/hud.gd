@@ -2064,7 +2064,7 @@ func paint_note() -> void:
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
 	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
 	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
-	var cost := Sim.plan_cost(main.tool, maxi(1, n))
+	var cost: Dictionary = Sim.plan_cost(main.tool, maxi(1, n)) if main.tool != "gate" else ({} if g.ways.gate else Roads.gate_cost(g))
 	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
 
 func _flag_note() -> void:

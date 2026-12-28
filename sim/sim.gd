@@ -540,7 +540,7 @@ static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 
 	var top := -1e9
 	for y in range(c.y - far, c.y + far + 1):
 		for x in range(c.x - far, c.x + far + 1):
-			if World.place_problem(g, type, x, y, but) or Precinct.in_wall(g, Rect2i(x, y, Data.ROOMS[type].w, Data.ROOMS[type].h)): continue
+			if World.place_problem(g, type, x, y, but) or Precinct.unfit(g, type, Rect2i(x, y, Data.ROOMS[type].w, Data.ROOMS[type].h)): continue
 			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5 + Roads.ease_of(g, type, Vector2i(x, y), but)
 			if s > top:
 				top = s

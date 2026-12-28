@@ -11931,6 +11931,7 @@ func test_court_wall_stays() -> void:
 	for t: String in ["dorm", "forge", "field", "kitchen"]:
 		var p := Sim.suggest(g, t, "timber")
 		ok(not Precinct.in_wall(g, Rect2i(p, Vector2i(Data.ROOMS[t].w, Data.ROOMS[t].h))), "no %s is suggested in the wall" % t)
+		ok(not Precinct.rect(g.courts[0]).has_point(p), "nor in a court for study")
 
 func test_draft_one_roof() -> void:
 	var x := court_game(77)

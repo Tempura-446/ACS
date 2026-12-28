@@ -99,6 +99,11 @@ static func in_wall(g: Dictionary, s: Rect2i) -> bool:
 	for c: Dictionary in g.get("courts", []): if s.intersects(rect(c)) and not inner(c).encloses(s): return true
 	return false
 
+## Is this no place to suggest: in the wall of a court, or in a court that is meant for something else?
+static func unfit(g: Dictionary, type: String, s: Rect2i) -> bool:
+	for c: Dictionary in g.get("courts", []): if s.intersects(rect(c)) and (type not in KINDS[c.kind].types or not inner(c).encloses(s)): return true
+	return false
+
 static func closed(g: Dictionary, c: Dictionary) -> bool:
 	var was: Array = _shut.get(c.id, [])
 	var now := [g.edit_n, g.walls.size(), g.floors.size(), g.has("drawn")]

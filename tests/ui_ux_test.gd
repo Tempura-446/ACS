@@ -567,6 +567,12 @@ func test_the_drawing() -> void:
 		ok(k == "walk" or not hud.draft.dust().is_empty(), "the layer %s shows something" % k)
 	eq(g.stock, stock, "all of it for nothing")
 	hud.draft.leave()
+	for n: int in [0, 1]:
+		g.ways.gate = {} if n == 0 else {"x": 5, "y": 5, "grade": 1}
+		hud.start_paint("gate")
+		ok(is_instance_valid(hud._note) and hud._note.text.contains("Tap where the gate should stand"), "one chooses the place of the gate oneself")
+		hud.cancel_place()
+	g.ways.gate = {}
 	ok(not hud.draft.on and not hud.place.visible and hud.nav.visible, "the drawing is put away")
 	eq(Draft.items(g).size(), 5, "and kept")
 	hud.draft.enter()
