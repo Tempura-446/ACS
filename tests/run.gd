@@ -2512,7 +2512,7 @@ func raid(s: int, hard := 1, sect := "iron") -> Dictionary:
 
 func test_battle() -> void:
 	for a: String in ["sword", "crane", "tortoise"]:
-		eq(Battle.answer(Battle.FORMS[a].beats), a, "each formation is somebody's answer")
+		eq(["sword", "crane", "tortoise"].filter(func(b: String) -> bool: return Battle.beats(a, b)).size(), 1, "each formation is somebody's answer")
 	for o: String in Captain.OUR: ok(Battle.ORDERS.has(o) and Captain.BOOK.has(o), "the captain knows our order " + o)
 	for o: String in Captain.THEIR:
 		ok(Battle.FOE.has(o) and Battle.MEET.has(o), "their order has words and weight: " + o)
@@ -2577,7 +2577,7 @@ func test_battle_memory() -> void:
 	var ready := 0
 	for i in 200:
 		Battle.prepare(g)
-		if g.battle.foe.form == "tortoise" and g.battle.foe.why == "seen": ready += 1
+		if Battle.beats(g.battle.foe.form, "sword") and g.battle.foe.why == "seen": ready += 1
 	ok(ready > 120, "they come prepared for it")
 	g.hard = 0
 	ready = 0
@@ -2633,8 +2633,13 @@ func test_battle_whole() -> void:
 	eq(Battle.usual(g, "reed"), "tortoise", "and is remembered too")
 	# The formation master.
 	g.battle.study = 0.0
-	for i in 40: Battle.study(g, g.disciples[0], 10)
-	eq(g.battle.known.size(), 4, "every formation can be worked out")
+	var wise: Dictionary = g.disciples[0]
+	for i in 200: Battle.study(g, wise, 10)
+	eq(g.battle.known.size(), 1, "without a manual, only a formation master works anything out")
+	wise.job = {"id": "arraymaster"}
+	for i in 200: Battle.study(g, wise, 10)
+	ok(Halls.holders(g, "arraymaster").has(wise), "there is one now")
+	ok(g.battle.known.size() > 5 and g.battle.known.keys().all(func(k: String) -> bool: return Forms.LIST[k].tier <= 2), "who finds the simpler ones alone, and never the great ones")
 
 func test_updates() -> void:
 	for x: Array in [["0.9.1", "0.9.0", true], ["v0.10.0", "0.9.9", true], ["1.0", "0.99.9", true], ["0.9.0", "0.9.0", false], ["0.8.9", "0.9.0", false], ["junk", "0.9.0", false], ["0.9", "0.9.0", false]]:
@@ -3973,7 +3978,7 @@ func test_war_terms() -> void:
 			"tribute": ok(g.stock.spirit > spirit, "they pay")
 			"relic": eq([Relics.entry(g, id).at, g.vault.any(func(it: Dictionary) -> bool: return it.get("unique", "") == id)], ["ours", true], "it is ours")
 			"land": eq(g.region.sites[7].owner, "us", "so is the land")
-			"mercy": ok(g.sects.kite.grudge == 0 and g.battle.known.size() == 2, "forgiven, and taught")
+			"mercy": ok(g.sects.kite.grudge == 0 and g.battle.books.size() == 1 and g.battle.known.size() == 1, "forgiven, and given a manual")
 			"end":
 				eq(g.sects.kite.get("gen", 0), 1, "others live there now")
 				ok(War.foe(g) == "" and Sects.ALL.kite.name != "Kite Pavilion", "with another name")
@@ -4028,7 +4033,9 @@ func test_war_tally() -> void:
 	g.enemies = []
 	Combat._won(g)
 	eq([g.feud.score, g.feud.ask], [2, "terms"], "two ahead, and they talk")
-	ok(not War.options({"event": {"sect": "reed", "tale": "terms"}, "sects": g.sects, "feud": g.feud, "region": g.region, "treasures": g.treasures, "stock": g.stock, "battle": g.battle, "disciples": g.disciples, "peak": {}, "rooms": g.rooms}).any(func(o: Array) -> bool: return o[0] in ["bow", "end"]), "but keep their gate")
+	var asked := g.duplicate(true)
+	asked.event = {"sect": "reed", "tale": "terms"}
+	ok(not War.options(asked).any(func(o: Array) -> bool: return o[0] in ["bow", "end"]), "but keep their gate")
 	eq(War.cause(g, "reed"), "They declared this war", "and it was theirs")
 	g.feud.merge({"score": -1, "ask": ""}, true)
 	War.tally(g, "reed", -1)
@@ -6240,7 +6247,7 @@ func test_undertakings() -> void:
 
 ## Two lines facing each other, both in a formation.
 func lines(form: String) -> Dictionary:
-	var g := staffed(9, 6, 5)
+	var g := staffed(9, 16, 5)
 	g.goal = 12
 	g.raiding = true
 	g.raid_kind = "rival"
@@ -6255,6 +6262,12 @@ func lines(form: String) -> Dictionary:
 		d.pos = c + Vector2(0, i - 2)
 		d.hp = Person.max_hp(d)
 		d.task = {"kind": "fight", "path": []}
+	# Everybody in their place, on both sides.
+	g.battle.foe = {"form": "sword", "order": "", "fled": false, "acted": true, "next": 1 << 40, "mark": -1, "sure": 100, "said": "sword"}
+	Zhen.tick(g)
+	for side: String in ["us", "them"]: for x: Dictionary in (g.disciples if side == "us" else g.enemies):
+		var p: Variant = Zhen.seat(Zhen.of(g, side), x.id)
+		if p != null: x.pos = p
 	return g
 
 func test_strike_as_one() -> void:
@@ -6262,11 +6275,11 @@ func test_strike_as_one() -> void:
 		var g := lines(form)
 		var hp: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
 		g.battle.now = {"us": form, "them": ""}
-		for i in int(Battle.JOINT) - 1: Battle._joint(g, "us")
+		for i in ceili(Battle.JOINT / maxf(1.0, Forms.gift(form, "gather"))) - 1: Battle._joint(g, "us")
 		ok(not g.fx.any(func(x: Dictionary) -> bool: return x.kind == "joint"), form + " takes time to gather")
 		Battle._joint(g, "us")
 		var fx: Array = g.fx.filter(func(x: Dictionary) -> bool: return x.kind == "joint")
-		ok(fx.size() == 1 and fx[0].to.size() <= Battle.STRIKE[form][1] and not fx[0].foe, form + " strikes as one")
+		ok(fx.size() == 1 and fx[0].to.size() <= Battle.FORMS[form].strike[1] and not fx[0].foe, form + " strikes as one")
 		ok(g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0) < hp and g.battle.joint.us == 0, "and it hurts")
 		# The other side has the same.
 		var ours: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp + d.ward, 0.0)
@@ -6278,23 +6291,6 @@ func test_strike_as_one() -> void:
 		g.battle.now = {"us": "", "them": ""}
 		for i in 30: Battle._joint(g, "us")
 		eq(g.battle.joint.us, 0.0, "a broken line loses what it gathered")
-
-func test_seats() -> void:
-	for form: String in Battle.FORMS:
-		var g := lines(form)
-		g.battle.known[form] = 1.0
-		if Battle.problem(g, form): continue
-		var at: Array = Battle.line(g).map(func(d: Dictionary) -> Vector2: return Battle.seat(g, d, Vector2.RIGHT))
-		for i in at.size(): for j in i: ok(at[i].distance_to(at[j]) > 0.6, "%s: nobody shares a seat" % form)
-		for n in [3, 5, 8]:
-			var spots := []
-			for i in n: spots.append(Vector2.from_angle(i * TAU / n) * 90)
-			var seen := {}
-			for l: Array in WarLight.links(form, spots, 0):
-				ok(l[0] != l[1] and l[0] < n and l[1] < n, form + " joins seats that exist")
-				seen[l[0]] = true
-				seen[l[1]] = true
-			eq(seen.size(), n, form + " leaves nobody out")
 
 ## Somebody else can keep the desk: small things are answered and written down, great ones are not, and it stops when they go.
 func test_aide() -> void:
@@ -10182,16 +10178,15 @@ func test_a_hundred_in_battle() -> void:
 	g.battle.stations = {}
 	var line := Battle.line(g)
 	ok(line.size() > 80, "a great many fight: %d" % line.size())
+	for d: Dictionary in line: d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
+	for i in 5: foe_at(g, Vector2(World.center(g)) + Vector2(9, i - 2), i == 2)
+	g.raiding = true
 	for form: String in ["sword", "crane", "tortoise"]:
 		g.battle.form = form
-		var at: Array = line.map(func(d: Dictionary) -> Vector2: return Battle.seat(g, d, Vector2.RIGHT))
-		ok(at.all(func(p: Vector2) -> bool: return p.length() < 26), "%s keeps everybody near" % form)
-		ok(at[0] != at[1] and at[0] != at[12], "%s gives different places" % form)
-	# Fewer than thirteen stand exactly as they always did.
-	g.disciples = g.disciples.slice(0, 9)
-	g.battle.form = "sword"
-	line = Battle.line(g)
-	if line.size() > 3: ok(Battle.seat(g, line[2], Vector2.RIGHT).is_equal_approx(Vector2.RIGHT * 0.6 - Vector2.RIGHT.orthogonal() * 0.9), "a small sect stands as before")
+		Zhen.tick(g)
+		var f := Zhen.of(g, "us")
+		eq(f.who.size(), Zhen.ours(g).size(), "%s has a place for everyone" % form)
+		ok(line.all(func(d: Dictionary) -> bool: return (Zhen.seat(f, d.id) as Vector2).distance_to(f.at) < 26), "%s keeps everybody near" % form)
 
 func test_a_hundred_arms() -> void:
 	var g := game(11)
@@ -11088,7 +11083,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 62, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 63, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -12479,3 +12474,174 @@ func test_slope_plans() -> void:
 		Layout.choose(g, "axis")
 		ok(Layout.empty(g).size() > 5, "seed %d, %s: the plan finds room (%d outlines)" % [s, g.lay, Layout.empty(g).size()])
 		for o: Dictionary in Layout.outlines(g, "axis", Layout.mid(g)): ok(Slope.level(g, Layout.rect(o)), "seed %d: every outline lies on level ground" % s)
+
+# --- formations with places of their own (1.6.1) ---
+
+func test_zhen_shapes() -> void:
+	for form: String in Battle.FORMS:
+		for n in range(3, 40):
+			var at := []
+			for i in n: at.append(Zhen.spot(form, i, n, Vector2.RIGHT))
+			var near := 99.0
+			for i in n: for j in i: near = minf(near, at[i].distance_to(at[j]))
+			ok(near > 0.9, "%s of %d: everyone has room (%.2f)" % [form, n, near])
+			ok(at.all(func(p: Vector2) -> bool: return p.length() < 26), "%s of %d stays together" % [form, n])
+			var seen := {}
+			for l: Array in Zhen.links(form, n):
+				ok(l[0] != l[1] and l[0] < n and l[1] < n and l[0] >= 0 and l[1] >= 0, "%s of %d links places that exist: %s" % [form, n, l])
+				seen[l[0]] = true
+				seen[l[1]] = true
+			eq(seen.size(), n, "%s of %d leaves nobody out" % [form, n])
+
+func test_zhen_holds() -> void:
+	for form: String in Battle.FORMS:
+		var g := lines(form)
+		if Battle.problem(g, form): continue
+		var c := Vector2(World.center(g))
+		var f := Zhen.of(g, "us")
+		eq(f.who.size(), 9 if g.disciples.size() == 9 else Zhen.ours(g).size(), "%s: a place for each" % form)
+		var places := {}
+		for id: int in f.who: places[Zhen.seat(f, id)] = true
+		eq(places.size(), f.who.size(), "%s: and for nobody else" % form)
+		for e: Dictionary in g.enemies:
+			e.pos += Vector2(8, 0)
+			e.aim = "people"
+			e.max_hp = 9000.0
+			e.hp = 9000.0
+			e.atk = 0.1
+		# Scattered, they find their places again, and keep them while they fight.
+		for d: Dictionary in g.disciples: d.pos = c + Vector2.from_angle(d.id) * 3
+		var held := 0
+		var close := 0
+		for i in 160:
+			Battle.tick(g)
+			for d: Dictionary in g.disciples: if not d.downed: Combat.fight(g, d)
+			for e: Dictionary in g.enemies.duplicate(): Combat._enemy(g, e)
+			g.time += 1
+			if i < 60: continue
+			close += 1
+			held += int(g.battle.now.us == form)
+		ok(held > close * 0.8, "%s holds through the fight (%d of %d)" % [form, held, close])
+		ok(g.enemies.any(func(e: Dictionary) -> bool: return e.hp < e.max_hp), "%s: and they strike from it" % form)
+
+func test_zhen_gap() -> void:
+	var g := lines("sword")
+	var f := Zhen.of(g, "us")
+	var first: int = f.who[0]
+	var last: int = f.who[-1]
+	var second: int = f.who[1]
+	Person.find(g, first).downed = true
+	Zhen.tick(g)
+	eq(Zhen.of(g, "us").who[0], last, "whoever stands last steps into the gap")
+	eq(Zhen.of(g, "us").who[1], second, "and nobody else has to move")
+	Battle.order(g, "back")
+	Zhen.tick(g)
+	ok(Zhen.of(g, "us").is_empty(), "falling back, nobody keeps a line")
+	var head := Battle.chief(g)
+	ok(Zhen.of(g, "them").who.find(head.id) > 0, "their captain does not stand in front")
+	g.battle.erase("figs")
+	Battle.tick(g)
+	ok(g.battle.has("figs"), "a battle saved before this version goes on")
+
+func test_forms_book() -> void:
+	for k: String in Forms.LIST:
+		var f: Dictionary = Forms.LIST[k]
+		ok(Forms.WAY.has(f.way) and Forms.SCHOOL.has(f.school) and f.tier in range(5), "%s has its kind, school and tier" % k)
+		ok(Zh.of(f.name) != "" and f.strike.size() == 3, "%s is whole" % k)
+	# Better tiers are better, whatever the kind.
+	for way: String in Forms.WAY:
+		var last := 0.0
+		for t in 5:
+			var worth: Array = Forms.LIST.values().filter(func(f: Dictionary) -> bool: return f.way == way and f.tier == t).map(func(f: Dictionary) -> float: return f.hit / f.take)
+			if worth.is_empty(): continue
+			ok(worth.min() >= last * 0.93, "%s of tier %d is worth finding" % [way, t])
+			last = maxf(last, worth.max())
+	var pools := {}
+	for i in 30:
+		var g := game(i + 1)
+		eq(g.battle.known.keys(), ["tortoise"], "a new sect knows one")
+		eq(g.battle.pool.size(), Forms.HOLDS.reduce(func(v: int, n: int) -> int: return v + n, 0), "and the world holds this many")
+		for k: String in Forms.ALWAYS: ok(k in g.battle.pool, "%s is in every world" % k)
+		pools[str(g.battle.pool)] = true
+	ok(pools.size() > 10, "worlds differ")
+
+func test_forms_learned() -> void:
+	var g := staffed(4, 8, 5)
+	g.battle.known = {"tortoise": 20.0}
+	var great: String = g.battle.pool.filter(func(k: String) -> bool: return Forms.LIST[k].tier == 3 and k != "blood")[0]
+	Forms.give(g, "sword", "Found")
+	Forms.give(g, great, "Found")
+	ok(not g.battle.known.has("sword") and g.battle.books.has("sword"), "a manual is not yet a formation")
+	for k: String in g.battle.known: ok(k == "tortoise", "nobody can stand in it")
+	g.battle.choose = "sword"
+	Battle.begin(g)
+	ok(g.battle.form != "sword", "not even when told to")
+	g.battle.choose = ""
+	var days := 0
+	while g.battle.books.has("sword") and days < 60:
+		Forms.daily(g)
+		days += 1
+	ok(days > 4 and days < 20, "read of an evening, a simple one takes some days (%d)" % days)
+	ok(g.battle.known.has("sword"), "and then we know it")
+	var was: float = g.battle.books[great]
+	for i in 5: Forms.daily(g)
+	ok(g.battle.books[great] == was and Forms.problem(g, great) != "", "a great one needs a formation master")
+	g.disciples[0].job = {"id": "arraymaster"}
+	for i in 80: if g.battle.books.has(great): Battle.study(g, g.disciples[0], 8)
+	ok(g.battle.known.has(great), "who gets through it")
+	# Ways to a manual.
+	for way: String in Forms.WAYS:
+		var g2 := staffed(5, 6, 5)
+		var got := 0
+		for i in 60:
+			var n: int = g2.battle.books.size()
+			Forms.hook(g2, way)
+			got += g2.battle.books.size() - n
+		ok(got > 0, "manuals are found: %s" % way)
+		ok(not g2.battle.books.has("blood"), "a righteous sect is never handed the bloody one")
+	g.stock.spirit = 100
+	g.battle.ware = {"form": "crane", "price": 14, "until": g.time + 99}
+	ok(Forms.buy(g) and g.battle.books.has("crane") and g.stock.spirit == 86, "one can be bought")
+	g.sects.reed.rel = 10.0
+	g.sects.reed.ally = false
+	ok(not Forms.ask(g, "reed"), "strangers lend nothing")
+	g.sects.reed.rel = 80.0
+	ok(Forms.ask(g, "reed") and not Forms.ask(g, "reed"), "friends can be asked, now and then")
+
+func test_forms_gifts() -> void:
+	# The linked carry part of a wound.
+	var g := lines("snake")
+	g.battle.now = {"us": "snake", "them": ""}
+	var f := Zhen.of(g, "us")
+	var d: Dictionary = Person.find(g, f.who[3])
+	eq(Zhen.beside(g, f, d, Zhen.ours(g)).size(), 2, "two stand beside everyone in the snake")
+	var hp: float = g.disciples.reduce(func(v: float, o: Dictionary) -> float: return v + o.hp, 0.0)
+	var others := 0
+	for i in 20: Combat._hurt(g, d, 6.0)
+	for o: Dictionary in g.disciples: if o != d and o.hp < Person.max_hp(o): others += 1
+	eq(others, 2, "and both feel it")
+	ok(g.disciples.reduce(func(v: float, o: Dictionary) -> float: return v + o.hp, 0.0) < hp, "nothing is lost on the way")
+	# It is the links that do it: out of their place they carry nothing.
+	d.pos += Vector2(9, 9)
+	eq(Zhen.beside(g, f, d, Zhen.ours(g)).size(), 0, "whoever leaves is on their own")
+	# Someone who dies is replaced, and half of them can hold it.
+	g = lines("nine")
+	eq(Zhen.of(g, "us").form, "nine", "nine palaces are drawn")
+	for o: Dictionary in Zhen.ours(g).slice(0, Zhen.ours(g).size() - 5): o.downed = true
+	Zhen.tick(g)
+	eq(Zhen.of(g, "us").get("form", ""), "nine", "five can still hold it")
+	for o: Dictionary in Zhen.ours(g).slice(0, 2): o.downed = true
+	Zhen.tick(g)
+	ok(Zhen.of(g, "us").is_empty(), "three cannot")
+	# Others draw up what suits their strength.
+	g = game(8)
+	g.hard = 1
+	g.sects.iron.power = 20.0
+	eq(Forms.LIST[Forms.of_sect(g, "iron", 9)].tier, 1, "a weak sect, a simple one")
+	var most := 0
+	for s in 12:
+		g = game(s + 1)
+		g.hard = 2
+		g.sects.iron.power = 200.0
+		most = maxi(most, Forms.LIST[Forms.of_sect(g, "iron", 20)].tier)
+	ok(most >= 3, "a great sect, a great one")

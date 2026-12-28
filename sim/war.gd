@@ -225,7 +225,7 @@ static func options(g: Dictionary) -> Array:
 				if Lore.theirs(g, id).any(func(a: int) -> bool: return Lore.missing(g, a)): out.append(["books", "The key to their library", "Every art of their house, whole. They will want it back one day. Relations -15"])
 				if st.power < Sects.my_power(g) * 0.7: out.append(["bow", "They bow to us", "3 spirit stones every four days and two fighters when we need them, for as long as we are clearly stronger. The others like us less"])
 				if st.power < 45: out.append(["end", "Put out their lamps", "The %s ends today. Fame +8, virtue -15, and every other sect remembers it" % name])
-			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they teach us a formation" if _new_form(g, id) else "")])
+			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they give us a formation manual" if _new_form(g, id) else "")])
 	return out
 
 static func view(g: Dictionary) -> Dictionary:
@@ -302,8 +302,8 @@ static func treasure(g: Dictionary, id: String) -> String:
 	return ""
 
 static func _new_form(g: Dictionary, id: String) -> String:
-	var k: String = Sects.ALL[id].get("form", Battle.HABIT.get(id, "sword"))
-	return "" if g.battle.known.has(k) else k
+	var k := Forms.of_sect(g, id, 99)
+	return "" if Forms.holds(g, k) else k
 
 static func _terms(g: Dictionary, id: String, pick: String) -> void:
 	var st: Dictionary = g.sects[id]
@@ -353,7 +353,7 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			g.virtue = minf(100, g.virtue + 8)
 			g.fame += 3
 			var k := _new_form(g, id)
-			if k: Battle.learn(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
+			if k: Forms.give(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
 			Sim.say(g, "We walked away from an open gate. People will tell that one for a while.", "good")
 	_peace(g)
 

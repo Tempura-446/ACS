@@ -65,6 +65,7 @@ static func upgrade(g: Dictionary) -> void:
 	Flags.fresh(g)
 	Aegis.fresh(g)
 	Charts.fresh(g)
+	Forms.fresh(g)
 	Story.fresh(g)
 	Justice.fresh(g)
 	Laws.fresh(g)
@@ -211,7 +212,7 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 ## What is done once a day, in this order.
 static var _daily: Array[Callable] = []
 static func dailies() -> Array[Callable]:
-	if _daily.is_empty(): _daily = [Haul.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily]
+	if _daily.is_empty(): _daily = [Haul.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily]
 	return _daily
 
 ## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
@@ -239,7 +240,6 @@ static func _step(g: Dictionary) -> void:
 	# While the master walks the world, whoever holds the seal answers what anybody could answer.
 	if g.event and (Myself.shut(g) or Roam.on(g) and not Roam.here(g)) and Roam.ordinary(g): Roam.decide(g)
 	if g.event or g.trib or g.bout: return
-	Battle.fresh_step()
 	if War.on(g):
 		War.step(g)
 		return

@@ -8,20 +8,24 @@ var g: Dictionary:
 var b: Dictionary:
 	get: return h.g.battle
 
+const RANK := ["Mortal tier", "Yellow tier", "Profound tier", "Earth tier", "Heaven tier"]
 const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "heart": "Sits under the great hall and holds up the great formation", "back": "Does not fight"}
 
 func show() -> void:
-	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.known.keys(), b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
+	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.known.keys(), b.books, b.book, b.ware, b.asked, b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
 
 func _body() -> void:
 	if g.raid_warned: _coming()
-	h.hint("battle", "Three or more who stand together fight as a formation. Sword beats crane, crane beats tortoise, tortoise beats sword.")
+	h.hint("battle", "In a formation everyone has a place of their own, and is linked to those beside them. A point beats wings, wings beat a shell, a shell beats a point. A wheel beats nobody, and nothing beats it.")
 	h.body.add_child(h.section("Who gives the orders"))
 	h.body.add_child(h.flow([h.chip("The steadiest of them", b.auto, func() -> void: b.auto = true), h.chip("I will", not b.auto, func() -> void: b.auto = false)]))
 	h.body.add_child(h.lab("They fight soundly without you. They miss about half of what the enemy captain is up to." if b.auto else "Orders appear at the foot of the screen when they come.", 16, Look.MUTED))
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
-	for k: String in Battle.FORMS: _form(k)
+	var mine: Array = b.known.keys()
+	mine.sort_custom(func(x: String, y: String) -> bool: return Forms.LIST[x].tier > Forms.LIST[y].tier)
+	for k: String in mine: _form(k)
+	_books()
 	if Flags.open(g): h.body.add_child(h.btn("Formation flags, %d" % g.flags.size(), h.flags.show))
 	if Aegis.open(g): h.body.add_child(h.btn("The great formation", h.aegis.show))
 	h.body.add_child(h.section("Your own hand, once in each raid"))
@@ -45,21 +49,50 @@ func _coming() -> void:
 	lines.append(h.lab(Battle.forecast(g) + ".", 17, Look.TEXT, true))
 	h.body.add_child(h.col(lines, 2))
 
+func _title(k: String) -> Control:
+	var f: Dictionary = Forms.LIST[k]
+	return h.lab("%s %s" % [f.name, f.han], 18, Look.TIER[f.tier], true)
+
+func _kind(k: String) -> Control:
+	var f: Dictionary = Forms.LIST[k]
+	return h.lab(("，" if Zh.on else ", ").join([RANK[f.tier], Forms.SCHOOL[f.school][0].to_lower().replace("dao", "Dao"), Forms.WAY[f.way].to_lower(), "needs %d" % f.need].map(func(t: String) -> String: return Zh.of(t) if Zh.on else t)), 16, Look.MUTED)
+
 func _form(k: String) -> void:
-	var f: Dictionary = Battle.FORMS[k]
-	var known: bool = b.known.has(k)
-	var words := [h.lab(f.name, 18, Look.GOLD if b.choose == k else (Look.TEXT if known else Look.MUTED), true)]
-	words.append(h.lab(f.text, 16, Look.TEXT if known else Look.MUTED))
+	var f: Dictionary = Forms.LIST[k]
 	var said: String = b.foe.get("said", "")
 	var why := Battle.problem(g, k)
-	if not known: words.append(h.lab("Not known yet. A formation master can work it out, and a fallen captain may carry it.", 16, Look.MUTED))
-	elif why: words.append(h.lab(why, 16, Look.tone("bad")))
+	var words := [_title(k), _kind(k), h.lab(f.text, 16)]
+	if why: words.append(h.lab(why, 16, Look.tone("bad")))
 	elif Battle.beats(k, said): words.append(h.lab("Beats what the scouts saw", 16, Look.tone("good")))
 	elif Battle.beats(said, k): words.append(h.lab("What the scouts saw beats this", 16, Look.tone("bad")))
-	if known: words.append(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
-	var line := h.row([h.col(words, 0), h.lab(f.han, 26, Look.GOLD if known else Look.MUTED, true, false)], 10)
-	if known: h.body.add_child(h._card(line, func() -> void: b.choose = k))
-	else: h.body.add_child(line)
+	words.append(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
+	if b.choose == k: words.append(h.lab("We will stand in this one", 16, Look.GOLD, true))
+	h.body.add_child(h._card(h.row([h.col(words, 0), FormSketch.make(k, Look.TIER[f.tier])], 10), func() -> void: b.choose = k))
+
+## The manuals we hold and do not understand yet, and where to look for more.
+func _books() -> void:
+	h.body.add_child(h.section("Formation manuals"))
+	if b.books.is_empty(): h.body.add_child(h.lab("No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.", 16, Look.MUTED))
+	for k: String in b.books:
+		var no := Forms.problem(g, k)
+		var words := [_title(k), _kind(k), h.lab(Forms.LIST[k].text, 16), h.lab(Forms.LIST[k].from, 16, Look.MUTED)]
+		words.append(h.lab(no if no else ("Being read, %d%%" if b.book == k else "Waiting, %d%%") % int(b.books[k] / Forms.STUDY[Forms.LIST[k].tier] * 100), 16, Look.tone("bad") if no else (Look.GOLD if b.book == k else Look.MUTED)))
+		h.body.add_child(h._card(h.row([h.col(words, 0), FormSketch.make(k, Color(Look.TIER[Forms.LIST[k].tier], 0.6))], 10), func() -> void: b.book = k))
+	if b.books: h.body.add_child(h.lab("Tap a manual to have it read first. A formation master reads much faster than the rest of us.", 16, Look.MUTED))
+	if b.ware:
+		var w: Dictionary = b.ware
+		var buy := h.btn("Buy it for %d spirit stones" % w.price, func() -> void: if Forms.buy(g): h.main.sfx.play("good"), true)
+		buy.disabled = g.stock.spirit < w.price
+		h.body.add_child(h.col([h.lab("The seller of old books has", 16, Look.MUTED), h.row([h.col([_title(w.form), _kind(w.form), h.lab(Forms.LIST[w.form].text, 16)], 0), FormSketch.make(w.form, Look.TIER[Forms.LIST[w.form].tier])], 10), buy], 4))
+	for s: String in g.sects:
+		if g.sects[s].rel < Forms.LIKE and not g.sects[s].ally: continue
+		var no := Forms.ask_problem(g, s)
+		var ask := h.btn("Ask the %s: %d spirit stones" % [Sects.ALL[s].name, Forms.GIFT], func() -> void: Forms.ask(g, s))
+		ask.disabled = no != ""
+		h.body.add_child(ask)
+		if no: h.body.add_child(h.lab(no + ".", 16, Look.MUTED))
+	var more: int = b.pool.filter(func(k: String) -> bool: return not Forms.holds(g, k)).size()
+	if more: h.body.add_child(h.lab("There are %d more in this world that we have never seen." % more, 16, Look.MUTED))
 
 func _place(d: Dictionary) -> void:
 	var at := Battle.station(g, d)

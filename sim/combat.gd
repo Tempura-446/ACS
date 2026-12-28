@@ -172,12 +172,11 @@ static func _lure(g: Dictionary, d: Dictionary, foe: Dictionary) -> bool:
 	return false
 
 ## Whom to go for: finish the wounded first, help whoever is being mobbed, and go for those our element beats.
-static func _pick(g: Dictionary, d: Dictionary) -> Dictionary:
+static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	var foe := {}
 	var least := 1e9
 	var hit := Elements.strikes(d)
 	var skin := Elements.guards(d)
-	var at: Vector2 = d.pos
 	var suits := {}  ## element to how much better we stand against it
 	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
 	for e: Dictionary in g.enemies:
@@ -198,11 +197,23 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	if (int(g.time) + d.id) % 3 and d.task.has("foe"):
 		for e: Dictionary in g.enemies: if e.id == d.task.foe: foe = e
 	if foe.is_empty():
-		foe = _pick(g, d)
+		var seat: Variant = Zhen.seat(Zhen.of(g, "us"), d.id)
+		foe = _pick(g, d, d.pos if seat == null else seat)
 		d.task.foe = foe.id
-		d.task.post = Battle.post(g, d)
+		d.task.post = null if seat != null else Battle.post(g, d)
 	var post: Variant = d.task.post
 	var best: float = d.pos.distance_to(foe.pos)
+	# In a formation everyone fights from their own place.
+	var own: Variant = Zhen.seat(Zhen.of(g, "us"), d.id)
+	var arm := reach(d)
+	if own != null:
+		Zhen.go(g, d, own)
+		best = d.pos.distance_to(foe.pos)
+		if d.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(Zhen.of(g, "us").form, "reach")
+		if best > arm:
+			Arts.loose(g, d, foe, best)
+			d.cool -= 1
+			return
 	# Someone with a place to hold does not leave it for an enemy who is not coming.
 	if post != null and best > reach(d) and foe.pos.distance_to(post) > Battle.reach(g, d):
 		d.cool -= 1
@@ -217,8 +228,8 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	Fabao.act(g, d, foe, best)
 	_thunder(g, d)
 	if not g.enemies.has(foe): return
-	if best <= reach(d):
-		d.task.path = []
+	if best <= arm:
+		if own == null: d.task.path = []
 		if d.cool <= 0:
 			var way := Arms.manner(d)
 			d.cool = way.get("cool", 10)
@@ -523,7 +534,15 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.aim == "pillar" and dist > 1.4:
 		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
 		dist = 99.0
-	if dist <= 1.4 and foe:
+	var arm := 1.4
+	var own: Variant = Zhen.seat(Zhen.of(g, "them"), e.id) if e.aim == "people" and Battle.on(g) else null
+	if own != null:
+		to = Vector2i((own as Vector2).round())
+		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
+			e.path = []
+			e.pos = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
+			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(Zhen.of(g, "them").form, "reach")
+	if dist <= arm and foe:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12
@@ -539,7 +558,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 			if Person.sum(foe, "thorns") and g.enemies.has(e): _hit_enemy(g, e, blow * Person.sum(foe, "thorns"), foe)
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
-	if Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
+	if own != null and e.path.is_empty() and e.pos.distance_to(own) < 2.5: return
+	if own == null and Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
 	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = World.path(g, e.pos, to)
 	_go(g, e)
 
@@ -679,6 +699,12 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)
+	var part := Forms.gift(g.battle.now.get("us", ""), "share") if Battle.on(g) else 0.0
+	if part:
+		# The links carry it on. Nobody falls from a wound that was not theirs.
+		var by := Zhen.beside(g, Zhen.of(g, "us"), d, Zhen.ours(g))
+		for o: Dictionary in by: o.hp = maxf(minf(o.hp, 1), o.hp - dmg * part / by.size())
+		if by: dmg *= 1.0 - part
 	if d.ward > 0:
 		var held := minf(d.ward, dmg)
 		d.ward -= held
