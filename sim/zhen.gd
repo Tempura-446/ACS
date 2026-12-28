@@ -11,7 +11,7 @@ const WIDE := 1.25  ## how loosely the figures are drawn on the ground
 const TOUCH := 1.5  ## the front halts this close to an enemy: two lines meet, they do not walk through each other
 const NEAR := 1.3  ## this close to it, one stands in one's place
 const PACE := 0.075  ## the walk of the whole body, slower than one alone
-const TURN := 0.05
+const TURN := 0.09  ## how far the outermost of them walk in one step when it turns
 const WHOLE := 0.6  ## as much of it has to be in place before it goes on
 
 static func fresh() -> Dictionary: return {"us": {}, "them": {}}
@@ -274,7 +274,11 @@ static func _tick(g: Dictionary, side: String, form: String, all: Array, against
 	var to := _goal(g, f, foe, against)
 	var off: Vector2 = to - f.at
 	var turn: float = f.way.angle_to(off) if off.length() > 0.2 else 0.0
-	f.way = f.way.rotated(clampf(turn, -TURN, TURN))
+	# It turns no faster than those at its edge can walk, only when they are in place, and not for a trifle.
+	if absf(turn) > 0.35 and held(g, f, all) >= WHOLE:
+		var edge := 1.0
+		for i in f.who.size(): edge = maxf(edge, spot(f.form, i, f.who.size(), f.way).length() * WIDE)
+		f.way = f.way.rotated(clampf(turn, -TURN / edge, TURN / edge))
 	var keep := {"point": 0.6, "wing": 1.6, "wheel": 1.2}.get(Forms.LIST[form].way, 1.4) as float
 	if side == "us" and g.battle.order == "protect": keep = 0.0
 	if off.length() <= keep or absf(turn) > 1.2 or _met(f, against): return
