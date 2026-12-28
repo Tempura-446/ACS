@@ -2329,7 +2329,7 @@ func arrays() -> void:
 			d.downed = false
 		main.speed = 0
 		var mid := c + Vector2(9, 0)
-		for i in g.disciples.size(): g.disciples[i].pos = c + Vector2(4, 0) + Battle.seat(g, g.disciples[i], Vector2(1, 0))
+		for i in g.disciples.size(): g.disciples[i].pos = c + Vector2(4, i * 0.8 - 3)
 		for i in 6:
 			Sim.step(g)
 			await wait(1)

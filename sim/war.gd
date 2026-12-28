@@ -302,8 +302,8 @@ static func treasure(g: Dictionary, id: String) -> String:
 	return ""
 
 static func _new_form(g: Dictionary, id: String) -> String:
-	var k: String = Sects.ALL[id].get("form", Battle.HABIT.get(id, "sword"))
-	return "" if g.battle.known.has(k) else k
+	var k := Forms.of_sect(g, id, 99)
+	return "" if Forms.holds(g, k) else k
 
 static func _terms(g: Dictionary, id: String, pick: String) -> void:
 	var st: Dictionary = g.sects[id]
@@ -353,7 +353,7 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			g.virtue = minf(100, g.virtue + 8)
 			g.fame += 3
 			var k := _new_form(g, id)
-			if k: Battle.learn(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
+			if k: Forms.give(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
 			Sim.say(g, "We walked away from an open gate. People will tell that one for a while.", "good")
 	_peace(g)
 

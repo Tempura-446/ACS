@@ -26,6 +26,9 @@ const SHELVES := {
 
 static var _all := {}
 
+const KIND := {"point": "A point. It beats wings, and breaks on a shell.", "wing": "Wings. They beat a shell, and a point goes through them.",
+	"shell": "A shell. It beats a point, and wings close around it.", "wheel": "A wheel. Nothing beats it, and it beats nobody."}
+
 static func shelf(id: String) -> Array:
 	if not _all.has(id): _all[id] = _fill(id)
 	return _all[id]
@@ -63,7 +66,7 @@ static func _fill(id: String) -> Array:
 			for k: String in Data.ROOMS: out.append(_e("room:" + k, Data.ROOMS[k].name, [Data.ROOMS[k].desc]))
 			for k: String in Data.WONDERS: out.append(_e("wonder:" + k, Data.WONDERS[k].name, [_stop(Data.WONDERS[k].desc)]))
 		"battle":
-			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + (["Beats the %s." % Battle.FORMS[Battle.FORMS[k].beats].name] if Battle.FORMS.has(Battle.FORMS[k].get("beats", "")) else []), Battle.FORMS[k].han))
+			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + [Battle.FORMS[k].from, KIND[Battle.FORMS[k].way]], Battle.FORMS[k].han))
 			for k: String in Flags.PATTERNS: out.append(_e("flag:" + k, Flags.PATTERNS[k].name, [Flags.PATTERNS[k].text, _flags(Flags.PATTERNS[k].get("need", {}))], Flags.PATTERNS[k].han))
 			for el: String in Data.ELS: out.append(_e("el:" + el, Data.EL_NAME[el], [Elements.WHY[el] + ".", "Feeds %s." % Data.EL_NAME[Data.GENERATES[el]].to_lower()], Elements.HAN[el]))
 		"furnace":
