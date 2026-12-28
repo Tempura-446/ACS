@@ -303,7 +303,12 @@ func _regrow() -> void:
 		var rect := World.room_rect(r)
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x): _busy[Vector2i(x, y)] = true
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var s := Precinct.inner(c)
+			for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): _busy[Vector2i(x, y)] = true
 var _busy := {}
+var _tints := {}  ## wall tiles that belong to a court, in its colour
 
 func _draw_growth(on: Node2D) -> void:
 	if g.is_empty() or lush.size() != g.w * g.h: return
@@ -329,6 +334,11 @@ func _draw_tiles() -> void:
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if World.at(g, p.x + e[0].x, p.y + e[0].y) == World.WATER:
 				tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("4d3624"), 2.4)
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var s := Precinct.inner(c)
+			for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x):
+				if World.at(g, x, y) == World.GRASS and not g.floors.has(Vector2i(x, y)): PrecinctArt.ground(tiles, c.kind, Vector2i(x, y))
 	var ways: Dictionary = Roads.of(g).get("trail", {}).merged(g.floors)
 	for p: Vector2i in Roads.of(g).get("trail", {}): if not g.floors.has(p): RoadArt.trail(tiles, p, ways)
 	for p: Vector2i in g.floors:
@@ -407,12 +417,16 @@ func refresh(dt: float, moving: bool) -> void:
 				var edge_off := Vector2(dir) * 0.42
 				pf.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5) + edge_off) + Vector2(0, 2)
 				pf.show_as("bridge_post")
+	if full:
+		_tints = {}
+		if Precinct.home(g): for c: Dictionary in g.courts: for p: Vector2i in Precinct.ring(Precinct.rect(c)): _tints[p] = PrecinctArt.TINT[c.kind]
 	for p: Vector2i in (g.walls if full else {}):
 		var id := "w%d_%d" % [p.x, p.y]
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
+		f.modulate = _tints.get(p, Color.WHITE)
 	var season_now := RoamView.season(g)
 	var season_changed := season_now != _season_sig
 	if season_changed:
@@ -490,6 +504,13 @@ func refresh(dt: float, moving: bool) -> void:
 			else: f.show_as([_worn[d.id], pose])
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var id := "court%d" % c.id
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: PrecinctArt.gate(ci, ci.key[0], ci.key[1], ci.key[2]))
+			f.position = Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5))
+			f.show_as([c.kind, c.grade, Precinct.facing(c).x == 0])
 	var gate: Dictionary = Roads.of(g).get("gate", {})
 	if gate:
 		seen["gate"] = true
@@ -775,6 +796,7 @@ func _tree(n: Dictionary) -> void:
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
 		_trees[n.id] = f
+	f.visible = n.regrow != Precinct.NEVER
 	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, "Blossom" if Upper.here(g) and Roam.biome(g) == "peach" else _season_sig])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
@@ -1263,6 +1285,8 @@ func _draw_over() -> void:
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
 	roam.over()
+	if Precinct.home(g):
+		for c: Dictionary in g.courts: _label(Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5)) - Vector2(0, 66), Precinct.title(c), 17, PrecinctArt.TINT[c.kind].lightened(0.2))
 	for w: Dictionary in g.wonders:
 		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
 	for id: int in _talk:

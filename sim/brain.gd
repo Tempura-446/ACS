@@ -273,11 +273,13 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if p.gather and not Spirits.refuses(d, "gather"):
 		var vowed := Four.vowed(g)
 		for res: String in Crowd.goods(g):
-			if g.stock[res] + Haul.coming(g, res) >= Foresight.target(g, res): continue
+			var full: bool = g.stock[res] + Haul.coming(g, res) >= Foresight.target(g, res)
+			# With full stores nobody cuts wood, unless it stands in a court where it is in the way.
+			if full and not Precinct.littered(g, res): continue
 			var n := Crowd.nearest(g, d.pos, res, func(x: Dictionary) -> bool: return not (vowed and x.kind == "tree") and not Crowd.claimed(g, x.id, d.id))
-			if n.is_empty(): continue
-			var lack: float = 1.0 - float(g.stock[res]) / Foresight.target(g, res)
-			found.append({"kind": "gather", "note": "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": res, "node": n.id}})
+			if n.is_empty() or full and Precinct.at(g, Vector2i(n.x, n.y)).is_empty(): continue
+			var lack: float = maxf(0, 1.0 - float(g.stock[res]) / Foresight.target(g, res))
+			found.append({"kind": "gather", "note": "the court has to be cleared" if full else "we are short of %s" % Data.RES_NAME[res].to_lower(), "prio": p.gather * (0.8 + lack * 0.6), "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": res, "node": n.id}})
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
@@ -381,7 +383,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 						if def.has("ore"):
 							Haul.take(g, d, "ore", def.ore)
 							Board.did(g, d, "gather", "ore", def.ore)
-						n.regrow = g.time + def.regrow * Data.DAY
+						n.regrow = Precinct.again(g, n)
 						Haul.more(d)
 						g.fx.append({"kind": "fell", "pos": Vector2(n.x, n.y), "node": n.id, "what": n.kind, "from": d.pos})
 		"alchemy":

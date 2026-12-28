@@ -318,6 +318,17 @@ func _manage(g: Dictionary, built: int) -> int:
 		var line: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "great") + g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "great")
 		for r: Dictionary in line:
 			if Works.problem(g, r) == "" and g.stock.spirit > Works.cost(r, Works.grade(r) + 1).spirit + 25 and Works.begin(g, r.id): break
+	# A court now and then, round what stands or on open ground, and whatever belongs there moves in.
+	if g.goal > 8 and g.time % (3 * Data.DAY) < Data.HOUR * 4 and g.courts.size() < 4 and not OS.has_environment("PLAIN"):
+		var kind: String = Precinct.KINDS.keys()[(g.courts.size() * 2 + int(g.seed)) % 6]
+		var s := Precinct.propose(g, kind)
+		if not s.has_area(): s = Precinct.site(g)
+		if s.has_area() and Sim.can_afford(g, Precinct.cost(g, s)) and g.stock.stone > 80:
+			var c := Precinct.make(g, kind, s)
+			if c: c.moving = true
+	for c: Dictionary in g.courts:
+		if not Precinct.closed(g, c): Precinct.mend(g, c)
+		if g.stock.spirit > 60 and g.stock.stone > 150 and g.stock.wood > 100: Precinct.rise(g, c)
 	if Lineage.grade(g) and not g.lecture.auto: g.lecture.merge({"auto": true, "topic": "art"}, true)
 	if g.anchors.offer and g.stock.spirit > g.anchors.offer.price * 2: Essence.buy(g)
 	for it: Dictionary in g.vault.duplicate():

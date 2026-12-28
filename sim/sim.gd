@@ -81,6 +81,7 @@ static func upgrade(g: Dictionary) -> void:
 	Renown.fresh(g)
 	Travel.fresh(g)
 	Relay.fresh(g)
+	Precinct.fresh(g)
 	Roads.fresh(g)
 	Afoot.fresh(g)
 	Bazaar.fresh(g)
@@ -299,6 +300,7 @@ static func _step(g: Dictionary) -> void:
 		Afoot.hourly(g)
 		Myself.hourly(g)
 		Layout.hourly(g)
+		Precinct.hourly(g)
 		Bazaar.hourly(g)
 		Contest.hourly(g)
 		Stars.hourly(g)
@@ -522,6 +524,9 @@ static func unstaffed(g: Dictionary) -> String:
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
 static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 9) -> Vector2i:
+	if but < 0:
+		var court := Precinct.spot(g, type, mat)
+		if court.x >= 0: return court
 	if Layout.drawn(g) and but < 0:
 		var kept := Layout.spot(g, type)
 		if kept.x >= 0: return kept

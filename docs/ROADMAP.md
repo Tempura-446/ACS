@@ -311,6 +311,7 @@ What others do, and what we take from it:
   strengthen each other, and a court rises in grade as a whole. Bad neighbours: a forge beside a meditation hall, a beast garden beside beds. A name on every gate.
 - **Gemini**: walls in the dress of each creed, moon gates, corner towers, a ground of its own for each purpose, trees cleared inside.
 - **Done when**: from the far view one can tell the courts apart without reading a word.
+- **Built** in 1.3.0 (`sim/precinct.gd`, `ui/precinct_page.gd`; plain drawings in `ui/precinct_art.gd`: ground, wall tint, gates, for Gemini to redraw). Measured on two grown sects: bringing buildings into courts keeps feng shui as good as it was, raising the courts adds 3 to 4 on average, and quarrels fall from 5 to 0 and from 9 to 2.
 
 ### 1.4, planning mode 蓝图
 

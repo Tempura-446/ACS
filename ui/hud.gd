@@ -97,6 +97,7 @@ var outer := OuterPage.new()
 var land := LandPage.new()
 var plan := PlanPage.new()
 var roads := RoadPage.new()
+var precinct := PrecinctPage.new()
 var relay := RelayPage.new()
 var self_ := MyselfPage.new()
 var court := CourtPage.new()
@@ -242,7 +243,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [relay, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
+	for p: RefCounted in [relay, precinct, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -988,6 +989,7 @@ func show_build() -> void:
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门规制", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
@@ -997,6 +999,7 @@ func show_build() -> void:
 		if _build_cat == "All":
 			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if Layout.open(g): quick.append(btn("The plan of the sect", plan.show))
+			if g.goal > 0: quick.append(btn("Courts", precinct.show))
 			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
@@ -1403,6 +1406,8 @@ func open_room(id: int) -> void:
 		var s := FengShui.score(g, r)
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
+		var home := Precinct.of(g, r)
+		if home: body.add_child(btn("It stands in the %s" % Precinct.title(home), precinct.open.bind(home.id)))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[Essence.element(r)].to_lower()], 16, Look.MUTED))
 		anchors.part(r)
 		if r.done:
@@ -1934,7 +1939,7 @@ func start_paint(tool: String) -> void:
 	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
 	_flagging = flagging
-	if not flagging and not _pillars and tool != "erase":
+	if not flagging and not _pillars and tool != "erase" and not tool.begins_with("court_"):
 		_paint_cat = UiKit.paint_category_of(tool)
 	main.aim = Vector2i(-1, -1)
 	main.valley.paint_flags = flagging
@@ -1951,6 +1956,25 @@ func start_paint(tool: String) -> void:
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
+	if tool.begins_with("court_"):
+		_note = lab("", 16, Look.MUTED)
+		var end := btn("Cancel", cancel_place)
+		end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var kind := tool.trim_prefix("court_")
+		_found = btn("Build it here", func() -> void:
+			var s: Rect2i = main.court_rect
+			cancel_place()
+			precinct.found(kind, s), true)
+		var look := btn("Find open ground", func() -> void:
+			var s := Precinct.site(g)
+			if not s.has_area(): toast("No room for a court near the sect", "bad")
+			else:
+				main.show_court(s)
+				main.focus_on(Vector2(s.get_center())))
+		place.add_child(col([title(Precinct.KINDS[kind].name, 22), _note, flow([_found, look]), row([chip("All courts", false, precinct.show), end])], 7))
+		paint_note()
+		_layout()
+		return
 	var parts: Array = [title("Plant flags" if flagging else ("Place pillars" if _pillars else "Shape the grounds"), 22)]
 	if _pillars: parts.append(flow([chip("Pillar", tool == "pillar", func() -> void: start_paint("pillar")), chip("Remove", tool == "unpillar", func() -> void: start_paint("unpillar"))]))
 	elif flagging:
@@ -1996,6 +2020,7 @@ func start_paint(tool: String) -> void:
 	paint_note()
 	_layout()
 var _note: Label
+var _found: Button  ## says yes to the outline of a court
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
@@ -2008,6 +2033,12 @@ func paint_note() -> void:
 	var n: int = main.valley.paint_plan.size()
 	var hint := "Drag to draw. Two fingers move the view."
 	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
+	elif main.tool.begins_with("court_"):
+		var s: Vector2i = main.court_rect.size
+		var no := Precinct.problem(g, main.court_rect) if n else ""
+		_found.disabled = n == 0 or no != ""
+		_note.text = "Drag from corner to corner, around what stands or on open ground." if not n else (no + "." if no else "%d by %d steps: %s" % [s.x, s.y, Sim.cost_text(Precinct.cost(g, main.court_rect))])
+		return
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
 	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
 	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
