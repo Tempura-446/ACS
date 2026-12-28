@@ -6,6 +6,9 @@ class_name Zhen
 
 const SPACE := 1.45  ## steps between neighbours
 const FAR := 2.2  ## how much further a blow carries from a place that is linked to others
+const THEIRS := [0.0, 0.5, 1.0]  ## the same for the others, by difficulty: they come in greater numbers
+const WIDE := 1.25  ## how loosely the figures are drawn on the ground
+const TOUCH := 1.5  ## the front halts this close to an enemy: two lines meet, they do not walk through each other
 const NEAR := 1.3  ## this close to it, one stands in one's place
 const PACE := 0.075  ## the walk of the whole body, slower than one alone
 const TURN := 0.05
@@ -193,7 +196,7 @@ static func beside(g: Dictionary, f: Dictionary, x: Dictionary, all: Array) -> A
 static func seat(f: Dictionary, id: int) -> Variant:
 	if not f: return null
 	var i: int = f.who.find(id)
-	return null if i < 0 else f.at + spot(f.form, i, f.who.size(), f.way)
+	return null if i < 0 else f.at + spot(f.form, i, f.who.size(), f.way) * WIDE
 
 static func ours(g: Dictionary) -> Array:
 	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight" and Battle.station(g, d) in ["", "gate"])
@@ -274,12 +277,21 @@ static func _tick(g: Dictionary, side: String, form: String, all: Array, against
 	f.way = f.way.rotated(clampf(turn, -TURN, TURN))
 	var keep := {"point": 0.6, "wing": 1.6, "wheel": 1.2}.get(Forms.LIST[form].way, 1.4) as float
 	if side == "us" and g.battle.order == "protect": keep = 0.0
-	if off.length() <= keep or absf(turn) > 1.2: return
+	if off.length() <= keep or absf(turn) > 1.2 or _met(f, against): return
 	if held(g, f, all) < WHOLE: return
 	if not foe and g.battle.order in ["hold"]: to = _stand(g, against)
 	var next: Vector2 = f.at.move_toward(to, PACE)
 	if World.reachable(g, roundi(next.x), roundi(next.y)): f.at = next
 	else: f.at = _round(g, f.at, to)
+
+## Has its front met them? Wings let them in as far as their middle.
+static func _met(f: Dictionary, against: Array) -> bool:
+	var n: int = f.who.size()
+	for i in n:
+		if Forms.LIST[f.form].way == "wing" and f.form != "snake" and i > 2: continue
+		var s: Vector2 = f.at + spot(f.form, i, n, f.way) * WIDE
+		for x: Dictionary in against: if x.pos.distance_squared_to(s) < TOUCH * TOUCH: return true
+	return false
 
 ## Where our own line waits when it holds.
 static func _stand(g: Dictionary, against: Array) -> Vector2:

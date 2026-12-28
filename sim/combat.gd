@@ -541,7 +541,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
 			e.path = []
 			e.pos = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
-			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(Zhen.of(g, "them").form, "reach")
+			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(Zhen.of(g, "them").form, "reach")
 	if dist <= arm and foe:
 		e.path = []
 		if e.cool <= 0:

@@ -8,6 +8,7 @@ var g: Dictionary:
 var b: Dictionary:
 	get: return h.g.battle
 
+const RANK := ["Mortal tier", "Yellow tier", "Profound tier", "Earth tier", "Heaven tier"]
 const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "heart": "Sits under the great hall and holds up the great formation", "back": "Does not fight"}
 
 func show() -> void:
@@ -54,7 +55,7 @@ func _title(k: String) -> Control:
 
 func _kind(k: String) -> Control:
 	var f: Dictionary = Forms.LIST[k]
-	return h.flow([h.lab(Data.ART_TIERS[f.tier][0], 16, Look.TIER[f.tier]), h.lab(Forms.SCHOOL[f.school][0], 16, Look.MUTED), h.lab(Forms.WAY[f.way], 16, Look.MUTED), h.lab("Needs %d" % f.need, 16, Look.MUTED)])
+	return h.lab(("，" if Zh.on else ", ").join([RANK[f.tier], Forms.SCHOOL[f.school][0].to_lower().replace("dao", "Dao"), Forms.WAY[f.way].to_lower(), "needs %d" % f.need].map(func(t: String) -> String: return Zh.of(t) if Zh.on else t)), 16, Look.MUTED)
 
 func _form(k: String) -> void:
 	var f: Dictionary = Forms.LIST[k]

@@ -138,9 +138,9 @@ func _seat(at: Vector2, c: Color, lit: float, head: bool) -> void:
 
 func _link(a: Vector2, b: Vector2, c: Color, lit: float) -> void:
 	if not simple:
-		under.draw_line(a, b, Color(c, 0.16 * lit), 9, true)
-		under.draw_line(a, b, Color(c, 0.45 * lit), 3.4, true)
-	under.draw_line(a, b, Color(c.lightened(0.6), 0.8 * lit), 1.2, true)
+		under.draw_line(a, b, Color(c, 0.24 * lit), 11, true)
+		under.draw_line(a, b, Color(c, 0.75 * lit), 4.4, true)
+	under.draw_line(a, b, Color(c.lightened(0.6), 0.95 * lit), 1.8, true)
 	for k in 2:
 		var u := fposmod(_t * 0.7 + k * 0.5 + a.y * 0.01, 1.0)
 		under.draw_circle(a.lerp(b, u), 2.6, Color(1, 1, 1, 0.85 * lit * sin(u * PI)))
