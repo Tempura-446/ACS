@@ -3855,6 +3855,11 @@ func test_war_home() -> void:
 	var h := SaveGame.load_game("user://war.save")
 	for x: Dictionary in [g, h]:
 		fought(x)
+		# Those at home mourn whoever fell out there. Nothing else about them may have changed.
+		for d: Dictionary in x.disciples:
+			if d.id in names: continue
+			d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return not m.text.begins_with("Mourning"))
+			d.mem = d.mem.filter(func(m: Dictionary) -> bool: return m.kind != "loss")
 		for k: String in War.HOME: eq(str(x[k]), home[k], "home is as it was: " + k)
 		eq(x.battle.foe, {}, "nothing left of the battle")
 		ok(x.battle.report.war, "there is an account")
@@ -3957,7 +3962,8 @@ func test_war_ends() -> void:
 		else:
 			lost += 1
 			ok(g.feud.score < 0, "they are ahead")
-	ok(won >= 6 and lost >= 4, "strength tells: %d won, %d lost" % [won, lost])
+	# Over 72 wars about one in four is won, so six of 24 is the middle and not the least.
+	ok(won >= 3 and lost >= 4, "strength tells: %d won, %d lost" % [won, lost])
 
 func test_war_terms() -> void:
 	for pick: String in ["tribute", "relic", "land", "bow", "end", "mercy"]:
