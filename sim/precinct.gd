@@ -370,6 +370,7 @@ static func site(g: Dictionary, sizes := [Vector2i(18, 14), Vector2i(15, 12), Ve
 	for c: Dictionary in g.courts: _mark(taken, rect(c), 99)
 	_mark(taken, Roads.gate_rect(g), 99)
 	for o: Dictionary in g.decor + g.wonders: taken[Vector2i(o.x, o.y)] = 99
+	for o: Dictionary in Giants.of(g): _mark(taken, Giants.roots(o), 99)
 	for p: Vector2i in g.floors: taken[p] = maxi(taken.get(p, 0), 2)
 	for p: Vector2i in Slope.edges(g): taken[p] = 99
 	for y in g.h: for x in g.w:

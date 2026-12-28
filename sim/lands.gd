@@ -104,7 +104,7 @@ static func _luck(g: Dictionary, what: String) -> RandomNumberGenerator:
 	return r
 
 static func _empty(size: int) -> Dictionary:
-	return {"w": size, "h": size, "terrain": PackedByteArray(), "vein": PackedFloat32Array(), "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	return {"w": size, "h": size, "terrain": PackedByteArray(), "vein": PackedFloat32Array(), "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "giants": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 
 ## Where the road to each neighbour leaves the map: {place: tile}.
 static func exits(g: Dictionary, id: int) -> Dictionary:
@@ -192,6 +192,11 @@ static func _wild(g: Dictionary, kind: String, ways: Dictionary, name: String) -
 		for l: Array in lines: for i in l.size() - 1: d = minf(d, Geometry2D.get_closest_point_to_segment(p, l[i], l[i + 1]).distance_to(p))
 		return d
 	var wet := luck.randf_range(0.3, 0.7) * SIZE
+	# Some places have a lake that nobody told anyone about.
+	var lake := {}
+	var spot_ := absi(hash([name, int(g.seed), "lake"]))
+	if kind in ["wood", "bamboo", "ruin", "wayside", "pass"] and spot_ % 100 < 28:
+		lake = {"at": mid + Vector2.from_angle(spot_ / 100 % 628 / 100.0) * 13, "size": Vector2(7.5 + spot_ / 7 % 30 / 10.0, 6.0 + spot_ / 11 % 20 / 10.0)}
 	var terrain := PackedByteArray()
 	var vein := PackedFloat32Array()
 	for y in SIZE:
@@ -202,7 +207,7 @@ static func _wild(g: Dictionary, kind: String, ways: Dictionary, name: String) -
 			var edge := mini(mini(x, y), mini(SIZE - 1 - x, SIZE - 1 - y))
 			var t := World.GRASS
 			if edge < 1 or v > b.rock + minf(0, (edge - 5) * 0.035): t = World.ROCK
-			elif v < b.water: t = World.WATER
+			elif v < b.water or lake and ((p - lake.at) / lake.size).length() + v * 0.5 < 1: t = World.WATER
 			# A stream crosses the valleys and the ravines. Where a road meets it, it is narrow enough for a bridge.
 			if kind in ["bamboo", "gorge", "wood"] and absf(x - wet - sin(y * 0.21 + n.seed) * 4) < 1.3 and edge > 0: t = World.WATER
 			if edge > 0 and (road < 1.7 or p.distance_to(mid) < 4.5): t = World.GRASS
@@ -214,6 +219,7 @@ static func _wild(g: Dictionary, kind: String, ways: Dictionary, name: String) -
 	out.terrain = terrain
 	out.vein = vein
 	if kind in ["ruin", "court"]: _fallen(out, luck, near)
+	if kind not in ["gorge", "star", "void"] and hash([name, int(g.seed), "old"]) % 5 < 2: Giants.lend(out, hash([name, int(g.seed)]))
 	return out
 
 ## What is left of the halls: a few corners of wall, paving with grass in it, and stone beasts nobody has fed for centuries.

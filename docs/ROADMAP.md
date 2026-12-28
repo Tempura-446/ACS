@@ -344,6 +344,12 @@ What others do, and what we take from it:
 - **After it**: 1.6.1 gave everyone in a formation a place of their own and made manuals of them (`sim/zhen.gd`, `sim/forms.gd`). 1.6.2 lets a side stand in several at once (`sim/teams.gd`), adds the last
   formation of a sect (`sim/grand.gd`) and guardian beasts below the four guardians (`sim/wardens.gd`). For Gemini: pictures of the twelve (`art/pictures/guards/KEY`, 388 by 236) and the look of the last formation in `ui/war_light.gd`.
 
+### 1.6.3, one landscape 一方山水
+
+- **What it is**: the map reads as one picture. Woods stand by kind (`Woods.kind`), five great trees stand out (`sim/giants.gd`), some valleys have a lake (`World._lake`), the ground has one quiet palette a season and joined yards round the halls (`ui/ground.gdshader`).
+- **How it is drawn**: `tools/trees/grow.py` grows everything green. The great trees are `art/pictures/trees/`, the woods one sheet, `art/woods.png`.
+- **For Gemini**: any cell of the woods can be replaced alone (`art/pictures/woods/NAME.png`, 112 by 128), and so can every great tree (416 by 352) and what it drops (400 by 200).
+
 ### 1.7, defence by layout 山门防务
 
 - **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.

@@ -514,6 +514,11 @@ func _tap(screen: Vector2) -> void:
 			sfx.play("tap")
 			hud.toast("%s. %s." % [Data.WONDERS[o.kind].name, Data.WONDERS[o.kind].desc])
 			return
+	for o: Dictionary in Giants.of(g):
+		if Rect2(Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) - Vector2(30, 120), Vector2(60, 130)).has_point(c):
+			sfx.play("tap")
+			hud.toast(Zh.of(Giants.LIST[o.k].name) + (": " if not Zh.on else "：") + Zh.of(Giants.LIST[o.k].text))
+			return
 	hud.close_sheet()
 
 ## A tap in a strange place: on a find or a person, to go and see; on one of ours, to look at them; anywhere else, to go there.

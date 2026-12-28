@@ -49,7 +49,7 @@ static func spot(g: Dictionary, taken: Array) -> Vector2i:
 	for r: Dictionary in g.rooms:
 		var area := World.room_rect(r)
 		for y in area.size.y: for x in area.size.x: roofs[area.position + Vector2i(x, y)] = true
-	for x: Dictionary in g.decor + g.wonders: full[Vector2i(x.x, x.y)] = true
+	for x: Dictionary in g.decor + g.wonders + Giants.of(g): full[Vector2i(x.x, x.y)] = true
 	# Best with nothing tall in front of it, so that it can be seen.
 	for wide: int in [4, 0]: for far in 22: for y in range(-far, far + 1): for x in range(-far, far + 1):
 		if maxi(absi(x), absi(y)) != far: continue

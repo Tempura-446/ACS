@@ -1,7 +1,7 @@
 shader_type canvas_item;
 // Painterly 24-bit mineral-pigment valley ground locked to the 1-world-unit isometric texel grid.
 // Supports smooth seasonal shifts, worn southern mountain-gate path, animated jade river, sculpted crags, and dragon-vein sight.
-uniform sampler2D map : filter_linear;      // r rock, g water, b ley line, a spirit grass
+uniform sampler2D map : filter_linear;      // r rock, g water, b ley line, a the yards round the halls
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float sight = 0.0;
 uniform vec2 tiles = vec2(96.0);
@@ -54,41 +54,38 @@ void fragment() {
 	vec2 warp = (vec2(texture(grain, t * 0.13).r, texture(grain, t * 0.13 + 0.37).r) - 0.5) * 1.05;
 	vec4 m = texture(map, (t + warp) / tiles);
 
-	// Four seasonal mineral-pigment grass palettes (Spring, Summer, Autumn, Winter).
-	float hi = smoothstep(0.50, 0.66, n + (f - 0.5) * 0.28);
-	float lo = smoothstep(0.46, 0.34, n + (f - 0.5) * 0.28);
-	float patch_m = smoothstep(0.42, 0.62, o);
+	// One quiet palette for each season: moss, olive and ochre in broad soft drifts, so that a red tree or a painted hall is
+	// what the eye goes to.
+	float w1 = texture(grain, t * 0.011 + 0.2).r;
+	float w2 = texture(grain, t * 0.024 + 0.63).r;
+	float broad = smoothstep(0.36, 0.66, w1 * 0.6 + w2 * 0.4 + (f - 0.5) * 0.10);
+	float moss = smoothstep(0.50, 0.66, w2 + (n - 0.5) * 0.35 + (f - 0.5) * 0.12);
+	float dry = smoothstep(0.54, 0.70, o * 0.6 + w1 * 0.4 + (f - 0.5) * 0.16);
 
-	vec3 spr = mix(vec3(0.32, 0.48, 0.22), vec3(0.43, 0.55, 0.25), patch_m);
-	spr = mix(spr, vec3(0.52, 0.61, 0.29), hi);
-	spr = mix(spr, vec3(0.22, 0.38, 0.20), lo);
-	// Delicate spring meadow wildflowers on sunlit patches.
-	float flower = step(0.988, speck(floor(px * 0.5) + 19.0)) * smoothstep(0.42, 0.58, n);
-	spr = mix(spr, mix(vec3(0.94, 0.78, 0.80), vec3(0.96, 0.92, 0.78), step(0.5, s)), flower * 0.75);
+	vec3 spr = mix(vec3(0.44, 0.47, 0.24), vec3(0.55, 0.54, 0.30), broad);
+	spr = mix(spr, vec3(0.31, 0.38, 0.20), moss * 0.7);
+	spr = mix(spr, vec3(0.60, 0.54, 0.34), dry * 0.6);
+	float flower = step(0.991, speck(floor(px * 0.5) + 19.0)) * smoothstep(0.46, 0.60, n);
+	spr = mix(spr, mix(vec3(0.90, 0.78, 0.76), vec3(0.93, 0.89, 0.74), step(0.5, s)), flower * 0.65);
 
-	vec3 sum_c = mix(vec3(0.26, 0.43, 0.19), vec3(0.39, 0.49, 0.21), patch_m);
-	sum_c = mix(sum_c, vec3(0.52, 0.54, 0.24), hi);
-	sum_c = mix(sum_c, vec3(0.19, 0.34, 0.18), lo);
+	vec3 sum_c = mix(vec3(0.38, 0.44, 0.22), vec3(0.50, 0.51, 0.28), broad);
+	sum_c = mix(sum_c, vec3(0.26, 0.34, 0.18), moss * 0.7);
+	sum_c = mix(sum_c, vec3(0.58, 0.51, 0.31), dry * 0.55);
 
-	vec3 aut = mix(vec3(0.54, 0.44, 0.21), vec3(0.62, 0.41, 0.20), patch_m);
-	aut = mix(aut, vec3(0.71, 0.53, 0.24), hi);
-	aut = mix(aut, vec3(0.38, 0.34, 0.18), lo);
+	vec3 aut = mix(vec3(0.47, 0.39, 0.22), vec3(0.58, 0.46, 0.26), broad);
+	aut = mix(aut, vec3(0.38, 0.35, 0.20), moss * 0.7);
+	aut = mix(aut, vec3(0.66, 0.53, 0.33), dry * 0.6);
 
-	vec3 win = mix(vec3(0.76, 0.82, 0.87), vec3(0.86, 0.90, 0.93), patch_m);
-	win = mix(win, vec3(0.92, 0.95, 0.97), hi);
-	win = mix(win, vec3(0.62, 0.69, 0.76), lo);
-	// Frost-rimmed meadow grass peeking through wind-swept snow slopes.
-	win = mix(win, vec3(0.54, 0.60, 0.56), smoothstep(0.66, 0.74, o + (f - 0.5) * 0.25) * 0.45);
+	vec3 win = mix(vec3(0.78, 0.82, 0.86), vec3(0.88, 0.90, 0.92), broad);
+	win = mix(win, vec3(0.69, 0.73, 0.77), moss * 0.6);
+	win = mix(win, vec3(0.63, 0.62, 0.55), dry * 0.35);
 
 	vec3 col = spr * season_w.x + sum_c * season_w.y + aut * season_w.z + win * season_w.w;
-	// Subtle warm earth clearings blended down in winter.
-	float earth_patch = smoothstep(0.61, 0.66, o + (f - 0.5) * 0.32) * (1.0 - season_w.w * 0.75);
-	col = mix(col, vec3(0.60, 0.49, 0.31), earth_patch * 0.65);
-	col *= 0.93 + f * 0.14 + (s - 0.5) * 0.08;
+	col *= 0.95 + f * 0.09 + (s - 0.5) * 0.05;
 
 	// Fine inked grass blades (softened in snow).
 	float blade = step(0.962, speck(vec2(px.x, floor(px.y / 3.0)) + 7.0)) * (1.0 - season_w.w * 0.75);
-	col *= 1.0 - blade * 0.18;
+	col *= 1.0 - blade * 0.10;
 
 	// Worn southern mountain-gate flagstone/dirt trail (visual only; player floors render over it).
 	float path_y = smoothstep(center_tile.y + 1.5, center_tile.y + 4.5, t.y) * (1.0 - smoothstep(center_tile.y + 24.0, center_tile.y + 29.0, t.y));
@@ -97,47 +94,61 @@ void fragment() {
 	vec3 path_col = mix(vec3(0.64, 0.55, 0.39), vec3(0.78, 0.81, 0.84), season_w.w * 0.55) * (0.92 + f * 0.14 + (s - 0.5) * 0.08);
 	col = mix(col, path_col, path_m * 0.72);
 
-	// Spirit grass: luminous mineral-jade radiance around auspicious halls.
-	float lush = smoothstep(0.28, 0.38, m.a + (f - 0.5) * 0.38);
-	vec3 jade = mix(vec3(0.30, 0.62, 0.43), vec3(0.49, 0.79, 0.55), f) * (0.90 + s * 0.12);
-	jade = mix(jade, vec3(0.22, 0.48, 0.34), smoothstep(0.46, 0.30, m.a + (f - 0.5) * 0.38) * 0.55);
-	jade = mix(jade, vec3(0.56, 0.84, 0.78), season_w.w * 0.35);
-	col = mix(col, jade, lush);
+	// The yards: swept earth round every hall, laid with flagstones nearer to it. Where halls stand close their yards are one.
+	float yard = smoothstep(0.20, 0.42, m.a + (f - 0.5) * 0.22 + (n - 0.5) * 0.16) * (1.0 - smoothstep(0.2, 0.34, max(m.r, m.g)));
+	vec3 swept = mix(vec3(0.58, 0.51, 0.37), vec3(0.67, 0.60, 0.45), broad) * (0.95 + f * 0.08 + (s - 0.5) * 0.05);
+	swept = mix(swept, vec3(0.82, 0.84, 0.86), season_w.w * 0.55);
+	vec2 flag = vec2(t.x * 1.5 + 0.5 * mod(floor(t.y * 1.5), 2.0), t.y * 1.5);
+	vec2 id_ = floor(flag);
+	vec2 in_flag = abs(fract(flag) - 0.5);
+	float gap = smoothstep(0.445, 0.485, max(in_flag.x, in_flag.y));
+	float worn = speck(id_ + 3.0);
+	vec3 slab = mix(vec3(0.55, 0.53, 0.46), vec3(0.66, 0.64, 0.56), worn) * (0.95 + f * 0.08 + (s - 0.5) * 0.05);
+	slab = mix(slab, vec3(0.80, 0.83, 0.86), season_w.w * 0.5);
+	slab = mix(slab, mix(vec3(0.40, 0.40, 0.27), swept * 0.86, 0.4), gap * 0.75);
+	float laid = smoothstep(0.50, 0.58, m.a - worn * 0.22 + (f - 0.5) * 0.06);
+	col = mix(col, mix(swept, slab, laid), yard * 0.94);
 
 	// Sandy pebble riverbank & multi-layered animated jade-cerulean water.
 	float shore = smoothstep(0.24, 0.34, m.g);
-	vec3 bank = mix(vec3(0.63, 0.54, 0.35), vec3(0.74, 0.79, 0.84), season_w.w * 0.75) * (0.90 + s * 0.14);
+	vec3 bank = mix(vec3(0.60, 0.53, 0.37), vec3(0.76, 0.79, 0.82), season_w.w * 0.75) * (0.90 + s * 0.14);
 	col = mix(col, bank, shore);
 	float water = smoothstep(0.46, 0.50, m.g);
-	vec3 shallow = mix(vec3(0.26, 0.59, 0.62), vec3(0.46, 0.69, 0.76), season_w.w * 0.55);
-	vec3 deep_c = mix(vec3(0.14, 0.34, 0.50), vec3(0.20, 0.38, 0.55), season_w.w * 0.4);
-	vec3 wcol = mix(shallow, deep_c, smoothstep(0.54, 0.88, m.g + (f - 0.5) * 0.18));
+	vec3 shallow = mix(vec3(0.42, 0.62, 0.55), vec3(0.55, 0.70, 0.72), season_w.w * 0.55);
+	vec3 deep_c = mix(vec3(0.20, 0.41, 0.42), vec3(0.28, 0.43, 0.49), season_w.w * 0.4);
+	vec3 wcol = mix(shallow, deep_c, smoothstep(0.50, 1.0, m.g + (n - 0.5) * 0.22 + (f - 0.5) * 0.06));
 	float wave1 = sin(t.y * 4.6 + sin(t.x * 1.2 + TIME * 0.38) * 1.4 + TIME * 0.55) + (f - 0.5) * 1.3;
 	float wave2 = sin(t.x * 3.4 - t.y * 2.1 + TIME * 0.45) + (o - 0.5) * 1.2;
 	float ripple = smoothstep(1.02, 1.32, wave1) * 0.14 + smoothstep(1.15, 1.45, wave2) * 0.08;
 	float foam = smoothstep(0.47, 0.53, m.g) * (1.0 - smoothstep(0.53, 0.62, m.g)) * (0.65 + 0.35 * sin(t.x * 3.0 + TIME * 0.9));
 	wcol += vec3(0.75, 0.92, 0.94) * (ripple + foam * 0.22);
+	// Open water carries the sky: long pale bands that drift, brighter far from any shore.
+	float sheen = smoothstep(0.46, 0.80, texture(grain, vec2((t.x - t.y) * 0.016, (t.x + t.y) * 0.060) + vec2(TIME * 0.004, 0.0)).r);
+	wcol = mix(wcol, vec3(0.60, 0.77, 0.72), sheen * 0.55 * smoothstep(0.80, 1.0, m.g));
 	float puff = texture(grain, t * 0.09 + vec2(TIME * 0.006, -TIME * 0.002)).r * 0.6 + texture(grain, t * 0.21 - vec2(TIME * 0.009, 0.0)).r * 0.4;
 	wcol = mix(wcol, mix(vec3(0.66, 0.74, 0.88), vec3(0.97, 0.98, 1.0), smoothstep(0.34, 0.62, puff)), cloudy);
 	col = mix(col, wcol, water);
 
 	// Sculpted Shan-Shui mountain crags with ink crevices, mossy crowns, and winter snowcaps.
-	float rim = smoothstep(0.15, 0.24, m.r) * (1.0 - water);
-	vec3 talus = mix(vec3(0.56, 0.47, 0.32), vec3(0.72, 0.77, 0.82), season_w.w * 0.65) * (0.88 + f * 0.18 + s * 0.08);
-	col = mix(col, talus, rim * 0.85);
+	float rim = smoothstep(0.06, 0.40, m.r + (f - 0.5) * 0.12) * (1.0 - water);
+	vec3 talus = mix(vec3(0.52, 0.47, 0.33), vec3(0.74, 0.78, 0.82), season_w.w * 0.65) * (0.88 + f * 0.18 + s * 0.08);
+	col = mix(col, talus, rim * 0.75);
 	float rock = smoothstep(0.48, 0.52, m.r);
-	vec3 crag_lit = mix(vec3(0.49, 0.44, 0.36), vec3(0.62, 0.66, 0.71), season_w.w * 0.5);
-	vec3 crag_mid = mix(vec3(0.34, 0.32, 0.28), vec3(0.42, 0.47, 0.54), season_w.w * 0.55);
-	vec3 crag = mix(crag_lit, crag_mid, smoothstep(0.58, 0.98, m.r)) * (0.84 + f * 0.28 + s * 0.10);
-	// Stepped mineral rock strata & ink-brush seams.
-	vec2 cell = abs(fract(t * 0.5 + (n - 0.5) * 0.12) - 0.5);
-	crag *= 1.0 - 0.20 * smoothstep(0.42, 0.47, max(cell.x, cell.y));
+	// Weathered stone in broad slanting layers, with moss lying on it. No lines that follow the tiles.
+	vec3 crag_lit = mix(vec3(0.53, 0.50, 0.41), vec3(0.68, 0.71, 0.74), season_w.w * 0.5);
+	vec3 crag_mid = mix(vec3(0.41, 0.40, 0.33), vec3(0.50, 0.54, 0.59), season_w.w * 0.55);
+	float layer = texture(grain, vec2(px.x * 0.0016 + px.y * 0.0009, px.y * 0.0085 - px.x * 0.0012)).r;
+	vec3 crag = mix(crag_mid, crag_lit, smoothstep(0.38, 0.62, layer * 0.7 + n * 0.3)) * (0.90 + f * 0.16 + (s - 0.5) * 0.07);
+	float seam = smoothstep(0.035, 0.0, abs(texture(grain, vec2(px.x * 0.0042, px.y * 0.0105) + 0.17).r - 0.5));
+	crag *= 1.0 - seam * 0.20;
+	vec3 moss_c = mix(mix(vec3(0.37, 0.41, 0.23), vec3(0.50, 0.42, 0.24), season_w.z), vec3(0.88, 0.91, 0.94), season_w.w);
+	crag = mix(crag, moss_c * (0.94 + f * 0.1), smoothstep(0.50, 0.64, w2 * 0.5 + o * 0.5 + (f - 0.5) * 0.22) * 0.72);
 	float below = texture(map, (t + warp + vec2(0.62, 0.62)) / tiles).r;
 	float cliff_tex = 0.82 + s * 0.14 + 0.24 * smoothstep(0.48, 0.62, texture(grain, vec2(px.x * 0.021, px.y * 0.004)).r);
-	vec3 cliff_col = mix(vec3(0.24, 0.21, 0.19), vec3(0.26, 0.30, 0.37), season_w.w * 0.65) * cliff_tex;
+	vec3 cliff_col = mix(vec3(0.32, 0.29, 0.24), vec3(0.33, 0.37, 0.43), season_w.w * 0.65) * cliff_tex;
 	crag = mix(crag, cliff_col, 1.0 - smoothstep(0.46, 0.54, below));
 	float above = texture(map, (t + warp - vec2(0.18, 0.18)) / tiles).r;
-	vec3 crown_col = mix(mix(vec3(0.44, 0.54, 0.34), vec3(0.64, 0.54, 0.35), season_w.z), vec3(0.89, 0.93, 0.96), season_w.w);
+	vec3 crown_col = mix(mix(vec3(0.43, 0.46, 0.27), vec3(0.58, 0.48, 0.29), season_w.z), vec3(0.89, 0.93, 0.96), season_w.w);
 	crag = mix(crag, crown_col, (1.0 - smoothstep(0.46, 0.54, above)) * 0.85);
 	col = mix(col, crag, rock);
 

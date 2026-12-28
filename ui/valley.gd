@@ -138,6 +138,8 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 				var east_ok := World.at(game, x + 1, y) == World.GRASS
 				if west_ok and east_ok:
 					out[p] = "ew"
+	if game.get("lake", {}) and Precinct.home(game):
+		for p: Vector2i in game.lake.deck: if World.at(game, p.x, p.y) == World.GRASS and not blocked.has(p): out[p] = "bend"
 	return out
 
 func _init() -> void:
@@ -314,6 +316,9 @@ func _regrow() -> void:
 	_busy = {}
 	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
 	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
+	_under = {}
+	for n: Dictionary in g.nodes: if n.kind == "tree": for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: _under[Vector2i(n.x, n.y) + d] = true
+	for t: Dictionary in Giants.of(g): for y in range(t.y - 1, t.y + 2): for x in range(t.x - 1, t.x + 2): _busy[Vector2i(x, y)] = true
 	for p: Vector2i in _bridges: _busy[p] = true
 	for r: Dictionary in g.rooms:
 		var rect := World.room_rect(r)
@@ -324,6 +329,7 @@ func _regrow() -> void:
 			var s := Precinct.inner(c)
 			for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): _busy[Vector2i(x, y)] = true
 var _busy := {}
+var _under := {}  ## tiles beside a tree
 var _tints := {}  ## wall tiles that belong to a court, in its colour
 
 func _draw_growth(on: Node2D) -> void:
@@ -332,17 +338,17 @@ func _draw_growth(on: Node2D) -> void:
 	for y in range(area.position.y, area.end.y): for x in range(area.position.x, area.end.x):
 		var i: int = y * g.w + x
 		var p := Vector2i(x, y)
-		if g.terrain[i] != World.GRASS or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
-		var h := hash(p)
+		if g.terrain[i] == World.ROCK or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
+		var h := absi(hash(p))
 		var at := Art.iso(Vector2(p) + Vector2(0.3 + (h % 41) / 100.0, 0.3 + (h / 41 % 41) / 100.0)).round()
-		if lush[i] > 0.42:
-			if h % 10 < 4: Art.sprite(on, "reed", at)
-		elif h % 100 < 58:
-			Art.sprite(on, ["tuft0", "tuft1", "tuft2", "tuft3", "tuft0", "tuft1", "bush0", "bush1", "tuft3", "bush2"][h / 100 % 10], at)
-			if h / 1000 % 3 == 0: Art.sprite(on, "tuft1", at + Vector2(15, 6))
+		if g.terrain[i] == World.WATER:
+			var pads := Woods.lotus(g, x, y, h, _season_sig) if not Upper.here(g) else ""
+			if pads: Woods.draw(on, pads, at)
+		elif lush[i] <= 0.3: for what: String in Woods.floor_of(g, x, y, h, _under.has(p), _season_sig): Woods.draw(on, what, at)
 
 func _draw_tiles() -> void:
 	if g.is_empty(): return
+	for t: Dictionary in Giants.of(g): Woods.carpet(tiles, t.k, Art.iso(Vector2(t.x + 0.5, t.y + 0.5)))
 	for p: Vector2i in _bridges:
 		if g.floors.has(p): continue
 		Art.sprite(tiles, "bridge_deck", Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
@@ -405,6 +411,13 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
 		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
 		f.show_as(w.kind)
+	for i: int in (Giants.of(g).size() if full else 0):
+		var t: Dictionary = Giants.of(g)[i]
+		var id := "o_giant%d" % i
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Woods.great(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(t.x + 0.5, t.y + 0.5)) + Vector2(0, 6)
+		f.show_as([t.k, _season_sig])
 	for i: int in (g.life.stalls.size() if full and not Roam.here(g) and g.has("life") else 0):
 		var id := "stall%d" % i
 		seen[id] = true
@@ -422,6 +435,10 @@ func refresh(dt: float, moving: bool) -> void:
 		for p: Vector2i in _bridges:
 			if g.floors.has(p): continue
 			var orient: String = _bridges[p]
+			if orient == "bend":
+				# a lantern at every other turn is enough
+				if (p.x * 3 + p.y) % 5: continue
+				orient = "ns" if World.at(g, p.x - 1, p.y) == World.WATER else "ew"
 			var sides: Array = [Vector2i.LEFT, Vector2i.RIGHT] if orient == "ns" else [Vector2i.UP, Vector2i.DOWN]
 			for s_i in sides.size():
 				var dir: Vector2i = sides[s_i]
@@ -814,6 +831,17 @@ func _part(dt: float) -> void:
 				if n and n.regrow <= g.time and _trees.has(n.id):
 					hide[n.id] = true
 					if not _shy.has(n.id): _shy[n.id] = 0.0
+	# The crown of a great tree hides a whole courtyard: it thins for whoever is being watched, and while something is being built.
+	for i: int in Giants.of(g).size():
+		var f: Figure = figs.get("o_giant%d" % i)
+		if f == null: continue
+		var want := 1.0
+		for list: Array in [g.disciples, g.enemies]:
+			for d: Dictionary in list:
+				var off := Art.iso(d.pos + Vector2(0.5, 0.5)) - f.position
+				if absf(off.x) < 165 and off.y < -34 and off.y > -300: want = minf(want, 0.35 if d.get("id", -1) == selected or g.enemies else 0.72)
+		if ghost: want = minf(want, 0.35)
+		f.modulate.a = move_toward(f.modulate.a, want, dt * 2)
 	for id: int in _shy.keys():
 		_shy[id] = move_toward(_shy[id], float(hide.has(id)), dt * 4)
 		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
@@ -822,14 +850,13 @@ func _part(dt: float) -> void:
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)
 	if f == null:
-		# Bamboo grows on the south eastern slope at home. Out there it has a valley of its own.
-		var pos := Vector2i(n.x, n.y) + (Vector2i(60, 40) if Roam.here(g) and Roam.biome(g) == "bamboo" else Vector2i.ZERO)
-		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1], pos, ci.key[2]))
+		var wood := Woods.kind(g, n.x, n.y, Roam.biome(g) if Roam.here(g) else "") if n.kind == "tree" else ""
+		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], wood, ci.key[1]))
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
 		_trees[n.id] = f
 	f.visible = n.regrow != Precinct.NEVER
-	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, "Blossom" if Upper.here(g) and Roam.biome(g) == "peach" else _season_sig])
+	f.show_as([n.regrow <= g.time, _season_sig])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
@@ -1014,8 +1041,8 @@ func _fell(x: Dictionary) -> void:
 	var f := Node2D.new()
 	f.position = at
 	if x.what == "tree":
-		var kind := [x.node, lush[int(x.pos.y) * g.w + int(x.pos.x)] > 0.42, _season_sig]
-		f.draw.connect(func() -> void: Art.node(f, "tree", kind[0], true, kind[1], Vector2i(x.pos), kind[2]))
+		var kind := [x.node, Woods.kind(g, int(x.pos.x), int(x.pos.y), Roam.biome(g) if Roam.here(g) else ""), _season_sig]
+		f.draw.connect(func() -> void: Art.node(f, "tree", kind[0], true, kind[1], kind[2]))
 	else: f.draw.connect(func() -> void: WorkArt.shards(f, x.what, f.get_meta("u", 0.0)))
 	actors.add_child(f)
 	_falls.append({"f": f, "t": 0.0, "side": 1.0 if at.x >= Art.iso(x.from + Vector2(0.5, 0.5)).x else -1.0, "tree": x.what == "tree"})
@@ -1188,6 +1215,14 @@ func _draw_ambient() -> void:
 			var p := base + Vector2(sin(u * TAU + i * 2.1) * 10.0, -14.0 - u * 44.0)
 			var a := sin(u * PI) * 0.65
 			ambient.draw_circle(p, 2.2 - u * 0.8, Color(0.76, 0.96, 0.88, a))
+	for w: Dictionary in Giants.of(g):
+		if not Woods.FALL.has(w.k) or not _near.has(Vector2i(w.x / CHUNK, w.y / CHUNK)): continue
+		var root := Art.iso(Vector2(w.x + 0.5, w.y + 0.5))
+		for i in 16:
+			var h := absi(hash([w.x, i]))
+			var u := fposmod(t * (0.05 + h % 40 / 1000.0) + h % 997 / 997.0, 1.0)
+			var at := root + Vector2(h % 311 - 155 + u * 46 + sin(u * 17 + i) * 9, -210 + h / 311 % 90 + u * (225 - h / 311 % 90))
+			ambient.draw_rect(Rect2(at.round(), Vector2(3, 2) if i % 3 else Vector2(2, 3)), Color(Woods.FALL[w.k][i % 2], minf(1, (1 - u) * 5) * minf(1, u * 8)))
 	var shown_c := 0
 	for n: Dictionary in _crystals:
 		if n.regrow > g.time: continue
@@ -1356,6 +1391,9 @@ func _draw_over() -> void:
 		for c: Dictionary in g.courts: _label(Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5)) - Vector2(0, 66), Precinct.title(c), 17, PrecinctArt.TINT[c.kind].lightened(0.2))
 	for w: Dictionary in g.wonders:
 		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
+	for t: Dictionary in Giants.of(g):
+		if sight > 0.5: _label(Art.iso(Vector2(t.x + 0.5, t.y + 1.4)), Giants.LIST[t.k].name, 15, Look.GOLD)
+	if sight > 0.5 and g.get("lake", {}) and not Roam.here(g): _label(Art.iso(Vector2(g.lake.x, g.lake.y - 4)), g.lake.name, 17, Color("a9d6c4"))
 	for id: int in _talk:
 		var key := "d%d" % id if figs.has("d%d" % id) else "g%d" % id
 		if figs.has(key): _bubble(figs[key].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))

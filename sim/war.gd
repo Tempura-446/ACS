@@ -17,7 +17,7 @@ const WAYS := {
 }
 const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night", "crane": "path", "ink": "gate", "silk": "path", "night": "night", "scale": "gate", "maw": "gate"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
-const HOME := ["w", "h", "terrain", "high", "stairs", "spans", "streams", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
+const HOME := ["w", "h", "terrain", "high", "stairs", "spans", "streams", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "giants", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
 const MAT := {"wood": "timber", "fire": "brick", "earth": "stone", "metal": "bronze", "water": "jade"}
 const SIGN := {"wood": "blossom", "fire": "brazier", "earth": "lion", "metal": "pagoda", "water": "basin"}
 
@@ -410,8 +410,9 @@ static func daily(g: Dictionary) -> void:
 
 ## Their mountain, the same at every visit for as long as the same people live on it.
 static func ground(g: Dictionary, id: String) -> Dictionary:
-	var out := {"flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	var out := {"flags": [], "wonders": [], "giants": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 	out.merge(Mounts.ground(id, Sects.ALL[id].el, Sects.built(g, id), hash("%s %d %d" % [id, g.sects[id].get("gen", 0), int(g.seed)])))
+	Giants.lend(out, hash("%s %d" % [id, int(g.seed)]))
 	return out
 
 ## Sets home aside and puts other ground under these people's feet. sect: whose fighters are there, or "" for beasts.
@@ -435,6 +436,8 @@ static func restore(g: Dictionary) -> Array:
 	g.edit_n += 1
 	g.battle.foe = a.foe
 	g.away = {}
+	if not a.has("giants"): g.erase("giants")
+	Giants.fresh(g)
 	for d: Dictionary in who: d.task = {}
 	return who
 

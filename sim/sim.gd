@@ -97,6 +97,7 @@ static func upgrade(g: Dictionary) -> void:
 	Stars.fresh(g)
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
+	Giants.fresh(g)
 	Halls.setup(g)
 	Market.setup(g)
 	var orders := Steward.fresh()
@@ -117,6 +118,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("wonders"): World.wonders(g)
 	if not Wide.on(g) and g.away.is_empty(): Wide.grow(g, true)
+	if not g.has("lake"): g.lake = {}
 	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"
 	for d: Dictionary in Person.everyone(g) + g.guests.map(func(u: Dictionary) -> Dictionary: return u.event.get("recruit", {})) + [g.event.get("recruit", {})]:
 		if d.is_empty(): continue

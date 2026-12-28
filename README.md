@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.6.2`)
+## Latest Release (`v1.6.3`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.6.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.6.2/Cloudroot-1.6.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.6.2/Cloudroot-1.6.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.6.3-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.6.3/Cloudroot-1.6.3-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.6.3/Cloudroot-1.6.3-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.6.3, one landscape 一方山水**: The valley is drawn anew. Woods stand in groves that follow the land, pines by the rock, willows and bamboo by the water, with open meadow between, in one quiet palette for each season. A handful of great trees 古木 stand out from it: a thousand-year cherry, a red maple, a golden ginkgo, a welcoming pine, an old wisteria. Some new valleys look out over a lake with an island and a crooked bridge. Halls that stand close share one paved yard.
 - **v1.6.2, teams, the last formation and guardian beasts 镇宗绝阵**: Every formation holds only so many people, so a large sect fights in several teams, each in a formation of its own, or alone. Each great sect has one last formation for the day when nothing else is left. Twelve guardian beasts in four tiers stand below the four guardians, give something all year and can be called in battle.
 - **v1.6.1, the book of formations 阵谱**: Everyone in a formation has a place of their own and is linked to those beside them. Seventeen formations in five tiers, from the armies, the Dao and the immortals; every world holds eleven. They come as manuals, and somebody has to understand one before it can be used.
 - **v1.6.0, slopes and water 依山傍水**: The ground has height. Every new valley lies in one of four ways, and you can raise terraces, cut stairs, bridge the river and lead a stream to a door. High places are quiet and clear in Qi, and a long way to carry things.

@@ -101,39 +101,27 @@ static func atlas() -> Texture2D:
 	return _atlas
 
 static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
+	if Woods.has(name):
+		Woods.draw(ci, name, at)
+		return
 	var made := Pictures.find("sprites/" + name, CELL)
 	if made:
 		ci.draw_texture_rect(made, Rect2(at - FOOT, CELL), false)
 		return
+	if name == "blossom":  # the ornament is a young cherry, like those of the groves
+		Woods.draw(ci, "w:cherry1", at)
+		return
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 
-static func tree_sprite(seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> String:
-	if not grown:
-		return "stump"
-	var h := absi(hash(seed_ * 7 + 3))
-	# Eastern bamboo slope stays emerald even in Winter ("Three Friends of Winter").
-	if pos.x > 54 and pos.y > 32 and h % 100 < 45:
-		return "bamboo0" if (h / 100) % 2 == 0 else "bamboo1"
-	if season == "Blossom": return "blossom" if h % 7 else "oak0"  # the orchard above the clouds
-	if lush:
-		return "pale"
-	var pick := (h / 41) % 8
-	var is_pine := pick in [0, 1, 2, 4, 7]
-	if season == "Winter":
-		return "pine_snow" if is_pine else "oak_snow"
-	if season == "Autumn":
-		if not is_pine:
-			return "maple" if (h / 17) % 10 < 6 else "autumn"
-		return ["pine0", "pine1", "pine2"][(h / 13) % 3]
-	if season == "Spring" and not is_pine and pos.y > 58 and (h / 19) % 5 == 0:
-		return "blossom"
-	return ["pine0", "pine1", "pine2", "oak0", "pine0", "oak1", "autumn", "pine1"][pick]
+## Which tree stands here. What grows where is decided by the ground, see Woods.kind: pines by the rock, willows and
+## bamboo by the water, and whole groves of one sort rather than one of each.
+static func tree_sprite(seed_: int, grown: bool, wood := "oak", season := "Spring") -> String:
+	return Woods.tree(seed_, wood, season) if grown else "stump"
 
-static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> void:
-	var h := absi(hash(seed_ * 7 + 3))
+static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, wood := "oak", season := "Spring") -> void:
 	match kind:
-		"tree": sprite(ci, tree_sprite(seed_, grown, lush, pos, season))
-		"boulder": sprite(ci, ["boulder0", "boulder1"][h % 2] if grown else "rubble")
+		"tree": sprite(ci, tree_sprite(seed_, grown, wood, season))
+		"boulder": sprite(ci, Woods.stone(seed_, season) if grown else "rubble")
 		"crystal": sprite(ci, "crystal" if grown else "shard")
 
