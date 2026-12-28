@@ -11088,7 +11088,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 58, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 61, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -11502,6 +11502,158 @@ func test_renown_in_chinese() -> void:
 
 const LIST_TITLE := "Two at the gate, one mat"
 
+
+# --- 1.2: roads and travel ---
+
+func test_travel_ways() -> void:
+	var g := Sim.new_game(31, "T")
+	eq(g.stable, {"horses": 0, "carts": 0}, "nobody starts with a horse")
+	var two: Array = g.disciples.slice(0, 2)
+	eq(Travel.ways(g, two), ["foot"], "without anything they walk")
+	g.stable = {"horses": 2, "carts": 1}
+	eq(Travel.ways(g, two), ["foot", "carriage", "horse"], "a carriage or two horses")
+	eq(Travel.best(g, two), "horse", "the fastest is taken")
+	eq(Travel.best(g, two, "trade"), "carriage", "a trader wants room for goods")
+	eq(Travel.pick(g, two, "journey", false, "foot"), "foot", "the master's wish counts")
+	eq(Travel.pick(g, two, "journey", false, "sword"), "horse", "but not for what they cannot do")
+	two[0].stage = 4
+	two[0].gear.weapon = {"slot": "weapon", "name": "x", "tier": 1, "grade": 1, "kind": "sword"}
+	ok("pair" in Travel.ways(g, two), "one who flies takes one along")
+	two[1].stage = 4
+	two[1].gear.weapon = two[0].gear.weapon.duplicate()
+	eq(Travel.best(g, two), "sword", "both on their own blades")
+	ok(Travel.hours(40, "sword") < Travel.hours(40, "horse") and Travel.hours(40, "horse") < Travel.hours(40, "foot"), "faster ways are faster")
+	g.region.trips.append({"ride": "horse", "party": two})
+	eq(Travel.spare(g, "horses"), 0, "horses on the road are not in the stable")
+	g.region.trips.clear()
+	g.stock.spirit = 6
+	g.stock.rice = 10
+	ok(Travel.buy(g, "horses") and g.stable.horses == 3 and g.stock.spirit == 0, "a horse costs what it says")
+	ok(not Travel.buy(g, "horses"), "and nobody gives them away")
+
+func test_travel_trip() -> void:
+	var g := Sim.new_game(32, "T")
+	g.goal = 4
+	var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind != "seat" and x.known)[0]
+	g.stable = {"horses": 3, "carts": 1}
+	var id: int = g.disciples[0].id
+	ok(Region.send(g, [id], s.id, "journey", false, "foot"), "sent on foot")
+	var t: Dictionary = g.region.trips[-1]
+	eq(t.ride, "foot", "on foot as told")
+	var slow: int = t.at - t.start
+	var h := Sim.new_game(32, "T")
+	h.goal = 4
+	h.stable = {"horses": 3, "carts": 1}
+	Region.send(h, [id], s.id, "journey")
+	eq(h.region.trips[-1].ride, "horse", "on horseback without being told")
+	ok(h.region.trips[-1].at - h.region.trips[-1].start < slow, "and there sooner")
+
+func test_travel_in_the_air() -> void:
+	var g := Sim.new_game(33, "T")
+	var d: Dictionary = g.disciples[0]
+	d.stage = 4
+	d.gear.weapon = {"slot": "weapon", "name": "x", "tier": 1, "grade": 1, "kind": "sword"}
+	var way := range(20).map(func(i: int) -> Vector2i: return Vector2i(d.pos) + Vector2i(i, 0))
+	d.task = {"kind": "eat", "path": way, "room": -1, "left": 5}
+	Travel.start(d)
+	ok(Travel.aloft(d), "a long way is flown")
+	var feet: int = g.ways.feet.size()
+	Brain.walk(g, d)
+	eq(g.ways.feet.size(), feet, "whoever flies leaves no trail")
+	d.task = {"kind": "eat", "path": way.slice(0, 5), "room": -1, "left": 5}
+	Travel.start(d)
+	ok(not Travel.aloft(d), "a short one is walked")
+
+func test_roads_gate() -> void:
+	var g := Sim.new_game(41, "T")
+	g.goal = 3
+	var wood: int = g.stock.wood
+	ok(Roads.raise(g), "there is always room for a gate")
+	eq(g.stock.wood, wood - 12, "it costs its timber")
+	var q: Dictionary = g.ways.gate
+	eq(Roads.root(g), Vector2i(q.x, q.y), "all ways lead to it")
+	ok(World.place_problem(g, "dorm", q.x, q.y) != "", "nobody builds on it")
+	g.stock.stone = 900
+	g.stock.wood = 900
+	g.stock.spirit = 900
+	ok(Roads.raise(g) and Roads.raise(g) and not Roads.raise(g), "three grades and no more")
+	ok(Roads.main_way(g).size() > 6, "there is a main way to lay")
+	ok(Roads._pave(g, Roads.main_way(g), "slate"), "and it can be laid")
+	g.rooms.clear()
+	ok(not Roads.net(g).is_empty(), "with no buildings at all nothing breaks")
+
+func test_roads_join() -> void:
+	var g := Sim.new_game(42, "T")
+	g.goal = 3
+	g.stock.stone = 900
+	g.stock.wood = 900
+	Roads.raise(g)
+	for type: String in ["dorm", "kitchen", "field", "dorm", "kitchen", "dorm"]:
+		var p := Sim.suggest(g, type, "timber")
+		Sim.build(g, type, "timber", p.x, p.y)
+	ok(g.rooms.size() >= 4, "some buildings stand (%d)" % g.rooms.size())
+	eq(Roads.loose(g).size(), 0, "every one of them has a path to its door")
+	ok(g.floors.values().has("gravel"), "of gravel")
+	var r: Dictionary = g.rooms[0]
+	var k := Roads.steps(g, r)
+	ok(k.size() >= 2 and k.all(func(q: Array) -> bool: return q[1] < 999), "and it knows how far everything is: %s" % str(k))
+	g.ways.auto = false
+	var n: int = g.floors.size()
+	var p := Sim.suggest(g, "dorm", "timber")
+	Sim.build(g, "dorm", "timber", p.x, p.y)
+	ok(g.floors.size() <= n, "free building stays free when the paths are turned off")
+
+func test_roads_trails() -> void:
+	var g := Sim.new_game(43, "T")
+	var c := World.center(g)
+	var way := range(6).map(func(i: int) -> Vector2i: return c + Vector2i(i - 3, 3))
+	way = way.filter(func(p: Vector2i) -> bool: return World.reachable(g, p.x, p.y))
+	for i in 40: for p: Vector2i in way: Roads.tread(g, p)
+	Roads.daily(g)
+	eq(g.ways.trail.size(), way.size(), "forty people a day wear the grass down")
+	ok(World.pace(g, Vector2(way[0])) > 1.0, "a trail is faster than grass")
+	for i in 3: Roads.daily(g)
+	eq(g.ways.trail.size(), 0, "and it grows back")
+	for i in 40: for p: Vector2i in way: Roads.tread(g, p)
+	Roads.daily(g)
+	g.stock.stone = 50
+	ok(Roads.pave_trails(g), "it can be paved at one go")
+	ok(World.pace(g, Vector2(way[0])) >= 1.25, "gravel is faster still")
+
+func test_roads_snap() -> void:
+	var g := Sim.new_game(44, "T")
+	var c := World.center(g)
+	for x in range(-6, 7): g.floors[c + Vector2i(x, 5)] = "slate"
+	g.edit_n += 1
+	var at := c + Vector2i(-1, 5 - Data.ROOMS.dorm.h - 1)
+	var p := Roads.snap(g, "dorm", at)
+	if World.place_problem(g, "dorm", at.x, at.y + 1) == "":
+		ok(g.floors.has(Roads.door({"type": "dorm", "x": p.x, "y": p.y})), "its door clicks onto the way")
+	eq(Roads.snap(g, "dorm", at - Vector2i(0, 9)), at - Vector2i(0, 9), "far from any way it stays where it is put")
+
+func test_roads_old_saves() -> void:
+	var g := Sim.new_game(45, "T")
+	g.erase("ways")
+	g.erase("stable")
+	Sim.upgrade(g)
+	ok(g.has("ways") and g.has("stable"), "older games get gate, trails and stable")
+	run_to(g, 1.1)
+	ok(true, "and go on")
+
+func test_work_is_shown() -> void:
+	var g := Sim.new_game(46, "T")
+	var d: Dictionary = g.disciples[0]
+	for n: Dictionary in g.nodes.slice(0, 200):
+		d.task = {"kind": "gather", "path": [], "node": n.id, "room": -1}
+		eq(WorkArt.act(g, d), {"tree": "chop", "boulder": "mine", "crystal": "gem"}[n.kind], "%s is worked with its own tool" % n.kind)
+	d.task = {"kind": "gather", "path": [Vector2i(1, 1)], "node": g.nodes[0].id, "room": -1}
+	eq(WorkArt.act(g, d), "", "nobody swings an axe on the way there")
+	for k: String in WorkArt.ACTS: ok(Brain.DOING.has(k) or Callings.KINDS.has(k), "%s is something people do" % k)
+	for a: String in WorkArt.SECONDS.keys() + WorkArt.ACTS.values():
+		for i in WorkArt.FRAMES: ok(WorkArt.body(a, i / float(WorkArt.FRAMES)).is_finite(), "%s moves" % a)
+		var f := WorkArt.frame(a, 7, 123456)
+		ok(f >= 0 and f < WorkArt.FRAMES, "%s has a frame" % a)
+
 ## Whoever wrote home about us goes on counting the arts they wrote.
 func test_renown_letter_home() -> void:
 	var g := staffed(62)
@@ -11513,3 +11665,184 @@ func test_renown_letter_home() -> void:
 		ok(d.get("wrote", 0) is int, "arts are still counted in numbers")
 		d.merge({"stage": 5, "insight": 60.0, "law": Data.LAWS.keys()[0], "mused": 0}, true)
 		ok(Arts.may_write(g, d), "and they may write one")
+
+
+func test_haul() -> void:
+	var g := staffed(71)
+	var d: Dictionary = g.disciples[0]
+	d.merge({"food": 100.0, "rest": 100.0}, true)
+	g.time = 10 * Data.DAY + 12 * Data.HOUR
+	var n: Dictionary = g.nodes.filter(func(x: Dictionary) -> bool: return x.kind == "tree" and x.regrow <= g.time)[0]
+	var wood: int = g.stock.wood
+	d.pos = Vector2(n.x, n.y)
+	d.task = {"kind": "gather", "pos": Vector2i(n.x, n.y), "path": [], "node": n.id, "res": "wood", "left": 0.0, "room": -1}
+	Brain._work(g, d)
+	eq(g.stock.wood, wood, "a tree in the forest is not timber in the store")
+	ok(d.load.wood >= 6 and d.loads == 1 and Haul.coming(g, "wood") == d.load.wood, "it is on a shoulder")
+	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "fell"), "and it was seen to fall")
+	ok(not Haul.due(g, d), "one load is not worth the walk")
+	d.loads = 3
+	ok(Haul.due(g, d), "three are")
+	var load_: int = d.load.wood
+	d.task = {"kind": "haul", "pos": Haul.store(g, d), "path": [], "left": 1, "room": -1}
+	Brain._work(g, d)
+	ok(g.stock.wood == wood + load_ and not d.has("load") and not d.has("loads"), "set down, and counted")
+	Haul.take(g, d, "stone", 5)
+	var stone: int = g.stock.stone
+	Haul.drop(g, d)
+	eq(g.stock.stone, stone + 5, "nothing is lost on the way")
+
+func test_haul_life() -> void:
+	var g := Sim.new_game(72, "T")
+	var hauled := 0
+	var most := 0
+	var end: int = g.time + 2 * Data.DAY
+	while g.time < end and not g.lost:
+		Sim.step(g)
+		if g.event: last_answer(g)
+		for d: Dictionary in g.disciples:
+			if d.has("load"):
+				most = maxi(most, g.time - d.laden)
+				hauled += 1
+	ok(hauled > 0, "people are seen carrying things")
+	ok(most < Haul.LONG + Data.DAY / 2, "and nobody carries them about for ever (%d steps)" % most)
+
+## Two stations with everything between them, and somebody who has to cross.
+func _far_apart(seed_: int) -> Dictionary:
+	var g := staffed(seed_)
+	var c := World.center(g)
+	var ends := []
+	for s: int in [-1, 1]:
+		var best := Vector2i(-1, -1)
+		for y in range(1, g.h - 3): for x in range(1, g.w - 4):
+			if World.place_problem(g, "relay", x, y) == "" and World.reachable(g, x, y + 2) and (best.x < 0 or (x - best.x) * s > 0) and absi(x - c.x) < 24 and absi(y - c.y) < 14: best = Vector2i(x, y)
+		g.rooms.append({"id": g.next_id, "type": "relay", "mat": "timber", "x": best.x, "y": best.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+		g.next_id += 1
+		ends.append(g.rooms[-1])
+	g.edit_n = g.get("edit_n", 0) + 1
+	g.relay.gift = true
+	Relay._add(g, "crane")
+	return {"g": g, "a": ends[0], "b": ends[1]}
+
+func test_relay_flight() -> void:
+	var w := _far_apart(74)
+	var g: Dictionary = w.g
+	var d: Dictionary = g.disciples[0]
+	d.merge({"food": 90.0, "rest": 60.0, "stage": 0}, true)
+	d.pos = Vector2(Roads.way_in(g, w.a))
+	var goal := Roads.way_in(g, w.b)
+	Brain._start(g, d, "visit", goal, 5)
+	ok(d.task.has("hop"), "a long way goes by the station")
+	eq(d.task.hop.b, w.b.id, "to the one nearest to the goal")
+	var steps := 0
+	var flew := false
+	var tired := 0.0
+	while steps < 200 and (d.has("aboard") or d.task.has("hop")):
+		var was: float = d.rest
+		if not Brain.walk(g, d) and Relay.at_rest(d): Brain._body(g, d)
+		if d.has("aboard"):
+			flew = true
+			tired += was - d.rest
+		g.time += 1
+		Relay.step(g)
+		steps += 1
+	ok(flew, "they flew")
+	eq(tired, 0.0, "nobody tires in the air")
+	ok(d.pos.distance_to(Vector2(goal)) < 3.0, "and got off at the other end (%s, %s)" % [d.pos, goal])
+	var on_foot := World.path(g, Vector2(Roads.way_in(g, w.a)), goal).size() / (Brain.pace(d) * Brain.stride(30))
+	ok(steps < on_foot, "sooner than on foot: %d against %d" % [steps, on_foot])
+	eq(g.relay.beasts[0].at, w.b.id, "the crane waits there now")
+	Brain._start(g, d, "visit", Vector2i(d.pos) + Vector2i(2, 0), 5)
+	ok(not d.task.has("hop"), "nobody flies three steps")
+
+func test_relay_fetches_the_weary() -> void:
+	var w := _far_apart(78)
+	var g: Dictionary = w.g
+	g.rooms.erase(w.b)
+	g.edit_n += 1
+	var start := Vector2(Roads.way_in(g, w.a))
+	var goal := Vector2i(-1, -1)
+	for y in range(1, g.h): for x in range(1, g.w): if goal.x < 0 and World.reachable(g, x, y) and World.path(g, start, Vector2i(x, y)).size() in range(14, 18): goal = Vector2i(x, y)
+	var fresh: Dictionary = g.disciples[0]
+	var weary: Dictionary = g.disciples[1]
+	for d: Dictionary in [fresh, weary]:
+		d.merge({"food": 90.0, "rest": 90.0, "stage": 0}, true)
+		d.pos = start
+		Brain._start(g, d, "visit", goal, 5)
+	for d: Dictionary in g.disciples.slice(2): d.task = {}
+	weary.rest = 20.0
+	Relay._send_out(g)
+	eq(g.relay.beasts[0].who, weary.id, "the crane goes to the weary first, with only one station")
+	var steps := 0
+	while steps < 100 and g.relay.beasts[0].to != Relay.HERE:
+		if not Relay.riding(weary): Brain.walk(g, weary)
+		if g.relay.beasts[0].to == Relay.OUT: Relay._job(g, g.relay.beasts[0])
+		else: Relay._fly(g, g.relay.beasts[0])
+		steps += 1
+	ok(weary.pos.distance_to(Vector2(goal)) < 2.0 and not weary.has("aboard"), "set down where they were going")
+	eq(g.relay.beasts[0].at, w.a.id, "and the crane is back at its station")
+	eq(g.relay.flown, 1, "one ride")
+
+func test_relay_suggest() -> void:
+	var g := SaveGame._check(bytes_to_var(var_to_bytes(Sim.new_game(77, "T"))))
+	g.goal = 12
+	for k: String in g.stock: g.stock[k] = 9000
+	for t: String in ["long", "kitchen", "hall", "library", "yard", "long", "kitchen", "field", "field", "hall", "forge", "market", "teach", "long", "field", "field", "garden", "garden"]:
+		var p := Sim.suggest(g, t, "timber")
+		Sim.build(g, t, "timber", p.x, p.y)
+	for i in 2:
+		var p := Sim.suggest(g, "relay", "timber")
+		eq(Sim.build_problem(g, "relay", "timber", p.x, p.y), "", "there is a place for station %d" % (i + 1))
+		Sim.build(g, "relay", "timber", p.x, p.y)
+	var them: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "relay").map(Relay.pad)
+	ok(them.size() == 2 and them[0].distance_to(them[1]) >= Relay.FAR * 0.75, "the second stands well away from the first")
+
+func test_relay_crowd() -> void:
+	var w := _far_apart(75)
+	var g: Dictionary = w.g
+	Relay._add(g, "roc")
+	var who: Array = g.disciples.slice(0, 5)
+	for d: Dictionary in who:
+		d.merge({"food": 90.0, "rest": 60.0, "stage": 0}, true)
+		d.pos = Vector2(Roads.way_in(g, w.a))
+		Brain._start(g, d, "visit", Roads.way_in(g, w.b), 5)
+	var most := 0
+	for i in 120:
+		for d: Dictionary in who: if d.task.has("hop") and not d.has("aboard"): Brain.walk(g, d)
+		g.time += 1
+		Relay.step(g)
+		most = maxi(most, who.filter(Relay.riding).size())
+	eq(most, who.size(), "the big one takes them all at once")
+	ok(who.all(func(d: Dictionary) -> bool: return not d.has("aboard") and not d.task.has("hop")), "and sets them all down")
+	g.stock.rice = 0
+	Relay.daily(g)
+	ok(not g.relay.fed, "hungry beasts do not fly")
+	who[0].pos = Vector2(Roads.way_in(g, w.a))
+	Brain._start(g, who[0], "visit", Roads.way_in(g, w.b), 5)
+	ok(not who[0].task.has("hop"), "so people walk")
+
+func test_relay_roads() -> void:
+	var w := _far_apart(76)
+	var g: Dictionary = w.g
+	for k: String in g.stock: g.stock[k] = 900
+	var far: Array = g.region.sites.filter(func(s: Dictionary) -> bool: return s.kind != "seat" and s.owner in ["", "us"] and s.threat.is_empty())
+	far.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Region.hours(a) > Region.hours(b))
+	var s: Dictionary = far[0]
+	s.known = true
+	var party: Array = g.disciples.slice(0, 2)
+	var before := Region.road(s, party, g, "foot")
+	eq(Relay.post_problem(g, s), "", "a station can be opened there")
+	ok(Relay.set_up(g, s), "and is")
+	ok(Region.road(s, party, g, "foot") < before, "the road is shorter: %d, was %d" % [Region.road(s, party, g, "foot"), before])
+	ok("crane" in Travel.ways(g, party) and not "roc" in Travel.ways(g, party), "a crane carries two over the map")
+	ok(not "crane" in Travel.ways(g, g.disciples.slice(0, 3)), "but not three")
+	ok(Region.send(g, party.map(func(d: Dictionary) -> int: return d.id), s.id, "journey", false, "crane"), "they set out")
+	eq(g.region.trips[-1].ride, "crane", "on the crane")
+	eq(Relay.spare(g, "crane"), 0, "which is not at home meanwhile")
+	g.region.trips.clear()
+	eq(Relay.spare(g, "crane"), 1, "and comes back with them")
+	var old := SaveGame._check(bytes_to_var(var_to_bytes(g)))
+	ok(old.relay.beasts.size() == 1, "all of it is kept in a save")
+	g.erase("relay")
+	Sim.upgrade(g)
+	eq(g.relay.beasts.size(), 0, "a save from before has none yet")

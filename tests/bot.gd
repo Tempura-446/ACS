@@ -578,7 +578,7 @@ func _powers(g: Dictionary) -> void:
 	if g.enemies or War.on(g): return
 	for s: Dictionary in g.region.sites:
 		if s.kind == "village" and Faith.problem(g, s) == "" and g.stock.rice > 40: Faith.shelter(g, s)
-	if g.faith.who < 0 and Faith.villages(g): Faith.choose(g, g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage >= b.stage else b).id)
+	if g.disciples and g.faith.who < 0 and Faith.villages(g): Faith.choose(g, g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.stage >= b.stage else b).id)
 	for p: Dictionary in g.faith.prayers.duplicate():
 		for how: String in ["spell", "dream", "give"]: if Faith.answer(g, p.id, how): break
 	for k: String in ["call", "harvest"]: Faith.miracle(g, k)

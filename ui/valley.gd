@@ -203,6 +203,8 @@ func show_game(game: Dictionary) -> void:
 	_built = {}
 	for f: Node in _trees.values(): f.queue_free()
 	_trees = {}
+	for q: Dictionary in _falls: q.f.queue_free()
+	_falls = []
 	_tree_n = -1
 	_near = {}
 	_open = {}
@@ -327,8 +329,13 @@ func _draw_tiles() -> void:
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if World.at(g, p.x + e[0].x, p.y + e[0].y) == World.WATER:
 				tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("4d3624"), 2.4)
-	for p: Vector2i in g.floors: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+	var ways: Dictionary = Roads.of(g).get("trail", {}).merged(g.floors)
+	for p: Vector2i in Roads.of(g).get("trail", {}): if not g.floors.has(p): RoadArt.trail(tiles, p, ways)
 	for p: Vector2i in g.floors:
+		if g.floors[p] == "gravel": RoadArt.gravel(tiles, p, ways)
+		else: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+	for p: Vector2i in g.floors:
+		if g.floors[p] == "gravel": continue
 		# a kerb where the paving meets something else
 		var o := Vector2(p)
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
@@ -429,14 +436,38 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = Art.iso(Vector2(r.x, r.y))
 		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""])
 		if r.done: _raise(r, seen, dt, full)
+	_flock(seen, dt, moving)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
 		seen[id] = true
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
+			if ci.key.size() > 2 and ci.key[2] == -2: return  # inside the cabin on a beast's back
 			Art.sprite(ci, "shadow")
+			if ci.key.size() > 2 and ci.key[2] >= 0:
+				# On the sword 御剑: the shadow stays below, the blade hums and everything behind it streams.
+				var t: float = ci.key[2] / 8.0
+				var up := Vector2(0, -20 - sin(t * TAU) * 1.6)
+				TravelArt.streaks(ci, up, 1.0, t, 1.5)
+				TravelArt.blade(ci, up + Vector2(2, 1), 1.0, 0.08, 23.0)
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72) + up)
+				return
+			if ci.key.size() > 6:
+				var away: bool = ci.key[1].begins_with("back")
+				if not away: WorkArt.burden(ci, ci.key[5], ci.key[6], false)
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				WorkArt.burden(ci, ci.key[5], ci.key[6], true)
+				return
+			if ci.key.size() > 3:
+				# At work 劳作: the body goes along with the tool.
+				var u: float = ci.key[3] / float(WorkArt.FRAMES)
+				ci.draw_set_transform_matrix(WorkArt.body(ci.key[4], u))
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				WorkArt.draw(ci, ci.key[4], u, ci.key[5])
+				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+				return
 			ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
-		var lying: bool = d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty())
+		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
 		if lying and not d.downed: _asleep(d, f, seen)
@@ -444,11 +475,27 @@ func refresh(dt: float, moving: bool) -> void:
 		if pose == "stand":
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
+		var carry := Haul.seen(d) if not lying else ""
 		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
 		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
-		f.show_as([_worn[d.id], pose])
+		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
+		elif Relay.waiting(d): f.show_as([_worn[d.id], "stand"])
+		elif walking and Travel.aloft(d): f.show_as([_worn[d.id], "back_stand" if f.away else "stand", (Time.get_ticks_msec() / 125 + int(d.id)) % 8])
+		else:
+			var act := WorkArt.act(g, d)
+			if act and act != "sleep":
+				_face_work(d, f)
+				f.show_as([_worn[d.id], pose, -1, WorkArt.frame(act, d.id, Time.get_ticks_msec() if moving else 0), act, Look.EL.get(Elements.own(d), Color("8fd3b8"))])
+			elif carry: f.show_as([_worn[d.id], pose, -1, 0, "carry", carry, mini(3, d.loads)])
+			else: f.show_as([_worn[d.id], pose])
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
+	var gate: Dictionary = Roads.of(g).get("gate", {})
+	if gate:
+		seen["gate"] = true
+		var f := _fig("gate", actors, func(ci: Figure) -> void: RoadArt.gate(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(gate.x + 0.5, gate.y + 0.5))
+		f.show_as([gate.grade, g.sect])
 	for x: Dictionary in g.get("flags", []):
 		var id := "f%d" % x.id
 		seen[id] = true
@@ -701,6 +748,7 @@ func _forest(dt: float, force_all := false) -> void:
 			_tree_i = (_tree_i + 1) % _shown.size()
 			_tree(_shown[_tree_i])
 	_part(dt)
+	_falling(dt)
 
 ## Trees grow thin while someone stands behind them, as roofs do.
 func _part(dt: float) -> void:
@@ -795,6 +843,21 @@ func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0
 
 const POSES := {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}
 
+## Whoever works on something looks at it.
+func _face_work(d: Dictionary, f: Figure) -> void:
+	var at := Vector2.INF
+	if d.task.has("node"):
+		var n := Crowd.node(g, d.task.node)
+		if n: at = Vector2(n.x, n.y)
+		# The tree shudders under the blow.
+		if n and n.kind == "tree" and _trees.has(n.id): _trees[n.id].rotation = 0.035 * sin(Time.get_ticks_msec() / 28.0) if f.key != null and f.key.size() > 3 and f.key[3] in [6, 7] else 0.0
+	elif d.task.get("with", -1) >= 0:
+		var o := Person.find(g, d.task.with)
+		if o: at = o.pos
+	if at == Vector2.INF: return
+	var x := Art.iso(at).x - Art.iso(d.pos).x
+	if absf(x) > 1.0: f.scale.x = signf(x)
+
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
 	return POSES.get(d.task.kind, "stand")
@@ -852,8 +915,82 @@ func sky() -> Color:
 	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
 	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
 
+## The flying beasts of the relay stations 驿站. Whoever rides sits in the cabin on their back.
+const PERCH := {"crane": [34.0, 74.0], "roc": [66.0, 112.0]}  ## half their length, how high they fly
+
+func _flock(seen: Dictionary, dt: float, moving: bool) -> void:
+	if not g.has("relay") or not Roads.home(g): return
+	var per := {}
+	for b: Dictionary in g.relay.beasts:
+		if b.trip >= 0: continue
+		var id := "rb%d" % b.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var up: bool = b.to != Relay.HERE
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			var long: float = PERCH[ci.key[0]][0]
+			var high: float = ci.key[2]
+			Art.oval(ci, Vector2(0, 2), Vector2(long * 0.7, long * 0.24), Color(0, 0, 0, 0.26 if high < 1 else 0.16))
+			var flap := sin(ci.key[1] / 10.0 * TAU)
+			TravelArt.bird(ci, ci.key[0], Vector2(0, -20.0 * long / 30.0 - high), 1.0, flap, long, high < 1))
+		var wing := _fig(id + "w", actors, func(ci: Figure) -> void:
+			if ci.key[2] >= 1: TravelArt.near_wing(ci, ci.key[0], Vector2(0, -20.0 * PERCH[ci.key[0]][0] / 30.0 - ci.key[2]), 1.0, sin(ci.key[1] / 10.0 * TAU), PERCH[ci.key[0]][0]))
+		seen[id + "w"] = true
+		# Those that stand at the same station keep out of each other's way.
+		var n: int = per.get(b.at, 0) if not up else 0
+		if not up: per[b.at] = n + 1
+		var spot: Vector2 = b.pos + (Vector2.ZERO if up else Vector2(n % 3 - 1, 0.4 * (n % 2)))
+		_place(f, spot, dt, fresh, false, false)
+		# Up quickly at the start, down again before the end.
+		var high: float = PERCH[b.kind][1] * smoothstep(0.0, 5.0, minf(b.pos.distance_to(b.goal), b.pos.distance_to(b.get("from", b.pos)))) if up else 0.0
+		wing.position = f.position + Vector2(0, 0.6)
+		wing.scale.x = f.scale.x
+		var ms := Time.get_ticks_msec() if moving else 0
+		var key := [b.kind, (int(ms / (90.0 if b.kind == "roc" else 60.0)) + int(b.id)) % 10 if high >= 1 else 0, snappedf(high, 2.0)]
+		f.show_as(key)
+		wing.show_as(key)
+
+## A tree that falls away from the axe, or a boulder that comes apart. The stump is there at once; this lies over it for a moment.
+var _falls := []
+
+func _fell(x: Dictionary) -> void:
+	var at := Art.iso(x.pos + Vector2(0.5, 0.5)) + Vector2(0, 3)
+	if _falls.size() >= 8 or not _trees.has(x.node): return
+	var f := Node2D.new()
+	f.position = at
+	if x.what == "tree":
+		var kind := [x.node, lush[int(x.pos.y) * g.w + int(x.pos.x)] > 0.42, _season_sig]
+		f.draw.connect(func() -> void: Art.node(f, "tree", kind[0], true, kind[1], Vector2i(x.pos), kind[2]))
+	else: f.draw.connect(func() -> void: WorkArt.shards(f, x.what, f.get_meta("u", 0.0)))
+	actors.add_child(f)
+	_falls.append({"f": f, "t": 0.0, "side": 1.0 if at.x >= Art.iso(x.from + Vector2(0.5, 0.5)).x else -1.0, "tree": x.what == "tree"})
+
+func _falling(dt: float) -> void:
+	for q: Dictionary in _falls.duplicate():
+		q.t += dt
+		var f: Node2D = q.f
+		if q.tree:
+			# Slow at first, and then all at once, with a little bounce.
+			var u := minf(1.0, q.t / 1.1)
+			f.rotation = q.side * deg_to_rad(84) * (pow(u, 3.0) - (0.05 * sin((q.t - 1.1) * 22) * exp(-(q.t - 1.1) * 7) if q.t > 1.1 else 0.0))
+			if q.t >= 1.1 and not q.has("hit"):
+				q.hit = true
+				var dust := Node2D.new()
+				dust.position = f.position
+				dust.draw.connect(func() -> void: WorkArt.dust(dust, q.side, dust.get_meta("u", 0.0)))
+				actors.add_child(dust)
+				_falls.append({"f": dust, "t": 0.0, "tree": false})
+			f.modulate.a = 1.0 - smoothstep(1.5, 2.3, q.t)
+		else:
+			f.set_meta("u", minf(1.0, q.t / 0.9))
+			f.queue_redraw()
+		if q.t > (2.3 if q.tree else 0.95):
+			f.queue_free()
+			_falls.erase(q)
+
 func _effect(x: Dictionary) -> void:
 	match x.kind:
+		"fell": _fell(x)
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
@@ -1165,6 +1302,7 @@ func _draw_over() -> void:
 		var col := Color("8fe08a") if ghost_ok else Look.CINNABAR
 		over.draw_colored_polygon(_diamond(at, size), Color(col, 0.35))
 		var open: bool = ghost.type in Data.OPEN_AIR
+		if ghost.type not in Layout.FIELD: over.draw_colored_polygon(_diamond(Vector2(Roads.door(ghost)), Vector2.ONE), Color(Look.GOLD, 0.45))
 		over.draw_texture(Studio.me.inside(ghost) if open else Studio.me.outside(ghost), Art.iso(at) - Studio.room_origin(ghost), Color(1, 1, 1, 0.8))
 		over.draw_polyline(_diamond(at, size), col, 3)
 		# the front, which feng shui calls south

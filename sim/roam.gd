@@ -158,7 +158,9 @@ static func _road(g: Dictionary, t: Dictionary, from: int, to: int, spent: int) 
 	r.from = from
 	r.next = to
 	r.site = from
-	var hours := Lands.hours(g, from, to)
+	# The master walks with a carriage only if one is free; whoever can fly does.
+	t.ride = Travel.best(g, t.party) if to >= 0 or not t.has("ride") else t.ride
+	var hours := Travel.hours(Lands.hours(g, from, to), t.ride)
 	if t.party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): hours = maxi(3, hours / 2)
 	t.start = g.time
 	t.at = g.time + hours * Data.HOUR + spent

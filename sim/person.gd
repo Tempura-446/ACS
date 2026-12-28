@@ -281,6 +281,7 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	Haul.drop(g, d)
 	if d.get("me", false):
 		# On the road somebody always finds the master in time.
 		if died and Roam.on(g):

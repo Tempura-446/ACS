@@ -62,8 +62,9 @@ static func hours(s: Dictionary) -> int:
 	return mini(s.get("way", 9999), maxi(5, roundi(minf(far, Nine.CLOSE) * 0.16 + maxf(0, far - Nine.CLOSE) * 0.06)))
 
 ## How long the way is for these people.
-static func road(s: Dictionary, party: Array, g := {}) -> int:
-	var n := roundi(hours(s) / Tenets.mod(g, "road", 0.2))
+static func road(s: Dictionary, party: Array, g := {}, ride := "") -> int:
+	var n := Travel.hours(roundi(hours(s) / Tenets.mod(g, "road", 0.2)), ride if ride else Travel.best(g, party))
+	if g: n = maxi(2, ceili(n * Relay.shorter(g, s)))
 	return maxi(3, n / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else n
 
 static func might(party: Array) -> float:
@@ -122,7 +123,7 @@ static func stranded(g: Dictionary, site_id: int) -> Dictionary:
 		if t.site == site_id and t.stage == "lost": return t
 	return {}
 
-static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own := false) -> bool:
+static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own := false, wish := "") -> bool:
 	var s := site(g, site_id)
 	if s.is_empty() or problem(g, ids, s, aim): return false
 	var party := []
@@ -135,10 +136,11 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	var ride := Travel.pick(g, party, aim, own, wish)
+	g.region.trips.append({"id": id, "ride": ride, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g, ride) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
 	if aim == "trade":
 		var t: Dictionary = g.region.trips[-1]
-		t.cargo = Market.cargo(g, s, party.size())
+		t.cargo = Market.cargo(g, s, Travel.load_of(ride, party.size()))
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
@@ -207,7 +209,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + road(s, t.party, g) * Data.HOUR
+	t.at = g.time + road(s, t.party, g, t.get("ride", "foot")) * Data.HOUR
 	var lost := stranded(g, s.id)
 	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
 		t.well = false

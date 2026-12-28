@@ -351,12 +351,21 @@ func center_sect() -> void:
 
 func _plan(to: Vector2i) -> void:
 	aim = to
+	if tool == "gate":
+		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
+		valley.paint_ok = Roads.gate_problem(g, to) == ""
+		return
 	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
 	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
 	hud.paint_note()
 
 func _lay() -> void:
-	if valley.paint_plan:
+	if tool == "gate" and valley.paint_plan:
+		var no := Roads.gate_problem(g, aim)
+		if no: hud.toast(no, "bad")
+		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
+		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif valley.paint_plan:
 		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
 		else: hud.toast("Not enough materials for that many tiles", "bad")
 	valley.paint_plan.clear()
@@ -372,6 +381,10 @@ func _ghost_to(w: Vector2) -> void:
 		var in_plan := Layout.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y))
 		valley.ghost.x = in_plan.x
 		valley.ghost.y = in_plan.y
+	elif not free_hand and valley.ghost.type not in Layout.FIELD:
+		var by_way := Roads.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y), valley.ghost.get("id", -1))
+		valley.ghost.x = by_way.x
+		valley.ghost.y = by_way.y
 	hud.ghost_moved()
 
 func _tap(screen: Vector2) -> void:

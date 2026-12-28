@@ -287,13 +287,23 @@ What others do, and what we take from it:
     Gemini    paving,      walls,     drawing     carts,      stairs,     gates,       Qi one        wonders,       one style,
               trails       gates      style       stores      bridges     damage       can see       gardens        far view
 
-### 1.2, roads 山道
+### 1.2, roads and travel 山道与行旅
 
-- **Claude**: the mountain gate 山门 as the first thing one places, and a main way from it. Every building has a door, turns it to the
-  nearest way and clicks into place beside it. Feet wear trails into the grass where people really walk; a trail can be paved with one tap. Three
-  kinds of way with their own speed. A building shows how many steps it is from the gate, a bed, a kitchen.
-- **Gemini**: worn earth, gravel, flagstones and imperial stone with proper corners and crossings; the gate in three grades; doors that face either way.
-- **Done when**: nine of ten buildings of the computer player's sect stand on a way without being told to, and its people spend a quarter less time walking.
+- **Claude**: the mountain gate 山门 in three grades, and a main way from it. Every building has a door; a path of gravel leads from it to the nearest way
+  by itself (this can be turned off), and a building carried close to a way clicks into place beside it. Feet wear trails into the grass where people really walk; trails are paved
+  with one tap. Four kinds of way with their own speed. A building shows how many steps it is from the gate, a bed, a kitchen.
+  **Travel 行旅** (`sim/travel.gd`): on foot, in a carriage, on horseback, two to a sword, on one's own sword. Each has its speed and moves on the world map; at home
+  whoever can fly takes to the air when the way is long. **Work that shows 劳作百态**: whoever has arrived is seen doing it, with a tool, a motion and whatever flies off.
+  **Relay stations 驿站** (`sim/relay.gd`): cranes fetch whoever has a long walk ahead, the weary first; a roc carries eight between two stations. Out on the map stations shorten the roads.
+  **Bringing it home 搬运** (`sim/haul.gd`): what is cut, dug, picked or harvested is on somebody's shoulder first, and counts once it is set down at the treasury, the great hall
+  or a kitchen. Trees fall away from the axe, boulders and crystals come apart.
+- **Gemini**: worn earth, gravel, flagstones and imperial stone with proper corners and crossings (`ui/road_art.gd`: `trail`, `gravel`); the gate in three grades (`gate`); the riders,
+  the carriage and the flying sword (`ui/travel_art.gd`: `party`, `blade`, `streaks`); the tools and motions of 27 kinds of work (`ui/work_art.gd`: `body` moves the figure, `draw` puts the tool in its hands),
+  what people carry (`burden`), and what is left of a boulder or a fallen tree (`shards`, `dust`),
+  the crane and the roc (`ui/travel_art.gd`: `bird`, `near_wing`; at home and on the map) and the station itself (`ui/house.gd`, "relay").
+  All of these are plain first versions, and may be painted over entirely as long as the functions keep their names.
+- **Done when**: nine of ten buildings of the computer player's sect stand on a way without being told to (reached: 44 of 47), and the same trips between its buildings take
+  a quarter less time with ways than without (gravel alone: 13 to 19 in a hundred; jade tile: 18 to 25, since much of a trip is inside the buildings).
 
 ### 1.3, courts 院落
 
@@ -338,6 +348,8 @@ What others do, and what we take from it:
 ### 1.9, a lived-in mountain 人间烟火
 
 - **Claude**: people use what one lays out: morning practice in the square, tea by the pond, stalls along the way, lanterns at a feast. Guests walk a route and tell others what they saw. Great works 奇观 raised in stages over many days. The other sects' mountains follow the same rules and can be walked through.
+  Scaffolding round what is being built. Skill that shows: a master smith throws longer sparks, a master healer's light reaches several people. Scenes for two: a stretcher
+  for the wounded, tea together, a teacher correcting a stance. Cranes and tigers to ride for the highest ranks.
 - **Gemini**: the great works, gardens by season, squares full of people.
 - **Done when**: watching the sect for five minutes without touching it is a pleasure.
 

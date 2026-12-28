@@ -18,7 +18,7 @@ const LONG := [0.0, 0.0, 1.0, 1.6]  ## days of work, against building it the fir
 const GIVES := {
 	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
-	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
+	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"], "relay": ["perch"],
 	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"], "stars": ["stars"],
 }
 
@@ -62,6 +62,7 @@ static func gains(type: String, n: int) -> Array:
 			"mend": out.append("The struck down recover %d%% faster still" % roundi((FORCE[n] - 1) * 100))
 			"hands": out.append("Mats for %d hands" % (Outer.BEDS + 2 * (n - 1)))
 			"guard": out.append(["", "", "Thieves carry off only a quarter as much", "Thieves carry off only a fifth as much"][n])
+			"perch": out.append("%d perches" % (1 + n))
 			"beasts": out.append("Room for %d more beasts" % (2 * (n - 1)))
 			"prisoner": out.append("Room for %d prisoners" % (Captives.EACH + n - 1))
 			"bout": out.append("Bouts here teach %d%% more" % roundi((FORCE[n] - 1) * 100))
@@ -181,6 +182,7 @@ static func move(g: Dictionary, id: int, x: int, y: int) -> bool:
 	for k: String in ["power", "air", "old"]: r.erase(k)
 	Sim.settle(g, r)
 	g.edit_n += 1
+	Roads.built(g, r)
 	return true
 
 static func _free(g: Dictionary, r: Dictionary, only_builders := false) -> void:

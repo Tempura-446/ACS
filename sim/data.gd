@@ -44,6 +44,7 @@ const ROOMS := {
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
 	"outer": {"name": "Outer court", "w": 4, "h": 3, "el": "earth", "units": 18, "extra": {"rice": 10}, "cap": 0, "unlock": 8, "desc": "Straw mats for eight hands, who farm, haul, cook and sweep so that disciples need not. They eat our rice and want to be paid."},
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
+	"relay": {"name": "Relay station", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"rice": 6}, "cap": 0, "unlock": 6, "desc": "Cranes live here and fetch whoever has a long walk ahead, the weary first. With a second station far away, a roc can carry a whole crowd between them."},
 	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts live here, eggs are kept warm, and those who feel at home guard it."},
 	"cell": {"name": "Holding cell", "w": 2, "h": 2, "el": "metal", "units": 12, "extra": {"ore": 2}, "cap": 0, "unlock": 8, "desc": "Keeps three raiders taken alive, dry and fed. Without one there is only the woodshed, and its lock is a joke."},
 	"cellar": {"name": "Ice cellar", "w": 2, "h": 2, "el": "water", "units": 12, "extra": {}, "cap": 0, "unlock": 6, "desc": "Food no longer spoils in the heat. Cools whatever stands beside it."},
@@ -58,7 +59,7 @@ const ROOMS := {
 }
 
 const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()
@@ -192,6 +193,7 @@ const NAME_B := ["Heyu", "Anzhi", "Wuchen", "Suyin", "Tingfeng", "Yunxi", "Keson
 
 ## Laid by dragging. `per` tiles cost one unit of `res`.
 const FLOORS := {
+	"gravel": {"name": "Gravel", "res": "stone", "per": 8},
 	"slate": {"name": "Slate", "res": "stone", "per": 4},
 	"jade": {"name": "Jade tile", "res": "stone", "per": 3},
 	"sand": {"name": "Pale stone", "res": "stone", "per": 4},

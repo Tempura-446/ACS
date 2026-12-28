@@ -7,7 +7,7 @@ const PAINT_CATS := ["Floors", "Walls", "Decor"]
 
 const ROOM_CAT := {
 	"dorm": "Living", "long": "Living", "field": "Living", "kitchen": "Living", "garden": "Living",
-	"infirmary": "Living", "cellar": "Living", "outer": "Living", "great": "Living", "guest": "Living",
+	"infirmary": "Living", "cellar": "Living", "outer": "Living", "relay": "Living", "great": "Living", "guest": "Living",
 	"hall": "Qi", "library": "Qi", "teach": "Qi", "alchemy": "Qi", "frost": "Qi",
 	"kiln": "Qi", "altar": "Qi", "stars": "Qi", "ancestral": "Qi",
 	"forge": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
