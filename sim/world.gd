@@ -56,7 +56,9 @@ static func generate(g: Dictionary) -> void:
 	var pool := c + (-1 if Rng.chance(g, 0.5) else 1) * Rng.i(g, 5, 9)
 	_blob(t, pool, bank[pool] + 0.4, 2.8, WATER)
 	_blob(t, c + (-1 if Rng.chance(g, 0.5) else 1) * Rng.i(g, 2, 6), c - 11.6, 2.6, ROCK)
+	_lake(g, t, c)
 	for x: int in fords:
+		if g.lake and signi(x - c) == g.lake.side: continue
 		for dx in ([-1, 0, 1] if x == c else [0, 1]):
 			for y in range(int(bank[x]) - 5, mini(SIZE - 5, int(bank[x]) + 6)): t[y * SIZE + x + dx] = GRASS
 	for y in range(c, SIZE - 3): for x in [c - 1, c, c + 1]: t[y * SIZE + x] = GRASS
@@ -68,6 +70,61 @@ static func generate(g: Dictionary) -> void:
 	_scatter(g, c)
 	Wide.grow(g)
 	Slope.lay_out(g)
+	if g.lake:
+		# Nothing takes root on a bridge, and the island belongs to the one tree that is there.
+		g.nodes = g.nodes.filter(func(n: Dictionary) -> bool: return not g.lake.deck.has(Vector2i(n.x, n.y) - g.heart) and (Vector2(n.x - g.lake.x - g.heart.x, n.y - g.lake.y - g.heart.y).length() > 6 or not _wet(g, n.x, n.y)))
+		g.merge({"lake": g.lake.merged({"x": g.lake.x + g.heart.x, "y": g.lake.y + g.heart.y, "deck": g.lake.deck.map(func(p: Vector2i) -> Vector2i: return p + g.heart)}, true)}, true)
+
+## Is there water on two sides that face each other?
+static func _wet(g: Dictionary, x: int, y: int) -> bool:
+	for d: Vector2i in [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]:
+		var on := 0
+		for s: int in [-1, 1]:
+			for k in range(1, 5): if at(g, x + d.x * s * k, y + d.y * s * k) == WATER:
+				on += 1
+				break
+		if on == 2: return true
+	return false
+
+## Not every sect looks out over a lake. This one may: beside the way south, where the river has filled a hollow, with an
+## island in it and a crooked bridge 九曲桥 out to the island.
+static func _lake(g: Dictionary, t: PackedByteArray, c: int) -> void:
+	g.lake = {}
+	var luck := RandomNumberGenerator.new()
+	luck.seed = hash([int(g.seed), "lake"])
+	if luck.randf() > 0.45: return
+	var side := -1 if luck.randf() < 0.5 else 1
+	var at_ := Vector2(c + side * luck.randi_range(21, 23), c + 22)
+	var big := Vector2(luck.randf_range(11.5, 13.5), luck.randf_range(8.2, 9.6))
+	var shore := FastNoiseLite.new()
+	shore.seed = luck.randi() % 100000
+	shore.frequency = 0.11
+	for y in range(int(at_.y) - 13, int(at_.y) + 14):
+		for x in range(int(at_.x) - 18, int(at_.x) + 19):
+			if x < 4 or x > SIZE - 5 or y > SIZE - 5 or absi(x - c) < 5: continue
+			var far := ((Vector2(x, y) - at_) / big).length() + shore.get_noise_2d(x, y) * 0.35
+			if far < 1: t[y * SIZE + x] = WATER
+			elif far < 1.22 and t[y * SIZE + x] == ROCK: t[y * SIZE + x] = GRASS
+	for y in range(int(at_.y) - 4, int(at_.y) + 5): for x in range(int(at_.x) - 4, int(at_.x) + 5):
+		if ((Vector2(x, y) - at_) / Vector2(3.4, 3.0)).length() < 1: t[y * SIZE + x] = GRASS
+	# The bridge turns at every few steps: nothing evil can walk round a corner. It goes on to the far shore.
+	var deck := []
+	for way: int in [-1, 1]:
+		var p := Vector2i(at_) + Vector2i(0, 3 * way)
+		var turn := 1 if luck.randf() < 0.5 else -1
+		var n := 0
+		while p.y > c + 8 and p.y < SIZE - 5 and (t[p.y * SIZE + p.x] == WATER or n < 2):
+			if t[p.y * SIZE + p.x] == WATER: deck.append(p)
+			n += 1
+			if n % 3 == 0:
+				for k in 2:
+					p.x += turn
+					deck.append(p)
+				turn = -turn
+			p.y += way
+	for p: Vector2i in deck: t[p.y * SIZE + p.x] = GRASS
+	var name: Array = Giants.LAKES[luck.randi() % Giants.LAKES.size()]
+	g.lake = {"x": int(at_.x), "y": int(at_.y), "name": name[0], "han": name[1], "side": side, "deck": deck}
 
 ## The ground has changed under us.
 static func forget() -> void: _for = -1
@@ -122,7 +179,8 @@ static func _scatter(g: Dictionary, c: float) -> void:
 			var r := Rng.f(g)
 			var by_rock := at(g, x - 1, y) == ROCK or at(g, x + 1, y) == ROCK or at(g, x, y - 1) == ROCK
 			var kind := ""
-			if r < ((0.42 if grove.get_noise_2d(x, y) > 0.02 else 0.12) * clampf(d * 0.09 - 0.35, 0.12, 1)):
+			# Woods stand together, and between them the land lies open.
+			if r < lerpf(0.035, 0.5, smoothstep(-0.02, 0.2, grove.get_noise_2d(x, y))) * clampf(d * 0.09 - 0.35, 0.12, 1):
 				kind = "tree"
 			elif by_rock and r > 0.74:
 				kind = "crystal" if r > 0.965 else "boulder"
@@ -167,7 +225,10 @@ static func wonders(g: Dictionary) -> void:
 static func wonder_at(g: Dictionary, p: Vector2i) -> Dictionary:
 	for w: Dictionary in g.get("wonders", []):
 		if w.x == p.x and w.y == p.y: return w
-	return {}
+	return Giants.at(g, p)
+
+## What somebody calls the place they are walking to.
+static func called(kind: String) -> String: return Giants.LIST[kind.trim_prefix("tree_")].name if kind.begins_with("tree_") else Data.WONDERS[kind].name
 
 static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 	g.nodes.append({"id": g.next_id, "kind": kind, "x": x, "y": y, "regrow": 0})
@@ -248,6 +309,8 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
+	var tree := Giants.in_way(g, rect)
+	if tree: return tree
 	return Slope.problem(g, rect)
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:

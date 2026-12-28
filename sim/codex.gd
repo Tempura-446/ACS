@@ -65,6 +65,7 @@ static func _fill(id: String) -> Array:
 		"houses":
 			for k: String in Data.ROOMS: out.append(_e("room:" + k, Data.ROOMS[k].name, [Data.ROOMS[k].desc]))
 			for k: String in Data.WONDERS: out.append(_e("wonder:" + k, Data.WONDERS[k].name, [_stop(Data.WONDERS[k].desc)]))
+			for k: String in Giants.LIST: out.append(_e("giant:" + k, Giants.LIST[k].name, [Giants.LIST[k].text], Giants.LIST[k].han))
 		"battle":
 			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + [Battle.FORMS[k].from, KIND[Battle.FORMS[k].way]], Battle.FORMS[k].han))
 			for k: String in Grand.KINDS: out.append(_e("grand:" + k, Grand.KINDS[k].name, [Grand.KINDS[k].text], Grand.KINDS[k].han, true))

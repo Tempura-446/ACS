@@ -106,31 +106,104 @@ func test_feng_shui_mountain_and_river_layout() -> void:
 func test_flora_sprites_and_seasonal_dispatch() -> void:
 	for s: String in ["bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "bridge_deck", "bridge_post"]:
 		ok(s in Art.SPRITES, "Art.SPRITES includes %s" % s)
-	eq(Art.tree_sprite(1, false, false, Vector2i(60, 50), "Winter"), "stump", "unregrown tree is stump")
-	eq(Art.tree_sprite(1, true, true, Vector2i(40, 40), "Spring"), "pale", "lush spring tree is pale")
-	var east_bamboo_spring := 0
-	var east_bamboo_winter := 0
-	var winter_snow := 0
-	var autumn_maple := 0
-	for i in 40:
-		var sp := Art.tree_sprite(i + 1, true, false, Vector2i(65, 50), "Spring")
-		if sp in ["bamboo0", "bamboo1"]:
-			east_bamboo_spring += 1
-		var wi := Art.tree_sprite(i + 1, true, false, Vector2i(65, 50), "Winter")
-		if wi in ["bamboo0", "bamboo1"]:
-			east_bamboo_winter += 1
-		else:
-			ok(wi in ["pine_snow", "oak_snow"], "winter non-bamboo tree %d is snow variant (%s)" % [i, wi])
-			winter_snow += 1
-		var au := Art.tree_sprite(i + 1, true, false, Vector2i(30, 50), "Autumn")
-		if au == "maple":
-			autumn_maple += 1
-	ok(east_bamboo_spring >= 10, "eastern spring grove produces bamboo (%d)" % east_bamboo_spring)
-	eq(east_bamboo_winter, east_bamboo_spring, "eastern bamboo stays frost-green in Winter")
-	ok(winter_snow > 0, "winter swaps non-bamboo trees to snow variants (%d)" % winter_snow)
-	ok(autumn_maple > 0, "autumn deciduous trees include crimson maple (%d)" % autumn_maple)
-	var fallback := Art.tree_sprite(5, true, false, Vector2i(30, 50), "Eclipse")
-	ok(fallback in Art.SPRITES, "unknown season falls back cleanly (%s)" % fallback)
+	eq(Art.tree_sprite(1, false, "bamboo", "Winter"), "stump", "unregrown tree is stump")
+	for wood: String in Woods.MANY:
+		for season: String in ["Spring", "Summer", "Late summer", "Autumn", "Winter", "Eclipse"]:
+			for i in 12:
+				var got := Art.tree_sprite(i + 1, true, wood, season)
+				ok(Woods.has(got) and got.begins_with("w:" + wood), "%s in %s is drawn (%s)" % [wood, season, got])
+				eq("_snow" in got, season == "Winter", "%s carries snow only in winter" % got)
+				eq("_autumn" in got, season == "Autumn" and wood in ["oak", "pale", "willow"], "%s turns in autumn if it sheds" % got)
+	eq(Woods.cells().size() * 1.0, 100.0, "the sheet of the woods is whole")
+	var sheet: Texture2D = load("res://art/woods.png")
+	eq(sheet.get_size(), Vector2(Woods.COLS * Woods.CELL.x, ceili(Woods.cells().size() / float(Woods.COLS)) * Woods.CELL.y), "and as large as its cells need")
+
+## What grows where follows the ground, and stands together.
+func test_woods_follow_the_land() -> void:
+	for s in 6:
+		var g := Sim.new_game(s, "Test")
+		var same := 0
+		var pairs := 0
+		var kinds := {}
+		var wood := {}
+		for n: Dictionary in g.nodes: if n.kind == "tree": wood[Vector2i(n.x, n.y)] = Woods.kind(g, n.x, n.y)
+		for p: Vector2i in wood:
+			kinds[wood[p]] = kinds.get(wood[p], 0) + 1
+			for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]: if wood.has(p + d):
+				pairs += 1
+				same += int(wood[p] == wood[p + d])
+		ok(same > pairs * 0.72, "seed %d: neighbours are of one kind (%d of %d)" % [s, same, pairs])
+		ok(kinds.size() >= 6, "seed %d: many kinds in the whole land (%s)" % [s, kinds])
+		for k: String in kinds: ok(kinds[k] < wood.size() * 0.55, "seed %d: no kind covers everything (%s %d)" % [s, k, kinds[k]])
+
+## The great trees: a few, on free ground, in every land there is.
+func test_great_trees() -> void:
+	var lakes := 0
+	for s in 24:
+		var g := Sim.new_game(s, "Test")
+		var c := World.center(g)
+		ok(g.giants.size() >= 9 and g.giants.size() <= 11, "seed %d has a handful of great trees (%d)" % [s, g.giants.size()])
+		ok(g.giants[0].k in ["cherry", "maple"] and Vector2(g.giants[0].x - c.x, g.giants[0].y - c.y).length() < 20, "seed %d: a bright one near the first halls" % s)
+		for t: Dictionary in g.giants:
+			for y in range(t.y - 1, t.y + 2): for x in range(t.x - 1, t.x + 2): eq(World.at(g, x, y), World.GRASS, "seed %d %s has soil under it" % [s, t.k])
+			ok(World.reachable(g, t.x + 1, t.y + 1), "seed %d %s can be walked to" % [s, t.k])
+			ok(g.nodes.all(func(n: Dictionary) -> bool: return not Giants.roots(t).has_point(Vector2i(n.x, n.y))), "seed %d nothing else grows on its roots" % s)
+			ok(World.place_problem(g, "dorm", t.x, t.y) != "" and "stands here" in Giants.in_way(g, Rect2i(t.x + 1, t.y, 2, 2)), "seed %d nothing is built on %s" % [s, t.k])
+			ok(not Sim._paintable(g, "wall", Vector2i(t.x, t.y)), "nor painted over")
+		eq(World.place_problem(g, "altar", c.x - 2, c.y - 2), "", "seed %d leaves the middle free" % s)
+		if g.lake:
+			lakes += 1
+			ok(World.reachable(g, g.lake.x, g.lake.y), "seed %d: the bridge reaches the island" % s)
+			ok(World.at(g, g.lake.x + 7, g.lake.y) == World.WATER and World.at(g, g.lake.x - 7, g.lake.y) == World.WATER, "seed %d: there is water round it" % s)
+			ok(g.giants[1].x == g.lake.x or Vector2(g.giants[1].x - g.lake.x, g.giants[1].y - g.lake.y).length() < 3, "seed %d: a tree on the island" % s)
+			for p: Vector2i in g.lake.deck: ok(World.at(g, p.x, p.y) != World.WATER and g.nodes.all(func(n: Dictionary) -> bool: return n.x != p.x or n.y != p.y), "seed %d: nothing grows on the bridge" % s)
+	ok(lakes >= 5 and lakes <= 17, "some lands have a lake and some have not (%d of 24)" % lakes)
+
+## A valley from before there were any gets them, away from everything that stands.
+func test_great_trees_in_old_valleys() -> void:
+	for f: String in ["res://tests/v0.4.save", "res://tests/v0.5.save"]:
+		var g := SaveGame.load_game(f)
+		if g.is_empty(): continue
+		ok(g.giants.size() >= 4, "%s gets great trees (%d)" % [f, g.giants.size()])
+		for t: Dictionary in g.giants:
+			for r: Dictionary in g.rooms: ok(not World.room_rect(r).intersects(Giants.roots(t)), "%s: none in a house" % f)
+			for p: Vector2i in g.floors.keys() + g.walls.keys(): ok(not Giants.roots(t).has_point(p), "%s: none on paving or walls" % f)
+		var before: Array = g.giants.duplicate(true)
+		Sim.upgrade(g)
+		eq(g.giants, before, "%s: and only once" % f)
+
+## Out and back: a mountain of others has a tree of its own, and ours are still there afterwards.
+func test_great_trees_travel() -> void:
+	var g := Sim.new_game(3, "Test")
+	var ours: Array = g.giants.duplicate(true)
+	var land := War.ground(g, "iron")
+	ok(land.giants.size() <= 1, "one at most on somebody else's mountain")
+	War.aside(g, g.disciples.slice(0, 1), land, "iron", {})
+	eq(g.giants, land.giants, "their tree while we are there")
+	War.restore(g)
+	eq(g.giants, ours, "ours again at home")
+	# A game saved in the middle of a battle, before there were great trees.
+	War.aside(g, g.disciples.slice(0, 1), land, "iron", {})
+	g.away.erase("giants")
+	g.erase("giants")
+	Sim.upgrade(g)
+	eq(g.giants, [], "nothing is planted on the ground of others")
+	War.restore(g)
+	ok(g.giants.size() >= 9, "but at home as soon as we are back (%d)" % g.giants.size())
+
+## Somebody sits down under one, and the house beside it is a better house.
+func test_great_tree_shade() -> void:
+	var g := Sim.new_game(3, "Test")
+	var t: Dictionary = g.giants[0]
+	var r := {"id": 9, "type": "dorm", "mat": "timber", "x": t.x + 3, "y": t.y, "done": true}
+	ok(FengShui.score(g, r).why.any(func(w: Array) -> bool: return w[0] == "In the shade of a great tree" and w[1] == Giants.GOOD), "a house in its shade")
+	r.x = t.x + 12
+	ok(FengShui.score(g, r).why.all(func(w: Array) -> bool: return w[0] != "In the shade of a great tree"), "not one far away")
+	var d: Dictionary = g.disciples[0]
+	d.pos = Vector2(t.x + 1, t.y + 1)
+	d.task = {"kind": "visit", "path": [], "left": 1, "room": -1, "wonder": "tree_" + t.k, "pos": Vector2i(d.pos)}
+	Sim.step(g)
+	ok(str(d.moodlets).contains("Sat under"), "sitting there is remembered (%s)" % str(d.moodlets).left(200))
 
 func test_valley_season_weights() -> void:
 	for s: String in ["Spring", "Summer", "Late summer", "Autumn", "Winter", "Unknown"]:

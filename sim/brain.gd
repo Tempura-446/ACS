@@ -19,7 +19,7 @@ static func describe(d: Dictionary, g := {}) -> String:
 	var doing: String = Myself.HANDS[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
 	if "%s" in doing: doing = doing % _whom(g, d.task.with)
-	if d.task.kind == "visit": doing = "Visiting %s" % Data.WONDERS[d.task.wonder].name.to_lower()
+	if d.task.kind == "visit": doing = "Visiting %s" % World.called(d.task.wonder).to_lower()
 	return doing if d.task.path.is_empty() else "%s (on the way)" % doing
 
 ## The other one in what somebody does, or just a friend when they have left meanwhile.
@@ -513,7 +513,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 					d.hp = minf(Person.max_hp(d), d.hp + 0.12)
 				"stele": d.insight = minf(100, d.insight + 0.05)
 			if t.left <= 0:
-				Person.feel(g, d, "Visited %s" % Data.WONDERS[t.wonder].name.to_lower(), 7 if t.wonder in ["elder", "shrine"] else 4, 1.5)
+				Person.feel(g, d, ("Sat under %s" if t.wonder.begins_with("tree_") else "Visited %s") % World.called(t.wonder).to_lower(), 7 if t.wonder in ["elder", "shrine"] or t.wonder.begins_with("tree_") else 4, 1.5)
 				Mind.fulfil(g, d, "visit")
 				Board.did(g, d, "visit")
 				if t.wonder == "shrine": d.demon = maxf(0, d.demon - 8)

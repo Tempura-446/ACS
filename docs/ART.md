@@ -90,3 +90,16 @@ keep it that way.
 
 As soon as one portrait exists for a way of wearing the hair, everybody who wears it that way uses the pictures. So add them
 in batches of at least four for one hairstyle, once the style is settled.
+
+## Trees and undergrowth
+
+Everything green in the valley is grown by `python3 tools/trees/grow.py` (needs numpy and Pillow): the great trees in
+`art/pictures/trees/` and the woods in one sheet, `art/woods.png`. To replace one, there is no need to touch the script:
+
+| Name | Size | What |
+| --- | --- | --- |
+| `woods/NAME` | 112 x 128, stands at 56, 112 | one tree, bush, tuft, stone or lotus; the names are in `Woods.cells()` |
+| `trees/KEY`, `trees/KEY-snow` | 416 x 352, stands at 208, 330 | a great tree: `cherry`, `maple`, `ginkgo`, `pine`, `wisteria` |
+| `trees/KEY-ground` | 400 x 200, round its middle | what it has dropped |
+
+The land keeps to moss, olive and ochre on purpose. Bright colour belongs to the great trees and the halls.

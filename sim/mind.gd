@@ -185,6 +185,9 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
+	for w: Dictionary in Giants.of(g):
+		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 16: continue
+		out.append({"kind": "visit", "prio": 0.12 + t.curious * 0.4, "pos": Vector2i(w.x + 1, w.y + 1), "left": 40, "extra": {"wonder": "tree_" + w.k}})
 	var den := Beasts.garden(g)
 	if den and (g.den or Beasts.of(d)): out.append({"kind": "pet", "prio": 0.2 + t.social * 0.2 + d.skills.beast * 0.02 + (0.3 if Beasts.of(d) else 0.0), "pos": Vector2i(den.x + 1, den.y + 1), "left": 36, "extra": {}})
 	# The board: worth a look twice a day, sooner for the poor and the busy.
