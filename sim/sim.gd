@@ -158,6 +158,7 @@ static func upgrade(g: Dictionary) -> void:
 	Souls.fresh(g)
 	Roam.hide(g)
 	if g.disciples: Myself.fresh(g)
+	Stature.fresh(g)
 	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
 	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
 		if it.has("fab") and it.fab.get("was") is String:
@@ -319,6 +320,7 @@ static func _step(g: Dictionary) -> void:
 		Contest.hourly(g)
 		Commons.hourly(g)
 		Sightseers.hourly(g)
+		Stature.hourly(g)
 		Stars.hourly(g)
 		Upper.hourly(g)
 		Karma.hourly(g)

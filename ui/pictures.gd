@@ -65,6 +65,7 @@ static func slots() -> Dictionary:
 	for n: String in Four.LIST.keys() + ["qilin"]: out["guards/" + n] = Vector2i(388, 236)
 	for n: String in Fabao.THINGS: out["things/" + n] = Vector2i(64, 64)
 	for n: String in Stars.SIGNS: out["sky/" + n] = Vector2i(64, 64)
+	for i in Stature.FORMS.size(): out["stature/%d" % (i + 1)] = StatureArt.SCENE
 	out["sky/chart"] = Vector2i(388, 250)
 	for n: String in RoamView.SPRITE.keys() + ["chest"]: out["finds/" + n] = Vector2i(96, 128)
 	for i in 9: out["cores/%d" % (i + 1)] = Vector2i(96, 96)

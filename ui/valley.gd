@@ -193,6 +193,8 @@ func _ready() -> void:
 	flat_mist.transform = Art.ISO
 	flat_mist.add_child(mist)
 	add_child(flat_mist)
+	_aloft.draw.connect(_draw_aloft)
+	add_child(_aloft)
 	over.draw.connect(_draw_over)
 	add_child(over)
 	_wet.draw.connect(_draw_weather)
@@ -619,6 +621,7 @@ func refresh(dt: float, moving: bool) -> void:
 		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
 		else: f.show_as("back_" + pose if f.away and pose != "fight" else pose)
 	if Commons.home(g): _feast(seen)
+	_pennants(seen)
 	if not War.on(g):
 		for p: Dictionary in g.cell:
 			var id := "p%d" % p.id
@@ -687,7 +690,45 @@ func refresh(dt: float, moving: bool) -> void:
 	tint.color = sky()
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
+	_aloft.queue_redraw()
 	glow.queue_redraw()
+
+## Banners along the main way, from the day there is a gate to follow it from.
+func _pennants(seen: Dictionary) -> void:
+	for p: Vector2i in Stature.banners(g):
+		var id := "ban%d_%d" % [p.x, p.y]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: StatureArt.pennant(ci, ci.key[0], ci.key[1] / 8.0))
+		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
+		f.show_as([Stature.form(g), (Time.get_ticks_msec() / 160 + p.x * 3) % 8])
+
+## What has gathered over a mountain that has become one.
+var _aloft := Node2D.new()
+var _soft := _white()
+var posing := false:  ## somebody paints a picture: no names, no bars, no talk
+	set(v):
+		posing = v
+		over.visible = not v
+
+static func _white() -> GradientTexture2D:
+	var t := GradientTexture2D.new()
+	t.gradient = Gradient.new()
+	t.gradient.colors = [Color.WHITE, Color(1, 1, 1, 0)]
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 64
+	t.height = 64
+	return t
+
+var _reach := []
+func _draw_aloft() -> void:
+	if g.is_empty() or Stature.form(g) < 3 or not Stature.home(g): return
+	if not _reach or _reach[0] != [g.edit_n, g.rooms.size()]:
+		var b := World.room_rect(g.rooms[0]) if g.rooms else Rect2i(World.center(g), Vector2i.ONE)
+		for r: Dictionary in g.rooms: b = b.merge(World.room_rect(r))
+		_reach = [[g.edit_n, g.rooms.size()], Art.iso(Vector2(b.get_center())), clampf((b.size.x + b.size.y) * 0.5 * Art.T, 400, 2200)]
+	StatureArt.sky(_aloft, _reach[1], _reach[2], Time.get_ticks_msec() / 1000.0, Stature.form(g), get_viewport().get_canvas_transform().get_scale().x < 0.62 or posing, _soft)
 
 ## Under the lanterns: poles round the square, put up for one evening.
 func _feast(seen: Dictionary) -> void:
@@ -975,7 +1016,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var tower: bool = r.type == "tower"
 	var area := Rect2(World.room_rect(r))
 	var going := _going.has(r.id)
-	var busy: bool = not tower and not going and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
+	var busy: bool = not tower and not going and not posing and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
 	var hiding := _anyone_behind(area)
@@ -1019,6 +1060,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 ## Is someone standing where this building's walls and roof would cover them? Up the screen is
 ## towards the top corner of the map, so step from each person towards the viewer and look for the plot.
 func _anyone_behind(area: Rect2) -> bool:
+	if posing: return false
 	for list: Array in [g.disciples, g.enemies, g.guests]:
 		for d: Dictionary in list:
 			var p: Vector2 = d.pos + Vector2(0.5, 0.5)
