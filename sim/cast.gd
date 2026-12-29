@@ -17,7 +17,8 @@ const LIVES := 40  ## lives the book holds
 const GAIN := [12.0, 7.0, 2.0]  ## closeness from company they love, like well enough, or sit through
 
 static func fresh(g: Dictionary) -> void:
-	if not g.has("cast"): g.cast = {"rng": hash(int(g.seed) * 61 + 2101) & 0xffffffff, "next": g.time + Data.DAY, "told": {}, "book": [], "day": -1, "used": 0}
+	if g.has("cast"): return
+	g.cast = {"rng": hash(int(g.seed) * 61 + 2101) & 0xffffffff, "next": g.time + Data.DAY, "told": {}, "book": [], "day": -1, "used": 0}
 	for d: Dictionary in Person.everyone(g):
 		# The day somebody came was not written down before 2.1, but the first thing they remember of us was.
 		if not d.has("since"): d.since = d.story[0].t if d.get("story", []) else d.mem[0].t if d.mem else 0
@@ -176,7 +177,7 @@ static func done(g: Dictionary, m: Dictionary, k: String, d: Dictionary) -> void
 	d.demon = clampf(d.demon + way.plus.get("demon", 0), 0, 100)
 	d.insight = minf(100, d.insight + way.plus.get("learn", 0))
 	if way.plus.has("rest"): for x: Dictionary in [m, d]: x.rest = minf(100, x.rest + way.plus.rest)
-	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "text": way.says[t]})
+	g.fx.append({"pos": d.pos, "kind": "mutter", "who": d.id, "text": way.says[t]})
 	Sim.say(g, "An hour with %s. %s." % [d.name, ["They love this, and were sorry to stop", "They enjoyed it", "This is not for them, but they stayed"][t]], "good" if t < 2 else "info", d.id)
 	if not i.saw and Rng.chance(g, 0.5): notice(g, d)
 
@@ -188,12 +189,12 @@ static func notice(g: Dictionary, d: Dictionary) -> void:
 	Sim.say(g, Origins.QUIRKS[of(g, d).quirk].notice % Lives.short(d), "info", d.id)
 
 static func _habit(g: Dictionary) -> void:
-	var up: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and not d.downed and d.task.get("kind", "") not in ["sleep", "fight", "flee"])
+	var up: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and not d.downed and d.task.get("kind", "") not in ["sleep", "fight", "flee", "chat", "spar", "teach"])
 	if up.is_empty(): return
 	var near: Array = up.filter(func(d: Dictionary) -> bool: return close(g, d))
 	var d: Dictionary = Rng.pick(g, near if near and Rng.chance(g, 0.5) else up)
 	var q: Dictionary = Origins.QUIRKS[of(g, d).quirk]
-	g.fx.append({"pos": d.pos, "kind": "say", "who": d.id, "text": q.say})
+	g.fx.append({"pos": d.pos, "kind": "mutter", "who": d.id, "text": q.say})
 	if q.self: Person.feel(g, d, "Did what they always do", q.self, 1)
 	for res: String in q.gain: g.stock[res] += q.gain[res]
 	if q.near:

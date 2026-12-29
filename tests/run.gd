@@ -11105,7 +11105,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 67, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 68, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -13788,7 +13788,7 @@ func test_cast_habits() -> void:
 	for n in 200: Cast._ours(g, func() -> void: Cast._habit(g))
 	ok(g.rng == at, "habits throw their own dice")
 	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return Cast.of(g, d).saw), "sooner or later one notices")
-	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "say"), "and hears it")
+	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "mutter"), "and hears it")
 
 func test_cast_book_of_lives() -> void:
 	var g := _cast_game(15)

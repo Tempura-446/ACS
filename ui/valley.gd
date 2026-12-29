@@ -1270,6 +1270,7 @@ func _falling(dt: float) -> void:
 func _effect(x: Dictionary) -> void:
 	match x.kind:
 		"fell": _fell(x)
+		"mutter": speak(x.who, x.text)
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
