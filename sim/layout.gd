@@ -92,7 +92,8 @@ const DRAW := [0.0, 0.2, 0.4, 0.7, 1.0]  ## more people at the gate
 const NAME := [0, 2, 4, 6, 10]  ## fame, once for each step
 const FIELD := ["field", "garden"]
 const OWN_WAY := 9.0
-const NEAR := 0.008  ## what a step away from where we live takes off the worth of a place for the whole plan
+const NEAR := 0.012  ## what a step away from where we live takes off the worth of a place for the whole plan
+const CLOSE := 6.0  ## so many steps make no difference: good ground is worth them
 
 ## The master's own design: no outlines at all. What was built is looked at as it stands.
 const OWN := {"name": "Our own design", "han": "自成一格", "text": "Build wherever you please. No lines on the ground, and order is seen in what you make of it: halls in line, wings that match, paved doorsteps, walls and lamps."}
@@ -442,7 +443,7 @@ static func seat(g: Dictionary, kind: String) -> Array:
 	for y in range(c.y - 44, c.y + 36, 4): for x in range(c.x - 44, c.x + 45, 4): tries.append(Vector2i(x, y))
 	for turn in 2:
 		for at: Vector2i in tries:
-			var far := Vector2(at - c).length() * NEAR
+			var far := maxf(0, Vector2(at - c).length() - CLOSE) * NEAR
 			if 1.0 - far <= top: continue
 			var v := _worth(g, kind, at) - far
 			if v > top:

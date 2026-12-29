@@ -63,6 +63,7 @@ static func met(g: Dictionary) -> bool:
 
 ## What to do right now for the goal at hand: {"text": how it stands, "to": where to do it, or ""}. {} when the goal says it all.
 ## `to` is "build:<room>", "person:<id>", "work:<id>", "stores:<tab>", "board", "world", "people", "battle", "core:<id>" or "me".
+## "wait" says that nothing has to be done there, only time has to pass.
 static func next(g: Dictionary) -> Dictionary:
 	if g.goal >= LIST.size() or met(g) or War.on(g): return {}
 	match int(g.goal):
@@ -76,7 +77,7 @@ static func next(g: Dictionary) -> Dictionary:
 			if not d.law and d.qi >= 40: return {"text": "%s is ready. Choose a law for them." % d.name, "to": "person:%d" % d.id}
 			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.meditate == 0): return {"text": "Nobody is set to meditate. Give someone the Cultivate focus.", "to": "work:%d" % d.id}
 			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.meditate < 2) and Person.folk(g).size() > 2: return {"text": "%s has gathered %d of %d Qi. The Cultivate focus in their Work tab would make it quicker." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "work:%d" % d.id}
-			return {"text": "%s has gathered %d of %d Qi, and meditates when nothing else is urgent." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "person:%d" % d.id}
+			return {"text": "%s has gathered %d of %d Qi, and meditates when nothing else is urgent." % [d.name, int(d.qi), int(Cultivation.need(d))], "to": "person:%d" % d.id, "wait": true}
 		5:
 			for t: String in ["garden", "alchemy"]: if not _has(g, t): return _raise(g, t)
 			var want: Array = g.orders.keys().filter(func(p: String) -> bool: return g.orders[p] > g.pills[p])
@@ -84,17 +85,17 @@ static func next(g: Dictionary) -> Dictionary:
 			var easy: Array = want.filter(func(p: String) -> bool: return Sim.can_afford(g, Data.PILLS[p].cost))
 			if easy.is_empty(): return {"text": "A %s needs %s." % [Data.PILLS[want[0]].name, Sim.cost_text(Data.PILLS[want[0]].cost)], "to": "stores:Pills"}
 			if Person.folk(g).all(func(x: Dictionary) -> bool: return x.prio.alchemy == 0): return {"text": "Nobody is set to refine pills.", "to": "people"}
-			return {"text": "Everything is ready. Someone will light the furnace when they are free.", "to": "stores:Pills"}
+			return {"text": "Everything is ready. Someone will light the furnace when they are free.", "to": "stores:Pills", "wait": true}
 		6: return _raise(g, "yard" if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "yard") else "tower")
 		7:
 			if g.raiding: return {"text": "They are here.", "to": ""}
-			return {"text": "The next attack is about %d hours away. See who will fight." % maxi(1, int((g.next_raid - g.time) / Data.HOUR)), "to": "battle"}
+			return {"text": "The next attack is about %d hours away. See who will fight." % maxi(1, int((g.next_raid - g.time) / Data.HOUR)), "to": "battle", "wait": true}
 		8: return _raise(g, "library")
 		9:
 			var d := _first(g)
 			if d.is_empty(): return {}
 			if Cultivation.can_break(d): return {"text": "%s can try now. Their page shows the odds." % d.name, "to": "person:%d" % d.id}
-			return {"text": "%s is closest: %s." % [d.name, Cultivation.title(d)], "to": "person:%d" % d.id}
+			return {"text": "%s is closest: %s." % [d.name, Cultivation.title(d)], "to": "person:%d" % d.id, "wait": true}
 		10: return _raise(g, "altar")
 		11:
 			if not _has(g, "forge") and not _has(g, "loom"): return _raise(g, "loom" if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "loom") else "forge")
@@ -110,6 +111,9 @@ static func next(g: Dictionary) -> Dictionary:
 		13, 15, 18, 19, 22, 23: return {"text": "", "to": "world"}
 		20: return {"text": "", "to": "me"}
 	return {}
+
+## Whether a goal leaves time for something else.
+static func waits(step: Dictionary) -> bool: return not step.get("to", "") or step.get("wait", false)
 
 ## Whoever stands highest.
 static func _first(g: Dictionary) -> Dictionary:

@@ -13638,3 +13638,17 @@ func test_ways_after_building() -> void:
 	g.edit_n += 1
 	World.path(g, Vector2(c), c + Vector2i(3, 0))
 	ok(not World.reachable(g, at.x, at.y), "a pond is noticed")
+
+## Something to lay out is only proposed while the goal itself leaves time for it.
+func test_goals_leave_time() -> void:
+	var g := game()
+	for k: String in g.stock: g.stock[k] = 900
+	g.goal = 3
+	g.rooms = g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "hall")
+	ok(not Goals.waits(Goals.next(g)), "a hall can be placed now")
+	for k: String in g.stock: g.stock[k] = 0
+	ok(Goals.waits(Goals.next(g)), "until then there is time")
+	g.goal = 7
+	g.raiding = false
+	var step := Goals.next(g)
+	ok(step.to == "battle" and Goals.waits(step), "so there is before an attack")

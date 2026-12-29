@@ -489,13 +489,14 @@ func _build_top() -> void:
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			c.add_child(b)
 		# While a goal only wants waiting there is something to lay out.
-		var plan_ := Stature.hint(g) if not step.get("to", "") else {}
+		var plan_ := Stature.hint(g) if Goals.waits(step) else {}
 		if plan_:
-			c.add_child(lab("Meanwhile: %s." % Zh.of(plan_.text), 16))
+			var pl := lab("Meanwhile: %s." % Zh.of(plan_.text), 16)
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			var pb := btn("Show me", func() -> void: _to(plan_.to))
 			pb.custom_minimum_size = Vector2(130, 44)
-			pb.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			c.add_child(pb)
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c.add_child(row([pl, pb], 8))
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -518,7 +519,7 @@ func _build_top() -> void:
 	_layout.call_deferred()
 
 func _step_sig(step: Dictionary) -> String:
-	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", "") if not step.get("to", "") else "")
+	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", "") if Goals.waits(step) else "")
 
 ## Opens whatever a goal's next step is done with.
 func _to(where: String) -> void:
