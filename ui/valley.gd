@@ -45,6 +45,7 @@ var ghost_ok := false
 var show_plan := false  ## the outlines of the plan lie on the ground; they always do while something is being placed
 var _outs := []
 var _outs_of := ""
+var marks_best: Array = []
 var marks: Array = []  ## where a spell could fall
 var mark_ink := Color.WHITE
 var _floats: Array[Dictionary] = []
@@ -57,6 +58,7 @@ var shake := 0.0
 signal raid_at(pos: Vector2)
 signal sound(clip: String)
 signal burst_at(kind: String)
+signal moment(x: Dictionary)  ## a great power is about to fall
 
 var _mist: ColorRect
 var light := Effects.new()
@@ -191,6 +193,8 @@ func _ready() -> void:
 	add_child(floor_layer)
 	currents.draw.connect(func() -> void: if sight > 0.05 and g: QiArt.draw(currents, g, Time.get_ticks_msec() / 1000.0, sight))
 	add_child(currents)
+	_burnt.draw.connect(_draw_scars)
+	add_child(_burnt)
 	add_child(war.under)
 	actors.y_sort_enabled = true
 	add_child(actors)
@@ -696,6 +700,10 @@ func refresh(dt: float, moving: bool) -> void:
 			figs.erase(id)
 	for x: Dictionary in g.fx: _effect(x)
 	g.fx.clear()
+	for q in _mights: q.age += dt
+	_mights = _mights.filter(func(q: Dictionary) -> bool: return q.age < q.long)
+	_giants()
+	_scarred()
 	for f in _floats: f.age += dt
 	_floats = _floats.filter(func(f: Dictionary) -> bool: return f.age < 1.1)
 	for q in _rings: q.age += dt
@@ -1176,6 +1184,71 @@ func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying
 	f.rotation = PI / 2 * f.scale.x if lying else 0.0
 	f.modulate = Color(1, 1, 1, 0.9) if lying else Color.WHITE
 
+# --- great powers 大神通 ---
+
+var _mights: Array = []  ## those that are falling: {k, a, b, foe, age, long}
+var _burnt := Node2D.new()
+var _burnt_n := []
+var _big := {}  ## figures that are larger than people, or colder
+
+func _scarred() -> void:
+	var sig_ := [g.might.scars.size(), int(g.time / Data.DAY), War.on(g) or Roam.here(g)] if g.has("might") else []
+	if g.has("might") and g.might.scars: sig_.append(g.might.scars[-1].t)
+	if sig_ == _burnt_n: return
+	_burnt_n = sig_
+	_burnt.queue_redraw()
+
+func _draw_scars() -> void:
+	if g.is_empty() or not g.has("might") or War.on(g) or Roam.here(g): return
+	for s: Dictionary in g.might.scars: MightArt.scar(_burnt, s.k, _mid(s.pos), clampf(1.15 - (g.time - s.t) / float(Might.LASTS * Data.DAY), 0.15, 1))
+
+## Whoever stands as tall as the sky does so here as well, frozen people are blue, and a second body walks a step behind.
+func _giants() -> void:
+	var was := _big
+	_big = {}
+	for all: Array in [[g.disciples, "d"], [g.enemies, "e"]]: for x: Dictionary in all[0]:
+		var id: String = all[1] + str(x.id)
+		if not figs.has(id): continue
+		if x.get("tall", 0) > g.time:
+			_big[id] = true
+			figs[id].scale = Vector2(signf(figs[id].scale.x), 1) * 4.0
+			figs[id].modulate = Color(1.18, 1.08, 0.86)
+		if x.get("glass", 0) > g.time: figs[id].modulate = Color(0.62, 0.86, 1.25)
+	for id: String in was: if not _big.has(id) and figs.has(id): figs[id].scale = Vector2(signf(figs[id].scale.x), 1)
+
+func _clings(at: Vector2, w: Dictionary) -> void:
+	var t := Time.get_ticks_msec() / 300.0
+	for i in 3: over.draw_circle(at + Vector2.from_angle(t + i * TAU / 3) * 7, 4.4, Look.INK)
+	for i in 3: over.draw_circle(at + Vector2.from_angle(t + i * TAU / 3) * 7, 3.2, Look.EL[w.el].lightened(0.15))
+
+func _powers() -> void:
+	if not g.has("might"): return
+	var now := Time.get_ticks_msec() / 1000.0
+	var m: Dictionary = g.might
+	for f: Dictionary in m.burn: MightArt.burning(over, _glow_tex, _mid(f.pos), now)
+	if m.beans:
+		for i in m.beans.men.size():
+			var p: Dictionary = m.beans.men[i]
+			var face := 1.0
+			if g.enemies: face = signf(_mid(g.enemies[0].pos).x - _mid(p.pos).x + 0.01)
+			MightArt.soldier(over, _mid(p.pos), face, now, i)
+	if m.get("turned", 0) > g.time: for d: Dictionary in g.disciples: if not d.downed and d.task.get("kind", "") == "fight" and figs.has("d%d" % d.id): MightArt.turning(over, figs["d%d" % d.id].position, Color("dfeaff"), now)
+	if m.get("theirs", 0) > g.time: for e: Dictionary in g.enemies: if figs.has("e%d" % e.id): MightArt.turning(over, figs["e%d" % e.id].position, WarLight.THEIRS, now)
+	for d: Dictionary in g.disciples:
+		if d.get("twin", 0) <= g.time or not figs.has("d%d" % d.id): continue
+		var f: Figure = figs["d%d" % d.id]
+		over.draw_texture(Studio.me.picture(d, "back_stand" if f.away else "stand"), f.position + Vector2(-48 - 24 * f.scale.x, -76), Color(0.7, 0.9, 1, 0.5))
+	if Might.gathering(g):
+		var e := Spells._of(g.enemies, m.foe.id)
+		if e and figs.has("e%d" % e.id):
+			var at: Vector2 = figs["e%d" % e.id].position
+			MightArt.gather(over, _glow_tex, at, Might.LIST[m.foe.k].el, 1.0 - (m.foe.until - g.time) / float(Might.GATHER * Might.BREATH), now)
+			_label(at - Vector2(0, 122), str(Might.left(g)), 26, WarLight.THEIRS.lightened(0.4))
+	for q in _mights:
+		var u: float = q.age / q.long
+		if q.k: MightArt.burst(over, _glow_tex, q.k, _mid(q.a), _mid(q.b), u, q.foe)
+		else: MightArt.clash(over, _glow_tex, _mid(q.a) - Vector2(0, 60), _mid(q.b) - Vector2(0, 60), q.el[0], q.el[1], u)
+
 func night() -> float:
 	if paper and paper.on: return 0.0  # one draws by daylight
 	var h := Brain.hour(g)
@@ -1270,6 +1343,19 @@ func _falling(dt: float) -> void:
 func _effect(x: Dictionary) -> void:
 	match x.kind:
 		"fell": _fell(x)
+		"might":
+			_mights.append({"k": x.k, "a": x.pos, "b": x.to, "foe": x.foe, "age": 0.0, "long": MightArt.LONG[x.k]})
+			shake = maxf(shake, 1.0)
+			moment.emit(x)
+		"clash":
+			_mights.append({"k": "", "a": x.pos, "b": x.to, "el": [x.a, x.b], "foe": false, "age": 0.0, "long": 1.5})
+			sound.emit("aegis_strike")
+		"gather": sound.emit("aegis_raise")
+		"answer":
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 96), "text": "相生" if x.how == "feeds" else "相克", "color": Look.EL[x.el].lightened(0.4), "age": -0.5, "size": 27})
+			_rings.append({"pos": _mid(x.pos), "color": Look.EL[x.el].lightened(0.2), "age": 0.0, "wide": 100.0 if x.how == "feeds" else 46.0})
+			shake = maxf(shake, 0.35)
+			sound.emit("aegis_break")
 		"mutter": speak(x.who, x.text)
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
@@ -1642,6 +1728,7 @@ func _draw_over() -> void:
 		if figs.has("e%d" % e.id): 
 			_bar(figs["e%d" % e.id].position - Vector2(0, 52), e.hp / e.max_hp, Look.CINNABAR)
 			_seal(figs["e%d" % e.id].position + Vector2(-23, -50), e.get("el", ""))
+			if e.has("wet") and e.wet.until > g.time: _clings(figs["e%d" % e.id].position + Vector2(24, -52), e.wet)
 			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
@@ -1678,12 +1765,14 @@ func _draw_over() -> void:
 		for i in 33: pts.append(q.pos + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * q.wide * sqrt(u))
 		over.draw_polyline(pts, Color(q.color, 1 - u), 5 * (1 - u) + 1, true)
 	for f in _floats: _label(f.pos - Vector2(0, f.age * 26), f.text, f.get("size", 16), Color(f.color, 1.2 - f.age))
-	for at: Vector2 in marks:
+	_powers()
+	for at: Vector2 in marks_best + marks:
 		var c := Art.iso(at + Vector2(0.5, 0.5))
 		var pts := PackedVector2Array()
-		var wide := 22.0 + 3.0 * sin(Time.get_ticks_msec() / 160.0)
+		var best := at in marks_best
+		var wide := (31.0 if best else 22.0) + 3.0 * sin(Time.get_ticks_msec() / 160.0)
 		for i in 33: pts.append(c + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * wide)
-		over.draw_polyline(pts, mark_ink, 3, true)
+		over.draw_polyline(pts, Look.GOLD if best else mark_ink, 5 if best else 3, true)
 	for p in paint_plan: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE), Color(Look.GOLD if paint_ok else Look.CINNABAR, 0.5))
 	if Layout.drawn(g) and (show_plan or ghost) and not War.on(g) and not Roam.here(g): _plan_lines()
 	if ghost:

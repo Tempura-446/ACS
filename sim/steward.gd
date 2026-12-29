@@ -41,6 +41,9 @@ static func asks(g: Dictionary) -> Array:
 		if Spells.can_learn(d):
 			var some := Spells.offers(g, d)
 			if some: add.call("spell%d" % d.id, "%s can learn a spell" % n, d.id, [[Spells.KINDS[some[0]].name, "learn"]])
+		if Might.of(d) and not Might.LIST[d.might.k].war and d.might.charge >= Might.FULL and Might.problem(g, d) == "": add.call("might%d" % d.id, "%s could call down a great power" % n, d.id)
+		var ripe: Array = d.spells.keys().filter(func(k: String) -> bool: return Spells.can_turn(d, k))
+		if ripe and out.filter(func(a: Dictionary) -> bool: return a.key.begins_with("turn")).size() < 2: add.call("turn%d" % d.id, "%s can make a spell their own" % n, d.id, [[Spells.TURNS[ripe[0]][0][0], "turn0"], [Spells.TURNS[ripe[0]][1][0], "turn1"]])
 		if d.job.get("ask", 0): add.call("raise%d" % d.id, "%s asks for a raise" % n, d.id, [["Agree to %d" % d.job.ask, "yes"], ["Let them go", "no"]])
 		if Lives.may_rise(g, d): add.call("rank%d" % d.id, "%s has earned a rank" % n, d.id, [["Make them %s" % Data.RANKS[d.rank + 1].to_lower(), "yes"]])
 	for s: Dictionary in g.region.sites:
@@ -161,6 +164,8 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 		"leave", "demon": Lives.tell(g, d, "comfort")
 		"raise": Halls.answer_raise(g, d, what == "yes")
 		"spell": return Spells.learn(g, d, Spells.offers(g, d)[0])
+		"turn":
+			for k: String in d.spells: if Spells.can_turn(d, k): return Spells.take_turn(g, d, k, int(what == "turn1"))
 		"pray": return Faith.answer(g, int(a.key.trim_prefix("pray")), what)
 		"cell":
 			var p := Captives.find(g, int(a.key.trim_prefix("cell")))
@@ -200,7 +205,7 @@ static func simple(g: Dictionary) -> Array:
 	for a: Dictionary in asks(g):
 		if a.acts.is_empty(): continue
 		match (a.key as String).rstrip("0123456789"):
-			"law", "bath", "rank", "spell", "ready", "leave", "demon", "flags", "pillar", "jar", "owed": out.append([a, a.acts[0][1]])
+			"law", "bath", "rank", "spell", "turn", "ready", "leave", "demon", "flags", "pillar", "jar", "owed": out.append([a, a.acts[0][1]])
 			"raise": if Halls.bill(g) + a_raise(g, a.to) <= g.stock.spirit: out.append([a, "yes"])
 			"pray":
 				var how := _pray(g, a)
@@ -408,6 +413,7 @@ const LESSONS := {
 	"talisman": ["Drawing talismans 符箓", "Stores has a desk where you draw them yourself with a finger. Keep to the figure, stroke by stroke and without long pauses. Good ones can be thrown in a battle, three at most, or burnt in quiet times.", "talismans"],
 	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
 	"spell": ["Spells 神通", "From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.", "person"],
+	"might": ["A great power 大神通", "One of us carries a power that stories are told about. It gathers for some days and is spent in one breath. Some are for a battle, some for quiet days. It can be forced before it has gathered, but then it may turn on whoever calls it.", "mights"],
 	"captive": ["Taken alive 囚徒", "Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.", "cell"],
 	"faith": ["Incense 香火", "Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.", "faith"],
 	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
@@ -489,6 +495,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"circles": return not g.life.circles.is_empty()
 		"heads": return Halls.open(g) and Person.folk(g).size() >= 12 and Halls.HALLS.keys().any(func(k: String) -> bool: return not Elders.leader(g, k).is_empty())
 		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
+		"might": return not Might.holders(g).is_empty()
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
 		"quest": return not g.quest.offers.is_empty()

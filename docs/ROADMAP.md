@@ -410,6 +410,20 @@ No new systems in 2.0.
   chessboard, over wine or at a writing table have no scene of their own yet: `WorkArt` uses the bowl and the brush.
 - **Next**: power one can feel 神通.
 
+### 2.2, power one can feel 神通, built by Claude
+
+- Great powers 大神通 in `sim/might.gd`: fourteen, each held by one person of the house at a time, waking from Foundation on and gathering for four to seven days. The captains of later raids gather theirs in eight breaths, and can be held, hurt or answered.
+- Spells take one of two turns (`Spells.TURNS`), and the element of one clings to an enemy for the next (`Spells.meet`).
+- The page is `ui/might_page.gd`, the full-screen moment `ui/might_moment.gd`.
+
+**For Gemini.** Everything one sees is a plain first version:
+
+- `ui/might_art.gd`: `burst(k)` for each of the fourteen (`u` runs from 0 to 1, how long is in `LONG`), `gather`, `clash`, `burning`, `turning`, `soldier`, and `scar(k)` for what stays on the ground.
+- `ui/might_moment.gd`, `_draw`: the brush stroke and the writing across the screen. It holds the world still for 1.5 seconds; please keep it that short, and keep the tap that skips it.
+- Whoever stands as tall as the sky is their own figure at four times the size, so its pixels show. A larger drawing for `Valley._giants` would help.
+- A sound for each power. Now it is the gong and thunder, lower.
+- `StatureArt._crane` paints each picture of a crane's wing beat once and keeps it, because five cranes drawn feather by feather took about 8 ms of every picture. Please draw it through that, or something like it, if the crane changes.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

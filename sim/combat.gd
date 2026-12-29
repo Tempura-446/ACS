@@ -217,6 +217,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	# Behind a shut gate whoever has no place in a figure stands at the wall, and all of them strike across it.
 	var wait: Variant = Bastion.waits(g, d, foe) if own == null else null
 	arm = maxf(arm, Bastion.arm(g, d, foe))
+	if Might.tall(g, d): arm = maxf(arm, 3.2)
 	if own != null:
 		Zhen.go(g, d, own)
 		best = d.pos.distance_to(foe.pos)
@@ -262,12 +263,22 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if not d.get("begun", false):
 				d.begun = true
 				blow *= 1.0 + Person.sum(d, "first")
+			if d.get("ambush", 0):
+				if d.ambush > g.time:
+					blow *= 4
+					d.unseen = 0
+				d.erase("ambush")
+			if Might.tall(g, d): blow *= 3
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
 			var clean := Rng.chance(g, (Stats.crit(d) + way.get("crit", 0.0)) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
 			blow *= (Stats.CRIT if clean else 1.0) * (Bastion.ACROSS if best > reach(d) + 1.5 and Bastion.arm(g, d, foe) > 0 else 1.0)
 			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
 			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
+			if Might.tall(g, d): for e: Dictionary in g.enemies.duplicate(): if e != foe and e.pos.distance_to(d.pos) < 3.6: _hit_enemy(g, e, blow * 0.6, d, Elements.strikes(d))
+			if Might.doubled(g, d) and g.enemies.has(foe):
+				_swing(g, d, foe.pos, Elements.strikes(d))
+				_hit_enemy(g, foe, blow * 0.6, d, Elements.strikes(d))
 			for e: Dictionary in Arms.struck(g, d, foe, blow): _hit_enemy(g, e, blow * 0.45, d, Elements.strikes(d))
 			if Person.sum(d, "drink"): d.hp = minf(Person.max_hp(d), d.hp + blow * Person.sum(d, "drink"))
 			if Person.sum(d, "wide") and Rng.chance(g, 0.2):
@@ -306,6 +317,11 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
 	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
 	if Bastion.climbs(g, e.pos): dmg *= Bastion.BARE
+	if e.get("glass", 0) > g.time: dmg *= 1.5
+	if e.get("tall", 0) > g.time: dmg *= 0.6
+	if by and g.has("might") and g.might.get("theirs", 0) > g.time:
+		dmg *= 0.65
+		_hurt(g, by, dmg * 0.25, el)
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
@@ -372,6 +388,7 @@ static func step(g: Dictionary) -> void:
 	Flags.step(g)
 	Aegis.step(g)
 	Charts.step(g)
+	Might.step(g)
 	Beasts.watch(g)
 	if g.enemies.is_empty(): return
 	for e: Dictionary in g.enemies.duplicate():
@@ -407,6 +424,7 @@ static func _brace(g: Dictionary) -> void:
 			d.tiger = true
 
 static func _over(g: Dictionary) -> void:
+	Might.over(g)
 	Arms.after_fight(g)
 	for d: Dictionary in g.disciples:
 		d.tiger = false
@@ -509,6 +527,7 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 		elif picky and (dist - 4 < best or mark == d.id): dist += Elements.standing(d, e.get("el", "")) * 4
 		if mark >= 0 and mark == d.id: dist = dist * 0.4 - 1
 		if d.get("unseen", 0) > now: dist += 60
+		if d.get("tall", 0) > now: dist = dist * 0.3 - 2
 		if dist < best:
 			best = dist
 			foe = d
@@ -577,7 +596,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12
-			var blow: float = e.atk * Rng.between(g, 0.8, 1.2)
+			var blow: float = e.atk * Rng.between(g, 0.8, 1.2) * (2.2 if Might.tall(g, e) else 1.0)
 			if e.get("power", "") == "first" and not e.get("drawn", false):
 				e.drawn = true
 				blow *= 2.5
@@ -708,6 +727,11 @@ static func _rob(g: Dictionary) -> void:
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.", true)
 
 static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}) -> void:
+	if from and Might.turned(g):
+		g.fx.append({"pos": from.pos, "text": "turned back", "kind": "hit"})
+		_hit_enemy(g, from, raw, {}, el)
+		return
+	if Might.tall(g, d): raw *= 0.5
 	var k := Elements.edge(el, Elements.guards(d))
 	if Battle.evens(g, d): k = minf(k, 1.0)
 	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d, from) * (Battle.PACE if Battle.on(g) else 1.0)
@@ -756,6 +780,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		return
 	d.hp = 0.0
 	d.downed = true
+	Might.stir(d, "near")
 	Bastion.note(g, d.pos, 0.0, false, true)
 	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
@@ -834,6 +859,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 		_head(g, at, n)
 		Relics.arm(g)
 		Battle.captain(g)
+		Might.arm(g)
 	if what != "thief" and Relics.home(g, "wind"):
 		for e: Dictionary in g.enemies: e.hp *= 0.75
 		Sim.say(g, "The wind on the pass turned round and looked at them. They arrive bent double.", "good")

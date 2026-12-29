@@ -201,12 +201,13 @@ static func search(g: Dictionary, by: Dictionary, id: int) -> void:
 	p.person.six.wit = maxi(1, p.person.six.wit - 5)
 	g.held.searched += 1
 	g.virtue = maxf(-100, g.virtue - 12)
-	by.demon = minf(100, by.demon + 18)
+	var light: bool = Spells.turn(by, "soul") == 0
+	by.demon = minf(100, by.demon + (9 if light else 18))
 	Mind.remember(g, by, "danger", "I went through somebody's mother's kitchen, looking for a map", -8)
 	for d: Dictionary in g.disciples:
 		if d.id == by.id or d.path == "crooked" or Mind.temper(d).social < 0.45: continue
 		Lives.loyalty(g, d, -4, "We searched a soul")
-	if Rng.chance(g, 0.25):
+	if not light and Rng.chance(g, 0.25):
 		g.cell.erase(p)
 		g.virtue = maxf(-100, g.virtue - 6)
 		if p.sect: Sects.change(g, p.sect, -18, "%s died in our cell" % p.person.name)

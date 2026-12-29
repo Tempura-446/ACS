@@ -139,7 +139,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.aegis.sig(), h.grand.sig(), h.spell.ready(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -176,6 +176,8 @@ func _slim(out: Array) -> Array:
 	if last_: all.append(last_)
 	var four := h.signs.bar()
 	if four: all.append(four)
+	var great := h.might.bar()
+	if great: all.insert(1, great)
 	var arts := h.spell.bar(2)
 	if arts: all.append(arts)
 	return all
@@ -247,6 +249,8 @@ func _bar() -> Array:
 	if last_: out.append(last_)
 	var four := h.signs.bar()
 	if four: out.append(four)
+	var great := h.might.bar()
+	if great: out.append(great)
 	var arts := h.spell.bar()
 	if arts: out.append(arts)
 	var papers := Talisman.in_fight(g)

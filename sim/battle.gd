@@ -192,6 +192,7 @@ static func tick(g: Dictionary) -> void:
 		Four.lead(g, ours)
 		Wardens.lead(g, ours)
 		Grand.lead(g, ours)
+		Might.lead(g)
 		Spells.lead(g, ours)
 	if foe and head: _command(g, foe, head, ours)
 	# Nobody left who will fight them: the field is theirs, and so are the stores.

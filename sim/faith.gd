@@ -132,7 +132,7 @@ static func answer(g: Dictionary, id: int, how: String) -> bool:
 			var x := caster(g, p)
 			if x.is_empty(): return false
 			var d: Dictionary = x[0]
-			d.force -= Spells.KINDS[x[1]].force
+			d.force -= Spells.cost(d, x[1])
 			d.spells[x[1]] += 1
 			g.casts += 1
 			_done(g, p, 13.0, "%s did it from here, and at %s they are still talking about it." % [d.name, s.name])

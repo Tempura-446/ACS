@@ -62,6 +62,8 @@ static func _fill(id: String) -> Array:
 		"laws":
 			for k: String in Data.LAWS: out.append(_e("law:" + k, Data.LAWS[k].name, [Data.EL_NAME[Data.LAWS[k].el], Data.LAWS[k].desc], "", Data.LAWS[k].has("lost")))
 			for k: String in Spells.KINDS: out.append(_e("spell:" + k, Spells.KINDS[k].name, [Data.EL_NAME[Spells.KINDS[k].el], _stop(Spells.KINDS[k].does % int(Spells.KINDS[k].by) if "%d" in Spells.KINDS[k].does else Spells.KINDS[k].does)], Spells.KINDS[k].han))
+			for k: String in Spells.TURNS: for x: Array in Spells.TURNS[k]: out.append(_e("turn:" + k + str(Spells.TURNS[k].find(x)), x[0], [Spells.KINDS[k].name, x[2] + "."], x[1]))
+			for k: String in Might.LIST: out.append(_e("might:" + k, Might.LIST[k].name, [Data.EL_NAME[Might.LIST[k].el], _stop(Might.LIST[k].does % Might.LIST[k].by if "%d" in Might.LIST[k].does else Might.LIST[k].does)], Might.LIST[k].han, true))
 		"houses":
 			for k: String in Data.ROOMS: out.append(_e("room:" + k, Data.ROOMS[k].name, [Data.ROOMS[k].desc]))
 			for k: String in Data.WONDERS: out.append(_e("wonder:" + k, Data.WONDERS[k].name, [_stop(Data.WONDERS[k].desc)]))
@@ -131,6 +133,8 @@ static func around(g: Dictionary) -> Array:
 	for e: Dictionary in g.elixirs: if e.has("kind"): out["elixir:" + e.kind] = true
 	for k: String in g.wardens.kept: out["warden:" + k] = true
 	if g.wardens.guest: out["warden:" + g.wardens.guest.k] = true
+	if g.has("might"): for d: Dictionary in Might.holders(g): out["might:" + d.might.k] = true
+	if g.has("might") and g.might.foe: out["might:" + g.might.foe.k] = true
 	if g.grand.kind: out["grand:" + g.grand.kind] = true
 	return out.keys()
 

@@ -8980,6 +8980,7 @@ Everyone builds, farms and gathers	全员建造、耕种与采集
 Dress everyone	为所有人配装
 Lends the stores to whoever they do most for. Nobody's own things are touched.	将库存装备借给最合用的人。各人的私有之物不动。
 For battle	为打仗
+Used in a fight	战时所用
 For cultivation	为修炼
 Collect what is lent	收回借出之物
 Everything lent is back in the stores.	借出之物已全部归库。
@@ -14226,3 +14227,181 @@ What people were before, and an hour together	身世与相处
 The night before the wedding	成亲前夜
 The magistrate's son	县令之子
 %s is sitting by the well alone. An hour with the master would do them good: open their page, and choose Talk.	%s独自坐在井边。掌门若得空，不妨去坐坐：打开其页面，选“交谈”。
+As tall as the sky	法天象地
+Beans into soldiers	撒豆成兵
+The world in a sleeve	袖里乾坤
+The stars change places	斗转星移
+A thousand miles of ice	冰封千里
+Fire from heaven	天火焚野
+Move a mountain	移山
+Flowers in a moment	花开顷刻
+A second body	身外化身
+Call back the dead	起死回生
+Stone into jade	点石成玉
+Golden light over the earth	纵地金光
+Turn back the sun	回天返日
+For %d breaths they stand taller than the roofs. Their blows strike three times as hard and hit everyone in reach, blows on them do half, and every enemy looks at them	法身高过屋脊，持续%d息。出手威力三倍，波及身周之敌；所受伤害减半，群敌皆为其所引
+Every blade on the mountain rises, and falls on every enemy for %d%% of an ordinary blow	满山之剑齐起，落向所有敌人，威力为寻常一击的%d%%
+A handful of beans gets up as six soldiers and fights for %d breaths	撒豆六粒，化为六名豆兵，助战%d息
+One enemy is gone into their sleeve. A captain only with less than %d%% of their health left. People come out again in our cells	将一名敌人收入袖中。敌首须气血低于%d%%方可收取。收来的人，押入本宗牢房
+For %d breaths every blow meant for one of us lands on whoever struck it	%d息之内，凡打向本宗门人的招式，尽数返还出手之人
+Every enemy freezes for %d breaths, a captain for half as long. Whoever is frozen is easier to hurt	冻住所有敌人%d息，敌首减半。冰封之敌，受伤更重
+Fire falls round one enemy and goes on burning for ten breaths, each for %d%% of an ordinary blow. The ground remembers it	天火落在一名敌人身周，连烧十息，每息为寻常一击的%d%%。地上留下焦痕
+The cliffs within %d steps of a spot walk away, and leave level ground and their stone	选一处山崖，移走%d步内的岩壁，化为平地，并得其石料
+Everything planted ripens at once, and every felled tree stands again	所有作物即刻成熟，伐去的树木重新长成
+For %d days there are two of them: they work twice as fast, and strike twice	分出一具化身，为期%d日：做事快一倍，出手多一击
+Somebody who died within the last five days opens their eyes. It costs %d years of life and all the Qi gathered in this stage	唤回五日内亡故之人。施术者折寿%d年，本境所聚真气散尽
+Up to %d stone turn into spirit stones, three for one. One time in three, half of them are stones again within the week	至多点化%d块石料，三块换灵石一枚。三次之中有一次，七日内半数变回石头
+Everyone who is on the road arrives, wherever they were going	所有在途之人，即刻到达
+The hours of the day are given back: everyone at home is well, rested and fed, and has all their force again	还回今日光阴：宗内众人伤势痊愈，精力饱足，法力尽复
+The mountain has stood up	山，站起来了
+Every sword on this mountain knows one name	满山之剑，只认一人
+A handful of beans, a company of men	一把豆子，一队兵
+There is room in here for one more	袖中尚有余地
+What you send up comes down on you	还给你
+The river forgot to move	江河忘流
+Somebody left the door of the sun open	日宫的门，没有关
+The mountain was in the way, so it left	山挡了路，山便走了
+Spring came, looked round, and stayed	春来，便不走了
+I will be right back. I am also staying	我去去就回。我也不走
+Not yet. Come back and finish your tea	时候未到。回来，茶还没凉
+Do not look at it too closely until Thursday	七日之内，莫要细看
+A thousand miles is one step, taken properly	千里，不过一步
+Today has not happened yet	今日，从头来过
+Since the breakthrough something has been standing behind them. This morning it sat down inside.	自突破之日起，身后便似立着什么。今晨，它坐进了身子里。
+They were struck down, and lay looking at the sky. The sky, they say, looked back.	那日重伤倒地，仰面望天。据其所言，天也在看着自己。
+They have put down what they carried up the mountain. There was room underneath, and it was not empty.	压在心头的旧事已经放下。放下之后才发觉，底下早有东西等着。
+They have done the same small spell so often that it has begun to do them.	同一门小神通，使得太多了，如今倒像是神通在使人。
+It was a day like any other. They reached for the teapot, and the whole mountain leaned over to help.	本是寻常一日。伸手去拿茶壶，整座山都倾身过来相帮。
+%s has gathered enough for %s.	%s的大神通已蓄满：%s。
+%d of our spirit stones were ordinary stones again this morning.	今晨点数，库中有%d枚灵石变回了石头。
+Something has woken in %s	%s身上，有什么醒了
+It will take one shape and keep it. Nobody else in the house will ever have the same one while they live.	大神通一旦成形，终身不改。此人在世一日，宗内便无第二人能得同一门。
+For the days between	平日所用
+Let it go back to sleep	任其睡去
+Another one may wake later.	日后或有别的醒来。
+It has a name, and the name is mine	它有名字，那名字归我
+A great power has woken in %s: %s.	%s觉醒大神通：%s。
+The day %s woke up different	%s醒来便不一样了的那天
+They have no great power	此人没有大神通
+It has hardly begun to gather: %d of %d	才刚开始积蓄：%d/%d
+It is kept for a fight	只能在战时施展
+Not in the middle of a fight	交战之中不可施展
+Only at home	须在宗内施展
+Nothing here is waiting to grow	宗内没有待长的草木
+There is not enough stone	石料不足
+Nobody died within the last five days	五日之内无人亡故
+There are two of them already	化身尚在
+A captain does not fit yet. Bring them below %d%% of their health first	敌首尚收不进来。先将其气血压到%d%%以下
+Tap a cliff	点选一处山崖
+Tap a cliff.	点选一处山崖。
+The whole valley in flower	满谷花开
+%d stone went into %s's hands, and %d spirit stones came out.	%d块石料经%s之手，化出灵石%d枚。
+A golden line ran over the hills, and everyone on the road was where they wanted to be.	一道金光掠过群山，在途之人皆已到达。
+The same morning twice	同一个早晨，过了两回
+%s is gone. %s shook out the sleeve over the next valley.	%s不见了。%s到邻谷抖了抖袖子。
+The enemy	那名敌人
+A cliff walked away, and left %d stone and level ground.	山崖自行走开，留下石料%d块，平地一片。
+%s's voice, and then the roof of our own hall	先听见%s的声音，再看见自家的屋顶
+%s opened their eyes and asked what day it was.	%s睁开眼，问今天是什么日子。
+%s forced it, and it took its price: seven tenths of their health, and some of their Qi.	%s强行施展，遭神通反噬：气血去了七成，真气也有折损。
+I saw it with my own eyes: %s	亲眼所见：%s
+Saw a great power	亲见大神通
+They are telling it in the villages already: %s, and %s.	山下村里已经传开了：%s，%s。
+Their captain carries no weapon, and the others keep well away from them.	敌首未带兵刃，旁人都离得远远的。
+Whatever their captain was gathering has gone back into the ground.	敌首所聚之力，散归大地。
+Their captain is gathering a great power: %s. Hold them still, hurt them badly, or answer with one of ours, within %d breaths.	敌首正在蓄势，大神通：%s。%d息之内，须将其定住、重创，或以本宗大神通相抗。
+The great power broke off, and most of it went into whoever had called it.	大神通中断，大半反噬其主。
+Their captain's great power has come down on us: %s.	敌首的大神通落下：%s。
+Two great powers met over the valley, and only %s's came down.	两门大神通在山谷上空相撞，落下来的，只有%s那一门。
+Two great powers met over the valley and put each other out. %s is on one knee.	两门大神通在山谷上空相撞，同归于无。%s单膝跪地。
+turned back	返还
+Rain on every slope	甘霖普降
+Falls twice as far	降雨范围加倍
+Sweet dew	甘露
+Heals everyone it falls on by a tenth of their health as well	雨中之人，气血回复一成
+Breath over the yard	春风化雨
+Heals everyone within four steps of them by half as much	四步之内的同门一并疗伤，效力减半
+Bark and sap	枯木逢春
+Leaves a skin of living wood that takes the next blows, worth a quarter of their health	结出一层木甲，可挡伤害，相当于气血的四分之一
+Mist for all of us	雾隐
+Hides everyone within three steps of them	三步之内的同门一并隐去
+Out of nowhere	影袭
+Their first blow out of hiding is worth four	现身第一击，威力四倍
+Come home	千里归人
+Everyone of us who is down is brought along, wherever they lie	倒地的同门，无论身在何处，一并带回
+A short road	寸步千里
+Takes half the force	法力消耗减半
+It jumps	雷走龙蛇
+Leaps on to two more enemies for half as much	再跃向两名敌人，威力减半
+It stays	雷印
+The one it strikes cannot move for two breaths	中雷者两息不能动弹
+A sea of it	火海
+Burns twice as wide	火势范围加倍
+It clings	业火缠身
+Goes on burning for six breaths	余火缠身，续烧六息
+Nobody moves	画地为牢
+Holds everyone near them too, for half as long	近旁之敌一并定住，时长减半
+Glass	化石
+Whoever is held takes half as much again from every blow	被定之敌，所受伤害+50%
+A warm voice	春风一语
+Warms them twice as much	所增交情加倍
+A short word	一字传心
+Both eyes open	天眼双开
+Shows a second place as well	再多照见一处
+Half asleep	半梦观天
+With a light hand	轻启心扉
+Never kills, and weighs half as much on whoever does it	不伤性命，施术者心魔减半
+In and out	一念搜神
+%s has made a spell their own: %s is now %s.	%s的神通自成一家：%s，化为%s。
+And behind it %s.	其后还有%s。
+Cast %d of %d times before it becomes their own	已施展%d/%d次，满后可自成一家
+They know it by heart now. Which way shall it go? It stays that way.	此术已烂熟于心，该往哪一路走？定下便不能再改。
+Tap an enemy. The golden ring is where it strikes hardest.	点选一名敌人。金圈所在，威力最盛。
+%s could call down a great power	%s可施展大神通
+%s can make a spell their own	%s的神通可自成一家
+A great power 大神通	大神通
+One of us carries a power that stories are told about. It gathers for some days and is spent in one breath. Some are for a battle, some for quiet days. It can be forced before it has gathered, but then it may turn on whoever calls it.	宗内有人身怀大神通。此术须积蓄数日，一息用尽。有的用于战时，有的用于平日。未蓄满也可强行施展，只是可能反噬其主。
+Great power 大神通	大神通
+Great powers 大神通	大神通
+All great powers	所有大神通
+Something may wake in them one day. Lately it has been stirring.	此人身上或有什么将要醒来，近来已有动静。
+Nothing has woken in them yet. It comes to those who have broken through, nearly died, or put an old burden down.	尚未觉醒。破境之后、濒死之后、放下旧事之后，方有机缘。
+Gathered	积蓄
+It gathers twice as fast at: %s.	做这些事时，积蓄近乎加倍：%s。
+Only when you say so	听掌门号令
+In a battle they decide themselves	战时自行决断
+building	营造
+mending	修缮
+training	练功
+forging	锻造
+sparring	切磋
+work in the fields	耕种
+cooking	烹饪
+reading	读书
+study	钻研
+keeping watch	守望
+meditation	打坐
+making pills	炼丹
+gathering	采集
+writing	著书
+tending the sick	照料伤者
+visits	访友
+Call it down	施展
+Force it: %d%% it turns on them	强行施展，反噬几率%d%%
+Force it?	强行施展？
+It has gathered only %d%%. In %d of a hundred cases it turns on %s: seven tenths of their health, some Qi, and perhaps a lasting scar.	眼下只蓄了%d%%，有%d%%的几率反噬%s：气血去七成，真气受损，或许还会落下病根。
+Force it	强行施展
+Whom shall they call back?	要唤回谁？
+It costs %s %d years of life, and all the Qi they have gathered in this stage.	%s将折寿%d年，本境所聚真气散尽。
+Let them rest	让逝者安息
+Their captain gathers a great power: %s. %d breaths.	敌首正在蓄势：%s。还有%d息。
+%s: %s, %d%%	%s：%s，胜算%d%%
+%s: %s, danger %d%%	%s：%s，反噬%d%%
+From Foundation on, something may wake in somebody: after a breakthrough, a wound that nearly killed them, or an old burden put down. It takes one shape for good, and no two of us can have the same. A house of this size has room for a few. Whoever will not wait until it has gathered can force it, and may pay for that.	筑基之后，门人或会觉醒大神通：或在破境之后，或在濒死之后，或在放下旧事之后。一旦成形，终身不改，宗内也不会有两人同得一门。门人越多，能得大神通者越多。未蓄满便强行施展，可能遭到反噬。
+%d of %d have woken in this house	本宗已觉醒%d/%d人
+Nobody yet. It wants somebody at Foundation, and something they have lived through.	尚无人觉醒。须有筑基修为，还须一番经历。
+One element after another 相生相克	相生相克
+The element of a spell clings to whoever it strikes for %d breaths. A spell of the element it feeds burns it up: it strikes far harder, and everyone beside them too. A spell of the element that beats it breaks it, and they stand still. Metal is lightning, fire is flame, earth is standing still.	神通命中之后，其五行之气附于敌身%d息。续以相生之术，则威力大增，并波及近旁之敌；续以相克之术，则击散此气，令其呆立原地。掌心雷属金，三昧真火属火，定身属土。
+Called down %d times so far.	至今共施展%d次。
+The captain of the enemy: %s	敌首：%s
