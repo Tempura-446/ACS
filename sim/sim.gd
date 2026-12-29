@@ -87,6 +87,7 @@ static func upgrade(g: Dictionary) -> void:
 	Relay.fresh(g)
 	Precinct.fresh(g)
 	Draft.fresh(g)
+	Bastion.fresh(g)
 	Goods.fresh(g)
 	Slope.fresh(g)
 	Roads.fresh(g)
@@ -258,6 +259,7 @@ static func _step(g: Dictionary) -> void:
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
 			r.growth = minf(1, r.growth + pace * Karma.mod(g, "grow") * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
 	Combat.step(g)
+	Bastion.step(g)
 	Guests.step(g)
 	if not g.raid_warned and not g.enemies and g.next_raid - g.time < Data.DAY:
 		g.raid_warned = true
@@ -309,6 +311,7 @@ static func _step(g: Dictionary) -> void:
 		Layout.hourly(g)
 		Precinct.hourly(g)
 		Draft.hourly(g)
+		Bastion.hourly(g)
 		Goods.hourly(g)
 		Bazaar.hourly(g)
 		Contest.hourly(g)
