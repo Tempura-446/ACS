@@ -99,6 +99,7 @@ var outer := OuterPage.new()
 var land := LandPage.new()
 var plan := PlanPage.new()
 var roads := RoadPage.new()
+var bastion := BastionPage.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
 var goods := GoodsPage.new()
@@ -247,7 +248,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
+	for p: RefCounted in [teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1008,6 +1009,7 @@ func show_build() -> void:
 			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
 			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
+			if BastionPage.open(g): body.add_child(_card(col([lab("Defence 山门防务", 19, Look.GOLD, true), lab("A wall round the mountain, gates that hold, towers that see, and a last court.", 16, Look.MUTED)], 2), bastion.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
@@ -1020,6 +1022,7 @@ func show_build() -> void:
 			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
 			if g.goal > 0: quick.append(btn("Courts", precinct.show))
 			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
+			if BastionPage.open(g): quick.append(btn("Defence", bastion.show))
 			if g.goal >= 3: quick.append(btn("Goods on the way", goods.show))
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))

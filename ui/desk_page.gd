@@ -192,6 +192,7 @@ func _go(id: String, where: String) -> void:
 		"outer": h.outer.show()
 		"build": h.show_build()
 		"roads": h.roads.show()
+		"bastion": h.bastion.show()
 		"court": h.court.show()
 		"aegis": h.aegis.show()
 		"charts": h.charts.show()

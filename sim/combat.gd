@@ -5,8 +5,8 @@ const PLANS := {
 	"night": {"name": "They mean to come at night", "sign": "They were asking which lamps go out first.", "tip": "Night watchmen and ward towers see them coming. Let people sleep early."},
 	"purse": {"name": "They are after the stores", "sign": "They were counting carts at our store house.", "tip": "A treasury keeps two thirds safe. Spend what you do not want to lose."},
 	"wounded": {"name": "They will go for the wounded", "sign": "They wanted to know who here still limps.", "tip": "Mending pills now. Take Guard off anyone who is hurt."},
-	"flank": {"name": "They will come from two sides", "sign": "They were seen on both ridges at once.", "tip": "Two ward towers, far apart, and people who will fight."},
-	"fire": {"name": "They have brought oil", "sign": "Their mules carry nothing but oil and rope.", "tip": "They go for buildings. Towers slow them, and timber is needed to rebuild."},
+	"flank": {"name": "They will come from two sides", "sign": "They were seen on both ridges at once.", "tip": "A closed wall, two ward towers far apart, and people who will fight."},
+	"fire": {"name": "They have brought oil", "sign": "Their mules carry nothing but oil and rope.", "tip": "They go for buildings. A wall keeps them out for a while, and fire does not cross where there is room between the houses."},
 	"relic": {"name": "They have come for one thing", "sign": "They were asking where we keep {relic}.", "tip": "They go for whoever wears it, or for the stores. If they get hold of it, bring them down before they reach the pass."},
 	"away": {"name": "They know who is away", "sign": "They counted who left by the pass, and who has not come back.", "tip": "Call parties home. If two or more are missing, they bring more fighters."},
 }
@@ -31,7 +31,7 @@ static func weak_spots(g: Dictionary) -> Dictionary:
 	return {
 		"night": 34 - 20 * Halls.holders(g, "nightwatch").size() - 7 * towers,
 		"purse": g.stock.spirit * 0.5 + g.vault.size() * 2 - (18 if Halls.has_room(g, "treasury") else 0) - 8 * Halls.holders(g, "guard").size(),
-		"wounded": hurt * 14, "flank": 30 - 11 * towers, "fire": g.rooms.size() * 1.3 - 6 * towers, "away": away * 13,
+		"wounded": hurt * 14, "flank": 30 - 11 * towers - (14 if Bastion.holds(g) else 0), "fire": g.rooms.size() * 0.6 + Bastion.risky(g) * 1.4 - 6 * towers, "away": away * 13,
 		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size() + (20 if Court.hung(g) else 0),
 	}
 
@@ -740,7 +740,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		d.ward -= held
 		dmg -= held
 	d.hp -= dmg
-	Bastion.note(g, d.pos, dmg, false, d.hp <= 0)
+	Bastion.note(g, d.pos, dmg, false, false)
 	Flesh.gain(d, dmg * 0.35)
 	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1})
 	if d.hp > 0: return
@@ -756,6 +756,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		return
 	d.hp = 0.0
 	d.downed = true
+	Bastion.note(g, d.pos, 0.0, false, true)
 	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)

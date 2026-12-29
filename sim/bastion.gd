@@ -30,7 +30,7 @@ const ACROSS := 0.7
 const SAFE := 0.85  ## what gets through to someone in the last court while its gate stands
 const HANDS := 4  ## who runs to one fire
 const TINDER := {"timber": 1.0, "brick": 0.45, "stone": 0.3, "bronze": 0.3, "jade": 0.2}
-const LEAP := [0.10, 0.035, 0.008]  ## how easily fire crosses to a house that touches, one that is one step away, and two
+const LEAP := [0.18, 0.05, 0.01]  ## how easily fire crosses to a house that touches, one that is one step away, and two
 const FIELD := 3  ## how far outside the last house the outer wall runs
 const FOLD := 4
 
@@ -164,6 +164,8 @@ static func called(g: Dictionary, x: Dictionary) -> String:
 		"main": return "The mountain gate"
 		"court": return "The gate of %s" % Precinct.title(Precinct.find(g, x.court))
 	return "The " + _side(g, Vector2(x.at)) + " gate"
+
+static func _low(s: String) -> String: return s.left(1).to_lower() + s.substr(1)
 
 static func _side(g: Dictionary, p: Vector2) -> String:
 	var v := p - Vector2(World.center(g))
@@ -416,6 +418,26 @@ static func sees(g: Dictionary, r: Dictionary, p: Vector2) -> bool:
 
 static func towers(g: Dictionary) -> Array: return g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
 
+## Where a new tower does most: within the line, in sight of the gates that have the fewest, or (-1, -1).
+static func perch(g: Dictionary) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var top := 0.0
+	var tow := towers(g)
+	var s := survey(g)
+	for x: Dictionary in s.gates:
+		if x.kind != "main" and not (s.held and _outer(g, x)): continue
+		var n: int = tow.filter(func(r: Dictionary) -> bool: return sees(g, r, Vector2(x.at))).size()
+		if n > 1: continue
+		for y in range(-6, 7): for u in range(-6, 7):
+			var p: Vector2i = x.at + Vector2i(u, y)
+			if p.x < 1 or p.y < 1 or p.x > g.w - 3 or p.y > g.h - 3 or s.held and s.within[p.y * g.w + p.x] == 0: continue
+			var r := {"id": -1, "x": p.x, "y": p.y}
+			var worth := (6.0 if x.kind == "main" else 4.0) - n * 3.0 - absf(Vector2(p).distance_to(Vector2(x.at)) - 4.0) * 0.3
+			if worth <= top or World.place_problem(g, "tower", p.x, p.y) != "" or not Streets.close(g, "tower", p).is_empty() or not sees(g, r, Vector2(x.at)): continue
+			top = worth
+			best = p
+	return best
+
 ## Two towers that look at the same spot hit harder there.
 static func cross(g: Dictionary, r: Dictionary, p: Vector2) -> float:
 	return CROSS if home(g) and towers(g).any(func(o: Dictionary) -> bool: return o.id != r.id and sees(g, o, p)) else 1.0
@@ -471,6 +493,7 @@ static func wreck(g: Dictionary, r: Dictionary, how := "They have wrecked the %s
 	r.harm = 0.0
 	r.done = false
 	r.progress = 0.45
+	r.ruin = true
 	Sim.say(g, how % Data.ROOMS[r.type].name.to_lower(), "bad")
 	if r.type == "great": Court.wrecked(g)
 	if home(g): g.keep.fell.append(["The %s" % Data.ROOMS[r.type].name.to_lower(), g.time, World.room_rect(r).get_center()])
@@ -660,7 +683,7 @@ static func reasons(g: Dictionary) -> Array:
 	var outer: Array = s.gates.filter(func(x: Dictionary) -> bool: return s.held and _outer(g, x))
 	for x: Dictionary in outer:
 		var n: int = tow.filter(func(r: Dictionary) -> bool: return sees(g, r, Vector2(x.at))).size()
-		if n < 2: out.append(["No tower sees %s" % called(g, x) if n == 0 else "Only one tower sees %s" % called(g, x), "bad" if n == 0 else "info"])
+		if n < 2: out.append(["No tower sees %s" % _low(called(g, x)) if n == 0 else "Only one tower sees %s" % _low(called(g, x)), "bad" if n == 0 else "info"])
 	if tow.is_empty(): out.append(["There is no ward tower", "bad"])
 	var tinder := risky(g)
 	if tinder: out.append(["Fire could cross between %d houses" % tinder, "bad"])

@@ -20,6 +20,7 @@ func _body() -> void:
 	h.body.add_child(h.section("Who gives the orders"))
 	h.body.add_child(h.flow([h.chip("The steadiest of them", b.auto, func() -> void: b.auto = true), h.chip("I will", not b.auto, func() -> void: b.auto = false)]))
 	h.body.add_child(h.lab("They fight soundly without you. They miss about half of what the enemy captain is up to." if b.auto else "Orders appear at the foot of the screen when they come.", 16, Look.MUTED))
+	if BastionPage.open(g): h.body.add_child(h.btn("Walls, gates and towers", h.bastion.show))
 	h.body.add_child(h.section("Teams"))
 	h.body.add_child(h.lab("Each formation holds only so many people. The others make teams of their own beside it." if b.teams.is_empty() else "%d teams of yours, %d people in them" % [b.teams.size(), b.teams.reduce(func(v: int, t: Dictionary) -> int: return v + t.who.size(), 0)], 16, Look.MUTED))
 	h.body.add_child(h.btn("Teams", h.teams.show))
@@ -281,6 +282,7 @@ func report() -> void:
 	if r.is_empty(): return
 	var v := h._modal(("Their gate is open" if r.won else "The gate held") if r.get("war", false) else ("The valley held" if r.won else "They have gone"), "%s, day %d" % [r.who, r.day], true)
 	for l: Array in r.lines: v.add_child(h.lab(l[0], 17, Look.tone(l[1]), true))
+	if not r.get("war", false): h.bastion.account(v, r.get("where", {}))
 	if r.best:
 		v.add_child(h.section("Who did what"))
 		var top: float = maxf(1, r.best[0].hit)

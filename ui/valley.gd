@@ -480,9 +480,11 @@ func refresh(dt: float, moving: bool) -> void:
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
-		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
+		var f := _fig(id, floor_layer, func(ci: Figure) -> void:
+			if ci.key.size() > 5: House.ruin(ci, Data.ROOMS[r.type].w * Art.T, Data.ROOMS[r.type].h * Art.T)
+			else: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""])
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""] + (["ruin"] if r.has("ruin") and not r.done and r.type not in Data.OPEN_AIR else []))
 		f.modulate.a = 0.22 if _going.has(r.id) else 1.0
 		if r.done: _raise(r, seen, dt, full)
 	_flock(seen, dt, moving)
@@ -549,9 +551,12 @@ func refresh(dt: float, moving: bool) -> void:
 	var gate: Dictionary = Roads.of(g).get("gate", {})
 	if gate:
 		seen["gate"] = true
-		var f := _fig("gate", actors, func(ci: Figure) -> void: RoadArt.gate(ci, ci.key[0], ci.key[1]))
+		var f := _fig("gate", actors, func(ci: Figure) -> void:
+			if ci.key[2]: RoadArt.broken_gate(ci, ci.key[0], ci.key[1])
+			else: RoadArt.gate(ci, ci.key[0], ci.key[1]))
 		f.position = Art.iso(Vector2(gate.x + 0.5, gate.y + 0.5))
-		f.show_as([gate.grade, g.sect])
+		f.show_as([gate.grade, g.sect, Bastion.home(g) and g.keep.broken.has(Roads.gate_rect(g).position)])
+	if Bastion.home(g): _keep(seen)
 	for x: Dictionary in g.get("flags", []):
 		var id := "f%d" % x.id
 		seen[id] = true
@@ -1335,6 +1340,48 @@ func _look_ahead() -> void:
 	_going = {}
 	if now >= 0: for it: Dictionary in Draft.items(g): if it.k == "move": _going[it.room] = true
 
+## Gates that are shut while there are enemies, and what has been broken.
+func _keep(seen: Dictionary) -> void:
+	if g.enemies and g.band.get("kind", "") != "thief":
+		for x: Dictionary in Bastion.survey(g).gates:
+			var left := snappedf(Bastion.left(g, x.at), 0.2)
+			for p: Vector2i in x.tiles:
+				var id := "leaf%d_%d" % [p.x, p.y]
+				seen[id] = true
+				var f := _fig(id, actors, func(ci: Figure) -> void: BastionArt.leaf(ci, ci.key[0], ci.key[1]))
+				f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5)) - Vector2(0, 0.5)
+				f.show_as([x.way.y == 0, left])
+	if g.keep.broken.is_empty(): return
+	var busy := {}
+	for d: Dictionary in g.disciples: if d.task.get("kind", "") == "mend" and d.task.path.is_empty() and d.task.has("tile"): busy[d.task.tile] = true
+	for p: Vector2i in g.keep.broken:
+		var id := "rubble%d_%d" % [p.x, p.y]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: BastionArt.rubble(ci, ci.key[0], ci.key[1], ci.key[2], ci.key[3]))
+		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5)) - Vector2(0, 1)
+		f.show_as([g.keep.broken[p], g.keep.grade, (p.x * 7 + p.y * 3) % 19, busy.has(p)])
+
+## Fire, water, and how much is left of a gate they are breaking.
+func _draw_keep() -> void:
+	if not Bastion.home(g): return
+	var t := Time.get_ticks_msec() / 1000.0
+	for id: int in g.keep.fires:
+		var r := Brain.room(g, id)
+		if r.is_empty(): continue
+		var size := Vector2(World.room_rect(r).size)
+		BastionArt.fire(over, Art.iso(Vector2(r.x, r.y) + size / 2), (size.x + size.y) * Art.T * 0.42, g.keep.fires[id], t)
+	for d: Dictionary in g.disciples:
+		if d.task.get("kind", "") != "douse" or d.task.path: continue
+		var r := Brain.room(g, d.task.fire)
+		if r and figs.has("d%d" % d.id): BastionArt.splash(over, figs["d%d" % d.id].position - Vector2(0, 24), Art.iso(Vector2(World.room_rect(r).get_center())) - Vector2(0, 18), t + d.id * 0.37)
+	for p: Vector2i in g.keep.hurt: _bar(Art.iso(Vector2(p) + Vector2(0.5, 0.5)) - Vector2(0, 44), Bastion.left(g, p), Look.GOLD)
+	# What a tower would see from here.
+	var r: Dictionary = ghost if ghost and ghost.type == "tower" else (Brain.room(g, selected) if selected >= 0 and Brain.room(g, selected).get("type", "") == "tower" else {})
+	if r:
+		for p: Vector2i in Bastion.view(g, {"id": r.get("id", -1), "x": r.x, "y": r.y}): over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE).slice(0, 4), Color(Look.GOLD, 0.13))
+		for x: Dictionary in Bastion.survey(g).gates: if Bastion.sees(g, {"id": r.get("id", -1), "x": r.x, "y": r.y}, Vector2(x.at)):
+			for p: Vector2i in x.tiles: over.draw_polyline(_diamond(Vector2(p), Vector2.ONE), Look.tone("good"), 2, true)
+
 ## The drawing on the ground: while one draws, and faintly while the builders follow it.
 func _draw_paper() -> void:
 	if not g.has("draft") or War.on(g) or Roam.here(g): return
@@ -1364,6 +1411,7 @@ func _draw_paper() -> void:
 func _draw_over() -> void:
 	if g.is_empty(): return
 	_draw_paper()
+	_draw_keep()
 	if g.get("flags", []) or paint_flags: _lines()
 	if Aegis.home(g) and (g.aegis.up or paint_pillars): AegisView.dome(over, g, paint_pillars)
 	for r: Dictionary in g.rooms:

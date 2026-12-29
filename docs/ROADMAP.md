@@ -360,6 +360,9 @@ What others do, and what we take from it:
 - **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.
 - **Gemini**: gates open, shut and broken; scorched ground; scaffolding for repairs.
 - **Done when**: the same people hold a good layout against an attack that breaks a scattered sect, and the report shows where it was decided.
+- **What it became**: `sim/bastion.gd` holds the line (gates, what lies within), breaches, the view of towers, fire, mending, the outer wall and the account; `ui/bastion_page.gd` is the page, `ui/bastion_map.gd` the small map. Measured on eight valleys with the same 24 people on day 60: an open sect won three raids of eight, one behind brick six, one behind bluestone all eight.
+- **For Gemini**: `ui/bastion_art.gd` is plain on purpose: `leaf` (one step of a shut gate, splintering), `rubble` (fallen wall or gate, with scaffolding while somebody mends it), `fire` on a house, `splash` of a bucket. `RoadArt.broken_gate` and `House.ruin` are in use now. The three grades of wall still look the same: `Art.sprite(ci, "wall%d")` could take a grade. Scorched ground is open.
+- **Not in it**: other sects' own mountains keep their old rules.
 
 ### 1.8, feng shui of the whole mountain 风水大局
 
