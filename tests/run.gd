@@ -1371,6 +1371,7 @@ func test_journeys() -> void:
 	for i in Data.DAY * 9:
 		Sim.step(g)
 		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+		fence(g)
 	# Somebody may have gone somewhere on their own by now, but this journey is over.
 	ok(not g.region.trips.any(func(t: Dictionary) -> bool: return t.id == first) and ids.all(func(id: int) -> bool: return Person.any(g, id) != {}) and g.region.done >= 1, "they come home")
 	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.mem.any(func(m: Dictionary) -> bool: return m.kind == "journey")), "and remember the road")
@@ -3453,6 +3454,7 @@ func test_dawn() -> void:
 			if g.event:
 				if g.event.id == "dawn": n += 1
 				Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+				fence(g)
 			if g.enemies: Combat._leave(g, "")
 			if g.trib: Trib.withdraw(g)
 			Trib.close(g)
@@ -5343,6 +5345,7 @@ func test_following_the_steps() -> void:
 		while g.time < 14 * Data.DAY and g.goal < 7:
 			Sim.step(g)
 			if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else Events.view(g).options.size() - 1)
+			fence(g)
 			if int(g.time) % 40: continue
 			var x := Goals.next(g)
 			var what: String = x.get("to", "").get_slice(":", 1)
@@ -6680,6 +6683,11 @@ func roam_fight(g: Dictionary) -> int:
 	ok(n < 4000, "every fight on the road ends")
 	return n
 
+## Fights a duel to its end, when an answer has led to one.
+func fence(g: Dictionary) -> void:
+	for i in 40: if g.bout and g.bout.result == "": Cup.act(g, "press")
+	g.bout = {}
+
 func settle_event(g: Dictionary) -> void:
 	match g.event.id:
 		"roam": Events.choose(g, Roam.sensible(g))
@@ -6689,6 +6697,7 @@ func settle_event(g: Dictionary) -> void:
 			var v: Array = Events.view(g).options
 			var open_: Array = range(v.size()).filter(func(i: int) -> bool: return v[i][2])
 			Events.choose(g, open_[int(g.told.size()) % open_.size()])
+	fence(g)
 
 func test_roam_journeys() -> void:
 	for s in (range(int(OS.get_environment("SEED")), int(OS.get_environment("SEED")) + 1) if OS.has_environment("SEED") else range(6)):
@@ -8749,6 +8758,7 @@ func test_work_that_waits_calls_louder() -> void:
 	for i in Data.DAY * 6:
 		Sim.step(g)
 		if g.event: Events.choose(g, 0 if Events.view(g).options[0][2] else 1)
+		fence(g)
 		if r.has("spec"): break
 	ok(r.has("spec"), "done within six days")
 
@@ -14279,6 +14289,27 @@ func test_peers_seat() -> void:
 	ok(p.seat and Peers.tilt(g, "iron") > 15, "a friend in the high seat turns a whole house")
 	Peers.hourly(g)
 	eq(g.event.get("what", ""), "seat", "and we hear of it")
+
+func test_peers_wait_for_the_master() -> void:
+	var g := ready_to_walk(41, 3, 1)
+	var p := Peers.of(g, "iron", Rivals.faces(g, "iron")[3])
+	p.blood = true
+	p.at = -99999
+	g.peers.next = 0
+	g.next_raid = g.time + 9 * Data.DAY
+	var home: Dictionary = str_to_var(var_to_str(g))
+	home.time = int(home.time / Data.DAY) * Data.DAY + 10 * Data.HOUR
+	Peers.hourly(home)
+	ok(home.event.get("id", "") == "peer" or home.guests.size() > 0, "at home they are seen")
+	walk_to(g, "lair")
+	Roam.depart(g, -1)
+	g.event = {}
+	g.enemies = []
+	g.raiding = false
+	g.time = int(g.time / Data.DAY + 1) * Data.DAY + 10 * Data.HOUR
+	ok(Roam.on(g) and not Roam.here(g), "the master is on the road")
+	Peers.hourly(g)
+	ok(g.guests.is_empty() and g.event.get("id", "") != "peer", "whoever wants the master waits until the master is home")
 
 func test_peers_go_on() -> void:
 	var g := staffed(5, 8, 6)

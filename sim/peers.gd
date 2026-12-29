@@ -276,7 +276,8 @@ static func hourly(g: Dictionary) -> void:
 		if p.is_empty() or p.state in ["gone", "ours"]: continue
 		_open(g, p, "fallen" if id > 0 else "seat")
 		return
-	if g.time < g.peers.next or g.raid_warned or Events.breath(g): return
+	# They come to see the master, and wait until the master is there to be seen.
+	if g.time < g.peers.next or g.raid_warned or Events.breath(g) or Roam.on(g) or Myself.shut(g): return
 	var h := int(Brain.hour(g))
 	if h < 7 or h > 18: return
 	_ours(g, func() -> void:
