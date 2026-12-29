@@ -24,7 +24,7 @@ static func look_key(d: Dictionary) -> String:
 	var scars: Variant = d.get("scars", [])
 	return "%s/%d/%s/%d/%d/%s/%s" % [str(d.get("way", way)), int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
 
-## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
+## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (192x160 for 96x80 on the map, feet on 48,72: draw it with `figure`).
 func picture(d: Dictionary, kind: String) -> Texture2D:
 	if kind == "bust":
 		var face := Pictures.face(d)
@@ -33,7 +33,21 @@ func picture(d: Dictionary, kind: String) -> Texture2D:
 	if _pictures.has(key): return _again(key)
 	var who := d.duplicate(true)
 	if not who.has("way"): who.way = way  # painted a moment later, so it keeps the dress it was asked for
-	return paint(key, Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
+	return paint_smooth(key, FIGURE * 2, Vector2(96, 144), 2.5, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind))
+
+const FIGURE := Vector2i(96, 80)  ## the size of a figure on the map. It is painted twice as large, so that it stays sharp up close
+
+## Puts a figure painted by `picture` on the map, its top left corner at `at`.
+static func figure(ci: CanvasItem, tex: Texture2D, at: Vector2, tint := Color.WHITE) -> void:
+	ci.draw_texture_rect(tex, Rect2(at, FIGURE), false, tint)
+
+const FOES := {"wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25}
+
+## An attacker, painted as finely as our own people. What Painter has no figure for comes from the atlas.
+func foe(ci: CanvasItem, kind: String) -> void:
+	if not FOES.has(kind): return Art.sprite(ci, kind)
+	var grow: float = FOES[kind] * 2
+	ci.draw_texture_rect(paint_smooth("foe/" + kind, Art.CELL * 2, Art.FOOT * 2, grow, func(c: CanvasItem) -> void: Painter.enemy(c, kind)), Rect2(-Art.FOOT, Art.CELL), false)
 
 const PAD := Vector2(24, 116)  ## room left of and above a building's top corner (fits upturned flying eaves)
 
@@ -87,7 +101,7 @@ func outside(r: Dictionary) -> Texture2D:
 
 static var season := "Spring"  ## for the garden that has all four
 
-const ROOM := 96 * 1024 * 1024  ## bytes that finished pictures may take together
+const ROOM := 176 * 1024 * 1024  ## bytes that finished pictures may take together
 
 var _bytes := 0
 

@@ -449,8 +449,10 @@ static func arm(g: Dictionary) -> void:
 	var head := Battle.chief(g)
 	if head.is_empty() or not head.human or War.on(g) or Realm.fighting(g) or g.raid_kind not in ["rival", "siege"] or g.time < [60, 32, 22][g.hard] * Data.DAY: return
 	_ours(g, func() -> void:
-		if not Rng.chance(g, (0.6 if g.raid_kind == "siege" else 0.3) + 0.05 * g.hard): return
-		g.might.foe = {"id": head.id, "k": THEIRS.get(head.get("el", ""), "swords"), "from": g.time + int(Rng.between(g, 7, 14)) * BREATH, "until": 0, "hp": 0.0}
+		var who := Peers.find(g, head.get("peer", -1))
+		var sure: bool = who and who.k != ""
+		if not sure and not Rng.chance(g, (0.6 if g.raid_kind == "siege" else 0.3) + 0.05 * g.hard): return
+		g.might.foe = {"id": head.id, "k": who.k if sure else THEIRS.get(head.get("el", ""), "swords"), "from": g.time + int(Rng.between(g, 7, 14)) * BREATH, "until": 0, "hp": 0.0}
 		Sim.say(g, "Their captain carries no weapon, and the others keep well away from them.", "bad"))
 
 static func gathering(g: Dictionary) -> bool: return g.has("might") and not g.might.foe.is_empty() and g.might.foe.until > g.time

@@ -414,6 +414,7 @@ const LESSONS := {
 	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
 	"spell": ["Spells 神通", "From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.", "person"],
 	"might": ["A great power 大神通", "One of us carries a power that stories are told about. It gathers for some days and is spent in one breath. Some are for a battle, some for quiet days. It can be forced before it has gathered, but then it may turn on whoever calls it.", "mights"],
+	"peers": ["Somebody remembers us 江湖", "People of other houses remember what happened between us. They grow, and come back with a sword, a letter, a warning or one bag. When one of them lies in the grass, you decide what becomes of them, and every answer comes back in its own time.", "peers"],
 	"captive": ["Taken alive 囚徒", "Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.", "cell"],
 	"faith": ["Incense 香火", "Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.", "faith"],
 	"quest": ["An undertaking 宏愿", "Say aloud what the sect will do in the next ten days. There are always three to choose from, each with its own reward. Falling short costs nothing but a long face or two.", "desk"],
@@ -496,6 +497,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"heads": return Halls.open(g) and Person.folk(g).size() >= 12 and Halls.HALLS.keys().any(func(k: String) -> bool: return not Elders.leader(g, k).is_empty())
 		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"might": return not Might.holders(g).is_empty()
+		"peers": return g.has("peers") and not g.peers.list.is_empty()
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
 		"quest": return not g.quest.offers.is_empty()

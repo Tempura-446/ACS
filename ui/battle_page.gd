@@ -251,6 +251,8 @@ func _bar() -> Array:
 	if four: out.append(four)
 	var great := h.might.bar()
 	if great: out.append(great)
+	var leader := h.peers.bar()
+	if leader: out.append(leader)
 	var arts := h.spell.bar()
 	if arts: out.append(arts)
 	var papers := Talisman.in_fight(g)

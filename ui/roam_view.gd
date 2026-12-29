@@ -243,7 +243,7 @@ func hands(seen: Dictionary, dt: float, moving: bool) -> void:
 		var face := {"look": u.look, "law": "", "stage": 0, "mood": 60, "scars": [], "focus": "balanced", "way": ""}
 		var f := v._fig(id, v.actors, func(ci: Figure) -> void:
 			Art.sprite(ci, "shadow")
-			ci.draw_texture(Studio.me.picture(face, ci.key), Vector2(-48, -72)))
+			Studio.figure(ci, Studio.me.picture(face, ci.key), Vector2(-48, -72)))
 		v._place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2)
 		f.show_as("back_" + pose if f.away else pose)

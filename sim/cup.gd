@@ -51,10 +51,12 @@ static func _intend(g: Dictionary) -> void:
 static func foe(g: Dictionary) -> Dictionary:
 	return g.bout.foes[g.bout.round]
 
+static func foe_el(g: Dictionary) -> String: return foe(g).get("el", Sects.ALL[foe(g).sect].el)
+
 ## Chance in percent to take the exchange if the stances are even.
 static func even(g: Dictionary) -> int:
 	var d := Person.any(g, g.bout.who)
-	return clampi(roundi(50 + (Person.might(d) / foe(g).might - 1) * 40) + Elements.odds([d], Sects.ALL[foe(g).sect].el, 14), 10, 88)
+	return clampi(roundi(50 + (Person.might(d) / foe(g).might - 1) * 40) + Elements.odds([d], foe_el(g), 14), 10, 88)
 
 static func best_art(g: Dictionary) -> Dictionary:
 	var best := {}
@@ -64,7 +66,7 @@ static func best_art(g: Dictionary) -> Dictionary:
 
 ## What an art adds to one exchange in percent. The right element against this opponent is worth more than a tier.
 static func art_worth(g: Dictionary, a: Dictionary) -> int:
-	return 25 + a.tier * 8 + roundi((Elements.edge(a.el, Sects.ALL[foe(g).sect].el) - 1) * 40)
+	return 25 + a.tier * 8 + roundi((Elements.edge(a.el, foe_el(g)) - 1) * 40)
 
 ## One exchange. First to three wins the bout.
 static func act(g: Dictionary, stance: String) -> void:
@@ -90,7 +92,8 @@ static func act(g: Dictionary, stance: String) -> void:
 	var won := Rng.chance(g, clampi(c, 4, 96) / 100.0)
 	b["us" if won else "them"] += 1
 	b.last = said + ("The touch is ours." if won else "The touch is theirs.")
-	if b.us >= 3:
+	if b.has("peer") and maxi(b.us, b.them) >= 3: Peers.fought(g, d, b.us >= 3)
+	elif b.us >= 3:
 		Person.learn(d, "combat", 2.0)
 		g.cup.won += 1
 		if b.round == 2: _champion(g, d)

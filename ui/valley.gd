@@ -556,24 +556,24 @@ func refresh(dt: float, moving: bool) -> void:
 				var up := Vector2(0, -20 - sin(t * TAU) * 1.6)
 				TravelArt.streaks(ci, up, 1.0, t, 1.5)
 				TravelArt.blade(ci, up + Vector2(2, 1), 1.0, 0.08, 23.0)
-				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72) + up)
+				Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72) + up)
 				return
 			if ci.key.size() > 6:
 				var away: bool = ci.key[1].begins_with("back")
 				if not away: WorkArt.burden(ci, ci.key[5], ci.key[6], false)
-				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
 				WorkArt.burden(ci, ci.key[5], ci.key[6], true)
 				return
 			if ci.key.size() > 3:
 				# At work 劳作: the body goes along with the tool.
 				var u: float = ci.key[3] / float(WorkArt.FRAMES)
 				ci.draw_set_transform_matrix(WorkArt.body(ci.key[4], u))
-				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
 				WorkArt.draw(ci, ci.key[4], u, ci.key[5])
 				if ci.key[2] < -3: LifeArt.master(ci, ci.key[4], u, -3 - ci.key[2], ci.key[5])
 				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 				return
-			ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
+			Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
 		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
@@ -657,10 +657,10 @@ func refresh(dt: float, moving: bool) -> void:
 			if ci.key is Array:
 				var t: float = ci.key[1] / float(WorkArt.FRAMES)
 				ci.draw_set_transform_matrix(WorkArt.body("fist", t))
-				ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), "stand"), Vector2(-48, -72))
+				Studio.figure(ci, Studio.me.picture(Studio.outsider(u.person), "stand"), Vector2(-48, -72))
 				WorkArt.draw(ci, "fist", t)
 				return
-			ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
+			Studio.figure(ci, Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
 		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
@@ -674,7 +674,7 @@ func refresh(dt: float, moving: bool) -> void:
 			var fresh := not figs.has(id)
 			var f := _fig(id, actors, func(ci: Figure) -> void:
 				Art.sprite(ci, "shadow")
-				ci.draw_texture(Studio.me.picture(Studio.outsider(p.person), ci.key), Vector2(-48, -72)))
+				Studio.figure(ci, Studio.me.picture(Studio.outsider(p.person), ci.key), Vector2(-48, -72)))
 			_place(f, p.pos, dt, fresh, false, false)
 			f.show_as("stand")
 	for e: Dictionary in g.enemies:
@@ -683,7 +683,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var fresh := not figs.has(id)
 		var sprite_name := Art.foe_sprite(e)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
-			Art.sprite(ci, ci.key))
+			Studio.me.foe(ci, ci.key))
 		f.show_as(sprite_name)
 		if e.get("old", false):
 			f.scale = Vector2.ONE * e.size
@@ -908,7 +908,7 @@ func _child(c: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
 		var k: float = 0.48 + ci.key[2] * 0.028
 		ci.draw_set_transform(Vector2.ZERO, 0, Vector2(k, k))
 		Art.sprite(ci, "shadow")
-		ci.draw_texture(Studio.me.picture(c, ci.key[1]), Vector2(-48, -72)))
+		Studio.figure(ci, Studio.me.picture(c, ci.key[1]), Vector2(-48, -72)))
 	var turn: float = floorf(g.time / 70.0) * 2.4 + c.id
 	var before := f.position
 	_place(f, near + Vector2(cos(turn), sin(turn)) * 1.3, dt * 0.18, fresh, moving, false)
@@ -1237,7 +1237,7 @@ func _powers() -> void:
 	for d: Dictionary in g.disciples:
 		if d.get("twin", 0) <= g.time or not figs.has("d%d" % d.id): continue
 		var f: Figure = figs["d%d" % d.id]
-		over.draw_texture(Studio.me.picture(d, "back_stand" if f.away else "stand"), f.position + Vector2(-48 - 24 * f.scale.x, -76), Color(0.7, 0.9, 1, 0.5))
+		Studio.figure(over, Studio.me.picture(d, "back_stand" if f.away else "stand"), f.position + Vector2(-48 - 24 * f.scale.x, -76), Color(0.7, 0.9, 1, 0.5))
 	if Might.gathering(g):
 		var e := Spells._of(g.enemies, m.foe.id)
 		if e and figs.has("e%d" % e.id):

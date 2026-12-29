@@ -11105,7 +11105,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 68, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 69, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -14143,3 +14143,217 @@ func test_a_debt_to_somebody_who_is_gone() -> void:
 	g.life.debts = [{"id": 1, "from": g.disciples[1].id, "to": 987654, "owe": 5.0, "due": 0, "why": "", "late": 9, "work": false}]
 	ok(Debts.sour(g).is_empty(), "nobody is asked to pay somebody who is not here")
 	ok(Steward.asks(g) is Array, "and the desk can be read")
+
+# --- other people's best 江湖恩怨 ---
+
+## A valley with neighbours, and one of their people who already knows us.
+func peered(feel := 0.0, temper := "honest") -> Array:
+	var g := staffed(5, 8, 6)
+	rich_in(g)
+	for i in 6: if Admission.free_beds(g) < 1: put(g, "quarters")
+	g.time = 30 * Data.DAY + 10 * Data.HOUR
+	g.next_raid = g.time + 9 * Data.DAY
+	g.raid_warned = false
+	g.event = {}
+	g.guests = []
+	g.stock.spirit = 50
+	var p := Peers.of(g, "iron", Rivals.faces(g, "iron")[3])
+	p.feel = feel
+	p.temper = temper
+	Peers._mark(p, g.disciples[1])
+	p.at = 0
+	return [g, p]
+
+func test_peers_lead() -> void:
+	var g := staffed(4, 10, 5)
+	g.time = 40 * Data.DAY
+	g.raid_sect = "iron"
+	g.raid_kind = "rival"
+	Combat._spawn(g, "rival")
+	var e: Dictionary = g.enemies[-1]
+	ok(e.get("name", "") != "" and e.has("peer"), "whoever leads a raid is somebody")
+	var p := Peers.find(g, e.peer)
+	eq(p.sect, "iron", "of the house that sent them")
+	ok(Peers.fell(g, e, g.disciples[0]), "when they go down, somebody else decides about them")
+	Peers.over(g, true)
+	eq([p.state, p.lost, p.eye], ["held", 1, g.disciples[0].id], "they are ours for a day, and know who did it")
+	g.enemies = []
+	g.raiding = false
+	Peers.hourly(g)
+	eq([g.event.get("id", ""), g.event.get("what", "")], ["peer", "fallen"], "and the master is asked at once")
+	Peers.choose(g, 0)
+	ok(p.state == "shut" and g.event.is_empty(), "let go, they shut themselves away")
+	g.time = p.back + 1
+	Peers._day(g)
+	eq(p.state, "home", "and come out again")
+	p.feel = -60.0
+	var again := 0
+	for i in 12:
+		g.enemies = []
+		Combat._spawn(g, "rival")
+		if g.enemies[-1].get("peer", -1) == p.id: again += 1
+	eq(again, 12, "whoever hates us leads them every time")
+	p.feel = 60.0
+	g.enemies = []
+	Combat._spawn(g, "rival")
+	ok(g.enemies[-1].get("peer", -1) != p.id, "a friend does not")
+	Peers.over(g, false)
+	ok(g.peers.now.is_empty(), "the fight is forgotten, the people are not")
+
+func test_peers_every_matter() -> void:
+	for what: String in ["meet", "challenge", "avenge", "fallen", "warn", "letter", "refuge", "swear", "grave", "seat"]:
+		for i in 5:
+			var x := peered(10)
+			var g: Dictionary = x[0]
+			var p: Dictionary = x[1]
+			if what == "refuge" and i % 2: p.sect = ""
+			if what == "avenge": p.blood = true
+			g.event = {"id": "peer", "what": what, "p": p.id, "who": p.eye, "face": Peers.face(p)}
+			var v := Events.view(g)
+			ok(v.title != "" and v.text != "" and v.options.size() > 1, "%s says something" % what)
+			if i >= v.options.size() or not v.options[i][2]: continue
+			var was: Array = [p.feel, p.state, g.fame, g.virtue, g.disciples.size(), g.stock.spirit, g.bout.size(), g.next_raid, g.peers.list.size(), p.blood, g.sects.iron.get("truce", 0), g.log.size()]
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "%s %d is settled" % [what, i])
+			ok(was != [p.feel, p.state, g.fame, g.virtue, g.disciples.size(), g.stock.spirit, g.bout.size(), g.next_raid, g.peers.list.size(), p.blood, g.sects.iron.get("truce", 0), g.log.size()], "%s %d does something" % [what, i])
+			var n := 0
+			while g.bout and g.bout.result == "" and n < 40:
+				n += 1
+				Cup.act(g, "press")
+			if g.bout: ok(p.won + p.lost == 1, "a duel is counted once")
+
+func test_peers_mercy_and_blood() -> void:
+	var x := peered(0, "gentle")
+	var g: Dictionary = x[0]
+	var p: Dictionary = x[1]
+	g.event = {"id": "peer", "what": "fallen", "p": p.id, "who": p.eye, "face": {}}
+	Peers.choose(g, 0)
+	ok(p.owe and p.feel > 20, "somebody gentle owes us a life")
+	p.state = "home"
+	p.at = 0
+	g.raid_sect = "iron"
+	g.raid_kind = "rival"
+	g.next_raid = g.time + 2 * Data.DAY
+	g.foretold = false
+	eq(Peers.wants(g, p), "warn", "and pays with a warning about their own house")
+	x = peered(-30, "cruel")
+	g = x[0]
+	p = x[1]
+	g.event = {"id": "peer", "what": "fallen", "p": p.id, "who": p.eye, "face": {}}
+	Peers.choose(g, 3)
+	eq(p.state, "gone", "the dead do not come back")
+	ok(not Rivals.faces(g, "iron").any(func(f: Dictionary) -> bool: return f.name == p.name), "somebody else has their place")
+	var heir: Array = g.peers.list.filter(func(o: Dictionary) -> bool: return o.of == p.name)
+	ok(heir.size() == 1 and heir[0].blood and heir[0].state == "shut", "but somebody loved them")
+	heir[0].state = "home"
+	eq(Peers.wants(g, heir[0]), "avenge", "and will come")
+
+func test_peers_come_over() -> void:
+	var x := peered(80)
+	var g: Dictionary = x[0]
+	var p: Dictionary = x[1]
+	eq(Peers.problem(g, p, "ask"), "", "a good friend can be asked")
+	var n: int = g.disciples.size()
+	var d := Peers.join(g, p)
+	eq([g.disciples.size(), d.name, d.stage, p.state], [n + 1, p.name, p.stage, "ours"], "they bring what they can do")
+	ok(Peers.act(g, p, "gift") == false, "and are not a stranger any more")
+	x = peered(20)
+	g = x[0]
+	p = x[1]
+	Sects.fall(g, "iron", "us")
+	ok(p.sect == "" and p.state == "road" and p.blood and p.feel < 0, "whoever loses their house to us does not forget it")
+	x = peered(0)
+	g = x[0]
+	p = x[1]
+	Captives.hold(g, p.name, p.sect, p.stage, true, {"peer": p.id, "look": p.look})
+	p.state = "held"
+	eq(g.cell[-1].person.name, p.name, "in the cell they are still themselves")
+	Peers.freed(g, g.cell[-1], "go")
+	ok(p.state == "shut" and p.feel > 0, "and remember that we opened the door")
+
+func test_peers_seat() -> void:
+	var x := peered(60)
+	var g: Dictionary = x[0]
+	var p: Dictionary = x[1]
+	Peers.seated(g, "iron", p.name)
+	ok(p.seat and Peers.tilt(g, "iron") > 15, "a friend in the high seat turns a whole house")
+	Peers.hourly(g)
+	eq(g.event.get("what", ""), "seat", "and we hear of it")
+
+func test_peers_go_on() -> void:
+	var g := staffed(5, 8, 6)
+	g.time = 20 * Data.DAY
+	for i in 10:
+		var sect: String = ["iron", g.sects.keys()[1]][i / 5]
+		Peers.of(g, sect, Rivals.faces(g, sect)[i % 5])
+	for p: Dictionary in g.peers.list: Peers._mark(p, g.disciples[p.id % 5])
+	var first: Array = g.peers.list.map(func(p: Dictionary) -> int: return p.stage)
+	for i in 80:
+		g.time += Data.DAY
+		Peers.daily(g)
+	var up := 0
+	for i in 10: up += g.peers.list[i].stage - first[i]
+	ok(up > 5 and up < 60, "they grow while we do (%d stages in eighty days)" % up)
+	ok(g.peers.list.all(func(p: Dictionary) -> bool: return p.stage <= 12), "but not without end")
+	for i in 60: Peers._make(g, "iron", {"name": "Somebody %d" % i, "look": i, "stage": 1})
+	ok(g.peers.list.size() <= Peers.MOST, "nobody remembers everyone")
+	var all := Peers.ranking(g)
+	ok(all.size() > 20 and all.any(func(r: Dictionary) -> bool: return r.sect == "us"), "the ranking knows them and us")
+	for i in all.size() - 1: if all[i].n < all[i + 1].n: ok(false, "the ranking is in order")
+
+func test_peers_old_saves() -> void:
+	var g := staffed(3, 4, 5)
+	g.erase("peers")
+	Sim.upgrade(g)
+	ok(g.has("peers") and g.peers.list.is_empty(), "older saves get what is new")
+	var was := var_to_str(g.peers)
+	Sim.upgrade(g)
+	eq(var_to_str(g.peers), was, "only once")
+	for i in Data.DAY * 2: Sim.step(g)
+	ok(g.has("peers"), "and go on")
+
+func test_peers_chinese() -> void:
+	Zh.on = true
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var all := []
+	for sect: String in ["iron", ""]:
+		for temper: String in Peers.TEMPERS:
+			for what: String in ["meet", "challenge", "avenge", "fallen", "warn", "letter", "refuge", "swear", "grave", "seat"]:
+				if sect == "" and what in ["meet", "warn", "letter", "seat"]: continue
+				var x := peered(-10 if temper == "cruel" else 10, temper)
+				var g: Dictionary = x[0]
+				var p: Dictionary = x[1]
+				p.sect = sect
+				p.won = 1 if temper == "sly" else 0
+				p.lost = 1 if temper == "wild" else 0
+				if temper == "gentle": p.of = "Lin Heyu"
+				g.event = {"id": "peer", "what": what, "p": p.id, "who": p.eye, "face": {}}
+				var v := Events.view(g)
+				all += [v.title, v.text]
+				for o: Array in v.options: for j in o.size(): if o[j] is String: all.append(o[j])
+				var from: int = g.log.size()
+				var i: int = absi(hash(temper + what)) % v.options.size()
+				Peers.choose(g, i)
+				var n := 0
+				while g.bout and g.bout.result == "" and n < 40:
+					n += 1
+					Cup.act(g, "press")
+				if g.bout: all.append(g.bout.last)
+				for l in g.log.slice(from): all.append(l.text if l is Dictionary else str(l))
+				for q: Dictionary in g.peers.list: for t: Array in q.told: all.append(t[1])
+	for t: Dictionary in Peers.TEMPERS.values(): all.append("%s. %s." % [Zh.of(t.name), Zh.of(t.desc)])
+	for w: Array in Peers.WORDS: all += [w[1], w[1] + "."]
+	for a: Dictionary in Peers.ACTS.values(): all += [a.name, a.desc]
+	all += PeersPage.STATE.values()
+	# Everything written in the two files, with the parts filled in.
+	var said := RegEx.create_from_string("\"([A-Z“][^\"]* [^\"]*)\"")
+	for f: String in ["res://sim/peers.gd", "res://ui/peers_page.gd"]:
+		for l: String in FileAccess.get_file_as_string(f).split("\n"):
+			if l.strip_edges().begins_with("#"): continue
+			for m: RegExMatch in said.search_all(l): if not m.get_string(1).contains("%s%s") and not m.get_string(1).contains("%+d, virtue +3%s"): all.append(m.get_string(1).replace("%d%%", "50%").replace("%+d", "+5").replace("%d", "5").replace("%s", "Lin Heyu"))
+	var seen := {}
+	for t: String in all:
+		if seen.has(t): continue
+		seen[t] = true
+		ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
+	Zh.on = false

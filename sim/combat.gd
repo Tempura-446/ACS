@@ -330,7 +330,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	Battle.fell(g, e, by)
 	g.enemies.erase(e)
 	if e.get("story", false): Story.fell(g)
-	else: Captives.take(g, e, by)
+	elif not Peers.fell(g, e, by): Captives.take(g, e, by)
 	if e.get("exile", -1) >= 0: Saga.down(g, e.exile)
 	_give_back(g, e)
 	Relics.fell(g, e, by)
@@ -466,6 +466,7 @@ static func _won(g: Dictionary) -> void:
 		Sects.change(g, g.raid_sect, 8, "We beat their raiders")
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, 1)
+	Peers.over(g, true)
 	_schedule(g)
 	Story.after(g, true)
 
@@ -496,6 +497,7 @@ static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 		if e.get("loot", {}) or e.get("item", {}): g.band.lost = true
 		Relics.stolen(g, e.get("item", {}), g.band.get("kind", ""))
 	Battle.over(g, false)
+	if g.band.get("kind", "") != "thief": Peers.over(g, false)
 	g.enemies = []
 	if g.raid_kind in ["rival", "siege"] and g.band.get("kind", "") != "thief":
 		g.sects[g.raid_sect].struck = g.time
@@ -888,6 +890,7 @@ static func _across(g: Dictionary, at: Vector2i) -> Vector2i:
 static func _head(g: Dictionary, at: Vector2i, n: int) -> void:
 	_old_friend(g)
 	Story.head(g)
+	Peers.lead(g)
 
 static func _old_friend(g: Dictionary) -> void:
 	var x := Saga.leader(g)
