@@ -335,7 +335,7 @@ class Cell extends RefCounted:
 const GROW := {"stump": 1.6, "boulder0": 1.75, "boulder1": 1.75, "rubble": 1.75, "crystal": 1.7, "shard": 1.7, "bush0": 1.7, "bush1": 1.7, "bush2": 1.7,
 	"tuft0": 1.7, "tuft1": 1.7, "tuft2": 1.7, "tuft3": 1.7, "reed": 1.7, "blossom": 2.1, "lion": 1.7, "spring": 1.6, "stele": 1.7, "elder": 1.75, "shrine": 1.7, "brazier": 1.6, "basin": 1.8, "post": 1.55, "crane": 1.25, "tortoise": 1.3, "wolf": 1.5, "boar": 1.6, "lynx": 1.4, "blade": 1.25, "reed_sword": 1.25, "cinder_adept": 1.25, "moss_monk": 1.25, "kite_duelist": 1.25,
 	"bamboo0": 1.9, "bamboo1": 1.95, "maple": 1.95, "pine_snow": 1.95, "oak_snow": 1.95, "bridge_deck": 1.0, "bridge_post": 1.55}
-const RAIDERS := ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist"]
+const RAIDERS := ["blade", "reed_sword", "cinder_adept", "moss_monk", "kite_duelist", "wolf", "boar", "lynx"]
 const SOFT_BAKE := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "blossom", "bamboo0", "bamboo1", "maple", "pine_snow", "oak_snow", "spring", "stele", "elder", "shrine", "bridge_deck", "bridge_post", "boulder0", "boulder1", "crystal", "lion", "brazier", "basin", "pagoda"]
 
 func _initialize() -> void:
