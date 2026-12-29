@@ -13559,3 +13559,106 @@ Lights show how Qi runs to each door. A cross is a door it does not reach. Numbe
 The Qi of %d door runs over this ground, and would have to go round.	%d处门前的灵气流经此地，将被迫绕行。
 The Qi of %d doors runs over this ground, and would have to go round.	%d处门前的灵气流经此地，将被迫绕行。
 Where the most Qi arrives	灵气最盛之处
+Dawn Bell Tower	晨钟楼
+Pagoda of Ten Thousand Lamps	万灯塔
+Moon-Catching Pool	揽月池
+Sword Wall	问剑壁
+Garden of Four Seasons	四时园
+A great work in three stages. When it sounds at dawn the whole mountain gets up, and morning practice on the square is worth more.	奇观，分三期建成。拂晓钟响，全山起身，广场晨课收效更佳。
+A great work in three stages. One lamp for everybody who ever lived here, lit every evening. People go to bed lighter.	奇观，分三期建成。凡在此住过的人，塔上都有一盏灯，入夜点亮。弟子心情更佳。
+A great work in three stages. Still water that holds the moon. Whoever sits beside it gathers Qi without trying.	奇观，分三期建成。池水不动，月在其中。池边静坐，灵气自来。
+A great work in three stages. A cliff of our own with one stroke in it from every master. Whoever stands before it learns something.	奇观，分三期建成。历代高手各留一道剑痕。壁前驻足，可有所悟。
+A great work in three stages. Something is always in flower here, and some of it can be brewed.	奇观，分三期建成。园中四时有花，部分可入药。
+Morning practice teaches %d%% more	晨课收效+%d%%
+Whoever goes to bed on the mountain does so with mood +%d	弟子入夜心情+%d
+Whoever sits there gathers %d Qi	池边静坐，获得灵气%d
+Whoever stands before it gains insight +%d	壁前驻足，悟性+%d
+It yields %d herbs a day	每日出产灵草%d
+Everybody within hearing gets up at the same time, and pretends to have wanted to.	钟声所及，人人同时起身，都说自己早醒了。
+One lamp for everybody who ever lived here. Somebody climbs up every evening and counts.	住过此山的人，一人一盏灯。每晚有人上塔去数。
+On a still night the moon lies in it, and nobody has yet had the heart to throw a stone.	无风的夜里月亮落在池中，至今没人舍得扔石子。
+Every master cut one stroke into it. Each stroke is an answer. Nobody wrote down the questions.	历代高手各留一剑，剑剑是答案。所问何事，没人记下。
+Plum, peony, chrysanthemum and pine, laid out so that something is always at its best.	梅、牡丹、菊、松，依次布置，园中总有一处正当时。
+The first stage stands	首期落成
+The second stage stands	二期落成
+It is finished	全部建成
+%s: %s. People have come out to look at it, and nobody says anything for a while.	%s%s。弟子都出来看，半晌没人说话。
+A sect has only one of these	此奇观宗门只能有一座
+We built that	这是我们建起来的
+The lamps were lit when I went to bed	睡前望见塔上灯火
+Great works	奇观
+At morning practice	正在晨课
+Out under the lanterns	正在赏灯
+Sitting somewhere pleasant	正在闲坐
+Taking %s to the healing house	正送%s去疗伤堂
+%s pulled me home on the litter	%s用担架把我拖了回来
+We greeted the sun together	与同门一起晨课
+%d of us greeted the sun together on the square. It looked almost like a sect.	%d名弟子在广场上迎着日出练功，终于有了几分大宗气象。
+Lanterns, and everybody out	满山灯火，人人都在
+Sat by the water for a while	在水边坐了一会儿
+Sat in the shade of something older than us all	在古木下乘凉
+Sat somewhere beautiful	寻了处好地方闲坐
+the gong has sounded	晨钟已响
+nobody works tonight	今夜不做工
+One of our great works	本宗奇观
+Under a great tree	古木之下
+By the water	临水
+Ornaments around it	周围有景致
+Inside a quiet court	院落清静
+Noise and smoke next to it	旁边嘈杂多烟
+The bank	水岸
+Life on the mountain 人间烟火	人间烟火
+Life on the mountain	人间烟火
+Where people practise and sit, and what visitors say about us.	查看弟子练功闲坐之处，以及游人的评价。
+People use what you lay out for them. Pave a square and they practise there at dawn; put a way to the water and they sit by it; build something great and strangers come to see it.	弟子会用上你布置的一切。铺出广场，清晨有人练功；把路修到水边，就有人去坐；建起奇观，山外的人也会来看。
+Morning practice 晨课	晨课
+The gong sounds at %d	每日%d时鸣钟
+No morning practice	已停晨课
+There is nowhere to practise. Pave a square of %d by %d tiles and leave it empty.	尚无练功之处。铺一片%d×%d格的空地即可。
+The training yard has room for %d. A paved square of %d by %d holds many more.	演武场可容%d人。铺一片%d×%d格的广场，可容更多人。
+The square measures %d by %d and has room for %d.	广场%d×%d格，可容%d人。
+%d came the last time.	上次到场%d人。
+Show the square	查看广场
+Show the yard	查看演武场
+Places to sit	闲坐之处
+Nowhere is pleasant yet. A lotus basin, a blossom tree or a paved bank by the water is a beginning.	还没有适合闲坐的地方。可先置一座莲池、一株花树，或把路铺到水边。
+Visitors 游人	游人
+%s: on the mountain now.	%s正在山中游览。
+The next ones come in about %d days, if the weather holds and nobody is fighting.	若天晴无战事，约%d日后有游人上山。
+They would go to see: %s.	游人会去看：%s。
+There is hardly anything to see here yet, so nobody comes.	山中还没什么可看，无人前来。
+What they told at home	游人回去后说
+Visitors walked through the sect and went home talking: fame %+d.	游人在山中走了一圈，回去后逢人便讲：声望%+d。
+Visitors walked through the sect and went home talking: fame %+d, %d spirit stones in the bowl by the gate.	游人在山中走了一圈，回去后逢人便讲：声望%+d，功德碗中留下灵石%d。
+Visitors walked through the sect and went home. They did not say much.	游人在山中走了一圈就回去了，没说什么。
+Visitors walked through the sect, and what they tell at home does us no good: fame %+d.	游人在山中走了一圈，回去后没说好话：声望%+d。
+Alms of visitors	游人香油钱
+A family from the river villages	河边村子来的一家人
+Two students with a brush case	两名带笔匣的书生
+An old couple, very slow	一对走得很慢的老夫妻
+A painter	一位画师
+Three carters with a day to lose	三个闲了一天的车夫
+Somebody who says they are not from another sect	一个自称并非别宗门人的人
+A grandmother and four grandchildren	一位老太太和四个孙儿
+A travelling doctor	一位游方郎中
+"You could lose our village in that hall."	「那座大殿，装得下我们全村。」
+"I will be telling people about that until I am old."	「这个够我讲到老。」
+"The tree alone was worth the stairs."	「光看那棵树，台阶就没白爬。」
+"My mother told me about this. It is smaller. It is better."	「小时候听娘讲过，没想到这么小，却比讲的还好。」
+"A gate with a name on it, and swept behind it."	「院门上题着字，院里扫得干干净净。」
+"All of them at once, like one person!"	「那么多人，一招一式跟一个人似的！」
+"We sat down by the water and forgot what time it was."	「在水边一坐，就忘了时辰。」
+"Even the gate made me stand up straight."	「走到山门前，腰都不由得挺直了。」
+"And then there was another one."	「后头居然还有一座。」
+"I put my hand on the bark. It was warm."	「我摸了摸树皮，是温的。」
+"We left a coin there. One does."	「我们在那儿放了枚铜钱，大家都放。」
+"One wall inside another, and everything in its place."	「院里套着院，样样都归置得齐整。」
+"There were fish."	「池里有鱼。」
+"And one keeps one's shoes clean the whole way."	「一路走下来，鞋上没沾泥。」
+"We walked through wet grass from one end to the other."	「从头到尾都在湿草里走。」
+"There was a ruin by the way, and nobody seemed to mind."	「路边有间塌了的屋子，也没人管。」
+"Rice and planks, just lying there."	「米和木板就那么堆在地上。」
+"Somebody was lying on the ground. We did not like to ask."	「地上躺着个人，我们没敢问。」
+The square	广场
+The ways	道路
+By the way	路旁

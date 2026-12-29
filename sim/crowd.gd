@@ -33,7 +33,7 @@ static func turn(g: Dictionary) -> bool:
 static func look(g: Dictionary) -> void:
 	_rooms = {}
 	_nodes = {}
-	_with = {"tend": {}, "nurse": {}, "treat": {}}
+	_with = {"tend": {}, "nurse": {}, "treat": {}, "bear": {}}
 	for d: Dictionary in g.disciples:
 		var t: Dictionary = d.task
 		if t.is_empty(): continue

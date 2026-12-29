@@ -14,8 +14,8 @@ const ACTS := {
 	"build": "build", "mend": "build", "farm": "hoe", "cook": "cook", "alchemy": "brew", "forge": "smith", "forage": "pick", "study": "book", "copy": "write", "write": "write",
 	"letters": "write", "record": "write", "chart": "write", "inscribe": "charm", "treat": "heal", "tend": "heal", "nurse": "soup", "play": "zither", "tell": "talk", "teach": "talk",
 	"tutor": "talk", "settle": "talk", "chat": "talk", "match": "talk", "train": "sword", "spar": "sword", "meditate": "qi", "mourn": "incense", "eat": "bowl", "tea": "tea",
-	"hunt": "bow", "trade": "coins", "stall": "coins", "uphold": "ring", "array": "ring", "divine": "sticks", "pet": "fond", "groom": "fond", "watch": "spear", "read": "book", "lesson": "book", "sleep": "sleep"}
-const SECONDS := {"chop": 0.9, "mine": 0.9, "gem": 1.0, "build": 0.7, "hoe": 1.2, "reap": 0.9, "smith": 0.8, "sword": 1.0, "cook": 1.4, "brew": 2.0, "qi": 2.6, "ring": 3.2, "sleep": 2.8, "bow": 1.8, "incense": 2.6}
+	"hunt": "bow", "trade": "coins", "stall": "coins", "uphold": "ring", "array": "ring", "divine": "sticks", "pet": "fond", "groom": "fond", "watch": "spear", "drill": "fist", "feast": "cheer", "linger": "tea", "read": "book", "lesson": "book", "sleep": "sleep"}
+const SECONDS := {"chop": 0.9, "mine": 0.9, "gem": 1.0, "build": 0.7, "hoe": 1.2, "reap": 0.9, "smith": 0.8, "sword": 1.0, "cook": 1.4, "brew": 2.0, "qi": 2.6, "ring": 3.2, "sleep": 2.8, "bow": 1.8, "incense": 2.6, "fist": 1.8, "cheer": 2.4}
 const FRAMES := 10
 
 ## The act of somebody who has arrived and is at it, or "".
@@ -26,10 +26,17 @@ static func act(g: Dictionary, d: Dictionary) -> String:
 		"gather": return {"tree": "chop", "boulder": "mine", "crystal": "gem"}.get(Crowd.node(g, t.node).get("kind", "tree"), "chop")
 		"farm": return "reap" if Brain.room(g, t.room).get("growth", -1.0) >= 1 else "hoe"
 		"hand": return {"heal": "heal", "spar": "sword"}.get(t.hand, "talk")
+	# Whoever is taught does it, and the teacher stands by and talks.
+	if t.kind == "teach" and not t.get("lead", true): return "sword"
 	return ACTS.get(t.kind, "")
+
+## How far beyond common work this is, from 0 to 3.
+const CRAFT := {"smith": "craft", "heal": "heal", "brew": "alchemy", "cook": "cook", "sword": "combat", "fist": "combat", "hoe": "farm", "reap": "farm", "pick": "gather"}
+static func level(d: Dictionary, a: String) -> int: return clampi(int((d.skills.get(CRAFT.get(a, ""), 0.0) - 4.0) / 4.0), 0, 3)
 
 ## Which of the FRAMES somebody is in now. Two people side by side are never in step.
 static func frame(a: String, id: int, msec: int) -> int:
+	if a == "fist": id = 0  # all of them as one
 	return int(fposmod(msec / 1000.0 / SECONDS.get(a, 1.6) + id * 0.37, 1.0) * FRAMES)
 
 ## Up slowly and down fast: 0 raised, 1 struck.
@@ -40,6 +47,7 @@ static func body(a: String, t: float) -> Transform2D:
 	var lean := 0.0
 	var by := Vector2.ZERO
 	match a:
+		"fist", "cheer": return LifeArt.body(a, t)
 		"chop", "mine", "gem", "hoe", "smith", "build":
 			var b := _blow(t)
 			lean = lerpf(-0.09, 0.13, b)
@@ -394,6 +402,7 @@ static func draw(ci: CanvasItem, a: String, t: float, tint := Color("8fd3b8")) -
 			ci.draw_line(Vector2(13, -49.5), Vector2(17.5 + turn * 2.2, -42.5), Look.CINNABAR, 2.3, true)
 			ci.draw_line(Vector2(13, -49.5), Vector2(15.2 + turn * 1.4, -41.5), Color("e85c3f"), 1.4, true)
 		"sleep": pass
+		_: LifeArt.draw(ci, a, t, tint)
 
 const _BASKET_COLS := {
 	"stone": [Color("9aa39c"), Color("7f8a86")],

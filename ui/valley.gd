@@ -469,6 +469,7 @@ func refresh(dt: float, moving: bool) -> void:
 		_season_sig = season_now
 	_forest(dt, season_changed)
 	Studio.way = Tenets.dress(g)
+	Studio.season = season_now
 	# Who is under which roof, found once for all of them.
 	if full:
 		_floor_of = {}
@@ -487,9 +488,10 @@ func refresh(dt: float, moving: bool) -> void:
 			if ci.key.size() > 5: House.ruin(ci, Data.ROOMS[r.type].w * Art.T, Data.ROOMS[r.type].h * Art.T)
 			else: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
-		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""] + (["ruin"] if r.has("ruin") and not r.done and r.type not in Data.OPEN_AIR else []))
+		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else (season_now if r.type == "seasons" else "")] + (["ruin"] if r.has("ruin") and not r.done and r.type not in Data.OPEN_AIR else []))
 		f.modulate.a = 0.22 if _going.has(r.id) else 1.0
 		if r.done: _raise(r, seen, dt, full)
+		if Works.wanted(r) and not r.has("remake"): _scaffold(r, seen)
 	_flock(seen, dt, moving)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
@@ -500,6 +502,9 @@ func refresh(dt: float, moving: bool) -> void:
 			Art.sprite(ci, "shadow")
 			if ci.key.size() > 2 and ci.key[2] >= 0:
 				# On the sword 御剑: the shadow stays below, the blade hums and everything behind it streams.
+				if ci.key[2] >= 100:
+					_mounted(ci, d)
+					return
 				var t: float = ci.key[2] / 8.0
 				var up := Vector2(0, -20 - sin(t * TAU) * 1.6)
 				TravelArt.streaks(ci, up, 1.0, t, 1.5)
@@ -518,12 +523,14 @@ func refresh(dt: float, moving: bool) -> void:
 				ci.draw_set_transform_matrix(WorkArt.body(ci.key[4], u))
 				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
 				WorkArt.draw(ci, ci.key[4], u, ci.key[5])
+				if ci.key[2] < -3: LifeArt.master(ci, ci.key[4], u, -3 - ci.key[2], ci.key[5])
 				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 				return
 			ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
 		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
+		if d.task.get("kind", "") == "bear" and d.task.has("ward") and walking: _litter(d, seen)
 		if lying and not d.downed: _asleep(d, f, seen)
 		var pose := _pose(d)
 		if pose == "stand":
@@ -533,16 +540,17 @@ func refresh(dt: float, moving: bool) -> void:
 		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
 		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
 		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
+		elif walking and Travel.riding(d): f.show_as([_worn[d.id], "back_stand" if f.away else "sit", 100 + (Time.get_ticks_msec() / 90 + int(d.id)) % 10, d.gear.beast.kind])
 		elif Relay.waiting(d): f.show_as([_worn[d.id], "stand"])
 		elif walking and Travel.aloft(d): f.show_as([_worn[d.id], "back_stand" if f.away else "stand", (Time.get_ticks_msec() / 125 + int(d.id)) % 8])
 		else:
 			var act := WorkArt.act(g, d)
 			if act and act != "sleep":
 				_face_work(d, f)
-				f.show_as([_worn[d.id], pose, -1, WorkArt.frame(act, d.id, Time.get_ticks_msec() if moving else 0), act, Look.EL.get(Elements.own(d), Color("8fd3b8"))])
+				f.show_as([_worn[d.id], pose, -3 - WorkArt.level(d, act), WorkArt.frame(act, d.id, Time.get_ticks_msec() if moving else 0), act, Look.EL.get(Elements.own(d), Color("8fd3b8"))])
 			elif carry: f.show_as([_worn[d.id], pose, -1, 0, "carry", carry, mini(3, d.loads)])
 			else: f.show_as([_worn[d.id], pose])
-		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
+		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard" and not (walking and Travel.riding(d)): _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
 	if Precinct.home(g):
 		for c: Dictionary in g.courts:
@@ -599,10 +607,18 @@ func refresh(dt: float, moving: bool) -> void:
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, "shadow")
+			if ci.key is Array:
+				var t: float = ci.key[1] / float(WorkArt.FRAMES)
+				ci.draw_set_transform_matrix(WorkArt.body("fist", t))
+				ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), "stand"), Vector2(-48, -72))
+				WorkArt.draw(ci, "fist", t)
+				return
 			ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
 		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
-		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
+		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
+		else: f.show_as("back_" + pose if f.away and pose != "fight" else pose)
+	if Commons.home(g): _feast(seen)
 	if not War.on(g):
 		for p: Dictionary in g.cell:
 			var id := "p%d" % p.id
@@ -672,6 +688,52 @@ func refresh(dt: float, moving: bool) -> void:
 	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
 	glow.queue_redraw()
+
+## Under the lanterns: poles round the square, put up for one evening.
+func _feast(seen: Dictionary) -> void:
+	if Commons.lanterns(g) <= 0.0: return
+	var q := Commons.square(g)
+	var s: Rect2i = q.rect.grow(1) if q else Rect2i(World.center(g) - Vector2i(4, 4), Vector2i(9, 9))
+	var ring := Precinct.ring(s)
+	for i in ring.size():
+		var p: Vector2i = ring[i]
+		if (p.x - s.position.x + p.y - s.position.y) % 4 or not World.reachable(g, p.x, p.y) or World.room_at(g, p): continue
+		var id := "fl%d_%d" % [p.x, p.y]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: LifeArt.pole(ci, ci.key / 4.0))
+		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
+		f.show_as(Time.get_ticks_msec() / 250 % 100)
+
+func _litter(d: Dictionary, seen: Dictionary) -> void:
+	var o := Person.find(g, d.task.with)
+	if o.is_empty(): return
+	var id := "lit%d" % d.id
+	seen[id] = true
+	var f := _fig(id, actors, func(ci: Figure) -> void: LifeArt.litter(ci))
+	f.position = Art.iso(o.pos + Vector2(0.5, 0.5)) - Vector2(0, 3)
+	var way := Art.iso(d.pos).x - Art.iso(o.pos).x
+	if absf(way) > 1: f.scale.x = signf(way)
+	f.show_as("litter")
+
+## Up on their own beast 坐骑: the crane carries them through the air, the others run.
+func _mounted(ci: Figure, d: Dictionary) -> void:
+	var t: float = (ci.key[2] - 100) / 10.0
+	var kind: String = ci.key[3]
+	var man: Texture2D = Studio.me.picture(d, ci.key[1])
+	if kind == "crane":
+		var c := Vector2(0, -30 - sin(t * TAU) * 2)
+		TravelArt.bird(ci, "crane", c, 1.0, sin(t * TAU), 30.0)
+		ci.draw_texture_rect(man, Rect2(c + Vector2(-34, -58), Vector2(68, 81.6)), false)
+		TravelArt.near_wing(ci, "crane", c, 1.0, sin(t * TAU), 30.0)
+		return
+	var up := Vector2(0, -absf(sin(t * TAU)) * 5)
+	var b: Dictionary = d.gear.beast
+	if Data.GREAT.has(kind): ci.draw_texture(RelicArt.walker(kind, b.tier), Vector2(-58, -82) + up)
+	else:
+		ci.draw_set_transform(up, sin(t * TAU) * 0.05, Vector2(1.15, 1.15))
+		BeastView.paint(ci, [kind, b.tier, b.get("form", ""), b.get("rise", "")])
+		ci.draw_set_transform(Vector2.ZERO)
+	ci.draw_texture_rect(man, Rect2(up + Vector2(-36, -78), Vector2(72, 86.4)), false)
 
 ## A spirit beast trots a step behind its owner.
 func _beast(d: Dictionary, seen: Dictionary, dt: float, moving: bool) -> void:
@@ -874,8 +936,40 @@ func _tree(n: Dictionary) -> void:
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
 var _built := {}  ## room id to how its pieces were last put up
 
+## A great work is one figure, and grows faint when somebody stands behind it.
+func _marvel(r: Dictionary, seen: Dictionary, dt: float) -> void:
+	var id := "mv%d" % r.id
+	seen[id] = true
+	var area := Rect2(World.room_rect(r))
+	var foot := area.position + area.size * 0.5 + Vector2(0.9, 0.9)
+	var f := _fig(id, actors, func(ci: Figure) -> void: ci.draw_texture(Studio.me.outside(r), Art.iso(area.position) - Studio.room_origin(r) - ci.position))
+	f.position = Art.iso(foot)
+	f.show_as([Works.grade(r), r.x, r.y])
+	var hiding := _anyone_behind(area)
+	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
+	_veil[r.id] = veil
+	f.modulate.a = 0.12 if _going.has(r.id) else lerpf(1.0, 0.45, veil)
+
+## Poles and planks round whatever is being built or raised.
+func _scaffold(r: Dictionary, seen: Dictionary) -> void:
+	var share: float = r.up if r.has("up") else r.progress
+	if share <= 0.0: return
+	var s := World.room_rect(r).size
+	var top: float = [0.0, 60.0, 90.0, 120.0][Works.grade(r) + int(r.has("up"))] if Marvels.is_one(r.type) else 52.0
+	if r.type in Data.OPEN_AIR: top = 26.0
+	if not r.has("up"): top *= 0.3 + 0.7 * share
+	for front in 2:
+		var id := "sc%d_%d" % [r.id, front]
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: LifeArt.scaffold(ci, s.x, s.y, ci.key[0], front == 1))
+		f.position = Art.iso(Vector2(r.x, r.y) + (Vector2(s) if front else Vector2.ZERO)) + Vector2(0, 2 if front else -2)
+		f.show_as([snappedf(top, 6.0)])
+
 func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	if r.type in Data.OPEN_AIR: return
+	if Marvels.is_one(r.type):
+		_marvel(r, seen, dt)
+		return
 	var w: int = Data.ROOMS[r.type].w
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
@@ -1188,8 +1282,8 @@ func _draw_glow() -> void:
 			if o.kind not in ["brazier", "pagoda"]: continue
 			glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) - Vector2(80, 70), Vector2(160, 110)), false, Color(1, 1, 1, k))
 		for id: String in figs:
-			if not id.begins_with("bp"): continue
-			var p: Vector2 = figs[id].position - Vector2(0, 22)
+			if not id.begins_with("bp") and not id.begins_with("fl"): continue
+			var p: Vector2 = figs[id].position - Vector2(0, 22 if id.begins_with("bp") else 44)
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(36, 26), Vector2(72, 52)), false, Color(1.0, 0.78, 0.40, k * 0.7))
 	for d: Dictionary in g.disciples:
 		if d.task.get("kind", "") == "meditate" and d.task.path.is_empty() and figs.has("d%d" % d.id):
@@ -1453,6 +1547,7 @@ func _draw_over() -> void:
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
 	roam.over()
+	if Commons.home(g) and Commons.lanterns(g) > 0: LifeArt.sky(over, Art.iso(Vector2(Commons.square(g).get("rect", Rect2i(World.center(g), Vector2i.ONE)).get_center())), Time.get_ticks_msec() / 1000.0, Commons.lanterns(g))
 	if Precinct.home(g):
 		for c: Dictionary in g.courts: _label(Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5)) - Vector2(0, 66), Precinct.title(c), 17, PrecinctArt.TINT[c.kind].lightened(0.2))
 	for w: Dictionary in g.wonders:

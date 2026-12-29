@@ -56,11 +56,16 @@ const ROOMS := {
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
 	"guest": {"name": "Guest court", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 3}, "cap": 0, "unlock": 9, "desc": "Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room."},
 	"stars": {"name": "Star terrace", "w": 3, "h": 3, "el": "water", "units": 24, "extra": {"spirit": 12}, "cap": 0, "unlock": 17, "desc": "Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it."},
+	"bell": {"name": "Dawn Bell Tower", "w": 3, "h": 3, "el": "metal", "units": 44, "extra": {"spirit": 10, "ore": 14}, "cap": 0, "unlock": 12, "desc": "A great work in three stages. When it sounds at dawn the whole mountain gets up, and morning practice on the square is worth more."},
+	"lamps": {"name": "Pagoda of Ten Thousand Lamps", "w": 3, "h": 3, "el": "fire", "units": 50, "extra": {"spirit": 16}, "cap": 0, "unlock": 14, "desc": "A great work in three stages. One lamp for everybody who ever lived here, lit every evening. People go to bed lighter."},
+	"mirror": {"name": "Moon-Catching Pool", "w": 5, "h": 4, "el": "water", "units": 46, "extra": {"spirit": 14}, "cap": 0, "unlock": 13, "desc": "A great work in three stages. Still water that holds the moon. Whoever sits beside it gathers Qi without trying."},
+	"swordwall": {"name": "Sword Wall", "w": 5, "h": 3, "el": "earth", "units": 48, "extra": {"spirit": 12, "ore": 10}, "cap": 0, "unlock": 15, "desc": "A great work in three stages. A cliff of our own with one stroke in it from every master. Whoever stands before it learns something."},
+	"seasons": {"name": "Garden of Four Seasons", "w": 6, "h": 5, "el": "wood", "units": 46, "extra": {"spirit": 10, "herbs": 20}, "cap": 0, "unlock": 13, "desc": "A great work in three stages. Something is always in flower here, and some of it can be brewed."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
 const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay", "mirror", "seasons"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()
