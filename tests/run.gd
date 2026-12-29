@@ -14137,3 +14137,9 @@ func test_might_their_masters_come() -> void:
 		g.event = {}
 		if g.raiding: Sim.step(g)
 	ok(not g.raiding and g.might.foe.is_empty(), "the siege ends, and nothing is left gathering")
+
+func test_a_debt_to_somebody_who_is_gone() -> void:
+	var g := staffed(6, 8, 2)
+	g.life.debts = [{"id": 1, "from": g.disciples[1].id, "to": 987654, "owe": 5.0, "due": 0, "why": "", "late": 9, "work": false}]
+	ok(Debts.sour(g).is_empty(), "nobody is asked to pay somebody who is not here")
+	ok(Steward.asks(g) is Array, "and the desk can be read")
