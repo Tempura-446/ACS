@@ -14644,3 +14644,306 @@ Lost a duel	比剑落败
 No room in the cell	囚室已满
 Between the lines about swords: beasts from the hills, about day %d.	信里谈的是剑，字缝里却另有消息：山中将有兽潮，约在第%d日。
 Between the lines about swords: raiders of the %s, about day %d.	信里谈的是剑，字缝里却另有消息：%s将来犯，约在第%d日。
+Break the gate	强攻山门
+Stands before the wall and breaks it in. Takes what is thrown from above.	列阵山门之外，正面破门，也最先挨墙头的打。
+Climb the cliff	攀崖奇袭
+Goes up behind the mountain, arrives tired, and lifts the bar from within.	从后山攀崖而上，到顶时已颇疲惫，可从里面打开山门。
+Guard the camp	看守营地
+Stays by the tents and the rice. Keeps off whoever comes at night.	守着帐篷与灵米，防备夜里来人。
+Stay in reserve	压阵待命
+Waits below, and comes up fresh when it is called.	在山下养精蓄锐，听令上山接应。
+The lookout	望崖哨
+From here they see everyone who climbs the cliff. Without it they are not ready for us there.	从这里看得见每一个攀崖的人。拿下它，后山便来不及防备。
+The supply road	运粮山道
+Everything they eat comes along it. Without it they lose 6% of their strength a day, and cannot mend the gate.	山上吃用都从这条路来。断了它，敌方战力每日-6%，山门也无从修补。
+The spring of the formation	养阵灵泉
+It feeds their great formation. Without it only half of the light is left.	护山大阵靠它供养。断了它，阵光只剩一半。
+Our army is already in the field	本宗人马已经在外
+They stand before our own gate	对方正堵在本宗山门前
+An army needs a sect of %d people	门下满%d人方可兴兵
+An army is at least %d people	至少需%d人出征
+At least %d must stay home	至少留%d人守山
+Somebody has to storm the mountain	总得有人上山强攻
+They are far too strong for this army	敌强我弱，不宜硬拼
+%d of ours leave by the main gate in %d teams, under one banner. The %s will see them from far off.	%d名弟子分作%d队，打着同一面旗出了山门。%s隔着老远就能看见。
+%d of ours set out in %d teams.	%d名弟子分作%d队出征。
+The army reached the mountain and found no war there any more.	大队到了山下，才知这一仗已经不用打了。
+Our tents stand below the %s. From the wall somebody counts them.	本宗在%s山下扎了营。墙头上有人在数帐篷。
+The tents are up, %d paces below their wall.	营帐扎好了，离山墙%d步。
+Our army is on the road to the %s.	本宗人马正赶往%s。
+Our army camps below the %s. There is rice for %d days.	本宗扎营%s山下，灵米还够%d日。
+The %s marches on us with everyone.	%s倾巢来犯。
+The %s camps below our gate.	%s在本宗山门外扎了营。
+They are still busy	人还没回来
+There is nothing more to find out	该探的都探明了
+There is fighting at home	本宗正在交战
+They need %d more hours of rest	还需休整%d小时
+Nobody is fit to storm a wall	没有人能上阵攻山
+A convoy is on its way	灵米已在路上
+Needs %d rice	需灵米%d
+They have only just said no	对方刚回绝过
+Nobody of them can stand	这一队没有人站得起来
+%s goes to look at the wall.	%s前去探查山墙。
+Word goes home for rice.	派人回山催粮。
+The drums call everyone back. The tents come down.	收队的鼓声响了，营帐一顶顶拆下来。
+Their gate opens a hand's breadth. They want to talk.	对方山门开了一条缝，愿意谈一谈。
+They sent our envoy back with a bowl of cold tea.	使者带着一碗凉茶回来了。
+There is nothing left to fight for. The army comes home.	这一仗已无须再打，大队回山。
+The last pot has been scraped clean.	最后一口锅也刮干净了。
+Hungry before a strange wall	在别人山墙下挨饿
+There is nothing left to eat. The army comes home on empty stomachs.	粮尽，大队空着肚子回山。
+Banners on the road at dawn: the %s has come after all.	天刚亮，路上有旗：%s到底还是来了。
+The %s has sent three fighters to our camp.	%s派来三人助阵。
+Two weeks before the same wall are enough. The army comes home.	在同一堵墙下耗了半个月，够了。大队回山。
+Somebody comes out with a white cloth on a stick.	有人举着系白布的竹竿出来了。
+They were seen on the way back. %s has an arrow in the shoulder, and we know nothing new.	回来时露了行迹。%s肩上中了一箭，什么也没探到。
+Most of them wait %s.	敌方主力%s。
+on top of the cliff	守在崖顶
+behind the gate	守在山门后
+There is a path up the cliff that goats use. The climb will cost less.	崖上有条山羊走的小路，攀崖可省些力气。
+The scouts have drawn every flag of their formation.	护山大阵的每一面阵旗都画下来了。
+The scouts counted cooking fires: %d%% of their strength is left.	数过灶火：敌方战力还剩%d%%。
+%s came back from %s without it.	%s没能拿下%s，退了回来。
+We took %s in one night	我们一夜之间拿下了%s
+%s has taken %s.	%s拿下了%s。
+Our carts were set on by people from the mountain. A third of the rice came through.	粮车半路遭劫，只有三成灵米送到。
+The carts from home are here, with %d rice and a letter.	山里的粮车到了：灵米%d，还有一封信。
+They came at night, and we were awake	他们夜里来袭，我们醒着
+They came down at night, straight into %s. Few of them climbed back.	对方夜里下山，正撞上%s，没几个爬得回去。
+They came down at night. Tents burned, and %d%% of the rice with them.	对方夜里劫营，烧了帐篷，灵米损失%d%%。
+Our camp below the %s was attacked at night.	%s山下的营地夜里遭袭。
+A lamp in the gatehouse	城楼上的灯
+An arrow without a point lands beside the fire. The note on it is from %s of the %s. \"When the lamp over the gate goes out tonight, push.\"	一支没有箭头的箭落在火堆旁，绑着②①的字条：「今夜门楼上的灯一灭，你们就推门。」
+\nWe once spared their life.	\n当年本宗曾饶其一命。
+Trust them	信这一回
+The gate stands open at our next storm. Unless it is a trap	下次攻山时山门大开，除非是个圈套
+Burn the note	烧掉字条
+Nobody will know who wrote it	没有人会知道是谁写的
+Show it to their elders	把字条送给对方长老
+Their strength falls by a tenth. %s will not forget it	敌方战力-10%%，%s不会忘了这件事
+Somebody comes out alone	单人出阵
+%s of the %s walks out of the gate with one sword and calls a name across the field: %s.	②的①提着一把剑走出山门，隔着空地点名要会③。
+%s goes	%s应战
+Chance to win: %d%%. Their courage falls with whoever loses	胜算%d%%。哪一方输了，哪一方士气受挫
+Send %s instead	换%s上
+Chance to win: %d%%. %s will be ashamed	胜算%d%%。%s会觉得脸上无光
+Nobody goes	不理会
+They laugh from the wall. Everyone's mood -4	墙头一片哄笑。全宗心情-4
+In the middle of it all	乱军之中
+%s stops in the thick of the fight, wipes the blade, and points it at %s. \"You and I. The others can wait.\"	①在混战中停下，擦净剑上的血，剑尖指向②：「你我二人，旁人让开。」
+Clear a circle	让出一块空地
+They fight each other, and nobody else touches them. Whoever wins lifts everyone behind them	两人单打独斗，旁人不得插手。胜者一方士气大振
+This is a war, not a ford	这是攻山，不是比武
+Nobody stops. They fight 5% harder	无人停手，敌方伤害+5%
+Three days of rain	连下三日雨
+The tents stand in water, and so does the rice. The path up the cliff has become a stream. The wall looks exactly as before.	帐篷泡在水里，灵米也泡在水里。上崖的小路成了溪流。只有那堵墙，和原先一模一样。
+Move the tents uphill	把营地挪到高处
+Everyone is tired: no storm for ten hours	人人疲惫，十小时内无法攻山
+Stay where we are	原地不动
+A quarter of the rice spoils	四分之一的灵米发霉
+The village below the mountain	山下的村子
+An old woman and four children stand at the edge of the camp. The %s took the harvest for the siege. They ask for nothing. They only look at the pots.	营地边上站着一位老妇和四个孩子。%s备战时收走了村里的粮。他们什么也不求，只是望着锅。
+Feed them	分他们一锅饭
+%d rice. Virtue +5, and they know a thing or two about the mountain	灵米-%d，功德+5。他们熟悉这座山
+Virtue -3	功德-3
+Take what they have left	把他们剩下的也拿走
+Rice for one more day. Virtue -10	多一日口粮。功德-10
+They are coming with everyone	倾巢来犯
+%s of the %s has read out a list of everything we ever did to them. It took an hour. Now the whole mountain is on the road, with carts and ladders, and will be here in %d days.	②的①当众宣读本宗历年所为，足足念了一个时辰。如今整座山的人都上了路，带着粮车和云梯，③日后便到。
+Shut the gate and wait	闭门以待
+Everyone's mood +4. They will stay for days, and storm the wall more than once	全宗心情+4。对方会围上好几日，攻山不止一次
+Meet them with fifteen spirit stones	奉上十五块灵石
+They turn round, and tell everyone. Fame -5	对方掉头回去，逢人便说。声望-5
+A letter from the branch	分舵来信
+It is well written and very polite. They pay what they owe, and they keep our rules. They would like to take down the board with our name on it.	信写得工整，也很客气。该交的一分不少，规矩也都守着。只是想把刻着本宗名号的匾摘下来。
+Give them back their name	把名号还给他们
+Relations +35, fame +6, virtue +6. They pay nothing any more, and remember it	关系+35，声望+6，功德+6。从此不再进贡，但记得这份情
+Send people and money	派人送钱去
+8 spirit stones. The branch stays quiet for a long time	灵石-8。分舵会安分很久
+The board stays	匾不能摘
+They pay half as much again. It may end badly	进贡加半，日后恐怕难以收场
+The old belt	旧腰带
+%s came to us from the %s after the war. Tonight they are packing. Under the bed there was still the old belt, washed and folded.	那一仗之后，①从②来到本宗。今夜却在收拾行李，床底下还压着那条旧腰带，洗过，叠得整整齐齐。
+They leave. Relations +12, and everyone sees that our gate opens both ways	此人离去。关系+12，众人都看见本宗来去自由
+Sit with them until morning	陪坐到天亮
+%d%% that they stay, and mean it	有%d%%的机会真心留下
+Lock the gate	锁上山门
+They stay. Loyalty -20	人留下了。忠诚-20
+Put out a lamp over their own gate for us	为本宗灭了自家门楼上的灯
+At midnight the lamp over the gate goes out. It is time to push.	子时，门楼上的灯灭了。该推门了。
+Wrote us a note, and laughed about it	写字条诓骗本宗，还当笑话讲
+The lamp went out, and the arrows came. Nobody had ever meant to open that gate.	灯灭了，箭也来了。那道门从来就没打算开。
+Was betrayed by us to their own elders	被本宗出卖给自家长老
+Behind the wall they are looking for traitors now.	墙后正在清查内鬼。
+They laughed at us from the wall	他们在墙头笑话我们
+%s stood there until dusk. Nobody went.	%s在阵前站到天黑，无人应战。
+Somebody else went in my place	别人替我上了阵
+Lost to %s before their own gate	在自家山门前败给%s
+Before both armies I struck %s down	两家人马面前，我击败了%s
+%s won before both armies. On the wall nobody says a word.	%s在两家人马面前得胜，墙头上鸦雀无声。
+Beat %s before both armies	在两家人马面前胜了%s
+We lost the duel before the gate	山门前那一场，我们输了
+%s was carried back. On the wall they are singing.	%s是抬回来的。墙头上有人唱起了歌。
+The tents were moved uphill in the rain.	冒雨把营地挪到了高处。
+The rain stopped. A quarter of the rice is mould.	雨停了，四分之一的灵米发了霉。
+The old woman ate last. Then she drew the mountain in the dust, with everything on it.	老妇最后一个动筷。吃完，她在地上画出整座山，一处也没漏。
+Four sacks. Nobody in the camp looks at anybody else.	四袋米。营里谁也不看谁。
+We will be here when they come	他们来了，我们就在这儿
+We paid them to turn round	我们花钱请人回去
+We let %s go home	放%s回去
+Our gate opens both ways	本宗来去自由
+%s bowed three times at the gate, and went home.	%s在山门前拜了三拜，回去了。
+Somebody sat with me until morning	有人陪我坐到天亮
+In the morning %s asked for a belt of ours.	天亮后，%s讨了一条本宗的腰带。
+In the morning the bed of %s was empty. The blanket was folded.	天亮后，%s的床空了，被子叠得好好的。
+The gate was locked	山门锁上了
+The mountain is ours.	山门已破，这座山拿下了。
+The %s storm did not carry the mountain. %d%% of their strength is left.	这一次没能攻下来，敌方战力还剩②%%。
+Too few are left to hold a camp. The army comes home.	剩下的人守不住营地，大队回山。
+A branch of ours	收为分舵
+Our board goes up over their gate. 5 spirit stones every four days and two fighters when we need them. They will want their name back one day. The others like us less	对方山门换上本宗的匾。每四日进贡灵石5，需要时出两人助阵。总有一天会想要回名号。其他宗门对本宗的好感下降
+Whoever wants to come with us	愿意走的都带走
+Two to four of theirs join the sect. Some will look back. Relations -10	对方二至四名弟子拜入本宗，其中有人会念旧。关系-10
+The %s is a branch of ours now	%s成了本宗分舵
+Our board hangs over the gate of the %s.	%s的山门上挂起了本宗的匾。
+Some of theirs went with us	门下有人随本宗走了
+They have not forgotten the open gate	当日手下留情，对方没有忘记
+A cart from the %s: %s. \"For the gate you did not walk through.\"	%s送来一车东西：%s。「谢当日没有踏进这道门。」
+We gave them back their name	把名号还给了对方
+The board comes down. The %s has its own name again.	匾摘下来了，%s又有了自己的名号。
+We looked after the branch	照拂分舵
+They burned the board	对方烧了匾
+They burned the board in the yard, and sent us the nails. The %s is free, and hates us.	对方在院子里烧了匾，把钉子送了回来。%s不再是本宗分舵，从此怀恨在心。
+Burn their carts	夜烧粮车
+A few of ours at night. Their strength falls by a sixth, or ours come back bleeding	派几人夜里出去。成则敌方战力-17%，败则带伤而回
+Send for help	求援
+4 spirit stones for fast horses. Whoever likes us may come, and they lose a tenth of their courage	灵石-4，换快马送信。交好的宗门或许会来，敌方战力-12%
+Bring in the harvest	抢收庄稼
+For two days they find nothing to eat, and take nothing of ours	两日内对方割不到本宗的粮
+They are awake now. Tomorrow night	对方有了防备，明晚再说
+Nobody is fit to go	没有人能去
+Word has gone out	信已经送出去了
+The barns are full	粮仓已满
+Six shadows went over the wall.	六道影子翻过了墙。
+Two riders left by the goat path.	两骑从山羊小路走了。
+Everyone is out in the fields with sickles.	人人拿着镰刀下了田。
+Their tents stand below our gate. We count the fires twice, and get the same number.	对方在本宗山门外扎了营。灶火数了两遍，还是那么多。
+Their tents are up below our gate.	对方在山门外扎好了营。
+They cut our fields this morning: %d rice.	今早对方割了本宗的田：灵米-%d。
+They are drawing up. They will come within hours.	对方正在列队，几个时辰内就会攻山。
+Their carts burned until morning. All of ours came back.	粮车烧到天亮，去的人都回来了。
+They were awake. Ours came back over the wall with fewer teeth.	对方醒着。去的人翻墙逃回，个个带伤。
+Strange banners on the ridge behind them. They sleep worse now.	对方身后的山梁上多了几面生旗，他们睡不安稳了。
+The riders came back. Everybody was very sorry.	送信的回来了。各家都说十分抱歉。
+The harvest is in, green as it is.	庄稼抢收完了，还带着青。
+We threw them back from the wall.	来犯之敌退下墙去了。
+They got in, and took what they could carry.	对方攻了进来，能拿的都拿走了。
+A whole army stood before our gate, and went home	人家倾巢而来，又原路回去了
+In the morning the field below our gate is empty, apart from the holes of their tents. The siege is over.	清早，山门外空了，只剩一地扎帐篷的坑。围山之危已解。
+They have what they came for. An envoy stays behind.	对方得了想要的，留下一名使者。
+The gate of the %s swings open without a sound. Somebody inside has kept their word.	%s的山门无声打开。里面的人没有食言。
+The drums begin. %d of ours stand before the wall of the %s.	鼓声响起。②山墙之外，站着本宗①人。
+%s, who led %s, went down	②领队①倒下
+%s is down. %s has nobody to follow.	%s倒下了，%s群龙无首。
+The reserve came up	后援上阵
+A flag goes up below, and the reserve comes at a run: %d fresh fighters.	山下升起一面旗，后援跑步上山：生力军%d人。
+Their gate was opened from within	山门从里面打开
+Their gate broke	山门告破
+The bar falls, and the gate opens from within!	门闩落地，山门从里面打开了！
+Their gate gives way. Their great formation goes out with it.	山门塌了，护山大阵随之熄灭。
+%s called %s out, and nobody answered	①点名挑战②，无人应声
+%s and %s: everyone else stepped back	%s与%s单独交手，旁人退开
+Both sides leave a circle in the middle of the yard. %s and %s walk into it.	双方在院子当中让出一块空地，%s与%s走了进去。
+%s won the duel in the yard	%s在院中单挑得胜
+The duel in the yard was won	院中单挑得胜
+%s lost the duel in the yard	%s在院中单挑落败
+The duel in the yard was lost	院中单挑落败
+Our board hangs over their gate 分舵. They pay %d spirit stones every four days, and send fighters when we march.	对方山门上挂着本宗的匾。每四日进贡灵石%d，本宗出征时派人助阵。
+To our camp 大营	前往大营
+They stand before our gate	对方就在山门外
+Raise an army 宗门大战	兴兵攻山
+Our army is on the road to the %s	本宗人马正赶往%s
+Our army camps below the %s	本宗扎营%s山下
+The %s marches on us with everyone	%s倾巢来犯
+The %s camps below our gate	%s在山门外扎营
+An army against the %s	出征%s
+An army camps below their mountain for days. Look around first, take what they live on, and storm the wall when you think it will fall. Those who stay at home have to manage alone.	大队会在对方山下扎营数日。先探虚实，断其补给，看准时机再攻山。留守的人只能靠自己。
+With everyone called in, they can put %d on the wall.	对方若召齐人手，守山实力%d。
+ Our army: %d. %s.	我方实力%d。%s。
+How many go, %d	出征人数：%d
+All %d	全部%d人
+%d stay at home, with a strength of %d.	留守%d人，实力%d。
+One more team	再添一队
+Rice for %d days	带%d日口粮
+About %d hours on the road. More rice can be sent for later.	路上约需%d小时。灵米不够时可再派人送。
+May come after us, or may not: the %s.	可能赶来助阵：%s。
+March out	出征
+Nobody yet.	还没有人。
+%d people, strength %d	%d人，实力%d
+%d of them can fight	%d人可以上阵
+%d%% of their health	气血%d%%
+Leads	领队
+The army is on its way home.	大队正在回山。
+Still on the road. They will be there in %d hours.	还在路上，%d小时后到。
+Call them back	召回
+Green flags are ours, red ones still theirs. What you find out and what you take makes the storm easier, and every day costs rice.	绿旗已归我方，红旗仍属对方。探得越清、断得越多，攻山越容易。每多一日，便多耗一日灵米。
+Their gate	敌方山门
+Their great formation	敌方大阵
+Rice for %s days. Day %d below the wall.	灵米还够%s日。围山第%d日。
+Three fighters of the %s stand with us.	%s有三人在此助阵。
+Tonight the gate will not be barred.	今夜山门不会上闩。
+They lost the duel before the gate, and their hands shake.	对方在阵前输了一场，军心不稳。
+Storm the mountain	攻山
+%s. %d go up.	%s。%d人上山。
+Most of them wait on top of the cliff. The gate is weaker for it.	敌方主力守在崖顶，山门因此空虚。
+Most of them wait behind the gate. The cliff is thinly held.	敌方主力守在山门后，后崖人手单薄。
+Nobody has seen yet where most of them wait.	还不清楚敌方主力守在哪里。
+By daylight	白日强攻
+At night	趁夜偷袭
+At night the towers see half as far and they wake slowly. Our people arrive tired.	夜里阵塔视野减半，对方醒得也慢，但我方上阵时较为疲惫。
+Before that	攻山之前
+%s is out, for %d hours more.	%s外出未归，还需%d小时。
+Look at the wall	探查山墙
+Where they wait, the path up the cliff, the flags of their formation, how many are left	查明主力位置、攀崖小路、阵旗与剩余战力
+The camp	大营
+Carts with %d rice are on their way, %d hours more.	粮车在路上：灵米%d，还需%d小时。
+Send for %d rice	催运灵米%d
+Send an envoy	遣使议和
+Break camp and go home	拔营回山
+Give up the siege?	不攻了？
+The army comes home with what rice is left. The war goes on without a camp.	大队带着剩下的灵米回山。两宗依旧交恶。
+Go home	回山
+Riders catch up with the army and turn it round.	快马追上大队，把人叫了回来。
+Stay	留下
+%d%%, %d hours	%d%%，%d小时
+What has happened	战况
+Day %d: %s	第%d日：%s
+The %s before our gate	%s兵临山门
+The field below our gate is empty.	山门外空无一人。
+They stay about a week and storm the wall more than once. Throw them back, or make their nights so bad that they leave by themselves. If they get in twice, they name the terms.	对方会围上七日左右，攻山不止一次。可以在墙上打退他们，也可以搅得他们夜夜不宁，自行离去。若被攻入两次，便由对方开条件。
+They will be here in %d hours.	%d小时后到。
+They have food for %d days more. Below %d%% of their strength they go home.	对方的粮还够%d日。战力低于%d%%便会撤走。
+Thrown back from the wall: %d. Broken in: %d.	打退%d次，被攻入%d次。
+What we can do	应对之策
+Under way, %d hours more.	正在进行，还需%d小时。
+Pay %d spirit stones for peace	灵石%d，求和
+Pay them to go?	花钱请他们走？
+They leave with %d spirit stones, and everyone hears of it.	对方拿了%d块灵石离去，此事人尽皆知。
+Never	绝不
+Send in the reserve, %d	后援上山，%d人
+An army 宗门大战	宗门大战
+On the World map, choose a sect and raise an army instead of a small party. It camps below their mountain for days: look around, take the road and the spring they live on, then storm the wall. A team that climbs the cliff can open the gate from within.	在「天下」地图上选定一个宗门，可不派小队，而是兴兵攻山。大队在对方山下扎营数日：先探虚实，断其粮道与灵泉，再攻山墙。攀崖的一队能从里面打开山门。
+A siege of our own 兵临城下	兵临城下
+They camp below our gate for a week and storm it more than once. The page about it says what can be done at night. If they get in twice, they name the terms.	对方在山门外围困七日左右，攻山不止一次。专页里写着夜里能做些什么。若被攻入两次，便由对方开条件。
+Tribute from the %s: %d spirit stones.	%s进贡灵石%d。
+Camped below	扎营在外，围攻
+They bow to us, and pay %d spirit stones every four days while we are clearly stronger.	对方俯首称臣。只要本宗实力明显占优，每四日进贡灵石%d。
+March with a small party	派小队攻打
+the lookout	望崖哨
+the supply road	运粮山道
+the spring of the formation	养阵灵泉
+We are at war with the %s, and the others ask themselves who is next.	本宗与%s开战，其余各宗都在掂量，下一个会轮到谁。
+You are on a journey of your own	你正在外云游
+The %s has taken our board down. It is no branch of ours any more.	%s摘下了本宗的匾，不再是本宗分舵。
+Strength left to them	敌方战力
+The scouts are back. They saw what we already know.	探子回来了，所见皆是已知之事。

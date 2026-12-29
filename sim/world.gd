@@ -312,6 +312,7 @@ static func path(g: Dictionary, a: Vector2, b: Vector2i) -> Array:
 	var from := Vector2i(a.round())
 	if not reachable(g, from.x, from.y):
 		from = center(g)
+	b = b.clamp(Vector2i.ZERO, Vector2i(g.w - 1, g.h - 1))
 	var p := _astar.get_id_path(from, b)
 	return Array(p.slice(1))
 

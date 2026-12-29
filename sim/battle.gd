@@ -373,7 +373,7 @@ static func ours(g: Dictionary, d: Dictionary, e: Dictionary) -> float:
 	if them == "grand": v *= Grand.THEIRS[g.hard]
 	elif them: v *= 1.0 - (Forms.gift(them, "miss") + Forms.gift(them, "share") * 0.25) * [0.5, 0.8, 1.0][g.hard]
 	if b.order == "captain" and e.get("captain", false): v *= 1.3
-	return v * (0.6 if screened(g, e) else 1.0)
+	return v * (0.6 if screened(g, e) else 1.0) * Siege.ours(g, d, e)
 
 ## A blow of theirs. Whoever struck it is not always known: then it is as good as their main line makes it.
 static func theirs(g: Dictionary, d: Dictionary, e := {}) -> float:

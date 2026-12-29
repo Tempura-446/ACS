@@ -151,6 +151,7 @@ static func seat(g: Dictionary, id: String) -> Dictionary:
 
 ## They watch one way up more closely than the others: the one they lean to, or the one we came by before.
 static func arrive(g: Dictionary, t: Dictionary) -> void:
+	if t.get("host", false): return Campaign.arrive(g, t)
 	if foe(g) != t.foe:
 		Sim.say(g, "%s reached the mountain and found no war there any more." % Region.names(t.party), "info")
 		_turn_back(g, t)
@@ -185,7 +186,7 @@ static func camped(g: Dictionary) -> Dictionary:
 
 ## Is a party of ours on its way to a battle, or in one? Those held in a cellar are not.
 static func marching(g: Dictionary) -> bool:
-	return on(g) or g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "war" and t.stage in ["out", "camp"])
+	return on(g) or g.region.trips.any(func(t: Dictionary) -> bool: return t.aim == "war" and t.stage in ["out", "camp", "siege"])
 
 static func _turn_back(g: Dictionary, t: Dictionary) -> void:
 	t.stage = "back"
@@ -223,6 +224,7 @@ static func options(g: Dictionary) -> Array:
 			elif Region.held(g, id): out.append(["land", "Their land at %s" % Region.held(g, id)[0].name, "It is ours from today. Relations -10"])
 			if g.feud.get("won", false):
 				if Lore.theirs(g, id).any(func(a: int) -> bool: return Lore.missing(g, a)): out.append(["books", "The key to their library", "Every art of their house, whole. They will want it back one day. Relations -15"])
+				out.append_array(Campaign.terms(g, id))
 				if st.power < Sects.my_power(g) * 0.7: out.append(["bow", "They bow to us", "3 spirit stones every four days and two fighters when we need them, for as long as we are clearly stronger. The others like us less"])
 				if st.power < 45: out.append(["end", "Put out their lamps", "The %s ends today. Fame +8, virtue -15, and every other sect remembers it" % name])
 			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they give us a formation manual" if _new_form(g, id) else "")])
@@ -339,6 +341,7 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			g.fame += 5
 			for o: String in g.sects: if o != id: Sects.change(g, o, -5, "The %s bows to us" % name)
 			Sim.say(g, "The %s bows. Their tribute comes every four days." % name, "good")
+		"branch", "folk": Campaign.settle(g, id, pick)
 		"end":
 			g.fame += 8
 			g.virtue = maxf(-100, g.virtue - 15)
@@ -352,6 +355,7 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			Sects.change(g, id, 30, "We left them their mountain")
 			g.virtue = minf(100, g.virtue + 8)
 			g.fame += 3
+			if g.feud.get("host", false): Campaign.settle(g, id, pick)
 			var k := _new_form(g, id)
 			if k: Forms.give(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
 			Sim.say(g, "We walked away from an open gate. People will tell that one for a while.", "good")
@@ -391,8 +395,8 @@ static func daily(g: Dictionary) -> void:
 		var st: Dictionary = g.sects[id]
 		if not bowed(g, id): continue
 		if int((g.time - st.bow) / Data.DAY) % 4 == 0 and g.time > st.bow:
-			Market.earn(g, "Land", 3)
-			Sim.say(g, "Tribute from the %s: 3 spirit stones." % Sects.ALL[id].name, "info")
+			Market.earn(g, "Land", Campaign.due(st))
+			Sim.say(g, "Tribute from the %s: %d spirit stones." % [Sects.ALL[id].name, Campaign.due(st)], "info")
 		if st.power > Sects.my_power(g) * 0.9 and Rng.chance(g, 0.15):
 			st.bow = 0
 			Sects.change(g, id, -20, "They stopped bowing")
@@ -515,6 +519,9 @@ static func step(g: Dictionary) -> void:
 	if Roam.walking(g): return Roam.step(g)
 	g.time += 1
 	var a: Dictionary = g.away
+	if a.get("host", false):
+		Siege.step(g)
+		if g.event or not on(g): return
 	var up: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed)
 	if up.is_empty(): return _end(g, false, "Nobody of ours is standing")
 	if g.enemies.is_empty(): return _end(g, true, "Nobody is left to hold the gate")
@@ -532,7 +539,7 @@ static func step(g: Dictionary) -> void:
 	a.idle = 0 if ours else a.idle + 1
 	# Where the line stands is where it held last.
 	if ours and g.battle.order not in ["hold", "back"]: a.stand = Battle._middle(ours)
-	for u: Dictionary in g.guests: if u.stage == "fight" and (g.battle.order not in ["hold", "back"] or g.enemies.any(func(e: Dictionary) -> bool: return e.pos.distance_to(u.pos) < 4)): Guests._fight(g, u)
+	for u: Dictionary in g.guests: if u.stage == "fight" and not Siege.shut(g) and (g.battle.order not in ["hold", "back"] or g.enemies.any(func(e: Dictionary) -> bool: return e.pos.distance_to(u.pos) < 4)): Guests._fight(g, u)
 	if g.enemies.is_empty(): return
 	Battle.tick(g)
 	Flags.step(g)
@@ -584,6 +591,7 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 	var name: String = Sects.ALL[id].name
 	Battle._mark(g, why)
 	var left: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0) / maxf(1, g.battle.strength)
+	var share := Siege.left(g)
 	Combat._over(g)
 	if won: for e: Dictionary in g.enemies: if e.get("relic", ""): Relics.fell(g, e, {})
 	Battle.over(g, won)
@@ -591,16 +599,17 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 	g.battle.report.war = true
 	var who := restore(g)
 	var t := Region.trip(g, a.trip)
-	t.party = who
+	var host: bool = a.get("host", false)
+	t.party = who + t.party if host else who
 	t.well = won
-	_turn_back(g, t)
+	if not host: _turn_back(g, t)
 	if won:
 		g.fame += 6
 		Charts.hook(g, "war")
 		if a.way == "gate":
 			g.fame += 5
 			for o: String in g.sects: if o != id: Sects.change(g, o, 3, "We took a gate by daylight")
-		st.power = maxf(18, st.power * 0.78)
+		st.power = maxf(18, st.power * (0.6 if host else 0.78))
 		for d: Dictionary in who:
 			Titles.did(d, "raid")
 			d.loyal = minf(100, d.loyal + 3)
@@ -616,10 +625,11 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 		st.power = maxf(18, st.power * (1.0 - 0.14 * clampf(1.0 - left, 0, 1)))
 		Sim.say(g, "The %s held their mountain. %s." % [name, why], "bad")
 		_taken(g, t, id)
-		tally(g, id, -1)
+		if not host: tally(g, id, -1)
 	for d: Dictionary in t.party:
 		d.downed = false
 		d.hp = maxf(d.hp, Person.max_hp(d) * 0.15)
+	if host: Campaign.fought(g, t, won, share, a)
 	if t.party.is_empty(): g.region.trips.erase(t)
 
 # --- those who did not come back ---
@@ -627,7 +637,7 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 const HELD := 10  ## days before they are sent home by themselves
 
 static func _taken(g: Dictionary, t: Dictionary, id: String) -> void:
-	var held: Array = t.party.filter(func(d: Dictionary) -> bool: return d.downed and Rng.chance(g, [0.2, 0.4, 0.55][g.hard]))
+	var held: Array = t.party.filter(func(d: Dictionary) -> bool: return d.downed and Rng.chance(g, [0.2, 0.4, 0.55][g.hard] * (0.4 if t.get("host", false) else 1.0)))
 	if held.is_empty(): return
 	for d: Dictionary in held:
 		t.party.erase(d)

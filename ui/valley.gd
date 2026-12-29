@@ -615,6 +615,21 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = Art.iso(Vector2(gate.x + 0.5, gate.y + 0.5))
 		f.show_as([gate.grade, g.sect, Bastion.home(g) and g.keep.broken.has(Roads.gate_rect(g).position)])
 	if Bastion.home(g): _keep(seen)
+	var tents := Siege.tents(g) if Siege.on(g) else Campaign.tents(g)
+	if tents:
+		for x: Array in tents:
+			var id := "camp%d_%d" % [roundi(x[1].x * 10), roundi(x[1].y * 10)]
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: CampArt.draw(ci, ci.key[0], ci.key[1], ci.key[2] * 0.2))
+			f.position = Art.iso(x[1] + Vector2(0.5, 0.5))
+			f.show_as([x[0], Look.CINNABAR if Siege.on(g) else Color("4a4f63"), int(Time.get_ticks_msec() / 200.0) if x[0] == "banner" and moving else 0])
+	if Siege.shut(g):
+		for p: Vector2i in g.away.gate:
+			var id := "leaf%d_%d" % [p.x, p.y]
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: BastionArt.leaf(ci, ci.key[0], ci.key[1]))
+			f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5)) - Vector2(0, 0.5)
+			f.show_as([true, snappedf(g.away.hold / g.away.most, 0.2)])
 	for x: Dictionary in g.get("flags", []):
 		var id := "f%d" % x.id
 		seen[id] = true
@@ -1646,6 +1661,7 @@ func _keep(seen: Dictionary) -> void:
 
 ## Fire, water, and how much is left of a gate they are breaking.
 func _draw_keep() -> void:
+	if Siege.shut(g): _bar(Art.iso(Siege.at(g) + Vector2(0.5, 0.5)) - Vector2(0, 54), g.away.hold / g.away.most, Look.GOLD)
 	if not Bastion.home(g): return
 	var t := Time.get_ticks_msec() / 1000.0
 	for id: int in g.keep.fires:
