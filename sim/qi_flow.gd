@@ -16,22 +16,23 @@ const DRY := 60
 const LONG := 9  ## steps of straight way before a door that are too many
 const KEEP := 6
 
-static var _now := {}
+static var _kept := []  ## the last two lands looked at: the one that stands and the one on paper
 
 static func home(g: Dictionary) -> bool: return not War.on(g) and not Roam.here(g)
 
-static func _key(g: Dictionary) -> Array: return [g.seed, g.edit_n, g.rooms.size(), g.walls.size(), g.floors.size(), int(g.time) / (2 * Data.HOUR)]
+static func _key(g: Dictionary) -> Array: return [g.seed, g.edit_n, g.rooms.size(), g.walls.size(), g.floors.size(), int(g.time) / (8 * Data.HOUR)]
 
 ## {box, qi: how much arrives at each step of the box, from: the step it came from, springs}
 static func field(g: Dictionary) -> Dictionary:
 	var key := _key(g)
-	if _now and _now.key == key and is_same(_now.land, g.terrain) and is_same(_now.rooms, g.rooms): return _now
+	for x: Dictionary in _kept: if x.key == key and is_same(x.rooms, g.rooms): return x
 	var c := World.center(g)
 	var box := Rect2i(c, Vector2i.ONE).expand(c - Vector2i(0, 17))
 	for r: Dictionary in g.rooms: if Vector2(c).distance_to(Vector2(r.x, r.y)) < 60: box = box.merge(World.room_rect(r))
 	box = box.grow(REACH).intersection(Rect2i(1, 1, g.w - 2, g.h - 2))
-	var f := {"key": key, "land": g.terrain, "rooms": g.rooms, "box": box, "qi": PackedInt32Array(), "from": PackedInt32Array(), "springs": [], "house": {}}
-	_now = f
+	var f := {"key": key, "rooms": g.rooms, "box": box, "qi": PackedInt32Array(), "from": PackedInt32Array(), "springs": [], "house": {}}
+	_kept.push_front(f)
+	_kept.resize(mini(_kept.size(), 2))
 	var w := box.size.x
 	var n := w * box.size.y
 	f.qi.resize(n)
@@ -114,6 +115,18 @@ static func course(g: Dictionary, p: Vector2i) -> Array[Vector2i]:
 		i = f.from[i]
 	out.reverse()
 	return out
+
+## Doors whose Qi runs over this ground today, those of the house itself left out.
+static func crossed(g: Dictionary, area: Rect2i, but := -1) -> int:
+	var f := field(g)
+	if not f.has("courses"):
+		f.courses = {}
+		for r: Dictionary in g.rooms:
+			if r.type in Data.OPEN_AIR or not r.done or at(g, Roads.door(r)) * FULL < SOME: continue
+			f.courses[r.id] = course(g, Roads.door(r))
+	var n := 0
+	for id: int in f.courses: if id != but and f.courses[id].any(func(p: Vector2i) -> bool: return area.has_point(p)): n += 1
+	return n
 
 ## On how many of its four sides something keeps the Qi of this spot from running off: rock, water, a wall, a house, a great tree.
 static func sheltered(g: Dictionary, p: Vector2i) -> int:

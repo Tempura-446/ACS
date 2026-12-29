@@ -2238,6 +2238,7 @@ func ghost_moved() -> void:
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
 		lab("Wall to wall with its neighbour: no road fits between." if Streets.house(r.type) and Streets.walled(draft.land(), r) else "", 15, Look.tone("bad")),
+		_qi_note(r),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
 		_tight(nudge_items)] + [flow([hand] + _steps_from(r))] + [
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
@@ -2247,6 +2248,13 @@ func ghost_moved() -> void:
 			main.focus_on(Vector2(p.x + 1, p.y + 1))
 			ghost_moved()), ok])], 6))
 	_layout()
+
+## A house in the way of the Qi that others live on.
+func _qi_note(r: Dictionary) -> Control:
+	var n := QiFlow.crossed(draft.land(), World.room_rect(r), r.get("id", -1)) if QiFlow.home(g) and not r.type in Data.OPEN_AIR else 0
+	var l := lab("The Qi of %d door%s runs over this ground, and would have to go round." % [n, "" if n == 1 else "s"], 15, Look.tone("warn"))
+	l.visible = n > 0
+	return l
 
 ## A building lands on the paper instead of the ground.
 func _draw_room(r: Dictionary) -> void:

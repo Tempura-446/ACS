@@ -369,6 +369,9 @@ What others do, and what we take from it:
 - **Claude**: Qi flows down from the peaks, along water and ways, and gathers or is lost. Gates, ponds, trees and walls lead it. The five elements of the courts feed one another or not. The great formation follows the ground plan.
 - **Gemini**: the flow of Qi as a layer one wants to look at, and what a blessed court looks like.
 - **Done when**: a player can say why a place is good after looking at the layer once.
+- **What it became**: `sim/qi_flow.gd` works out how much Qi arrives at every step (springs, tolls, courses, shelter), the ties between courts and what the lie of the pillars adds; `ui/qi_page.gd` is the page. It is reckoned anew when something is built.
+- **For Gemini**: `ui/qi_art.gd`: `draw` is called once a frame while the sight is on, on the ground and behind the houses. Springs, currents in three strengths, running lights and doors without Qi are plain first versions. A blessed court has no look of its own yet.
+- **Not in it**: other sects' mountains.
 
 ### 1.9, a lived-in mountain 人间烟火
 

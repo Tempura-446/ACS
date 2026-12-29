@@ -13163,6 +13163,16 @@ func test_qi_is_led() -> void:
 	for y in range(1, 13): g.floors[p - Vector2i(0, 12 - y)] = "slate"
 	g.edit_n += 1
 	ok(QiFlow.at(g, p) > bare, "a way leads it on (%.2f, bare %.2f)" % [QiFlow.at(g, p), bare])
+	g.rooms = [{"id": 1, "type": "dorm", "mat": "timber", "x": p.x, "y": p.y, "done": true}]
+	g.rooms[0].x += p.x - Roads.door(g.rooms[0]).x
+	g.rooms[0].y += p.y - Roads.door(g.rooms[0]).y
+	g.edit_n += 1
+	var way := QiFlow.course(g, p)
+	ok(way.size() > 2 and way[-1] == p, "its course ends at the door")
+	eq(QiFlow.crossed(g, Rect2i(way[way.size() / 2], Vector2i.ONE)), 1, "a house on its course would stand in the way")
+	eq(QiFlow.crossed(g, Rect2i(way[way.size() / 2], Vector2i.ONE), 1), 0, "but not in its own")
+	g.rooms = []
+	g.edit_n += 1
 	# Walled in on every side it does not arrive.
 	for v: Vector2i in Precinct.ring(Rect2i(p - Vector2i(2, 2), Vector2i(5, 5))): g.walls[v] = true
 	g.edit_n += 1

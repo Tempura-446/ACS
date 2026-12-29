@@ -37,11 +37,12 @@ func _body() -> void:
 		if not bad.has(k): continue
 		h.body.add_child(h.section("%s: %d" % [Zh.of(k), bad[k].size()]))
 		h.body.add_child(h.lab(FIX[k], 16, Look.MUTED))
-		h.body.add_child(h.flow(bad[k].slice(0, 8).map(func(r: Dictionary) -> Control:
-			return h.btn(Data.ROOMS[r.type].name, func() -> void:
-				h.main.valley.want_sight = true
-				h.close_sheet()
-				h.main.focus_on(Vector2(Roads.door(r)), true)))))
+		h.body.add_child(h.flow(bad[k].slice(0, 8).map(func(r: Dictionary) -> Control: return _to(r))))
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return QiFlow.at(g, Roads.door(a)) > QiFlow.at(g, Roads.door(b)))
+	var rich := all.filter(func(r: Dictionary) -> bool: return QiFlow.at(g, Roads.door(r)) * QiFlow.FULL >= QiFlow.RICH)
+	if rich:
+		h.body.add_child(h.section("Where the most Qi arrives"))
+		h.body.add_child(h.flow(rich.slice(0, 6).map(func(r: Dictionary) -> Control: return _to(r))))
 	if g.get("courts", []).is_empty(): return
 	h.body.add_child(h.section("The five elements of the courts 五行相生"))
 	h.body.add_child(h.lab("Wood feeds fire, fire earth, earth metal, metal water, water wood. A court beside one that feeds it does better.", 16, Look.MUTED))
@@ -50,3 +51,10 @@ func _body() -> void:
 		h.body.add_child(h.lab("%s: %s" % [Zh.of(Precinct.title(c)), Zh.of(Data.EL_NAME[el] if el else "no element yet")], 17, Look.EL.get(el, Look.MUTED)))
 	for t: Array in QiFlow.ties(g):
 		h.body.add_child(h.lab(("%s feeds %s" if t[2] > 0 else "%s stifles %s") % [Zh.of(Precinct.title(t[0])), Zh.of(Precinct.title(t[1]))], 16, Look.tone("good" if t[2] > 0 else "bad")))
+
+## A button that shows a building with the flow of Qi around it.
+func _to(r: Dictionary) -> Control:
+	return h.btn(Data.ROOMS[r.type].name, func() -> void:
+		h.main.valley.want_sight = true
+		h.close_sheet()
+		h.main.focus_on(Vector2(Roads.door(r)), true))
