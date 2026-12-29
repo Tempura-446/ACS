@@ -385,12 +385,14 @@ static func _done(g: Dictionary, c: Dictionary) -> void:
 	c.busy = {}
 	if who.is_empty(): return
 	if what == "scout":
+		var left := LOOK.filter(func(k_: String) -> bool: return not c.seen.has(k_))
+		if left.is_empty(): return note(g, "The scouts are back. They saw what we already know.")
 		if not Rng.chance(g, scout_odds(g, x) / 100.0):
 			var d: Dictionary = Rng.pick(g, who)
 			d.hp = maxf(Person.max_hp(d) * 0.2, d.hp - Person.max_hp(d) * 0.3)
 			note(g, "They were seen on the way back. %s has an arrow in the shoulder, and we know nothing new." % Lives.short(d), "bad")
 			return
-		var k: String = Rng.pick(g, LOOK.filter(func(k_: String) -> bool: return not c.seen.has(k_)))
+		var k: String = Rng.pick(g, left)
 		c.seen[k] = true
 		note(g, {"watch": "Most of them wait %s." % ("on top of the cliff" if c.watch == "cliff" else "behind the gate"), "cliff": "There is a path up the cliff that goats use. The climb will cost less.",
 			"ward": "The scouts have drawn every flag of their formation.", "force": "The scouts counted cooking fires: %d%% of their strength is left." % roundi(c.force * 100)}[k], "good")

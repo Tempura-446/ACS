@@ -14776,3 +14776,15 @@ func test_campaign_in_chinese() -> void:
 func test_campaign_lessons_lead_somewhere() -> void:
 	var desk := FileAccess.get_file_as_string("res://ui/desk_page.gd").get_slice("func _go(", 1)
 	for id: String in ["host", "below"]: ok(desk.contains("\"%s\":" % Steward.LESSONS[id][2]), "a lesson shows the way: " + id)
+
+## The village can tell the last thing while scouts are still out looking for it.
+func test_campaign_scouts_come_too_late() -> void:
+	for i in 8:
+		var g := camping(60 + i, 20)
+		var c := Campaign.now(g)
+		for k: String in ["watch", "cliff", "ward"]: c.seen[k] = true
+		ok(Campaign.act(g, "scout", 0), "they set out for the last secret")
+		c.seen.force = true
+		c.busy.until = g.time
+		Campaign._ours(g, func() -> void: Campaign._hour(g, c, Campaign.trip(g)))
+		ok(c.busy.is_empty() and c.told[-1][1].begins_with("The scouts"), "and come back without news: " + c.told[-1][1])
