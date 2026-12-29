@@ -159,6 +159,7 @@ static func upgrade(g: Dictionary) -> void:
 	Roam.hide(g)
 	if g.disciples: Myself.fresh(g)
 	Cast.fresh(g)
+	Might.fresh(g)
 	Stature.fresh(g)
 	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
 	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
@@ -329,6 +330,7 @@ static func _step(g: Dictionary) -> void:
 		Upper.hourly(g)
 		Karma.hourly(g)
 		Cast.hourly(g)
+		Might.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
 			_dues(g, 999)  # whatever a very long night left over
@@ -353,6 +355,7 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	if not g.disciples.has(d): return
 	Souls.turns(g, d)
 	if d.get("spur", 0) and d.spur < g.time: d.erase("spur")
+	if d.get("twin", 0) and d.twin < g.time: d.erase("twin")
 	d.despair = d.despair + 1 if d.mood < 12 and not Myself.is_me(d) else 0
 	if d.despair == 24: say(g, "%s is thinking of leaving. Lift their mood soon." % d.name, "bad", d.id)
 	if d.despair >= 72:

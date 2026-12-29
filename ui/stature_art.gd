@@ -380,6 +380,24 @@ static func pennant(ci: CanvasItem, n: int, wave: float) -> void:
 	ci.draw_line(left[7], left[7] + Vector2(st_wave, 7.5), GOLD, 1.2, true)
 	ci.draw_line(right[7], right[7] + Vector2(st_wave * 0.9, 7.5), GOLD, 1.2, true)
 
+const BEATS := 12  ## pictures of one wing beat
+const SPAN := Vector2i(104, 104)
+
+## Five cranes, feather by feather, took longer to draw than the whole valley: each picture of a wing beat is painted once and kept.
+static func _crane(ci: CanvasItem, at: Vector2, facing: float, flap: float) -> void:
+	if Studio.me == null or not Studio.me.is_inside_tree():
+		TravelArt.bird(ci, "crane", at, facing, flap, 17.0, false)
+		TravelArt.near_wing(ci, "crane", at, facing, flap, 17.0)
+		return
+	var n := clampi(roundi((flap + 1) / 2 * (BEATS - 1)), 0, BEATS - 1)
+	var tex: Texture2D = Studio.me.paint_smooth("crane%d" % n, SPAN * 2, Vector2(SPAN), 2.0, func(c: CanvasItem) -> void:
+		var f := n / float(BEATS - 1) * 2 - 1
+		TravelArt.bird(c, "crane", Vector2.ZERO, 1.0, f, 17.0, false)
+		TravelArt.near_wing(c, "crane", Vector2.ZERO, 1.0, f, 17.0))
+	ci.draw_set_transform(at, 0, Vector2(facing, 1))
+	ci.draw_texture_rect(tex, Rect2(-Vector2(SPAN) / 2, SPAN), false)
+	ci.draw_set_transform(Vector2.ZERO)
+
 ## Over the roofs, in the slanted space of the valley: `mid` is above the great hall, `wide` how far the houses reach on the screen.
 static func sky(ci: CanvasItem, mid: Vector2, wide: float, now: float, n: int, far: bool, soft: Texture2D) -> void:
 	var form := clampi(n, 1, 5)
@@ -391,8 +409,7 @@ static func sky(ci: CanvasItem, mid: Vector2, wide: float, now: float, n: int, f
 			var at := mid + Vector2(cos(a) * span * (0.55 + 0.07 * float(i)), sin(a) * span * 0.20 - 210.0 - 34.0 * float(i))
 			var facing := -signf(sin(a)) if absf(sin(a)) > 0.05 else 1.0
 			var flap := sin(now * 3.1 + float(i) * 1.7)
-			TravelArt.bird(ci, "crane", at, facing, flap, 17.0, false)
-			TravelArt.near_wing(ci, "crane", at, facing, flap, 17.0)
+			_crane(ci, at, facing, flap)
 	if form >= 5:
 		for i in 2:
 			var bob := sin(now * 0.45 + float(i) * 2.0) * 9.0

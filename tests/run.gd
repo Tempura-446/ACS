@@ -13854,3 +13854,286 @@ func test_cast_chinese() -> void:
 	for m: Dictionary in d.moodlets: Zh.of(m.text)
 	ok(Zh.missed.is_empty(), "all of it is told in Chinese: %s" % [Zh.missed])
 	Zh.turn(false)
+
+# --- 2.2: great powers, spells made one's own, one element after another ---
+
+func mighty(k: String, seed_ := 3) -> Array:
+	var x := caster("hold", seed_)
+	var d: Dictionary = x[1]
+	d.might = {"k": k, "at": 0, "n": 0, "charge": 100.0, "keep": false, "full": true}
+	d.stage = maxi(d.stage, 5)
+	return x
+
+func test_might_every_power_does_something() -> void:
+	for k: String in Might.LIST:
+		var x := mighty(k)
+		var g: Dictionary = x[0]
+		var d: Dictionary = x[1]
+		var o: Dictionary = g.disciples[1]
+		var aim := {}
+		var was := 0.0
+		if Might.LIST[k].war:
+			foe_at(g, d.pos + Vector2(2, 0))
+			foe_at(g, d.pos + Vector2(3, 0), k != "sleeve")
+			g.raiding = true
+			g.raid_ends = g.time + Data.DAY
+			g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+			Battle.begin(g)
+			aim = {"id": g.enemies[0].id}
+		match k:
+			"mountain":
+				for y in g.h: for xx in g.w: if not aim and Vector2i(xx, y) in Might.cliffs(g, d, Vector2i(xx, y)) and Might.cliffs(g, d, Vector2i(xx, y)).size() > 6: aim = {"pos": Vector2(xx, y)}
+				was = Might.cliffs(g, d, Vector2i(aim.pos)).size()
+			"flowers":
+				put(g, "field")
+				g.rooms[-1].growth = 0.2
+			"return":
+				Person.remove(g, o, true)
+				ok(not Person.any(g, o.id).size(), "they are dead")
+				aim = {"id": o.id}
+			"road": ok(Region.send(g, [o.id], g.region.sites.filter(func(s: Dictionary) -> bool: return s.known)[-1].id), "somebody leaves")
+			"sun":
+				o.downed = true
+				o.hp = 0.0
+		eq(Might.aim_problem(g, d, aim), "", k + " can be called")
+		var stone: int = g.stock.stone
+		var foes: int = g.enemies.size()
+		var hp: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		ok(Might.cast(g, d, aim) and d.might.charge == 0 and d.might.n == 1, k + " is called, and is spent")
+		ok(g.fx.any(func(f: Dictionary) -> bool: return f.kind == "might" and f.k == k), k + " can be seen")
+		match k:
+			"giant": ok(Might.tall(g, d), "taller than the roofs")
+			"swords": ok(g.enemies.all(func(e: Dictionary) -> bool: return e.hp < e.max_hp), "swords fall on everybody")
+			"beans": eq(g.might.beans.men.size(), 6, "six soldiers")
+			"sleeve": eq(g.enemies.size(), foes - 1, "one is gone")
+			"stars":
+				var e: Dictionary = g.enemies[0]
+				var mine: float = o.hp
+				Combat._hurt(g, o, 30.0, "", e)
+				ok(o.hp == mine and e.hp < e.max_hp, "a blow lands on whoever struck it")
+			"ice": ok(g.enemies.all(func(e: Dictionary) -> bool: return e.still > g.time and e.glass > g.time), "frozen")
+			"skyfire", "beans": pass
+			"mountain":
+				ok(g.stock.stone == stone + int(was) * 2 and Might.cliffs(g, d, Vector2i(aim.pos)).is_empty(), "the cliff is gone")
+				ok(World.at(g, int(aim.pos.x), int(aim.pos.y)) == World.GRASS, "and the ground is level")
+			"flowers": eq(g.rooms[-1].growth, 1.0, "ripe")
+			"double": ok(Might.doubled(g, d), "two of them")
+			"return":
+				var back := Person.find(g, o.id)
+				ok(not back.is_empty() and back.name == o.name and back.skills == o.skills and not back.downed, "back with everything they knew")
+				ok(Souls.find(g, o.id).is_empty() and o.name not in g.fallen, "and no tablet stands for them")
+			"gold": ok(g.stock.stone < stone, "stone is turned")
+			"road": ok(g.region.trips[0].at <= g.time, "they have arrived")
+			"sun": ok(not o.downed and o.hp > 0, "everyone is well again")
+		if k in ["beans", "skyfire", "giant"]:
+			for i in 150:
+				g.event = {}
+				if g.enemies: Sim.step(g)
+			ok(g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0) < hp - 50, k + " goes on for a while")
+			g.enemies = []
+			Combat._over(g)
+			ok(g.might.beans.is_empty() and g.might.burn.is_empty() and not Might.tall(g, d), "and ends with the fight")
+		ok(Might.problem(g, d) != "", k + " has to gather again")
+		g.enemies = []
+		if g.raiding: Combat._over(g)
+		for i in Data.DAY:
+			g.event = {}
+			Sim.step(g)
+		ok(d.might.charge > 5, "and does (%s: %.1f)" % [k, d.might.charge])
+
+func test_might_wakes_by_itself() -> void:
+	var g := staffed(5, 8, 5)
+	g.next_raid = 900 * Data.DAY
+	Might.stir(g.disciples[2], "near")
+	var seen := 0
+	for i in 9 * Data.DAY:
+		Sim.step(g)
+		if g.event.get("id", "") == "might":
+			seen += 1
+			eq(g.event.of.size(), 3, "three shapes to choose from")
+			ok(g.event.of.any(func(k: String) -> bool: return Might.LIST[k].war) and g.event.of.any(func(k: String) -> bool: return not Might.LIST[k].war), "for a fight and for the days between")
+			var v := Events.view(g)
+			ok(v.options.size() == 4 and not v.text.contains("%"), "and the choice to let it sleep")
+			var who := Person.find(g, g.event.who)
+			var k: String = g.event.of[0]
+			Events.choose(g, 0)
+			ok(who.might.k == k and k not in Might.open(g), "one is theirs, and nobody else's")
+			break
+		elif g.event: Events.choose(g, 0)
+	eq(seen, 1, "one wakes within nine days")
+	eq(Might.most(g), 1, "a small house has room for one")
+	for i in 2 * Data.DAY:
+		Sim.step(g)
+		if g.event: g.event = {}
+	eq(Might.holders(g).size(), 1, "and it stays one")
+
+func test_might_forced() -> void:
+	var hurt := 0
+	for s in 12:
+		var x := mighty("gold", 20 + s)
+		x[1].might.charge = 39.0
+		if s == 0: ok(not Might.cast(x[0], x[1]), "not before it has gathered at all")
+		x[1].might.charge = 45.0
+		x[1].hp = Person.max_hp(x[1])
+		ok(Might.risk(x[1]) == 55 and Might.cast(x[0], x[1]), "it can be forced")
+		hurt += int(x[1].hp < Person.max_hp(x[1]) * 0.5)
+	ok(hurt >= 2 and hurt <= 10, "and sometimes takes its price (%d of 12)" % hurt)
+
+func test_might_of_their_master() -> void:
+	for how: String in ["held", "hurt", "met", "let"]:
+		var x := mighty("swords")
+		var g: Dictionary = x[0]
+		var d: Dictionary = x[1]
+		var e := foe_at(g, d.pos + Vector2(6, 0), true)
+		foe_at(g, d.pos + Vector2(7, 0))
+		Battle.begin(g)
+		g.raiding = true
+		g.raid_ends = g.time + Data.DAY
+		e.atk = 5.0
+		g.might.foe = {"id": e.id, "k": "swords", "from": g.time, "until": 0, "hp": 0.0}
+		Might.step(g)
+		ok(Might.gathering(g) and Might.left(g) == Might.GATHER, "it gathers for %d breaths" % Might.GATHER)
+		var was: float = e.hp
+		match how:
+			"held": ok(Spells.cast(g, d, "hold", {"id": e.id}), "held still")
+			"hurt": e.hp -= e.max_hp * 0.2
+			"met":
+				ok(Might.odds(g, d) in range(10, 93), "the odds can be told")
+				ok(Might.cast(g, d), "one of ours goes up against it")
+				ok(g.might.foe.is_empty(), "and one of the two is gone")
+				continue
+			"let": g.time = g.might.foe.until
+		var hp: float = d.hp
+		Might.step(g)
+		ok(g.might.foe.is_empty(), "then it is over (%s)" % how)
+		if how == "let": ok(d.hp < hp, "and falls on us")
+		else: ok(e.hp < was - e.max_hp * 0.1, "and falls back on them (%s)" % how)
+
+func test_spells_become_ones_own() -> void:
+	for k: String in Spells.TURNS:
+		ok(Spells.KINDS.has(k) and Spells.TURNS[k].size() == 2, k + " can go two ways")
+		for i in 2:
+			var x := caster(k)
+			var g: Dictionary = x[0]
+			var d: Dictionary = x[1]
+			ok(not Spells.can_turn(d, k), "not at once")
+			d.spells[k] = Spells.SKILLED
+			ok(Spells.take_turn(g, d, k, i) and Spells.turn(d, k) == i and not Spells.can_turn(d, k), "one of the two, for good")
+			var o: Dictionary = g.disciples[1]
+			var p: Dictionary = g.disciples[2]
+			o.pos = d.pos + Vector2(1, 0)
+			p.pos = d.pos + Vector2(1, 1)
+			match [k, i]:
+				["spring", 0]:
+					o.hp = 5.0
+					p.hp = 5.0
+					Spells.cast(g, d, k, {"id": o.id})
+					ok(p.hp > 5, "everyone near is healed")
+				["spring", 1]:
+					o.hp = 5.0
+					Spells.cast(g, d, k, {"id": o.id})
+					ok(o.ward > 0, "and covered")
+				["unseen", 0]:
+					Spells.cast(g, d, k, {"id": o.id})
+					ok(Spells.hidden(g, p), "all of them are hidden")
+				["fold", 0]:
+					p.pos = d.pos + Vector2(9, 0)
+					p.downed = true
+					Spells.cast(g, d, k, {"pos": Vector2(World.center(g))})
+					ok(p.pos.distance_to(d.pos) < 3, "whoever is down comes along")
+				["fold", 1], ["letter", 1], ["eye", 1], ["soul", 1]: ok(Spells.cost(d, k) < Spells.KINDS[k].force, "for less")
+				["bolt", 0], ["flame", 0], ["hold", 0], ["bolt", 1], ["flame", 1], ["hold", 1]:
+					var e := foe_at(g, d.pos + Vector2(3, 0))
+					var f := foe_at(g, d.pos + Vector2(3, 2.5 if k != "flame" else 4.0))
+					ok(Spells.cast(g, d, k, {"id": e.id}), k + " is cast")
+					if i == 0: ok(f.hp < f.max_hp or f.get("still", 0) > g.time, k + " reaches further")
+					elif k == "bolt": ok(e.still > g.time, "it stays")
+					elif k == "flame": ok(e.has("bleed"), "it clings")
+					else: ok(e.glass > g.time, "like glass")
+
+func test_one_element_after_another() -> void:
+	var x := caster("bolt")
+	var g: Dictionary = x[0]
+	var d: Dictionary = x[1]
+	d.spells = {"bolt": 0, "hold": 0, "flame": 0}
+	var hit := func(first: String, then: String) -> Array:
+		g.enemies = []
+		var e := foe_at(g, d.pos + Vector2(3, 0))
+		e.el = ""
+		if first:
+			d.force = 100.0
+			Spells.cast(g, d, first, {"id": e.id})
+		var was: float = e.hp
+		d.force = 100.0
+		Spells.cast(g, d, then, {"id": e.id})
+		return [was - e.hp, e]
+	var plain: float = hit.call("", "bolt")[0]
+	var fed: Array = hit.call("hold", "bolt")
+	ok(fed[0] > plain * 1.5 and not fed[1].has("wet"), "earth feeds metal: the bolt strikes far harder")
+	var broke: Array = hit.call("bolt", "flame")
+	ok(broke[1].get("still", 0) > g.time, "fire melts metal: it leaves them standing")
+	eq(Spells.answers(hit.call("", "bolt")[1], "earth", g.time), "", "earth does not answer metal")
+	ok(hit.call("hold", "hold")[1].has("wet"), "the same again only clings")
+
+func test_might_old_saves() -> void:
+	var g := staffed(3, 4, 5)
+	g.erase("might")
+	for d: Dictionary in g.disciples: for k: String in ["turns", "might"]: d.erase(k)
+	Sim.upgrade(g)
+	ok(g.has("might") and g.disciples.all(func(d: Dictionary) -> bool: return d.has("turns")), "older saves get what is new")
+	for i in Data.DAY: Sim.step(g)
+	ok(not g.might.has("nothing"), "and go on")
+
+func test_might_chinese() -> void:
+	Zh.on = true
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var x := mighty("swords")
+	var g: Dictionary = x[0]
+	var d: Dictionary = x[1]
+	var all := []
+	for k: String in Might.LIST:
+		d.might.k = k
+		all += [Might.LIST[k].name, Might.does(d, k) + ".", Might.LIST[k].line + ".", Codex.find("might:" + k).text[1]]
+		all.append("A great power has woken in %s: %s." % ["Lin Heyu", Might.LIST[k].name])
+	for k: String in Might.CAUSES: all.append(Might.CAUSES[k])
+	for k: String in Spells.TURNS: for t: Array in Spells.TURNS[k]: all += [t[0], t[2] + ".", "Lin Heyu has made a spell their own: %s is now %s." % [Spells.KINDS[k].name.to_lower(), t[0].to_lower()]]
+	for k: String in MightPage.WORK: all.append(MightPage.WORK[k])
+	d.name = "Lin Heyu"
+	g.event = {"id": "might", "who": d.id, "why": "near", "of": Might.LIST.keys()}
+	var v := Might.view(g)
+	all += [v.title, v.text]
+	for o: Array in v.options: all += [o[0], o[1]]
+	for t: String in all: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
+	Zh.on = false
+
+func test_might_their_masters_come() -> void:
+	var g := staffed(4, 10, 5)
+	g.time = 80 * Data.DAY
+	var armed := 0
+	for i in 24:
+		g.enemies = []
+		g.raid_sect = "iron"
+		g.raid_kind = "siege"
+		Battle.begin(g)
+		Combat._spawn(g, "siege")
+		Battle.captain(g)
+		Might.arm(g)
+		if g.might.foe:
+			armed += 1
+			ok(Might.LIST[g.might.foe.k].war and Spells._of(g.enemies, g.might.foe.id).get("captain", false), "their captain has one")
+	ok(armed > 6 and armed < 24, "some sieges bring a master with a great power (%d of 24)" % armed)
+	g.time = 5 * Data.DAY
+	for i in 12:
+		Might.arm(g)
+		ok(g.might.foe.is_empty(), "nobody meets one in the first days")
+	# From the first sign to the end, in a fight that runs by itself.
+	g.time = 80 * Data.DAY
+	while g.might.foe.is_empty(): Might.arm(g)
+	g.raiding = true
+	g.raid_ends = g.time + 2 * Data.DAY
+	g.band = {"kind": "siege", "seen": true, "next": 0, "waves": 0}
+	g.battle.auto = true
+	for i in 2 * Data.DAY:
+		g.event = {}
+		if g.raiding: Sim.step(g)
+	ok(not g.raiding and g.might.foe.is_empty(), "the siege ends, and nothing is left gathering")

@@ -53,6 +53,15 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event:
 				var open_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
 				Events.choose(g, open_[0] if open_ and (open_[0] == 0 or not open_.has(Events.view(g).options.size() - 1)) else Events.view(g).options.size() - 1)
+			# The quiet great powers are called down when there is something for them to do.
+			if int(g.time) % Data.DAY == 14 * Data.HOUR: for d: Dictionary in Might.holders(g):
+				if Might.LIST[d.might.k].war or d.might.charge < Might.FULL or Might.problem(g, d): continue
+				var there := Might.dead(g)
+				var aim := {"id": there[0].id} if there else {}
+				if d.might.k == "mountain": for r: int in 40: if not aim:
+					var c := World.center(g) + Vector2i(r, -r)
+					if Might.cliffs(g, d, c): aim = {"pos": Vector2(c)}
+				Might.cast(g, d, aim)
 			if g.won and not marks.has("won"): marks.won = snappedf(g.time / float(Data.DAY), 0.1)
 			# An hour with whoever is closest, and with somebody new, as a player who likes people would.
 			if int(g.time) % Data.DAY == 10 * Data.HOUR and not g.event:
@@ -129,6 +138,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  oath %s held %s kept %d broken %d duels %d bowed %d beasts %d folk %d" % [g.oath.kind, g.oath.held.map(func(t: Dictionary) -> String: return "%s:%d%s" % [t.id, int(t.zeal), "*" if Tenets.seated(g, t.id) else ""]), g.oath.kept, g.oath.broken, g.oath.duels, g.oath.bowed, g.den.size(), g.disciples.filter(func(d: Dictionary) -> bool: return Spirits.folk(d) != "").size()])
 		print("  sky seen %d moved %d failed %d; upper visits %d jade %d heaven %d gifts %s throne %s stayed %d folk %s" % [g.stars.seen, g.stars.turned, g.stars.failed, g.upper.visits, g.upper.jade, g.upper.heaven, g.upper.gifts.keys(), g.upper.throne, g.upper.stayed, g.upper.folk.map(func(f: Dictionary) -> int: return int(f.trust))])
 		print("  wide chair %d votes %d marks %d blame %d veins %s small %d league %s throne %s %d mandate %d falls %d hosted %d caught %d" % [g.concord.chairs, g.concord.votes, g.concord.marks, g.concord.blame, g.concord.veins.keys().map(func(id: int) -> String: return "%s:%.1f" % [Region.site(g, id).owner, Concord.part(g, id)]), Concord.serving(g).size(), Concord.league_of(g, "us").get("of", []), g.throne.temper, g.throne.favour, g.throne.mandate, g.throne.falls, g.envoys.hosted, g.envoys.caught])
+		print("  mights most %d %s casts %d joins %d turns %d" % [Might.most(g), Might.holders(g).map(func(d: Dictionary) -> String: return "%s:st%d:n%d:day%d:%d%%" % [d.might.k, d.stage, d.might.n, int(d.might.at / Data.DAY) + 1, int(d.might.charge)]), g.might.casts, Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.get("joins", 0), 0), Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.turns.size(), 0)])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		print("  form %s now %s; %s" % [g.stature.book, Stature.next_text(g), Stature.asks(g).map(func(a: Dictionary) -> String: return "%s %d/%d%s" % [a.k, a.have, a.n, "*" if a.met else ""])])
 		if OS.has_environment("KEEP"): SaveGame.store(g, OS.get_environment("KEEP"))

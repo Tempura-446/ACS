@@ -76,6 +76,11 @@ func _ready() -> void:
 		_follow = 0.0
 		sfx.play("bad")
 		hud.toast("Attackers have entered the valley", "bad"))
+	valley.moment.connect(func(x: Dictionary) -> void:
+		if posing or not playing: return
+		hud.moment.begin(x, {} if x.foe else Person.any(g, x.who))
+		sfx.play("gong", 0.62, -1)
+		sfx.play("thunder", 0.6, -9))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	valley.burst_at.connect(func(k: String) -> void:
 		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0], "dawn": ["gong", 1.7, -9.0]}[k]
@@ -228,7 +233,7 @@ func _process(dt: float) -> void:
 		if _away:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
-	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
+	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty() and not hud.moment.on
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
 		# Steps that take long are spread over the coming pictures instead of holding one up.
@@ -251,7 +256,7 @@ func _process(dt: float) -> void:
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
-	valley.refresh(dt, running)
+	valley.refresh(0.0 if hud.moment.on else dt, running)
 	if posing: return
 	sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt, playing)
 	if playing: _dome_sound()

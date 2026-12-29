@@ -104,6 +104,8 @@ var qi := QiPage.new()
 var commons := CommonsPage.new()
 var stature := StaturePage.new()
 var cast := CastPage.new()
+var might := MightPage.new()
+var moment := MightMoment.new()
 var postcard := Postcard.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
@@ -253,12 +255,12 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [might, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav]: root.add_child(c)
+	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav, moment]: root.add_child(c)
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_bar.add_theme_constant_override("separation", 6)
 	map_bar.hide()
@@ -550,6 +552,7 @@ func _to(where: String) -> void:
 				"bastion": bastion.show()
 				"stature": stature.show()
 				"cast": cast.show()
+				"mights": might.show()
 				"works":
 					_build_cat = "Great works"
 					if _sheet_kind == "build": close_sheet()
@@ -677,7 +680,7 @@ func _process(dt: float) -> void:
 	_dead = g.fallen.size()
 	_mood()
 	_seen_log = g.log_n
-	if modal or _hold > 0: return
+	if modal or _hold > 0 or moment.on: return
 	if g.lost and Story.open(g): Story.lost(g)
 	if g.story.on and g.story.ending and not g.story.told and g.event.is_empty() and g.enemies.is_empty() and not War.on(g): story.ending()
 	elif g.lost: _show_lost()
@@ -812,6 +815,7 @@ func _default_opener(kind: String) -> Callable:
 		"nine": return nine.show
 		"lines": return lines.show
 		"cast": return cast.show
+		"mights": return might.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
@@ -1279,6 +1283,7 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(bar(func() -> float: return d.qi / Cultivation.need(d), Look.GOLD, 12))
 	body.add_child(btn("See all the realms", func() -> void: Ladder.realms(self, d)))
 	if d.stage or d.flesh.on: law.doors(d)
+	might.section(d)
 	spell.section(d)
 	if not d.law:
 		body.add_child(section("Choose a law"))
@@ -2140,6 +2145,7 @@ func _flag_note() -> void:
 func cancel_place() -> void:
 	main.casting = {}
 	main.valley.marks = []
+	main.valley.marks_best = []
 	main.valley.paint_flags = false
 	main.valley.paint_pillars = false
 	main.valley.ghost = {}
@@ -2409,7 +2415,7 @@ func _show_event() -> void:
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
-	elif not face and (Tales.LIST.has(g.event.id) or g.event.id == "cast" or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
+	elif not face and (Tales.LIST.has(g.event.id) or g.event.id in ["cast", "might"] or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
 		var p := Portrait.make(face, 128)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
