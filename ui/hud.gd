@@ -105,6 +105,7 @@ var commons := CommonsPage.new()
 var stature := StaturePage.new()
 var cast := CastPage.new()
 var might := MightPage.new()
+var peers := PeersPage.new()
 var moment := MightMoment.new()
 var postcard := Postcard.new()
 var precinct := PrecinctPage.new()
@@ -255,7 +256,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [might, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -553,6 +554,7 @@ func _to(where: String) -> void:
 				"stature": stature.show()
 				"cast": cast.show()
 				"mights": might.show()
+				"peers": peers.show()
 				"works":
 					_build_cat = "Great works"
 					if _sheet_kind == "build": close_sheet()
@@ -816,6 +818,7 @@ func _default_opener(kind: String) -> Callable:
 		"lines": return lines.show
 		"cast": return cast.show
 		"mights": return might.show
+		"peers": return peers.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
@@ -1399,6 +1402,7 @@ func _tab_life(d: Dictionary) -> void:
 		for i: int in steps.size():
 			body.add_child(row([lab(steps[i][0], 16, Look.tone("good") if i < d.plan.step else (Look.TEXT if i == d.plan.step else Look.MUTED)), lab("Done" if i < d.plan.step else ("Later" if i > d.plan.step else ""), 16, Look.tone("good") if i < d.plan.step else Look.MUTED, true, false)]))
 			if i == d.plan.step: body.add_child(bar(func() -> float: return clampf(Plans.part(g, d), 0, 1) if d.plan else 1.0, Look.GOLD, 10))
+	peers.section(d)
 	cast.past(d)
 	var told := Habit.told(d)
 	if told:
@@ -1750,6 +1754,7 @@ func _news(into: VBoxContainer) -> void:
 		into.add_child(btn("The gate of heaven 通天门" if Upper.known(g) or not Upper.able(g).is_empty() else "Star terrace 观星台", func() -> void:
 			close_modal()
 			stars.show("Gate" if Upper.known(g) or not Upper.able(g).is_empty() else "Sky"), true))
+	if PeersPage.open(g): into.add_child(btn("Rivers and lakes 江湖", peers.show, true))
 	if Concord.open(g):
 		into.add_child(btn("The wide world 天下大势", func() -> void:
 			close_modal()
@@ -1951,7 +1956,10 @@ func _sect_panel(into: VBoxContainer, id: String) -> void:
 	for n: Array in st.notes.slice(0, 3): info.add_child(lab("%s %+d" % n, 15, Look.signed_color(n[1])))
 	into.add_child(row([Portrait.make(Portraits.tag_leader(g, Sects.leader(id)), 84), info], 10))
 	into.add_child(lab("Those one hears of", 16, Look.MUTED, true))
-	for f: Dictionary in Rivals.faces(g, id): into.add_child(row([lab(f.role, 16, Look.MUTED), lab(f.name, 16, Look.TEXT, true, false)]))
+	for f: Dictionary in Rivals.faces(g, id):
+		var met := Peers.known(g, id, f.name)
+		var line := row([lab(f.role, 16, Look.MUTED), lab(f.name, 16, Look.GOLD if met else Look.TEXT, true, false)])
+		into.add_child(_card(line, func() -> void: peers.person(met.id)) if met else line)
 	if st.grudge >= 8: into.add_child(lab("They hold a grudge of %d. It fades slowly." % int(st.grudge), 16, Look.tone("bad")))
 	var ties := []
 	for o: String in Sects.ALL:
@@ -2648,7 +2656,8 @@ func _show_bout() -> void:
 		g.bout = {}
 		return
 	var f := Cup.foe(g)
-	var v := _modal({"won": "Champion of five peaks", "lost": "Out of the contest"}.get(b.result, Cup.ROUNDS[b.round]), b.last)
+	var duel: bool = b.has("peer")
+	var v := _modal(({"won": "The duel is ours", "lost": "The duel is theirs"} if duel else {"won": "Champion of five peaks", "lost": "Out of the contest"}).get(b.result, "A duel 问剑" if duel else Cup.ROUNDS[b.round]), b.last)
 	if b.result:
 		v.add_child(btn("Continue", func() -> void:
 			Cup.close(g)
@@ -2657,6 +2666,7 @@ func _show_bout() -> void:
 		return
 	var foe_look := Sects.leader(f.sect)
 	foe_look.look = f.look
+	if duel: foe_look = Peers.face(Peers.find(g, b.peer))
 	var side := func(p: Dictionary, name: String, note: String, n: int) -> Control:
 		var pips := row([], 6)
 		for i in 3:
@@ -2665,8 +2675,8 @@ func _show_bout() -> void:
 			c.color = Look.GOLD if i < n else Look.INK
 			pips.add_child(c)
 		return col([Portrait.make(p, 104), lab(name, 17, Look.TEXT, true), lab(note, 16, Look.MUTED), pips], 4)
-	v.add_child(row([side.call(d, d.name, "Strength %d" % Person.might(d), b.us), side.call(foe_look, f.name, "%s. Strength %d" % [Sects.ALL[f.sect].name, f.might], b.them)], 12))
-	var el: String = Sects.ALL[f.sect].el
+	v.add_child(row([side.call(d, d.name, "Strength %d" % Person.might(d), b.us), side.call(foe_look, f.name, "%s. Strength %d" % [Sects.ALL[f.sect].name, f.might] if not duel else "Strength %d" % f.might, b.them)], 12))
+	var el := Cup.foe_el(g)
 	var luck := Elements.odds([d], el, 14)
 	v.add_child(lab(Elements.text(el) + (" For us: %+d%%." % luck if luck else ""), 16, Look.EL[el]))
 	v.add_child(lab(b.tell, 18, Look.GOLD, true))

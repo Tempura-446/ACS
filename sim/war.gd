@@ -587,6 +587,7 @@ static func _end(g: Dictionary, won: bool, why: String) -> void:
 	Combat._over(g)
 	if won: for e: Dictionary in g.enemies: if e.get("relic", ""): Relics.fell(g, e, {})
 	Battle.over(g, won)
+	Peers.over(g, won)
 	g.battle.report.war = true
 	var who := restore(g)
 	var t := Region.trip(g, a.trip)

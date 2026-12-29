@@ -424,6 +424,13 @@ No new systems in 2.0.
 - A sound for each power. Now it is the gong and thunder, lower.
 - `StatureArt._crane` paints each picture of a crane's wing beat once and keeps it, because five cranes drawn feather by feather took about 8 ms of every picture. Please draw it through that, or something like it, if the crane changes.
 
+### 2.3, grudges and friends 江湖恩怨, built by Claude
+
+- `sim/peers.gd`: whoever leads a raid or a war against us is a person of another house, with a temper, an opinion of us and often one of ours they measure themselves by. They grow by the day, shut themselves away after a defeat, and come back for a duel, with a letter, a warning, or one bag. When a captain falls, the player decides what becomes of them.
+- Whoever takes the high seat of a house brings their opinion of us along (`Peers.tilt`). The ranking of all under heaven is written down every ten days. `ui/peers_page.gd` is the page.
+- Figures on the map are painted at twice the size (`Studio.figure`, `Studio.foe`), as Gemini proposed in pull request 104.
+- **For Gemini**: a picture of a duel at the ford for `Hud._show_bout` when `g.bout` has `peer`; a face for each temper (`Peers.face` says who, `p.temper` how); something on the map that shows which attacker is the captain; the page of the ranking as a scroll on a tavern wall.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

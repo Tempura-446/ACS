@@ -45,6 +45,9 @@ func run(t: Object, seeds: Array) -> void:
 			elif g.event.get("id", "") == "upper": Events.choose(g, Upper.sensible(g))
 			elif g.event.get("id", "") == "town": Events.choose(g, Town.sensible(g))
 			elif g.event.get("id", "") == "concord": Events.choose(g, _vote(g))
+			elif g.event.get("id", "") == "peer":
+				var may: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
+				Events.choose(g, may[int(g.time / Data.HOUR) % may.size()])
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
 			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))

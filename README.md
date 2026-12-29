@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v2.2.0`)
+## Latest Release (`v2.3.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-2.2.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.2.0/Cloudroot-2.2.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.2.0/Cloudroot-2.2.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-2.3.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.3.0/Cloudroot-2.3.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.3.0/Cloudroot-2.3.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v2.3.0, grudges and friends 江湖恩怨**: Whoever leads a raid is somebody. The best of other houses remember what happened between us, grow, and come back: for a duel, with a warning, with one bag and nowhere to sleep, or as the new master of their house. A ranking of all under heaven, and people on the map painted twice as fine.
 - **v2.2.0, power one can feel 神通**: Fourteen great powers that wake in very few, each held by one person at a time. Every sword on the mountain rises, the river freezes, somebody who died yesterday asks for their tea. Spells become their owner's own and answer each other by element, and the masters of other sects bring great powers of their own.
 - **v2.1.0, people you will remember 人物**: Spend an hour with somebody over tea, chess or wine, and they begin to tell you what they were before the mountain. Fourteen pasts in three chapters, each with an end you have a hand in and a mark that stays. Small habits, people you keep an eye on, and a book in which every life is written.
 - **v2.0.1, new paint 焕彩**: The five great works, morning practice, scaffolding, lanterns and the flow of Qi are drawn anew, and the Qi view asks less than half as much of the phone.
