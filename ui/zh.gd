@@ -213,7 +213,7 @@ static func _look(s: String, depth: int) -> Array:
 	if _exact.has(s + "."): return [_exact[s + "."].trim_suffix("。"), 0]  # a last sentence whose full stop was the form's
 	if s.ends_with(WAY):
 		var there := _find(s.trim_suffix(WAY), depth)
-		if there[1] == 0: return [there[0] + "（在路上）", 0]
+		if there[1] == 0: return [there[0] + "（途中）", 0]
 	var t := s.strip_edges()
 	if t != s and t != "":
 		# A space that parted two English words parts nothing in Chinese, but one beside a number stays.

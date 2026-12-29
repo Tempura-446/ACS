@@ -65,14 +65,17 @@ chatty voice of 0.34 to 1.7 read like a translation.)
 | secret realm | 秘境 | its gate | 界门 |
 | sparring yard | 演武场 | library | 藏经阁 |
 | great hall | 大殿 | great formation | 护山大阵 |
-| day | 日（in effects 天） | raiders | 山匪、外敌、来敌 |
+| last formation | 绝阵 | market of the world | 坊市 |
+| disciples' market | 市集 | relay station | 驿站 |
+| court | 院落 | drawing | 图纸 |
+| day | 日（in speech 天） | raiders | 山匪、外敌、来敌 |
 
 ## Numbers and lists
 
 - In a sentence: number, measure, noun, 12块灵石. As an effect: noun, sign, number, 灵石+12. Never 灵石12枚. `Zh.neat`
   puts the measure word to a loose number by itself.
-- Effects stand side by side with a comma: 得18斗灵米，队伍悟性+4. Names and things are parted by 、 and the last by 与.
-- Gains are 得, losses 失去, and what happens instead is 否则.
+- Effects stand side by side with a comma: 获得18斗灵米，队伍悟性+4. Names and things are parted by 、 and the last by 与.
+- Gains are 获得, losses 失去, and what happens instead is 否则.
 
 ## In `lang/zh.tsv`
 
