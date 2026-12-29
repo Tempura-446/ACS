@@ -11094,7 +11094,7 @@ func test_crowded_day() -> void:
 	while g.due >= 0 and steps < 40:
 		g.event = {}
 		Sim.step(g)
-		ok(g.due == -1 or g.due == last + 4, "four at a time")
+		ok(g.due == -1 or g.due >= last and g.due <= last + 4, "four goes at a time")  # looking after the lives of a crowd takes several
 		last = g.due
 		steps += 1
 	ok(steps <= Data.HOUR, "done within the hour (%d)" % steps)
@@ -13602,3 +13602,39 @@ func test_bridges_are_remembered() -> void:
 		g.terrain[i] = World.WATER
 		ok(not Valley.find_bridges(g).has(p), "not on open water")
 		g.terrain[i] = was
+
+## A crowd's lives are looked at a few at a time, and nobody is left out or taken twice.
+func test_lives_in_several_goes() -> void:
+	var g := game()
+	while g.disciples.size() < 40: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples: d.refused = 3
+	var goes := 1
+	while Lives.daily(g) and goes < 50: goes += 1
+	ok(goes >= 40 / Lives.AT_ONCE, "in several goes: %d" % goes)
+	ok(g.lives_due.is_empty(), "nobody is left")
+	eq(g.disciples.filter(func(d: Dictionary) -> bool: return d.get("refused", 0) == 3 and not Myself.is_me(d)).size(), 0, "everybody was looked at")
+
+## The grid people find their way on is kept while the ground is the same, and must not remember what has been taken away.
+func test_ways_after_building() -> void:
+	var g := game()
+	var c := World.center(g)
+	World.path(g, Vector2(c), c + Vector2i(3, 0))
+	for k in 3:
+		for i in 6: g.floors[c + Vector2i(i, k)] = "stone"
+		g.walls[c + Vector2i(k, 4)] = true
+		g.edit_n += 1
+		World.path(g, Vector2(c), c + Vector2i(3, 0))
+		g.floors.erase(c + Vector2i(0, k))
+		g.walls.erase(c + Vector2i(k, 4))
+		g.edit_n += 1
+		World.path(g, Vector2(c), c + Vector2i(3, 0))
+		var new := World.ground(g)
+		var wrong := 0
+		for y in int(g.h): for x in int(g.w): if new.get_point_weight_scale(Vector2i(x, y)) != World._astar.get_point_weight_scale(Vector2i(x, y)) or new.is_point_solid(Vector2i(x, y)) != World._astar.is_point_solid(Vector2i(x, y)): wrong += 1
+		eq(wrong, 0, "the same as a new grid")
+	var at := c + Vector2i(0, 9)
+	while not World.reachable(g, at.x, at.y): at.y += 1
+	g.terrain[at.y * g.w + at.x] = World.WATER
+	g.edit_n += 1
+	World.path(g, Vector2(c), c + Vector2i(3, 0))
+	ok(not World.reachable(g, at.x, at.y), "a pond is noticed")

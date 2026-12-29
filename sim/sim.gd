@@ -230,7 +230,10 @@ static func _dues(g: Dictionary, n: int) -> void:
 	for i in n:
 		if at >= dailies().size(): break
 		g.due = at + 1
-		dailies()[at].call(g)
+		var more: Variant = dailies()[at].call(g)
+		if more is bool and more:  # not through with it yet: the rest comes in the next step
+			g.due = at
+			continue
 		at += 1
 	if at >= dailies().size(): g.due = -1
 

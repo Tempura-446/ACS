@@ -87,7 +87,7 @@ func _mount(land: Image) -> Image:
 	c.theme = Look.theme()
 	var tex := ImageTexture.create_from_image(land)
 	var x: Dictionary = Stature.FORMS[Stature.form(g) - 1]
-	var line: String = "%s  ·  %s" % [Zh.of(x.name), Zh.of("Day %d, %d people") % [int(g.time / Data.DAY) + 1, Person.folk(g).size()]]
+	var line: String = "%s  ·  %s" % [Zh.of(x.name), Zh.of("Day %d, %d people" % [int(g.time / Data.DAY) + 1, Person.folk(g).size()])]
 	c.draw.connect(func() -> void:
 		c.draw_rect(Rect2(Vector2.ZERO, size), Color("e9dcbc"))
 		c.draw_rect(Rect2(Vector2.ONE * 8, Vector2(size) - Vector2.ONE * 16), Color("8a6a35"), false, 2.0)
