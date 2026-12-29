@@ -1,6 +1,6 @@
 class_name PlanPage
 extends RefCounted
-## The plan of the sect 宗门规制: choose one, see what is still missing, and let the builders and the stores do the rest.
+## The plan of the sect 宗门布局图: choose one, see what is still missing, and let the builders and the stores do the rest.
 
 var h: Hud
 var g: Dictionary:
@@ -12,7 +12,7 @@ var _of := -1
 
 func show() -> void:
 	h.close_modal()
-	h._open_sheet("plan", "The plan of the sect 宗门规制", func() -> String: return str([g.get("layout", {}), g.get("grounds", {}).get("total", 0), g.rooms.size(), g.edit_n, _pick, _fits.size(), h.main.valley.show_plan,
+	h._open_sheet("plan", "The plan of the sect 宗门布局图", func() -> String: return str([g.get("layout", {}), g.get("grounds", {}).get("total", 0), g.rooms.size(), g.edit_n, _pick, _fits.size(), h.main.valley.show_plan,
 		["ways", "wall", "dress"].map(func(p: String) -> bool: return Layout.on(g) and Sim.can_afford(g, Layout.cost(g, p)))]), _body)
 
 ## An outline was touched: the building stands there as a ghost, to be paid for or not.

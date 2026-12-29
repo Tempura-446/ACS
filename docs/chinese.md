@@ -68,6 +68,8 @@ chatty voice of 0.34 to 1.7 read like a translation.)
 | last formation | 绝阵 | market of the world | 坊市 |
 | disciples' market | 市集 | relay station | 驿站 |
 | court | 院落 | drawing | 图纸 |
+| form of the sect | 境（宗门五境） | plan of the sect | 布局图, its rating 格局 |
+| picture of the mountain | 仙山图 | our name (rank) | 名望 |
 | day | 日（in speech 天） | raiders | 山匪、外敌、来敌 |
 
 ## Numbers and lists

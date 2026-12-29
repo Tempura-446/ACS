@@ -1,5 +1,5 @@
 class_name Layout
-## A sect that is laid out 宗门规制. The master chooses one of a few plans, and it lies on the ground as faint outlines: a gate, a
+## A sect that is laid out 宗门布局图. The master chooses one of a few plans, and it lies on the ground as faint outlines: a gate, a
 ## way, a square, the great hall at the end of it, and wings that answer each other. Buildings put up on their outline, ways that are
 ## paved and walls that close a court make order, and order is worth something. A sect without a plan loses nothing.
 ##
@@ -85,7 +85,7 @@ const PLANS := {
 }
 
 ## What order is worth, step by step. The first step costs nothing and gives nothing.
-const STEPS := [[0, "Grown as it came", "随地而建"], [25, "Laid out", "初具规制"], [50, "In good order", "井然有序"], [72, "A great sect's grounds", "大派气象"], [90, "Seen from the clouds", "云上可观"]]
+const STEPS := [[0, "Grown as it came", "随地而建"], [25, "Laid out", "初具规模"], [50, "In good order", "井然有序"], [72, "A great sect's grounds", "大派气象"], [90, "Seen from the clouds", "云上可观"]]
 const LUCK := [0, 2, 4, 7, 10]  ## feng shui for whatever stands in the plan
 const JOY := [0, 1, 2, 3, 5]
 const DRAW := [0.0, 0.2, 0.4, 0.7, 1.0]  ## more people at the gate
@@ -113,7 +113,7 @@ static func choose(g: Dictionary, kind: String) -> void:
 	var at: Vector2i = World.center(g) if kind == "own" else seat(g, kind)[0]
 	g.layout = {"kind": kind, "x": at.x, "y": at.y, "since": g.time, "moving": false}
 	reckon(g)
-	Sim.say(g, "The plan of the sect is drawn 宗门规制: %s." % info(kind).name.to_lower(), "good")
+	Sim.say(g, "The plan of the sect is drawn 宗门布局图: %s." % info(kind).name.to_lower(), "good")
 
 static func give_up(g: Dictionary) -> void:
 	g.layout = {}

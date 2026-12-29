@@ -1,6 +1,6 @@
 class_name StaturePage
 extends RefCounted
-## The five forms of a sect 宗门五象: what we look like from the foot of the mountain, what the next form wants, and a picture to keep.
+## The five forms of a sect 宗门五境: what we look like from the foot of the mountain, what the next form wants, and a picture to keep.
 
 var h: Hud
 var g: Dictionary:
@@ -10,7 +10,7 @@ static func open(land: Dictionary) -> bool: return land.goal > 0 and Stature.hom
 
 func show() -> void:
 	h.close_modal()
-	h._open_sheet("stature", "Forms of the sect 宗门五象", func() -> String: return str([g.edit_n, g.stature.n, Person.folk(g).size(), int(g.time / Data.HOUR)]), _body)
+	h._open_sheet("stature", "Forms of the sect 宗门五境", func() -> String: return str([g.edit_n, g.stature.n, Person.folk(g).size(), int(g.time / Data.HOUR)]), _body)
 
 func _body() -> void:
 	var n := Stature.form(g)

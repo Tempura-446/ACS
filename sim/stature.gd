@@ -1,5 +1,5 @@
 class_name Stature
-## The five forms of a sect 宗门五象: from a camp under the trees to the immortal mountain. A form is nothing one builds. It is what a stranger sees
+## The five forms of a sect 宗门五境: from a camp under the trees to the immortal mountain. A form is nothing one builds. It is what a stranger sees
 ## from the foot of the mountain, and it adds up what the ground plan already is: people, a gate, ways, courts, Qi at the doors, walls, great
 ## works. Each form wants a number of people and some of the things on its list, never all of them, so that no two mountains come to it the same way.
 ## What has been reached is kept.
@@ -7,7 +7,7 @@ class_name Stature
 ## g.stature: {n: 1 to 5, since: the day, book: [[form, day]], day: the last day one was reached}
 
 const FORMS := [
-	{"name": "A camp under the trees", "han": "草创之初", "text": "Roofs wherever there was room for one. A shepherd took it for a camp, and he was not wrong."},
+	{"name": "A camp under the trees", "han": "荒山草庐", "text": "Roofs wherever there was room for one. A shepherd took it for a camp, and he was not wrong."},
 	{"name": "A gate in the hills", "han": "山中小派", "text": "There is a gate now, and a way that leads somewhere. Peddlers have begun to stop."},
 	{"name": "A sect of courts", "han": "一方宗门", "text": "Walls, courts and a bell for meals. In the villages they say the name without explaining it."},
 	{"name": "A great mountain sect", "han": "名山大宗", "text": "Cranes circle over the roofs. Travellers use the great hall to tell where north is."},

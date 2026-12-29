@@ -1031,8 +1031,8 @@ func show_build() -> void:
 		pinned.add_child(cat_flow)
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
-			if StaturePage.open(g): body.add_child(_card(col([lab("Forms of the sect 宗门五象", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
-			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门规制", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if StaturePage.open(g): body.add_child(_card(col([lab("Forms of the sect 宗门五境", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
+			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门布局图", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
 			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
 			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))

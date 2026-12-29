@@ -1,5 +1,5 @@
 class_name StatureArt
-## The five forms of a sect 宗门五象, plain first versions: the picture on the page, banners along the main way, and what hangs in the sky over
+## The five forms of a sect 宗门五境, plain first versions: the picture on the page, banners along the main way, and what hangs in the sky over
 ## a mountain that has become one: cranes, clouds, and at last rocks that float. A picture `stature/N.png` (396 by 150) takes the place of `scene`.
 
 const SCENE := Vector2i(396, 150)
