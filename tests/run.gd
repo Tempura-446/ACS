@@ -11076,11 +11076,12 @@ func test_upper_journeys() -> void:
 ## Finished pictures: there is room for a hundred people in a fight, the oldest go first, and what is on screen stays.
 func test_picture_store() -> void:
 	var st := Studio.new()
-	for i in 900: st._keep("p%d" % i, ImageTexture.create_from_image(Image.create_empty(96, 80, false, Image.FORMAT_RGBA8)), Vector2i(96, 80))
+	var pose := Studio.FIGURE * 2
+	for i in 900: st._keep("p%d" % i, ImageTexture.create_from_image(Image.create_empty(pose.x, pose.y, false, Image.FORMAT_RGBA8)), pose)
 	ok(st._pictures.size() == 900, "nine hundred poses fit")
 	st._again("p0")
 	var big := Vector2i(1024, 1024)
-	for i in 20: st._keep("big%d" % i, ImageTexture.create_from_image(Image.create_empty(big.x, big.y, false, Image.FORMAT_RGBA8)), big)
+	for i in 24: st._keep("big%d" % i, ImageTexture.create_from_image(Image.create_empty(big.x, big.y, false, Image.FORMAT_RGBA8)), big)
 	ok(st._bytes <= Studio.ROOM, "there is an end to it")
 	ok(st._pictures.has("p0") and not st._pictures.has("p1"), "what was asked for lately stays, the oldest goes")
 	ok(st._pictures.size() > 400, "and never everything at once")
