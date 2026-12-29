@@ -14,22 +14,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		out.append(["%s root %d" % [Data.EL_NAME[el], d.roots[el]], int(d.roots[el] * 0.7)])
 		if season(g)[1] == el:
 			out.append(["%s favours %s" % [season(g)[0], Data.EL_NAME[el]], 15])
-	if room.is_empty():
-		out.append(["Meditating outdoors", -40])
-	else:
-		var s: int = FengShui.score(g, room).score
-		if s: out.append(["Hall feng shui", s])
-		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
-		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
-		if law:
-			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
-			if h: out.append(["Hall element and law", h])
-		for o: Dictionary in g.disciples:
-			if o.id != d.id and o.task.get("room", -1) == room.id:
-				var b: float = d.bonds.get(o.id, 0.0)
-				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
-				if b >= 40: out.append(["Beside a friend", 12])
-				elif b <= -30: out.append(["Beside a rival", -12])
+	out.append_array(_there(g, d, room))
 	var deep: int = roundi(Lore.hearts(g, d).get("qi", 0.0))
 	if deep: out.append(["%s, layer %d" % [g.arts[d.heart].name, Lore.layer(d, d.heart)] if d.heart >= 0 else "Heart method", deep])
 	var worn: int = roundi(Person.sum(d, "qi")) - deep - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
@@ -60,6 +45,33 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	out.append_array(Climate.qi(g, d, room))
+	out.append_array(_own_last(g, d))
+	return out
+
+## What the place itself gives or takes.
+static func _there(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
+	var out := []
+	var law: String = d.law
+	if room.is_empty():
+		out.append(["Meditating outdoors", -40])
+	else:
+		var s: int = FengShui.sensed(g, room)
+		if s: out.append(["Hall feng shui", s])
+		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
+		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
+		if law:
+			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
+			if h: out.append(["Hall element and law", h])
+		for o: Dictionary in g.disciples:
+			if o.id != d.id and o.task.get("room", -1) == room.id:
+				var b: float = d.bonds.get(o.id, 0.0)
+				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
+				if b >= 40: out.append(["Beside a friend", 12])
+				elif b <= -30: out.append(["Beside a rival", -12])
+	return out
+
+static func _own_last(g: Dictionary, d: Dictionary) -> Array:
+	var out := []
 	if Fate.sum(g, "qi"): out.append(["Our fate", int(Fate.sum(g, "qi"))])
 	if Heaven.qi(g): out.append(["The will of heaven", Heaven.qi(g)])
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])
@@ -80,6 +92,21 @@ static func qi_rate(g: Dictionary, d: Dictionary, room: Dictionary) -> float:
 		s += r[1]
 	if Demonic.hidden(d): s += Demonic.qi(d)  # nobody can say where it comes from
 	return BASE * maxf(0.2, 1.0 + s / 100.0)
+
+## The same for several rooms: only what the place gives is asked again for each of them.
+static func qi_rates(g: Dictionary, d: Dictionary, rooms: Array) -> Array:
+	if rooms.is_empty(): return []
+	var here := func(r: Dictionary) -> float:
+		var s := 0.0
+		for x: Array in _there(g, d, r) + Climate.qi(g, d, r): s += x[1]
+		return s
+	var first: float = here.call(rooms[0])
+	var rest := -first
+	for x: Array in qi_reasons(g, d, rooms[0]): rest += x[1]
+	if Demonic.hidden(d): rest += Demonic.qi(d)
+	var out := []
+	for i in rooms.size(): out.append(BASE * maxf(0.2, 1.0 + (rest + (first if i == 0 else here.call(rooms[i]))) / 100.0))
+	return out
 
 ## How far inside a stage: 0, 1 or 2 thirds of the Qi it takes, 3 when full.
 static func step(d: Dictionary) -> int:

@@ -263,9 +263,11 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	if not home(g) or not g.has("commons") or Sim.weather(g) == "rain" or d.get("sat", -9999) + Data.DAY * 0.6 > g.time: return out
 	var t := Mind.temper(d)
+	var sat := {}
+	for o: Dictionary in g.disciples: if o.task.get("kind", "") == "linger": sat[o.task.nook] = sat.get(o.task.nook, 0) + 1
 	for x: Dictionary in nooks(g):
 		if d.pos.distance_to(Vector2(x.pos)) > 24: continue
-		var there: int = g.disciples.filter(func(o: Dictionary) -> bool: return o.task.get("kind", "") == "linger" and o.task.nook == x.pos).size()
+		var there: int = sat.get(x.pos, 0)
 		if there >= SEATS: continue
 		var at := _seat(g, x.pos, there)
 		out.append({"kind": "linger", "prio": 0.25 + t.curious * 0.2 + t.social * 0.12 * (1 + there) + x.worth * 0.06, "pos": at, "left": 46, "extra": {"nook": x.pos, "place": x.k, "worth": x.worth}})

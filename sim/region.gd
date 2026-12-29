@@ -73,15 +73,20 @@ static func might(party: Array) -> float:
 	return v
 
 ## Chance in percent that a party handles whatever the place throws at it.
-static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
+## `own` is what `bearing` says of the party, for whoever asks about many places at once.
+static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey", own := []) -> int:
 	if aim == "steal" and s.sect: return Lore.steal_odds(g, party, s.sect)
+	if own.is_empty(): own = bearing(g, party)
+	return clampi(own[0] + Elements.odds(party, Elements.site(s, aim)) + roundi(50 + (own[1] / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+
+## What a party brings along wherever it goes: [how well it sees and hides, its might].
+static func bearing(g: Dictionary, party: Array) -> Array:
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
 	if party.any(func(d: Dictionary) -> bool: return Spells.hidden(g, d)): more += 12
 	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
-	more += Elements.odds(party, Elements.site(s, aim))
-	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+	return [more, might(party)]
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
@@ -396,17 +401,24 @@ static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
 	if Person.folk(g).size() < 4 or away >= 1 + (Person.folk(g).size() + away) / 3: return {}
 	var t := Mind.temper(d)
 	var with := {}
+	var most := 0.0
+	var kept := Mind.kept(g, d)
 	for o: Dictionary in Person.folk(g):
 		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
-		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
-		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
+		var v: float = d.bonds.get(o.id, 0.0) + kept.get(o.id, 0.0)
+		var f := v + (30 if o.id in [d.partner, d.master, d.student] else 0)
+		if f > 45 and (with.is_empty() or f > most):
+			with = o
+			most = v
 	var party := [d]
 	if with and Person.folk(g).size() >= 5: party.append(with)
 	var best := {}
 	var top := 0.0
+	var ids: Array = party.map(func(x: Dictionary) -> int: return x.id)
+	var own := bearing(g, party)
 	for s: Dictionary in g.region.sites:
-		if s.kind == "seat" or problem(g, party.map(func(x: Dictionary) -> int: return x.id), s): continue
-		var risk := odds(g, party, s) if s.known else 45 + int(t.curious * 25)
+		if s.kind == "seat" or problem(g, ids, s): continue
+		var risk := odds(g, party, s, "journey", own) if s.known else 45 + int(t.curious * 25)
 		if risk < 58 - t.brave * 40: continue
 		var v: float = risk * 0.5 + (25 if not s.known else 0) * t.curious + {"rift": 22, "ruin": 16, "lair": 14 * t.brave, "shrine": 12, "vein": 12, "vale": 8, "village": 6}[s.kind] - hours(s) * 0.7 + Rng.between(g, 0, 18)
 		if v > top:

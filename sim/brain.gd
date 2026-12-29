@@ -147,7 +147,9 @@ static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 		d.downed = false
 	# Someone always brings food to the wounded.
 	if d.downed and d.food < 20: _eat(g, d)
-	d.mood = move_toward(d.mood, Person.mood_target(d), 0.06 * n)
+	# In a crowd, what somebody feels like is added up twice an hour. Between those times the mood goes on towards it.
+	if n == 1.0 or not d.has("aim") or (int(g.time) + int(d.id)) % 12 == 0: d.aim = Person.mood_target(d)
+	d.mood = move_toward(d.mood, d.aim, 0.06 * n)
 
 static func _eat(g: Dictionary, d: Dictionary, trek := false, cold := false) -> bool:
 	if g.stock.meals >= 1:
@@ -328,8 +330,11 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 		if o.kind == "meditate":
 			var hall := {}
 			var best := -1.0
-			for r: Dictionary in _seats(g, d):
-				var q := Cultivation.qi_rate(g, d, r) * (1.0 - clampf((_near(d, r) - 24) / 120.0, 0, 0.6))  # a hall on another peak is a long walk
+			var halls := _seats(g, d)
+			var rates := Cultivation.qi_rates(g, d, halls)
+			for i in halls.size():
+				var r: Dictionary = halls[i]
+				var q: float = rates[i] * (1.0 - clampf((_near(d, r) - 24) / 120.0, 0, 0.6))  # a hall on another peak is a long walk
 				if q > best:
 					best = q
 					hall = r
