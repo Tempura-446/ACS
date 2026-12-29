@@ -366,6 +366,7 @@ static func _lay(g: Dictionary) -> void:
 const LESSONS := {
 	"karma": ["Cause and effect 因果", "Decisions with a price come to you every few days, and most of them come back. What is still to come stands on your desk. Small matters are settled by whoever they concern. If an attack breaks us, the gate has fallen, and a sect can only bear that so often. Every attack we beat back mends one fall.", ""],
 	"streets": ["No room for a road 街巷", "Our houses stand wall to wall, and there is nowhere left to lead a road through. Under Build, on the page of the roads, one tap draws the whole sect along streets. Look at it, change it, and only then let them build. A house with its door on a street has better feng shui.", "roads"],
+	"walls": ["Nothing in their way 山门防务", "They walked in from wherever they liked. An outer wall round the houses, with the mountain gate in it, makes them stop and break something first, and our people strike at them all the while. Put a tower where it sees the gate. After every fight the account shows where it was decided.", "bastion"],
 	"story": ["Somebody is behind this", "Whoever is working against us has four marks out of eight, and every clue is one of them. Decide what to keep watch over: whatever they try there is caught, and leaves a certain clue. Name them early, and you have the better of them for the rest of the story.", "story"],
 	"law": ["Choosing a law", "A disciple who has gathered enough Qi needs a law to go further. Each law follows one element. Pick the one that matches their strongest root: the number beside the element is how well they will do.", "person"],
 	"raid": ["Something is coming", "Attackers are a day away. People fight if Guard is switched on in their Work tab, and ward towers shoot by themselves. Anyone below a third of their health falls back.", "people"],
@@ -441,6 +442,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"story": return Story.open(g) and g.story.chapter >= 1 and not g.story.clues.is_empty() and not g.story.known
 		"streets": return g.rooms.size() >= 12 and Streets.problem(g) == "" and Streets.tight(g).size() >= 8
 		"law": return g.disciples.any(func(d: Dictionary) -> bool: return not d.law and d.qi >= 40)
+		"walls": return g.goal >= 3 and g.raids >= 2 and not g.raid_warned and Bastion.ring_problem(g) == "" and not Bastion.holds(g)
 		"karma": return Karma.on(g) and g.karma.n >= 1
 		"raid": return g.raid_warned
 		"world": return Region.open(g)

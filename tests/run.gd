@@ -12924,3 +12924,198 @@ func test_forms_gifts() -> void:
 		g.sects.iron.power = 200.0
 		most = maxi(most, Forms.LIST[Forms.of_sect(g, "iron", 20)].tier)
 	ok(most >= 3, "a great sect, a great one")
+
+# --- 1.7: defence by layout ---
+
+## A sect of some size, and the same one behind a wall.
+func fort(s: int, wall := true, grade := 1) -> Dictionary:
+	var g := Sim.new_game(s, "Test", 1)
+	g.goal = 12
+	for k: String in g.stock: g.stock[k] = 9000
+	for t: String in ["great", "long", "long", "kitchen", "kitchen", "treasury", "forge", "alchemy", "library", "dorm", "dorm", "field", "field", "tower", "tower"]:
+		var p := Sim.suggest(g, t, "timber")
+		if t == "field" and not g.ways.gate: Roads.raise(g)
+		if Sim.build(g, t, "timber", p.x, p.y): g.rooms[-1].done = true
+	while g.disciples.size() < 24: Admission._enter(g, Admission.applicant(g))
+	g.keep.grade = grade
+	if wall: Bastion.enclose(g)
+	g.time = 60 * Data.DAY + 9 * Data.HOUR
+	return g
+
+func storm(g: Dictionary, most := 1100) -> int:
+	g.raids = 5
+	g.next_raid = g.time
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.plan = ""
+	var i := 0
+	while i < most and (i < 5 or g.raiding):
+		g.event = {}
+		Sim.step(g)
+		i += 1
+	return i
+
+func test_bastion_line() -> void:
+	for s: int in [3, 7, 10]:
+		var g := fort(s, false)
+		ok(not Bastion.survey(g).held, "an open sect is open")
+		var stone: float = g.stock.stone
+		var n := Bastion.gaps(g).size()
+		ok(Bastion.enclose(g), "the wall is built")
+		# Rocks that lay in the line give a little stone back.
+		ok(g.stock.stone < stone and g.stock.stone >= stone - Bastion.ring_cost(g, n).stone, "and paid for")
+		var v := Bastion.survey(g)
+		ok(v.held, "it closes the sect off")
+		eq(v.inside, g.rooms.size(), "with every house in it")
+		eq(Bastion.gaps(g).size(), 0, "nothing is missing")
+		ok(v.gates.any(func(x: Dictionary) -> bool: return x.kind == "main"), "the mountain gate is in it")
+		# Our people come and go, and builders do not mind.
+		ok(not World.path(g, Vector2(World.center(g)), Vector2i(g.ways.gate.x, g.ways.gate.y + 3)).is_empty(), "the gate stands open for us")
+		ok(not Bastion.inside(g, Vector2(g.ways.gate.x, g.ways.gate.y + 4)), "before the gate is outside")
+		var h: int = g.walls.size()
+		Bastion.open(g)
+		ok(g.walls.size() < h and not Bastion.survey(g).held, "it can come down again")
+	var o := game(3)
+	ok(Bastion.ring_problem(o) != "", "no gate, no wall")
+	ok(not Bastion.enclose(o), "and none is built")
+
+func test_bastion_bars() -> void:
+	# As long as it stands nobody gets through, whatever they are doing.
+	for s: int in [4, 9]:
+		var g := fort(s, true, 2)
+		g.raids = 5
+		g.next_raid = g.time
+		g.raid_kind = "rival"
+		g.raid_sect = "iron"
+		var bad := 0
+		var struck := false
+		for i in 160:
+			g.event = {}
+			Sim.step(g)
+			if not Bastion.holds(g): break
+			for e: Dictionary in g.enemies: if Bastion.inside(g, e.pos): bad += 1
+			struck = struck or not g.keep.hurt.is_empty()
+		eq(bad, 0, "nobody walks through a shut gate")
+		ok(struck, "they have to break it")
+	# A thief climbs, and one who runs is not stopped.
+	var g := fort(4)
+	var at := Vector2(g.ways.gate.x, g.ways.gate.y)
+	var e := {"id": 1, "pos": at + Vector2(0, 1), "aim": "people", "kind": "x", "path": []}
+	ok(Bastion.bars(g, e, at), "the gate bars the way")
+	e.aim = "away"
+	ok(not Bastion.bars(g, e, at), "but not for one who runs")
+
+func test_bastion_breach() -> void:
+	var g := fort(7)
+	var p := Vector2i(g.ways.gate.x, g.ways.gate.y)
+	ok(Bastion.firm(g, p) > Bastion.firm(g, g.walls.keys()[0]), "the mountain gate is stronger than the wall")
+	Bastion.batter(g, p, Bastion.firm(g, p) * 0.5)
+	ok(absf(Bastion.left(g, p) - 0.5) < 0.01 and Bastion.holds(g), "half of it is left")
+	Bastion.batter(g, p, Bastion.firm(g, p) * 0.6)
+	ok(not Bastion.holds(g) and g.keep.broken.has(p), "then it lies open")
+	eq(g.keep.fell[-1][0], "The mountain gate", "and is remembered")
+	ok(Bastion.in_gap(g, Vector2(p)), "whoever comes through is in the gap")
+	# Builders mend it by themselves.
+	var i := 0
+	while g.keep.broken and i < 3 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+		i += 1
+	ok(g.keep.broken.is_empty() and Bastion.holds(g), "it is mended")
+
+func test_bastion_towers() -> void:
+	var g := fort(5)
+	for r: Dictionary in Bastion.towers(g):
+		var v := Bastion.view(g, r)
+		ok(v.size() > 10, "it looks out")
+		for q: Vector2i in v: if Vector2(q).distance_to(Vector2(r.x + 0.5, r.y + 0.5)) > Bastion.far(g, r) + 0.01: ok(false, "too far")
+	# A house in the way.
+	var o := game(5)
+	var c := World.center(o)
+	o.rooms = [{"id": 901, "type": "dorm", "mat": "timber", "x": c.x, "y": c.y, "done": true, "progress": 1.0, "growth": -1.0, "cool": 0}]
+	var b := World.room_rect(o.rooms[0])
+	var eye := {"id": -5, "x": b.position.x - 3, "y": b.position.y}
+	ok(Bastion.sees(o, eye, Vector2(b.position.x - 1, b.position.y)), "before the house")
+	ok(not Bastion.sees(o, eye, Vector2(b.end.x, b.position.y + 0.4)), "not behind it")
+	var p := Bastion.perch(g)
+	ok(p.x >= 0 and World.place_problem(g, "tower", p.x, p.y) == "", "there is a good place for another")
+	ok(Bastion.survey(g).gates.any(func(x: Dictionary) -> bool: return Bastion.sees(g, {"id": -1, "x": p.x, "y": p.y}, Vector2(x.at))), "that sees a gate")
+	ok(Bastion.inside(g, Vector2(p)), "within the wall")
+
+func test_bastion_fire() -> void:
+	# Far apart, or of stone, it does not cross.
+	var near := 0
+	var far := 0
+	for s in 6:
+		for d: int in [0, 4]:
+			var g := rich(3 + s)
+			g.hard = 1
+			g.disciples = []
+			var c := World.center(g)
+			var a := {"id": 901, "type": "dorm", "mat": "timber", "x": c.x, "y": c.y, "done": true, "progress": 1.0, "growth": -1.0, "cool": 0}
+			var b := a.duplicate()
+			b.id = 902
+			b.x = c.x + Data.ROOMS.dorm.w + d
+			g.rooms = [a, b]
+			eq(Bastion.gap(a, b), d, "steps between them")
+			Bastion.kindle(g, a, 0.6)
+			for i in 1200:
+				g.time += 1
+				if Sim.weather(g) not in ["rain", "snow"]: Bastion.step(g)
+			if b.has("harm") or not b.done:
+				if d: far += 1
+				else: near += 1
+	ok(near >= 3, "it leaps to a house that touches (%d of 6)" % near)
+	eq(far, 0, "and not over four steps")
+	# People run with buckets.
+	var g := fort(6)
+	Bastion.kindle(g, g.rooms[1], 0.3)
+	var came := false
+	for i in 300:
+		g.event = {}
+		Sim.step(g)
+		came = came or g.disciples.any(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "douse")
+	ok(came and g.keep.fires.is_empty(), "they put it out")
+	ok(g.rooms[1].done, "in time")
+
+func test_bastion_last_court() -> void:
+	var g := fort(8)
+	var c := Precinct.make(g, "home", Precinct.propose(g, "home")) if Precinct.KINDS.has("home") else {}
+	for k: String in Precinct.KINDS: if c.is_empty() and Precinct.propose(g, k).has_area(): c = Precinct.make(g, k, Precinct.propose(g, k))
+	if c.is_empty(): return
+	eq(Bastion.last(g).get("id", -1), c.id, "a closed court is the last one")
+	var at: Variant = Bastion.refuge(g)
+	ok(at is Vector2 and Precinct.rect(c).has_point(Vector2i(at)), "one falls back into it")
+	g.keep.last = 9999
+	eq(Bastion.last(g).get("id", -1), c.id, "a court that is gone is forgotten")
+
+func test_bastion_decides() -> void:
+	# The same people, the same raid: a good layout holds more often, and fewer go down.
+	var won := [0, 0]
+	var down := [0, 0]
+	for s: int in [3, 4, 7, 9]:
+		for k in 2:
+			var g := fort(s, k == 1, 2)
+			storm(g)
+			var r: Dictionary = g.battle.report
+			won[k] += int(r.won)
+			down[k] += r.down.size()
+			ok(not r.where.places.is_empty() and r.where.at == r.where.places[0][0], "the account says where")
+			if k == 1: ok(r.where.whole or "The mountain gate" in r.where.lost or r.where.lost.any(func(t: String) -> bool: return "wall" in t or "gate" in t), "whole, or what they broke")
+	ok(won[1] >= 3 and won[1] > won[0], "%d won behind the wall, %d without" % [won[1], won[0]])
+	ok(down[1] < down[0], "%d down behind it, %d without" % [down[1], down[0]])
+
+func test_bastion_raise() -> void:
+	var g := fort(3, true, 0)
+	var was := Bastion.firm(g, g.walls.keys()[0])
+	var cost := Bastion.raise_cost(g)
+	var stone: float = g.stock.stone
+	ok(Bastion.raise(g) and g.keep.grade == 1, "brick")
+	eq(g.stock.stone, stone - cost.stone, "paid")
+	ok(Bastion.firm(g, g.walls.keys()[0]) > was * 1.5, "and stronger")
+	ok(Bastion.raise(g) and not Bastion.raise(g), "after stone there is nothing better")
+	# An old save knows nothing of all this.
+	var old := SaveGame.load_game("res://tests/v0.5.save")
+	ok(old.has("keep") and old.keep.has("fires") and old.keep.grade == 0, "old saves get it")
+	for i in 60: Sim.step(old)
+	ok(true, "and go on")

@@ -11,7 +11,7 @@ const SKIN := Color("f3d8bc")
 
 ## What a task looks like. Tasks that look like nothing in particular are left out.
 const ACTS := {
-	"build": "build", "farm": "hoe", "cook": "cook", "alchemy": "brew", "forge": "smith", "forage": "pick", "study": "book", "copy": "write", "write": "write",
+	"build": "build", "mend": "build", "farm": "hoe", "cook": "cook", "alchemy": "brew", "forge": "smith", "forage": "pick", "study": "book", "copy": "write", "write": "write",
 	"letters": "write", "record": "write", "chart": "write", "inscribe": "charm", "treat": "heal", "tend": "heal", "nurse": "soup", "play": "zither", "tell": "talk", "teach": "talk",
 	"tutor": "talk", "settle": "talk", "chat": "talk", "match": "talk", "train": "sword", "spar": "sword", "meditate": "qi", "mourn": "incense", "eat": "bowl", "tea": "tea",
 	"hunt": "bow", "trade": "coins", "stall": "coins", "uphold": "ring", "array": "ring", "divine": "sticks", "pet": "fond", "groom": "fond", "watch": "spear", "read": "book", "lesson": "book", "sleep": "sleep"}

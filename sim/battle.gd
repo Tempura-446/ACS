@@ -473,6 +473,8 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 		if w and w.id != d.id: return w.pos
 	if b.order == "back":
 		if War.on(g): return g.away.camp
+		var court: Variant = Bastion.refuge(g)
+		if court != null: return court
 		var t: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
 		return Vector2(t[0].x, t[0].y + 2) if t else c
 	if b.order == "charge" or station(g, d) == "alone": return null
@@ -563,7 +565,7 @@ static func over(g: Dictionary, won: bool) -> void:
 		lines.append(["The %s will remember our %s" % [Sects.ALL[g.raid_sect].name, FORMS[held].name], "info"])
 	if held: b.known[held] = minf(100, b.known.get(held, 0.0) + 5)
 	b.report = {"won": won, "day": int(g.time / Data.DAY) + 1, "who": Sects.ALL[g.raid_sect].name if human and g.raid_sect else "Beasts", "best": best.slice(0, 4), "marks": b.marks.slice(-6), "lines": lines,
-		"down": g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).map(func(d: Dictionary) -> String: return Lives.short(d)), "dead": g.band.get("dead", 0)}
+		"down": g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).map(func(d: Dictionary) -> String: return Lives.short(d)), "dead": g.band.get("dead", 0), "where": Bastion.account(g, won)}
 	b.unseen = human
 	b.start = 0
 	b.now = {}

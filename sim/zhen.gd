@@ -329,6 +329,13 @@ static func _tick(g: Dictionary, side: String, f: Dictionary, before: Array, aga
 		var p: Vector2 = f.at + out + out.orthogonal() * 0.4
 		if World.reachable(g, roundi(p.x), roundi(p.y)): f.at = p
 		break
+	var line: Variant = null if foe else Bastion.rally(g)
+	if line != null:
+		f.way = line[1]
+		var there: Vector2 = line[0] + f.off
+		var step: Vector2 = f.at.move_toward(there, PACE * 2.5)
+		if World.reachable(g, roundi(step.x), roundi(step.y)): f.at = step
+		return
 	var to := _goal(g, f, foe, against)
 	var off: Vector2 = to - f.at
 	var turn: float = f.way.angle_to(off) if off.length() > 0.2 else 0.0

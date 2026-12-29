@@ -103,7 +103,8 @@ func _forge() -> void:
 	h.hint("forge", "Smiths fill the orders in Stores by themselves. By hand you choose the shape, set a beast's core in it, and melt old gear down for star iron.")
 	h.body.add_child(h.flow([_chip("Weapon", _p.what == "weapon", func() -> void: _p.merge({"what": "weapon", "shape": "sword"}, true)), _chip("Body", _p.what == "armor", func() -> void: _p.merge({"what": "armor", "shape": "robe"}, true))] + ["head", "hands", "belt", "feet"].map(func(s: String) -> Button: return _chip(Data.SLOTS[s], _p.what == s, func() -> void: _p.merge({"what": s, "shape": Data.GEAR[s].keys()[0]}, true)))))
 	if Arms.MANNER.has(_p.shape): h.body.add_child(h.lab(Arms.MANNER[_p.shape].text + ".", 16, Look.GOLD))
-	h.body.add_child(h.flow(Data.GEAR[_p.what].keys().map(func(k: String) -> Button: return _chip(Furnace.shape_name(_p.what, k), _p.shape == k, func() -> void: _p.shape = k))))
+	var what: String = _p.what  ## a chip of the page before may still be pressed
+	h.body.add_child(h.flow(Data.GEAR[_p.what].keys().map(func(k: String) -> Button: return _chip(Furnace.shape_name(_p.what, k), _p.shape == k, func() -> void: if _p.what == what: _p.shape = k))))
 	h.body.add_child(h.lab(Items.stat_text(Items.stats({"slot": _p.what, "kind": _p.shape, "tier": 1, "grade": 1, "el": "", "name": ""})) + " as a magic artifact of middle grade.", 16, Look.MUTED))
 	h.body.add_child(h.section("Beast core"))
 	var have: Array = Data.ELS.filter(func(e: String) -> bool: return g.cores.get(e, 0) > 0)

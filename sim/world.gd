@@ -235,26 +235,31 @@ static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 	g.next_id += 1
 
 ## Walkability depends only on terrain (rooms are open pavilions), so one grid serves the whole game.
+## The land as a walker finds it.
+static func ground(g: Dictionary) -> AStarGrid2D:
+	var out := AStarGrid2D.new()
+	out.region = Rect2i(0, 0, g.w, g.h)
+	out.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	out.update()
+	for i: int in g.terrain.size():
+		if g.terrain[i] != GRASS:
+			out.set_point_solid(Vector2i(i % g.w, i / g.w))
+	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
+	for p: Vector2i in Roads.of(g).get("trail", {}): out.set_point_weight_scale(p, 1.0 / Roads.PACE.trail)
+	for p: Vector2i in g.get("floors", {}): out.set_point_weight_scale(p, 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED))
+	if g.get("high", PackedByteArray()):
+		for p: Vector2i in g.stairs: out.set_point_weight_scale(p, Slope.STEP)
+		for p: Vector2i in Slope.edges(g): out.set_point_weight_scale(p, Slope.CLIMB)
+	for p: Vector2i in g.get("walls", {}): out.set_point_weight_scale(p, 25)
+	return out
+
 static func _prepare(g: Dictionary) -> void:
 	if _for == g.get("edit_n", 0) and is_same(_land, g.terrain): return
 	_for = g.get("edit_n", 0)
 	_land = g.terrain
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, g.w, g.h)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.update()
+	_astar = ground(g)
 	_reach = PackedByteArray()
 	_reach.resize(g.w * g.h)
-	for i: int in g.terrain.size():
-		if g.terrain[i] != GRASS:
-			_astar.set_point_solid(Vector2i(i % g.w, i / g.w))
-	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
-	for p: Vector2i in Roads.of(g).get("trail", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.trail)
-	for p: Vector2i in g.get("floors", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED))
-	if g.get("high", PackedByteArray()):
-		for p: Vector2i in g.stairs: _astar.set_point_weight_scale(p, Slope.STEP)
-		for p: Vector2i in Slope.edges(g): _astar.set_point_weight_scale(p, Slope.CLIMB)
-	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
 	# On the mountains of others the middle can be a lake or a cliff. The road up lies south of it.
 	var from := center(g)
 	while at(g, from.x, from.y) != GRASS and from.y < g.h - 1: from.y += 1

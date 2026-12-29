@@ -5,8 +5,8 @@ const PLANS := {
 	"night": {"name": "They mean to come at night", "sign": "They were asking which lamps go out first.", "tip": "Night watchmen and ward towers see them coming. Let people sleep early."},
 	"purse": {"name": "They are after the stores", "sign": "They were counting carts at our store house.", "tip": "A treasury keeps two thirds safe. Spend what you do not want to lose."},
 	"wounded": {"name": "They will go for the wounded", "sign": "They wanted to know who here still limps.", "tip": "Mending pills now. Take Guard off anyone who is hurt."},
-	"flank": {"name": "They will come from two sides", "sign": "They were seen on both ridges at once.", "tip": "Two ward towers, far apart, and people who will fight."},
-	"fire": {"name": "They have brought oil", "sign": "Their mules carry nothing but oil and rope.", "tip": "They go for buildings. Towers slow them, and timber is needed to rebuild."},
+	"flank": {"name": "They will come from two sides", "sign": "They were seen on both ridges at once.", "tip": "A closed wall, two ward towers far apart, and people who will fight."},
+	"fire": {"name": "They have brought oil", "sign": "Their mules carry nothing but oil and rope.", "tip": "They go for buildings. A wall keeps them out for a while, and fire does not cross where there is room between the houses."},
 	"relic": {"name": "They have come for one thing", "sign": "They were asking where we keep {relic}.", "tip": "They go for whoever wears it, or for the stores. If they get hold of it, bring them down before they reach the pass."},
 	"away": {"name": "They know who is away", "sign": "They counted who left by the pass, and who has not come back.", "tip": "Call parties home. If two or more are missing, they bring more fighters."},
 }
@@ -31,7 +31,7 @@ static func weak_spots(g: Dictionary) -> Dictionary:
 	return {
 		"night": 34 - 20 * Halls.holders(g, "nightwatch").size() - 7 * towers,
 		"purse": g.stock.spirit * 0.5 + g.vault.size() * 2 - (18 if Halls.has_room(g, "treasury") else 0) - 8 * Halls.holders(g, "guard").size(),
-		"wounded": hurt * 14, "flank": 30 - 11 * towers, "fire": g.rooms.size() * 1.3 - 6 * towers, "away": away * 13,
+		"wounded": hurt * 14, "flank": 30 - 11 * towers - (14 if Bastion.holds(g) else 0), "fire": g.rooms.size() * 0.6 + Bastion.risky(g) * 1.4 - 6 * towers, "away": away * 13,
 		"relic": 70 if g.treasures.get("grab", 0) == g.next_raid else 11 * wanted(g).size() + (20 if Court.hung(g) else 0),
 	}
 
@@ -100,6 +100,8 @@ static func falls_back(g: Dictionary, d: Dictionary) -> bool:
 		var best := World.center(g)
 		var top := -1e9
 		var spots: Array = [Vector2i((g.away.camp as Vector2).round())] if War.on(g) else g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done).map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y))
+		var court: Variant = Bastion.refuge(g) if not War.on(g) else null
+		if court != null: spots.push_front(Vector2i((court as Vector2).round()))
 		for i in 8: spots.append(Vector2i((d.pos + Vector2.from_angle(i * TAU / 8) * 8).round()))
 		for i: int in spots.size():
 			var p: Vector2i = spots[i]
@@ -184,6 +186,7 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 		if not suits.has(el): suits[el] = (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4
 		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e)
 		if pulled: worth -= Battle.pull(g, d, e)
+		if e.has("storm") and at.distance_to(e.pos) < Bastion.OVER: worth -= 5.0
 		if worth < least:
 			least = worth
 			foe = e
@@ -206,20 +209,35 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	# In a formation everyone fights from their own place.
 	var fig := Zhen.mine(g, "us", d.id)
 	var own: Variant = Zhen.seat(fig, d.id)
+	# A place that would lie beyond the shut gate is not taken.
+	if own != null and Bastion.holds(g) and Bastion.inside(g, d.pos) and not Bastion.inside(g, own): own = null
+	# There is room for one figure at a gate. The other teams line the wall beside it.
+	if own != null and not is_same(fig, Zhen.of(g, "us")) and Bastion.rally(g) != null: own = null
 	var arm := reach(d)
+	# Behind a shut gate whoever has no place in a figure stands at the wall, and all of them strike across it.
+	var wait: Variant = Bastion.waits(g, d, foe) if own == null else null
+	arm = maxf(arm, Bastion.arm(g, d, foe))
 	if own != null:
 		Zhen.go(g, d, own)
 		best = d.pos.distance_to(foe.pos)
-		if d.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(fig.form, "reach")
+		if d.pos.distance_to(own) < Zhen.NEAR and arm < Bastion.OVER: arm += Zhen.FAR + Forms.gift(fig.form, "reach")
 		if best > arm:
 			Arts.loose(g, d, foe, best)
 			d.cool -= 1
 			return
 	# Someone with a place to hold does not leave it for an enemy who is not coming.
-	if post != null and best > reach(d) and foe.pos.distance_to(post) > Battle.reach(g, d):
+	if wait == null and post != null and best > reach(d) and foe.pos.distance_to(post) > Battle.reach(g, d):
 		d.cool -= 1
 		if d.pos.distance_to(post) > (0.8 if g.battle.order in ["hold", "free"] and Battle.station(g, d) == "" else 1.5):
 			if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10: d.task.path = World.path(g, d.pos, Vector2i((post as Vector2).round()))
+			Brain.walk(g, d)
+		else: d.task.path = []
+		return
+	if wait != null and best > arm:
+		Arts.loose(g, d, foe, best)
+		d.cool -= 1
+		if d.pos.distance_to(wait) > 0.4:
+			if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10: d.task.path = World.path(g, d.pos, Vector2i((wait as Vector2).round()))
 			Brain.walk(g, d)
 		else: d.task.path = []
 		return
@@ -247,7 +265,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
 			var clean := Rng.chance(g, (Stats.crit(d) + way.get("crit", 0.0)) / 100.0)
 			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
-			blow *= Stats.CRIT if clean else 1.0
+			blow *= (Stats.CRIT if clean else 1.0) * (Bastion.ACROSS if best > reach(d) + 1.5 and Bastion.arm(g, d, foe) > 0 else 1.0)
 			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
 			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
 			for e: Dictionary in Arms.struck(g, d, foe, blow): _hit_enemy(g, e, blow * 0.45, d, Elements.strikes(d))
@@ -287,9 +305,11 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	if by and Battle.evens(g, by): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
 	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
+	if Bastion.climbs(g, e.pos): dmg *= Bastion.BARE
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
+	Bastion.note(g, e.pos, dmg, true, e.hp <= 0)
 	if e.hp > 0 or not g.enemies.has(e): return
 	Battle.fell(g, e, by)
 	g.enemies.erase(e)
@@ -334,6 +354,7 @@ static func step(g: Dictionary) -> void:
 			g.treasures.blood = g.time
 			g.band.woken = not Relics.home(g, "wake").is_empty()
 			Battle.begin(g)
+			Bastion.begin(g)
 			_spawn(g, g.raid_kind)
 			Guests.call_allies(g)
 			_brace(g)
@@ -362,13 +383,19 @@ static func step(g: Dictionary) -> void:
 		if r.cool > 0: continue
 		var c := Vector2(r.x + 0.5, r.y + 0.5)
 		for e: Dictionary in g.enemies:
-			if e.pos.distance_to(c) <= 7:
+			if Bastion.sees(g, r, e.pos):
 				r.cool = 14
 				g.fx.append({"pos": c, "to": e.pos, "kind": "bolt"})
-				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005), {}, Essence.strike(r))
+				_hit_enemy(g, e, (8.0 * FengShui.power(g, r) + g.time / Data.DAY * 0.1) * (1.0 + g.array * 0.005) * Bastion.cross(g, r, e.pos), {}, Essence.strike(r))
 				break
 	if g.enemies.is_empty(): return
 	if g.time >= g.raid_ends:
+		# Before a wall that nobody broke through they lose the day, and we do not.
+		if Bastion.holds(g) and g.band.get("kind", "") != "thief" and not g.band.get("lost", false) and not g.enemies.any(func(e: Dictionary) -> bool: return Bastion.inside(g, e.pos)):
+			Sim.say(g, "They have stood before our walls for a whole day. Now they go home.", "good")
+			g.enemies = []
+			_won(g)
+			return
 		_leave(g, "The attackers withdraw.")
 
 ## Fighters take what will help them before the first blow.
@@ -518,7 +545,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		e.aim = e.get("plain", "people")
 		e.erase("goal")
 	if e.aim == "pillar" and (not Aegis.up(g) or Aegis.by_id(g, e.get("pillar", -1)).is_empty()): e.aim = e.get("plain", "people")
-	if Aegis.stops(g, e, foe): return
+	if Aegis.stops(g, e, foe) or Bastion.stops(g, e, foe): return
+	var shut := Bastion.rush(g, e)
 	if e.get("astray", 0) > g.time and dist > 1.4:
 		_go(g, e)
 		return
@@ -536,13 +564,14 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
 		dist = 99.0
 	var arm := 1.4
-	var fig := Zhen.mine(g, "them", e.id) if e.aim == "people" and Battle.on(g) else {}
+	var fig := Zhen.mine(g, "them", e.id) if e.aim == "people" and Battle.on(g) and not shut else {}
 	var own: Variant = Zhen.seat(fig, e.id)
 	if own != null:
 		to = Vector2i((own as Vector2).round())
 		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
 			e.path = []
-			e.pos = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
+			var step: Vector2 = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
+			if not Bastion.bars(g, e, step): e.pos = step
 			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(fig.form, "reach")
 	if dist <= arm and foe:
 		e.path = []
@@ -561,13 +590,15 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
 	if own != null and e.path.is_empty() and e.pos.distance_to(own) < 2.5: return
-	if own == null and Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
-	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = World.path(g, e.pos, to)
+	if own == null and Battle.on(g) and not shut and e.aim == "people" and Battle.behind(g, e, dist): return
+	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = Bastion.path(g, e.pos, to)
 	_go(g, e)
 
 static func _go(g: Dictionary, e: Dictionary) -> void:
 	if e.path.is_empty(): return
-	e.pos = e.pos.move_toward(Vector2(e.path[0]), (0.2 if e.kind == "Thief" else 0.15) * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
+	var step: Vector2 = e.pos.move_toward(Vector2(e.path[0]), (0.2 if e.kind == "Thief" else 0.15) * World.pace(g, e.pos) * Flags.drag(g, e.pos, true) * (Bastion.RUBBLE if Bastion.climbs(g, e.pos) else 1.0))
+	if Bastion.bars(g, e, step): return
+	e.pos = step
 	if e.pos.distance_to(Vector2(e.path[0])) < 0.01: e.path.pop_front()
 
 ## Those sent for a treasure go for whoever wears it, and for the stores when it lies there.
@@ -666,13 +697,9 @@ static func _reached(g: Dictionary, e: Dictionary) -> void:
 				return
 			r.harm = r.get("harm", 0.0) + e.atk * 1.4
 			g.fx.append({"pos": e.pos, "text": "crack", "kind": "hurt"})
-			if r.harm < Data.ROOMS[r.type].units * 9.0 * Works.FIRM[Works.grade(r)] * Essence.firm(g): return
-			r.harm = 0.0
-			r.done = false
-			r.progress = 0.45
-			Sim.say(g, "They have wrecked the %s. It must be rebuilt." % Data.ROOMS[r.type].name.to_lower(), "bad")
-			if r.type == "great": Court.wrecked(g)
-			for d: Dictionary in g.disciples: if d.task.get("room", -1) == r.id: d.task = {}
+			if g.plan == "fire" and Rng.chance(g, 0.3): Bastion.kindle(g, r)
+			if r.harm < Bastion._limit(g, r): return
+			Bastion.wreck(g, r)
 			e.erase("goal")
 
 static func _rob(g: Dictionary) -> void:
@@ -698,7 +725,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		return
 	if g.raiding: raw *= 1.0 - g.array * 0.0015
 	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Wardens.gift(g, "take") * Heaven.hit(g)
-	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
+	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false) * Bastion.shelter(g, d))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)
 	var fig := Zhen.mine(g, "us", d.id) if Battle.on(g) else {}
@@ -713,6 +740,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		d.ward -= held
 		dmg -= held
 	d.hp -= dmg
+	Bastion.note(g, d.pos, dmg, false, false)
 	Flesh.gain(d, dmg * 0.35)
 	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1})
 	if d.hp > 0: return
@@ -728,6 +756,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		return
 	d.hp = 0.0
 	d.downed = true
+	Bastion.note(g, d.pos, 0.0, false, true)
 	if Myself.is_me(d): Myself.struck(g)
 	Habit.lesson(d, "fight", 0.8)
 	if el: Habit.lesson(d, "el_" + el, 0.6)
@@ -775,6 +804,8 @@ static func _spawn(g: Dictionary, what: String) -> void:
 		if World.reachable(g, p.x, p.y) and Vector2(p).distance_to(c) > at.distance_to(Vector2i(c)) * float(at != Vector2i.ZERO) and Vector2(p).distance_to(c) < 19 and _road(g, p) <= 28:
 			at = p
 			if Vector2(p).distance_to(c) > 14: break
+	var outside := Bastion.landing(g, what in ["rival", "siege"])
+	if outside != Vector2i.ZERO: at = outside
 	if at == Vector2i.ZERO: at = World.center(g)
 	var human: bool = what != "beast"
 	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else (g.raid_beast if g.raid_beast else Rng.pick(g, Elements.BEASTS.keys())))

@@ -11,6 +11,7 @@ const DOING := {
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
+	"mend": "Mending what was broken", "douse": "Putting out a fire",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -103,6 +104,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 		return
 	if alarm and Combat.falls_back(g, d): return
 	if d.task.get("kind", "") in ["fight", "flee", "uphold"]: d.task = {}
+	if g.has("keep") and g.keep.fires: Bastion.calls(g, d)
 	if d.task.is_empty(): _decide(g, d)
 	elif d.task.kind not in ["eat", "sleep"] and int(g.time) % 40 == 0 and (d.food < 15 or d.rest < 16 + minf(20, _way_to(g, d, ["dorm", "long"]) * 0.22)):
 		d.task = {}
@@ -253,6 +255,8 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	var found := []
 	var p: Dictionary = d.prio
 	if p.build:
+		var broken := Bastion.job(g, d)
+		if broken: found.append({"kind": "mend", "prio": p.build * 1.8, "note": "the wall stands open" if broken.has("tile") else "it was damaged", "pos": broken.pos, "left": 40, "extra": broken})
 		for r: Dictionary in g.rooms:
 			if Works.wanted(r) and builders(g, r.id) < 3:
 				found.append({"kind": "build", "prio": p.build * Works.call_for(g, r), "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
@@ -341,7 +345,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		if t.left <= 0 and d.task == t: d.task = {}
 		return
 	var hand := "mine" if t.kind == "gather" and Crowd.node(g, t.node).get("kind", "tree") != "tree" else "gather"
-	var speed := _swift(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand)) if t.kind in BY_PACE else 1.0
+	var speed := _swift(g, d, {"build": "build", "mend": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand)) if t.kind in BY_PACE else 1.0
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"hand":
@@ -353,6 +357,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "build", 0.006)
 			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
+		"mend":
+			t.left -= speed
+			Person.learn(d, "build", 0.006)
+			if t.left <= 0: Bastion.mended(g, t)
+		"douse": Bastion.douse(g, d)
 		"court", "penance", "lesson": t.left -= 1
 		"haul":
 			Haul.drop(g, d)
@@ -596,7 +605,7 @@ static func pill_chance(d: Dictionary, pill: String) -> int:
 
 ## How fast somebody works, with what fate adds to it.
 ## The work that goes faster in quick hands and is counted at every step.
-const BY_PACE := ["build", "farm", "cook", "gather", "forage", "hunt"]
+const BY_PACE := ["build", "mend", "farm", "cook", "gather", "forage", "hunt"]
 static var _swiftness := {}  ## number to [step, skill, pace]
 
 ## How fast someone works. In a crowd it is worked out anew every eighth step.

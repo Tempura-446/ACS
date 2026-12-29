@@ -143,6 +143,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.progress = 1.0
 			r.done = true
 			r.erase("moved")
+			r.erase("ruin")
 			Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
 	elif r.has("up"):
 		r.up += speed / (units * 10.0 * LONG[grade(r) + 1])
