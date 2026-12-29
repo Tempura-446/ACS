@@ -17,6 +17,10 @@ const CLIP_SPECS := [
 	["rain", 51], ["wind", 52], ["stream", 53], ["night_air", 54],
 	["aegis_raise", 61], ["aegis_strike", 62], ["aegis_break", 63],
 	["guard_dragon", 71], ["guard_bird", 72], ["guard_tiger", 73], ["guard_tortoise", 74], ["guard_qilin", 75],
+	["might_giant", 81], ["might_swords", 82], ["might_beans", 83], ["might_sleeve", 84],
+	["might_stars", 85], ["might_ice", 86], ["might_skyfire", 87], ["might_mountain", 88],
+	["might_flowers", 89], ["might_double", 90], ["might_return", 91], ["might_gold", 92],
+	["might_road", 93], ["might_sun", 94],
 ]
 
 static func build_all() -> Dictionary:
@@ -78,6 +82,20 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 		"guard_tiger": return _guard_tiger(r)
 		"guard_tortoise": return _guard_tortoise(r)
 		"guard_qilin": return _guard_qilin()
+		"might_giant": return _might_giant(r)
+		"might_swords": return _might_swords(r)
+		"might_beans": return _might_beans(r)
+		"might_sleeve": return _might_sleeve(r)
+		"might_stars": return _might_stars()
+		"might_ice": return _might_ice(r)
+		"might_skyfire": return _might_skyfire(r)
+		"might_mountain": return _might_mountain(r)
+		"might_flowers": return _might_flowers()
+		"might_double": return _might_double()
+		"might_return": return _might_return()
+		"might_gold": return _might_gold(r)
+		"might_road": return _might_road(r)
+		"might_sun": return _might_sun()
 		_: return _wood_tap(r)
 
 # --- packing & normalization ---
@@ -889,5 +907,247 @@ static func _guard_qilin() -> AudioStreamWAV:
 			var nc2 := c2 * cw2 - s2 * sw2; s2 = s2 * cw2 + c2 * sw2; c2 = nc2
 			e *= dec
 	return _pack(out, 0.82)
+
+# --- 2.2.0 Fourteen Great Powers (大神通) SFX ---
+
+## Helper: mixes a decaying chime/bell partial pair into `out` starting at `from_s` seconds.
+static func _mix_chime(out: PackedFloat32Array, from_s: float, hz: float, gain: float, decay: float, ratio := 2.003) -> void:
+	var n := out.size()
+	var from := clampi(int(from_s * RATE), 0, n - 1)
+	var inv_r := 1.0 / float(RATE)
+	var w1 := TAU * hz * inv_r; var cw1 := cos(w1); var sw1 := sin(w1)
+	var w2 := TAU * hz * ratio * inv_r; var cw2 := cos(w2); var sw2 := sin(w2)
+	var c1 := 1.0; var s1 := 0.0; var c2 := 1.0; var s2 := 0.0
+	var k1 := exp(-decay * inv_r); var k2 := exp(-decay * 2.1 * inv_r)
+	var e1 := gain; var e2 := gain * 0.34
+	for i in range(from, n):
+		var atk := minf(1.0, float(i - from) / 72.0)
+		out[i] += (s1 * e1 + s2 * e2) * atk
+		var nc1 := c1 * cw1 - s1 * sw1; s1 = s1 * cw1 + c1 * sw1; c1 = nc1
+		var nc2 := c2 * cw2 - s2 * sw2; s2 = s2 * cw2 + c2 * sw2; c2 = nc2
+		e1 *= k1; e2 *= k2
+
+## 法天象地: colossal seismic earth-gong impact & rising bronze Dharma resonance.
+static func _might_giant(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.55
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var rum := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		ph += TAU * (48.0 + 44.0 * exp(-t * 4.5)) * inv_r
+		rum = lerpf(rum, r.randf_range(-1.0, 1.0), 0.06 + 0.18 * exp(-t * 8.0))
+		var env := minf(1.0, t * 22.0) * exp(-t * 1.65)
+		out[i] = (sin(ph) * 0.95 + sin(ph * 1.5) * 0.42 + rum * 0.52) * env
+	_mix_chime(out, 0.06, 98.0, 0.55, 1.5, 2.756)
+	_mix_chime(out, 0.18, 196.0, 0.35, 2.0, 2.002)
+	return _pack(out, 0.85)
+
+## 万剑归宗: choir of cascading metallic sword-rings swelling and plunging together.
+static func _might_swords(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.65
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var notes := [587.3, 784.0, 880.0, 1174.7, 1318.5, 1568.0, 1760.0, 2093.0]
+	for k in 10:
+		_mix_chime(out, float(k) * 0.065, float(notes[k % notes.size()]) * r.randf_range(0.98, 1.02), 0.38, 3.6, 2.756)
+	var sw := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		sw = lerpf(sw, r.randf_range(-1.0, 1.0), 0.42)
+		var rain := exp(-maxf(0.0, t - 0.58) * 3.8) * smoothstep(0.42, 0.62, t)
+		out[i] += sw * 0.28 * rain
+	return _pack(out, 0.84)
+
+## 撒豆成兵: crisp rattling bean scatter bursting into martial wooden-drum snap.
+static func _might_beans(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.15
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	for k in 9:
+		_mix_chime(out, float(k) * 0.048 + r.randf_range(0.0, 0.015), r.randf_range(680.0, 1480.0), 0.42, 28.0, 1.85)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var low := 0.0
+	for i in range(int(0.44 * RATE), n):
+		var t := float(i - int(0.44 * RATE)) * inv_r
+		ph += TAU * (135.0 * exp(-t * 6.5) + 64.0) * inv_r
+		low = lerpf(low, r.randf_range(-1.0, 1.0), 0.22)
+		out[i] += (sin(ph) * 0.85 + low * 0.45) * exp(-t * 4.8) * minf(1.0, t * 140.0)
+	return _pack(out, 0.84)
+
+## 袖里乾坤: sweeping silk wind-vortex drawing inward into a hollow cosmic bell.
+static func _might_sleeve(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.45
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var w_lo := 0.0; var w_hi := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var u := t / secs
+		var swell := sin(PI * pow(u, 0.72))
+		ph += TAU * lerpf(160.0, 74.0, u) * inv_r
+		var x := r.randf_range(-1.0, 1.0)
+		w_lo = lerpf(w_lo, x, 0.05 + 0.26 * swell)
+		w_hi = lerpf(w_hi, w_lo, 0.16)
+		out[i] = ((w_lo - w_hi * 0.5) * 0.9 + sin(ph) * 0.62) * swell
+	_mix_chime(out, 0.55, 196.0, 0.45, 2.2, 2.76)
+	return _pack(out, 0.82)
+
+## 斗转星移: rotating seven-star crystalline chime constellation & cool harmonic shimmer.
+static func _might_stars() -> AudioStreamWAV:
+	var secs := 1.55
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var dipper := [783.99, 987.77, 1174.66, 1318.51, 1567.98, 1760.0, 1975.53]
+	for k in dipper.size():
+		_mix_chime(out, float(k) * 0.075, float(dipper[k]), 0.48, 2.8, 2.004)
+	_mix_chime(out, 0.05, 196.0, 0.55, 1.8, 1.502)
+	return _pack(out, 0.82)
+
+## 冰封千里: sharp glacial freeze-crack cascading into sparkling hoarfrost chimes.
+static func _might_ice(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.50
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var prev := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var x := r.randf_range(-1.0, 1.0)
+		var hp := x - prev; prev = x
+		out[i] = hp * 0.35 * exp(-t * 2.8) * minf(1.0, t * 40.0)
+	var crystals := [1760.0, 2093.0, 2349.3, 2637.0, 3136.0, 3520.0, 4186.0]
+	for k in crystals.size():
+		_mix_chime(out, 0.04 + float(k) * 0.072, float(crystals[k]), 0.46, 4.2, 2.41)
+	return _pack(out, 0.82)
+
+## 天火焚野: screaming descending solar meteor slamming into a colossal volcanic firestorm.
+static func _might_skyfire(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.65
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var low := 0.0; var rum := 0.0
+	var hit_s := 0.52
+	for i in n:
+		var t := float(i) * inv_r
+		var x := r.randf_range(-1.0, 1.0)
+		if t < hit_s:
+			var u := t / hit_s
+			ph += TAU * lerpf(620.0, 180.0, u * u) * inv_r
+			low = lerpf(low, x, 0.34)
+			out[i] = (sin(ph) * 0.32 + low * 0.55) * (0.25 + 0.75 * u)
+		else:
+			var dt := t - hit_s
+			ph += TAU * (54.0 + 95.0 * exp(-dt * 9.0)) * inv_r
+			low = lerpf(low, x, 0.09 + 0.45 * exp(-dt * 7.0))
+			rum = lerpf(rum, low, 0.12)
+			out[i] = (sin(ph) * 0.85 + low * 0.55 + rum * 1.15) * exp(-dt * 1.95)
+	return _pack(out, 0.85)
+
+## 移山: deep tectonic mountain-lifting rumble over solemn temple-bell tones.
+static func _might_mountain(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.65
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var rum := 0.0; var grit := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var u := t / secs
+		ph += TAU * lerpf(42.0, 68.0, u) * inv_r
+		var x := r.randf_range(-1.0, 1.0)
+		rum = lerpf(rum, x, 0.055)
+		grit = lerpf(grit, x, 0.22)
+		var env := sin(PI * pow(u, 0.65))
+		out[i] = (sin(ph) * 0.75 + rum * 1.25 + grit * 0.18) * env
+	_mix_chime(out, 0.15, 110.0, 0.42, 1.6, 2.756)
+	return _pack(out, 0.84)
+
+## 花开顷刻: lush ascending spring pentatonic guzheng bloom & breezy petal chimes.
+static func _might_flowers() -> AudioStreamWAV:
+	var secs := 1.75
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var notes := [293.66, 329.63, 392.0, 440.0, 587.33, 659.25, 783.99, 880.0, 1174.66]
+	for k in notes.size():
+		_mix_chime(out, float(k) * 0.088, float(notes[k]), 0.46, 2.1, 2.0)
+	return _pack(out, 0.82)
+
+## 身外化身: twin echoing mirror-phase harmonic chimes splitting cleanly into an octave.
+static func _might_double() -> AudioStreamWAV:
+	var secs := 1.25
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	_mix_chime(out, 0.0, 440.0, 0.55, 2.6, 2.0)
+	_mix_chime(out, 0.12, 443.0, 0.52, 2.5, 2.0)
+	_mix_chime(out, 0.24, 659.25, 0.48, 2.4, 2.002)
+	_mix_chime(out, 0.36, 880.0, 0.58, 2.2, 2.003)
+	return _pack(out, 0.82)
+
+## 起死回生: sacred temple-bowl rebirth harmonic ascending into a radiant lotus chord.
+static func _might_return() -> AudioStreamWAV:
+	var secs := 1.80
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var chord := [[0.0, 196.0, 0.55], [0.18, 293.66, 0.55], [0.36, 392.0, 0.62], [0.54, 493.88, 0.58], [0.72, 587.33, 0.55], [0.88, 783.99, 0.52]]
+	for c_n: Array in chord:
+		_mix_chime(out, float(c_n[0]), float(c_n[1]), float(c_n[2]), 1.65, 2.002)
+	return _pack(out, 0.82)
+
+## 点石成玉: mineral crack transforming into a dazzling cascade of jade & gold chimes.
+static func _might_gold(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.40
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	for i in mini(int(0.14 * RATE), n):
+		var t := float(i) * inv_r
+		out[i] = r.randf_range(-1.0, 1.0) * 0.45 * exp(-t * 36.0)
+	var gems := [1046.5, 1318.5, 1568.0, 1760.0, 2093.0, 2349.3, 2637.0, 3136.0]
+	for k in gems.size():
+		_mix_chime(out, 0.06 + float(k) * 0.075, float(gems[k]), 0.44, 4.5, 1.498)
+	return _pack(out, 0.82)
+
+## 纵地金光: blazing high-velocity golden light streak with celestial bronze shimmer.
+static func _might_road(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.35
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var hi := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var u := t / secs
+		var sweep := 260.0 + 1320.0 * sin(PI * pow(u, 0.6))
+		ph += TAU * sweep * inv_r
+		hi = lerpf(hi, r.randf_range(-1.0, 1.0), 0.45)
+		var env := sin(PI * pow(u, 0.55))
+		out[i] = (sin(ph) * 0.52 + sin(ph * 1.5) * 0.28 + hi * 0.36) * env
+	_mix_chime(out, 0.25, 1174.66, 0.48, 3.0, 2.002)
+	return _pack(out, 0.82)
+
+## 回天返日: reverse-envelope golden temple gong swelling backward into a radiant dawn fanfare.
+static func _might_sun() -> AudioStreamWAV:
+	var secs := 1.85
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var split := int(0.85 * RATE)
+	var ph1 := 0.0; var ph2 := 0.0
+	for i in split:
+		var u := float(i) / float(split)
+		ph1 += TAU * 130.81 * inv_r
+		ph2 += TAU * 196.0 * inv_r
+		var rev := pow(u, 2.2)
+		out[i] = (sin(ph1) * 0.68 + sin(ph2) * 0.42 + sin(ph1 * 2.76) * 0.22) * rev
+	var dawn := [[0.82, 261.63, 0.62], [0.92, 329.63, 0.58], [1.02, 392.0, 0.65], [1.12, 523.25, 0.72], [1.24, 783.99, 0.52]]
+	for dn: Array in dawn:
+		_mix_chime(out, float(dn[0]), float(dn[1]), float(dn[2]), 1.9, 2.002)
+	return _pack(out, 0.84)
+
 
 
