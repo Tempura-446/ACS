@@ -163,7 +163,7 @@ static func hourly(g: Dictionary) -> void:
 	Afoot.wade(g)
 	for t: Dictionary in g.region.trips.duplicate():
 		# Behind the gate of a secret realm the hours of the valley do not pass.
-		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
+		if not g.region.trips.has(t) or t.stage in ["inside", "kept", "siege"]: continue
 		if t.stage == "roam":
 			for d: Dictionary in t.party:
 				d.hp = minf(Person.max_hp(d), d.hp + 0.4)

@@ -181,7 +181,9 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	var skin := Elements.guards(d)
 	var suits := {}  ## element to how much better we stand against it
 	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
+	var two: bool = Siege.on(g) and g.away.duel
 	for e: Dictionary in g.enemies:
+		if two and Siege.barred(g, d.id, e.id): continue
 		var el: String = e.get("el", "")
 		if not suits.has(el): suits[el] = (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4
 		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e)
@@ -193,6 +195,9 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	return foe
 
 static func fight(g: Dictionary, d: Dictionary) -> void:
+	if Siege.on(g) and Siege.shut(g) and not Siege.inside(g, d.pos):
+		if d.task.get("kind", "") != "fight": d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
+		if Siege.works(g, d): return
 	if Flags.sent(g, d): return
 	if d.task.get("kind", "") != "fight": d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
 	# Nobody changes their mind at every step: whom to go for and where to stand hold for three.
@@ -202,6 +207,9 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	if foe.is_empty():
 		var seat: Variant = Zhen.seat(Zhen.mine(g, "us", d.id), d.id)
 		foe = _pick(g, d, d.pos if seat == null else seat)
+		if foe.is_empty():
+			d.task.path = []
+			return
 		d.task.foe = foe.id
 		d.task.post = null if seat != null else Battle.post(g, d)
 	var post: Variant = d.task.post
@@ -209,6 +217,8 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	# In a formation everyone fights from their own place.
 	var fig := Zhen.mine(g, "us", d.id)
 	var own: Variant = Zhen.seat(fig, d.id)
+	# On a narrow stair not every place of a figure has ground under it.
+	if own != null and Siege.on(g) and not World.reachable(g, roundi(own.x), roundi(own.y)): own = null
 	# A place that would lie beyond the shut gate is not taken.
 	if own != null and Bastion.holds(g) and Bastion.inside(g, d.pos) and not Bastion.inside(g, own): own = null
 	# There is room for one figure at a gate. The other teams line the wall beside it.
@@ -466,8 +476,10 @@ static func _won(g: Dictionary) -> void:
 		Sects.change(g, g.raid_sect, 8, "We beat their raiders")
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, 1)
+		Campaign.raided(g, true)
 	Peers.over(g, true)
 	_schedule(g)
+	Campaign.after_raid(g)
 	Story.after(g, true)
 
 static func _schedule(g: Dictionary) -> void:
@@ -502,10 +514,13 @@ static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 	if g.raid_kind in ["rival", "siege"] and g.band.get("kind", "") != "thief":
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, -1)
+		Campaign.raided(g, false)
 	_over(g)
 	var broken: bool = robbed or Karma.broken(g)
 	if g.band.get("kind", "") == "thief": g.raiding = false
-	else: _schedule(g)
+	else:
+		_schedule(g)
+		Campaign.after_raid(g)
 	Sim.say(g, text, "info")
 	if broken and g.band.get("kind", "") != "thief": Karma.fell(g)
 	Story.after(g, false, robbed)
@@ -520,9 +535,12 @@ static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 	var picky: bool = g.hard == 2 and e.human
 	var now: float = g.time
 	var mark: int = g.battle.foe.mark if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" else -1
+	var two: bool = Siege.on(g) and g.away.duel
+	var wall := Siege.shut(g)
 	for d: Dictionary in g.disciples:
-		if d.downed: continue
+		if d.downed or two and Siege.barred(g, d.id, e.id): continue
 		var dist: float = at.distance_to(d.pos)
+		if wall and not Siege.inside(g, d.pos): dist += 30
 		# Some hunt the weakest they can see instead of the nearest.
 		if weak and dist < 16: dist = dist * 0.3 + d.hp / 12.0
 		# On Merciless, people also go for whoever their element beats.
@@ -545,7 +563,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if foe.is_empty() and g.band.get("kind", "") != "thief" and not (Aegis.up(g) and not Aegis.inside(g, e.pos)):
 		_rob(g)
 		return
-	if War.on(g) and War.waits(g, e, foe): return
+	if War.on(g) and (Siege.waits(g, e, foe) or War.waits(g, e, foe)): return
 	e.cool -= 1
 	if e.has("bleed") and int(g.time) % 8 == 0:
 		var b: Dictionary = e.bleed
@@ -587,6 +605,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	var arm := 1.4
 	var fig := Zhen.mine(g, "them", e.id) if e.aim == "people" and Battle.on(g) and not shut else {}
 	var own: Variant = Zhen.seat(fig, e.id)
+	if own != null and Siege.on(g) and not World.reachable(g, roundi(own.x), roundi(own.y)): own = null
 	if own != null:
 		to = Vector2i((own as Vector2).round())
 		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
@@ -611,7 +630,7 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
 	if own != null and e.path.is_empty() and e.pos.distance_to(own) < 2.5: return
-	if own == null and Battle.on(g) and not shut and e.aim == "people" and Battle.behind(g, e, dist): return
+	if own == null and Battle.on(g) and not shut and e.aim == "people" and not Siege.apart(g, e.id) and Battle.behind(g, e, dist): return
 	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = Bastion.path(g, e.pos, to)
 	_go(g, e)
 
@@ -847,7 +866,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	n = mini(n, [8, 9, 12][g.hard] + _crowd(g) / 6)
 	if what != "thief" and g.raids > 1: n += Heaven.more(g)
 	var band := Battle.muster(g, n) if human and what != "thief" else [n, 1.0]
-	n = band[0]
+	n = roundi(band[0] * (Campaign.press(g) if human and what != "thief" else 1.0))
 	# Clever attackers do not all run at the nearest sword.
 	var aims: Array = {"thief": ["stores"], "beast": {"Mist lynx": ["weak"], "Stone boar": ["people", "rooms"]}.get(kind, ["people"]), "rival": ["people", "stores", "people", "weak"], "siege": ["people", "rooms", "weak", "people"]}[what]
 	aims = {"purse": ["stores"], "wounded": ["weak"], "fire": ["rooms", "rooms", "people"], "relic": ["relic", "relic", "people"]}.get(plan, aims)
