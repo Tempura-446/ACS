@@ -394,7 +394,7 @@ What others do, and what we take from it:
 - **What it became**: `sim/stature.gd` holds the five forms: how many people each wants and which things of the ground plan it looks at. `ui/stature_page.gd` shows them, `Valley._pennants` and
   `Valley._draw_aloft` put them on the mountain, `ui/postcard.gd` takes the picture. A plan's place now follows the huts that stand (`Layout.seat`). Building kept the game for almost a second on a
   large map; the crossings, the ground's picture and the grid people walk on are now kept as long as the ground is the same.
-- **For Gemini**, all plain first versions: `ui/stature_art.gd` (pennants, clouds, cranes, floating rocks), pictures `art/pictures/stature/1` to `5` at 396 by 150, the frame and the seal in `Postcard._mount`.
+- **For Gemini**: done in pull request 97. It covers `ui/stature_art.gd` (pennants, clouds, cranes, floating rocks), pictures `art/pictures/stature/1` to `5` at 396 by 150, the frame and the seal in `Postcard._mount`.
 - **Not in it**: how the mountain looks at night from far away.
 
 No new systems in 2.0.
