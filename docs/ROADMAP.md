@@ -394,10 +394,21 @@ What others do, and what we take from it:
 - **What it became**: `sim/stature.gd` holds the five forms: how many people each wants and which things of the ground plan it looks at. `ui/stature_page.gd` shows them, `Valley._pennants` and
   `Valley._draw_aloft` put them on the mountain, `ui/postcard.gd` takes the picture. A plan's place now follows the huts that stand (`Layout.seat`). Building kept the game for almost a second on a
   large map; the crossings, the ground's picture and the grid people walk on are now kept as long as the ground is the same.
-- **For Gemini**, all plain first versions: `ui/stature_art.gd` (pennants, clouds, cranes, floating rocks), pictures `art/pictures/stature/1` to `5` at 396 by 150, the frame and the seal in `Postcard._mount`.
+- **For Gemini**: done in pull request 97. It covers `ui/stature_art.gd` (pennants, clouds, cranes, floating rocks), pictures `art/pictures/stature/1` to `5` at 396 by 150, the frame and the seal in `Postcard._mount`.
 - **Not in it**: how the mountain looks at night from far away.
 
 No new systems in 2.0.
+
+### 2.1, people one remembers 人物, built by Claude
+
+- **What it is**: a handful of people in a crowd of a hundred whom the player knows. `sim/origins.gd` holds the words: sixteen plain beginnings, fourteen pasts
+  with their endings, twenty-four habits, five ways to spend an hour. `sim/cast.gd` holds the rules: closeness 0 to 100, chapters at 20, 45 and 75, one every two and
+  a half days at most, never the same past twice in a house, and the book of lives. The chapters stand in `sim/tales.gd` as `past_KEY1` to `past_KEY3` and say what
+  every answer does like any other tale. `ui/cast_page.gd` shows it all. On the map `Valley._mark` puts a small red seal over whoever is close.
+- **For Gemini**: a picture for each past, `art/pictures/pasts/KEY` at 388 by 236, shown with its chapters as soon as it is there (`ash`, `groom`, `thief`, `guard`, `healer`,
+  `prince`, `twin`, `dice`, `name`, `opera`, `ferry`, `page`, `wolf`, `star`; the texts say what is in them). The seal `Valley._mark` is plain. Two people at tea, at a
+  chessboard, over wine or at a writing table have no scene of their own yet: `WorkArt` uses the bowl and the brush.
+- **Next**: power one can feel 神通.
 
 ### 1.1, choices that count 取舍, built by Claude
 

@@ -25,7 +25,7 @@ static func act(g: Dictionary, d: Dictionary) -> String:
 	match t.kind:
 		"gather": return {"tree": "chop", "boulder": "mine", "crystal": "gem"}.get(Crowd.node(g, t.node).get("kind", "tree"), "chop")
 		"farm": return "reap" if Brain.room(g, t.room).get("growth", -1.0) >= 1 else "hoe"
-		"hand": return {"heal": "heal", "spar": "sword"}.get(t.hand, "talk")
+		"hand": return {"heal": "heal", "spar": "sword", "brush": "write", "tea": "bowl", "wine": "bowl"}.get(t.hand, "talk")
 	# Whoever is taught does it, and the teacher stands by and talks.
 	if t.kind == "teach" and not t.get("lead", true): return "sword"
 	return ACTS.get(t.kind, "")

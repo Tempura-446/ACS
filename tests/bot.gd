@@ -54,6 +54,11 @@ func run(t: Object, seeds: Array) -> void:
 				var open_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
 				Events.choose(g, open_[0] if open_ and (open_[0] == 0 or not open_.has(Events.view(g).options.size() - 1)) else Events.view(g).options.size() - 1)
 			if g.won and not marks.has("won"): marks.won = snappedf(g.time / float(Data.DAY), 0.1)
+			# An hour with whoever is closest, and with somebody new, as a player who likes people would.
+			if int(g.time) % Data.DAY == 10 * Data.HOUR and not g.event:
+				var near: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return g.disciples.has(d) and Cast.has_past(d) and not Cast.of(g, d).end)
+				near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Cast.trust(g, a) > Cast.trust(g, b))
+				if near: for k: String in [Cast.of(g, near[0]).love, "walk"]: if Cast.spend(g, k, near[0]): break
 			if g.gate and int(g.time) % 40 == 0:
 				var line: Array = g.gate.people.duplicate()
 				line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Admission.worth(a) > Admission.worth(b))
@@ -104,6 +109,7 @@ func run(t: Object, seeds: Array) -> void:
 		var ids: Array = g.told.keys()
 		ids.sort_custom(func(a: String, b: String) -> bool: return g.told[a] > g.told[b])
 		print("  tales %d, %d kinds: %s" % [g.told.values().reduce(func(a: int, b: int) -> int: return a + b, 0), ids.size(), ", ".join(ids.map(func(k: String) -> String: return "%s %d" % [k, g.told[k]]))])
+		print("  pasts told %s, ended %s, lives %d" % [g.cast.told.keys(), Person.everyone(g).map(func(d: Dictionary) -> String: return d.get("inner", {}).get("end", "")).filter(func(x: String) -> bool: return x != ""), g.cast.book.size()])
 		print("  fairs %d fame %d name %d hearts %s kids %d mine %d risen %d decree %s cup %s people %d power %s" % [g.fairs, g.fame, Fairs.name_of(g), g.me.hearts.map(func(h: Dictionary) -> Array: return [h.state, int(h.bond)]), g.children.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.get("mine", false)).size(), g.risen, g.decree, g.cup, g.disciples.size(), g.sects.values().map(func(x: Dictionary) -> int: return x.power)])
 		print("  worked: recipes %d pills %d cores %s star %d flames %d marked %d sick %d simples %d" % [g.book.size(), g.elixirs.size(), g.cores, g.star, g.flames.size(), g.struck, g.disciples.filter(func(d: Dictionary) -> bool: return d.get("toxin", 0.0) > 65).size(), g.simples.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
 		print("  charts found %d now %s known %s scraps %d jade %d sand %d tries %s missing %s" % [g.charts.found, g.charts.now, g.charts.known.map(func(c: Dictionary) -> String: return "%s%d%s" % [c.kind, Charts.tier(c), "*" if c.drawn else ""]), g.charts.scraps, g.charts.jade, g.charts.sand, g.charts.tries, g.charts.known.filter(func(c: Dictionary) -> bool: return not c.drawn).map(func(c: Dictionary) -> String: return "%s[%s]" % [Charts.lay_problem(g, c), ",".join(Charts.wants(g, c).filter(func(x: Array) -> bool: return x[1] > x[2]).map(func(x: Array) -> String: return x[0]))])])

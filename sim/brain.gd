@@ -18,7 +18,7 @@ const DOING := {
 static func describe(d: Dictionary, g := {}) -> String:
 	if d.downed: return "Down, recovering"
 	if d.task.is_empty(): return "Thinking"
-	var doing: String = Myself.HANDS[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
+	var doing: String = (Origins.TIME if Origins.TIME.has(d.task.hand) else Myself.HANDS)[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
 	if "%s" in doing: doing = doing % _whom(g, d.task.with)
 	if d.task.kind == "visit": doing = "Visiting %s" % World.called(d.task.wonder).to_lower()
@@ -357,6 +357,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"hand":
+			if Origins.TIME.has(t.hand) and not Cast.sit(g, d, t): return
 			t.left -= 1
 			if t.left <= 0:
 				var o := Person.find(g, t.with)

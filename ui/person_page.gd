@@ -8,7 +8,7 @@ var g: Dictionary:
 var said := {}  ## person id to the last thing they answered
 
 func sig(d: Dictionary) -> Array:
-	return [int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.lesser, d.layers.values().map(func(v: float) -> int: return int(v)), d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
+	return [h.cast.sig(d), int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.lesser, d.layers.values().map(func(v: float) -> int: return int(v)), d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
 
 # --- talking ---
 
@@ -24,6 +24,7 @@ func talk(d: Dictionary) -> void:
 		b.disabled = not Lives.can_say(g, d, w)
 		say.append(b)
 	body.add_child(h.flow(say))
+	h.cast.company(d)
 	h.self_.hands(d)
 	body.add_child(h.section(Lives.loyal_text(d)))
 	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))

@@ -1270,6 +1270,7 @@ func _falling(dt: float) -> void:
 func _effect(x: Dictionary) -> void:
 	match x.kind:
 		"fell": _fell(x)
+		"mutter": speak(x.who, x.text)
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
@@ -1450,6 +1451,13 @@ func _draw_ambient() -> void:
 			ambient.draw_rect(Rect2(Vector2(x, y), sz), col)
 	ambient.draw_set_transform(Vector2.ZERO)
 
+## A small red seal over the heads of those the master keeps close.
+func _mark(at: Vector2) -> void:
+	var r := PackedVector2Array([at + Vector2(0, -6), at + Vector2(5, 0), at + Vector2(0, 6), at + Vector2(-5, 0)])
+	over.draw_colored_polygon(r, Look.CINNABAR)
+	r.append(r[0])
+	over.draw_polyline(r, Look.GOLD, 1.5, true)
+
 func _label(at: Vector2, text: String, size: int, color: Color) -> void:
 	text = Zh.of(text)
 	var font := ThemeDB.fallback_font if not is_inside_tree() else (preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font)
@@ -1625,7 +1633,9 @@ func _draw_over() -> void:
 			var pts := PackedVector2Array()
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
-		if every or d.rank > 0 or d.id == selected or d.downed: _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) else Look.TEXT)
+		var dear := Cast.close(g, d)
+		if every or d.rank > 0 or d.id == selected or d.downed or dear: _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) or dear else Look.TEXT)
+		if dear and d.task.get("kind", "") != "sleep": _mark(p + Vector2(0, -72))
 		if g.enemies and d.task.get("kind", "") == "fight": _seal(p + Vector2(-23, -64), Elements.strikes(d))
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
 	for e: Dictionary in g.enemies:

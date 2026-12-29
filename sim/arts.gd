@@ -169,6 +169,7 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	add.call(Golden.sums(d))
 	add.call(Zodiac.sums(g, d))
 	add.call(Lineage.sums(d))
+	add.call(Cast.sums(d))
 	add.call(Essence.sums(g))
 	add.call(Tenets.sums(g))
 	add.call(Concord.sums(g, d))
