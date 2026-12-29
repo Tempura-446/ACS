@@ -120,6 +120,7 @@ static func _hour(g: Dictionary) -> void:
 			g.stock.spirit -= n
 			g.stock.stone += n
 			Sim.say(g, "%d of our spirit stones were ordinary stones again this morning." % n, "bad")
+	if g.enemies.is_empty() and not g.raiding and not War.on(g): over(g)  # however the fight came to an end
 	var them: Array = g.disciples.filter(ripe)
 	if them.is_empty() or holders(g).size() >= most(g): return
 	if not m.next: m.next = g.time + int(Rng.between(g, 1.0, 2.5) * Data.DAY)
