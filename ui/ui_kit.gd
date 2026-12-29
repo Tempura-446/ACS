@@ -17,7 +17,7 @@ const ROOM_CAT := {
 
 ## Computes actionable badge counts per bottom-nav tab so no tab displays a phantom alert.
 static func nav_counts(g: Dictionary) -> Dictionary:
-	var out := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0}
+	var out := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0, "desk": 0}
 	if g.is_empty(): return out
 	var people_keys := {}
 	var world_keys := {}
@@ -51,6 +51,7 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 	for t: Dictionary in g.get("region", {}).get("trips", []):
 		if str(t.get("stage", "")) == "lost":
 			world_keys["trip%d" % int(t.get("id", 0))] = true
+	out.desk = g.tray.list.size() + g.deeds.luck.size() if g.has("tray") and g.has("deeds") else 0
 	out.people = people_keys.size()
 	out.world = world_keys.size()
 	return out

@@ -49,6 +49,7 @@ func run(t: Object, seeds: Array) -> void:
 				t.ok(false, "the bot does not get stuck")
 				break
 			for x: Dictionary in g.fx: if x.kind == "joint": struck[int(x.foe)] += 1
+			if g.deeds.luck: Deeds.take(g, int(g.time / Data.DAY) % 3)
 			# Over breakfast the letters are read, one after another.
 			if g.tray.list and not g.event and int(g.time) % Data.DAY >= 8 * Data.HOUR and int(g.time) % Data.DAY < 10 * Data.HOUR and not g.trib and not g.bout and not g.enemies and Tray.open(g, g.tray.list[0]): g.event.read = true
 			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
@@ -128,6 +129,7 @@ func run(t: Object, seeds: Array) -> void:
 			while g.bout:
 				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
 				Cup.close(g)
+		if OS.has_environment("ASKS"): print("DEEDS %d %s\n   days %s" % [g.deeds.done, g.deeds.boons, g.deeds.book.map(func(x: Array) -> String: return "%d:%s%d" % [x[2], x[0], x[1]])])
 		if OS.has_environment("ASKS"): print("ASKS %s\nWEEKS %s" % [asks_, weeks])
 		if OS.has_environment("LOG"):
 			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])

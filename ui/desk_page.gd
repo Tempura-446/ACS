@@ -7,48 +7,91 @@ var g: Dictionary:
 	get: return h.g
 var tab := "Today"
 
-func show(at := "Today") -> void:
+const TABS := ["Today", "Letters", "Pages", "Orders", "Chronicle"]
+
+func show(at := "") -> void:
 	g.report.show = false
-	tab = at
-	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.karma, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0), Steward.unread(g)]), _body)
+	if at == "To read": at = "Today"
+	tab = at if at else ("Letters" if g.tray.list else "Today")
+	if h.sheet.visible and h._sheet_kind == "desk":
+		h._rebuild(h._sheet_sig.call())
+		h._scroll_top()
+		return
+	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), _key, _body, [], show_again)
+
+## Coming back from a page finds the desk as it was left.
+func show_again() -> void: show(tab)
+
+func toggle() -> void:
+	if not h._toggle("desk"): show()
+
+## What the open tab looks like. Only what stands on it, so that a list one is reading does not start again from the top.
+func _key() -> String:
+	var all := [tab, g.standing, g.karma, g.tray.list.size(), g.tray.stop, g.tray.help, g.tray.trust]
+	match tab:
+		"Today": all += [Steward.asks(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
+		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
+		"Pages": all = [tab, g.index.pins, g.index.fresh, h.index.group]
+		"Chronicle": all = [tab, g.log_n, h._log_important]
+	return str(all)
 
 func _body() -> void:
-	var tabs := ["Today", "Standing orders"]
-	if Steward.unread(g) or tab == "To read": tabs.append("To read")
-	h.body.add_child(h.tabs(tabs, tab, func(t: String) -> void: tab = t))
-	if tab == "Today": _today()
-	elif tab == "To read": _reading()
-	else: _orders()
+	h.pinned.add_child(h.tabs(TABS, tab, func(t: String) -> void: tab = t))
+	match tab:
+		"Today": _today()
+		"Letters": _letters()
+		"Pages": h.index.into(h.body)
+		"Orders": _orders()
+		"Chronicle": h.log_into(h.pinned, h.body)
+
+# --- letters ---
+
+func _letters() -> void:
+	if g.tray.list.is_empty(): h.body.add_child(h.lab("No letters. What can wait is laid here instead of stopping the day.", 17, Look.MUTED))
+	var by := Tray.elder(g)
+	for x: Dictionary in g.tray.list:
+		var who := Person.any(g, x.e.get("who", -1))
+		var face: Dictionary = x.e.get("face", x.e.get("recruit", who))
+		var note: String = Tray.KINDS[x.kind][0]
+		var words := h.col([h.lab(x.title, 19, Look.TEXT, true), h.lab(note + (", and only you can answer" if x.heavy and not g.tray.trust else ""), 16, Look.GOLD if x.heavy else Look.MUTED), h.live(h.lab("", 16, Look.MUTED), "text", func() -> String: return Tray.when(g, x))], 0)
+		h.body.add_child(h._card(h.row(([Portrait.make(face, 56)] if face else []) + [words], 10), _open.bind(x)))
+	if by.is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
+	elif by and g.tray.list: h.body.add_child(h.lab("%s will answer the light ones if you do not." % Lives.short(by), 16, Look.MUTED) if g.tray.help else h.lab("%s waits for you to answer." % Lives.short(by), 16, Look.MUTED))
+	if g.tray.done.is_empty(): return
+	h.body.add_child(h.section("Answered for you"))
+	h.hint("judge", "Tell them what you think of it. They remember, and the next time they lean your way a little more.")
+	for x: Dictionary in g.tray.done.slice(0, 6):
+		var d := Person.any(g, x.who)
+		if d.is_empty(): continue
+		var words := h.col([h.lab(x.title, 18, Look.TEXT, true), h.lab(x.how + ".", 17), h.lab(Tray.why(g, x), 16, Look.MUTED)], 0)
+		h.body.add_child(h.row([Portrait.make(d, 48), words], 10))
+		if x.said: h.body.add_child(h.lab("You told them it was well judged." if x.said > 0 else "You told them you would have done otherwise.", 16, Look.tone("good" if x.said > 0 else "bad")))
+		elif Person.find(g, x.who): h.body.add_child(h.flow([h.btn("Well judged", _judge.bind(x, true)), h.btn("I would have done otherwise", _judge.bind(x, false))]))
+
+func _open(x: Dictionary) -> void:
+	h.main.sfx.play("tap")
+	if not Tray.open(g, x): h.toast("%s. Time has settled it before you could." % x.title, "info")
+
+func _judge(x: Dictionary, good: bool) -> void:
+	Tray.judge(g, x, good)
+	h.main.sfx.play("good" if good else "tap")
+	h.main.save()
 
 ## What has turned up lately and can be read about in one's own time.
 func _reading() -> void:
 	var list := Steward.unread(g)
-	if list.is_empty(): h.body.add_child(h.lab("You have read everything.", 17, Look.MUTED))
 	for id: String in list: h.body.add_child(h.btn(Steward.LESSONS[id][0], func() -> void: teach(id)))
 	if list.size() > 1: h.body.add_child(h.btn("Put it all away", func() -> void:
 		for id: String in list: Steward.learned(g, id)))
 
 func _today() -> void:
 	h.campaign.news(h.body)
+	_luck()
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.sign_text(g) + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
 	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), h.btn("Wait for news", _wait)]))
-	if Demonic.stirring(g): h.body.add_child(h.btn("Whispers", h.dark.show))
-	if g.tablets or g.jars or Husk.astir(g): h.body.add_child(h.btn("Ancestral hall", h.soul.show))
-	if Faith.villages(g): h.body.add_child(h.btn("Incense 香火", h.faith.show))
-	if Outer.open(g): h.body.add_child(h.btn("The outer court 外院", h.outer.show))
-	if Roam.on(g): h.body.add_child(h.btn("Our own journey 云游", h.roam.show))
-	if g.cell: h.body.add_child(h.btn("Prisoners", h.cell.show))
-	_karma()
-	_quest()
-	_story()
-	h.body.add_child(h.section("The year 四时"))
-	h.body.add_child(h.live(h.lab("", 16), "text", func() -> String: return Year.text(g)))
-	var soon := Year.next(g)
-	if soon: h.body.add_child(h.lab(("%s, today. %s." % [Year.LIST[soon.id].name, Year.LIST[soon.id].soon]) if soon.days == 0 else "%s in %d days. %s." % [Year.LIST[soon.id].name, soon.days, Year.LIST[soon.id].soon], 16, Look.GOLD))
-	var wood := Foresight.winter_need(g)
-	if wood: h.body.add_child(h.lab("The stoves will still burn about %d timber this winter. We have %d." % [wood, g.stock.wood], 16, Look.tone("bad") if g.stock.wood < wood else Look.MUTED))
+	if g.index.pins: h.body.add_child(h.index.shortcuts())
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.asks(g)
@@ -69,6 +112,16 @@ func _today() -> void:
 		var words := h.lab(a.text, 18, Look.TEXT, true)
 		var who := Person.find(g, a.to) if a.to >= 0 else {}
 		h.body.add_child(h.col([h.row([Portrait.make(who, 48), words], 10) if who else words, h.flow(buttons)], 6))
+	_deeds()
+	_quest()
+	_story()
+	_karma()
+	h.body.add_child(h.section("The year 四时"))
+	h.body.add_child(h.live(h.lab("", 16), "text", func() -> String: return Year.text(g)))
+	var soon := Year.next(g)
+	if soon: h.body.add_child(h.lab(("%s, today. %s." % [Year.LIST[soon.id].name, Year.LIST[soon.id].soon]) if soon.days == 0 else "%s in %d days. %s." % [Year.LIST[soon.id].name, soon.days, Year.LIST[soon.id].soon], 16, Look.GOLD))
+	var wood := Foresight.winter_need(g)
+	if wood: h.body.add_child(h.lab("The stoves will still burn about %d timber this winter. We have %d." % [wood, g.stock.wood], 16, Look.tone("bad") if g.stock.wood < wood else Look.MUTED))
 	var did := Steward.did(g)
 	if did:
 		h.body.add_child(h.section("Settled without you"))
@@ -77,6 +130,33 @@ func _today() -> void:
 	if g.report.get("news", []):
 		h.body.add_child(h.section("Since yesterday"))
 		for l: Dictionary in g.report.news: h.body.add_child(h.lab(l.text, 16, Look.tone(l.tone)))
+	if Steward.unread(g):
+		h.body.add_child(h.section("Worth reading"))
+		_reading()
+
+## A stroke of fortune: one of three.
+func _luck() -> void:
+	if g.deeds.luck.is_empty(): return
+	h.body.add_child(h.section("A stroke of fortune 机缘"))
+	h.hint("luck", "Take one of them. The other two were never there.")
+	for i: int in g.deeds.luck[0].size():
+		var k: String = g.deeds.luck[0][i]
+		h.body.add_child(h._card(h.col([h.lab(Deeds.BOONS[k][0], 19, Look.GOLD, true), h.lab(Deeds.boon_text(g, k) + ".", 16)], 0), func() -> void:
+			if Deeds.take(g, i): h.main.sfx.play("gong", 1.1, -6)
+			h.main.save()))
+
+## What the sect could do next: three small things, each with its bar.
+func _deeds() -> void:
+	if g.deeds.now.is_empty(): return
+	h.body.add_child(h.section("Within reach 近功"))
+	h.hint("deeds", "Small things that are nearly done. Each brings a gift, and every fourth a stroke of fortune.")
+	for k: String in g.deeds.now:
+		if Deeds.need(g, k) == 0: continue
+		h.body.add_child(h._card(h.col([h.row([h.lab(Deeds.LIST[k][0], 18, Look.TEXT, true), h.live(h.lab("", 17, Look.GOLD, true, false), "text", func() -> String: return "%d of %d" % [mini(Deeds.have(g, k), Deeds.need(g, k)), Deeds.need(g, k)])]),
+			h.lab(Deeds.text(g, k) + ". " + Zh.of("Gift: %s." % Sim.cost_text(Deeds.gift(g, k))), 16, Look.MUTED), h.bar(func() -> float: return Deeds.share(g, k), Look.GOLD, 8)], 3), h._to.bind(Deeds.where(k))))
+	h.body.add_child(h.lab("%d done so far. %d more until the next stroke of fortune." % [g.deeds.done, Deeds.EVERY - g.deeds.done % Deeds.EVERY], 16, Look.MUTED))
+	var kept: Array = g.deeds.boons.keys().filter(func(k: String) -> bool: return k in Deeds.KEPT)
+	for k: String in kept: h.body.add_child(h.lab("%s: %d%%" % [Deeds.BOONS[k][0], absi(roundi((Deeds.mod(g, k) - 1) * 100))], 16, Look.tone("good")))
 
 ## Who is coming, in elements: who should meet them, who should not, and what in the stores would help.
 func _coming(el: String) -> void:
@@ -145,6 +225,19 @@ func _pick() -> void:
 			h.close_modal()
 			h.main.save()))
 
+## Which questions may stop the day, and what whoever keeps the desk may answer.
+func _may_stop() -> void:
+	h.body.add_child(h.section("What may stop the day"))
+	h.hint("stop", "What is switched off waits as a letter for up to two days. Attacks, storms, visitors with a sword and whatever you began yourself always come at once.")
+	for k: String in Tray.KINDS:
+		var on: bool = g.tray.stop.get(k, false) or not g.tray.on
+		h.body.add_child(h.row([h.col([h.lab(Tray.KINDS[k][0], 17, Look.TEXT, true), h.lab(Tray.KINDS[k][1], 16, Look.MUTED)], 0), h.chip("Stops the day" if on else "Waits", on, func() -> void:
+			g.tray.on = true
+			g.tray.stop[k] = not on)], 10))
+	if Steward.aide(g).is_empty(): return
+	for x: Array in [["help", "They answer light letters", "After ten hours, if you have not. They answer as the person they are."], ["trust", "They answer weighty letters too", "Then very little will ever wait for you, for better or worse."]]:
+		h.body.add_child(h.row([h.col([h.lab(x[1], 17, Look.TEXT, true), h.lab(x[2], 16, Look.MUTED)], 0), h.chip("On" if g.tray[x[0]] else "Off", g.tray[x[0]], func() -> void: g.tray[x[0]] = not g.tray[x[0]])], 10))
+
 func _orders() -> void:
 	h.body.add_child(h.section("Who keeps the desk 掌案"))
 	var who := Person.find(g, g.standing.aide) if g.standing.aide >= 0 else {}
@@ -153,6 +246,7 @@ func _orders() -> void:
 		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: g.standing.aide = -1)]))
 	elif Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	else: h.body.add_child(h.lab("Nobody here has begun to cultivate yet.", 16, Look.MUTED))
+	_may_stop()
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
 	for k: String in Steward.STANDING:
 		h.body.add_child(h.row([h.col([h.lab(Steward.STANDING[k][0], 17, Look.TEXT, true), h.lab(Steward.STANDING[k][1], 16, Look.MUTED)], 0), h.chip("On" if g.standing[k] else "Off", g.standing[k], func() -> void: g.standing[k] = not g.standing[k])]))

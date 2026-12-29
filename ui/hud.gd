@@ -74,6 +74,7 @@ var stores := StoresPage.new()
 var halls := HallsPage.new()
 var me := MasterPage.new()
 var desk := DeskPage.new()
+var index := IndexPage.new()
 var peak := PeakPage.new()
 var battle := BattlePage.new()
 var updates := UpdatePage.new()
@@ -257,7 +258,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -283,6 +284,7 @@ func _build_map_bar() -> void:
 		c.queue_free()
 	var specs: Array = [
 		["sight", "Qi sight", toggle_sight],
+		["find", "Look for something", func() -> void: desk.show("Pages")],
 		["home", "Center on sect", func() -> void: main.center_sect()],
 		["zoom_in", "Zoom in", func() -> void: main.zoom_step(1.25)],
 		["zoom_out", "Zoom out", func() -> void: main.zoom_step(0.8)]]
@@ -300,6 +302,7 @@ func _build_map_bar() -> void:
 		var ic := Icon.make(kind, 22)
 		ic.position = Vector2(11, 11)
 		b.add_child(ic)
+		if kind == "find": live(ic, "modulate", func() -> Color: return Look.GOLD if not g.is_empty() and g.index.fresh else Look.TEXT)
 		if kind == "sight":
 			b.toggle_mode = true
 			live(b, "button_pressed", func() -> bool: return main.valley.want_sight)
@@ -495,6 +498,9 @@ func _build_top() -> void:
 			c.add_child(b)
 		# While a goal only wants waiting there is something to lay out.
 		var plan_ := Stature.hint(g) if Goals.waits(step) else {}
+		if not plan_ and Goals.waits(step):
+			var k := Deeds.nearest(g)
+			if k: plan_ = {"k": k, "text": Deeds.text(g, k), "to": Deeds.where(k)}
 		if plan_:
 			var pl := lab("Meanwhile: %s." % Zh.of(plan_.text), 16)
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -524,7 +530,7 @@ func _build_top() -> void:
 	_layout.call_deferred()
 
 func _step_sig(step: Dictionary) -> String:
-	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", "") if Goals.waits(step) else "")
+	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", Deeds.nearest(g)) if Goals.waits(step) else "")
 
 ## Opens whatever a goal's next step is done with.
 func _to(where: String) -> void:
@@ -547,6 +553,10 @@ func _to(where: String) -> void:
 		"paint": start_paint(what)
 		"page":
 			match what:
+				"build": show_build()
+				"beasts": beasts.show()
+				"teach": lecture.show()
+				"faith": faith.show()
 				"roads": roads.show()
 				"courts": precinct.show()
 				"plan": plan.show()
@@ -571,7 +581,7 @@ func _build_nav() -> void:
 	var h := row([], 2)
 	_tabs_shown = _tabs_open()
 	_nav_counts = UiKit.nav_counts(g)
-	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["log", "Chronicle", show_log]]:
+	for item: Array in [["build", "Build", show_build], ["people", "Disciples", show_people], ["board", "Missions", board.show], ["world", "World", show_world], ["stores", "Stores", stores.show], ["desk", "Desk", desk.toggle]]:
 		if not item[0] in _tabs_shown: continue
 		var kind: String = item[0]
 		var b := Button.new()
@@ -588,10 +598,10 @@ func _build_nav() -> void:
 		icon_slot.custom_minimum_size = Vector2(40, 26)
 		icon_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ic := Icon.make(kind, 26)
+		var ic := Icon.make("log" if kind == "desk" else kind, 26)
 		ic.position = Vector2(7, 0)
 		icon_slot.add_child(ic)
-		if kind in ["build", "people", "board", "world", "stores"]:
+		if kind in ["build", "people", "board", "world", "stores", "desk"]:
 			var badge := UiKit.badge_pill(_nav_counts.get(kind, 0))
 			badge.position = Vector2(24, -4)
 			icon_slot.add_child(badge)
@@ -606,7 +616,7 @@ func _build_nav() -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(c)
 		live(c, "modulate", func() -> Color:
-			if sheet.visible and _sheet_kind == kind: return Look.GOLD
+			if sheet.visible and (_sheet_kind == kind or kind == "desk" and _sheet_kind == "log"): return Look.GOLD
 			# A page that has just opened glows until someone looks at it.
 			if g.hints.get("nav_" + kind, 0) < 0: return Color.WHITE.lerp(Look.GOLD, 0.5 + 0.5 * sin(Time.get_ticks_msec() / 260.0))
 			return Color.WHITE)
@@ -619,7 +629,7 @@ func _tabs_open() -> Array:
 	if Halls.open(g) or g.board: out.append("board")
 	if Region.open(g): out.append("world")
 	if g.goal >= 1: out.append("stores")
-	return out + ["log"]
+	return out + ["desk"]
 
 func toggle_sight() -> void:
 	main.valley.want_sight = not main.valley.want_sight
@@ -864,6 +874,7 @@ func _fit_title(head: Label, name: String, room: float) -> void:
 
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
 	Guard.mark("page " + kind)
+	Index.looked(g, kind)
 	cancel_place()
 	if draft.on:
 		# A list of the drawing board takes the board's place. Any other page puts the drawing away.
@@ -1045,40 +1056,27 @@ func show_build() -> void:
 		pinned.add_child(cat_flow)
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
-			if StaturePage.open(g): body.add_child(_card(col([lab("Forms of the sect 宗门五境", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
-			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门布局图", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
-			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
-			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
+			if StaturePage.open(g) and Index.known(g, "stature"): body.add_child(_card(col([lab("Forms of the sect 宗门五境", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
+			if Layout.open(g) and Index.known(g, "plan"): body.add_child(_card(col([lab("The plan of the sect 宗门布局图", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if Draft.open(g) and Index.known(g, "draft"): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
+			if g.goal > 0 and Index.known(g, "courts"): body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
-			if QiPage.open(g): body.add_child(_card(col([lab("Feng shui of the mountain 风水大局", 19, Look.GOLD, true), lab("See where the Qi rises, which doors it reaches, and what keeps it out.", 16, Look.MUTED)], 2), qi.show))
-			if CommonsPage.open(g): body.add_child(_card(col([lab("Life on the mountain 人间烟火", 19, Look.GOLD, true), lab("Where people practise and sit, and what visitors say about us.", 16, Look.MUTED)], 2), commons.show))
-			if BastionPage.open(g): body.add_child(_card(col([lab("Defence 山门防务", 19, Look.GOLD, true), lab("A wall round the mountain, gates that hold, towers that see, and a last court.", 16, Look.MUTED)], 2), bastion.show))
+			if QiPage.open(g) and Index.known(g, "qi"): body.add_child(_card(col([lab("Feng shui of the mountain 风水大局", 19, Look.GOLD, true), lab("See where the Qi rises, which doors it reaches, and what keeps it out.", 16, Look.MUTED)], 2), qi.show))
+			if CommonsPage.open(g) and Index.known(g, "commons"): body.add_child(_card(col([lab("Life on the mountain 人间烟火", 19, Look.GOLD, true), lab("Where people practise and sit, and what visitors say about us.", 16, Look.MUTED)], 2), commons.show))
+			if BastionPage.open(g) and Index.known(g, "bastion"): body.add_child(_card(col([lab("Defence 山门防务", 19, Look.GOLD, true), lab("A wall round the mountain, gates that hold, towers that see, and a last court.", 16, Look.MUTED)], 2), bastion.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
-			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
-			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
+			if Flags.open(g) and Index.known(g, "flags"): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
+			if Aegis.open(g) and Index.known(g, "aegis"): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
 		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
 		if _build_cat == "All":
-			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
-			if StaturePage.open(g): quick.append(btn("Forms of the sect", stature.show))
-			if Layout.open(g): quick.append(btn("The plan of the sect", plan.show))
-			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
-			if g.goal > 0: quick.append(btn("Courts", precinct.show))
-			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
-			if QiPage.open(g): quick.append(btn("Feng shui of the mountain", qi.show))
-			if CommonsPage.open(g): quick.append(btn("Life on the mountain", commons.show))
-			if BastionPage.open(g): quick.append(btn("Defence", bastion.show))
-			if g.goal >= 3: quick.append(btn("Goods on the way", goods.show))
-			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
-			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
-			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
-			for qb: Button in quick:
-				qb.add_theme_font_size_override("font_size", 15)
-			var qf := flow(quick)
-			qf.add_theme_constant_override("h_separation", 6)
-			qf.add_theme_constant_override("v_separation", 6)
-			body.add_child(qf)
+			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
+			# What has just turned up for the land stands here until somebody has looked at it. The rest is a page away.
+			for k: String in g.index.fresh: if Index.LIST[k][1] == "land": quick.append(btn(IndexPage.plain(k), index.open.bind(k), true))
+			quick.append(btn("Everything for the land", func() -> void: _to_grounds()))
+			for qb: Button in quick: qb.add_theme_font_size_override("font_size", 15)
+			body.add_child(flow(quick))
 		for type: String in Data.ROOMS:
 			if not UiKit.room_matches_category(type, _build_cat): continue
 			var def: Dictionary = Data.ROOMS[type]
@@ -1093,6 +1091,11 @@ func show_build() -> void:
 				_rebuild(_sheet_sig.call())))
 			if _locked_open:
 				body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
+
+func _to_grounds() -> void:
+	_build_cat = "Grounds"
+	_rebuild(_sheet_sig.call())
+	_scroll_top()
 
 func _toggle(kind: String) -> bool:
 	if not _suppress_push and sheet.visible and _sheet_kind == kind:
@@ -1525,37 +1528,33 @@ func _stepper(icon: String, name: String, note: String, dict: Dictionary, key: S
 	return r
 
 func show_log() -> void:
-	if _toggle("log"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, _log_important, Zh.on]), func() -> void:
-		var spacer := Control.new()
-		spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var set_btn := btn("Settings", func() -> void: show_settings(true))
-		set_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
-		pinned.add_child(row([
-			chip("All", not _log_important, func() -> void:
-				_log_important = false
-				_rebuild(_sheet_sig.call())
-				_scroll_top()),
-			chip("Important", _log_important, func() -> void:
-				_log_important = true
-				_rebuild(_sheet_sig.call())
-				_scroll_top()),
-			spacer,
-			set_btn], 6))
-		var lines: Array = g.log.duplicate()
-		lines.reverse()
-		if _log_important:
-			lines = lines.filter(func(l: Dictionary) -> bool: return str(l.get("tone", "info")) != "info")
-		if lines.is_empty():
-			body.add_child(lab("No important entries yet.", 17, Look.MUTED))
-			return
-		var day := -1
-		for l: Dictionary in lines.slice(0, 60):
-			var on := int(l.t / Data.DAY) + 1
-			if on != day: body.add_child(section("Day %d" % on))
-			day = on
-			body.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT)))
+	_open_sheet("log", "Chronicle", func() -> String: return str([g.log_n, _log_important, Zh.on]), func() -> void: log_into(pinned, body))
+
+## The chronicle, on a page of its own or on the desk.
+func log_into(head: VBoxContainer, v: VBoxContainer) -> void:
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var set_btn := btn("Settings", func() -> void: show_settings(true))
+	set_btn.size_flags_horizontal = Control.SIZE_SHRINK_END
+	var pick := func(important: bool) -> void:
+		_log_important = important
+		_rebuild(_sheet_sig.call())
+		_scroll_top()
+	head.add_child(row([chip("All", not _log_important, pick.bind(false)), chip("Important", _log_important, pick.bind(true)), spacer, set_btn], 6))
+	var lines: Array = g.log.duplicate()
+	lines.reverse()
+	if _log_important:
+		lines = lines.filter(func(l: Dictionary) -> bool: return str(l.get("tone", "info")) != "info")
+	if lines.is_empty():
+		v.add_child(lab("No important entries yet.", 17, Look.MUTED))
+		return
+	var day := -1
+	for l: Dictionary in lines.slice(0, 60):
+		var on := int(l.t / Data.DAY) + 1
+		if on != day: v.add_child(section("Day %d" % on))
+		day = on
+		v.add_child(lab(l.text, 17, Look.tone(l.tone) if l.tone != "info" else Look.TEXT))
 
 func _feel(word: String) -> void:
 	_mood_word = word
@@ -2444,6 +2443,16 @@ func _show_event() -> void:
 			close_modal())
 		if not o[2]: card.modulate.a = 0.6
 		v.add_child(card)
+	# What need not be answered this minute can go back on the desk, or to whoever keeps it.
+	if Tray.may(g):
+		var by := Tray.elder(g)
+		v.add_child(flow([btn("Leave it on the desk", func() -> void:
+			Tray.lay(g)
+			close_modal()
+			main.save())] + ([btn("Let %s answer" % Lives.short(by), func() -> void:
+			Tray.answer(g, by)
+			close_modal()
+			main.save())] if by else [])))
 
 func _show_trib() -> void:
 	var t: Dictionary = g.trib

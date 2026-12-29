@@ -3,7 +3,7 @@ extends Control
 ## Small drawn pictograms. All are designed on a 24x24 grid.
 
 const KINDS := [
-	"up", "down", "wood", "stone", "rice", "meals", "herbs", "spirit", "ore", "hide",
+	"find", "up", "down", "wood", "stone", "rice", "meals", "herbs", "spirit", "ore", "hide",
 	"build", "people", "world", "stores", "qi", "log", "board", "sight",
 	"pause", "play1", "play2", "play3", "close", "gear",
 	"back", "prev", "next", "chevron", "home", "zoom_in", "zoom_out",
@@ -36,6 +36,10 @@ func _draw() -> void:
 	var ink := Color(Look.INK, 0.72 * c.a)
 	var cut := Color(Look.LACQUER, 0.92 * c.a)
 	match kind:
+		"find":
+			draw_arc(Vector2(10.4, 10.4), 5.6, 0, TAU, 28, ink, 4.2, true)
+			draw_arc(Vector2(10.4, 10.4), 5.6, 0, TAU, 28, c, 2.4, true)
+			_bevel_line(Vector2(14.6, 14.6), Vector2(19.4, 19.4), 2.8, c, hi, ink)
 		"up":
 			_chevron(Vector2(12, 8.2), Vector2(5.2, 15.2), Vector2(18.8, 15.2), 2.5, c, hi, ink)
 		"down":
