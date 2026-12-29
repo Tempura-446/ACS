@@ -13584,3 +13584,21 @@ func test_picture_takes_everything_in() -> void:
 	var box := Postcard.frame(g)
 	for r: Dictionary in g.rooms: ok(box.has_point(Art.iso(Vector2(r.x, r.y))) and box.has_point(Art.iso(Vector2(World.room_rect(r).end))), "in the picture")
 	ok(box.size.x >= box.size.y * 0.79 and box.size.y >= box.size.x * 0.65, "and a shape to hang up: %s" % box.size)
+
+## The crossings are remembered, and must be the same as when every tile is asked.
+func test_bridges_are_remembered() -> void:
+	for s in [5, 9, 1001]:
+		var g := Sim.new_game(s, "T")
+		var a := Valley.find_bridges(g)
+		eq(Valley.find_bridges(g), a, "twice the same")
+		if a.is_empty(): continue
+		var p: Vector2i = a.keys()[0]
+		g.walls[p] = true
+		ok(not Valley.find_bridges(g).has(p), "not under a wall")
+		g.walls.erase(p)
+		eq(Valley.find_bridges(g), a, "and back")
+		var i := p.y * int(g.w) + p.x
+		var was: int = g.terrain[i]
+		g.terrain[i] = World.WATER
+		ok(not Valley.find_bridges(g).has(p), "not on open water")
+		g.terrain[i] = was

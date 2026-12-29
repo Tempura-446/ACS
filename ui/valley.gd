@@ -78,23 +78,21 @@ static func season_weights(season_name: String) -> Vector4:
 		_: return Vector4(1.0, 0.0, 0.0, 0.0)
 
 ## Detects narrow walkable GRASS fords (1-3 tiles wide) spanning WATER and connecting land on both sides, without touching g.floors.
-static func find_bridges(game: Dictionary) -> Dictionary:
+static var _spans := {}
+static var _spans_of := -1
+
+## Where land is a narrow neck between two waters. That hangs on the ground alone, and asking every tile of a valley takes long: it is
+## done once for each valley.
+static func _crossings(game: Dictionary) -> Dictionary:
+	var key := hash([game.w, game.terrain])
+	if key == _spans_of: return _spans
 	var out := {}
-	if game.is_empty(): return out
-	var blocked := {}
-	for p: Vector2i in game.get("walls", {}): blocked[p] = true
-	for w_item: Dictionary in game.get("wonders", []): blocked[Vector2i(w_item.x, w_item.y)] = true
-	for dec: Dictionary in game.get("decor", []): blocked[Vector2i(dec.x, dec.y)] = true
-	for fl: Dictionary in game.get("flags", []) + game.get("aegis", {}).get("pillars", []): blocked[Vector2i(fl.x, fl.y)] = true
-	for nd: Dictionary in game.get("nodes", []): blocked[Vector2i(nd.x, nd.y)] = true
-	if game.has("post") and game.post is Vector2i: blocked[game.post] = true
 	var w: int = game.w
 	var h: int = game.h
 	for y in range(1, h - 1):
 		for x in range(1, w - 1):
 			if World.at(game, x, y) != World.GRASS: continue
 			var p := Vector2i(x, y)
-			if blocked.has(p) or World.room_at(game, p): continue
 			# Check east-west water flanking (north-south bridge crossing).
 			var dl := 0
 			for k in range(1, 4):
@@ -139,6 +137,25 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 				var east_ok := World.at(game, x + 1, y) == World.GRASS
 				if west_ok and east_ok:
 					out[p] = "ew"
+	_spans = out
+	_spans_of = key
+	return out
+
+static func find_bridges(game: Dictionary) -> Dictionary:
+	var out := {}
+	if game.is_empty(): return out
+	var blocked := {}
+	for p: Vector2i in game.get("walls", {}): blocked[p] = true
+	for w_item: Dictionary in game.get("wonders", []): blocked[Vector2i(w_item.x, w_item.y)] = true
+	for dec: Dictionary in game.get("decor", []): blocked[Vector2i(dec.x, dec.y)] = true
+	for fl: Dictionary in game.get("flags", []) + game.get("aegis", {}).get("pillars", []): blocked[Vector2i(fl.x, fl.y)] = true
+	for nd: Dictionary in game.get("nodes", []): blocked[Vector2i(nd.x, nd.y)] = true
+	if game.has("post") and game.post is Vector2i: blocked[game.post] = true
+	for r: Dictionary in game.rooms:
+		var s := World.room_rect(r)
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): blocked[Vector2i(x, y)] = true
+	var all := _crossings(game)
+	for p: Vector2i in all: if not blocked.has(p): out[p] = all[p]
 	if game.get("lake", {}) and Precinct.home(game):
 		for p: Vector2i in game.lake.deck: if World.at(game, p.x, p.y) == World.GRASS and not blocked.has(p): out[p] = "bend"
 	return out
@@ -280,10 +297,22 @@ func _grounds() -> void:
 			if kind == World.ROCK: _base[i * 4] = 255
 			elif kind == World.WATER: _base[i * 4 + 1] = 255
 			_base[i * 4 + 2] = int(clampf(g.vein[i], 0, 1) * 255)
-	var bytes := _base.duplicate()
-	for i: int in green: bytes[i * 4 + 3] = int(lush[i] * 255)
-	var img := Image.create_from_data(g.w, g.h, false, Image.FORMAT_RGBA8, bytes)
-	img.resize(g.w * 3, g.h * 3, Image.INTERPOLATE_CUBIC)
+		_broad = Image.create_from_data(g.w, g.h, false, Image.FORMAT_RGBA8, _base)
+		_broad.resize(g.w * 3, g.h * 3, Image.INTERPOLATE_CUBIC)
+	var img: Image = _broad.duplicate()
+	if green:
+		# Only the part with something growing in it is made anew; four tiles more on every side, so that no seam shows.
+		var part := Rect2i(green.keys()[0] % int(g.w), green.keys()[0] / int(g.w), 1, 1)
+		for i: int in green: part = part.expand(Vector2i(i % int(g.w), i / int(g.w)))
+		var whole := Rect2i(0, 0, g.w, g.h)
+		part = Rect2i(part.position, part.size + Vector2i.ONE).grow(4).intersection(whole)
+		var bytes := _base.duplicate()
+		for i: int in green: bytes[i * 4 + 3] = int(lush[i] * 255)
+		var piece := Image.create_from_data(g.w, g.h, false, Image.FORMAT_RGBA8, bytes).get_region(part)
+		piece.resize(part.size.x * 3, part.size.y * 3, Image.INTERPOLATE_CUBIC)
+		# The outermost tiles were stretched without knowing their neighbours, and nothing grows there: they stay as they were.
+		var inner := Rect2i(part.position + Vector2i(2, 2), part.size - Vector2i(4, 4))
+		img.blit_rect(piece, Rect2i(Vector2i(6, 6), inner.size * 3), inner.position * 3)
 	(ground.material as ShaderMaterial).set_shader_parameter("map", ImageTexture.create_from_image(img))
 	_regrow()
 	tiles.queue_redraw()
@@ -301,6 +330,7 @@ func _heights() -> void:
 
 var _base := PackedByteArray()
 var _base_of := PackedByteArray()
+var _broad: Image  ## the same ground, three dots for every tile
 
 ## Undergrowth is split into squares so the phone only draws the ones in view.
 const CHUNK := 12
@@ -483,9 +513,15 @@ func refresh(dt: float, moving: bool) -> void:
 	for d: Dictionary in g.disciples:
 		var at: int = _floor_of.get(Vector2i((d.pos + Vector2(0.5, 0.5)).floor()), -1)
 		if at >= 0: _inside[at] = true
+	_turn += 1
+	if full or _turn % 3 == 0: _look_behind()
 	for r: Dictionary in g.rooms:
 		var id := "r%d" % r.id
 		seen[id] = true
+		if not full and figs.has(id):
+			if r.done: _raise(r, seen, dt, false)
+			if Works.wanted(r) and not r.has("remake"): _scaffold(r, seen)
+			continue
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void:
 			if ci.key.size() > 5: House.ruin(ci, Data.ROOMS[r.type].w * Art.T, Data.ROOMS[r.type].h * Art.T)
 			else: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
@@ -495,10 +531,15 @@ func refresh(dt: float, moving: bool) -> void:
 		if r.done: _raise(r, seen, dt, full)
 		if Works.wanted(r) and not r.has("remake"): _scaffold(r, seen)
 	_flock(seen, dt, moving)
+	var in_sight: Rect2 = (get_viewport().get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(220) if is_inside_tree() else Rect2(-1e6, -1e6, 2e6, 2e6)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
 		seen[id] = true
 		var fresh := not figs.has(id)
+		# Nobody sees them: they only have to be where they are.
+		if not (fresh or full or d.has("cart")) and not in_sight.has_point(Art.iso(d.pos)):
+			(figs[id] as Figure).position = Art.iso(d.pos + Vector2(0.5, 0.5))
+			continue
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			if ci.key.size() > 2 and ci.key[2] == -2: return  # inside the cabin on a beast's back
 			Art.sprite(ci, "shadow")
@@ -649,8 +690,8 @@ func refresh(dt: float, moving: bool) -> void:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
-	for id: String in figs.keys():
-		if not seen.has(id) and (full or not (id[0] in ["o", "w", "s"] or id.begins_with("bp") or id[0] == "h" and "_" in id)):
+	for id: String in (figs.keys() if full or _turn % 6 == 0 else []):
+		if not seen.has(id) and (full or id[0] == "e"):
 			figs[id].queue_free()
 			figs.erase(id)
 	for x: Dictionary in g.fx: _effect(x)
@@ -929,7 +970,7 @@ func _forest(dt: float, force_all := false) -> void:
 	if force_all:
 		for n: Dictionary in _shown: if n.kind == "tree": _tree(n)
 	else:
-		for k in mini(60, _shown.size()):
+		for k in mini(30, _shown.size()):
 			_tree_i = (_tree_i + 1) % _shown.size()
 			_tree(_shown[_tree_i])
 	_part(dt)
@@ -1059,15 +1100,22 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 
 ## Is someone standing where this building's walls and roof would cover them? Up the screen is
 ## towards the top corner of the map, so step from each person towards the viewer and look for the plot.
-func _anyone_behind(area: Rect2) -> bool:
-	if posing: return false
+func _anyone_behind(area: Rect2) -> bool: return not posing and _hides.has(_floor_of.get(Vector2i(area.position), -1))
+
+var _hides := {}  ## rooms somebody stands behind
+var _turn := 0
+
+## Found once for everybody, by walking from each of them towards the viewer.
+func _look_behind() -> void:
+	_hides = {}
 	for list: Array in [g.disciples, g.enemies, g.guests]:
 		for d: Dictionary in list:
 			var p: Vector2 = d.pos + Vector2(0.5, 0.5)
-			if area.has_point(p) or p.x > area.end.x or p.y > area.end.y: continue
+			var own: int = _floor_of.get(Vector2i(p.floor()), -1)
 			for k: float in [0.6, 1.2, 1.8, 2.4, 3.0]:
-				if area.grow(0.25).has_point(p + Vector2(k, k)): return true
-	return false
+				for near: float in [-0.25, 0.25]:
+					var at: int = _floor_of.get(Vector2i((p + Vector2(k + near, k - near)).floor()), -1)
+					if at >= 0 and at != own: _hides[at] = true
 
 func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
 
