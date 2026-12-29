@@ -380,6 +380,11 @@ What others do, and what we take from it:
   for the wounded, tea together, a teacher correcting a stance. Cranes and tigers to ride for the highest ranks.
 - **Gemini**: the great works, gardens by season, squares full of people.
 - **Done when**: watching the sect for five minutes without touching it is a pleasure.
+- **What it became**: `sim/commons.gd` finds the widest open floor and the pleasant places, and holds morning practice, feasts, sitting and the litter; `sim/marvels.gd` the five great works, one of each, in three stages;
+  `sim/sightseers.gd` the visitors, their walk and what they tell. `ui/commons_page.gd` shows it all with reasons. Stalls stand along a way when there is one. On other sects' mountains and in towns people practise and stroll.
+  Measured on three late saves: 16 to 25 people come to the square of a sect of 60 to 90, and a step takes about as long as before.
+- **For Gemini**, all plain first versions: `ui/marvel_art.gd` (pictures under `buildings/` take its place: `bell`, `lamps`, `swordwall` with `-g2`, `-g3` for the stages, `mirror-inside`, `seasons-inside` with `-inside-g2`, `-inside-g3`; the drawn garden
+  shows which bed is in season, a picture would need `Studio.season`), and `ui/life_art.gd`: `draw` ("fist", "cheer"), `pole` and `sky` (lanterns), `scaffold`, `litter`, `master` (what skill adds to common work, 1 to 3). Riders are put together in `Valley._mounted`.
 
 ### 2.0, the immortal mountain 仙山
 

@@ -3,7 +3,7 @@ class_name Mind
 
 const KEEP := 24
 const SOCIAL := ["chat", "spar", "teach"]
-const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart", "pet"]
+const LEISURE := ["chat", "spar", "teach", "visit", "mourn", "wander", "read", "depart", "pet", "linger"]
 const AMBITION_JOB := {"ascend": "meditate", "alchemist": "alchemy", "slayer": "train", "friend": "chat", "scholar": "study"}
 
 ## Topic: pairs of [first line, answer]. {o} the listener, {s} the speaker, {x} a third person, {m} a memory.
@@ -166,7 +166,9 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		if o.id == d.id: continue
 		var at := Vector2i(o.pos.round())
 		if o.downed:
-			if not Crowd.cared(g, o.id, "tend", d.id):
+			if Commons.ward(g, o) and not Crowd.cared(g, o.id, "bear", d.id):
+				out.append({"kind": "bear", "prio": 4.4, "pos": at, "left": 12, "extra": {"with": o.id}})
+			elif not Crowd.cared(g, o.id, "tend", d.id):
 				out.append({"kind": "tend", "prio": 4.0, "pos": at, "left": 50, "extra": {"with": o.id}})
 			continue
 		if d.pos.distance_to(o.pos) > 22: continue
@@ -188,6 +190,7 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for w: Dictionary in Giants.of(g):
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 16: continue
 		out.append({"kind": "visit", "prio": 0.12 + t.curious * 0.4, "pos": Vector2i(w.x + 1, w.y + 1), "left": 40, "extra": {"wonder": "tree_" + w.k}})
+	out.append_array(Commons.options(g, d))
 	var den := Beasts.garden(g)
 	if den and (g.den or Beasts.of(d)): out.append({"kind": "pet", "prio": 0.2 + t.social * 0.2 + d.skills.beast * 0.02 + (0.3 if Beasts.of(d) else 0.0), "pos": Vector2i(den.x + 1, den.y + 1), "left": 36, "extra": {}})
 	# The board: worth a look twice a day, sooner for the poor and the busy.

@@ -94,7 +94,7 @@ func test_uikit_nav_counts_actionable_routing() -> void:
 	eq(c3.board, 0, "threatened site does not inflate Missions badge")
 
 func test_uikit_build_and_paint_categories() -> void:
-	var valid := ["Living", "Qi", "Craft", "Defense"]
+	var valid := ["Living", "Qi", "Craft", "Defense", "Great works"]
 	for rtype: String in Data.ROOMS:
 		var cat := UiKit.build_category(rtype)
 		ok(cat in valid, "room %s maps to valid category (%s)" % [rtype, cat])

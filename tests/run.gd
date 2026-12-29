@@ -9652,6 +9652,7 @@ func test_master_has_a_body() -> void:
 	# One tap, and they do as they are told, once fed and awake.
 	m.food = 90.0
 	m.rest = 100.0
+	m.task = {}  # awake: whoever is on the way to bed goes to bed first
 	g.time = int(g.time / Data.DAY) * Data.DAY + 10 * Data.HOUR
 	Myself.order(g, "meditate")
 	for i in 40: Brain.step(g, m)
@@ -11102,7 +11103,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 66, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 67, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -13211,3 +13212,269 @@ func test_qi_courts() -> void:
 	g.rooms[1].x += 30
 	g.edit_n += 1
 	ok(QiFlow.ties(g).is_empty(), "too far apart they do not feel each other")
+
+# --- 1.9: a lived-in mountain ---
+
+func _open_ground(g: Dictionary, n: int) -> Vector2i:
+	var c := World.center(g)
+	for far in range(0, 30): for y in range(-far, far + 1): for x in range(-far, far + 1):
+		if maxi(absi(x), absi(y)) != far: continue
+		var s := Rect2i(c + Vector2i(x, y), Vector2i(n, n))
+		var clear := true
+		for i in n * n:
+			var p := s.position + Vector2i(i % n, i / n)
+			clear = clear and World.reachable(g, p.x, p.y) and not World.room_at(g, p) and p != Vector2i(g.post)
+		if clear: return s.position
+	return Vector2i(-1, -1)
+
+func _square_game(s: int) -> Dictionary:
+	var g := court_game(s)[0] as Dictionary
+	g.nodes = []
+	g.enemies = []
+	g.commons.drill = {}
+	var p := _open_ground(g, 7)
+	for y in 7: for x in 7: g.floors[p + Vector2i(x, y)] = "slate"
+	g.edit_n += 1
+	return g
+
+func test_commons_square() -> void:
+	var g := _square_game(61)
+	var q := Commons.square(g)
+	ok(not q.is_empty() and q.rect.size.x >= 7 and not q.yard, "the open floor is the square")
+	var n := Commons.places(g).size()
+	ok(n >= 20, "%d can stand in it" % n)
+	var mid: Vector2i = q.rect.get_center()
+	g.decor.append({"kind": "lion", "x": mid.x, "y": mid.y})
+	g.edit_n += 1
+	ok(not Commons.square(g).get("rect", Rect2i()).has_point(mid), "what stands in the way makes it smaller")
+	g.decor.pop_back()
+	g.edit_n += 1
+
+func test_commons_drill() -> void:
+	var g := _square_game(62)
+	while g.disciples.size() < 9: Admission._enter(g, Admission.applicant(g))
+	var c := World.center(g)
+	for i in g.disciples.size():
+		var d: Dictionary = g.disciples[i]
+		d.pos = Vector2(c)
+		d.task = {}
+		for k: String in ["food", "rest", "mood"]: d[k] = 95.0
+		d.hp = Person.max_hp(d)
+		d.ill = {}
+	g.next_raid = g.time + 9 * Data.DAY
+	g.raid_warned = false
+	g.commons.on = false
+	Commons._bell(g)
+	ok(g.commons.drill.is_empty(), "no gong when it is switched off")
+	g.commons.on = true
+	g.time = int(g.time / Data.DAY) * Data.DAY + Commons.FROM * Data.HOUR
+	Commons._bell(g)
+	if Sim.weather(g) == "rain" or not Halls.open(g):
+		ok(g.commons.drill.is_empty(), "not in the rain")
+		return
+	ok(g.commons.drill.get("who", []).size() >= Commons.FEW, "the gong calls people out")
+	var taken := {}
+	for id: int in g.commons.drill.who:
+		var d := Person.find(g, id)
+		ok(Commons.calls(g, d), "they are called")
+		Commons.go(g, d)
+		eq(d.task.kind, "drill", "they go")
+		ok(not taken.has(d.task.pos), "each has a place")
+		taken[d.task.pos] = true
+		d.drilled = Commons.today(g)
+	var was: Array = g.commons.drill.who.map(func(id: int) -> float: return Person.find(g, id).skills.step)
+	Commons._over(g)
+	ok(g.commons.drill.who.all(func(id: int) -> bool: return Person.find(g, id).skills.step > was[g.commons.drill.who.find(id)]), "and they learn something")
+	eq(g.commons.last.n, g.commons.drill.who.size(), "it is written down how many came")
+
+func test_commons_nooks() -> void:
+	var g := _square_game(63)
+	g.decor = []
+	g.edit_n += 1
+	var p: Vector2i = Commons.square(g).rect.position + Vector2i(3, 3)
+	g.decor.append({"kind": "basin", "x": p.x, "y": p.y})
+	g.edit_n += 1
+	var of := func() -> Dictionary:
+		for x: Dictionary in Commons.nooks(g): if x.pos == p + Vector2i(0, 1): return x
+		return {}
+	var x: Dictionary = of.call()
+	ok(not x.is_empty(), "a lotus basin is a place to sit")
+	if not x: return
+	eq(x.worth, float(x.why.reduce(func(n: int, w: Array) -> int: return n + w[1], 0)), "its worth is the sum of its reasons")
+	g.decor.append({"kind": "blossom", "x": p.x + 2, "y": p.y})
+	g.edit_n += 1
+	ok(of.call().get("worth", 0) > x.worth, "ornaments make it better")
+	var d: Dictionary = g.disciples[-1]
+	d.pos = Vector2(p + Vector2i(0, 1))
+	d.erase("sat")
+	Commons._sat(g, d, {"nook": p + Vector2i(0, 1), "place": "basin", "worth": 3.0})
+	ok(d.moodlets.any(func(m: Dictionary) -> bool: return m.val > 0 and m.text == "Sat somewhere beautiful"), "one gets up lighter")
+	eq(Commons.options(g, d).size(), 0, "and not twice in a day")
+
+func test_commons_feast() -> void:
+	var g := _square_game(64)
+	g.enemies = []
+	eq(Commons.lanterns(g), 0.0, "no lanterns on a common day")
+	g.time = int(g.time / Data.DAY) * Data.DAY + 19 * Data.HOUR
+	Commons.celebrate(g, "moon")
+	ok(Commons.lanterns(g) > 0.9, "on a feast they burn")
+	var d: Dictionary = Person.folk(g)[0]
+	for k: String in ["food", "rest"]: d[k] = 90.0
+	d.ill = {}
+	d.pos = Vector2(World.center(g))
+	ok(Commons.invited(g, d), "everybody is invited")
+	Commons.join(g, d)
+	d.task.left = 1
+	Commons.work(g, d, d.task)
+	ok(not Commons.invited(g, d), "but only once")
+	g.time += Data.DAY
+	eq(Commons.lanterns(g), 0.0, "the next day they are out")
+
+func test_commons_litter() -> void:
+	var g := _square_game(65)
+	g.rooms = g.rooms.filter(func(r: Dictionary) -> bool: return r.type != "infirmary")
+	var all: Array = Person.folk(g)
+	var d: Dictionary = all[0]
+	var o: Dictionary = all[1]
+	o.pos = Vector2(World.center(g))
+	d.pos = o.pos
+	o.downed = true
+	ok(Commons.ward(g, o).is_empty(), "nowhere to take them")
+	var r := put(g, "infirmary")
+	g.edit_n += 1
+	eq(Commons.ward(g, o).get("id", -1), r.id, "to the healing house")
+	Brain._start(g, d, "bear", Vector2i(o.pos), 12, {"with": o.id})
+	for i in 900:
+		if d.task.is_empty() or d.task.kind != "bear" or d.task.left <= 0: break
+		if Brain.walk(g, d): Commons.bear(g, d, d.task)
+		else: Commons.drawn(g, d)
+	ok(World.room_rect(r).has_point(Vector2i(o.pos.round())), "they lie in the healing house now")
+	ok(Commons.ward(g, o).is_empty(), "and nobody carries them again")
+
+func test_marvels() -> void:
+	var g := _square_game(66)
+	g.goal = Goals.LIST.size()
+	for res: String in Data.RES + Data.RARE: g.stock[res] = 9000
+	for k: String in Marvels.LIST:
+		ok(Data.ROOMS.has(k) and Works.GIVES[k] == ["marvel"], k + " can be built")
+		for n in [1, 2, 3]: ok(not "%d" in Marvels.gain(k, n), Marvels.gain(k, n))
+	var p := Sim.suggest(g, "bell", "stone")
+	ok(Sim.build(g, "bell", "stone", p.x, p.y), "there is ground for a bell tower")
+	eq(Sim.build_problem(g, "bell", "stone", p.x + 6, p.y), "A sect has only one of these", "one is enough")
+	var r: Dictionary = g.rooms[-1]
+	var fame: int = g.fame
+	var steps := 0
+	while not r.done:
+		Works.work(g, r, 1.0)
+		steps += 1
+	ok(steps > Data.DAY * 2, "one pair of hands needs %d hours for the first stage" % (steps / Data.HOUR))
+	eq(g.fame, fame + Marvels.FAME[1], "people hear of it")
+	var hall := Court.hall(g)
+	if hall.is_empty(): hall = put(g, "great")
+	hall.grade = 3
+	ok(Works.begin(g, r.id), "the second stage: " + Works.problem(g, r))
+	ok(Works.wanted(r), "wants builders")
+	while r.has("up"): Works.work(g, r, 1.0)
+	eq(Works.grade(r), 2, "stands")
+	eq(g.fame, fame + Marvels.FAME[1] + Marvels.FAME[2], "and people hear of it again")
+	Works.move(g, r.id, p.x, p.y + 1)
+	r.done = false
+	r.progress = 0.99
+	while not r.done: Works.work(g, r, 1.0)
+	eq(g.fame, fame + Marvels.FAME[1] + Marvels.FAME[2], "but not when it is only put up again")
+	var herbs: int = g.stock.herbs
+	put(g, "seasons").grade = 2
+	Marvels.daily(g)
+	if Roads.home(g): eq(g.stock.herbs, herbs + 6, "the garden yields")
+
+func test_sightseers() -> void:
+	var g := _square_game(67)
+	g.goal = 20
+	g.guests = []
+	g.event = {}
+	ok(Sightseers.sights(g).size() >= 2, "there is something to see: %s" % [Sightseers.sights(g).map(func(x: Dictionary) -> String: return x.k)])
+	var walk := Sightseers.route(g)
+	ok(walk.size() <= Sightseers.STOPS and walk.size() >= 2, "a walk of %d stops" % walk.size())
+	ok(Sightseers.come(g), "they come")
+	ok(Sightseers.party(g).size() >= 1, "and are here")
+	var n := 0
+	while Sightseers.party(g) and n < 9000:
+		Guests.step(g)
+		g.time += 1
+		n += 1
+	var last: Dictionary = g.tours.last
+	ok(not last.is_empty() and last.lines.size() >= walk.size() - 1, "they tell what they saw")
+	eq(last.get("sum", 0), last.get("lines", []).reduce(func(v: int, l: Array) -> int: return v + l[1], 0), "the sum is the sum")
+	ok(not g.tours.has("now"), "the walk is over")
+	ok(JSON.stringify(g).length() > 0, "it can be written down")
+	# Raiders put an end to it.
+	g.guests = []
+	Sightseers.come(g)
+	g.enemies = [{"id": 1, "pos": Vector2.ZERO, "hp": 1.0}]
+	for u: Dictionary in g.guests: Sightseers.step(g, u)
+	ok(g.guests.all(func(u: Dictionary) -> bool: return u.stage == "out"), "they run")
+
+func test_lived_in_chinese() -> void:
+	var was := Zh.on
+	Zh.on = true
+	var all := []
+	for k: String in Marvels.LIST:
+		all.append_array([Marvels.LIST[k].read, Data.ROOMS[k].name, Data.ROOMS[k].desc, Marvels.gain(k, 2)])
+		for n in [1, 2, 3]: all.append("%s: %s. People have come out to look at it, and nobody says anything for a while." % [Data.ROOMS[k].name, Marvels.STAGE[n].to_lower()])
+	all.append_array(Sightseers.FACES + Sightseers.LOVED.values() + Sightseers.AGAIN.values() + Sightseers.AT.values())
+	for k: String in ["drill", "feast", "linger"]: all.append(Brain.DOING[k])
+	var g := _square_game(68)
+	for x: Dictionary in Commons.nooks(g): all.append_array([x.name] + x.why.map(func(w: Array) -> String: return w[0]))
+	g.goal = 20
+	g.guests = []
+	g.event = {}
+	Sightseers.come(g)
+	g.log = []
+	for i in 9000:
+		if g.guests.is_empty(): break
+		Guests.step(g)
+	for l: Array in g.tours.last.lines: all.append_array([l[0], l[2]])
+	for m: Dictionary in g.log: all.append(m.text)
+	for s: String in all: ok(not RegEx.create_from_string("[A-Za-z]{2}").search(Zh.of(s)), "%s -> %s" % [s, Zh.of(s)])
+	Zh.on = was
+
+func test_riding_at_home() -> void:
+	var g := _square_game(69)
+	var d: Dictionary = Person.folk(g)[0]
+	d.gear.beast = {"id": 9000, "kind": "lynx", "tier": 3, "duty": "", "form": "", "rise": ""}
+	d.gear.erase("weapon")
+	d.rank = 1
+	eq(Travel.steed(d), "", "a common disciple walks beside it")
+	d.rank = 3
+	eq(Travel.steed(d), "lynx", "an elder rides")
+	d.gear.beast.duty = "guard"
+	eq(Travel.steed(d), "", "not one that keeps watch")
+	d.gear.beast.duty = ""
+	d.pos = Vector2(World.center(g))
+	var far := Vector2i(-1, -1)
+	for x in range(10, 24): if World.reachable(g, World.center(g).x + x, World.center(g).y) and World.path(g, d.pos, World.center(g) + Vector2i(x, 0)).size() >= 10: far = World.center(g) + Vector2i(x, 0)
+	ok(far.x > 0, "somewhere to ride to")
+	Brain._start(g, d, "watch", far, 10)
+	ok(Travel.riding(d) and not Travel.aloft(d), "on the ground")
+	d.gear.beast.kind = "crane"
+	Brain._start(g, d, "watch", far, 10)
+	ok(Travel.riding(d) and Travel.aloft(d), "a crane flies")
+	Brain._start(g, d, "fight", far, 10)
+	ok(not Travel.riding(d), "but nobody rides into a fight")
+
+func test_mountains_of_others_live() -> void:
+	var g := _square_game(70)
+	g.guests = []
+	var c := World.center(g)
+	Town._folk(g, c, "", "")
+	Town._folk(g, c + Vector2i(1, 0), "", "drill")
+	eq(g.guests.size(), 2, "two of them")
+	var u: Dictionary = g.guests[0]
+	var at: Vector2 = g.guests[1].pos
+	var moved := false
+	for i in 900:
+		Guests.step(g)
+		moved = moved or u.pos.distance_to(Vector2(c)) > 1.5
+	ok(moved, "one strolls about")
+	eq(g.guests[1].pos, at, "one is at practice")
+	eq(g.guests.size(), 2, "and neither leaves")

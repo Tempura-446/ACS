@@ -3,7 +3,7 @@ class_name Foresight
 ## food lasts, whether the woodpile will see the winter out, when they are attacked, who is best at what. Each person then
 ## weighs it with their own body, their own lessons and the weather outside.
 
-const OUT := ["gather", "farm", "forage", "hunt", "train", "watch", "build", "visit", "wander", "spar", "pet"]
+const OUT := ["gather", "farm", "forage", "hunt", "train", "watch", "build", "visit", "wander", "spar", "pet", "linger", "drill"]
 const HAND := {"farm": "farm", "cook": "cook", "build": "build", "gather": "gather", "forge": "craft"}
 
 ## What is coming, worked out once an hour: {"k": {kind or kind:resource: [reason, factor]}, "best": {kind: [id, skill]}, "wood"}

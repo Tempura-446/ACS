@@ -52,6 +52,8 @@ func inside(r: Dictionary) -> Texture2D:
 	if r.done and not made and s.grade > 1: made = Pictures.find("buildings/%s-inside-g%d" % [r.type, s.grade], room_size(r))
 	if r.done and not made: made = Pictures.find("buildings/%s-inside" % r.type, room_size(r))
 	if made: return made
+	if Marvels.is_one(r.type): return paint("marvel/%s/%d/%s" % [r.type, s.grade if r.done else 0, season if r.type == "seasons" else ""], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
+		MarvelArt.ground(ci, r.type, s.grade if s.done else 0, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0, season), true, 0.4, 24.0)
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.inside(ci, s)
 		if r.type in ["cellar", "frost", "kiln"] and r.done: WarmView.inside(ci, r.type, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
@@ -76,11 +78,14 @@ func outside(r: Dictionary) -> Texture2D:
 	if not made: made = Pictures.find("buildings/" + r.type, room_size(r))
 	if made: return made
 	var def: Dictionary = Data.ROOMS[r.type]
+	if Marvels.is_one(r.type): return paint("marvel-up/%s/%d" % [r.type, grade], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void: MarvelArt.outside(ci, r.type, grade, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
 	var el := Essence.element(r)
 	return paint("out/%s/%s/%s/%d/%s" % [r.type, r.mat, el, grade, way if r.type == "great" else ""], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.outside(ci, r.type, r.mat, el, def.w * 32.0, def.h * 32.0)
 		if r.type == "great": CourtView.outside(ci, el, def.w * 32.0, def.h * 32.0)
 		GradeView.outside(ci, grade, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
+
+static var season := "Spring"  ## for the garden that has all four
 
 const ROOM := 96 * 1024 * 1024  ## bytes that finished pictures may take together
 

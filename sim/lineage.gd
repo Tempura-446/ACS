@@ -466,7 +466,7 @@ static func daily(g: Dictionary) -> void:
 		if l.peak and members(g, l.id).is_empty():
 			l.peak = {}
 			Sim.say(g, "The banner of the %s was carried down and folded. Nobody of theirs is left." % line_name(l), "bad")
-	if g.event or g.enemies or g.guests or g.raid_warned or Saga._busy(g): return
+	if g.event or g.enemies or g.guests.any(func(u: Dictionary) -> bool: return u.stage != "tour") or g.raid_warned or Saga._busy(g): return
 	if peaks(g).size() >= 2 and g.time >= g.lineage.cup:
 		g.event = {"id": "line", "k": "contest"}
 		return

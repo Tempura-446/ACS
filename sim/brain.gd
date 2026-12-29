@@ -11,6 +11,7 @@ const DOING := {
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
+	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
 	"mend": "Mending what was broken", "douse": "Putting out a fire",
 }
 
@@ -81,7 +82,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 		path = d.task.path
 		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else Commons.RUN if d.task.kind in ["drill", "feast"] else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01:
 		if not Travel.aloft(d): Roads.tread(g, path[0])
 		if d.task.has("hop") and path.size() == 1: return false
@@ -111,6 +112,7 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 		_decide(g, d)
 	if d.task.is_empty(): return  # waiting for a turn to think
 	if walk(g, d): _work(g, d)
+	else: Commons.drawn(g, d)
 	Halls.clock(g, d)
 
 ## Makes up someone's mind, if there is time for it in this step.
@@ -202,8 +204,14 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
+	if Commons.invited(g, d):
+		Commons.join(g, d)
+		return
 	if Bazaar.calls(g, d):
 		Bazaar.go(g, d)
+		return
+	if Commons.calls(g, d):
+		Commons.go(g, d)
 		return
 	if Contest.calls(g, d):
 		Contest.go(g, d)
@@ -452,6 +460,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			elif d.pos.distance_to(o.pos) < 3.5:
 				o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.heal * 0.08))
 				Person.learn(d, "heal", 0.02)
+				# A master's light reaches whoever lies near.
+				if d.skills.heal >= 12:
+					for x: Dictionary in g.disciples: if x.id != o.id and x.hp < Person.max_hp(x) and x.pos.distance_to(o.pos) < 3.5: x.hp = minf(Person.max_hp(x), x.hp + 0.004 * d.skills.heal)
 			if t.left <= 0 and t.get("own", false): Debts.cared(g, d, o, t.was)
 		"watch":
 			t.left -= 1
@@ -542,7 +553,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"sleep":
 			_sleep(g, d, t, r, 1.0)
 		_:
-			if Callings.KINDS.has(t.kind): Callings.work(g, d, t)
+			if Commons.work(g, d, t): pass
+			elif Callings.KINDS.has(t.kind): Callings.work(g, d, t)
 			else: t.left -= 1
 	if t.left <= 0 and d.task == t:
 		if t.kind in ["meditate", "alchemy", "train", "study"]: Mind.fulfil(g, d, t.kind)

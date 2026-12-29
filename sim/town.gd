@@ -83,17 +83,33 @@ static func people(g: Dictionary, s: Dictionary) -> void:
 	if not is_town(s): return
 	if Lands.peak(s):
 		var heart := Vector2i(Mounts.mark(Lands.peak(s), "square"))
+		# In the morning they are at practice, like us 晨课. The others have somewhere to go.
+		var early: bool = Brain.hour(g) >= 6 and Brain.hour(g) < 11
+		if early: for i in 8: _folk(g, heart + Vector2i(i % 4 * 2 - 3, i / 4 * 2 - 1), s.sect, "drill")
 		for i in 9:
 			var t := heart + Vector2i(Rng.i(g, -7, 7), Rng.i(g, -5, 5))
 			if not World.reachable(g, t.x, t.y) or World.room_at(g, t) or World.path(g, Vector2(heart), t).is_empty(): continue
-			g.guests.append({"id": g.next_id, "person": Guests.stranger(g, s.sect), "title": "", "pos": Vector2(t), "path": [], "stage": "folk", "event": {}, "cool": 0})
-			g.next_id += 1
+			_folk(g, t, s.sect, "")
 		return
 	for i in 7:
 		var p := Vector2i(18 + Rng.i(g, -9, 9), 17 + Rng.i(g, -1, 1)) if i % 2 else Vector2i(18 + Rng.i(g, -1, 1), 17 + Rng.i(g, -9, 9))
 		if not World.reachable(g, p.x, p.y): continue
 		g.guests.append({"id": g.next_id, "person": Guests.stranger(g, s.sect if i == 0 else ""), "title": "", "pos": Vector2(p), "path": [], "stage": "folk", "event": {}, "cool": 0})
 		g.next_id += 1
+
+static func _folk(g: Dictionary, t: Vector2i, sect: String, act: String) -> void:
+	if not World.reachable(g, t.x, t.y) or World.room_at(g, t): return
+	g.guests.append({"id": g.next_id, "person": Guests.stranger(g, sect), "title": "", "pos": Vector2(t), "path": [], "stage": "folk", "event": {}, "cool": 0, "act": act, "home": t, "wait": Rng.i(g, 20, 160)})
+	g.next_id += 1
+
+## People out there have lives too: they stroll about, stop, and stroll on.
+static func live(g: Dictionary, u: Dictionary) -> void:
+	if not u.has("home") or u.get("act", "") == "drill": return
+	u.wait -= 1
+	if u.wait > 0: return
+	u.wait = Rng.i(g, 60, 220)
+	var to: Vector2i = u.home + Vector2i(Rng.i(g, -6, 6), Rng.i(g, -5, 5))
+	if World.reachable(g, to.x, to.y) and not World.room_at(g, to): u.path = World.path(g, u.pos, to)
 
 static func arrive(g: Dictionary, s: Dictionary) -> void:
 	if not is_town(s): return

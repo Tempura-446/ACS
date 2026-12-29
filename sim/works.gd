@@ -20,6 +20,7 @@ const GIVES := {
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"], "relay": ["perch"], "depot": ["carts"],
 	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"], "stars": ["stars"],
+	"bell": ["marvel"], "lamps": ["marvel"], "mirror": ["marvel"], "swordwall": ["marvel"], "seasons": ["marvel"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -82,6 +83,7 @@ static func gains(type: String, n: int) -> Array:
 				out.append("Everyone may have %d more pupils" % n)
 				out.append("Room for %d peaks" % mini(Lineage.MOST, n + 1))
 			"guest": out.append("Rooms for %d guests of other sects" % (n + 1))
+			"marvel": out.append(Marvels.gain(type, n))
 			"ward": out.append("Softens the lightning by %d points more" % WARD[n])
 	out.append("Takes %d%% more to wreck" % roundi((FIRM[n] - 1) * 100))
 	return out
@@ -136,7 +138,7 @@ static func call_for(g: Dictionary, r: Dictionary) -> float:
 
 ## One step of a builder's work. True when nothing is left to do here.
 static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
-	var units: float = Data.ROOMS[r.type].units
+	var units: float = Data.ROOMS[r.type].units * (Marvels.SLOW if Marvels.is_one(r.type) else 1.0)
 	if not r.done:
 		r.progress += speed / (units * 10.0)
 		if r.progress >= 1:
@@ -144,7 +146,8 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.done = true
 			r.erase("moved")
 			r.erase("ruin")
-			Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
+			if Marvels.is_one(r.type): Marvels.raised(g, r)
+			else: Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
 	elif r.has("up"):
 		r.up += speed / (units * 10.0 * LONG[grade(r) + 1])
 		if r.up >= 1:
@@ -152,7 +155,8 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.grade = grade(r) + 1
 			r.erase("power")
 			Sim.say(g, "The %s now stands at %s." % [Data.ROOMS[r.type].name.to_lower(), title(r)], "good")
-			g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
+			if Marvels.is_one(r.type): Marvels.raised(g, r)
+			else: g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
 	elif r.has("remake"): Refit.work(g, r, speed)
 	return not wanted(r)
 

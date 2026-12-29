@@ -2,7 +2,7 @@ class_name UiKit
 ## Pure UX helpers and lightweight shared UI widgets for navigation badges,
 ## room/paint categorization, Wu Xing material synergy, ghost nudging, and disciple cycling.
 
-const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds"]
+const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds", "Great works"]
 const PAINT_CATS := ["Floors", "Walls", "Decor", "Slopes"]
 
 const ROOM_CAT := {
@@ -11,6 +11,7 @@ const ROOM_CAT := {
 	"hall": "Qi", "library": "Qi", "teach": "Qi", "alchemy": "Qi", "frost": "Qi",
 	"kiln": "Qi", "altar": "Qi", "stars": "Qi", "ancestral": "Qi",
 	"forge": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
+	"bell": "Great works", "lamps": "Great works", "mirror": "Great works", "swordwall": "Great works", "seasons": "Great works",
 	"yard": "Defense", "tower": "Defense", "stage": "Defense", "law": "Defense", "cell": "Defense",
 }
 

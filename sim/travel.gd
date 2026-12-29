@@ -72,5 +72,20 @@ static func buy(g: Dictionary, what: String) -> bool:
 ## At home: a long way ahead, and a sword to stand on.
 static func start(d: Dictionary) -> void:
 	if d.task.get("path", []).size() >= LONG and d.task.get("kind", "") not in ["fight", "wander"] and flies(d): d.task.air = true
+	if d.task.get("path", []).size() < RIDE or d.task.get("kind", "") in ["fight", "flee"]: return
+	var on := steed(d)
+	if not on: return
+	d.task.steed = on
+	if on in ["crane", "bird", "dragon"]: d.task.air = true
+	else: d.task.erase("air")
+
+## Whoever has risen to elder, and the master, ride their own beast at home once it is grown 坐骑. A crane flies.
+const RIDE := 8
+static func steed(d: Dictionary) -> String:
+	var b: Dictionary = d.get("gear", {}).get("beast", {})
+	if b.is_empty() or b.get("duty", "") == "guard" or b.get("tier", 1) < 2 or d.get("rank", 0) < 3 and not Myself.is_me(d): return ""
+	return b.kind
+
+static func riding(d: Dictionary) -> bool: return d.get("task", {}).get("steed", "") != "" and d.task.get("path", []).size() > 1 and not d.get("downed", false)
 
 static func aloft(d: Dictionary) -> bool: return d.get("task", {}).get("air", false) and d.task.get("path", []).size() > 1 and not d.get("downed", false)

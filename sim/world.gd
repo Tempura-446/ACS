@@ -250,6 +250,9 @@ static func ground(g: Dictionary) -> AStarGrid2D:
 	if g.get("high", PackedByteArray()):
 		for p: Vector2i in g.stairs: out.set_point_weight_scale(p, Slope.STEP)
 		for p: Vector2i in Slope.edges(g): out.set_point_weight_scale(p, Slope.CLIMB)
+	for r: Dictionary in g.get("rooms", []):
+		var s := Marvels.heart(r)
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): out.set_point_weight_scale(Vector2i(x, y), 25)
 	for p: Vector2i in g.get("walls", {}): out.set_point_weight_scale(p, 25)
 	return out
 

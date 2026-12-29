@@ -50,9 +50,13 @@ static func step(g: Dictionary) -> void:
 		if u.stage == "in" and g.enemies: _leave(g, u)
 		if u.path:
 			u.pos = u.pos.move_toward(Vector2(u.path[0]), 0.2 * World.pace(g, u.pos))
-			if u.pos.distance_to(Vector2(u.path[0])) < 0.01: u.path.pop_front()
+			if u.pos.distance_to(Vector2(u.path[0])) < 0.01:
+				u.path.pop_front()
+				if u.stage == "tour": Sightseers.along(g, u)
 			continue
 		match u.stage:
+			"folk": Town.live(g, u)
+			"tour": Sightseers.step(g, u)
 			"in":
 				if g.event or g.trib or g.bout: continue
 				_leave(g, u)
