@@ -10412,7 +10412,7 @@ func test_plain_chinese() -> void:
 	for x: Array in [["Gain 18 rice, the party's insight +4", "获得18斗灵米，队伍悟性+4"],
 			["Relations with the Iron Lotus +8, everyone's mood -7", "与铁莲门关系+8，全宗心情-7"],
 			["The Well of Stars 星渊 has opened at The Mirror Lake.", "星渊开了，就在镜湖。"],
-			["The year of the Pig begins. It is the own year of Dongli, Mingzhu.", "猪年到了。东篱、明珠今年是本命年。"],
+			["The year of the Pig begins. It is the own year of Dongli, Mingzhu.", "猪年到来。今年是东篱、明珠的本命年。"],
 			["Dressing wounds for a friend (on the way)", "在给一个朋友包扎（在路上）"],
 			["Ahead: the heart of the realm", "前方：秘境之心"],
 			["White Banner Assembly. Minglu was still standing when the drum stopped. The prize: a copy of Needle in the Cotton, for our shelves.", "白旗正道会。鼓停的时候，鸣鹿还站着。彩头是一本绵里针心法，放上了咱们的书架。"],
