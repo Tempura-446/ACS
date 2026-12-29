@@ -38,7 +38,7 @@ static func walker(form: String, step: int) -> Texture2D:
 	var made := Pictures.find("beasts/%s-%d" % [form, step], Vector2i(128, 96))
 	if made: return made
 	return Studio.me.paint("greatbeast/%s/%d" % [form, step], Vector2i(128, 96), Vector2(58, 82), 0.5 + 0.085 * step, func(ci: CanvasItem) -> void:
-		Painter.soft(ci, Vector2(0, 0), Vector2(34, 11), Color.BLACK, 0.5)
+		Art.oval(ci, Vector2(2, 1), Vector2(32, 9.5), Color(0.05, 0.03, 0.05, 0.42))
 		ci.draw_set_transform(Vector2(0, -34))
 		beast(ci, form, step))
 
@@ -46,18 +46,50 @@ func _draw() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	draw_rect(Rect2(Vector2.ZERO, size), Look.INK)
 	draw_texture_rect(picture(id, kind, age), Rect2(Vector2(2, 2), size - Vector2(4, 4)), false, Color(0.34, 0.32, 0.4) if dim else Color.WHITE)
-	draw_rect(Rect2(Vector2(0.75, 0.75), size - Vector2(1.5, 1.5)), Look.LINE if dim else (Look.MYTH if Relics.is_myth(id) else Look.GOLD), false, 1.5)
+	var myth := Relics.is_myth(id)
+	var edge := Look.LINE if dim else (Look.MYTH if myth else Look.GOLD)
+	draw_rect(Rect2(Vector2(0.75, 0.75), size - Vector2(1.5, 1.5)), edge, false, 1.5)
+	if not dim and size.x >= 44.0:
+		draw_rect(Rect2(Vector2(3.0, 3.0), size - Vector2(6.0, 6.0)), Color(edge, 0.38), false, 0.9)
+		var arm := clampf(size.x * 0.13, 5.0, 11.0)
+		for corner: Array in [
+			[Vector2(2.0, 2.0), Vector2(1, 1)],
+			[Vector2(size.x - 2.0, 2.0), Vector2(-1, 1)],
+			[Vector2(2.0, size.y - 2.0), Vector2(1, -1)],
+			[Vector2(size.x - 2.0, size.y - 2.0), Vector2(-1, -1)]
+		]:
+			var p: Vector2 = corner[0]
+			var s: Vector2 = corner[1]
+			draw_polyline(PackedVector2Array([p + Vector2(s.x * arm, 0), p, p + Vector2(0, s.y * arm)]), edge, 1.8)
+			if myth:
+				var q := p + Vector2(s.x * 4.5, s.y * 4.5)
+				Art.poly(self, [q + Vector2(0, -1.8), q + Vector2(1.8, 0), q + Vector2(0, 1.8), q + Vector2(-1.8, 0)], Color("fff7cf"))
 
 static func scene(ci: CanvasItem, what: String, form: String, step: int) -> void:
 	var glow := Color(GLOW.get(what, "ffcf8a"))
-	ci.draw_rect(Rect2(-56, -56, 112, 112), Color("17131f").lerp(glow, 0.1))
-	Painter.soft(ci, Vector2(0, 0), Vector2(62, 62), glow.darkened(0.25), 0.55)
-	Painter.soft(ci, Vector2(0, 2), Vector2(40, 40), glow, 0.4)
+	var deep := Color("120e1a").lerp(glow.darkened(0.68), 0.25)
+	ci.draw_rect(Rect2(-56, -56, 112, 112), deep)
+	# Layered twilight wash & radiant spiritual halo
+	for i in 6:
+		var band_y := -56.0 + float(i) * 18.8
+		ci.draw_rect(Rect2(-56, band_y, 112, 19.5), deep.lerp(glow.darkened(0.45), float(i) / 6.0 * 0.35))
+	Painter.soft(ci, Vector2(0, -2), Vector2(60, 60), glow.darkened(0.22), 0.58)
+	Painter.soft(ci, Vector2(0, 2), Vector2(38, 38), glow, 0.44)
 	if GLOW.has(what) and Relics.is_myth(what):
-		for i in 24: ci.draw_line(Vector2.from_angle(i * TAU / 24) * 36, Vector2.from_angle(i * TAU / 24) * (52 if i % 2 else 47), Color(glow, 0.5), 1.6, true)
-		ci.draw_arc(Vector2.ZERO, 45, 0, TAU, 60, Color(glow, 0.55), 1.4, true)
-	# Drifting cloud along the foot.
-	for i in 4: Painter.soft(ci, Vector2(-42 + i * 28, 50 + (i % 2) * 5), Vector2(26, 9), glow.lightened(0.3), 0.35)
+		for i in 24:
+			var a := i * TAU / 24.0
+			ci.draw_line(Vector2.from_angle(a) * 35.0, Vector2.from_angle(a) * (51.0 if i % 2 else 46.0), Color(glow, 0.48), 1.4, true)
+		ci.draw_arc(Vector2.ZERO, 44.5, 0, TAU, 56, Color(glow, 0.56), 1.4, true)
+		ci.draw_arc(Vector2.ZERO, 40.5, 0, TAU, 48, Color(glow.lightened(0.35), 0.30), 0.9, true)
+	elif what in FORMS.values():
+		# Delicate celestial cloud-compass ring behind the Great Beast portrait
+		ci.draw_arc(Vector2(0, 2), 43.0, 0, TAU, 48, Color(glow, 0.34), 1.1, true)
+		for i in 12:
+			var a := i * TAU / 12.0
+			ci.draw_line(Vector2(0, 2) + Vector2.from_angle(a) * 40.5, Vector2(0, 2) + Vector2.from_angle(a) * 45.5, Color(glow.lightened(0.3), 0.38), 1.1, true)
+	# Drifting Shan-Shui cloud bands along the foot.
+	for i in 4:
+		Painter.soft(ci, Vector2(-42 + i * 28, 49 + (i % 2) * 5), Vector2(27, 9), glow.lightened(0.32), 0.38)
 	match what:
 		"snowless": _sword(ci, Color("c3d2e2"), Color("6f8197"), Color("38425a"), 7.5, true)
 		"argument": _hammer(ci)
@@ -72,7 +104,8 @@ static func scene(ci: CanvasItem, what: String, form: String, step: int) -> void
 		"drunkard": _gourd(ci)
 		"boneglass": _mirror(ci)
 		"dragonling", "ninetail", "embers":
-			ci.draw_set_transform(Vector2(0, 6), 0, Vector2.ONE * (0.92 + step * 0.05))
+			var sc := 0.90 + step * 0.045
+			ci.draw_set_transform(Vector2(0, 8), 0, Vector2(sc, sc))
 			beast(ci, form, step)
 			ci.draw_set_transform(Vector2.ZERO)
 		"cauldron": _cauldron(ci)
@@ -90,8 +123,8 @@ static func scene(ci: CanvasItem, what: String, form: String, step: int) -> void
 				"mail": _robe(ci, Color("a98a55"), Color("63492c"), "scales")
 				_: _robe(ci, Color("3d5a78"), Color("22354d"), "hood")
 	for i in 9:
-		var p := Vector2.from_angle(i * 2.4) * (34 + (i * 7) % 16)
-		ci.draw_circle(p, 0.9 + (i % 3) * 0.4, Color(glow.lightened(0.5), 0.8), true, -1, true)
+		var p := Vector2.from_angle(i * 2.4) * (35 + (i * 7) % 15)
+		ci.draw_circle(p, 0.9 + (i % 3) * 0.35, Color(glow.lightened(0.5), 0.78), true, -1, true)
 
 static func _tilt(ci: CanvasItem, deg: float, at := Vector2.ZERO) -> void:
 	ci.draw_set_transform(at, deg_to_rad(deg))
@@ -314,85 +347,282 @@ static func beast(ci: CanvasItem, form: String, step: int) -> void:
 		_: _dragon(ci, step)
 
 static func _fox(ci: CanvasItem, step: int) -> void:
-	var fur := Color("fbf3ec")
-	var shade := Color("d3bcc0")
+	var fur := Color("fcf5ef")
+	var lit := Color("ffffff")
+	var shade := Color("d6bdc2")
+	var deep := Color("b4959c")
+	var edge := Color("6e3936")
+	var flame := Color("eb6f3d")
+	var flame_hi := Color("ffb469")
+	var gold := Color("ebc05a")
 	var tails := 1 + step * 2
+	# Fan of 1..9 sculpted plumed spirit tails behind the fox, ordered back-to-front.
 	for i in tails:
 		var u := 0.5 if tails == 1 else i / float(tails - 1)
-		var a := lerpf(-1.95, 0.25, u)
-		var tip := Vector2(16, 14) + Vector2.from_angle(a) * (40 + sin(u * PI) * 8)
-		var mid := Vector2(16, 14) + Vector2.from_angle(a + 0.25) * 25
-		var side: Vector2 = Vector2.from_angle(a + PI / 2) * (8.5 if tails > 1 else 11)
-		Painter.shape(ci, [Vector2(13, 18), mid - side, tip, mid + side * 0.8, Vector2(17, 20)], fur if i % 2 else fur.darkened(0.05), Color("8d5a56"), 1.1)
-		Painter.shape(ci, [tip.lerp(mid - side, 0.42), tip, tip.lerp(mid + side * 0.8, 0.42), tip.lerp(mid, 0.3)], Color("f0884e"))
-	Painter.shape(ci, [Vector2(-12, -2), Vector2(4, 0), Vector2(17, 12), Vector2(19, 33), Vector2(-2, 34), Vector2(-14, 34), Vector2(-16, 14)], fur, Color("8d5a56"), 1.3)
-	Painter.shape(ci, [Vector2(6, 8), Vector2(15, 14), Vector2(17, 32), Vector2(5, 33), Vector2(8, 20)], shade)
-	for x: float in [-13.0, -6.0]: Painter.shape(ci, [Vector2(x - 2.6, 14), Vector2(x + 2.6, 14), Vector2(x + 2.4, 34), Vector2(x - 3.4, 34)], fur, Color("8d5a56"), 1)
-	Painter.shape(ci, [Vector2(-22, 0), Vector2(-8, -3), Vector2(0, 4), Vector2(-8, 13), Vector2(-15, 12)], Color.WHITE)
-	Painter.shape(ci, [Vector2(-21, -21), Vector2(-9, -24), Vector2(1, -16), Vector2(0, -5), Vector2(-10, 2), Vector2(-22, 1), Vector2(-33, -3), Vector2(-26, -11)], fur, Color("8d5a56"), 1.3)
-	for x: float in [-19.0, -5.0]:
-		Art.poly(ci, [Vector2(x - 5, -20), Vector2(x - 1, -37), Vector2(x + 6, -20)], fur, Color("8d5a56"), 1.2)
-		Art.poly(ci, [Vector2(x - 2.4, -21), Vector2(x - 0.6, -32), Vector2(x + 3, -21)], Color("ee8f86"))
-	Painter.stroke(ci, [Vector2(-23, -9), Vector2(-18, -12), Vector2(-13, -10)], Color("5a1f22"), 2.2)
-	ci.draw_circle(Vector2(-18, -10), 1.7, Color("d2862c"), true, -1, true)
-	ci.draw_circle(Vector2(-32.5, -3.4), 1.9, Color("3a1b1c"), true, -1, true)
-	Painter.shape(ci, [Vector2(-15, -20), Vector2(-12, -23), Vector2(-9, -20), Vector2(-12, -14)], Color("dd4a36"))
+		var a := lerpf(-2.05, 0.22, u)
+		var reach := 32.0 + sin(u * PI) * 7.5 + step * 1.1
+		var base := Vector2(14, 18)
+		var tip := base + Vector2.from_angle(a) * reach
+		var mid := base + Vector2.from_angle(a + 0.22) * (reach * 0.58)
+		var side: Vector2 = Vector2.from_angle(a + PI * 0.5) * (7.2 if tails > 5 else (8.6 if tails > 1 else 10.6))
+		var t_col := fur if i % 2 == 0 else Color("f3e5e0")
+		Painter.shape(ci, [base + Vector2(-2, -1), mid - side, tip, mid + side * 0.85, base + Vector2(2, 2)], t_col, edge, 1.15)
+		# Soft lower-side rose shadow along each plume
+		Painter.shape(ci, [base + Vector2(0, 1), mid + side * 0.2, tip.lerp(mid + side * 0.8, 0.5), mid + side * 0.82], shade)
+		# Fiery peach-vermilion spirit-flame tail tip (狐尾火尖)
+		Painter.shape(ci, [tip.lerp(mid - side, 0.44), tip, tip.lerp(mid + side * 0.82, 0.44), tip.lerp(mid, 0.28)], flame)
+		Painter.shape(ci, [tip.lerp(mid - side * 0.5, 0.26), tip, tip.lerp(mid + side * 0.4, 0.26), tip.lerp(mid, 0.16)], flame_hi)
+	# Far hind leg tucked behind haunch
+	Painter.shape(ci, [Vector2(2, 16), Vector2(12, 18), Vector2(14, 33), Vector2(3, 34), Vector2(0, 26)], deep, edge, 1.0)
+	# Supple seated/striding fox torso & haunch
+	Painter.shape(ci, [Vector2(-13, -3), Vector2(4, -1), Vector2(18, 12), Vector2(19, 32), Vector2(6, 34), Vector2(-13, 34), Vector2(-16, 13)], fur, edge, 1.35)
+	# Rose-silver haunch shadow & curled thigh highlight
+	Painter.shape(ci, [Vector2(4, 7), Vector2(16, 13), Vector2(17.5, 31), Vector2(6, 33), Vector2(7, 19)], shade)
+	Painter.shape(ci, [Vector2(-12, 1), Vector2(2, 2), Vector2(8, 11), Vector2(-4, 14), Vector2(-13, 10)], lit)
+	# Slender forelegs planted firmly on y = 34 with delicate dark-tipped paws
+	for idx in 2:
+		var x: float = -13.0 if idx == 0 else -5.5
+		var leg_c := fur if idx == 1 else Color("efe3df")
+		Painter.shape(ci, [Vector2(x - 2.6, 12), Vector2(x + 2.8, 12), Vector2(x + 2.5, 33.5), Vector2(x - 4.0, 33.5), Vector2(x - 3.0, 24)], leg_c, edge, 1.05)
+		Art.oval(ci, Vector2(x - 1.2, 33.2), Vector2(3.1, 1.6), Color("593230"))
+	# Plush scalloped white chest ruff
+	Painter.shape(ci, [Vector2(-22, -1), Vector2(-8, -4), Vector2(1, 3), Vector2(-4, 13), Vector2(-11, 15), Vector2(-18, 11)], lit, edge, 1.0)
+	Painter.stroke(ci, [Vector2(-16, 8), Vector2(-10, 12), Vector2(-4, 9)], shade, 1.2)
+	# Crimson silk spirit collar & golden bell / jade drop from step 2+
+	if step >= 2:
+		Painter.stroke(ci, [Vector2(-18, 0), Vector2(-10, 4.5), Vector2(-1, 1.5)], Color("b82d26"), 3.2)
+		Painter.stroke(ci, [Vector2(-17, -0.5), Vector2(-10, 3.8), Vector2(-2, 1.2)], Color("e34b3b"), 1.4)
+		ci.draw_circle(Vector2(-11.5, 6.2), 2.8, edge, true, -1, true)
+		ci.draw_circle(Vector2(-11.5, 6.2), 2.1, gold, true, -1, true)
+		ci.draw_circle(Vector2(-12.1, 5.5), 0.7, Color("fff6cf"), true, -1, true)
+		if step >= 3:
+			Art.poly(ci, [Vector2(-11.5, 8.6), Vector2(-9.8, 11.4), Vector2(-11.5, 14.0), Vector2(-13.2, 11.4)], Color("5fc9b8"), edge, 0.8)
+	# Back ear
+	Art.poly(ci, [Vector2(-11.5, -19), Vector2(-6.0, -37.5), Vector2(0.5, -19)], Color("efe2de"), edge, 1.2)
+	Art.poly(ci, [Vector2(-8.8, -20), Vector2(-5.5, -32.0), Vector2(-1.8, -20)], Color("e8867c"))
+	# Noble vulpine head with tapered muzzle & fluffy cheek tufts
+	Painter.shape(ci, [Vector2(-21, -21.5), Vector2(-8, -24.5), Vector2(2, -16), Vector2(1, -5), Vector2(-8, 2), Vector2(-21, 1), Vector2(-33.5, -3.5), Vector2(-26.5, -11.5)], fur, edge, 1.35)
+	Painter.shape(ci, [Vector2(-11, -21), Vector2(0, -15), Vector2(0, -6), Vector2(-9, 0.5), Vector2(-13, -7)], shade)
+	Painter.shape(ci, [Vector2(-24, -10), Vector2(-15, -17), Vector2(-9, -15), Vector2(-14, -7), Vector2(-23, -5)], lit)
+	# Front ear with coral inner fur & pale tuft
+	Art.poly(ci, [Vector2(-24.5, -19), Vector2(-20.0, -38.5), Vector2(-13.0, -19.5)], fur, edge, 1.25)
+	Art.poly(ci, [Vector2(-21.8, -20.5), Vector2(-19.6, -32.8), Vector2(-15.5, -20.5)], Color("f08e84"))
+	ci.draw_line(Vector2(-20.0, -21.5), Vector2(-18.2, -25.0), lit, 1.3, true)
+	# Expressive xianxia almond eye with vermilion eyeliner, amber iris, slit pupil & glint
+	Painter.stroke(ci, [Vector2(-24.5, -9.2), Vector2(-18.5, -12.8), Vector2(-11.5, -10.4)], Color("7c1f22"), 2.3)
+	Art.oval(ci, Vector2(-18.2, -9.8), Vector2(3.6, 2.3), Color("f09c32"))
+	Art.oval(ci, Vector2(-18.6, -9.8), Vector2(1.2, 2.0), Color("281214"))
+	ci.draw_circle(Vector2(-19.5, -10.5), 0.9, lit, true, -1, true)
+	# Dainty nose & serene mouth smile
+	Art.oval(ci, Vector2(-32.8, -3.8), Vector2(2.1, 1.5), Color("331719"))
+	ci.draw_circle(Vector2(-33.3, -4.3), 0.6, Color("a88a8c"), true, -1, true)
+	Painter.stroke(ci, [Vector2(-30.5, -1.2), Vector2(-26.0, -0.2), Vector2(-22.5, -1.6)], edge, 1.1)
+	# Cinnabar lotus forehead mark (花钿), blossoming into 3 petals at step >= 2
+	Painter.shape(ci, [Vector2(-15.2, -19.8), Vector2(-12.5, -23.6), Vector2(-9.8, -19.8), Vector2(-12.5, -14.2)], Color("d93d2b"))
+	if step >= 2:
+		for s_dir: float in [-1.0, 1.0]:
+			Art.poly(ci, [Vector2(-12.5 + s_dir * 3.0, -18.8), Vector2(-12.5 + s_dir * 6.2, -20.8), Vector2(-12.5 + s_dir * 5.0, -16.8)], Color("e8563c"))
+		ci.draw_circle(Vector2(-12.5, -19.2), 1.0, gold, true, -1, true)
 
 static func _bird(ci: CanvasItem, step: int) -> void:
-	var red := Color("e4502c")
-	var gold := Color("ffc35a")
-	if step >= 2:
-		for i in 2 + step:
-			var a := lerpf(-0.5, 0.75, i / float(1 + step))
-			var end := Vector2(16, 10) + Vector2.from_angle(a) * (34 + step * 3)
-			Painter.brush(ci, [Vector2(10, 12), Vector2(16, 10) + Vector2.from_angle(a - 0.25) * 20, end], red.lightened(0.1 * (i % 2)), 6)
-			ci.draw_circle(end, 3.4, gold, true, -1, true)
-			ci.draw_circle(end, 1.6, Color("2f7d78"), true, -1, true)
-	Painter.shape(ci, [Vector2(-10, -8), Vector2(8, -6), Vector2(20, 8), Vector2(14, 23), Vector2(-4, 27), Vector2(-17, 18), Vector2(-18, 2)], red, L, 1.4)
-	Painter.shape(ci, [Vector2(-15, 4), Vector2(-7, 6), Vector2(-3, 22), Vector2(-12, 20)], gold)
-	var up := 20.0 + step * 7
-	Painter.shape(ci, [Vector2(-4, 0), Vector2(8, -up * 0.5), Vector2(14 + up * 0.6, -up), Vector2(18 + up * 0.45, -up * 0.4), Vector2(18 + up * 0.25, 2), Vector2(12, 14), Vector2(0, 14)], Color("b8321f"), L, 1.3)
-	for i in 4: Painter.brush(ci, [Vector2(2 + i * 3, 8 - i), Vector2(9 + i * 3, -up * 0.3), Vector2(13 + up * 0.55 - i * 2, -up * 0.9 + i * up * 0.28)], gold.lerp(red, 0.2 + i * 0.15), 3)
-	Painter.shape(ci, [Vector2(-15, -26), Vector2(-5, -22), Vector2(-3, -11), Vector2(-9, -3), Vector2(-19, -4), Vector2(-24, -14)], red.lightened(0.08), L, 1.4)
-	Art.poly(ci, [Vector2(-22, -17), Vector2(-34, -11), Vector2(-22, -9)], gold, L, 1.1)
-	for i in 1 + mini(3, step): Painter.brush(ci, [Vector2(-12, -24), Vector2(-10 + i * 4, -34 - i), Vector2(-3 + i * 6, -39 + i * 2)], gold if i % 2 else red.lightened(0.2), 4)
-	ci.draw_circle(Vector2(-16, -15), 3, Color("fff4d0"), true, -1, true)
-	ci.draw_circle(Vector2(-16.8, -15), 1.7, Color("2a1010"), true, -1, true)
-	for x: float in [-7.0, 3.0]:
-		ci.draw_line(Vector2(x, 25), Vector2(x - 1, 33), gold.darkened(0.15), 2.4, true)
-		for t: float in [-5.0, -1.0, 3.0]: ci.draw_line(Vector2(x - 1, 33), Vector2(x - 1 + t, 35), gold.darkened(0.15), 1.6, true)
+	var red := Color("dc4624")
+	var deep := Color("942216")
+	var lit_red := Color("f26835")
+	var gold := Color("f7bc4f")
+	var pale_gold := Color("ffe89c")
+	var jade := Color("2e8f86")
+	var teal := Color("7be0d0")
+	# 1. Cascading Phoenix tail train (2..6 flowing plumes; jade eye-ocelli from step 1+)
+	var n_tail := 2 + step
+	for i in n_tail:
+		var u := 0.5 if n_tail == 1 else i / float(n_tail - 1)
+		var a := lerpf(-0.54, 0.68, u)
+		var dist := 26.0 + step * 3.1 + sin(u * PI) * 4.2
+		var start := Vector2(10, 12)
+		var mid := start + Vector2.from_angle(a - 0.24) * (dist * 0.56)
+		var end := start + Vector2.from_angle(a) * dist
+		Painter.brush(ci, [start, mid, end], L, 7.6)
+		Painter.brush(ci, [start, mid, end], red if i % 2 == 0 else lit_red, 5.4)
+		Painter.brush(ci, [start.lerp(mid, 0.3), mid, end], gold, 2.0)
+		if step >= 1:
+			ci.draw_circle(end, 4.3, L, true, -1, true)
+			ci.draw_circle(end, 3.5, gold, true, -1, true)
+			ci.draw_circle(end, 2.2, jade, true, -1, true)
+			ci.draw_circle(end + Vector2(-0.4, -0.4), 1.0, teal, true, -1, true)
+			ci.draw_circle(end + Vector2(-0.8, -0.8), 0.5, pale_gold, true, -1, true)
+	# 2. Far wing behind shoulders for 3D silhouette depth
+	var up := 18.0 + step * 5.0
+	Painter.shape(ci, [Vector2(-10, -4), Vector2(-3, -up * 0.75), Vector2(8 + up * 0.25, -up * 1.02), Vector2(10 + up * 0.15, -up * 0.4), Vector2(4, 2)], deep, L, 1.2)
+	# 3. Golden talons planted squarely on y = 34
+	for idx in 2:
+		var x: float = -8.0 if idx == 0 else 2.5
+		var tc := gold.darkened(0.22) if idx == 0 else gold
+		ci.draw_line(Vector2(x, 22), Vector2(x - 1.2, 32.5), L, 4.2, true)
+		ci.draw_line(Vector2(x, 22), Vector2(x - 1.2, 32.5), tc, 2.4, true)
+		for t: float in [-5.5, -1.2, 3.5]:
+			ci.draw_line(Vector2(x - 1.2, 32.5), Vector2(x - 1.2 + t, 34.4), L, 3.0, true)
+			ci.draw_line(Vector2(x - 1.2, 32.5), Vector2(x - 1.2 + t, 34.4), tc, 1.6, true)
+	# 4. Proud sculpted Fenghuang body with scalloped golden breast plumage
+	Painter.shape(ci, [Vector2(-11, -9), Vector2(8, -6), Vector2(20, 8), Vector2(15, 22), Vector2(-4, 26.5), Vector2(-17.5, 18), Vector2(-19, 2)], red, L, 1.45)
+	Painter.shape(ci, [Vector2(2, 10), Vector2(17, 10), Vector2(14, 21), Vector2(-3, 25.5), Vector2(-9, 20)], deep)
+	Painter.shape(ci, [Vector2(-16.5, 1), Vector2(-6.5, 4), Vector2(-2.5, 22), Vector2(-13, 19.5)], gold)
+	for row in 3:
+		var sy := 6.0 + row * 5.0
+		ci.draw_arc(Vector2(-10.5 + row * 1.0, sy), 3.6, 0.2, PI - 0.2, 10, pale_gold, 1.2, true)
+	# 5. Sweeping multi-tier near wing with gilded primary & secondary feathers
+	var w_pts := [Vector2(-5, -1), Vector2(7, -up * 0.52), Vector2(14 + up * 0.56, -up), Vector2(18 + up * 0.44, -up * 0.42), Vector2(18 + up * 0.22, 3), Vector2(11, 14.5), Vector2(-1, 14.5)]
+	Painter.shape(ci, w_pts, deep, L, 1.4)
+	# Upper golden wing covert shoulder band
+	Painter.shape(ci, [Vector2(-4, 0), Vector2(6, -up * 0.44), Vector2(12 + up * 0.25, -up * 0.52), Vector2(9, 6), Vector2(0, 8)], lit_red, L, 0.9)
+	for i in 4:
+		var fi := float(i)
+		var a0 := Vector2(1 + fi * 3.0, 9.0 - fi * 1.1)
+		var a1 := Vector2(9 + fi * 3.2, -up * 0.26 + fi * 2.5)
+		var a2 := Vector2(13 + up * 0.52 - fi * 2.2, -up * 0.88 + fi * up * 0.26)
+		Painter.brush(ci, [a0, a1, a2], gold.lerp(lit_red, fi * 0.16), 3.2)
+		Painter.brush(ci, [a1.lerp(a2, 0.45), a2], pale_gold, 1.4)
+	if step >= 3:
+		# Jade pinion accents on mature phoenix wing
+		for j in 2:
+			var jp := Vector2(8.0 + j * 4.5, 4.0 - j * 3.5)
+			ci.draw_circle(jp, 2.2, jade, true, -1, true)
+			ci.draw_circle(jp + Vector2(-0.4, -0.4), 0.9, teal, true, -1, true)
+	# 6. Arched neck, noble crested head, hooked golden beak & imperial crown plumes
+	var n_crest := 2 + mini(3, step)
+	for i in n_crest:
+		var fi := float(i)
+		var tip := Vector2(-2 + fi * 5.2, -38.5 - (n_crest - i) * 1.4 + fi * 2.2)
+		Painter.brush(ci, [Vector2(-12.5, -24.0), Vector2(-9.5 + fi * 3.2, -33.5 - fi * 0.5), tip], L, 5.2)
+		Painter.brush(ci, [Vector2(-12.5, -24.0), Vector2(-9.5 + fi * 3.2, -33.5 - fi * 0.5), tip], gold if i % 2 == 0 else lit_red, 3.2)
+		ci.draw_circle(tip, 2.0, L, true, -1, true)
+		ci.draw_circle(tip, 1.3, pale_gold, true, -1, true)
+	Painter.shape(ci, [Vector2(-16, -26.5), Vector2(-5.5, -22.5), Vector2(-2.5, -11), Vector2(-8.5, -2.5), Vector2(-19.5, -3.5), Vector2(-24.5, -14.5)], lit_red, L, 1.4)
+	Painter.shape(ci, [Vector2(-14, -24.5), Vector2(-7, -21), Vector2(-6, -13), Vector2(-13, -10), Vector2(-18, -16)], Color("ff8a4c"))
+	# Swept crimson-gold cheek plume
+	Painter.brush(ci, [Vector2(-12, -11), Vector2(-4, -10), Vector2(3, -13)], gold, 2.4)
+	# Hooked golden phoenix beak
+	Art.poly(ci, [Vector2(-22.5, -17.5), Vector2(-34.5, -11.8), Vector2(-31.5, -9.2), Vector2(-22.0, -9.2)], gold, L, 1.2)
+	Art.poly(ci, [Vector2(-23.0, -16.2), Vector2(-32.0, -11.6), Vector2(-23.0, -12.6)], pale_gold)
+	ci.draw_line(Vector2(-22.5, -12.0), Vector2(-31.0, -10.8), L, 1.0, true)
+	# Fierce luminous phoenix eye
+	Painter.stroke(ci, [Vector2(-21.2, -16.8), Vector2(-16.2, -17.8), Vector2(-11.8, -15.5)], L, 1.8)
+	ci.draw_circle(Vector2(-16.5, -15.2), 3.1, Color("fff2bd"), true, -1, true)
+	ci.draw_circle(Vector2(-17.3, -15.1), 1.7, Color("2a1010"), true, -1, true)
+	ci.draw_circle(Vector2(-17.9, -15.8), 0.7, Color.WHITE, true, -1, true)
 
 static func _dragon(ci: CanvasItem, step: int) -> void:
-	var back := Color("2f6f9f")
-	var belly := Color("cfe9dc")
-	var c := Painter.sp([Vector2(-16, -12), Vector2(-3, -4), Vector2(-1, 14), Vector2(-15, 24), Vector2(-2, 31), Vector2(16, 25), Vector2(22, 8), Vector2(12, -6), Vector2(24, -20), Vector2(40, -16)], false, 10)
+	var back := Color("246c98")
+	var lit_back := Color("439bb8")
+	var deep_back := Color("164466")
+	var belly := Color("d6efe0")
+	var belly_line := Color("6fa394")
+	var gold := Color("f0b94f")
+	var gold_hi := Color("fff0a8")
+	var horn := Color("efe2bc")
+	var c := Painter.sp([
+		Vector2(-16, -12), Vector2(-3, -4), Vector2(-2, 13), Vector2(-14, 23),
+		Vector2(-2, 30), Vector2(15, 24), Vector2(21, 8), Vector2(12, -5),
+		Vector2(23, -19), Vector2(38, -15)
+	], false, 10)
 	var n := c.size()
-	var wide := 11.5 - step * 0.5
-	# Outline, back, then a pale belly on one side: a coil seen from the front.
-	for pass_ in 3:
+	var wide := 11.4 - step * 0.35
+	# Opaque stylized auspicious cloud curls under coils from step 2+ (edge=true safe!)
+	if step >= 2:
+		for cl: Array in [[Vector2(-18, 28), 7.0], [Vector2(24, 18), 6.5]]:
+			var cp: Vector2 = cl[0]
+			var cr: float = cl[1]
+			Art.oval(ci, cp, Vector2(cr * 1.5, cr * 0.62), Color("d9ebe2"))
+			Art.oval(ci, cp + Vector2(-cr * 0.55, -cr * 0.28), Vector2(cr * 0.72, cr * 0.48), Color("eef7f2"))
+			Art.oval(ci, cp + Vector2(cr * 0.45, -cr * 0.18), Vector2(cr * 0.65, cr * 0.44), Color("eef7f2"))
+			ci.draw_arc(cp, cr * 0.52, PI * 0.9, TAU * 0.95, 10, Color("6ca39e"), 1.0, true)
+	# 1. Dragon sinuous coil: outline, azure-jade scaled back, sunlit crest, ribbed belly plates & gilded dorsal fins
+	for pass_ in 4:
 		for i in n - 1:
 			var u := i / float(n - 1)
-			var w := wide * (1.0 - pow(u, 2.2) * 0.86)
-			var side: Vector2 = (c[i + 1] - c[i]).orthogonal().normalized()
+			var w := wide * (1.0 - pow(u, 2.15) * 0.84)
+			var seg := (c[i + 1] - c[i])
+			if seg.length_squared() < 0.0001: continue
+			var tang := seg.normalized()
+			var side := tang.orthogonal()
 			match pass_:
-				0: ci.draw_circle(c[i], w * 0.5 + 1.3, L, true, -1, true)
-				1: ci.draw_circle(c[i], w * 0.5, back.lightened(0.12 * sin(u * 20)), true, -1, true)
+				0:
+					ci.draw_circle(c[i], w * 0.5 + 1.4, L, true, -1, true)
+				1:
+					var tone := back.lerp(deep_back, 0.35 * sin(u * 14.0) + 0.15)
+					ci.draw_circle(c[i], w * 0.5, tone, true, -1, true)
 				2:
-					ci.draw_circle(c[i] + side * w * 0.22, w * 0.22, belly, true, -1, true)
-					if i % 4 == 0: Art.poly(ci, [c[i] - side * w * 0.45 - (c[i + 1] - c[i]).normalized() * 2.4, c[i] - side * (w * 0.45 + 3.2 + step * 0.7), c[i] - side * w * 0.45 + (c[i + 1] - c[i]).normalized() * 2.4], Color("f0b64e"))
-	for p: Vector2 in [Vector2(-9, 25), Vector2(17, 24)]:
-		for t: float in [-4.0, 0.0, 4.0]: Painter.brush(ci, [p, p + Vector2(t, 5), p + Vector2(t * 1.5, 10)], Color("e6d6a0"), 2.6)
-	for i in 4: Painter.brush(ci, [Vector2(40, -16), Vector2(45, -22 + i * 4), Vector2(50 - i % 2 * 3, -26 + i * 7)], Color("f0b64e"), 3)
-	# Head: large for its body while it is young.
-	var k := 1.16 - step * 0.05
+					# Sunlit upper ridge & jade dorsal scale chevrons
+					ci.draw_circle(c[i] - side * w * 0.18, w * 0.24, lit_back, true, -1, true)
+					if i % 3 == 0 and w > 3.8:
+						var sc_p := c[i] - side * w * 0.08
+						ci.draw_line(sc_p - tang * 1.8 - side * 1.6, sc_p + tang * 1.2, deep_back, 0.95, true)
+					# Ribbed pale jade belly plates
+					var bp := c[i] + side * w * 0.24
+					ci.draw_circle(bp, w * 0.23, belly, true, -1, true)
+					if i % 3 == 0 and w > 3.2:
+						ci.draw_line(bp - side * (w * 0.2), bp + side * (w * 0.2), belly_line, 0.85, true)
+				3:
+					# Serrated gilded dorsal spine fins growing sharper & taller with step
+					if i % 4 == 0 and w > 2.8:
+						var fin_h := 3.2 + step * 0.72
+						var base_a := c[i] - side * w * 0.44 - tang * 2.5
+						var base_b := c[i] - side * w * 0.44 + tang * 2.5
+						var tip := c[i] - side * (w * 0.44 + fin_h) - tang * 1.2
+						Art.poly(ci, [base_a, tip, base_b], gold, L, 0.85)
+						ci.draw_line(base_a.lerp(base_b, 0.5), tip, gold_hi, 0.8, true)
+	# 2. Muscled fore & hind dragon legs with ivory talons on y = 33..34 and fiery elbow tufts
+	for leg_p: Vector2 in [Vector2(-9, 24), Vector2(16, 23)]:
+		Painter.brush(ci, [leg_p + Vector2(-4, -3), leg_p + Vector2(6, -5), leg_p + Vector2(11, -1)], gold, 2.8)
+		Painter.shape(ci, [leg_p + Vector2(-3.5, -3), leg_p + Vector2(3.5, -2), leg_p + Vector2(4.0, 5), leg_p + Vector2(-3.5, 5)], back, L, 1.1)
+		for t: float in [-4.5, -0.5, 3.8]:
+			Painter.brush(ci, [leg_p + Vector2(t * 0.4, 4), leg_p + Vector2(t * 1.0, 7.5), leg_p + Vector2(t * 1.45, 10.5)], L, 3.6)
+			Painter.brush(ci, [leg_p + Vector2(t * 0.4, 4), leg_p + Vector2(t * 1.0, 7.5), leg_p + Vector2(t * 1.45, 10.5)], horn, 2.1)
+	# 3. Flame-cloud tail tuft bursting in gold & vermilion plumes
+	for i in 4:
+		var tp := Vector2(38, -15)
+		var te := Vector2(47 - (i % 2) * 3, -25 + i * 6.8)
+		Painter.brush(ci, [tp, Vector2(43, -21 + i * 4.2), te], L, 4.6)
+		Painter.brush(ci, [tp, Vector2(43, -21 + i * 4.2), te], gold if i % 2 == 0 else Color("e86438"), 2.9)
+	# 4. Heroic dragon head: lush golden mane, branching ivory antlers, sculpted snout, fangs & sweeping whiskers
+	var k := 1.12 - step * 0.035
 	var h := func(x: float, y: float) -> Vector2: return Vector2(-19, -19) + Vector2(x, y) * k
-	for i in 3 + step: Painter.brush(ci, [h.call(6, -4 + i * 3), h.call(16 + i, -7 + i * 4), h.call(23 + i % 2 * 3, -9 + i * 6)], Color("f0b64e").darkened(0.08 * (i % 2)), 4.5)
-	for s: float in [0.0, 6.0]: Painter.brush(ci, [h.call(2 + s, -10), h.call(6 + s, -18 - step * 1.6), h.call(12 + s + step, -22 - step * 2.4)], Color("e9d9b0"), 3.6)
-	Painter.shape(ci, [h.call(-2, -13), h.call(9, -10), h.call(12, 0), h.call(5, 9), h.call(-7, 9), h.call(-18, 6), h.call(-22, 0), h.call(-17, -5), h.call(-9, -7)], back.lightened(0.1), L, 1.4)
-	Painter.shape(ci, [h.call(-20, 2), h.call(-8, 3), h.call(4, 6), h.call(-6, 9), h.call(-17, 6.5)], belly)
-	Painter.stroke(ci, [h.call(-20, 2.4), h.call(-10, 3.4), h.call(-1, 2)], L, 1.4)
-	ci.draw_circle(h.call(-3, -4.5), 3.9, Color("fff3c0"), true, -1, true)
-	ci.draw_circle(h.call(-3.8, -4.3), 2.2, Color("20141a"), true, -1, true)
-	ci.draw_circle(h.call(-4.4, -5.3), 0.8, Color.WHITE, true, -1, true)
-	ci.draw_circle(h.call(-18, -2), 1, L, true, -1, true)
-	for y: float in [0.0, 1.0]: Painter.brush(ci, [h.call(-18, 0 + y * 3), h.call(-27, -6 + y * 14), h.call(-32 - step, -3 + y * 17)], Color("f7dc94"), 2)
+	# Flowing golden-amber mane behind head
+	for i in 3 + step:
+		var fi := float(i)
+		var m_end: Vector2 = h.call(23 + (i % 2) * 3, -9 + fi * 5.2)
+		Painter.brush(ci, [h.call(5, -5 + fi * 2.8), h.call(15 + fi, -8 + fi * 3.8), m_end], L, 6.2)
+		Painter.brush(ci, [h.call(5, -5 + fi * 2.8), h.call(15 + fi, -8 + fi * 3.8), m_end], gold if i % 2 == 0 else Color("e08538"), 4.2)
+	# Branching deer antlers (鹿角), gaining tines at step >= 2
+	for s_off: float in [0.0, 6.2]:
+		var a0: Vector2 = h.call(1.5 + s_off, -10.5)
+		var a1: Vector2 = h.call(6.5 + s_off, -18.5 - step * 1.4)
+		var a2: Vector2 = h.call(13.0 + s_off + step * 0.8, -23.0 - step * 2.0)
+		Painter.brush(ci, [a0, a1, a2], L, 5.2)
+		Painter.brush(ci, [a0, a1, a2], horn, 3.2)
+		if step >= 1:
+			var tine: Vector2 = a1 + Vector2(-4.5, -5.5 - step * 0.8) * k
+			Painter.brush(ci, [a1, tine], L, 3.8)
+			Painter.brush(ci, [a1, tine], horn, 2.2)
+	# Armored sculpted dragon cranium & snout
+	Painter.shape(ci, [h.call(-2, -13.5), h.call(9.5, -10.5), h.call(12.5, 0), h.call(5, 9), h.call(-7.5, 9), h.call(-18.5, 6), h.call(-23, 0), h.call(-18, -5.5), h.call(-9.5, -7.5)], lit_back, L, 1.45)
+	# Shaded cheek & sunlit brow crest
+	Painter.shape(ci, [h.call(1, -9), h.call(10.5, -7), h.call(11, 2), h.call(3, 6), h.call(-2, -1)], back)
+	Painter.stroke(ci, [h.call(-9, -8.5), h.call(-2, -11.5), h.call(5, -9)], gold_hi, 1.5)
+	# Pale jade lower jaw & mouth line with tiny gleaming fangs
+	Painter.shape(ci, [h.call(-20.5, 2.2), h.call(-8, 3.2), h.call(4.5, 6), h.call(-6.5, 9), h.call(-17.5, 6.5)], belly)
+	Painter.stroke(ci, [h.call(-21, 2.3), h.call(-10, 3.4), h.call(-1, 1.8)], L, 1.5)
+	Art.poly(ci, [h.call(-17.5, 2.5), h.call(-16.0, 5.2), h.call(-14.5, 2.8)], Color.WHITE)
+	Art.poly(ci, [h.call(-11.0, 3.2), h.call(-9.8, 5.2), h.call(-8.6, 3.1)], Color.WHITE)
+	# Fierce golden dragon eye with crimson socket rim, slit pupil & glint
+	ci.draw_circle(h.call(-3.2, -4.5), 4.4, Color("a62e24"), true, -1, true)
+	ci.draw_circle(h.call(-3.2, -4.5), 3.6, Color("fff0a8"), true, -1, true)
+	Art.oval(ci, h.call(-3.9, -4.4), Vector2(1.4, 2.5), Color("1e1016"))
+	ci.draw_circle(h.call(-4.5, -5.4), 0.95, Color.WHITE, true, -1, true)
+	# Upturned flared nostril & sweeping twin golden dragon whiskers (龙须)
+	ci.draw_circle(h.call(-18.5, -2.2), 1.3, L, true, -1, true)
+	for wy: float in [0.0, 1.0]:
+		var w0: Vector2 = h.call(-18.5, 0.2 + wy * 2.8)
+		var w1: Vector2 = h.call(-27.0, -6.5 + wy * 14.5)
+		var w2: Vector2 = h.call(-32.5 - step * 0.9, -2.5 + wy * 16.5)
+		Painter.brush(ci, [w0, w1, w2], L, 3.2)
+		Painter.brush(ci, [w0, w1, w2], gold_hi, 1.8)
