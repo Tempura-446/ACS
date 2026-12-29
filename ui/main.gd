@@ -79,8 +79,8 @@ func _ready() -> void:
 	valley.moment.connect(func(x: Dictionary) -> void:
 		if posing or not playing: return
 		hud.moment.begin(x, {} if x.foe else Person.any(g, x.who))
-		sfx.play("gong", 0.62, -1)
-		sfx.play("thunder", 0.6, -9))
+		sfx.play("might_" + x.k, 1.0, -3)
+		sfx.play("thunder", 0.6, -11))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	valley.burst_at.connect(func(k: String) -> void:
 		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0], "dawn": ["gong", 1.7, -9.0]}[k]
