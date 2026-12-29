@@ -12,6 +12,11 @@ func run(t: Object, seeds: Array) -> void:
 		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
 		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
 		Karma.begin(g)
+		# FROM=save: goes on with a game that was put away, for as many days as DAYS says.
+		if OS.has_environment("FROM"):
+			g = SaveGame.load_game(OS.get_environment("FROM"))
+			Sim.upgrade(g)
+			for i in s: Rng.f(g)
 		var start := Time.get_ticks_msec()
 		var marks := {}
 		var built := 0
@@ -21,6 +26,7 @@ func run(t: Object, seeds: Array) -> void:
 		var last_time := -1
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
+		if OS.has_environment("FROM"): most += int(g.time / Data.DAY)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
 		while g.time < most * Data.DAY and (g.endless or not g.won or Story.open(g)) and not g.lost:
 			Sim.step(g)
