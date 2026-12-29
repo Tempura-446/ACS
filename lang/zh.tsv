@@ -11818,12 +11818,12 @@ Two tables met on the yard to see who is better. It was these: %s. Those who los
 The blade	比武
 Practice swords, one bout after another.	木剑，一场接一场。
 The hand	比艺
-The same lump of ore and the same three herbs for everybody.	人人一样的一块矿石，一样的三株灵草。
+The same lump of ore and the same three herbs for everybody.	每人同样一块矿石、同样三株灵草。
 The word	论道
-One question, two cushions, and a very patient elder.	一个问题，两个垫子，一位很有耐心的长老。
-In %d days the outer court holds its small contest. This time it is decided by this: %s.	%d天后外门小比。这回比的是：%s。
+One question, two cushions, and a very patient elder.	一个问题，两个蒲团，一位很有耐心的长老。
+In %d days the outer court holds its small contest. This time it is decided by this: %s.	%d日后外门小比。本次比试：%s。
 Everybody was at the contest	大家都去看小比了
-The small contest is down to two: %s and %s. The last bout is this afternoon.	小比剩两个人：%s和%s。下午比最后一场。
+The small contest is down to two: %s and %s. The last bout is this afternoon.	小比只剩两人：%s与%s。最后一场在今日下午。
 everybody is there	大家都在那儿
 The master believed in me	掌门信我
 The master believes in me	掌门信我
@@ -11832,26 +11832,26 @@ Prizes	彩头
 Won the small contest	小比第一
 I won the small contest	我小比得了第一
 I showed them what I can do	我让他们看见我会什么了
-%s won the small contest against %s, and %d spirit stones.	%s小比赢了%s，得%d块灵石。
+%s won the small contest against %s, and %d spirit stones.	%s在小比中击败%s，获得%d块灵石。
 %s won the small contest against %s.	%s小比赢了%s。
 The wager came in: %d spirit stones.	押中了：%d块灵石。
 The master had chosen before we began	还没比，掌门就挑好了
-%s took my place in front of everyone	%s当着大家占了我的位置
-%s left the yard without a bow, and has not forgotten it.	%s没行礼就走了，没忘这件事。
-%s beat me, and helped me up	%s赢了我，还把我拉了起来
+%s took my place in front of everyone	%s当着所有人的面抢走了我的位置
+%s left the yard without a bow, and has not forgotten it.	%s没有行礼便离开了演武场，至今没有忘记。
+%s beat me, and helped me up	%s赢了我，还把我扶了起来
 %s did not forget what they owed me	%s没忘记欠过我一回
 %s lent %s %d spirit stones	%s借给%s%d块灵石
 %s lent %s one spirit stone	%s借给%s一块灵石
 %s has paid %s back at last.	%s总算还了%s。
-Nobody will pay %s back now.	欠%s的，现在没人还了。
+Nobody will pay %s back now.	欠%s的债，如今没有人还了。
 Somebody carries my water	有人替我挑水
-%s has worked off what they owed %s.	%s干活把欠%s的抵清了。
-%s owed %s, and their circle put the money together.	%s欠着%s，他们那桌人凑钱还上了。
-%s cannot pay %s back, and works it off instead.	%s还不起%s，拿干活抵。
+%s has worked off what they owed %s.	%s以工抵债，还清了欠%s的钱。
+%s owed %s, and their circle put the money together.	%s欠%s的钱，由那一桌人凑齐还清。
+%s cannot pay %s back, and works it off instead.	%s还不起%s的钱，改为以工抵债。
 %s owes me and will not pay	%s欠我的，不还
-%s and %s are shouting at each other over %d spirit stones.	%s跟%s为%d块灵石嚷起来了。
+%s and %s are shouting at each other over %d spirit stones.	%s与%s为了%d块灵石大声争吵。
 Nobody helped me get my money back	没人帮我把钱要回来
-%s has given up on what %s owes. They will not speak of it, or to each other.	%s不指望%s还了。这事不再提，人也不再说话。
+%s has given up on what %s owes. They will not speak of it, or to each other.	%s不再指望%s还钱。两人不再提起此事，也不再说话。
 Debts of our people	咱们人欠的债
 The master paid what I owed	我欠的，掌门替我还了
 The master saw to it that I was paid	掌门让人把钱还了我
@@ -11864,22 +11864,22 @@ they are hurt, and I know how	人伤着，我会治
 As they see fit	让他们自己看着办
 They lead in their own manner.	照自己的性子管。
 More of everything	多做
-Work goes 10% faster. People tire of it.	做事快 10%，人也容易累。
+Work goes 10% faster. People tire of it.	劳作效率+10%，更易疲惫。
 Better hands	练手艺
-Work goes 5% slower, and everyone learns their craft faster.	做事慢 5%，人人学手艺都快些。
+Work goes 5% slower, and everyone learns their craft faster.	劳作效率-5%，全员技艺增长更快。
 A quiet house	和和气气
-Work goes 5% slower. People grow closer and are in better spirits.	做事慢 5%，大家更亲近，心情也好。
+Work goes 5% slower. People grow closer and are in better spirits.	劳作效率-5%，彼此更加亲近，心情更好。
 Strict	严
-Work 6% faster, spirits lower	做事快 6%，心情差些
-Better tools, to the last coin	换好工具，花到最后一枚
+Work 6% faster, spirits lower	劳作效率+6%，心情降低
+Better tools, to the last coin	换购好工具，花到最后一块灵石
 Kind	心软
-Spirits higher, work 2% slower	心情好些，做事慢 2%
+Spirits higher, work 2% slower	心情提升，劳作效率-2%
 Tea, cakes and new blankets	茶、点心、新被子
 Everyone learns faster	人人学得快
-Teachers, books and bets on the young	请师父，买书，押在年轻人身上
+Teachers, books and bets on the young	请师父、买书，栽培年轻人
 Easy-going	随和
 Nothing changes much	没什么变化
-Half of it, and the rest is forgotten in a drawer	花一半，另一半忘在抽屉里
+Half of it, and the rest is forgotten in a drawer	花掉一半，另一半忘在抽屉里
 Light-fingered	手脚不干净
 Work 3% slower	做事慢3%
 Some of it, and nobody knows about the rest	花掉一些，剩下的没人知道
@@ -11890,29 +11890,29 @@ Take one more step on the Way	再往上走一步
 Lead the hall themselves	自己来管这个堂
 How our hall is led	我们堂是怎么管的
 Purses of the halls	各堂公费
-No purse, and nothing to report.	没有公费，也没什么可说的。
+No purse, and nothing to report.	没有公费，也没有什么可汇报的。
 Our hall looks after us	堂里照看着我们
-%d spent on tea, cakes and blankets.	茶、点心和被子，花了%d枚。
-%d spent on teachers and books.	请师父和买书，花了%d枚。
-%d spent on better tools: work goes %d%% faster until payday.	换工具花了%d枚：下回发份例以前，做事快%d%%。
+%d spent on tea, cakes and blankets.	茶水、点心与被褥共花费%d块。
+%d spent on teachers and books.	请师父与买书共花费%d块。
+%d spent on better tools: work goes %d%% faster until payday.	换购工具花费%d块：下次发份例前，劳作效率+%d%%。
 %d cannot be accounted for.	有%d枚对不上账。
-The books of the %s do not add up: %d spirit stones cannot be accounted for. %s says it was the mice.	%s的账对不上：有%d块灵石说不清。%s说是老鼠。
-I have what I wanted here	我想要的，在这儿得到了
+The books of the %s do not add up: %d spirit stones cannot be accounted for. %s says it was the mice.	%s的账目对不上：有%d块灵石去向不明。%s说是老鼠干的。
+I have what I wanted here	我在这里得到了想要的
 I have what I wanted	我想要的，得到了
 Our hall has made a name	咱们堂有名声了
-Elder %s has done what they set out to do: %s.	长老%s想做的事做成了：%s。
+Elder %s has done what they set out to do: %s.	长老%s达成了心愿：%s。
 It came to nothing	白忙一场
 Nobody would say who leads this hall	没人肯说这个堂归谁管
-Nobody decided who leads the %s, so %s and %s decided not to speak to each other.	%s归谁管，没人定，%s和%s就互相不说话了。
-%s would like to lead the %s, and has said so in front of %s.	%s想管%s，还当着%s的面说了。
+Nobody decided who leads the %s, so %s and %s decided not to speak to each other.	①由谁掌管尚未决定，②与③便决定互不说话。
+%s would like to lead the %s, and has said so in front of %s.	%s想掌管%s，还当着%s的面说了出来。
 The master stood by me	掌门站在我这边
 The master chose somebody else	掌门选了别人
 Selling a fake to one of ours	卖假货给自己人
 Not paying what is owed	欠钱不还
 Reaching into the purse of the hall	伸手拿堂里的公费
-%s sold %s a fake at the market, for %d spirit stones.	%s在坊市卖了件假货给%s，收了%d块灵石。
-%s owes %s %d spirit stones and does not pay.	%s欠%s%d块灵石，不还。
-%d spirit stones from the purse of a hall cannot be accounted for. %s held the purse.	堂里的公费，有%d块灵石对不上账。管公费的是%s。
+%s sold %s a fake at the market, for %d spirit stones.	%s在市集上卖给%s一件假货，收了%d块灵石。
+%s owes %s %d spirit stones and does not pay.	%s欠%s%d块灵石，不肯归还。
+%d spirit stones from the purse of a hall cannot be accounted for. %s held the purse.	某堂公费中有%d块灵石去向不明。掌管公费的是%s。
 They ask for something: %s	「%s」有话要说
 Grant it	准了
 Say no	不准
@@ -11921,30 +11921,30 @@ Let them work it off	让人干活抵债
 Two are left in the small contest	小比只余二人
 Two people want to lead the %s	两个人都想掌管%s
 The disciples' market 弟子坊市	弟子坊市
-On payday evenings people sell each other pills, old gear and things nobody can name. You may buy there too, take a share, or forbid it. Gear and medicine now find those who need them without you.	发份例那天晚上，弟子互相卖丹药、旧兵甲和谁也说不出名字的东西。你也能去买，能抽一份，也能不许他们开。现在兵甲丹药会自己找到用得上的人，不用你管。
+On payday evenings people sell each other pills, old gear and things nobody can name. You may buy there too, take a share, or forbid it. Gear and medicine now find those who need them without you.	发份例的傍晚，弟子们会互相出售丹药、旧兵甲和说不出名字的东西。你可以亲自购买，可以抽成，也可以禁止。如今兵甲与丹药会自行流转到用得上的人手中，不必你操心。
 Circles 小团体	小团体
-People who like each other band together. A circle works well, lends money and covers for its own. A large one wants to be heard: grant it, talk to them, or say no and live with that.	合得来的人会凑成一伙。一伙人干活顺，互相借钱，也互相遮掩。人多了就想说话：答应，谈谈，或者不答应，后果你担着。
+People who like each other band together. A circle works well, lends money and covers for its own. A large one wants to be heard: grant it, talk to them, or say no and live with that.	意气相投者会结成圈子。同一圈子的人配合更好，互相借钱，也互相遮掩。圈子大了，便会有所请求：答应、商谈或拒绝，后果由你承担。
 Those who lead 堂主	堂主
-Every hall can be told what matters and given a purse. Whoever leads it does it in their own manner, and elders have wishes of their own.	每个堂都能告诉它什么最要紧，再给一笔公费。堂主各有各的管法，长老也各有想做的事。
+Every hall can be told what matters and given a purse. Whoever leads it does it in their own manner, and elders have wishes of their own.	每个堂口都可指定重心，并拨给公费。堂主各有各的行事作风，长老也各有自己的心愿。
 Kind Hands	仁心
-%d wounds dressed unasked	没人叫，自己包了%d回伤口
+%d wounds dressed unasked	自发包扎伤口%d处
 Pride of the Yard	小魁
 %d small contests won	小比赢了%d回
 Debts	欠着的
 Contest	小比
 Life in the sect 门中百态	门中百态
-There are too few of us for this yet. It begins with the first posts and wages.	人还太少。先有职司和份例，这些才会慢慢有。
-Every payday evening people sell each other what they made, found or no longer wear. Healers and brewers grow rich, and now and then somebody sells chalk.	每到发份例那天傍晚，大家把自己做的、捡的、不再穿的拿出来卖。会治伤的、会炼丹的都发了财，偶尔也有人卖石灰粉。
-It takes %d people for a market.	要有%d个人，才摆得起坊市。
-The stalls are open until late this evening.	今晚开着，到很晚才收。
+There are too few of us for this yet. It begins with the first posts and wages.	人还太少。等有了第一批职司与份例，便会开始。
+Every payday evening people sell each other what they made, found or no longer wear. Healers and brewers grow rich, and now and then somebody sells chalk.	每逢发份例的傍晚，弟子们会出售自己做的、捡来的或不再穿的东西。医修与炼丹师赚得最多，偶尔也有人卖石灰粉。
+It takes %d people for a market.	达到%d人才能开设市集。
+The stalls are open until late this evening.	摊位营业至今日深夜。
 The stalls open this evening.	今天傍晚开市。
 The next market is in %d days.	还有%d天开市。
 Your word on it	你说句话
 Forbidden	禁市
 %d%% to the sect	宗门抽%d%%
-What is forbidden goes on behind the wood pile, among those who mind least.	柴垛后头照样有，只剩那些最不在乎的人。
+What is forbidden goes on behind the wood pile, among those who mind least.	遭到禁止后，柴垛后面照样有人交易，多是最不在意门规的那些人。
 Nobody grumbles about a free market.	不抽钱，就没人抱怨。
-What the sect takes, the sellers add to the price, and big circles may ask you to stop.	宗里抽多少，卖的人就往价里加多少。圈子大了，会来请你别抽。
+What the sect takes, the sellers add to the price, and big circles may ask you to stop.	宗门抽成多少，卖家便加价多少，大圈子或会请求你取消抽成。
 %s, trades with skill %d	%s，口才%d
 Sold out.	卖完了。
 Heard at the stalls	在摊子边听来的
@@ -11957,23 +11957,23 @@ You may eat it yourself.	你可以自己吃了它。
 They ask	要价
 Buy it for the sect	替宗里买下
 Haggle, %d%%	还价，%d%%
-They sigh, and name a better price.	他们叹了口气，让了点价。
+They sigh, and name a better price.	对方叹了口气，让了些价。
 Now it costs more, out of spite.	一赌气，反倒贵了。
-Friends who meet often enough become a circle. They help each other and cover for each other, and once they are %d they begin to ask you for things.	好朋友老在一块儿，就成了一个圈子，互相帮，互相瞒。到了%d个人，就会来跟你要这要那。
+Friends who meet often enough become a circle. They help each other and cover for each other, and once they are %d they begin to ask you for things.	常常相聚的朋友会结成圈子，互相帮助，也互相遮掩。达到%d人后，便会向你提出请求。
 Nobody has banded together yet.	还没有人抱团。
-It takes %d people before anybody bands together.	要有%d个人，才会有人抱团。
+It takes %d people before anybody bands together.	达到%d人后才会有人结成圈子。
 %s speaks for them	%s替他们说话
 It is about %s.	为的是%s。
 Unrest among them	他们的怨气
-They measure themselves against these: %s.	他们老跟这些人比：%s。
-%d stones in their common purse, for whoever cannot pay.	公中有%d块灵石，谁付不出就给谁用。
+They measure themselves against these: %s.	他们常与这些人较劲：%s。
+%d stones in their common purse, for whoever cannot pay.	公中存有%d块灵石，供付不起的人使用。
 They ask for this: %s.	他们想要：%s。
 %d days left to answer.	还有%d天可以答复。
 Sit down with them, %d%%	坐下来谈，%d%%
 Break them up	拆散他们
 Forbid them to sit together?	不许他们再坐到一起？
-All %d of them will hold it against you. The more unrest there is, the worse it is.	这%d个人都会记恨你。怨气越大，后果越坏。
-Stones that were lent, and favours that are remembered. Healers and generous friends end up being owed a great deal.	借出去的灵石，记在心里的人情。会治伤的，大方的，到头来人人都欠着。
+All %d of them will hold it against you. The more unrest there is, the worse it is.	这%d人都会对你心怀不满。人心越是不稳，后果越严重。
+Stones that were lent, and favours that are remembered. Healers and generous friends end up being owed a great deal.	借出的灵石与记在心里的人情。到头来，人人都欠着医修与慷慨之人。
 Spirit stones 灵石债	灵石债
 Nobody owes anybody anything.	谁也不欠谁。
 Works it off	干活抵债
@@ -11984,31 +11984,31 @@ No favours are open.	没有欠着的人情。
 one favour	一份人情
 %d favours	%d份人情
 %d stones, %s.	%d灵石，%s。
-Both will remember it well.	两个人都会记着你的好。
+Both will remember it well.	两人都会记得你的好。
 They carry water until it is even.	挑水，挑到还清。
 Strike it out	一笔勾了
 Good for one, and bitter for the other.	一个高兴，一个寒心。
-Every ten days the outer court fights, crafts or debates until two are left. Whoever wins has earned a place in the inner court.	每十天，外门比一回，比武，比手艺，或者论道，比到剩两个人。赢的人进内门。
-It takes %d young disciples for a contest.	要有%d个年轻弟子，才比得起来。
+Every ten days the outer court fights, crafts or debates until two are left. Whoever wins has earned a place in the inner court.	每十日，外门弟子比武、比手艺或论道，直到剩下两人。胜者升入内门。
+It takes %d young disciples for a contest.	需要%d名年轻弟子才能举办小比。
 The contest is today.	今天就比。
 The next one is in %d days.	下一回在%d天后。
 Honour alone	只比名声
 A prize of %d	彩头%d
 Those to watch	值得看的人
 The last one	上一回
-Day %d: %s was first of %d. %s came second.	第%d天：%s是第一，共%d人。%s第二。
-Two of %d are left. The last bout is this afternoon.	%d个人剩了两个。下午比最后一场。
+Day %d: %s was first of %d. %s came second.	第%d日：%s在%d人中夺得第一，%s第二。
+Two of %d are left. The last bout is this afternoon.	%d人中还剩两人。最后一场在今日下午。
 %d%% to win	赢面%d%%
 You spoke with them	你找他们谈过
 You have a wager on them	你押了他们赢
 A word in private	私下说句话
 Wager %d to win %d	押%d，赢了得%d
-A word from you makes them stronger. If they win with it, the others will say that you had chosen beforehand.	你说一句，人就更有劲。要是这样赢了，别人会说你早就挑好了。
-Tell each hall what matters, and give whoever leads it a purse. They spend it in their own way every payday, and tell you about it.	告诉每个堂什么要紧，再给主事的一份公费。每到发份例，他们照自己的想法花掉，再来告诉你。
+A word from you makes them stronger. If they win with it, the others will say that you had chosen beforehand.	你的一句话能让对方更有斗志。若因此取胜，其他人会说你早有偏袒。
+Tell each hall what matters, and give whoever leads it a purse. They spend it in their own way every payday, and tell you about it.	为各堂指定重心，并拨给堂主公费。每次发份例时，堂主会按自己的作风花掉，再向你汇报。
 What our elders want	长老想要什么
 Nobody leads it yet.	没人管。
 The purse goes on this: %s.	公费花在：%s。
-%s wants this chair. Who is to lead?	%s想坐这把椅子。让谁来管？
+%s wants this chair. Who is to lead?	%s想坐这个位子。由谁掌管？
 No purse	不给公费
 %d each payday	每回发份例%d
 Last report: %s	上回说的：%s
@@ -12023,11 +12023,11 @@ Among the others	在大家当中
 Cliques	圈子
 No tax	不抽
 Pay their %d	代还%d枚
-The gate is shut for another year. We took in %d.	山门关了，明年再开。咱们收下了%d个人。
-The gate is shut for another year. We took in nobody.	山门关了，明年再开。这回谁也没收。
-The gate is shut for another year. We took in %d. %s was last seen climbing towards the %s.	山门关了，明年再开。咱们收下了%d个人。最后有人看见%s往%s那边爬去了。
-The gate is shut for another year. We took in %d. %s was last seen climbing towards the %s, who are calling them a prodigy.	山门关了，明年再开。咱们收下了%d个人。最后有人看见%s往%s那边爬去了，那边都说来了个奇才。
-%s. %s was still standing when the drum stopped. The prize: a copy of %s, for our shelves.	%s。鼓停的时候，%s还站着。彩头是一本%s，放上了咱们的书架。
+The gate is shut for another year. We took in %d.	山门关闭，明年再开。本次收下%d人。
+The gate is shut for another year. We took in nobody.	山门关闭，明年再开。本次一人未收。
+The gate is shut for another year. We took in %d. %s was last seen climbing towards the %s.	山门关闭，明年再开。本次收下%d人。最后有人看见%s正往%s去。
+The gate is shut for another year. We took in %d. %s was last seen climbing towards the %s, who are calling them a prodigy.	山门关闭，明年再开。本次收下%d人。最后有人看见%s正往%s去，那里都在传来了一位奇才。
+%s. %s was still standing when the drum stopped. The prize: a copy of %s, for our shelves.	%s。鼓声停下时，%s仍站着。奖品是一本%s，已收入藏经阁。
 Ahead: the heart of the realm	前方：秘境之心
 Left: the heart of the realm	左：秘境之心
 Right: the heart of the realm	右：秘境之心
@@ -12039,13 +12039,13 @@ Right: the heart mirror	右：照心镜
 %s, and it went badly. %s	%s，没成。%s
 Old Master	旧日掌门
 %s root %+d	%s灵根 %+d
-%s because %s and %s	%s，因为%s，再说%s
-%s (on the way) because %s and %s	%s（在路上），因为%s，再说%s
+%s because %s and %s	%s，因为%s，又因为%s
+%s (on the way) because %s and %s	%s（途中），因为%s，又因为%s
 Qi Sense	灵觉
 Star terrace	观星台
-Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it.	夜里有人在这儿看天，看出什么要来，还能动手改一改。日子到了，台子上头会开一道门。
+Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it.	夜里有人在此观天，解读将至的天象，并尝试加以改变。时机成熟时，上空会开启一道门。
 A hand on the sky	伸手摸天
-Move %d more signs from the star terrace.	在观星台上再拨动%d个天象。
+Move %d more signs from the star terrace.	在观星台上再改变%d个天象。
 Above the clouds	云上走一遭
 Go through the gate of heaven %d more times.	再进%d次通天门。
 Islands in the cloud	云中浮岛
@@ -12059,51 +12059,51 @@ The keeper of the stair	守阶人
 An empty throne	空王座
 The sky market	天市
 The sky market 天市	天市
-Under the railing there is nothing but white, and it is moving.	栏杆底下白茫茫一片，那片白还在动。
-Every tree is in flower, and none of the flowers falls.	棵棵树都开着花，一片花瓣也不落。
-The ground is warm, and rings when one steps on it.	地是温的，踩上去当当响。
-Steps, gates, more steps. Everything has been swept, and nobody is there.	台阶、宫门，又是台阶。到处扫得干干净净，一个人也没有。
-Here the sky is under our feet as well.	到了这儿，脚底下也是天。
-White walls, white steps, and somebody shouting the price of peaches.	白墙白阶，有人扯着嗓子卖桃子。
+Under the railing there is nothing but white, and it is moving.	栏杆之下只有一片白，而那片白在动。
+Every tree is in flower, and none of the flowers falls.	每棵树都开满了花，没有一朵落下。
+The ground is warm, and rings when one steps on it.	地面是温的，踩上去叮当作响。
+Steps, gates, more steps. Everything has been swept, and nobody is there.	台阶、宫门，又是台阶。到处都扫得干干净净，一个人也没有。
+Here the sky is under our feet as well.	在这里，脚下也是天空。
+White walls, white steps, and somebody shouting the price of peaches.	白墙，白阶，还有人在高声叫卖桃子。
 A bad sign is near: %s	凶象快到了：%s
 The star terrace 观星台	观星台
 Star terrace 观星台	观星台
-Signs come over the valley one after another now, good and bad. By night whoever keeps the terrace makes out the next one, and each can be wrestled with once: pushed aside, held back, called down. It takes somebody at Foundation, and when it fails it costs years.	从今往后，山谷上头的天象一个接一个，有吉有凶。守台的人夜里能认出下一个是什么。每个天象能动一次手：移开、拖住、引下来。动手的人得有筑基修为，不成就要折寿。
+Signs come over the valley one after another now, good and bad. By night whoever keeps the terrace makes out the next one, and each can be wrestled with once: pushed aside, held back, called down. It takes somebody at Foundation, and when it fails it costs years.	从今往后，天象接连掠过山谷，有吉有凶。守台者夜里可辨认下一个天象。每个天象可尝试一次：移开、延缓或引来。尝试者须有筑基修为，失败则折损寿元。
 The gate of heaven 通天门	通天门
-Somebody here is past the golden core, and at night there is a door over the star terrace. Behind it lies a second world of drifting islands, with people who rose before us, sky jade, and stairs that somebody keeps. What is won there works at home for good.	咱们有人过了金丹，夜里观星台上头就多了一扇门。门后是另一方天地：漂着的岛，早年飞升的人，仙玉，还有人守着的天阶。在那儿得来的东西，带回家一直管用。
+Somebody here is past the golden core, and at night there is a door over the star terrace. Behind it lies a second world of drifting islands, with people who rose before us, sky jade, and stairs that somebody keeps. What is won there works at home for good.	宗门里有人越过了金丹，夜里观星台上空便多了一道门。门后是另一方天地：漂浮的岛屿、早年飞升的人、仙玉，还有一位守阶人。在那里得到的东西，会永久惠及宗门。
 %d signs can be read ahead	能提前看%d个天象
-Reading and turning them succeeds %d%% more often	认天象、动天象的把握多%d%%
-%d can come down from above at once	能同时请%d位仙人下来
+Reading and turning them succeeds %d%% more often	辨认与改变天象的成功率+%d%%
+%d can come down from above at once	可同时邀请%d位仙人下界
 Look at the sky	看看天
 Sky	天象
 Five planets in a row	五星连珠
-Five lights stand in one line, like beads on a thread. Qi comes to whoever sits still	五颗星排成一串，跟穿了线的珠子一样。坐着不动，灵气也往身上来
+Five lights stand in one line, like beads on a thread. Qi comes to whoever sits still	五颗星连成一线，像串在线上的珠子。灵气会自己来到静坐者身边
 The Scholar's Star	文曲高照
-The Scholar's Star is bright. Things that were hard yesterday are plain today	文曲星亮得很。昨天想不通的，今天一看就懂
+The Scholar's Star is bright. Things that were hard yesterday are plain today	文曲星大放光明。昨日的难题，今日豁然开朗
 The Red Phoenix moves	红鸾星动
-The Red Phoenix has moved. People are kind to each other for no reason, and two of them more than kind	红鸾星动了。大伙儿无缘无故就和气起来，有两位还不止是和气
+The Red Phoenix has moved. People are kind to each other for no reason, and two of them more than kind	红鸾星动。人们无缘无故地彼此和善，有两个人还不止是和善
 A rain of stars	星落如雨
-Stars fall like rain. By morning there is iron lying about in the grass	星星下雨似的往下掉。到了早上，草里到处是铁
+Stars fall like rain. By morning there is iron lying about in the grass	星落如雨。到了早上，草丛里到处是铁
 The Star of Wealth	财星入库
-The Star of Wealth has come indoors. Whatever we sell goes for more	财星进了门。咱们卖什么，都能多卖几个钱
+The Star of Wealth has come indoors. Whatever we sell goes for more	财星入户。本宗出售之物价格上涨
 The Purple Star is clear	紫微明朗
-The star of emperors shines clear and steady. Blows aimed at us land a little beside	紫微星又清又稳。打咱们的，总要打偏一点
+The star of emperors shines clear and steady. Blows aimed at us land a little beside	紫微星清朗而稳定。冲着我方来的攻击总会偏上一点
 Jupiter overhead	岁星当头
-Jupiter stands right overhead. Every kind of work goes easily	岁星就在头顶上。干什么活都顺手
+Jupiter stands right overhead. Every kind of work goes easily	岁星当空。做什么事都顺手
 A comet	彗星扫空
-A comet drags its broom across the sky. Whoever attacks in these days comes in greater numbers	彗星拖着扫帚从天上扫过去。这几天谁来打咱们，人都比平时多
+A comet drags its broom across the sky. Whoever attacks in these days comes in greater numbers	彗星拖着扫帚划过天空。这几日的来犯者人数更多
 Mars in the Heart	荧惑守心
-Mars has stopped in the Heart and will not go. Inner demons grow	荧惑停在心宿，赖着不走。人人心魔都在长
+Mars has stopped in the Heart and will not go. Inner demons grow	荧惑停在心宿，不肯离去。心魔滋长
 The Dog eats the sun	天狗食日
-The Dog has bitten into the sun. Qi runs thin	天狗咬了太阳一口。灵气稀薄
+The Dog has bitten into the sun. Qi runs thin	天狗咬了一口太阳。灵气稀薄
 The Greedy Wolf	贪狼入户
-The Greedy Wolf has come in at the door. Things go missing from the store room	贪狼星进了家门。库房里老丢东西
+The Greedy Wolf has come in at the door. Things go missing from the store room	贪狼星进了门。库房里不断丢东西
 Dust on the moon	太阴蒙尘
-The moon looks as if nobody had wiped it. Everybody sighs, and nothing gets done	月亮像是好久没人擦了。人人叹气，什么也干不成
+The moon looks as if nobody had wiped it. Everybody sighs, and nothing gets done	月亮像是很久没有人擦过。人人叹气，什么也做不完
 Seven Killings	七杀照命
-Seven Killings shines on us. It is a bad time for a breakthrough, and a worse one for a tribulation	七杀星正照着咱们。这时候突破不好，渡劫更不好
+Seven Killings shines on us. It is a bad time for a breakthrough, and a worse one for a tribulation	七杀星正照宗门。此时不宜突破，更不宜渡劫
 Venus by day	太白昼见
-Venus can be seen at noon. Our blades are blunt, and nobody knows why	大中午的看得见太白金星。咱们的刀都钝了，谁也说不清为什么
+Venus can be seen at noon. Our blades are blunt, and nobody knows why	正午时分看得见太白金星。我方兵刃变钝，谁也说不清为什么
 Push it aside	移星
 It passes us by	让它绕开咱们
 Hold it back	延星
@@ -12113,27 +12113,27 @@ It comes at once	马上就来
 Ask it to stay	留星
 It stays twice as long	多留一倍的日子
 Change it for another	换斗
-Another sign takes its place, good or bad	换一个天象来，是吉是凶看运气
+Another sign takes its place, good or bad	由另一个天象取代，吉凶难料
 The sign has passed: %s.	天象过去了：%s。
-%s and %s stood on the wall and looked at it together.	%s和%s站在墙头上，一块儿看了半宿。
-%d spirit stones are missing, and no lock is broken.	灵石少了%d枚，锁倒是一把没坏。
-%s has read the sky: %s, in %d days.	%s看出来了：%s，%d天后到。
+%s and %s stood on the wall and looked at it together.	%s与%s站在墙头，一同看着它。
+%d spirit stones are missing, and no lock is broken.	少了%d块灵石，锁却一把没坏。
+%s has read the sky: %s, in %d days.	%s辨出了天象：%s，%d日后到来。
 To begin with	本来的把握
 Sense %d	灵觉%d
 A higher terrace	台子修得高
 Our name is written up there	天上写着咱们的名字
 Needs a star terrace	要先有观星台
 Nobody has made it out yet	还没人认出来
-It has been tried once, and the sky remembers	已经动过一次手，天记着呢
+It has been tried once, and the sky remembers	已经尝试过一次，天记得
 It takes somebody at Foundation	得有筑基修为的人来
 %s is wounded	%s身上有伤
-%s reached for %s, and the sky pushed back. Three years are gone, and it will not stay long.	%s伸手去够%s，被天推了回来。三年寿命没了，这天象也待不久了。
-%s reached for %s, and the sky pushed back. Three years are gone, and it will stay longer.	%s伸手去够%s，被天推了回来。三年寿命没了，这天象还要多赖些日子。
-%s stood on the terrace until dawn, and %s went by to the north.	%s在台上站到天亮，%s从北边绕过去了。
-%s has held back %s for five days.	%s把%s拖住了五天。
+%s reached for %s, and the sky pushed back. Three years are gone, and it will not stay long.	%s伸手去够%s，被天推了回来。折损三年寿元，这个天象也不会久留。
+%s reached for %s, and the sky pushed back. Three years are gone, and it will stay longer.	%s伸手去够%s，被天推了回来。折损三年寿元，这个天象还会停留更久。
+%s stood on the terrace until dawn, and %s went by to the north.	%s在台上站到天亮，%s从北边绕了过去。
+%s has held back %s for five days.	%s将%s拖延了五日。
 %s has called down %s.	%s把%s引下来了。
-%s has asked %s to stay, and it will.	%s开口留%s，它真留下了。
-%s has changed %s for %s.	%s把%s换成了%s。
+%s has asked %s to stay, and it will.	%s请%s留下，它真的留下了。
+%s has changed %s for %s.	%s将%s换成了%s。
 Somebody will attack us	有人要打上门来
 Beasts will come down on us	兽群要冲下山来
 The %s will march on us	%s要打上门来
@@ -12142,7 +12142,7 @@ The %s will lay siege to us	%s要来围山
 We will be besieged	有人要来围山
 The %s ends	%s到头
 All sects sit down together	万宗大会
-The islands above drift apart and find new neighbours	上界的岛要漂开，重新做邻居
+The islands above drift apart and find new neighbours	上界的岛屿漂散开来，各自有了新的邻居
 The second heaven	第二重天
 The third heaven	第三重天
 The Landing	飞升台
@@ -12167,79 +12167,79 @@ Jade boars	玉彘
 Cloud lynxes	云猞猁
 Guards without faces	无面天兵
 Still air	风平云静
-The clouds lie flat, and one can hear people sweeping three islands away	云铺得平平的，隔着三座岛都听得见有人扫地
+The clouds lie flat, and one can hear people sweeping three islands away	云层平展，隔着三座岛也听得见扫地的声音
 The hard wind	罡风大作
-A wind with edges blows between the islands. Every road takes half as long again, and it lays jade bare	岛和岛之间刮着带刃的风。走哪条路都要多花一半工夫，不过风也把仙玉吹了出来
+A wind with edges blows between the islands. Every road takes half as long again, and it lays jade bare	带刃的风在岛屿间呼啸。每段路程多花一半时间，但风也刮出了仙玉
 Two palaces at odds	两宫相争
-Two palaces have stopped speaking to each other. Their guards are everywhere, and stronger, and carry jade	有两座仙宫谁也不理谁。天兵到处都是，比平时厉害，身上还揣着仙玉
+Two palaces have stopped speaking to each other. Their guards are everywhere, and stronger, and carry jade	两座仙宫不再来往。天兵遍布各处，比平时更强，身上还带着仙玉
 The peach feast	蟠桃盛会
-Everyone is on the way to the feast or back from it. People are glad to see us, and the sky market sells for less	人人不是去赴宴，就是刚赴完宴。见了咱们都高兴，天市的东西也便宜了
+Everyone is on the way to the feast or back from it. People are glad to see us, and the sky market sells for less	人人都在赴宴的路上，或是刚从宴席回来。大家都乐于见到我们，天市也降了价
 Stars coming loose	星辰松动
-Stars come loose and drop on the islands. Iron from the sky lies about for anyone to pick up	天上的星松了，一颗颗掉到岛上。天外的铁满地都是，谁捡着算谁的
+Stars come loose and drop on the islands. Iron from the sky lies about for anyone to pick up	星星松脱，落在岛上。天外之铁散落各处，谁拾到便归谁
 A jar of the River of Stars	一瓮星河水
 Everyone at home gathers Qi 10% faster	家里人人聚气快10%
 A lamp nobody lit	无人点的灯
 Everyone's inner demons lose 2 every night	人人心魔每晚减2
 A white jade scale	白玉秤
-Whatever we sell brings 12% more	咱们卖什么都多得12%
+Whatever we sell brings 12% more	本宗出售所得+12%
 A brick of the old court	旧天庭的砖
-Our people take 6% less from every blow	咱们的人每挨一下少伤6%
+Our people take 6% less from every blow	我方受到伤害-6%
 A crane's feather	天鹤羽
-Breakthroughs are 8% likelier, and lightning is softer by as much	突破的把握多8%，天雷也轻8%
+Breakthroughs are 8% likelier, and lightning is softer by as much	突破成功率+8%，天雷伤害-8%
 A peach stone	蟠桃核
-It grows behind the kitchen. Every twenty days it bears, and everyone at home is three years younger	种在灶房后头。每二十天结一次果，家里人人年轻三岁
+It grows behind the kitchen. Every twenty days it bears, and everyone at home is three years younger	种在膳堂后面。每二十日结一次果，在家的人年轻三岁
 A needle that finds stars	定星针
-Turning a sign on the star terrace succeeds 15% more often	在观星台动天象，把握多15%
+Turning a sign on the star terrace succeeds 15% more often	观星台改变天象的成功率+15%
 A step of the stair	天阶石
-The gate opens for nothing, and rests only half as long	开通天门不花灵石，歇的日子也只要一半
+The gate opens for nothing, and rests only half as long	开启通天门不耗灵石，间隔时间减半
 The Drinker	醉客
-Somebody asleep on a cloud, with an empty cup	有人在云上睡觉，手里攥着个空杯子
-"Up here they make wine out of dew," they say. "It tastes of good manners. Twenty measures of honest rice, and I will show you what a drink is."	「上头拿露水酿酒，」这人说，「喝着一股子规矩味儿。给我二十斗实在的米，我让你见识见识什么叫酒。」
+Somebody asleep on a cloud, with an empty cup	有人睡在云上，手里握着一只空杯子
+"Up here they make wine out of dew," they say. "It tastes of good manners. Twenty measures of honest rice, and I will show you what a drink is."	「上面的人用露水酿酒，」那人说，「喝起来一股规矩味。给我二十斗实实在在的灵米，我让你见识什么叫酒。」
 The Kite Flier	放鸢人
-Somebody holding a string that goes down instead of up	有人牵着一根线，线不往上，往下
-The string runs through a hole in the cloud. "Down there is wind," they say. "I need new spars. Timber from up here weighs nothing, and will not fly."	线从云里一个窟窿穿下去。「底下才有风，」这人说，「我缺几根新骨架。上头的木头没分量，飞不起来。」
+Somebody holding a string that goes down instead of up	有人牵着一根线，线不往上，却往下
+The string runs through a hole in the cloud. "Down there is wind," they say. "I need new spars. Timber from up here weighs nothing, and will not fly."	线从云里的一个洞穿了下去。「下面才有风，」那人说，「我缺几根新骨架。上面的木头没有分量，飞不起来。」
 The Gardener	种药人
 Somebody scolding a row of flowers	有人正在训一排花
-"Nothing dies here," they say. "So nothing smells of anything. Bring me herbs that have seen a winter."	「这儿什么都不会死，」这人说，「所以什么都没味儿。给我捎些过过冬的灵草来。」
+"Nothing dies here," they say. "So nothing smells of anything. Bring me herbs that have seen a winter."	「这里什么都不会死，」那人说，「所以什么都没有气味。给我带些熬过冬天的灵草来。」
 The Sky Mender	补天匠
-Somebody with a hammer, looking up at a crack	有人拎着锤子，仰头看一道裂缝
-"It has leaked since before my time," they say, and nod at the crack. "Star iron is too fine for it. I need plain ore, from a plain hill."	「我来之前它就漏，」这人冲裂缝努努嘴，「星铁太细，堵不住。我要山里挖的粗矿石。」
+Somebody with a hammer, looking up at a crack	有人提着锤子，仰头看着一道裂缝
+"It has leaked since before my time," they say, and nod at the crack. "Star iron is too fine for it. I need plain ore, from a plain hill."	「我来之前它就在漏了，」那人朝裂缝点点头，「星铁太细，堵不住。我要从山里挖出来的粗矿石。」
 The Sword Keeper	守剑人
 Somebody sitting very straight, with a sword across the knees	有人坐得笔直，膝上横着一把剑
-The scabbard has fallen to pieces. "Nobody up here owns a cow," they say. It seems to have been on their mind for eight hundred years.	剑鞘已经烂了。「上头没人养牛，」这人说。看样子，这事搁在心里八百年了。
+The scabbard has fallen to pieces. "Nobody up here owns a cow," they say. It seems to have been on their mind for eight hundred years.	剑鞘已经烂成了碎片。「上面没有人养牛，」那人说。看样子，这件事已经烦恼了八百年。
 The Clerk	天书吏
-Somebody writing, without looking down	有人在写字，看都不看笔底下
-"You are not in the book until next spring," they say without looking up. "Twenty stones, and I shall have made a mistake."	「册子上写着，你们明年开春才来，」这人头也不抬，「给二十块灵石，就算我写错了。」
+Somebody writing, without looking down	有人在写字，连看都不看纸面
+"You are not in the book until next spring," they say without looking up. "Twenty stones, and I shall have made a mistake."	「册子上写着，你们明年春天才来，」那人头也不抬，「给我二十块灵石，就当是我写错了。」
 The One at the Window	望乡人
-Somebody at a window that looks down	有人守着一扇朝下开的窗
-Far below the window, very small, somebody is lighting a stove. "That was my village," they say. "I should like to smell rice cooking. That is all."	窗子底下很远很远的地方，有个小小的人影在生火。「那是我们村，」这人说，「我就想闻闻煮饭的味儿。没别的。」
+Somebody at a window that looks down	有人坐在一扇朝下开的窗前
+Far below the window, very small, somebody is lighting a stove. "That was my village," they say. "I should like to smell rice cooking. That is all."	窗下很远的地方，有个小小的人影正在生炉子。「那是我的村子，」那人说，「我只想再闻一次煮饭的味道。没有别的。」
 The Player	弈者
-Somebody in front of a board without stones	有人对着一张没有棋子的棋盘
-"We finished the last game," they say, "and threw the stones at each other. River stones are best. They have been somewhere."	「上一盘下完了，」这人说，「我们就拿棋子互相扔。还是河里的石头好，走过地方。」
+Somebody in front of a board without stones	有人坐在一张没有棋子的棋盘前
+"We finished the last game," they say, "and threw the stones at each other. River stones are best. They have been somewhere."	「上一盘下完了，」那人说，「我们就拿棋子互相扔。河里的石头更好，它们去过地方。」
 The gate rests for %d days	门还要歇%d天
-It opens only for somebody past the golden core	过了金丹的人来，它才开
+It opens only for somebody past the golden core	只为越过金丹之人而开
 The gate lets nobody through who is not past the golden core	没过金丹的，门不让进
-The gate of heaven stands open over the terrace. On the other side somebody is sweeping.	观星台上头，通天门开了。门那边有人在扫地。
-%d pieces of sky jade are in the box now.	匣子里如今有%d块仙玉。
+The gate of heaven stands open over the terrace. On the other side somebody is sweeping.	观星台上空，通天门开了。门的另一边有人在扫地。
+%d pieces of sky jade are in the box now.	匣中现有%d块仙玉。
 Sky jade +%d	仙玉+%d
 They would do a great deal for us	为了咱们，什么都肯帮
 They are glad when we come	见咱们来就高兴
 They are civil	客客气气
 They look past us	眼睛不往咱们这边看
 Sit down and tell them about home	坐下来，说说家里的事
-One hour. They warm to us	花半个时辰，跟咱们亲近些
+One hour. They warm to us	耗时一小时，亲近提升
 They have heard it all today	今天已经说完了
 Give them what they miss	把想念的东西给人家
-Lose %s. They will not forget it	失去%s。这份情人家忘不了
+Lose %s. They will not forget it	失去%s。对方不会忘记
 We carry too little of it	咱们带得不够
 Ask them to teach %s	请人家教教%s
 %s +3, insight +12	%s+3，悟性+12
 Not to strangers	不教生人
 What they said last time has not sunk in yet	上回教的还没嚼烂呢
 Ask them to come down for a while	请人家下去住几天
-They stay with us for %d days, and teach	在咱们那儿住%d天，教教大伙儿
+They stay with us for %d days, and teach	在宗门留住%d日，并传授所学
 They do not trust us enough	还信不过咱们
-The terrace cannot hold the gate for more	观星台撑不住门，请不了更多人
+The terrace cannot hold the gate for more	观星台只能维持这么久，无法再邀请更多人
 Ask for something to remember them by	讨件东西做念想
 A thing of their own	人家自己的一件东西
 Ask them to come home for good	劝人回家，不走了
@@ -12248,73 +12248,73 @@ They are happy here	人家在这儿过得挺好
 There are too many of us on the road	咱们路上的人太多了
 Draw	拔剑
 Answer the question	答他的话
-%d%%: the way is open. Otherwise: they will not hear another word until the islands drift	%d%%：放咱们上去。否则：岛漂开之前，一句也不听了
+%d%%: the way is open. Otherwise: they will not hear another word until the islands drift	%d%%：放行。否则在岛屿漂散之前，对方一个字也不会再听
 They have asked, and we have answered	问过了，也答过了
 Go back down	退下去
 %d sky jade. %s	仙玉%d块。%s
 We have %d sky jade	咱们有仙玉%d块
 Sit down on it, just once	坐上去，就坐一下
-The sect's name is written up there. Every sign is known to us, and turning one succeeds 20% more often	宗门的名字写到天上。什么天象咱们都认得，动天象的把握多20%
+The sect's name is written up there. Every sign is known to us, and turning one succeeds 20% more often	宗门之名写上天界。所有天象皆可辨认，改变天象的成功率+20%
 Take the seal from its arm	摘下扶手上的印
-Everyone at home gathers Qi 15% faster. Whoever wants it comes to our gate: attacks are 15% larger	家里人人聚气快15%。想要它的人会找上门来：来犯的人多15%
+Everyone at home gathers Qi 15% faster. Whoever wants it comes to our gate: attacks are 15% larger	在家弟子聚气速度+15%。觊觎此物者会找上门来：来敌增加15%
 Turn it to face the wall	把它转过去，对着墙
-Nobody sits there any more. No bad sign will ever rise over us again	往后谁也别坐。咱们头上再也不出凶象
-They live up here from now on, send jade now and then, and can be visited	往后就住在上头，时不时捎些仙玉来，咱们也能去看看
+Nobody sits there any more. No bad sign will ever rise over us again	再也没有人坐在那里。宗门上空永不再现凶兆
+They live up here from now on, send jade now and then, and can be visited	从此住在天上，不时送来仙玉，也可前往探望
 Ask them to come home	劝人一道回家
-They come. They will think of it for a while	人会跟着走，心里要惦记一阵子
+They come. They will think of it for a while	对方会随行，但会惦念好一阵子
 They have made up their mind	主意已经定了
-%s is mending a roof, and nearly falls off it. "You have grown old," they say. "Or I have not. Did you bring any of our own rice?"	%s正在修屋顶，差点从上头掉下来。「你们都老了，」这人说，「要不就是我没老。带咱们自己种的米了吗？」
-%s puts everything down and comes to meet us.	%s把手里的东西一搁，迎了上来。
-The stair goes up into the light, and somebody stands on the third step. "One question," they say, "or one blade. What did you leave behind, down there, that you still carry?"	台阶一直通到光里头，第三级上站着个人。「答一句话，」这人说，「或者接一剑。你们留在底下的，有什么到现在还背着？」
+%s is mending a roof, and nearly falls off it. "You have grown old," they say. "Or I have not. Did you bring any of our own rice?"	%s正在修屋顶，差点从上面掉下来。「你们都老了，」那人说，「要不就是我没有老。带了家里种的灵米吗？」
+%s puts everything down and comes to meet us.	%s放下手里的一切，迎了上来。
+The stair goes up into the light, and somebody stands on the third step. "One question," they say, "or one blade. What did you leave behind, down there, that you still carry?"	台阶一直通进光里，第三级上站着一个人。「答一句话，」那人说，「或者接一剑。你们在下界留下了什么，至今还背在身上？」
 We have %d sky jade.	咱们有仙玉%d块。
-A cloth on the ground, and eight things on it. The old woman behind it has no scales. "It costs what it costs," she says.	地上一块布，布上八样东西。后头的老婆婆连秤都没有。「该多少就是多少，」她说。
+A cloth on the ground, and eight things on it. The old woman behind it has no scales. "It costs what it costs," she says.	地上铺着一块布，布上摆着八样东西。后面的老婆婆没有秤。「该多少就是多少，」她说。
 The empty throne	空王座
-It is smaller than one would think, and there is dust on it. Nobody has sat here for a long time, and everything went on regardless. A seal hangs from one arm by a red cord.	比想的要小，上头落着灰。好久没人坐了，日子也照样过。扶手上用红绳拴着一方印。
+It is smaller than one would think, and there is dust on it. Nobody has sat here for a long time, and everything went on regardless. A seal hangs from one arm by a red cord.	比想象中要小，上面落着灰。很久没有人坐了，也从没有人觉得缺了什么。扶手上用红绳系着一方印。
 Somebody stands still	有人站住了
-At the gate %s has stopped. "I should like to stay," they say, without turning round. "I have been listening to how quiet it is."	到了门口，%s站住了。「我想留下，」话说着，头也没回，「我一直在听，这儿真静啊。」
-They listen to the end, and step aside. "Go up," they say. "Carry it carefully."	守阶人听完，让到一边。「上去吧，」这人说，「背稳了。」
-"That is what you think you carry," says the keeper, and says nothing more.	「那是你们自以为背着的，」守阶人说完，就再不开口了。
-%s goes home with us. %s.	%s跟咱们回家了。%s。
-It is cold, and a little too high. For one breath you can see every roof there is, and under one of them somebody has let the rice burn. It is ours.	椅子冰凉，还有点高。一口气的工夫，天底下的屋顶全看见了，有一家正把饭烧糊。是咱们家。
-The cord does not break. It lets go. All the way down one can feel somebody counting.	绳子没断，是自己松开的。一路往下走，总觉得有人在数数。
-It is heavier than it looks, and it takes all of us. Afterwards the light is just light.	看着不大，沉得很，大伙儿一齐使劲才转过去。转完了，光就只是光。
+At the gate %s has stopped. "I should like to stay," they say, without turning round. "I have been listening to how quiet it is."	到了门口，%s停下脚步。「我想留下，」那人没有回头，「我一直在听，这里真安静。」
+They listen to the end, and step aside. "Go up," they say. "Carry it carefully."	守阶人听完，让到一旁。「上去吧，」那人说，「小心背着。」
+"That is what you think you carry," says the keeper, and says nothing more.	「那是你们以为自己背着的，」守阶人说完，再也没有开口。
+%s goes home with us. %s.	%s随我们回到宗门。%s。
+It is cold, and a little too high. For one breath you can see every roof there is, and under one of them somebody has let the rice burn. It is ours.	椅子冰凉，还有些高。有一息的工夫，天下所有的屋顶尽收眼底，其中一座下面有人把饭烧糊了。是我们家。
+The cord does not break. It lets go. All the way down one can feel somebody counting.	绳子没有断，是它自己松开的。下山的一路上，总觉得有什么在数数。
+It is heavier than it looks, and it takes all of us. Afterwards the light is just light.	它比看上去沉得多，要所有人一起用力。转过去以后，光就只是光了。
 I could have stayed up there	我本来能留在上头的
 You asked me to come home	是您劝我回家的
-They want to know everything: who married, what rice costs, whether the bridge still leans. It does.	什么都要问：谁成亲了，米卖多少钱，那座桥还歪不歪。还歪着。
-They laugh in the right places, and once in a wrong one. For an hour nobody is anywhere else.	该笑的地方都笑了，不该笑的地方也笑了一回。这半个时辰，谁的心都没走远。
-"And the dog?" they ask. There has always been a dog. They are glad to hear it.	「狗呢？」这人问。咱们那儿一直有条狗。听说还在，人家就放心了。
-They hold it for a while without saying anything. Then they press two pieces of sky jade into our hands, and close our fingers over them.	人家捧着看了半天，一句话没说。末了把两块仙玉塞到咱们手里，又把咱们的手指头合上。
+They want to know everything: who married, what rice costs, whether the bridge still leans. It does.	那人什么都想知道：谁成亲了，灵米卖多少钱，那座桥还歪不歪。还歪着。
+They laugh in the right places, and once in a wrong one. For an hour nobody is anywhere else.	该笑的地方都笑了，有一次笑错了地方。整整一小时，谁都没有觉得家很远。
+"And the dog?" they ask. There has always been a dog. They are glad to hear it.	「那条狗呢？」那人问。宗门里一直有条狗。听到它还在，那人很高兴。
+They hold it for a while without saying anything. Then they press two pieces of sky jade into our hands, and close our fingers over them.	那人捧着它，许久没有说话。然后把两块仙玉塞进我们手里，替我们合上了手指。
 %s taught me, above the clouds	在云上，%s教过我
-It takes four hours, and most of it is silence. %s comes back walking differently.	教了两个时辰，大半都没说话。%s回来的时候，连走路的样子都变了。
-They look at the hole in the clouds for a long time. "Twelve days," they say. "Then somebody will notice." They will come through the gate with us.	人家盯着云里那个窟窿看了好久。「十二天，」这人说，「再久就该有人发觉了。」回去的时候，会跟咱们一道过门。
-"I never use it," they say, and it is plain that they do. Ours now: %s.	「我从来不用，」这人说。一看就知道天天在用。归咱们了：%s。
+It takes four hours, and most of it is silence. %s comes back walking differently.	持续四小时，大半是沉默。%s回来时，走路的样子都变了。
+They look at the hole in the clouds for a long time. "Twelve days," they say. "Then somebody will notice." They will come through the gate with us.	那人看着云里的那个洞看了很久。「十二天，」那人说，「再久就会有人发觉了。」回去时，会与我们一同过门。
+"I never use it," they say, and it is plain that they do. Ours now: %s.	「我从来不用它，」那人说，一看就知道天天在用。归本宗了：%s。
 Home again	回家了
-%s packs one bag, looks round once, and comes along.	%s收拾了一个包袱，回头看了一眼，就跟着走了。
-%s lies open, and %d pieces of sky jade lie on the step.	去%s的路开了，台阶上还放着%d块仙玉。
-The keeper picks up the pieces of the sword. "That is an answer too," they say.	守阶人把断剑一截截捡起来。「这也算是回答，」这人说。
-%d pieces of sky jade lay where they fell.	它们倒下的地方，落着%d块仙玉。
+%s packs one bag, looks round once, and comes along.	%s收拾了一个包袱，回头看了一眼，便跟了上来。
+%s lies open, and %d pieces of sky jade lie on the step.	通往%s的路开了，台阶上放着%d块仙玉。
+The keeper picks up the pieces of the sword. "That is an answer too," they say.	守阶人捡起断剑的碎片。「这也算一种回答，」那人说。
+%d pieces of sky jade lay where they fell.	它们倒下的地方，留着%d块仙玉。
 %s stayed above the clouds	%s留在云上了
-%s stays. When the gate closes they are still waving, with the wrong hand, as always.	%s留下了。门关上的时候，人还在挥手，还是老样子，挥错了手。
+%s stays. When the gate closes they are still waving, with the wrong hand, as always.	%s留下了。门合上时那人还在挥手，像从前一样，用错了手。
 Somebody has come down to us from above	上头有人下来看咱们了
-%s has come down with us, and will stay for %d days. By evening a crowd has gathered, and pretends to be sweeping.	%s跟着咱们下来了，要住%d天。到了傍晚，台子边上围了一圈人，都装着在扫地。
-%s has gone back up. On the terrace lies a cup, washed and turned over.	%s回上头去了。台子上留着一只杯子，洗干净了，倒扣着。
-A morning on the terrace with %s	在台上跟%s待了一早上
-%s spent the morning on the terrace with %s. %s +1.	%s跟%s在台上待了一早上。%s+1。
-The peach tree behind the kitchen has borne fruit. Everyone at home is three years younger, and sticky.	灶房后头的桃树结果了。家里人人年轻了三岁，手也都黏糊糊的。
-A parcel lay on the star terrace this morning: %d sky jade, and a note that says only that the roof is finished.	今早观星台上放着个包袱：仙玉%d块，还有张条子，就一句话，说屋顶修好了。
-High above, the islands have drifted apart and found new neighbours. %s.	天上的岛漂开了，各自换了邻居。%s。
+%s has come down with us, and will stay for %d days. By evening a crowd has gathered, and pretends to be sweeping.	%s随我们下界，将停留%d日。到了傍晚，观星台周围聚了一圈人，都假装在扫地。
+%s has gone back up. On the terrace lies a cup, washed and turned over.	%s回上界去了。台上留着一只杯子，洗过了，倒扣着。
+A morning on the terrace with %s	与%s在观星台上共度了一个早晨
+%s spent the morning on the terrace with %s. %s +1.	%s与%s在观星台上度过了一个早晨。%s+1。
+The peach tree behind the kitchen has borne fruit. Everyone at home is three years younger, and sticky.	膳堂后面的桃树结果了。在家的人都年轻了三岁，手也都黏糊糊的。
+A parcel lay on the star terrace this morning: %d sky jade, and a note that says only that the roof is finished.	今早观星台上放着一个包裹：%d块仙玉，还有一张字条，上面只写着屋顶修好了。
+High above, the islands have drifted apart and found new neighbours. %s.	高天之上，岛屿漂散开来，各自有了新的邻居。%s。
 Brought home	带回家的
-Signs come over us one after another, good ones and bad ones. Whoever keeps the terrace makes them out by night, and each can be wrestled with once.	天象一个接一个，有吉有凶。守台的人夜里把它们认出来，每个都能动一次手。
-Build a star terrace, and somebody can keep watch there.	盖一座观星台，就能派人守着看天。
-A star terrace can be built after this: %s.	做到这一条，就能盖观星台：%s。
-%s. It stays for %d more days.	%s。还有%d天才走。
-Nothing stands over us tonight. Tap a sign to see what it is.	今晚头顶上没有天象。点一个，看看是什么。
+Signs come over us one after another, good ones and bad ones. Whoever keeps the terrace makes them out by night, and each can be wrestled with once.	天象接连掠过，有吉有凶。守台者夜里可将其辨认，每个天象可尝试改变一次。
+Build a star terrace, and somebody can keep watch there.	建造观星台后，即可派人守望。
+A star terrace can be built after this: %s.	达成此事后方可建造观星台：%s。
+%s. It stays for %d more days.	%s。尚余%d日。
+Nothing stands over us tonight. Tap a sign to see what it is.	今夜头顶没有天象。点按任一天象查看说明。
 Who keeps the terrace	谁来守台
-Nobody here can read the sky yet.	咱们这儿还没人会看天。
-Makes out one sign a night with a chance of %d%%, and half as often under clouds. Sharp senses and a feeling for Qi help.	每晚认一个天象，把握%d%%，阴天减半。灵觉好、会感气的人看得准。
+Nobody here can read the sky yet.	尚无人能解读天象。
+Makes out one sign a night with a chance of %d%%, and half as often under clouds. Sharp senses and a feeling for Qi help.	每晚辨认一个天象，概率%d%%，阴云下减半。灵觉与感应灵气的能力可提高概率。
 What else can be seen from here	在这儿还能看见什么
 Tomorrow	明天
-Signs moved: %d. Times the sky pushed back: %d.	拨动天象%d次，被天推回来%d次。
+Signs moved: %d. Times the sky pushed back: %d.	改变天象：%d次。遭天推回：%d次。
 what we sell %+d%%	卖价%+d%%
 blows against us %+d%%	受伤%+d%%
 work %+d%%	干活%+d%%
@@ -12338,49 +12338,49 @@ Our blows %+d%%	出手%+d%%
 Breakthroughs %+d%%	突破%+d%%
 Insight %+d a night	每晚悟性%+d
 Qi %+d%%	灵气%+d%%
-Something is coming, in %d days	有东西要来，还有%d天
-Nobody has made it out yet. Whoever keeps the terrace tries every night.	还没人认出来。守台的人每晚都在看。
+Something is coming, in %d days	将有天象到来，还有%d日
+Nobody has made it out yet. Whoever keeps the terrace tries every night.	尚未辨认。守台者每夜都在尝试。
 %s, in %d days	%s，还有%d天
-%s. It will stay for %d days.	%s。来了要待%d天。
-It can be tried once, and costs %d spirit stones. If it fails, %s loses blood and three years of life, and the sign gets worse.	只能动一次手，要%d块灵石。不成的话，%s要伤气血、折三年寿命，天象也会变坏。
-%s. The chance is %d%%, and there is no second try.	%s。把握%d%%，没有第二次。
+%s. It will stay for %d days.	%s。将停留%d日。
+It can be tried once, and costs %d spirit stones. If it fails, %s loses blood and three years of life, and the sign gets worse.	只能尝试一次，消耗%d块灵石。若失败，%s损失气血与三年寿元，天象也会恶化。
+%s. The chance is %d%%, and there is no second try.	%s。成功率%d%%，只有一次机会。
 Leave it alone	由它去
-When the stars stand right, a gate opens over the terrace, and behind it lies a second world. Whoever is past the golden core can go there on foot.	星位对了，观星台上头就开一道门，门后是另一方天地。过了金丹的人，能自己走进去。
+When the stars stand right, a gate opens over the terrace, and behind it lies a second world. Whoever is past the golden core can go there on foot.	星位相合时，观星台上空会开启一道门，门后是另一方天地。越过金丹者可自行通过。
 We are on the road already.	咱们已经在路上了。
-We have reached the first heaven. %s.	咱们到过一重天。%s。
-We have reached the second heaven. %s.	咱们到过二重天。%s。
-We have reached the third heaven. %s.	咱们到过三重天。%s。
-The islands change places in %d days.	再过%d天，那些岛又要换位置。
+We have reached the first heaven. %s.	已抵达第一重天。%s。
+We have reached the second heaven. %s.	已抵达第二重天。%s。
+We have reached the third heaven. %s.	已抵达第三重天。%s。
+The islands change places in %d days.	岛屿将在%d日后变换位置。
 Who goes through, %d of %d	谁进门，%d/%d
-The gate lets you through on somebody's arm.	有人搀着你，门就让你过。
-The gate itself takes %d spirit stones, and rests for some days afterwards.	开门要%d块灵石，回来以后门要歇些日子。
-%s asks for a strength of about %d. These have %d.	%s大约要战力%d。这几位加起来%d。
+The gate lets you through on somebody's arm.	有人搀扶时，门会让你通过。
+The gate itself takes %d spirit stones, and rests for some days afterwards.	开门消耗%d块灵石，返回后需间隔数日。
+%s asks for a strength of about %d. These have %d.	%s建议战力约%d。当前队伍为%d。
 Go through the gate	进门
 %s, strength %d	%s，战力%d
-People who rose before us, and people of ours. Talk to them, bring them what they miss from below, and in time they come down for a while and teach.	有早年飞升的人，也有咱们自己人。多跟人家说说话，捎些底下的东西上去，处熟了，就肯下来住几天、教教弟子。
+People who rose before us, and people of ours. Talk to them, bring them what they miss from below, and in time they come down for a while and teach.	早年飞升的人，以及本宗飞升的人。与其交谈，带去下界的东西，交情深了，对方便会下界小住，传授所学。
 With us now	眼下在咱们这儿
-Stays for %d more days. Every morning somebody learns from them, and all gather Qi 8%% faster	还住%d天。每天早上有人跟着学，人人聚气快8%%
+Stays for %d more days. Every morning somebody learns from them, and all gather Qi 8%% faster	尚余%d日。每日清晨有人随其学习，全宗聚气速度+8%%
 Those who were there before	原先就在上头的
 We have not met	还没见过
 Somewhere above	在上头不知哪儿
 Misses: %s	想念%s
 Somebody	有个人
-We have %d sky jade. The sky market in White Jade City takes nothing else, and what it sells works at home for good.	咱们有仙玉%d块。白玉京的天市只收仙玉，买回家的东西一直管用。
-We sat on it. Every sign is known to us, and the sky lets itself be moved more easily.	咱们坐过了。什么天象都认得，天也好拨动些。
-We carry its seal. Everyone gathers Qi 15% faster, and those who want it back come in greater numbers.	印在咱们手里。人人聚气快15%，想讨回去的人也来得更多。
-It faces the wall. No bad sign rises over us any more.	它对着墙。咱们头上再不出凶象。
+We have %d sky jade. The sky market in White Jade City takes nothing else, and what it sells works at home for good.	现有%d块仙玉。白玉京的天市只收仙玉，所售之物永久惠及宗门。
+We sat on it. Every sign is known to us, and the sky lets itself be moved more easily.	我们坐上过它。所有天象皆可辨认，天也更容易改变。
+We carry its seal. Everyone gathers Qi 15% faster, and those who want it back come in greater numbers.	印信在本宗手中。全宗聚气速度+15%，觊觎者也来得更勤。
+It faces the wall. No bad sign rises over us any more.	它面朝墙壁。宗门上空不再出现凶兆。
 Still up there	还在上头的
 %d sky jade	仙玉%d块
 %d days	%d天
 They have promised already	已经答应了
-In 1 day the outer court holds its small contest. This time it is decided by this: %s.	明天外门小比。这回比的是：%s。
+In 1 day the outer court holds its small contest. This time it is decided by this: %s.	明日外门小比。本次比试：%s。
 Something new to read about	有件新鲜事可以看看
-%d new things to read about	有%d件新鲜事可以看看
+%d new things to read about	有%d件新鲜事可读
 To read	待读
 You have read everything.	都看过了。
 Put it all away	都收起来
 One gets used to good things	好事多了，也就惯了
-After so much grief, more hardly hurts	伤心的事太多，反倒木了
+After so much grief, more hardly hurts	伤心事太多，反倒不觉得疼了
 once	一次
 Beat back %d attacks.	打退%d次来犯。
 %d of %d hours done	已完成%d/%d小时
@@ -12390,14 +12390,14 @@ We do not have its seal	咱们没有它的印
 It does not leave the mountain	它不离山
 Only in battle	只有开打了才请得动
 It has come once already	它已经来过一回了
-%s fell, with a sword in one hand, at %d	%s战死的时候%d岁，手里还握着剑
+%s fell, with a sword in one hand, at %d	%s战死，手中仍握着剑，享年%d岁
 I have climbed these steps before	这几级台阶，我从前走过
-Fell at %d, with a sword in one hand	%d岁战死，手里还握着剑
+Fell at %d, with a sword in one hand	%d岁战死，手中仍握着剑
 Beat back %d attacks	打退%d次来犯
-%s set out for %s to look for a child who knows us.	%s动身去%s，找一个认得咱们的孩子。
-We let %s walk the demonic way %+d	咱们准%s修魔道%+d
+%s set out for %s to look for a child who knows us.	%s动身前往%s，寻找一个认得我们的孩子。
+We let %s walk the demonic way %+d	本宗准许%s修习魔道%+d
 Paw prints at the spring	泉边的爪印
-{who} went for water at first light. There are paw prints all round the spring, broader than a hand, and they go once about the house. The wolves are counting us.	天刚亮，{who}去打水，泉边全是爪印，比巴掌还宽，绕着咱们的屋子走了整整一圈。狼在数人头。
+{who} went for water at first light. There are paw prints all round the spring, broader than a hand, and they go once about the house. The wolves are counting us.	天刚亮，{who}去打水，泉边全是爪印，比巴掌还宽，绕着屋子走了整整一圈。狼在数人头。
 Drive them off today	今天就打过去
 Fell trees for a fence	砍树扎栅栏
 Bait them away with food	撒粮引它们走
@@ -12409,12 +12409,12 @@ Not another grain	一粒也不给
 The last sack of seed	最后一袋稻种
 At the bottom of the store stands one sack of seed rice. The cook looks at the pot. {who}, who sows, looks at the cook.	仓底只剩一袋稻种。厨子看着锅，种地的{who}看着厨子。
 Keep it, and eat thin	留种，喝稀的
-Thin soup, and seed in the store	稻种在仓里，碗里能照见人
+Thin soup, and seed in the store	稻种留在库里，碗里能照见人影
 Into the pot	下锅
 Borrow from the village	找村里借
 The seed we saved is in the ground	省下来的稻种已经下地
 What we did not eat	没吃掉的那一袋
-The seed has come up so thick that the frogs have to queue. There is more than the store will hold for long.	稻子长得太密，青蛙都得排队走。收上来的，仓里怕是放不久。
+The seed has come up so thick that the frogs have to queue. There is more than the store will hold for long.	稻子长得太密，青蛙都得排队走。收成太多，库房怕是放不久。
 Bring it all in	全收进来
 Half of it to the village	分一半给村里
 We owe the village rice	还欠着村里的米
@@ -12424,39 +12424,39 @@ Pay it back, and some over	连本带利还
 Work it off in their fields	下山替他们干活
 Say we have none	说没有
 Blood on the stair	石阶上有血
-A stranger with a broken sword has fallen over our threshold. Torches are coming up the valley behind them. “Whatever they tell you,” the stranger says, “it was only half my fault.”	一个生人提着半截断剑，跌进了咱们的门槛。山谷里火把正往上来。那人说：「不管他们怎么讲，这事我只有一半的错。」
+A stranger with a broken sword has fallen over our threshold. Torches are coming up the valley behind them. “Whatever they tell you,” the stranger says, “it was only half my fault.”	一个陌生人提着半截断剑，跌进了山门。山谷里火把正往上来。那人说：「不管他们怎么讲，这事我只有一半的错。」
 Hand them over	交出去
-We gave up someone who asked for help	人家来求救，咱们把人交了
+We gave up someone who asked for help	有人前来求救，我们却把人交了出去
 Out by the back path	从后山送走
 They searched every room	他们一间一间地搜
-Somebody is still looking for the one we hid	还有人在找咱们藏下的那个人
+Somebody is still looking for the one we hid	还有人在寻找藏在山上的那个人
 The torches are back	火把又来了
-This time there are more of them, and they are polite. They would like the name of everyone who came up our stair this month.	这回人更多，也更客气。他们想要一份名单：这个月谁上过咱们的山。
+This time there are more of them, and they are polite. They would like the name of everyone who came up our stair this month.	这回人更多，也更客气。他们想要一份名单：这个月有谁来过这里。
 Pay them to forget it	花钱请他们忘了
 Let them come and ask at the gate	让他们到山门前来问
 Swear there was nobody	发誓没见过
 They believed us	他们信了
 The stranger we gave up had a family	交出去的那个人，家里还有人
 Their sister is at the gate	那人的姐姐在门口
-She has the same face and an unbroken sword. She does not want to hear what we were paid. She wants to know who opened the door.	一样的眉眼，剑是好的。她不想听咱们收了多少，只想知道，是谁开的门。
+She has the same face and an unbroken sword. She does not want to hear what we were paid. She wants to know who opened the door.	一样的眉眼，剑是完好的。她不想听拿了多少好处，只想知道是谁开的门。
 “I gave the order”	「是我下的令」
 Give her the money, and more	钱都给她，再添些
 Somebody left by the back path	有人从后山走了
 A parcel on the back path	后山小路上的包袱
 No name, no letter. Inside lies half a broken sword, and beneath it something that was worth breaking it for.	没留名，没留信。里头是半截断剑，断剑底下压着一样东西。为了它，剑断得值。
 Sell it, no questions asked	卖了，不问来路
-Two at the gate, one mat	来了两个人，只剩一张席
-Two have come, and there is one mat left. One lights the lamp by looking at it, and has already told us what is wrong with our roof. The other has swept the yard while we were talking.	门口来了两个人，席子只剩一张。一个看了看灯，灯就亮了，还顺口指出咱们屋顶哪儿不对。另一个趁大伙说话，已经把院子扫完了。
+Two at the gate, one mat	来了两个人，只剩一张床席
+Two have come, and there is one mat left. One lights the lamp by looking at it, and has already told us what is wrong with our roof. The other has swept the yard while we were talking.	门口来了两个人，席子只剩一张。一个看了看灯，灯就亮了，还顺口指出屋顶哪里不对。另一个趁大家说话，已经把院子扫完了。
 The one with the gift	有天分的那个
 Neither, we are hungry enough	都不留，粮不够
 We sent both away	两个人都打发走了
 The one with the broom went somewhere else	扫地的那个去了别处
-We hear they sweep for the bandits on the west road now. They know where our store is, because they swept there too.	听说那人如今在西路给山匪扫地。咱们的仓库在哪儿，那人清楚得很，因为也扫过。
+We hear they sweep for the bandits on the west road now. They know where our store is, because they swept there too.	听说那人如今在西路给山匪扫地。库房在哪里，那人清楚得很，因为也扫过。
 Ask them back, with a gift	备礼请回来帮忙
 Move the store tonight	连夜搬仓库
 What can a broom do?	一把扫帚能怎样？
 The gifted one found another gate	有天分的那个进了别家的门
-The {sect} took them in, and they have gone up two steps already. {leader} sends thanks for our generosity. The letter is very well written.	{sect}收了那人，已经连升两层。{leader}来信，谢咱们大方。信写得漂亮极了。
+The {sect} took them in, and they have gone up two steps already. {leader} sends thanks for our generosity. The letter is very well written.	{sect}收下了那人，已经连升两层。{leader}来信，感谢本宗慷慨。信写得漂亮极了。
 Congratulate them	道一声贺
 Ask for a price	开口要价
 Train harder than they do	练得比他们更狠
@@ -12467,19 +12467,19 @@ Keep the bar down	闩住
 We listened to them all night	听他们在门外喊了一夜
 The village has not forgotten the open gate	村里记着那扇打开的门
 They have come to pay	他们来还情了
-The whole village stands in the yard with scythes and dumplings. They have heard that we are expecting trouble.	全村人站在院子里，扛着镰刀，端着饺子。他们听说，咱们这儿要出事。
+The whole village stands in the yard with scythes and dumplings. They have heard that we are expecting trouble.	全村人站在院子里，扛着镰刀，端着饺子。他们听说，这里要出事。
 Let them stand watch with us	请他们一道守山
 Let them help in the fields	请他们下田帮忙
 Only the dumplings	饺子收下就好
 The village has not forgotten the closed gate	村里记着那扇关着的门
 Nobody greets us any more	没人跟咱们打招呼了
-Eleven new graves by the road. When {who} went down for salt, every shutter closed. Only the raiders were told something: which of our walls is the low one.	路边添了十一座新坟。{who}下山买盐，家家关窗。只有山匪从他们嘴里听到了话：咱们哪面墙矮。
+Eleven new graves by the road. When {who} went down for salt, every shutter closed. Only the raiders were told something: which of our walls is the low one.	路边添了十一座新坟。{who}下山买盐，家家关窗。只有山匪从他们嘴里听到了话：山上哪面墙矮。
 Kneel at the graves	去坟前跪下
 We knelt in the rain	咱们在雨里跪着
 Raise the low wall	把矮墙砌高
 Let them hate us	恨就恨吧
 Money without a string	没有条件的钱
-A clerk of the {sect} has set a chest on our table. Twenty days ago {leader} would not have known our name. “No string,” says the clerk, and smooths out the paper with the string on it.	{sect}的账房把一口箱子搁在咱们桌上。二十天前，{leader}还不知道有咱们这一家。「没有条件。」账房说着，把写满条件的那张纸抚平。
+A clerk of the {sect} has set a chest on our table. Twenty days ago {leader} would not have known our name. “No string,” says the clerk, and smooths out the paper with the string on it.	{sect}的账房把一口箱子搁在桌上。二十天前，{leader}还不知道有这么一个宗门。「没有条件。」账房说着，把写满条件的那张纸抚平。
 Take the chest	收下箱子
 Pawn our labour instead	拿力气抵
 Send the chest home	箱子请回
@@ -12490,7 +12490,7 @@ Let them take a building	让他们拆一间屋抵债
 They carried off our own beams	眼看着自家的房梁被人扛走
 What chest?	什么箱子？
 Our own map	咱们自己的图
-A pedlar was carrying a drawing of our mountain, with every bed and every door. The hand is {who}'s. The buyer is the {sect}.	货郎身上搜出一张图，画的是咱们的山，床在哪儿、门在哪儿，一样不落。笔迹是{who}的，买主是{sect}。
+A pedlar was carrying a drawing of our mountain, with every bed and every door. The hand is {who}'s. The buyer is the {sect}.	货郎身上搜出一张图，画的是这座山，床在哪里，门在哪里，一样不落。笔迹是{who}的，买主是{sect}。
 Send {who} away tonight	今晚就让{who}走
 Burn it, and say nothing	把图烧了，什么也不说
 Sell them a false one	卖他们一张假的
@@ -12502,13 +12502,13 @@ Into the fire with it	扔进火里
 It was mine, and it burned	那是我的，就这么烧了
 The red pill has not finished with whoever took it	吃下红丸的人，事还没完
 The bill for one night	一夜的账
-{who} does not sleep any more, and speaks to somebody behind us. The Qi is still there. So is something else.	{who}不睡觉了，总跟咱们身后的什么人说话。灵气还在，别的东西也在。
+{who} does not sleep any more, and speaks to somebody behind us. The Qi is still there. So is something else.	{who}不再睡觉，总跟我们身后的什么人说话。灵气还在，别的东西也在。
 Bleed it out	放血逼出来
-All of us sit with {who}	大伙轮流守着{who}
+All of us sit with {who}	众人轮流守着{who}
 It will pass	会过去的
 Somebody bought the red pill	有人买走了红丸
 Whoever bought it	买红丸的人
-It was a boy from the ford, and he wanted to surprise his teacher. The teacher is standing in our yard now, with the empty box.	买的是渡口的一个少年，想给师父一个惊喜。师父这会儿站在咱们院里，手上拿着空盒子。
+It was a boy from the ford, and he wanted to surprise his teacher. The teacher is standing in our yard now, with the empty box.	买主是渡口的一个少年，想给师父一个惊喜。那位师父如今站在院子里，手上拿着空盒子。
 Give back the money, and more	退钱，再多赔些
 “He bought it, we did not feed it to him”	「是他自己买的」
 A guest who may not leave	走不了的客人
@@ -12516,13 +12516,13 @@ The {sect} offers peace, and wants something to hold on to: {who}, for a few yea
 Offer stones instead	拿灵石换
 Nobody of ours	咱们的人，一个不给
 The vein lies open	灵脉裂了
-The rock behind the hall has split, and Qi is running out of it like water from a jar. One can drink. One can also drink too much.	殿后的石头裂开一道缝，灵气往外淌，像破了的水缸。可以喝，也可能喝过头。
+The rock behind the hall has split, and Qi is running out of it like water from a jar. One can drink. One can also drink too much.	大殿后的岩石裂开一道缝，灵气往外淌，像破了的水缸。可以喝，也可能喝过头。
 Drink while it flows	趁它流着，使劲喝
 Lead it to the fields	引到田里去
 Close it with our own hands	用手把它堵上
 The vein behind the hall is running low	殿后的灵脉快见底了
 The jar is empty	缸空了
-It stopped in the night, with a noise like somebody swallowing. The air in the hall tastes of nothing at all.	夜里忽然停了，停之前响了一声，像有人咽了口唾沫。殿里的空气，什么味儿也没有。
+It stopped in the night, with a noise like somebody swallowing. The air in the hall tastes of nothing at all.	夜里忽然停了，停之前响了一声，像有人咽了口唾沫。大殿里的空气，什么味道也没有。
 Feed it spirit stones	拿灵石填
 Wait until it fills	等它自己满
 Dig deeper	再往下挖
@@ -12537,32 +12537,32 @@ The lid is standing open from the inside. Somebody very old is walking round the
 Offer spirit stones for it	拿灵石抵
 Fight for it	打一场
 Offer them a room of their own	让出一间屋请老人家住
-Whoever sleeps below us has heard the rites	底下那位听见了咱们上香
+Whoever sleeps below us has heard the rites	长眠地下的那位听见了祭礼
 Good manners	礼数
-{who} dreamt of an old host who poured tea and asked after our roof. In the morning there was something on the lid.	{who}梦见一位老人家倒茶，还问咱们屋顶漏不漏。早上一看，棺盖上多了样东西。
+{who} dreamt of an old host who poured tea and asked after our roof. In the morning there was something on the lid.	{who}梦见一位老人家倒茶，还问起屋顶漏不漏。早上一看，棺盖上多了一样东西。
 Accept the book	收下书
 Ask for a watchful eye instead	请老人家帮着看门
 One brook, two fields	一条溪，两家田
-It has not rained, and the brook has become thin. It reaches our terrace first and the village second. Since this morning somebody has been sitting down there, watching it.	老不下雨，溪水细得像根线，先过咱们的田，再到村里。打早上起，下游就有个人坐着，盯着水看。
+It has not rained, and the brook has become thin. It reaches our terrace first and the village second. Since this morning somebody has been sitting down there, watching it.	久不下雨，溪水细得像根线，先过宗门的田，再到村里。从早上起，下游就有个人坐着，盯着水看。
 Our field first	先浇咱们的
 Share it	两家分
 Dig a well for both	给两家打口井
 The village has counted every drop	村里一滴一滴数着呢
 Somebody has broken the dam	坝叫人扒了
-It happened at night, and everybody down there slept soundly, as they all say, one after another. Our terrace is a pond.	夜里出的事。村里挨个问过去，个个都说睡得很沉。咱们的梯田成了鱼塘。
+It happened at night, and everybody down there slept soundly, as they all say, one after another. Our terrace is a pond.	夜里出的事。村里挨个问过去，个个都说睡得很沉。宗门的梯田成了鱼塘。
 Rebuild it, and share	修好，水两家分
 Post guards at the brook	派人守溪
 Night watch over a brook	大半夜守着一条溪
 Let them bring the harvest up	叫他们拿收成来赔
 A knife too large	刀太大了
-In the grass behind the tower {who} has found one of the raiders. They are barely grown, and the knife in their hand is too large. They say we killed their father, and it may even be true.	{who}在箭楼后头的草丛里找到一个山匪，刚成年的样子，手里的刀比胳膊还长。那人说咱们杀了自己的爹。这话说不定是真的。
+In the grass behind the tower {who} has found one of the raiders. They are barely grown, and the knife in their hand is too large. They say we killed their father, and it may even be true.	{who}在箭楼后的草丛里找到一个山匪，刚成年的样子，手里的刀比胳膊还长。那人说，我们杀了自己的父亲。这话说不定是真的。
 They stay with us	留下
-A raider's child at our table	山匪的孩子跟咱们同桌吃饭
+A raider's child at our table	山匪的孩子与我们同桌吃饭
 Pay the village to raise them	出钱托村里照看
 Let them run	放走
 The raider's child still has the knife	那孩子的刀还留着
 The knife is gone from its nail	钉子上的刀不见了
-Everybody is asleep, except one. {who} is standing in the corridor, and at its other end stands the child.	大伙都睡了，只有一个没睡。{who}站在走廊这头，那孩子站在那头。
+Everybody is asleep, except one. {who} is standing in the corridor, and at its other end stands the child.	众人都睡了，只有一个没睡。{who}站在走廊这头，那孩子站在那头。
 Speak to them	跟那孩子说话
 Take the knife from them	把刀夺下来
 We lock the knives away now	如今刀都要上锁
@@ -12579,32 +12579,32 @@ Ask him to teach here	请他留下来教
 We need every hand	人手不够，不借
 I was not asked	没人问过我愿不愿意
 Fire, and one row of buckets	着火了，水桶只有一排
-The straw has caught, and there is one row of buckets. On the left is the store. On the right are the houses. {who} is shouting for a word from you.	草垛着了，水桶只排得出一排。左边是仓库，右边是屋子。{who}扯着嗓子等您一句话。
+The straw has caught, and there is one row of buckets. On the left is the store. On the right are the houses. {who} is shouting for a word from you.	草垛着火了，水桶只够排一列。左边是库房，右边是屋子。{who}扯着嗓子等你一句话。
 The store	救仓库
 We watched our own roof burn	眼看着自家屋顶烧没了
 The houses	救屋子
 Two rows, and run	分两排，跑起来
 For somebody ill	为了一个病人
-{who} has taken herbs from the store at night, and says so before anybody asks. They were for {other}, who coughs and had forbidden it.	{who}半夜从仓里拿了灵草，不等人问，自己先认了。是给{other}拿的，{other}咳得厉害，还拦着不让拿。
+{who} has taken herbs from the store at night, and says so before anybody asks. They were for {other}, who coughs and had forbidden it.	{who}半夜从库房拿了灵草，不等人问，自己先认了。是给{other}拿的，那人咳得厉害，还拦着不让拿。
 The rule holds for everybody	规矩对谁都一样
 Forget it, this once	就这一回，算了
 Pay for it yourself	您自己掏钱补上
 The master paid	掌门自己掏的钱
-Everybody knows that the store was opened once	大伙都知道仓门开过一回
+Everybody knows that the store was opened once	所有人都知道库房的门开过一回
 Everybody has somebody ill	家家都有病人
 Seven jars are missing, and there are seven good reasons. {who} no longer looks at anybody.	少了七罐，七罐都有七罐的道理。{who}谁的眼睛也不敢看。
 Count, lock and note it down	清点，上锁，记账
 Even the tea is under lock	连茶叶都上了锁
 Write the loss off	亏了就亏了
 One of them has to go	得走一个
-everyone works %d%% faster for %d days	大伙干活快%d%%，管%d天
-everyone works %d%% slower for %d days	大伙干活慢%d%%，要%d天
-Qi gathers %d%% faster for %d days	灵气聚得快%d%%，管%d天
-Qi gathers %d%% slower for %d days	灵气聚得慢%d%%，要%d天
-fields grow %d%% faster for %d days	田里长得快%d%%，管%d天
-fields grow %d%% slower for %d days	田里长得慢%d%%，要%d天
-attackers are %d%% stronger for %d days	来犯的人强%d%%，要%d天
-attackers are %d%% weaker for %d days	来犯的人弱%d%%，管%d天
+everyone works %d%% faster for %d days	全宗劳作效率+%d%%，持续%d日
+everyone works %d%% slower for %d days	全宗劳作效率-%d%%，持续%d日
+Qi gathers %d%% faster for %d days	聚气速度+%d%%，持续%d日
+Qi gathers %d%% slower for %d days	聚气速度-%d%%，持续%d日
+fields grow %d%% faster for %d days	田地生长速度+%d%%，持续%d日
+fields grow %d%% slower for %d days	田地生长速度-%d%%，持续%d日
+attackers are %d%% stronger for %d days	来敌战力+%d%%，持续%d日
+attackers are %d%% weaker for %d days	来敌战力-%d%%，持续%d日
 the next attack comes %d days later	下一次来犯晚%d天
 the next attack comes %d days sooner	下一次来犯早%d天
 a building is lost	毁一间屋
@@ -12616,28 +12616,28 @@ Any day now	就这几天
 In a few days	过几天
 Not for a while	还早
 Small matters are settled for you	小事不来问您
-Whoever it concerns answers, the way they are. What has a price still comes to you.	事情落在谁头上，谁就照自己的性子办。要付代价的，还是您来定。
+Whoever it concerns answers, the way they are. What has a price still comes to you.	由当事之人按各自性情处理。需付代价之事仍由你定夺。
 Fires are tended without you	炉火有人看着
-Pills and gear are made by whoever holds the bellows. Only the lightning asks.	炼丹打铁都交给掌炉的人，只有丹雷来了才问您。
+Pills and gear are made by whoever holds the bellows. Only the lightning asks.	炼丹与锻造由掌炉者自行处理，唯有丹雷降临时才会询问你。
 They tend it	交给他们
 Tend it ourselves	亲自看火
-Decisions with a price come to you every few days, and most of them come back. What is still to come stands on your desk. Small matters are settled by whoever they concern. If an attack breaks us, the gate has fallen, and a sect can only bear that so often. Every attack we beat back mends one fall.	每过几天，会有一件要付代价的事等您拿主意，多半日后还有下文。还没了结的，都写在案头。小事由当事的人自己办。要是有人来犯，咱们没挡住，就算山门失守一次，一个宗门经不起几次。每打退一回，就能补回一次。
+Decisions with a price come to you every few days, and most of them come back. What is still to come stands on your desk. Small matters are settled by whoever they concern. If an attack breaks us, the gate has fallen, and a sect can only bear that so often. Every attack we beat back mends one fall.	每隔数日，会有一件需付代价的事等你定夺，多半日后还有下文。未了之事皆列在案头，小事由当事之人自行处理。若来犯者攻破防线，山门便算失守一次，一个宗门经不起几次。每击退一次来犯，可挽回一次。
 %s went down the stair with a bundle, and did not look back.	%s背着包袱下了山，没有回头。
-%s was taken when the gate fell, and nobody saw which way they went.	山门失守时，%s被掳走了，没人看见往哪边去的。
-The gate fell once too often. Whoever could still walk went down the stair in the dark.	山门又失守了，这回撑不住了。还走得动的，摸黑下了山。
-The gate has fallen. If it falls once more, the sect is lost.	山门失守了。再有一次，宗门就没了。
-The gate has fallen. The sect can bear that %d more times.	山门失守了。这样的事，宗门还经得起%d次。
-If the gate falls once more, the sect is lost	山门再失守一次，宗门就没了
+%s was taken when the gate fell, and nobody saw which way they went.	山门失守时，%s被人掳走，谁也没看见往哪边去了。
+The gate fell once too often. Whoever could still walk went down the stair in the dark.	山门又一次失守，终于撑不住了。还走得动的人，摸黑下了山。
+The gate has fallen. If it falls once more, the sect is lost.	山门已经失守。若再失守一次，宗门将不复存在。
+The gate has fallen. The sect can bear that %d more times.	山门已经失守。宗门还经得起%d次。
+If the gate falls once more, the sect is lost	山门再失守一次，宗门将不复存在
 The gate has fallen once. We can bear %d more	山门失守过一次，还经得起%d次
 The gate has fallen %d times. We can bear %d more	山门失守过%d次，还经得起%d次
-We held, and people have begun to believe in the gate again.	这回守住了，大伙又信得过山门了。
+We held, and people have begun to believe in the gate again.	这次守住了，众人又信得过山门了。
 The %s lies in ruins. It must be rebuilt.	%s塌了，得重盖。
-Birds are going up beyond the pass. Something is gathering, and will be here in about two days.	山口外头惊起一片飞鸟。有东西在聚拢，大约两天后就到。
-The gate fell once too often. What led to it stands in the chronicle.	山门失守的次数太多了。怎么走到这一步的，都记在纪事里。
-%s. %s settled it: %s.	%s。%s自己办了：%s。
-Fewer, weaker enemies, and the first of them on day 9. The gate can fall four times.	敌人少，也弱，第9天才来头一拨。山门经得起失守四次。
-Thin stores, and an attack on day 6. People can be lost. The gate can fall twice, and the third time ends it.	家底薄，第6天就有人来犯，也会死人。山门失守两次还撑得住，第三次就完了。
-Raiders look for your weak spot, rice goes bad, and winter kills. The gate can fall once.	来犯的人专挑弱的地方下手，灵米会坏，冬天会冻死人。山门只经得起失守一次。
+Birds are going up beyond the pass. Something is gathering, and will be here in about two days.	山口外惊起一片飞鸟。有东西正在聚集，约两日后抵达。
+The gate fell once too often. What led to it stands in the chronicle.	山门失守太多次。前因后果，皆记于宗史。
+%s. %s settled it: %s.	%s。%s自行处理了：%s。
+Fewer, weaker enemies, and the first of them on day 9. The gate can fall four times.	敌人少而弱，第9日首次来犯。山门可承受四次失守。
+Thin stores, and an attack on day 6. People can be lost. The gate can fall twice, and the third time ends it.	库存微薄，第6日首次来犯，会有人丧命。山门可承受两次失守，第三次即告终结。
+Raiders look for your weak spot, rice goes bad, and winter kills. The gate can fall once.	来犯者专攻弱处，灵米会腐坏，严冬会夺人性命。山门只能承受一次失守。
 Stand still for the blow	站着挨这一下
 Keep the one with the broom	留扫地的
 Keep the one with the gift	留有天分的
@@ -12648,33 +12648,33 @@ Known in the province 名闻一州	名闻一州
 People travel for days to us 远近闻名	远近闻名
 Known under all heaven 名动天下	名动天下
 A holy land 仙门圣地	仙门圣地
-Only people with nowhere else to go come by themselves. The gifted have to be found, or owe us something.	自己找上门的，都是没处可去的人。有天分的，要么得咱们去找，要么欠着咱们一份情。
-A few come because they have heard of us. The gifted still go elsewhere.	有几个是听了名声来的。有天分的，还是往别家去。
-Good people come by themselves now, and sometimes a very good one.	好苗子会自己上山了，偶尔还有顶好的。
-Parents bring gifted children, and other sects are annoyed.	做爹娘的领着有天分的孩子上门，别家看着眼红。
-The best knock here first.	最好的苗子，头一个敲的就是咱们的门。
-Whoever is turned away here tells people that they were here.	连被咱们回绝的人，都拿来过这儿当面子。
-Fame %d of %d	声望%d，满%d更上一层
+Only people with nowhere else to go come by themselves. The gifted have to be found, or owe us something.	自行前来的，都是无处可去的人。天资出众者须由本宗寻访，或对本宗有所亏欠。
+A few come because they have heard of us. The gifted still go elsewhere.	有几人是慕名而来。天资出众者仍往别家去。
+Good people come by themselves now, and sometimes a very good one.	好苗子会自己上山了，偶尔还有极出色的。
+Parents bring gifted children, and other sects are annoyed.	父母领着有天赋的孩子前来，别的宗门看着眼红。
+The best knock here first.	最好的苗子，第一个敲的就是本宗的门。
+Whoever is turned away here tells people that they were here.	连在这里碰了壁的人，都会告诉别人自己来过。
+Fame %d of %d	声望%d，达到%d提升一级
 Our name has grown: %s.	宗门的名声更响了：%s。
-Our name has shrunk: %s.	宗门的名声落下去了：%s。
+Our name has shrunk: %s.	宗门的名声跌落了：%s。
 They had heard of us	慕名而来
 There was one mouth too many at home	家里多一张嘴，养不活了
-Two other gates had already turned them away	已经被两家宗门拒之门外
-The river took the house, and they followed the road	屋子叫大水冲走了，顺着路走到了这儿
-Their old master died, and left them a broom	师父过世了，只留下一把扫帚
+Two other gates had already turned them away	已经在两家宗门碰过壁
+The river took the house, and they followed the road	大水冲走了房子，便顺着路走到了这里
+Their old master died, and left them a broom	师父过世，只留下一把扫帚
 They were tired of being hungry in the same place	在老地方饿够了，想换个地方
 %s saved their life at %s	在②，①救过自己的命
 %s saved their life	%s救过自己的命
-%s saved their family at %s	在②，①救过自己一家人
+%s saved their family at %s	②的①曾救过全家性命
 %s saved their family	%s救过自己一家人
 They are family of %s	是%s的亲人
 %s went to find them	是%s找来的
-They met our people before they saw our gate	先认得咱们的人，后认得咱们的门
-They came as a prisoner, and stayed of their own will	当初是俘虏，后来自己愿意留下
+They met our people before they saw our gate	先认得本宗弟子，后认得本宗山门
+They came as a prisoner, and stayed of their own will	当初是俘虏，后来自愿留下
 We remember the day: %s	还记得那一天：%s
-%s knocked at the gate, and stayed. %s.	%s来敲门，就此留下。%s。
-%s has come up the stair and wants to stay. %s.	%s上山来了，想留下。%s。
-Something in them is still asleep. A teacher and good days would wake it	身上有什么还睡着。有师父带，日子舒心，就会醒
+%s knocked at the gate, and stayed. %s.	%s叩响山门，就此留下。%s。
+%s has come up the stair and wants to stay. %s.	%s上山而来，想要留下。%s。
+Something in them is still asleep. A teacher and good days would wake it	体内有什么还沉睡着。有师父指点，日子舒心，便会醒来
 Something in them is about to wake	身上有什么快要醒了
 A late bloomer 大器晚成	大器晚成
 Behind the sickroom	病床外头
@@ -12684,7 +12684,7 @@ Talk them round	慢慢劝
 I talked somebody away from a sickbed	我把人从病床边劝走了
 Leave herbs, and say goodbye	留下灵草，告辞
 Three offers on the table	桌上摆着三份聘礼
-Two sects have been here before us. Their gifts are standing on the table, and {newcomer}'s father has put a third stool out for ours. {newcomer} makes the tea boil by looking at it.	已经有两家宗门来过了，礼都摆在桌上。{newcomer}的爹又搬来第三张凳子，等着看咱们的。{newcomer}盯着茶壶，壶里的水就开了。
+Two sects have been here before us. Their gifts are standing on the table, and {newcomer}'s father has put a third stool out for ours. {newcomer} makes the tea boil by looking at it.	已经有两家宗门来过了，礼都摆在桌上。{newcomer}的父亲又搬来第三张凳子，等着看我们的。{newcomer}盯着茶壶，壶里的水就开了。
 Put more on the table	再添些
 Ask {newcomer} what they want	问问{newcomer}自己怎么想
 Shown the door by somebody's father	叫人家的爹请出了门
@@ -12695,34 +12695,34 @@ Pick up the stick	捡起棍子
 Offer them a real sword instead	送一把真剑
 Carry the bag for a mile	替人家背一程包袱
 Sent home after three years	练了三年，给送回来了
-The {sect} kept {newcomer} for three years and then sent them home. Slow, says the letter, and no root worth naming. Every evening they still practise the only form they were taught. {who} has been watching for an hour, and cannot say what is wrong with it. Or right.	{sect}留了{newcomer}三年，又打发回了家。信上说：迟钝，灵根不值一提。可每天傍晚，{newcomer}还在练当初学的那一式。{who}看了一个时辰，说不出哪儿不对，也说不出哪儿对。
+The {sect} kept {newcomer} for three years and then sent them home. Slow, says the letter, and no root worth naming. Every evening they still practise the only form they were taught. {who} has been watching for an hour, and cannot say what is wrong with it. Or right.	{sect}留了{newcomer}三年，又打发回了家。信上说：迟钝，灵根不值一提。可每天傍晚，那人还在练当初学的那一式。{who}看了一小时，说不出哪里不对，也说不出哪里对。
 Take them along	带回山
 Show them where the foot goes	指点一下脚该往哪儿放
 Somebody listened	有人肯听我说
 The letter will be right	信上说的总不会错
 I keep thinking about that form	那一式老在我心里转
 And who are you?	你们是哪一家？
-{newcomer} has a list of sects, in order of fame, and reads it twice. We are not on it. “How do you spell that?”	{newcomer}手里有张单子，各家宗门照名气排好了。从头到尾看了两遍，没有咱们。「是哪几个字？」
+{newcomer} has a list of sects, in order of fame, and reads it twice. We are not on it. “How do you spell that?”	{newcomer}手里有张单子，各宗门按名气排好了。从头到尾看了两遍，没有我们。「是哪几个字？」
 Tell them who we are	说说咱们是谁
 Not even on the list	单子上都没有咱们
 Pay for a whole year in advance	先付一整年的供养
 Write us in at the bottom	在最底下把咱们添上
 We are on the list now	咱们也上单子了
 The only healer for miles	方圆百里唯一的郎中
-People stand in line in front of {newcomer}'s door, and leave upright. There is no other healer within two days of here. {newcomer} looks at the road over their heads.	{newcomer}门前排着长队，进去的弯着腰，出来的直着身子。两天路程之内，再没有别的郎中。{newcomer}的眼睛越过人头，望着那条路。
-Take them, and leave our medicine here	带人走，把咱们的药留下
+People stand in line in front of {newcomer}'s door, and leave upright. There is no other healer within two days of here. {newcomer} looks at the road over their heads.	{newcomer}门前排着长队，进去的弯着腰，出来的直着身子。两天路程之内，再没有别的大夫。{newcomer}的目光越过人群，望着那条路。
+Take them, and leave our medicine here	把人带走，将我们的药留下
 Take them, and do not look round	带人走，别回头
 They belong here	这儿离不了人
-gain a disciple with weak roots, and nobody knows what is asleep in them	多一名弟子，灵根平平，身上睡着什么，谁也不知道
-We have met everybody there. Again in %d days	那儿的人都见过了，过%d天再来
-This is not the sect they told me about	这不是他们说的那个宗门
+gain a disciple with weak roots, and nobody knows what is asleep in them	获得一名灵根平平的弟子，没有人知道其体内沉睡着什么
+We have met everybody there. Again in %d days	那里的人都见过了，%d日后再来
+This is not the sect they told me about	这不是别人跟我说的那个宗门
 They waited for me	他们等了我
 It opened late, and it opened here	开得晚，可是开在这儿了
-We kept the one they sent away	他们不要的人，咱们留下了
+We kept the one they sent away	别人不要的人，我们留下了
 %s has done the same form nine hundred times, and never well. This morning it looked different.	同一式，%s练了九百遍，没一遍像样的。今天早上，看着不一样了。
 %s sat down a slow learner and stood up somebody else. The %s root rings like a bell.	%s坐下时还是个迟钝弟子，站起来像换了个人。%s灵根响得像敲钟。
-The %s once sent them home. It is said that somebody there has been shouted at.	当初把人打发走的是%s。听说那边有人挨了一顿好骂。
-Somebody waited %d days at the gate to thank %s, and there was no place for them.	有人在山门外等了%d天，想谢%s，可咱们没地方留人。
+The %s once sent them home. It is said that somebody there has been shouted at.	当初把人打发走的是%s。听说那边有人挨了一顿痛骂。
+Somebody waited %d days at the gate to thank %s, and there was no place for them.	有人在山门外等了%d日，想感谢%s，可是没有床位了。
 %s looked at every child in %s. Two can whistle. Nobody can hold Qi.	②的孩子，①挨个看过了。会吹口哨的有两个，能聚气的一个没有。
 %s was there when nobody else was	别人都不在的时候，%s在
 %s set out for %s to look for talent.	%s动身去%s访才。
@@ -12730,38 +12730,38 @@ Somebody waited %d days at the gate to thank %s, and there was no place for them
 Look for talent 访才	访才
 Our name 名望	名望
 People with nowhere else to go	没处可去的人
-Whoever speaks well and looks closely finds more. The gifted want something before they come along.	会说话、眼睛尖的人，找得着的更多。有天分的，跟你走之前总想要点什么。
-Chance to find somebody: %d%%.	找得着人的把握：%d%%。
+Whoever speaks well and looks closely finds more. The gifted want something before they come along.	善于言谈、眼光敏锐者更易有所得。天资出众的人，往往要先得到些什么才肯随行。
+Chance to find somebody: %d%%.	寻得人才的概率：%d%%。
 Who has an eye for people?	谁会看人？
-Help places in trouble, and people come to say thank you. Happy disciples write to their families. On the World map a party can look for talent.	哪儿有难，去帮一把，日后会有人上门道谢。弟子日子舒心，会写信给家里人。在天下图上，也能派人出去访才。
-One lights the lamp by looking at it, has walked out of two sects, and has already told us what is wrong with our roof.	一个看了看灯，灯就亮了，先前已经从两家宗门甩袖走人，还顺口指出咱们屋顶哪儿不对。
-Two have come, and there is one mat left. One lights the lamp by looking at it, has walked out of two sects, and has already told us what is wrong with our roof. The other has swept the yard while we were talking.	门口来了两个人，席子只剩一张。一个看了看灯，灯就亮了，先前从两家宗门甩袖走人，还顺口指出咱们屋顶哪儿不对。另一个趁大伙说话，已经把院子扫完了。
+Help places in trouble, and people come to say thank you. Happy disciples write to their families. On the World map a party can look for talent.	为遇难之地排忧解难，日后会有人登门道谢。弟子日子舒心，会写信给家人。也可在天下图上派人寻访。
+One lights the lamp by looking at it, has walked out of two sects, and has already told us what is wrong with our roof.	一个看了看灯，灯就亮了，之前已经从两家宗门甩袖走人，还顺口指出屋顶哪里不对。
+Two have come, and there is one mat left. One lights the lamp by looking at it, has walked out of two sects, and has already told us what is wrong with our roof. The other has swept the yard while we were talking.	门口来了两个人，席子只剩一张。一个看了看灯，灯就亮了，之前从两家宗门甩袖走人，还顺口指出屋顶哪里不对。另一个趁大家说话，已经把院子扫完了。
 On foot 步行	步行
 By carriage 马车	乘马车
-One carriage and one horse for up to four, and room for more goods.	一车一马，最多坐四人，还能多捎些货。
+One carriage and one horse for up to four, and room for more goods.	一车一马，最多乘坐四人，并可多载货物。
 On horseback 骑马	骑马
 A horse for everybody.	一人一骑。
 Two to a sword 携人御剑	携人御剑
-Whoever can fly takes along one who cannot.	会御剑的，各带一个不会的。
+Whoever can fly takes along one who cannot.	会御剑飞行者，可各带一名不会的同伴。
 On the sword 御剑	御剑
-From Foundation on, with a weapon to stand on.	筑基以上，且得有件兵器踩在脚下。
+From Foundation on, with a weapon to stand on.	需筑基期以上，并有兵器可供御使。
 The stable is full	马厩满了
 Costs %s	需%s
-A horse for the stable. It has already bitten somebody.	马厩里添了匹马，进门就咬了人。
-A carriage stands behind the store, and smells of new wood.	库房后头停了辆新车，木头味还没散。
+A horse for the stable. It has already bitten somebody.	马厩添了一匹马，进门就咬了人。
+A carriage stands behind the store, and smells of new wood.	库房后面停了一辆新车，还带着木头的气味。
 Wooden gate 木山门	木山门
 Stone gate 石牌坊	石牌坊
 Cloud gate 云阙	云阙
-Two posts, a beam and our name on a board.	两根柱，一道梁，一块写着咱们名号的匾。
-Carved pillars that one sees from the valley road.	雕花石柱，在谷口的路上就望得见。
-Three roofs of glazed tile. Strangers lower their voices here.	三重琉璃瓦顶。外人走到这儿，说话都轻了。
-The gate needs firm ground, three steps wide	山门要立在实地上，得有三步宽
+Two posts, a beam and our name on a board.	两根柱，一道梁，一块写着宗门名号的匾。
+Carved pillars that one sees from the valley road.	雕花石柱，在山谷的路上就望得见。
+Three roofs of glazed tile. Strangers lower their voices here.	三重琉璃瓦顶。外人走到这里，说话都轻了。
+The gate needs firm ground, three steps wide	山门须建于平实之地，宽三格
 Something stands here	这儿已经有东西了
-%s. Whoever comes now knows where the mountain begins.	%s立起来了。来的人一看，就知道打这儿起是咱们的山。
-Feet have worn a trail into the grass. It can be paved with one tap, under Build.	草地上踩出了一条小道。到“建造”里点一下，就能铺成路。
+%s. Whoever comes now knows where the mountain begins.	%s立起来了。从此来人都知道，这座山从哪里开始。
+Feet have worn a trail into the grass. It can be paved with one tap, under Build.	草地上踩出了一条小径。可在「建造」中一键铺路。
 Not enough stone for that	石料不够
-People walk faster on a way than in the grass: a trail a little, gravel more, slate more still, jade tile most. Paths also lead them round the buildings.	走路比蹚草快：踩出来的小道快一点，碎石路更快，青石板再快些，玉砖最快。有了路，大伙也不用在屋子间乱穿。
-Every sect begins at its gate. All ways lead to it.	一宗之始，在于山门。条条路都通到这儿。
+People walk faster on a way than in the grass: a trail a little, gravel more, slate more still, jade tile most. Paths also lead them round the buildings.	走在路上比穿过草地快：踩出的小径略快，碎石路更快，青石板再快些，玉砖最快。有了路，众人也不必在房屋间穿行。
+Every sect begins at its gate. All ways lead to it.	宗门始于山门，条条道路皆通于此。
 The mountain gate 山门	山门
 Fame %+d. %s	名望%+d。%s
 Move the gate	挪动山门
@@ -12772,15 +12772,15 @@ Three steps wide, from the gate to %s.	三步宽，从山门直通%s。
 the middle of the sect	宗门正中
 Paths to every door	门前小径
 Every building stands on a way.	家家门前都有路。
-%d of %d buildings stand on no way: %s.	②座房舍里有①座门前没路：③。
+%d of %d buildings stand on no way: %s.	②座建筑中有①座不临道路：③。
 Join them up	都接上
-A gravel path from each door to the nearest way.	从各家门口铺一条碎石小径，接到最近的路上。
+A gravel path from each door to the nearest way.	从每座建筑门前铺一条碎石小径，接到最近的道路。
 New buildings get a path by themselves	新盖的房舍自动铺小径
 New buildings get no path	新盖的房舍不铺路
 Worn by feet	脚踩出来的路
-No trails yet. Where many walk the same way every day, the grass gives way.	还没有。天天有许多人走同一处，草就让出路来了。
+No trails yet. Where many walk the same way every day, the grass gives way.	尚无小径。每日有许多人走同一处，草地便会让出路来。
 Pave the trails	把小道铺上
-%d steps of trail. This is where your people really walk.	踩出了%d步小道。大伙平日就是这么走的。
+%d steps of trail. This is where your people really walk.	踩出小径%d格。这才是众人平日真正走的路。
 Draw ways by hand	亲手画路
 Gravel	碎石路
 Send a party	派人去
@@ -12790,26 +12790,26 @@ Buy a horse, %s	买匹马，%s
 Build a carriage, %s	造辆车，%s
 Gate and roads	山门与道路
 Gate and roads 山门与道路	山门与道路
-Raise the mountain gate, lay the main way, and give every door a path.	立山门，铺主道，让家家门前都有路。
-Tap where the gate should stand, three steps wide.	点一下山门要立的地方，三步宽。
+Raise the mountain gate, lay the main way, and give every door a path.	立山门，铺主道，让每座建筑门前都有路。
+Tap where the gate should stand, three steps wide.	点选山门的位置，宽三格。
 Gate: %d steps	离山门%d步
 Nearest bed: %d steps	离床铺%d步
 Kitchen: %d steps	离厨房%d步
 The mountain gate stands here	这儿是山门
 Carrying things home	往回搬东西
 Relay station	驿站
-Cranes live here and fetch whoever has a long walk ahead, the weary first. With a second station far away, a roc can carry a whole crowd between them.	驿站里养着云鹤。谁要走远路，它就飞去接谁，先接累坏了的。隔远些再建一座，山鹏就能一趟驮上一群人往来。
-Two to a crane, from our station.	一鹤驮两人，从自家驿站起飞。
-Up to eight in one cabin, and room for more goods.	鹏背上有间小阁，坐得下八个人，还能多捎些货。
+Cranes live here and fetch whoever has a long walk ahead, the weary first. With a second station far away, a roc can carry a whole crowd between them.	云鹤栖于驿站，会去接要走远路的人，疲惫者优先。在远处再建一座，山鹏便可一次载多人往返。
+Two to a crane, from our station.	每只云鹤载两人，从宗门驿站起飞。
+Up to eight in one cabin, and room for more goods.	一间舱房最多载八人，并可多载货物。
 On a cloud crane	乘云鹤
 On a mountain roc	乘山鹏
 %d perches	可栖飞禽%d只
 Build a station first	先建一座驿站
 No perch is free	驿站里栖不下了
-A cloud crane has come to the station. It looks at everybody from above, and it is right.	驿站来了一只云鹤。它看谁都是低头看，也确实有这个资格。
-A mountain roc has landed. The station is still shaking.	一只山鹏落了下来，驿站到现在还在晃。
-Fetches whoever has a long walk ahead, the weary first, and sets them down at the door.	谁要走远路，它就飞去接谁，先接累坏了的，一直送到门口。
-Carries eight in a cabin on its back. Eats like it, too.	背上驮着一间小阁，坐得下八人。饭量也对得起这身板。
+A cloud crane has come to the station. It looks at everybody from above, and it is right.	驿站来了一只云鹤。它看谁都居高临下，也确实有这个资格。
+A mountain roc has landed. The station is still shaking.	一只山鹏落了下来，驿站到现在还在摇晃。
+Fetches whoever has a long walk ahead, the weary first, and sets them down at the door.	会去接要走远路的人，疲惫者优先，一直送到门口。
+Carries eight in a cabin on its back. Eats like it, too.	背上的舱房可载八人。饭量也对得起这身板。
 There is a station here	这里已有驿站
 Nobody knows the way	没人认得路
 They do not want us here	人家不愿意
@@ -12817,69 +12817,69 @@ It belongs to somebody else	这是别家的地盘
 There is fighting here	这里正在打仗
 Build a station at home first	先在山上建一座驿站
 We cannot keep more than %d	最多只顾得过来%d座
-A relay station has opened at %s. Fresh mounts, hot tea, and somebody who knows the road.	%s开了一座驿站。有歇好的坐骑，有热茶，还有认得路的人。
-The station had hardly a roof when a cloud crane landed on it. It has decided to stay. Whoever is worn out will be glad of it.	驿站刚搭好，就有一只云鹤落了下来，看样子是不走了。走不动路的人，这下有福了。
-There is no rice for the flying beasts. They have folded their wings, and people walk.	没有稻米喂飞禽了。它们收了翅膀，大家只好走路。
+A relay station has opened at %s. Fresh mounts, hot tea, and somebody who knows the road.	%s开设了驿站。有歇好的坐骑，有热茶，还有认得路的人。
+The station had hardly a roof when a cloud crane landed on it. It has decided to stay. Whoever is worn out will be glad of it.	驿站刚搭好顶，就有一只云鹤落了下来，看样子不打算走了。它会去接最疲惫的人。
+There is no rice for the flying beasts. They have folded their wings, and people walk.	没有灵米喂养飞禽。它们收起翅膀，众人只好步行。
 Relay stations	驿站
 Cloud crane	云鹤
 Mountain roc	山鹏
-Cranes fetch whoever has a long walk ahead, the weary first. A roc carries a crowd between two stations that lie far apart. Nobody tires on the way.	谁要走远路，云鹤就去接谁，先接累坏了的。两座驿站隔得远，山鹏就能驮着一群人往来。路上不费力气。
+Cranes fetch whoever has a long walk ahead, the weary first. A roc carries a crowd between two stations that lie far apart. Nobody tires on the way.	云鹤会去接要走远路的人，疲惫者优先。山鹏可载多人往返于相距较远的两座驿站之间。乘坐时不耗体力。
 At home	山上
-One station is enough for cranes. A roc needs a second one to fly to, on the other side of the sect.	云鹤有一座驿站就够了。山鹏得有两座才飞得起来，另一座建在宗门那一头吧。
+One station is enough for cranes. A roc needs a second one to fly to, on the other side of the sect.	云鹤有一座驿站便够。山鹏需要第二座作为目的地，不妨建在宗门的另一头。
 No station is finished yet.	驿站还没有建成。
-%d stations, %d of %d perches taken. Rides so far: %d.	驿站%d座，飞禽%d只，最多可栖%d只。至今载过%d人次。
+%d stations, %d of %d perches taken. Rides so far: %d.	驿站%d座，栖位%d/%d。至今载客%d人次。
 They eat %d rice a day.	每天要吃%d稻米。
-They are hungry and do not fly. They eat %d rice a day.	都饿着，不肯飞。每天要吃%d稻米。
-We have %d. Eats %d rice a day.	现有%d只，每只每天吃%d稻米。
+They are hungry and do not fly. They eat %d rice a day.	它们饿着，不肯飞。每日食用%d斗灵米。
+We have %d. Eats %d rice a day.	现有%d只。每日食用%d斗灵米。
 Send for one, %s	请来一只，%s
 Out on the map	山外
-Stations at %s. Every road that leads past one is shorter.	%s设有驿站。凡是经过驿站的路，都走得更快。
-None yet. Choose a place on the World map and open a station there. Every road that leads past it gets shorter.	还没有。在天下图上选一处地方，就能在那里开驿站。凡是经过那里的路，都走得更快。
+Stations at %s. Every road that leads past one is shorter.	驿站：%s。途经驿站的每一条路都会缩短。
+None yet. Choose a place on the World map and open a station there. Every road that leads past it gets shorter.	尚无驿站。在天下图上选一处地方，即可开设。途经驿站的每一条路都会缩短。
 See the flying beasts	看看飞禽
-%d of our relay stations on this road: %d%% shorter.	这条路上有%d座自家驿站，路程缩短%d%%。
-Open a relay station here, %s	在这里开一座驿站，%s
+%d of our relay stations on this road: %d%% shorter.	此路途经%d座宗门驿站：路程缩短%d%%。
+Open a relay station here, %s	在此开设驿站，%s
 Courts	院落
 Courts 院落	院落
-Drag out a court, give it a purpose, and keep the noise outside.	圈一个院子，定个用处，把吵闹关在墙外。
-A court is a wall, a gate and one purpose. Buildings of that purpose strengthen each other inside it, and noise and smoke stay outside. What stands alone still works as it always did.	一圈墙，一道门，一个用处，就是一个院子。同类的房子住在一个院里会互相帮衬，吵声和烟都关在墙外。不圈院子也照样能过。
+Drag out a court, give it a purpose, and keep the noise outside.	拖动划出一座院落，指定用途，将嘈杂隔在墙外。
+A court is a wall, a gate and one purpose. Buildings of that purpose strengthen each other inside it, and noise and smoke stay outside. What stands alone still works as it always did.	一座院落由院墙、院门与一种用途构成。同用途的建筑在院内互相增益，噪音与烟尘止于院墙。不划院落也能照常经营。
 Our courts	咱们的院子
-%s, %s, %d of its own kind inside	%s，%s，院里有%d间本行的房子
+%s, %s, %d of its own kind inside	%s，%s，院内同类建筑%d座
 Bad neighbours	恶邻
-Nobody gets in anybody's way.	各过各的，谁也不碍谁。
-Move one of the two away, or put a court's wall between them.	要么搬走一个，要么在中间隔一道院墙。
+Nobody gets in anybody's way.	彼此互不妨碍。
+Move one of the two away, or put a court's wall between them.	搬走其中一座，或在两者之间隔一道院墙。
 And %d more.	还有%d处。
 Found a court	圈新院子
 Wall in what stands, %s	就地围起来，%s
-The wall has %d gaps. Noise comes through until it is closed.	院墙有%d处缺口，没补好之前挡不住声音。
+The wall has %d gaps. Noise comes through until it is closed.	院墙有%d处缺口，补好之前挡不住噪音。
 Close the wall, %s	补上院墙，%s
 At home here	本行的房子
-Nothing yet. New buildings that belong here look for a place in this court first.	还空着。以后盖这一行的房子，会先在这个院里找地方。
+Nothing yet. New buildings that belong here look for a place in this court first.	尚空。今后建造同类建筑时，会优先选在这座院内。
 %s: being built	%s：还在盖
 Only guests here: %s.	借住在这儿的：%s。
 Belongs here: %s.	这院子该放：%s。
 Raise the whole court	整院升格
-Neighbours of one kind strengthen each other by %d percent more than now. Fame %+d.	同院帮衬比现在多%d%%。声望%+d。
+Neighbours of one kind strengthen each other by %d percent more than now. Fame %+d.	同类相邻增益较现在提高%d%%。声望%+d。
 Change it	改一改
 Another name	换个名字
 All courts	所有院子
 Take the wall down	拆掉院墙
 Yes, take it down	真的拆
-The buildings stay where they are. The stone is lost.	房子不动，石料可拿不回来了。
-Another purpose begins as a plain court again.	改了用处，就得从素院重新来过。
-Drag from corner to corner, around what stands or on open ground.	从一角拖到对角。圈空地行，把现成的房子圈进去也行。
-%d by %d steps: %s	长%d步，宽%d步：%s
+The buildings stay where they are. The stone is lost.	建筑保留原处，石料不予返还。
+Another purpose begins as a plain court again.	更改用途后，院落将重新从初阶开始。
+Drag from corner to corner, around what stands or on open ground.	从一角拖至对角，可圈入已有建筑，也可圈出空地。
+%d by %d steps: %s	%d×%d格：%s
 It stands in the %s	在%s里
 Living court	居院
 Study court	学院
 Craft court	工院
 Farm court	田庄
 Guard court	武院
-Beds, food, and somebody who looks at your tongue. People sleep deeper here.	有床，有饭，还有人看舌苔。在这儿睡得特别沉。
-Halls to sit in, books, and nobody who runs.	能打坐，能看书，谁也不许跑。
-Fire, metal, thread and smoke, all behind one wall.	火、铁、线、烟，全关在一道墙里。
-Terraces, herbs and beasts, with a fence between them and the pots.	种田种草，养着灵兽，隔着墙，省得它们惦记锅里的。
-Whoever comes for trouble finds this court first.	来找麻烦的，先得过这个院子。
-Where strangers see us at our best, and no further than we like.	让外人看见咱们最体面的一面，再往里就不让看了。
+Beds, food, and somebody who looks at your tongue. People sleep deeper here.	有床，有饭，还有人看舌苔。在此睡得更沉。
+Halls to sit in, books, and nobody who runs.	可以静坐，可以读书，谁也不许奔跑。
+Fire, metal, thread and smoke, all behind one wall.	火、铁、线与烟，都关在一道墙里。
+Terraces, herbs and beasts, with a fence between them and the pots.	梯田、药圃与灵兽，与灶台之间隔着一道篱笆。
+Whoever comes for trouble finds this court first.	来找麻烦的人，会先碰上这座院子。
+Where strangers see us at our best, and no further than we like.	让外人看见最体面的一面，再往里就不给看了。
 Plain court	素院
 Fine court	雅院
 Famous court	名院
@@ -12923,34 +12923,34 @@ Among its own kind in the welcome court	客院里同行帮衬
 A court is at least %d steps wide	院子每边至少%d步
 A court is at most %d steps wide	院子每边最多%d步
 This would cut into another court	会切进别的院子
-The wall would run through the %s	院墙会从%s中间穿过去
+The wall would run through the %s	院墙将穿过%s
 There is not enough firm ground here	这儿的平地不够
 There is no finer court	没有更好的院子了
-Needs %d buildings that belong here, %d stand	要有%d间本行的房子，现在有%d间
-Half of them must be raised first, %d are	得先把一半房子升过级，现在升了%d间
+Needs %d buildings that belong here, %d stand	需%d座同类建筑，现有%d座
+Half of them must be raised first, %d are	其中一半须先升阶，现已升阶%d座
 The wall has gaps	院墙有缺口
-%s has a gate now. Whoever goes in knows what for.	%s的院门立起来了。往里走的人，都知道自己是来干什么的。
-%s is a %s now. People walk through its gate more slowly than they need to.	%s如今是%s了。大伙儿进门时，脚步都故意放慢。
+%s has a gate now. Whoever goes in knows what for.	%s的院门立起来了。走进去的人都知道自己为何而来。
+%s is a %s now. People walk through its gate more slowly than they need to.	%s如今是%s了。众人走过院门时，都会放慢脚步。
 Welcome court	客院
 Trees are cleared away	院里的树都清掉
 Trees may stay	院里的树留着
-%d trees and rocks still in the way. Whoever goes for timber or stone starts here.	院里还有%d处树和石头碍事。砍柴采石的人会先来这儿。
+%d trees and rocks still in the way. Whoever goes for timber or stone starts here.	院内仍有%d处树木与岩石阻挡。伐木采石者会优先前来清理。
 the court has to be cleared	院子得清出来
 Choose the place	选地方
 Build it here	就建在这儿
 Find open ground	找块空地
-No room for a court near the sect	宗门附近没有圈院子的空地了
-%d buildings that belong here stand elsewhere: %s.	还有%d间本行的房子在外头：%s。
+No room for a court near the sect	宗门附近没有可划作院落的空地
+%d buildings that belong here stand elsewhere: %s.	另有%d座同类建筑在院外：%s。
 Bring them in, one at a time	一间一间搬进来
 Stop moving	先别搬了
-The builders carry the %s over to the %s, beam by beam.	工匠们把%s一根梁一根梁地搬进了%s。
+The builders carry the %s over to the %s, beam by beam.	工匠将%s的梁木一根根搬到了%s。
 The drawing 蓝图	蓝图
 The drawing	蓝图
-Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.	先在纸上铺路、圈院、摆屋子，画着不花一文。工匠照你排的先后来盖。
-Time stands still. Draw what you like, it costs nothing. Tap a building to draw it somewhere else.	山中光阴停住了。想怎么画就怎么画，不花一文。点一下屋子，就能把它画到别处去。
+Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.	先在图纸上铺路、划院、布置建筑。绘制无需花费，工匠会按你定的顺序建造。
+Time stands still. Draw what you like, it costs nothing. Tap a building to draw it somewhere else.	时间已暂停。绘制无需花费，可随意勾画。点按建筑，即可在图上将其移往别处。
 Feng shui on average	平均风水
 Costs nothing but time	只费工夫，不费料
-Costs nothing but time. Still missing: %s	只费工夫，不费料。还缺%s
+Costs nothing but time. Still missing: %s	只花时间，不耗材料。尚缺：%s
 Costs %s. Still missing: %s	共费%s。还缺%s
 Add a building	添屋子
 Add a court	添院子
@@ -12964,60 +12964,60 @@ Tidy up	整顿
 Order and sheets	先后与画稿
 Let them build	动工
 Stop building	停工
-They begin with the first thing on the list.	工匠从单子上头一件干起。
+They begin with the first thing on the list.	工匠从清单第一项开始。
 Draw a building	画一间屋子
 Draw a court	画一座院子
-Pattern: %s, buildings: %d	存下的样式：%s，屋子%d间
-Nothing left to put in order, or no open ground for a court	没什么可整顿的了，要么就是没有空地圈院子
-%s: this is what would move in. Undo takes it back.	%s：这些屋子会搬进去。不合意就撤一步。
+Pattern: %s, buildings: %d	已存布局：%s，建筑%d座
+Nothing left to put in order, or no open ground for a court	没有需要整理的，或没有空地可作院落
+%s: this is what would move in. Undo takes it back.	%s：以上建筑将迁入。点按撤销可复原。
 Move the %s	搬迁%s
 %s: %d steps long	%s，长%d步
 Carry elsewhere	挪个地方
 Build this first	先盖这个
 Do this first	先办这件
 Keep as a pattern	存作样式
-Kept. You find it under Add a court.	存好了，在“添院子”里找得到。
+Kept. You find it under Add a court.	已保存，可在「添加院落」中找到。
 Rub out	擦掉
 Has to wait: %s.	还得等：%s。
 Back to the drawing	回到蓝图
 No room left for that in this court	这院子里放不下它了
-Tap what belongs in it. Each finds its own place.	点一下该放进来的屋子，它自己会找好位置。
-Two sheets, for two ideas. Only the one on top is built. The builders go through its list from the top, and pass over what still has to wait for something else.	画稿有两张，好容得下两个主意。只有上面那张会照着盖。工匠从头一件往下做，要等别的事先成的，就先跳过去。
+Tap what belongs in it. Each finds its own place.	点选要放入的建筑，它们会自行就位。
+Two sheets, for two ideas. Only the one on top is built. The builders go through its list from the top, and pass over what still has to wait for something else.	共有两张图纸，可容两种构想，仅上面一张会动工。工匠从清单顶端开始，若某项须等待其他条件，则先跳过。
 As it is now	眼下的样子
 Sheet %d	第%d张画稿
-Sheet %d (on top)	第%d张画稿（在上面）
-Buildings %d, courts %d. Feng shui %s on average, bad neighbours %d.	屋子%d间，院子%d座。平均风水%s，犯冲的邻居%d对。
+Sheet %d (on top)	第%d张图纸（置顶）
+Buildings %d, courts %d. Feng shui %s on average, bad neighbours %d.	建筑%d座，院落%d座。平均风水%s，相冲相邻%d处。
 In this order	先后次序
 Nothing is drawn yet.	还没画什么。
 Rub out everything	全擦了
 Yes, all of it	对，全擦了
 Take out the drawing	摊开蓝图
-The last line of the drawing is built. The builders roll it up and ask for the next one.	蓝图上最后一笔也落了地。工匠把图卷起来，问下一张画什么。
+The last line of the drawing is built. The builders roll it up and ask for the next one.	图纸上的最后一笔已经建成。工匠把图卷起来，问下一张画什么。
 Draw it here	就画在这儿
 Put it here	放在这儿
 Move the court	挪院子
 Set the pattern down	照样式再画一座
 Drag it to where it should stand.	把它拖到该在的地方。
-Not everything in it fits there	里头的屋子在那边放不全
+Not everything in it fits there	其中的建筑在那里放不全
 This building is gone	这屋子已经没了
 Somebody is still at work on it	还有人在那儿干活
 The harvest has to come in first	得先把庄稼收了
 It would stand in a court's wall	会压着院墙
 Another one like it is being put up first	得等同样的那间先盖好
 Storehouse	货仓
-Things are set down here instead of being carried home, and there is a larder, so that nobody crosses the mountain for a meal. Workshops close to it have their material at hand, and two ox carts can stand beside it.	东西就近入仓，不必再背回山上。仓里备着干粮，吃口饭也不用翻过半座山。左近的工坊取料方便，仓旁还能停两辆牛车。
+Things are set down here instead of being carried home, and there is a larder, so that nobody crosses the mountain for a meal. Workshops close to it have their material at hand, and two ox carts can stand beside it.	物资就近存放于此，不必搬回宗门；这里也有饭食，吃一顿饭不必翻过半座山。附近工坊从这里取料，还可停放两辆牛车。
 Something from the larder	吃了口仓里的干粮
 A long walk for a warm meal	为一口热饭走了老远
 Fetching what lies out there	去取外头堆着的东西
-it lies out there and somebody has to fetch it	东西还堆在外头，总得有人去取
+it lies out there and somebody has to fetch it	物资堆在外面，总得有人去取
 room for %d ox carts	可停牛车%d辆
 Goods on the way 物流	物流
 Goods on the way	物流
 See the goods on the way	查看物流
-Nobody needs an order here. Whoever cuts or harvests something carries it to the nearest store. Short ways between beds, kitchen, stores and work are worth more than many hands.	这里不用你下令。谁砍了柴、收了谷，自会送进最近的仓房。床铺、膳堂、仓房、工坊离得近，比多添人手更管用。
+Nobody needs an order here. Whoever cuts or harvests something carries it to the nearest store. Short ways between beds, kitchen, stores and work are worth more than many hands.	这里无须下令。砍伐或收获的物资，会自行送往最近的库房。让床铺、膳堂、库房与工坊彼此靠近，胜过增添人手。
 Where the hours go	工夫都花在哪了
-Nobody has counted yet. Ask again tomorrow.	还没人算过，明日再来问。
-Of ten waking hours, people spend %.1f on their feet, going from one thing to another.	众人醒着的时候，十成里有%.1f成在赶路。
+Nobody has counted yet. Ask again tomorrow.	尚未统计，请明日再来查看。
+Of ten waking hours, people spend %.1f on their feet, going from one thing to another.	清醒的每十小时中，有%.1f小时花在路上。
 To bed	回房歇息
 To the kitchen	去膳堂
 To the trees and rocks	去砍柴采石
@@ -13029,15 +13029,15 @@ Here and there	四处走动
 Workshops	工坊
 No workshop yet.	还没有工坊。
 Storehouses 货仓	货仓
-We have %d. Things are set down there instead of being carried home.	现有%d座。东西就近入仓，不必再背回山上。
-None yet. Things are set down there instead of being carried home.	还没有货仓。有了它，东西就近入仓，不必再背回山上。
-Build one where it helps most	在最用得上的地方建一座
-Everything lies close to a store. Another one would hardly help.	处处离仓房都近，再添一座也没什么用。
+We have %d. Things are set down there instead of being carried home.	现有%d座。物资就近存放，不必搬回宗门。
+None yet. Things are set down there instead of being carried home.	尚无货仓。有了货仓，物资可就近存放，不必搬回宗门。
+Build one where it helps most	建在最有帮助的位置
+Everything lies close to a store. Another one would hardly help.	各处离库房都近，再添一座也没有多大帮助。
 Ox carts 牛车	牛车
-Far from the stores, but beside a paved way, things are left lying for the cart. One trip saves seven on foot.	离仓房远、又靠着石路的地方，东西先堆在路边，等牛车来拉。跑一趟车，顶人走七趟。
-Carts: %d of %d. Lying out there now: %d. Brought in so far: %d.	牛车%d辆，最多可停%d辆。外头还堆着%d，至今拉回%d。
+Far from the stores, but beside a paved way, things are left lying for the cart. One trip saves seven on foot.	离库房较远但临近铺石道路之处，物资会留待牛车运送。一趟车抵得上七趟步行。
+Carts: %d of %d. Lying out there now: %d. Brought in so far: %d.	牛车：%d/%d。待运：%d。累计运回：%d。
 Buy a cart and an ox, %s	置办一辆牛车，%s
-Nearest store: %d steps. Work goes %s.	最近的仓房在%d步外，活计%s。
+Nearest store: %d steps. Work goes %s.	最近的库房：%d格。劳作%s。
 %d%% faster	快%d%%
 %d%% slower	慢%d%%
 at its usual pace	照常
@@ -13052,13 +13052,13 @@ Bridge	架桥
 Lead water	引水
 Fill in water	填水
 Slopes and water 依山傍水	依山傍水
-Raise terraces, cut stairs, bridge the river, and lead a stream through a court.	垒高台，凿石阶，河上架桥，引一道活水穿院而过。
-Drag out a terrace. Its outer edge is its wall; build further in.	拖出一片高台。最外一圈是挡墙，房子盖在里头。
-Drag over a terrace to take off its top level.	在高台上拖一拖，削去最上一层。
-Tap the edge of a terrace. Without stairs, climbing it takes ages.	点高台的边沿。没有石阶，爬上去要费老大工夫。
-Drag across the water. People walk over it at once.	横着水面拖过去，桥一成，人就能走。
-Start at water, and drag to where it should run.	从有水的地方拖起，拖到想让水流去的地方。
-Takes away your own streams and bridges.	填掉自己引的水，拆掉自己架的桥。
+Raise terraces, cut stairs, bridge the river, and lead a stream through a court.	垒起高台，开凿石阶，架桥过河，再引一条溪流穿过宗门。
+Drag out a terrace. Its outer edge is its wall; build further in.	拖动划出一片高台。最外一圈为挡墙，建筑须建在内侧。
+Drag over a terrace to take off its top level.	在高台上拖动，削去最上一层。
+Tap the edge of a terrace. Without stairs, climbing it takes ages.	点按高台边沿。没有石阶，攀爬极慢。
+Drag across the water. People walk over it at once.	横跨水面拖动，桥成即可通行。
+Start at water, and drag to where it should run.	从水边开始，拖到水流要去的地方。
+Takes away your own streams and bridges.	移除自己开凿的溪流与架设的桥梁。
 The ground is not level here	这里地不平
 High up, where it is quiet and the Qi is clear	居高而静，灵气清明
 A terrace at its back (north)	北有高台为靠
@@ -13066,12 +13066,12 @@ Steps to the sky	登云阶
 The leaning bluff	倚天崖
 The land of streams	水云乡
 The lone height	孤云台
-Behind the ridge the land climbs north in three broad steps.	山脊之后，地势往北连升三级，级级开阔。
-On one side the valley floor rises into a high bluff, close to home.	谷地一侧陡然拔起，成一座高崖，离家不远。
-Flat land, with streams running up from the river on both sides of home.	地势平坦，河水分出两道溪流，左右绕着山门。
-One round height stands by itself in the valley.	谷中孤零零立着一座圆台。
+Behind the ridge the land climbs north in three broad steps.	山脊之后，地势向北连升三级，级级开阔。
+On one side the valley floor rises into a high bluff, close to home.	谷地一侧拔起一座高崖，离宗门不远。
+Flat land, with streams running up from the river on both sides of home.	地势平坦，两道溪流自河中分出，左右环绕宗门。
+One round height stands by itself in the valley.	谷中独立着一座圆台。
 Slopes	山水
-The water would cut a building off. Leave a way across.	这道水会把屋子隔断。留条路过去。
+The water would cut a building off. Leave a way across.	水流会将一座建筑隔断，请留出通路。
 Long Snake Formation	一字长蛇阵
 Wild Geese Formation	雁行阵
 Three Powers Formation	三才阵
@@ -13085,36 +13085,36 @@ Blood Fiend Formation	血煞阵
 Nine Palaces Formation	九宫八卦阵
 Lunar Mansions Formation	二十八宿阵
 Four Final Swords	四绝剑阵
-One long line. Whoever is struck, the two beside them carry a third of it.	排成长长一条线。打中一个，左右两个替他扛三成。
-Nobody stands in another's line of flight. Blows carry further.	谁也不挡谁的路，出手打得更远。
-Threes, wherever three can stand. Light gathers much faster.	三人一组，哪儿都站得下。阵光聚得快得多。
-Two files: shields in front, spears behind them. Hard to hurt, and it reaches far.	两路纵队，盾牌在前，长枪在后。伤不着，还够得远。
-Wide gaps, many banners. One blow in seven finds nobody.	人站得开，旗插得多。七招里有一招打空。
-Yin turns into yang and back again. Everyone in it slowly recovers.	阴变阳，阳又变阴。阵里的人伤势慢慢回转。
-Dragon, tiger, bird and tortoise, each with a side to keep. Firm all round.	青龙白虎，朱雀玄武，一方守一面，四面都结实。
-Eight gates around one middle. Whoever comes close loses their way, and strikes a third less often.	八道门围着一个中军。走近的人辨不清路，出手慢三成。
-Seven people, seven stars. The linked carry a quarter of every wound, and light gathers half again as fast.	七个人，七颗星。连着的人分担两成半的伤，阵光也聚得快一半。
-Three claws around one heart. It hits terribly hard and feeds on what is spilled, and it wakes the inner demons of everyone in it.	三只爪子围着一颗心。下手极狠，见血就补，可阵里人人都要长心魔。
-Every palace leads to every other. No element beats us, and one blow in eight finds nobody.	宫宫相通。五行克不住咱们，八招里还有一招打空。
-A whole sky of people, up to twenty-eight in one ring. The linked carry a fifth of every wound.	人站成一片天，一圈能站二十八个。连着的人分担两成的伤。
-Four gates, and a sword hangs in each. Blows carry further, and four fall at once.	四道门，门门悬着一把剑。出手打得更远，一落就是四剑。
-Old books call it the round formation: everyone faces outwards, and nobody has a back.	老兵书里叫圆阵：人人脸朝外，谁也没有后背。
-Sun Bin's awl: a sharp tip, a thick root, made to cut a line in two.	孙膑说的锥行之阵：尖要利，根要厚，专把人家的队伍切成两截。
-The middle gives way, and the wings do not.	中间让一步，两翼一步不让。
-Sunzi's snake of Mount Chang: strike the head and the tail comes, strike the tail and the head comes.	孙子讲过常山的蛇：打它的头，尾巴就来；打它的尾，头就来。
+One long line. Whoever is struck, the two beside them carry a third of it.	排成长长一列。一人受击，左右两人分担三成伤害。
+Nobody stands in another's line of flight. Blows carry further.	彼此不挡去路，攻击距离更远。
+Threes, wherever three can stand. Light gathers much faster.	三人一组，凡能站下三人处皆可布阵。阵光积聚大幅加快。
+Two files: shields in front, spears behind them. Hard to hurt, and it reaches far.	两路纵队，盾在前，枪在后。不易受伤，攻击距离也远。
+Wide gaps, many banners. One blow in seven finds nobody.	间距宽，旗帜多。敌方攻击每七次有一次落空。
+Yin turns into yang and back again. Everyone in it slowly recovers.	阴转为阳，阳复归阴。阵中人缓缓恢复气血。
+Dragon, tiger, bird and tortoise, each with a side to keep. Firm all round.	青龙、白虎、朱雀、玄武各守一方，四面稳固。
+Eight gates around one middle. Whoever comes close loses their way, and strikes a third less often.	八门环绕中军。近身之敌迷失方向，攻击速度-30%。
+Seven people, seven stars. The linked carry a quarter of every wound, and light gathers half again as fast.	七人应七星。相连者分担每次伤害的四分之一，阵光积聚速度+50%。
+Three claws around one heart. It hits terribly hard and feeds on what is spilled, and it wakes the inner demons of everyone in it.	三爪环绕一心。杀伤极强，并从伤敌中汲取气血，但阵中人心魔滋长。
+Every palace leads to every other. No element beats us, and one blow in eight finds nobody.	九宫彼此相通。五行皆不能克，敌方攻击每八次有一次落空。
+A whole sky of people, up to twenty-eight in one ring. The linked carry a fifth of every wound.	满天星宿，一环最多二十八人。相连者分担两成伤害。
+Four gates, and a sword hangs in each. Blows carry further, and four fall at once.	四道门，每门悬着一把剑。攻击距离更远，剑落四次。
+Old books call it the round formation: everyone faces outwards, and nobody has a back.	古书称之为圆阵：人人面朝外，谁也没有后背。
+Sun Bin's awl: a sharp tip, a thick root, made to cut a line in two.	孙膑的锥行之阵：尖锐根厚，专将敌阵一分为二。
+The middle gives way, and the wings do not.	中间退让，两翼不退。
+Sunzi's snake of Mount Chang: strike the head and the tail comes, strike the tail and the head comes.	孙子说的常山之蛇：击其首则尾至，击其尾则首至。
 Sun Bin gave it to the archers.	孙膑把它给了弓弩手。
-Heaven, earth, and the one who stands between them.	天、地，还有站在中间的人。
-General Qi drew it up against pirates: one leader, two of everything, and nobody walks home without their pair.	戚将军拿它打倭寇：一个队长，样样成双，谁也不丢下自己那一半回家。
-Sun Bin's own trick: many flags, loud drums, and an enemy who counts twice and is wrong twice.	孙膑的把戏：旗子多，鼓声响，对面数两遍，错两遍。
-One circle, and two eyes in it that never meet and never part.	一个圆，两只眼，碰不着，也分不开。
-Wood, fire, earth, metal, water. Each feeds one neighbour and holds down another.	木火土金水，生一个，克一个。
-The four that hold up the sky, one at every side of the camp.	撑着天的那四位，营盘一边站一位。
-Zhuge Liang laid it out in stones by the river. The stones are gone, and people still get lost there.	诸葛亮在江边拿石头摆过。石头早没了，走到那儿的人照样迷路。
-Priests walk these seven stars on the altar floor. The strongest stands at Tianquan, where the bowl meets the handle.	道士在坛上踏的就是这七颗星。最强的那个站天权，斗身和斗柄就接在那儿。
-Nobody signs a manual like this one.	这种阵谱，没人敢留名字。
-The square a tortoise carried out of the river Luo. Count it any way you like, it comes to fifteen.	洛水里的乌龟背出来的那张图。横着数竖着数，都是十五。
-Twenty-eight lodgings of the moon, seven to each side of heaven.	月亮住的二十八处地方，天的四边各有七处。
-It was drawn once, in a war among immortals. There is no account of anyone who walked in.	神仙打仗的时候摆过一回。走进去的人，后来没有下文。
+Heaven, earth, and the one who stands between them.	天，地，以及站在天地之间的人。
+General Qi drew it up against pirates: one leader, two of everything, and nobody walks home without their pair.	戚将军以此对付倭寇：一人为首，余者成双，谁也不丢下同伴独自回家。
+Sun Bin's own trick: many flags, loud drums, and an enemy who counts twice and is wrong twice.	孙膑的计策：旗多鼓响，敌人数了两遍，两遍都数错。
+One circle, and two eyes in it that never meet and never part.	一个圆，圆中两只眼，永不相遇，也永不分离。
+Wood, fire, earth, metal, water. Each feeds one neighbour and holds down another.	木火土金水，各生一邻，各克一邻。
+The four that hold up the sky, one at every side of the camp.	撑起天空的四象，营地每边一位。
+Zhuge Liang laid it out in stones by the river. The stones are gone, and people still get lost there.	诸葛亮曾在江边用石头摆过。石头早已不在，走到那里的人仍会迷路。
+Priests walk these seven stars on the altar floor. The strongest stands at Tianquan, where the bowl meets the handle.	道士在坛上踏的就是这七颗星。最强者站在天权位，斗身与斗柄在此相接。
+Nobody signs a manual like this one.	这样的阵谱，没有人肯署名。
+The square a tortoise carried out of the river Luo. Count it any way you like, it comes to fifteen.	灵龟从洛水中驮出的方图。无论怎么数，都是十五。
+Twenty-eight lodgings of the moon, seven to each side of heaven.	月亮的二十八座宿处，天的每一方各有七座。
+It was drawn once, in a war among immortals. There is no account of anyone who walked in.	仙人之战中曾布过一次。走进去的人，没有留下任何记载。
 Head and tail together	首尾相应
 The flock turns	雁阵回翔
 Heaven, earth and man	天地人合
@@ -13151,27 +13151,27 @@ Wheel	轮势
 Needs %d	要%d人
 Needs %d who will fight	要有%d个能打的人
 A seller of old books	卖旧书的
-A formation manual has come to us: the %s %s. %s. Somebody has to understand it first.	咱们得了一本阵谱：%s%s。%s。先得有人读懂它。
+A formation manual has come to us: the %s %s. %s. Somebody has to understand it first.	获得一本阵谱：%s%s。%s。还需有人将它读懂。
 Only a formation master can read this one	这本只有阵师读得懂
-%s closed the manual and drew it from memory	%s合上阵谱，凭记性把它画了出来
-The %s lent it to us, and did not ask when it comes back	%s借给咱们的，也没问什么时候还
-The %s showed us their drill yard, and nothing we did not know.	%s领咱们看了演武场，都是咱们见过的。
+%s closed the manual and drew it from memory	%s合上阵谱，凭记忆将它画了出来
+The %s lent it to us, and did not ask when it comes back	%s将它借给了我们，也没问何时归还
+The %s showed us their drill yard, and nothing we did not know.	%s带我们看了演武场，没有一样是我们不会的。
 Bought at our gate	在山门口买的
-A seller of old books sits by our gate. One of the books is a formation manual.	山门口坐着个卖旧书的，里头有一本是阵谱。
-In a formation everyone has a place of their own, and is linked to those beside them. A point beats wings, wings beat a shell, a shell beats a point. A wheel beats nobody, and nothing beats it.	入了阵，人人有自己的位置，跟左右的人连着。锐势破翼势，翼势破守势，守势破锐势。轮势不克谁，谁也克不了它。
+A seller of old books sits by our gate. One of the books is a formation manual.	山门前坐着一个卖旧书的，其中一本是阵谱。
+In a formation everyone has a place of their own, and is linked to those beside them. A point beats wings, wings beat a shell, a shell beats a point. A wheel beats nobody, and nothing beats it.	阵中每人各有其位，并与左右相连。锐势克翼势，翼势克守势，守势克锐势。轮势不克任何阵势，也不受任何阵势所克。
 Formation manuals	阵谱
-No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.	眼下没有阵谱可读。山门口、路上、秘境里、倒下的敌将袖子里，还有跟咱们要好的宗门，都可能有。
+No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.	目前没有可研读的阵谱。山门前、路途中、秘境里、敌将身上，以及交好的宗门处，都可能得到。
 Being read, %d%%	正在读，%d%%
 Waiting, %d%%	放着，%d%%
-Tap a manual to have it read first. A formation master reads much faster than the rest of us.	点哪本就先读哪本。阵师读得比旁人快得多。
+Tap a manual to have it read first. A formation master reads much faster than the rest of us.	点选一本阵谱，优先研读。阵师的研读速度快得多。
 The seller of old books has	卖旧书的手里有
 Ask the %s: %d spirit stones	向%s借：%d块灵石
-There are %d more in this world that we have never seen.	这世上还有%d种阵法，咱们没见过。
+There are %d more in this world that we have never seen.	世间还有%d种阵法尚未见过。
 We will stand in this one	开打就用这个
-A point. It beats wings, and breaks on a shell.	锐势。破翼势，碰上守势就折。
-Wings. They beat a shell, and a point goes through them.	翼势。破守势，怕被锐势穿过去。
-A shell. It beats a point, and wings close around it.	守势。破锐势，怕被翼势包住。
-A wheel. Nothing beats it, and it beats nobody.	轮势。谁也克不了它，它也不克谁。
+A point. It beats wings, and breaks on a shell.	锐势。克翼势，为守势所克。
+Wings. They beat a shell, and a point goes through them.	翼势。克守势，为锐势所克。
+A shell. It beats a point, and wings close around it.	守势。克锐势，为翼势所克。
+A wheel. Nothing beats it, and it beats nobody.	轮势。不受任何阵势所克，也不克任何阵势。
 of the armies	兵家
 of the Dao	道门
 of the immortals	仙门
@@ -13194,28 +13194,28 @@ Team Ten	癸队
 Teams	分队
 Ten Thousand Swords Bow to the Hall	万剑朝宗阵
 Swords fall	万剑齐落
-Swords fall on five of them at once.	剑从天落，一次落在五个敌人头上。
+Swords fall on five of them at once.	剑从天落，同时击中五名敌人。
 Fire That Boils the Sea	焚天煮海阵
 The sky burns	天火烧下来
-Everyone on the field burns, near or far.	场上的敌人不论远近，都烧起来。
+Everyone on the field burns, near or far.	灼烧场上所有敌人，不论远近。
 The Sea Out of Its Bed	沧海横流阵
 A wall of water	大浪压顶
-Waves strike three of them, and throw them back.	浪头打三个敌人，把他们冲回去。
+Waves strike three of them, and throw them back.	巨浪击中三名敌人，并将其击退。
 The Mountain That Does Not Move	不动山岳阵
 The mountain leans	山压过来
-Those inside can hardly be hurt. Its blows are light.	阵里的人几乎伤不着。只是打得不重。
+Those inside can hardly be hurt. Its blows are light.	阵中人几乎不会受伤，但攻击较轻。
 The Call That Takes the Soul	摄魂夺魄阵
 A name is called	唤名摄魂
-Takes life from three of them and gives it to us. It wakes inner demons.	从三个敌人身上夺气血，补给咱们。会惹动心魔。
+Takes life from three of them and gives it to us. It wakes inner demons.	从三名敌人身上夺取气血，转给我方。会引动心魔。
 Stars Fall in Their Courses	周天星落阵
 A star falls	一颗星落下来
-All of it on one of them, and their captain first.	全打在一个人身上，先打他们领头的。
+All of it on one of them, and their captain first.	全部落在一名敌人身上，优先攻击其首领。
 Life Without End	生生不息阵
 Vines close	藤蔓合拢
-Everyone inside heals, faster than most can wound them. Its blows are light.	阵里的人都在回气血，回得比伤得快。只是打得不重。
+Everyone inside heals, faster than most can wound them. Its blows are light.	阵中人持续恢复气血，快过大多数敌人的伤害，但攻击较轻。
 A Sea of Cloud in the Great Void	太虚云海阵
 The cloud closes	云合上了
-They lose their way in it, two at a time.	敌人进去就迷路，一次迷两个。
+They lose their way in it, two at a time.	敌人在阵中迷失方向，每次两人。
 Iron Lotus of Ten Thousand Blades	铁莲万刃阵
 A Thousand Waves of the Reed Sea	芦海千波阵
 Cinders That Burn the Sky	焚天烬火阵
@@ -13238,47 +13238,47 @@ It is whole	已经画全了
 The great hall has to be of grade %d	宗门大殿要到%d品
 Our sect is too young for it	咱们宗门根基还浅
 Only a formation master can draw it	要有阵师才能画
-Our formation master has begun to draw the %s. It will take a while.	阵师开始画%s了，要画上一阵子。
-%s laid down the brush. The %s is ours. May we never need it.	%s搁了笔。%s是咱们的了。但愿一辈子用不上。
+Our formation master has begun to draw the %s. It will take a while.	阵师开始绘制%s，需要一段时间。
+%s laid down the brush. The %s is ours. May we never need it.	%s搁下了笔。%s归本宗所有。但愿永远用不上。
 We have none	咱们没有
 It stands already	已经起阵了
 The ground has to rest %d more days	地脉还要歇%d天
 The ground has to rest %d more days.	地脉还要歇%d天。
 Needs %d people	要%d个人
-The great bell is struck nine times. Everyone goes to their place: the %s!	大钟敲了九响，人人归位：%s！
+The great bell is struck nine times. Everyone goes to their place: the %s!	大钟敲响九声，众人各就其位：%s！
 %s. The %s goes out.	%s。%s灭了。
-%s. The %s goes out. It ate %d spirit stones, and nobody who stood in it can lift their arms.	%s。%s灭了。一共吃掉%d块灵石，阵里的人胳膊都抬不起来。
+%s. The %s goes out. It ate %d spirit stones, and nobody who stood in it can lift their arms.	%s。%s熄灭了。共消耗%d块灵石，阵中人连胳膊都抬不起来。
 The last spirit stone has turned to dust	最后一块灵石化成了灰
 Too few are left to hold it	人不够，撑不住了
 Their spirit stones have burned out	他们的灵石烧完了
 Their formation has nobody left to lead it	他们没人主阵了
 They raised the %s	他们起了%s
-Every bell on their mountain rings. They raise the %s. It cannot last: fall back and wait, or take their captain.	他们满山的钟都响了，起了%s。这阵撑不久：先退开等着，要不就拿下他们领头的。
+Every bell on their mountain rings. They raise the %s. It cannot last: fall back and wait, or take their captain.	对方满山的钟都响了，祭出了%s。它撑不了太久：退开等待，或击倒其首领。
 Stone Lions	石狮
-A pair of them, one paw on a ball and one on a cub. Someone has to carve the eyes last.	一对，一只踩绣球，一只护幼狮。眼睛要留到最后刻。
+A pair of them, one paw on a ball and one on a cub. Someone has to carve the eyes last.	一对，一只踩着绣球，一只护着幼狮。眼睛要留到最后才刻。
 Tablet Turtle	赑屃
-The dragon's son who likes to carry heavy things. Give it a tablet with our name on it, and it will not move again.	龙的儿子，就爱驮重东西。给它一块刻着咱们名号的碑，它就再也不挪窝了。
+The dragon's son who likes to carry heavy things. Give it a tablet with our name on it, and it will not move again.	龙的儿子，喜欢驮重物。给它一块刻着宗门名号的石碑，它便再也不会离开。
 Heavenly Hound	天狗
-White-headed, and it barks at things nobody else can see. They say it once bit the moon.	白脑袋，老冲着别人看不见的东西叫。都说它咬过月亮。
+White-headed, and it barks at things nobody else can see. They say it once bit the moon.	白色的头，总冲着别人看不见的东西吠叫。据说它咬过月亮。
 White Deer	白鹿
-It only walks where people are kind to each other, and it is in no hurry to decide.	只在人心和善的地方走动，留不留，它不着急。
+It only walks where people are kind to each other, and it is in no hurry to decide.	只在人心和善的地方行走，留或不留，它都不着急。
 Bifang	毕方
-A blue crane with red marks and one leg. Where it is seen, something burns that nobody lit.	像鹤，青身红纹，一条腿。它在哪儿露面，哪儿就有没人点的火。
+A blue crane with red marks and one leg. Where it is seen, something burns that nobody lit.	一只青鹤，身有红纹，只有一条腿。它出现的地方，总有无人点燃的火。
 Dangkang	当康
-A tusked boar that calls out its own name. In the year it is seen, the harvest is good.	长獠牙的猪，叫的就是自己的名字。哪年见着它，哪年收成好。
+A tusked boar that calls out its own name. In the year it is seen, the harvest is good.	长着獠牙的野猪，叫声就是自己的名字。它出现的那一年，必有好收成。
 Xiezhi	獬豸
-One horn, and it knows who is lying. It has already looked at each of us once.	一只角，谁撒谎它都知道。咱们每个人，它都已经看过一眼了。
+One horn, and it knows who is lying. It has already looked at each of us once.	一只角，谁在说谎它都知道。宗门里的每个人，它都已经看过一眼。
 Nine-tailed Fox	九尾狐
-It sat by the gate as a traveller for three days before anyone counted the shadows behind it.	扮成过路人在山门边坐了三天，才有人数了数它身后的影子。
+It sat by the gate as a traveller for three days before anyone counted the shadows behind it.	它扮作行人在山门前坐了三天，才有人数了数它身后的影子。
 Baize	白泽
-It can speak, and knows the name of everything that has ever frightened anyone. It asks questions first.	会说话，天下吓人的东西，它个个叫得出名字。它要先问你几句。
+It can speak, and knows the name of everything that has ever frightened anyone. It asks questions first.	会说话，知道天下所有吓人之物的名字。它想先问几个问题。
 Kui Ox	夔牛
-Grey, without horns, on a single leg. When it walks into the sea there is wind and rain, and its voice is thunder.	灰身，没角，一条腿。一下海就起风下雨，叫一声就是一声雷。
+Grey, without horns, on a single leg. When it walks into the sea there is wind and rain, and its voice is thunder.	灰身，无角，一条腿。它走进海里，便有风雨，叫声如雷。
 Kunpeng	鲲鹏
-Yesterday it was a fish in the northern dark. This morning its wing lies over half the valley, and it is not even stretched.	昨天还是北冥里的一条鱼。今早它一边翅膀盖住了半个山谷，还没张开呢。
+Yesterday it was a fish in the northern dark. This morning its wing lies over half the valley, and it is not even stretched.	昨天它还是北冥中的一条鱼。今早它的一只翅膀盖住了半个山谷，而它还没有展开。
 Taotie	饕餮
-A mouth with a beast somewhere behind it. It has eaten nearly everything once, and remembers what was good.	一张大嘴，后头才是身子。天下东西它差不多都吃过一遍，哪样好吃都记着。
-Everyone gets a shell of light that takes blows for them	人人身上罩一层光，替他们挨打
+A mouth with a beast somewhere behind it. It has eaten nearly everything once, and remembers what was good.	一张大嘴，后面某处才是它的身子。天下的东西它几乎吃遍了，也记得哪些好吃。
+Everyone gets a shell of light that takes blows for them	人人获得一层光罩，替其抵挡攻击
 blows on us grow weaker	咱们挨打轻些
 It goes for their strongest	去咬他们最强的那个
 the formation strikes harder	大阵打得更重
@@ -13290,13 +13290,13 @@ Fire falls on all of them	火落在所有敌人头上
 all of them burn	敌人全都在烧
 Half of them lose their way for a while	一半敌人一时迷了路
 now and then one of them loses their way	时不时有个敌人迷路
-Thunder strikes their three strongest, and stuns them	雷劈他们最强的三个，劈得发懵
-It takes a bite out of all of them, and we grow stronger by it	把敌人挨个咬一口，咱们跟着长力气
+Thunder strikes their three strongest, and stuns them	天雷击中敌方最强的三人，并使其眩晕
+It takes a bite out of all of them, and we grow stronger by it	咬伤所有敌人，我方随之变强
 it eats of them, and feeds us	它吃敌人，补咱们
-At home everyone takes %d%% less damage	在山上人人少受%d%%的伤
-At home everyone hits %d%% harder	在山上人人出手重%d%%
+At home everyone takes %d%% less damage	镇守宗门时，全员受到伤害-%d%%
+At home everyone hits %d%% harder	镇守宗门时，全员伤害+%d%%
 Pills succeed %d%% more often	炼丹成功率高%d%%
-Everything planted grows %d%% faster	种什么都长得快%d%%
+Everything planted grows %d%% faster	作物生长速度+%d%%
 Our scouts are %d%% surer of what they saw	探子看得准%d%%
 It weighs how well we are known	它看咱们名声大不大
 It weighs how good we have been	它看咱们积了多少善
@@ -13308,25 +13308,25 @@ It weighs our best fighter	它看咱们最能打的人
 It weighs our best sense for Qi	它看咱们谁的灵觉最好
 It lives here	已经住下了
 Nobody has seen one in this world	这方天地没人见过
-The mountain has no room for another. A greater hall makes room	山上住不下了。大殿升了品才有地方
-The %s took what we had put down, looked at us, and did not come closer.	%s收了咱们的东西，看了咱们一眼，没再走近。
-The %s guards our mountain now.	%s从今天起替咱们守山。
-The %s has left the mountain. Nobody saw it go.	%s走了。谁也没看见它走。
-Something is watching our gate: a %s. It may stay, if it likes us.	有东西在看咱们的山门：是%s。看得上咱们，兴许会留下。
+The mountain has no room for another. A greater hall makes room	山上已无空位。提升宗门大殿品阶可增加名额
+The %s took what we had put down, looked at us, and did not come closer.	%s收下供品，看了我们一眼，没有再走近。
+The %s guards our mountain now.	%s从此守护这座山。
+The %s has left the mountain. Nobody saw it go.	%s离开了，没有人看见它走。
+Something is watching our gate: a %s. It may stay, if it likes us.	有什么在注视着山门：是%s。若中意这里，或许会留下。
 It does not live here	它不住在这儿
 One of them has come already	已经来过一只了
-Each formation holds only so many people. A large sect fights in several teams, each in its own formation, side by side.	一个阵只站得下那么多人。宗门大了就分成几队，各摆各的阵，并排打。
+Each formation holds only so many people. A large sect fights in several teams, each in its own formation, side by side.	每座阵法容纳的人数有限。大宗门可分为数队，各布各的阵，并肩作战。
 Those in no team	没编队的人
 Form up by themselves	自己结阵
 Fight alone	各打各的
-They make as many teams as they can, each in the formation that suits it.	能凑几队就凑几队，哪个阵合适就摆哪个。
-They go where they like and hit 8% harder, but nobody covers them.	想去哪儿就去哪儿，出手重8%，可没人照应。
+They make as many teams as they can, each in the formation that suits it.	尽可能多地组成队伍，各自采用最合适的阵法。
+They go where they like and hit 8% harder, but nobody covers them.	自由行动，伤害+8%，但无人掩护。
 Your teams	你编的队
-None yet. Make one yourself, or let them draw up a list and change what you like.	还没有。你自己编一队，或者让他们先排个名单，你再改。
+None yet. Make one yourself, or let them draw up a list and change what you like.	尚无队伍。可自行编组，或先生成名单再作调整。
 New team	新编一队
 Make teams for everyone	替所有人编队
 Make all teams anew?	全部重新编？
-Your teams are taken apart, and everyone who will fight is put into new ones.	现在的队都拆掉，肯打的人重新编过。
+Your teams are taken apart, and everyone who will fight is put into new ones.	现有队伍将解散，所有愿意出战的人重新编组。
 Make them anew	重新编
 Take all teams apart	全部解散
 %d of %d people	%d/%d人
@@ -13338,70 +13338,70 @@ Take this team apart	解散这队
 All teams	所有分队
 Take out	请出
 Put in	编进来
-Every great sect has one of its own, for the day when nothing else is left. It holds nearly everyone, strikes wherever the enemy stands, and eats spirit stones for as long as it is up.	大宗门都有自己的一座，留到没别的法子那天用。几乎全宗的人都站得进去，敌人在哪儿就打到哪儿，开着就一直吃灵石。
+Every great sect has one of its own, for the day when nothing else is left. It holds nearly everyone, strikes wherever the enemy stands, and eats spirit stones for as long as it is up.	每个大宗门都有自己的绝阵，留待走投无路之日。几乎全宗之人皆可入阵，不论敌人在何处都能击中，持续期间不断消耗灵石。
 Three that could be ours	三座里挑一座
-Our sect can have only one, and it stays with us.	一个宗门只能有一座，定了就不能换。
-Drawing it takes %s, and a formation master's time.	画它要%s，还要阵师花工夫。
+Our sect can have only one, and it stays with us.	每个宗门只能拥有一座，选定后不可更改。
+Drawing it takes %s, and a formation master's time.	绘制需要%s，以及阵师的时间。
 Being drawn: %d%%	画了%d%%
-Holds %d people and strikes harder. Takes %s.	站得下%d人，打得更重。要%s。
+Holds %d people and strikes harder. Takes %s.	可容%d人，威力更强。需要%s。
 Draw it further	接着往下画
-A guardian that was called in the same battle stays with the formation until it goes out, and does its part with every blow.	同一仗里请来的神兽灵兽会留在阵中，阵打一下，它也出一份力，直到阵灭。
+A guardian that was called in the same battle stays with the formation until it goes out, and does its part with every blow.	同一战中召来的守护灵兽会留在阵旁，每次阵击都为其增添力量，直至阵法熄灭。
 Draw this one?	就画这座？
-It will be ours for good. The other two are burned.	定了就一直是它。另外两张图都烧掉。
+It will be ours for good. The other two are burned.	选定后永久归本宗所有，另外两张阵图将被焚毁。
 Draw it	画
-Holds up to %d people, and needs %d.	最多站%d人，至少要%d人。
-Raising it costs %d spirit stones, and %d more for every hour it stands.	起阵要%d块灵石，每开半个时辰再吃%d枚。
-Whoever stood in it is worn out and loses a third of their Qi. The ground then rests for %d days.	阵里的人出来个个累垮，灵气少掉三成。地脉要歇%d天才能再起阵。
+Holds up to %d people, and needs %d.	最多容纳%d人，至少需要%d人。
+Raising it costs %d spirit stones, and %d more for every hour it stands.	启动消耗%d块灵石，之后每小时消耗%d块。
+Whoever stood in it is worn out and loses a third of their Qi. The ground then rests for %d days.	入阵者精疲力竭，并损失三分之一灵气。地脉须休养%d日方可再次启动。
 Only I may raise it	只有你能下令起阵
 They may, when all is lost	撑不住时由他们起阵
 Guardian beasts	护山灵兽
 Guardian beasts 护山灵兽	护山灵兽
-A guardian gives something all year, and one of them can be called in a battle at home. The four guardians stand above all others.	护山灵兽常年给宗门好处，守山时还能请一只下来。四象神兽在它们之上。
-%d of %d live on our mountain.	山上住了%d只，最多%d只。
+A guardian gives something all year, and one of them can be called in a battle at home. The four guardians stand above all others.	守护灵兽全年提供增益，守山时可召唤其中一只助战。四象神兽位居其上。
+%d of %d live on our mountain.	山中栖居：%d/%d。
 At our gate	正在山门外
 Those that stayed	留下来的
 In stone	石头刻的
 Somewhere in this world	还在这方天地里
-The four guardians, and the Qilin where all of them have come. They need no room and no feeding.	四象神兽；四只都来过，还有麒麟。它们不占地方，也不用喂。
+The four guardians, and the Qilin where all of them have come. They need no room and no feeding.	四象神兽，以及四者齐至后现身的麒麟。它们不占名额，也无须喂养。
 Called: %s.	请下来：%s。
 With the last formation: %s.	配镇宗绝阵：%s。
 Bond %d%%. %s	亲近%d%%。%s
 %d spirit stones every five days.	每五天吃%d块灵石。
 Stone eats nothing.	石头不用喂。
-%s. %d%% that it stays.	%s。有%d%%的把握留下。
+%s. %d%% that it stays.	%s。%d%%概率留下。
 Send the %s away?	送走%s？
 It will not come back soon.	一时半会儿不会再来。
 Carve it: %s	动工刻：%s
 Put down %s	放下%s
-Their last formation stands. Fall back and wait, or take their captain.	他们的绝阵开着。先退开等着，要不就拿下他们领头的。
+Their last formation stands. Fall back and wait, or take their captain.	对方已祭出绝阵。退开等待，或击倒其首领
 Let it go out	收阵
 The master let it go out	掌门下令收阵
 %s: %d spirit stones so far	%s：已吃%d块灵石
-Raise the last formation: %d spirit stones	起镇宗绝阵：%d块灵石
+Raise the last formation: %d spirit stones	启动绝阵：%d块灵石
 Raise the last formation?	起镇宗绝阵？
-It costs %d spirit stones now and %d for every hour. Everyone in it will be worn out, and it cannot be raised again for %d days.	现在要%d块灵石，每半个时辰再吃%d枚。阵里的人出来都会累垮，%d天内不能再起。
+It costs %d spirit stones now and %d for every hour. Everyone in it will be worn out, and it cannot be raised again for %d days.	立即消耗%d块灵石，此后每小时%d块。入阵者结束后精疲力竭，%d日内不可再次启动。
 Fights alone, and hits a little harder	独自打，出手重一点
-Each formation holds only so many people. The others make teams of their own beside it.	一个阵只站得下那么多人。其余的人在旁边另结小阵。
-%d teams of yours, %d people in them	你编了%d队，共%d人
+Each formation holds only so many people. The others make teams of their own beside it.	每座阵法容纳的人数有限，其余人会在旁边自行编组。
+%d teams of yours, %d people in them	自编队伍%d支，共%d人
 Formation of the first team	头一队的阵法
 %d to %d people	%d到%d人
 The first team stands in this one	头一队摆这个
-%d teams of ours, %d of theirs	咱们%d队，他们%d队
+%d teams of ours, %d of theirs	我方%d队，敌方%d队
 Alone	独行
 %s watches our gate	%s在看咱们的山门
 Send it away	送走它
 Raise the formation	起阵
-Three people, no more. Light gathers much faster.	正好三个人，不能多。阵光聚得快得多。
+Three people, no more. Light gathers much faster.	恰好三人，不可再多。阵光积聚大幅加快。
 The thousand-year cherry	千年樱
-It has been in flower since before anyone wrote things down. The petals fall and there are never fewer of them.	有字的年头还没到，它就开着花了。花瓣天天落，枝头也不见少。
+It has been in flower since before anyone wrote things down. The petals fall and there are never fewer of them.	还没有人写字的时候，它就已经在开花了。花瓣日日飘落，枝头从不见少。
 The red maple	丹枫
-It is red in spring too. An immortal is said to have spilled wine on its roots.	春天它也是红的。听说有位仙人喝醉了，把酒洒在了它根上。
+It is red in spring too. An immortal is said to have spilled wine on its roots.	春天它也是红的。据说有位仙人把酒洒在了它的根上。
 The golden ginkgo	金叶银杏
-A founder planted it with their own hands. The sect is gone. The tree is not.	是一位开山祖师亲手种的。宗门早没了，树还在。
+A founder planted it with their own hands. The sect is gone. The tree is not.	由一位开山祖师亲手种下。宗门早已不在，树还在。
 The welcoming pine	迎客松
-It holds one arm out over the slope, as if somebody were expected.	一根枝子伸到坡外头，像是在等什么人来。
+It holds one arm out over the slope, as if somebody were expected.	一根枝伸到山坡之外，像在等什么人。
 The old wisteria	古藤
-Two stems have been winding round each other for eight hundred years, and neither has won.	两根藤缠了八百年，谁也没赢过谁。
+Two stems have been winding round each other for eight hundred years, and neither has won.	两根藤互相缠绕了八百年，谁也没有赢。
 Moon-mirror Lake	映月湖
 Sword-washing Lake	洗剑湖
 Lake of Mist and Rain	烟雨湖
@@ -13424,22 +13424,22 @@ The golden ginkgo stands here	金叶银杏长在这里
 The welcoming pine stands here	迎客松长在这里
 The old wisteria stands here	古藤长在这里
 Streets and lanes 街巷	街巷
-%d houses stand wall to wall, with no room for a road between them.	有%d间屋子墙贴着墙，中间连条路都走不出来。
-There is a lane round every house.	每间屋子四面都留了巷子。
+%d houses stand wall to wall, with no room for a road between them.	有%d座建筑墙贴着墙，中间没有道路的位置。
+There is a lane round every house.	每座建筑四周都留有巷道。
 Set the sect out along streets	重整街巷
-Draws a broad way through the middle, streets across it, and every house with its door on a street. You see it on the drawing first, and nothing is lost if you do not like it.	正中一条大道，横着几条街，家家门口临街。先画在蓝图上给你看，不满意就擦掉，什么也不损失。
+Draws a broad way through the middle, streets across it, and every house with its door on a street. You see it on the drawing first, and nothing is lost if you do not like it.	正中一条大道，几条横街，每座建筑门前都临街。先绘在图纸上供你查看，不满意可擦去，没有任何损失。
 Lay streets	重整街巷
-Every house has its street already.	家家门口都已经临街了。
-%d buildings move, and %d steps of road are laid. Undo takes it back.	要搬%d间屋子，铺%d步路。点撤销就能收回。
-There are not enough houses for a street yet	屋子还太少，凑不成一条街
+Every house has its street already.	每座建筑都已临街。
+%d buildings move, and %d steps of road are laid. Undo takes it back.	需移动%d座建筑，铺设%d格道路。点按撤销可复原。
+There are not enough houses for a street yet	建筑太少，还不足以成街
 The houses move first	得等屋子先搬完
 Its door opens on a street	门前临街，气脉通畅
-Wall to wall with its neighbour: no road fits between.	和旁边的屋子墙贴着墙，中间留不出路。
+Wall to wall with its neighbour: no road fits between.	与邻近建筑墙贴着墙，中间容不下道路。
 No room for a road 街巷	没处走路了 街巷
-Our houses stand wall to wall, and there is nowhere left to lead a road through. Under Build, on the page of the roads, one tap draws the whole sect along streets. Look at it, change it, and only then let them build. A house with its door on a street has better feng shui.	咱们的屋子一间挨着一间，想修条路都没处落脚。到营造里打开道路那一页，点一下，整座宗门就照着街巷重新画好。先看看，再改改，满意了再让他们动工。门前临街的屋子，风水也更好。
-Earth, straw and patience. It keeps out boars, and people who are not in earnest.	黄土掺麦秸，一层一层夯出来的。挡得住野猪，也挡得住不是真心来的人。
-Fired brick on a stone foot. Whoever wants to come through has to want it for a while.	石头打底，青砖到顶。想从这儿过，得先想上好一阵子。
-Dressed stone, with a walk along the top. Armies have sat down before less, and gone home.	条石砌成，墙头上能走人。多少兵马在比这矮的墙底下坐了几天，又回家去了。
+Our houses stand wall to wall, and there is nowhere left to lead a road through. Under Build, on the page of the roads, one tap draws the whole sect along streets. Look at it, change it, and only then let them build. A house with its door on a street has better feng shui.	宗门的建筑一座挨着一座，没有地方可以修路。在「建造」中打开「道路」一页，点按一次，整座宗门便会沿街巷重新画好。先查看，再调整，满意了再动工。门前临街的建筑，风水也更好。
+Earth, straw and patience. It keeps out boars, and people who are not in earnest.	泥土、麦秸与耐心。挡得住野猪，也挡得住不是诚心来的人。
+Fired brick on a stone foot. Whoever wants to come through has to want it for a while.	石头打底，青砖砌墙。想从这里过去的人，得有足够的决心。
+Dressed stone, with a walk along the top. Armies have sat down before less, and gone home.	条石砌成，墙顶可以行走。比这更矮的墙，也曾让大军坐了几日便打道回府。
 Rammed earth 夯土墙	夯土墙
 Brick wall 砖墙	砖墙
 Bluestone rampart 青石城墙	青石城墙
@@ -13461,67 +13461,67 @@ The east wall	东墙
 The west wall	西墙
 %s has been broken in.	%s被攻破了！
 The %s is on fire.	%s着火了！
-The %s has burned down. It must be rebuilt.	%s烧塌了，得重新盖。
+The %s has burned down. It must be rebuilt.	%s已烧毁，须重建。
 The fire in the %s is out.	%s的火扑灭了。
-The walls are whole again, and the gates shut.	墙补好了，门也关得上了。
-Not while there are enemies in the valley	敌人还在山谷里，动不了工
+The walls are whole again, and the gates shut.	围墙已修补完整，大门也能关上了。
+Not while there are enemies in the valley	山谷中尚有敌人，无法动工
 Raise the mountain gate first	先把山门立起来
-Not while there are enemies in the valley.	敌人还在山谷里，动不了工。
+Not while there are enemies in the valley.	山谷中尚有敌人，无法动工。
 Raise the mountain gate first.	先把山门立起来。
-A wall goes round the whole mountain now. At night one hears the bar fall into its sockets.	整座山都围上墙了。夜里听得见门闩落进槽里的那一声。
-Every wall we have is %s now.	咱们的墙全都换成%s了。
-A closed wall. Whoever comes has to break something first.	墙是合拢的。谁要进来，先得打破点什么。
+A wall goes round the whole mountain now. At night one hears the bar fall into its sockets.	围墙环绕了整座山。夜里听得见门闩落下的声音。
+Every wall we have is %s now.	所有围墙都已换成%s。
+A closed wall. Whoever comes has to break something first.	围墙已合拢。来犯者必须先打破些什么。
 %d buildings stand outside the wall	有%d座屋子在墙外头
 One building stands outside the wall	有一座屋子在墙外头
-Nothing closes the sect off. They walk in wherever they like.	宗门四面敞着，人家想从哪儿进就从哪儿进。
+Nothing closes the sect off. They walk in wherever they like.	宗门四面敞开，敌人可从任何地方进入。
 %d steps of wall and gate are broken	墙和门一共破了%d步
 No tower sees %s	没有一座塔看得见%s
 Only one tower sees %s	只有一座塔看得见%s
 There is no ward tower	一座阵塔也没有
-Fire could cross between %d houses	有%d座屋子挨得太近，一家着火，隔壁也跑不了
-There is enough room between the houses to stop a fire	屋子之间留够了空，火烧不过去
+Fire could cross between %d houses	有%d座建筑之间火势可能蔓延
+There is enough room between the houses to stop a fire	建筑间距足以阻止火势蔓延
 Last court: %s	退守之院：%s
-There is no closed court to fall back to	没有合拢的院子可以退守
+There is no closed court to fall back to	没有可供退守的封闭院落
 Round the %s	%s一带
 Out in the open	空旷处
 Defence 山门防务	山门防务
 Defence	山门防务
-A wall round the mountain, gates that hold, towers that see, and a last court.	围山的墙，守得住的门，看得见人的塔，还有最后一座退守的院子。
-Raiders have to break a gate or a wall before they come in. Those behind it strike at them all the while. Two towers that see the same gate hit harder there.	敌人要先破门破墙才进得来，墙后头的人可以一直打他们。两座塔看着同一道门，打得更狠。
+A wall round the mountain, gates that hold, towers that see, and a last court.	环绕全山的围墙，牢固的大门，视野开阔的阵塔，以及最后可供退守的院落。
+Raiders have to break a gate or a wall before they come in. Those behind it strike at them all the while. Two towers that see the same gate hit harder there.	来犯者须先攻破大门或围墙才能进入，墙后之人可在此期间持续攻击。两座阵塔看守同一道门时，伤害更高。
 Tower and what it sees	塔和它看得见的地方
 Fire can cross here	火会从这儿烧过去
 Broken	破了
-Builders mend what is broken once the raid is over: wood for a gate, stone for a wall.	等敌人走了，工匠会来修：补门用木头，补墙用石料。
+Builders mend what is broken once the raid is over: wood for a gate, stone for a wall.	来犯结束后，工匠会修补破损：大门用木材，围墙用石料。
 Towers	阵塔
-A tower strikes only what it can see. Houses stand in its way, walls do not. From a terrace it sees two steps further.	塔只打看得见的。屋子会挡住它，墙不会。立在高台上，能多看两步远。
+A tower strikes only what it can see. Houses stand in its way, walls do not. From a terrace it sees two steps further.	阵塔只攻击看得见的目标。建筑会遮挡视线，围墙不会。建在高台上可多看两格。
 Build a ward tower	建一座阵塔
 The outer wall 外墙	外墙
-It goes all the way round.	整整围了一圈，没有缺口。
-The pale line on the map: %d steps of wall round every house, with the mountain gate in it. Rivers and cliffs close their own side.	图上那道淡淡的线：%d步墙，把所有屋子都围进去，山门就开在上头。有河有崖的地方不用砌。
-The sect has outgrown its wall. %d new steps would take in everything again, and what is no longer needed comes down.	宗门长大了，旧墙围不下。再砌%d步就能全围进来，用不着的旧墙顺手拆掉。
+It goes all the way round.	已完整合围。
+The pale line on the map: %d steps of wall round every house, with the mountain gate in it. Rivers and cliffs close their own side.	图中的浅色线：围墙%d格，将所有建筑圈在其中，并留出山门。河流与悬崖处无须砌墙。
+The sect has outgrown its wall. %d new steps would take in everything again, and what is no longer needed comes down.	宗门已超出原有围墙。新砌%d格即可将一切重新围入，不再需要的旧墙会被拆除。
 Build the outer wall	修外墙
 Move the outer wall outward	把外墙往外扩
 Draw walls by hand	自己画墙
 Really take it down?	真的要拆？
 Take the outer wall down	拆掉外墙
-%s: holds %s times as long. %s	%s：能撑%s倍的工夫。%s
+%s: holds %s times as long. %s	%s：耐久为%s倍。%s
 Raise every wall	把墙全都加固
 The last court 退守之院	退守之院
-When you order them back, they need somewhere to go. A closed court has a gate of its own, and one is hurt less behind it.	你叫他们退，他们总得有个地方退。合拢的院子自己有一道门，躲在里头伤得轻些。
-On the order to fall back, everyone goes here and holds this gate.	一声令下往后撤，所有人都退到这儿，守住这道门。
+When you order them back, they need somewhere to go. A closed court has a gate of its own, and one is hurt less behind it.	下令后退时，众人需要有个去处。封闭的院落自带一道门，在其中受到的伤害也更低。
+On the order to fall back, everyone goes here and holds this gate.	下令后退时，所有人都到此处，守住这道门。
 Where it was decided 决战之处	决战之处
-The wall held. Nobody came through.	墙守住了，一个人也没放进来。
+The wall held. Nobody came through.	围墙守住了，没有一人攻入。
 They broke: %s.	他们打破了：%s。
-%d. %s: %d damage dealt, %d taken	%d. %s：打出%d点伤害，挨了%d点
-%d. %s: %d damage dealt, %d taken, %d of theirs fell	%d. %s：打出%d点伤害，挨了%d点，他们倒了%d个
-%d. %s: %d damage dealt, %d taken, %d of ours went down	%d. %s：打出%d点伤害，挨了%d点，咱们倒了%d个
-%d. %s: %d damage dealt, %d taken, %d of theirs fell, %d of ours went down	%d. %s：打出%d点伤害，挨了%d点，他们倒了%d个，咱们倒了%d个
+%d. %s: %d damage dealt, %d taken	%d. %s：造成%d点伤害，承受%d点
+%d. %s: %d damage dealt, %d taken, %d of theirs fell	%d. %s：造成%d点伤害，承受%d点，敌方倒下%d人
+%d. %s: %d damage dealt, %d taken, %d of ours went down	%d. %s：造成%d点伤害，承受%d点，我方倒下%d人
+%d. %s: %d damage dealt, %d taken, %d of theirs fell, %d of ours went down	%d. %s：造成%d点伤害，承受%d点，敌方倒下%d人，我方倒下%d人
 Walls, gates and towers	墙、门和塔
 Mending what was broken	在修补打坏的地方
 Putting out a fire	在救火
 the wall stands open	墙上破着个口子
 it was damaged	打坏了
-A closed wall, two ward towers far apart, and people who will fight.	围墙合拢，两座阵塔隔开些，再加上肯上阵的人。
-They go for buildings. A wall keeps them out for a while, and fire does not cross where there is room between the houses.	他们专冲屋子来。有墙能拖住他们一阵，屋子之间留了空，火就烧不过去。
+A closed wall, two ward towers far apart, and people who will fight.	合拢的围墙，两座相距较远的阵塔，以及愿意出战的人。
+They go for buildings. A wall keeps them out for a while, and fire does not cross where there is room between the houses.	来敌以建筑为目标。围墙可拖住他们一阵，建筑间距足够，火势便不会蔓延。
 Nothing in their way 山门防务	门户大开
-They walked in from wherever they liked. An outer wall round the houses, with the mountain gate in it, makes them stop and break something first, and our people strike at them all the while. Put a tower where it sees the gate. After every fight the account shows where it was decided.	上回他们想从哪儿进就从哪儿进。围着屋子修一圈外墙，山门开在墙上，他们就得先停下来砸门，咱们的人趁这工夫一直打。塔要立在看得见山门的地方。每打完一仗，战报上都写着胜负是在哪儿分出来的。
+They walked in from wherever they liked. An outer wall round the houses, with the mountain gate in it, makes them stop and break something first, and our people strike at them all the while. Put a tower where it sees the gate. After every fight the account shows where it was decided.	上次他们想从哪里进便从哪里进。围绕建筑修一道外墙，山门开在墙上，他们便得停下来破门，我方可在此期间持续攻击。阵塔应建在看得见山门的位置。每次来犯之后，战报都会写明胜负在何处分出。
