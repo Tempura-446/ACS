@@ -1106,6 +1106,7 @@ static func lean(g: Dictionary, v: Dictionary, d: Dictionary) -> int:
 		if "%" in said: s += temper.brave * 1.4 - 0.7
 		if said.to_lower().contains("lose"): s -= 0.7 - temper.social * 0.6
 		if "gain" in said.to_lower() or "+" in said: s += 0.6
+		s += Tray.taught(d, said)
 		if s > top:
 			top = s
 			best = i

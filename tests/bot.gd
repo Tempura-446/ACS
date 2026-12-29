@@ -12,6 +12,7 @@ func run(t: Object, seeds: Array) -> void:
 		if not OS.has_environment("NOSTORY"): Story.begin(g, "plain", ["fight"], {"master": "Old Master", "look": 9}, Scroll.FOES.keys()[s % 7])
 		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
 		Karma.begin(g)
+		if not OS.has_environment("ASKALL"): Tray.begin(g)
 		# FROM=save: goes on with a game that was put away, for as many days as DAYS says.
 		if OS.has_environment("FROM"):
 			g = SaveGame.load_game(OS.get_environment("FROM"))
@@ -24,6 +25,9 @@ func run(t: Object, seeds: Array) -> void:
 		var struck := [0, 0]
 		var still := 0  ## steps in a row in which no time went by
 		var last_time := -1
+		var asking := false
+		var asks_ := {}  ## ASKS=1: how often each kind of question stopped the game
+		var weeks := {}
 		var tally := {"struck down": 0, "killed defending": 0, "wrecked": 0, "got away": 0, "alarm": 0, "lays siege": 0, "Nobody told them": 0, "never came home": 0, "died in their sleep": 0, "in the night for": 0, "took a paper": 0, "has taken": 0, "War:": 0, "is no more": 0, "is master of": 0, "led them": 0, "walking in front": 0, "come home.": 0, "cut the knot": 0, "stands at": 0, "The old hands": 0, "has fallen": 0, "trapped": 0, "chosen": 0, "It is a feud": 0, "killed on their": 0, "march on the": 0, "is open.": 0, "held their mountain": 0, "holds ": 0, "pays for the war": 0, "bows.": 0, "has declared war": 0, "as a student": 0, "has written": 0}
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("FROM"): most += int(g.time / Data.DAY)
@@ -31,12 +35,22 @@ func run(t: Object, seeds: Array) -> void:
 		while g.time < most * Data.DAY and (g.endless or not g.won or Story.open(g)) and not g.lost:
 			Sim.step(g)
 			still = still + 1 if g.time == last_time else 0
+			if OS.has_environment("ASKS"):
+				if g.event and not asking:
+					var key: String = g.event.id + (":" + str(g.event.get("tale", g.event.get("mode", g.event.get("k", g.event.get("beat", g.event.get("what", "")))))) if not Tales.LIST.has(g.event.id) else ":" + str(Tales.LIST[g.event.id].at))
+					if g.event.get("read", false): key = "read"
+					asks_[key] = asks_.get(key, 0) + 1
+					var week := int(g.time / Data.DAY / 7)
+					if key != "read": weeks[week] = weeks.get(week, 0) + 1
+				asking = not g.event.is_empty()
 			last_time = g.time
 			if still > 3000:
 				print("STUCK seed %d at day %.2f: event %s trib %s bout %s" % [s, g.time / float(Data.DAY), g.event, g.trib, g.bout])
 				t.ok(false, "the bot does not get stuck")
 				break
 			for x: Dictionary in g.fx: if x.kind == "joint": struck[int(x.foe)] += 1
+			# Over breakfast the letters are read, one after another.
+			if g.tray.list and not g.event and int(g.time) % Data.DAY >= 8 * Data.HOUR and int(g.time) % Data.DAY < 10 * Data.HOUR and not g.trib and not g.bout and not g.enemies and Tray.open(g, g.tray.list[0]): g.event.read = true
 			if g.log_n > seen: for l: Dictionary in g.log.filter(func(x: Dictionary) -> bool: return x.n > seen):
 				for k: String in tally: if l.text.contains(k): tally[k] += 1
 			if Zh.on: _read(g, seen)
@@ -114,6 +128,7 @@ func run(t: Object, seeds: Array) -> void:
 			while g.bout:
 				Cup.act(g, "art" if g.bout.art and Cup.best_art(g) else "press")
 				Cup.close(g)
+		if OS.has_environment("ASKS"): print("ASKS %s\nWEEKS %s" % [asks_, weeks])
 		if OS.has_environment("LOG"):
 			for l: Dictionary in g.log: print("  d%.1f %s" % [l.t / float(Data.DAY), l.text])
 		var stages: Array = g.disciples.map(func(d: Dictionary) -> int: return d.stage)

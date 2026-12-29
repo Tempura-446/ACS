@@ -82,6 +82,7 @@ static func upgrade(g: Dictionary) -> void:
 	Town.fresh(g)
 	Outer.fresh(g)
 	Karma.fresh(g)
+	if not g.has("tray"): g.tray = Tray.fresh()
 	Renown.fresh(g)
 	Travel.fresh(g)
 	Relay.fresh(g)
@@ -244,8 +245,11 @@ static func _dues(g: Dictionary, n: int) -> void:
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
 	if g.enemies or Crowd.many(g): Person.fighting()
+	var asked: bool = not g.event.is_empty()
 	_step(g)
 	if g.event and Karma.small(g): Karma.settle(g)
+	# A question that came up by itself is laid in the tray, if it can wait. What the master began is never taken from their hand.
+	if g.event and not asked and Tray.takes(g): Tray.lay(g)
 	Person.rested()
 
 static func _step(g: Dictionary) -> void:
@@ -332,6 +336,7 @@ static func _step(g: Dictionary) -> void:
 		Stars.hourly(g)
 		Upper.hourly(g)
 		Karma.hourly(g)
+		Tray.hourly(g)
 		Cast.hourly(g)
 		Might.hourly(g)
 		Peers.hourly(g)
