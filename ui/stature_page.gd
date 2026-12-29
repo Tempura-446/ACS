@@ -44,7 +44,6 @@ func _line(text: String, met: bool, has: String, to: String) -> void:
 	if has: r.add_child(h.lab(has, 16, Look.tone("good") if met else Look.GOLD, true, false))
 	if met or not to: h.body.add_child(r)
 	else:
-		r.add_child(Icon.make("chevron", 16, Look.GOLD))
 		h.body.add_child(h._card(r, func() -> void: h._to(to)))
 
 func _scene(n: int) -> Control:

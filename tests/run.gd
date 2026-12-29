@@ -13478,3 +13478,109 @@ func test_mountains_of_others_live() -> void:
 	ok(moved, "one strolls about")
 	eq(g.guests[1].pos, at, "one is at practice")
 	eq(g.guests.size(), 2, "and neither leaves")
+
+func test_five_forms() -> void:
+	var g := Sim.new_game(71, "T")
+	eq(Stature.form(g), 1, "a camp at first")
+	eq(Stature.asks(g).size(), Stature.ASKS[1].size(), "with a list")
+	ok(Stature.hint(g).is_empty(), "the very first goal comes alone")
+	g.goal = 2
+	eq(Stature.hint(g).get("k", ""), "gate", "then there is something to lay out")
+	for r in ["wood", "stone", "spirit"]: g.stock[r] = 2000
+	ok(Roads.raise(g), "a gate")
+	eq(Stature.hint(g).k, "square" if Stature.have(g, "doors") >= 60 else "doors", "and on to the next")
+	var folk := 0
+	while Person.folk(g).size() < Stature.PEOPLE[1]:
+		g.disciples.append(Person.create(g, Vector2(World.center(g))))
+		folk += 1
+	ok(folk > 0 and not Stature.ready(g), "people alone are not a sect")
+	var p := _open_ground(g, 5)
+	for y in 5: for x in 5: g.floors[p + Vector2i(x, y)] = "slate"
+	var types := ["dorm", "hall", "kitchen", "alchemy", "library"]
+	for t: String in types:
+		var at := World.center(g)
+		var found := false
+		for y in range(-6, 14): for x in range(-9, 10):
+			if not found and World.place_problem(g, t, at.x + x, at.y + y) == "" and not range(5).any(func(i: int) -> bool: return range(5).any(func(j: int) -> bool: return Rect2i(at.x + x, at.y + y, Data.ROOMS[t].w, Data.ROOMS[t].h).has_point(p + Vector2i(i, j)))):
+				found = true
+				Sim.build(g, t, "timber", at.x + x, at.y + y)
+		ok(found, "room for a %s" % t)
+	for r: Dictionary in g.rooms: r.done = true
+	g.edit_n += 1
+	var way: Array[Vector2i] = []
+	way.assign(Roads.main_way(g))
+	ok(Sim.paint(g, "gravel", way), "the main way")
+	for r: Dictionary in Roads.loose(g): Roads.join(g, r)
+	ok(Stature.have(g, "doors") >= 60, "the doors lie on the way: %d" % Stature.have(g, "doors"))
+	eq(Stature.have(g, "square"), 5, "a square")
+	g.enemies = []
+	g.event = {}
+	var fame: int = g.fame
+	Stature.hourly(g)
+	eq(Stature.form(g), 2, "a gate in the hills")
+	eq(g.fame, fame + Stature.FAME[1], "which is talked about")
+	ok(Commons.feast(g) or g.commons.feast == Commons.today(g) + 1, "and feasted")
+	Stature.hourly(g)
+	eq(Stature.form(g), 2, "one step a day")
+	g.ways.gate = {}
+	g.edit_n += 1
+	eq(Stature.form(g), 2, "what has been reached stays")
+	ok(Stature.asks(g).any(func(a: Dictionary) -> bool: return a.k == "court"), "the next list")
+	g.erase("stature")
+	Stature.fresh(g)
+	eq(Stature.form(g), 1, "an old save is judged as it stands")
+
+func test_forms_can_be_reached() -> void:
+	var g := Sim.new_game(72, "T")
+	g.goal = 20
+	for n in range(2, 6):
+		ok(Stature.NEED[n - 1] < Stature.ASKS[n - 1].size(), "form %d leaves a choice" % n)
+		ok(Stature.PEOPLE[n - 1] > Stature.PEOPLE[n - 2], "and wants more people")
+		for a: Dictionary in Stature.asks(g, n): ok(a.text != "" and a.to.contains(":") or a.to == "world", "%s says where to go" % a.k)
+	# Qi is a share from 0 to 1, and the list counts houses whose door gets enough of it.
+	g.stock.wood = 9999
+	for p: Vector2i in QiFlow.field(g).springs.duplicate(): for y in range(-6, 7, 2): for x in range(-6, 7, 2): if g.rooms.size() < 12: Sim.build(g, "dorm", "timber", p.x + x, p.y + y)
+	for r: Dictionary in g.rooms: r.done = true
+	g.edit_n += 1
+	ok(g.rooms.size() >= 6, "%d huts by the springs" % g.rooms.size())
+	ok(Stature.have(g, "qi") >= 50, "most of them are fed: %d%%" % Stature.have(g, "qi"))
+
+func test_plan_grows_from_the_beds() -> void:
+	for s in [1001, 2002, 3003]:
+		var g := Sim.new_game(s, "T")
+		g.stock.wood = 900
+		var c := World.center(g)
+		for t in ["dorm", "kitchen", "dorm"]:
+			var done := false
+			for y in range(-8, 9): for x in range(-8, 9): if not done: done = Sim.build(g, t, "timber", c.x + x, c.y + y)
+		var home := Layout.heart(g, c)
+		Layout.choose(g, "axis")
+		ok(Vector2(Layout.mid(g) - home).length() < 26, "the plan lies where we live: %d" % Vector2(Layout.mid(g) - home).length())
+		var at := Layout.spot(g, "hall")
+		ok(at.x >= 0 and Vector2(at - home).length() < 22, "and the next hall near the beds: %d" % Vector2(at - home).length())
+
+func test_forms_in_chinese() -> void:
+	var was := Zh.on
+	Zh.on = true
+	var all := []
+	var g := Sim.new_game(73, "T")
+	for f: Dictionary in Stature.FORMS:
+		all.append_array([f.name, f.text, "From the foot of the mountain it looks different now: %s. Fame +%d." % [f.name.to_lower(), 8], "Next: %s" % Zh.of(f.name)])
+	for n in range(2, 6): for a: Dictionary in Stature.asks(g, n): all.append_array([a.text, "Meanwhile: %s." % Zh.of(a.text), "%d of %d people, %d of %d things" % [3, 8, 1, 3]])
+	for n in 60:
+		var a := Stature.asks(g, 2)[n % 5] as Dictionary
+		a.have = n
+		all.append(StaturePage._so_far(a))
+	for s: String in all: ok(not RegEx.create_from_string("[A-Za-z]{2}").search(Zh.of(s)), "%s -> %s" % [s, Zh.of(s)])
+	Zh.on = was
+
+func test_picture_takes_everything_in() -> void:
+	var g := Sim.new_game(74, "T")
+	g.stock.wood = 900
+	var c := World.center(g)
+	var n := 0
+	for y in range(-24, 24, 5): for x in range(-24, 24, 6): n += int(Sim.build(g, "dorm", "timber", c.x + x, c.y + y))
+	ok(n > 5, "%d huts" % n)
+	var box := Postcard.frame(g)
+	for r: Dictionary in g.rooms: ok(box.has_point(Art.iso(Vector2(r.x, r.y))) and box.has_point(Art.iso(Vector2(World.room_rect(r).end))), "in the picture")
+	ok(box.size.x >= box.size.y * 0.79 and box.size.y >= box.size.x * 0.65, "and a shape to hang up: %s" % box.size)

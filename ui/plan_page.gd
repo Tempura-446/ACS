@@ -88,7 +88,8 @@ func _choose() -> void:
 		var v: Dictionary = Layout.PLANS[k]
 		var fit: float = _fits.get(k, 0.0)
 		h.body.add_child(h._card(h.row([_sketch(k, 104), h.col([h.row([h.lab(v.name, 19, Look.GOLD if _pick == k else Look.TEXT, true)]), h.lab(v.text, 16, Look.MUTED),
-			h.lab("Our ground takes %d%% of it" % roundi(fit * 100) if _fits.has(k) else "The surveyors are looking", 16, Look.tone("good") if fit >= 0.7 else Look.MUTED)], 2)], 8), func() -> void:
+			h.lab("Our ground takes %d%% of it" % roundi(fit * 100) if _fits.has(k) else "The surveyors are looking", 16, Look.tone("good") if fit >= 0.7 else Look.MUTED),
+			h.lab("%d steps from the gate to the back wall%s" % [v.gate - v.top, ". Short ways, good for a young sect" if v.gate - v.top < 30 else ""], 16, Look.MUTED)], 2)], 8), func() -> void:
 				_pick = ""
 				Layout.choose(g, k)
 				h.main.valley.show_plan = true

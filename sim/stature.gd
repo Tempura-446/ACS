@@ -64,7 +64,7 @@ static func have(g: Dictionary, k: String) -> int:
 		"qi":
 			var all := houses(g)
 			var f := QiFlow.field(g)
-			return all.filter(func(r: Dictionary) -> bool: return f.box.has_point(Roads.door(r)) and QiFlow.at(g, Roads.door(r)) >= QiFlow.SOME).size() * 100 / all.size() if all else 0
+			return all.filter(func(r: Dictionary) -> bool: return f.box.has_point(Roads.door(r)) and QiFlow.at(g, Roads.door(r)) * QiFlow.FULL >= QiFlow.SOME).size() * 100 / all.size() if all else 0
 		"wall": return 1 if Bastion.holds(g) else 0
 		"order": return Layout.step(g)
 		"work": return Marvels.LIST.keys().filter(func(t: String) -> bool: return Works.best(g.rooms, t) > 0).size()
