@@ -25,6 +25,7 @@ func _body() -> void:
 		h.body.add_child(h.lab("The training yard has room for %d. A paved square of %d by %d holds many more." % [n, Commons.LEAST, Commons.LEAST] if q.yard else "The square measures %d by %d and has room for %d." % [q.rect.size.x, q.rect.size.y, n], 17, Look.TEXT))
 		var last: Dictionary = g.commons.get("last", {})
 		if last: h.body.add_child(h.lab("%d came the last time." % last.n, 16, Look.MUTED))
+		if g.commons.get("far", 0) > 0: h.body.add_child(h.lab("%d were too far away to hear the gong. It carries %d tiles, and further from a bell tower." % [g.commons.far, Commons.heard(g)], 16, Look.tone("warn")))
 		h.body.add_child(_to("Show the square" if not q.yard else "Show the yard", Vector2(q.rect.get_center())))
 	h.body.add_child(h.section("Places to sit"))
 	var some := Commons.nooks(g).slice(0, 5)

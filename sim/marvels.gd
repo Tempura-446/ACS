@@ -3,7 +3,7 @@ class_name Marvels
 ## many days, does one thing for the whole mountain, and is what strangers come to see.
 
 const LIST := {
-	"bell": {"han": "晨钟楼", "gives": "Morning practice teaches %d%% more", "by": 50, "read": "Everybody within hearing gets up at the same time, and pretends to have wanted to."},
+	"bell": {"han": "晨钟楼", "gives": "Morning practice teaches %d%% more, and the gong carries further", "by": 50, "read": "Everybody within hearing gets up at the same time, and pretends to have wanted to."},
 	"lamps": {"han": "万灯塔", "gives": "Whoever goes to bed on the mountain does so with mood +%d", "by": 2, "read": "One lamp for everybody who ever lived here. Somebody climbs up every evening and counts."},
 	"mirror": {"han": "揽月池", "gives": "Whoever sits there gathers %d Qi", "by": 6, "read": "On a still night the moon lies in it, and nobody has yet had the heart to throw a stone."},
 	"swordwall": {"han": "问剑壁", "gives": "Whoever stands before it gains insight +%d", "by": 2, "read": "Every master cut one stroke into it. Each stroke is an answer. Nobody wrote down the questions."},

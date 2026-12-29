@@ -6,8 +6,12 @@ class_name Commons
 const LEAST := 5  ## steps from side to side before an open floor is a square
 const WIDEST := 11
 const FROM := 6  ## the hour of morning practice, and the hour when it is over
-const TILL := 8
-const HEARD := 24  ## how far from the square the gong is worth following
+const TILL := 9
+const LONG := 28  ## steps somebody practises
+const BREATH := 2.0  ## what an hour of breathing at sunrise 吐纳 is worth against one of sitting out in the open
+const RUN := 2.4  ## nobody strolls to the gong
+const HEARD := 18  ## how far from the square the gong is heard
+const CARRY := 4  ## and how much further with every stage of the bell tower
 const FEW := 4
 const DUSK := 18
 const LATE := 21
@@ -158,6 +162,8 @@ static func hourly(g: Dictionary) -> void:
 	elif h == TILL and m.drill.get("day", -1) == today(g): _over(g)
 	if feast(g) and h >= DUSK and h < LATE: _drums(g, h)
 
+static func heard(g: Dictionary) -> int: return HEARD + CARRY * Works.best(g.rooms, "bell")
+
 static func fit(d: Dictionary) -> bool: return not d.downed and d.ill.is_empty() and not d.has("penance") and not Golden.hidden(d) and d.food >= 35
 
 ## The gong: whoever can come and has a place to stand comes out, those who live nearest first.
@@ -169,7 +175,10 @@ static func _bell(g: Dictionary) -> void:
 	if spots.size() < FEW: return
 	var mid := Vector2(square(g).rect.get_center())
 	var all: Array = Person.folk(g).filter(func(d: Dictionary) -> bool:
-		return fit(d) and d.rest >= 55 and not Halls.works_nights(d) and Mind.reachable(d) and d.pos.distance_to(mid) < HEARD and not d.task.has("for_job"))
+		return fit(d) and d.rest >= 55 and not Halls.works_nights(d) and Mind.reachable(d) and not d.task.has("for_job"))
+	var ready := all.size()
+	all = all.filter(func(d: Dictionary) -> bool: return d.pos.distance_to(mid) < heard(g))
+	m.far = ready - all.size()
 	if all.size() < FEW: return
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pos.distance_squared_to(mid) < b.pos.distance_squared_to(mid))
 	all = all.slice(0, spots.size())
@@ -182,7 +191,7 @@ static func _bell(g: Dictionary) -> void:
 static func calls(g: Dictionary, d: Dictionary) -> bool:
 	if not home(g) or not g.get("commons", {}).get("drill", {}) or g.enemies: return false
 	var x: Dictionary = g.commons.drill
-	return x.day == today(g) and Brain.hour(g) >= FROM and Brain.hour(g) < TILL and d.id in x.who
+	return x.day == today(g) and d.get("drilled", -1) != today(g) and Brain.hour(g) >= FROM and Brain.hour(g) < TILL and d.id in x.who
 
 static func go(g: Dictionary, d: Dictionary) -> void:
 	var spots := places(g)
@@ -192,7 +201,7 @@ static func go(g: Dictionary, d: Dictionary) -> void:
 	var s: Rect2i = square(g).rect
 	var front := Vector2(s.get_center().x, s.position.y)
 	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).distance_squared_to(front) < Vector2(b).distance_squared_to(front))
-	Brain._start(g, d, "drill", spots[mini(i, spots.size() - 1)], maxf(4, TILL * Data.HOUR - int(g.time) % Data.DAY))
+	Brain._start(g, d, "drill", spots[mini(i, spots.size() - 1)], LONG)
 	d.why = "the gong has sounded"
 
 static func _over(g: Dictionary) -> void:
@@ -263,6 +272,9 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> bool:
 		"drill":
 			d.drilled = today(g)
 			t.left -= 1
+			if not t.has("rate"): t.rate = Cultivation.qi_rate(g, d, {}) * BREATH
+			if d.stage > 0 and not Cultivation.is_full(d): Cultivation.gain(g, d, t.rate)
+			if Brain.hour(g) >= TILL: t.left = 0
 		"feast":
 			t.left -= 1
 			if t.left <= 0:

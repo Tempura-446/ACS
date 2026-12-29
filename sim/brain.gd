@@ -82,7 +82,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 		path = d.task.path
 		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else Commons.RUN if d.task.kind == "drill" else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01:
 		if not Travel.aloft(d): Roads.tread(g, path[0])
 		if d.task.has("hop") and path.size() == 1: return false
