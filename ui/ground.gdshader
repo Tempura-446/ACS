@@ -1,6 +1,7 @@
 shader_type canvas_item;
 // Painterly 24-bit mineral-pigment valley ground locked to the 1-world-unit isometric texel grid.
-// Supports smooth seasonal shifts, worn southern mountain-gate path, animated jade river, sculpted crags, and dragon-vein sight.
+// Supports smooth seasonal shifts, worn southern mountain-gate path, animated jade river & waterfalls,
+// natural cliffs vs built retaining walls, carved stairs, drifting valley mist, sculpted crags, and dragon-vein sight.
 uniform sampler2D map : filter_linear;      // r rock, g water, b ley line, a the yards round the halls
 uniform sampler2D grain : filter_linear_mipmap, repeat_enable;
 uniform float sight = 0.0;
@@ -82,6 +83,7 @@ void fragment() {
 
 	vec3 col = spr * season_w.x + sum_c * season_w.y + aut * season_w.z + win * season_w.w;
 	col *= 0.95 + f * 0.09 + (s - 0.5) * 0.05;
+	vec3 turf_col = col;
 
 	// Fine inked grass blades (softened in snow).
 	float blade = step(0.962, speck(vec2(px.x, floor(px.y / 3.0)) + 7.0)) * (1.0 - season_w.w * 0.75);
@@ -94,20 +96,25 @@ void fragment() {
 	vec3 path_col = mix(vec3(0.64, 0.55, 0.39), vec3(0.78, 0.81, 0.84), season_w.w * 0.55) * (0.92 + f * 0.14 + (s - 0.5) * 0.08);
 	col = mix(col, path_col, path_m * 0.72);
 
-	// The yards: swept earth round every hall, laid with flagstones nearer to it. Where halls stand close their yards are one.
-	float yard = smoothstep(0.20, 0.42, m.a + (f - 0.5) * 0.22 + (n - 0.5) * 0.16) * (1.0 - smoothstep(0.2, 0.34, max(m.r, m.g)));
+	// The yards: swept earth round every hall, laid with beveled granite flagstones nearer to it. Where halls stand close their yards merge.
+	float yard = smoothstep(0.18, 0.42, m.a + (f - 0.5) * 0.20 + (n - 0.5) * 0.15) * (1.0 - smoothstep(0.2, 0.34, max(m.r, m.g)));
 	vec3 swept = mix(vec3(0.58, 0.51, 0.37), vec3(0.67, 0.60, 0.45), broad) * (0.95 + f * 0.08 + (s - 0.5) * 0.05);
 	swept = mix(swept, vec3(0.82, 0.84, 0.86), season_w.w * 0.55);
 	vec2 flag = vec2(t.x * 1.5 + 0.5 * mod(floor(t.y * 1.5), 2.0), t.y * 1.5);
 	vec2 id_ = floor(flag);
-	vec2 in_flag = abs(fract(flag) - 0.5);
-	float gap = smoothstep(0.445, 0.485, max(in_flag.x, in_flag.y));
+	vec2 f_uv = fract(flag);
+	vec2 in_flag = abs(f_uv - 0.5);
+	float gap = smoothstep(0.44, 0.485, max(in_flag.x, in_flag.y));
+	float bevel_hi = (1.0 - smoothstep(0.03, 0.11, min(f_uv.x, f_uv.y))) * (1.0 - gap);
 	float worn = speck(id_ + 3.0);
-	vec3 slab = mix(vec3(0.55, 0.53, 0.46), vec3(0.66, 0.64, 0.56), worn) * (0.95 + f * 0.08 + (s - 0.5) * 0.05);
+	vec3 slab = mix(vec3(0.56, 0.54, 0.47), vec3(0.68, 0.66, 0.58), worn) * (0.95 + f * 0.08 + (s - 0.5) * 0.05);
 	slab = mix(slab, vec3(0.80, 0.83, 0.86), season_w.w * 0.5);
-	slab = mix(slab, mix(vec3(0.40, 0.40, 0.27), swept * 0.86, 0.4), gap * 0.75);
-	float laid = smoothstep(0.50, 0.58, m.a - worn * 0.22 + (f - 0.5) * 0.06);
-	col = mix(col, mix(swept, slab, laid), yard * 0.94);
+	slab += vec3(0.06, 0.06, 0.05) * bevel_hi * (1.0 - season_w.w * 0.5);
+	// Soft mossy seams on the outer yard fringe, warm dark mortar nearer the hall
+	vec3 seam_col = mix(vec3(0.36, 0.40, 0.24), vec3(0.38, 0.36, 0.30), smoothstep(0.52, 0.78, m.a));
+	slab = mix(slab, mix(seam_col, swept * 0.84, 0.35), gap * 0.78);
+	float laid = smoothstep(0.48, 0.58, m.a - worn * 0.20 + (f - 0.5) * 0.06);
+	col = mix(col, mix(swept, slab, laid), yard * 0.95);
 
 	// Sandy pebble riverbank & multi-layered animated jade-cerulean water.
 	float shore = smoothstep(0.24, 0.34, m.g);
@@ -152,30 +159,125 @@ void fragment() {
 	crag = mix(crag, crown_col, (1.0 - smoothstep(0.46, 0.54, above)) * 0.85);
 	col = mix(col, crag, rock);
 
+	// Terrace walls, natural mountain cliffs, cascading waterfalls, kerbs, and carved stone stairs.
 	if (up > 0.5) {
 		vec2 in_ = fract(t);
+		float built = max(smoothstep(0.18, 0.42, m.a), step(0.5, steps_));
 		if (wall > 0.0) {
-			// Dressed stone in courses, darker on the side away from the light.
-			float along = (side > 0.5 ? px.x + px.y * 0.0 : px.x) / 16.0;
+			float shade = side > 0.5 ? 0.72 : 1.0;
+			// 1. Dressed ashlar retaining wall (around halls, yards, and stairs)
+			float along = px.x / 16.0;
 			float course = floor(px.y / 5.0 + (side > 0.5 ? px.x : -px.x) * 0.1);
-			float joint = step(0.90, fract(along + 0.5 * mod(course, 2.0)));
-			vec3 stone = mix(vec3(0.47, 0.44, 0.38), vec3(0.62, 0.67, 0.73), season_w.w * 0.5) * (0.84 + 0.22 * speck(vec2(floor(along + 0.5 * mod(course, 2.0)), course)));
-			stone *= (side > 0.5 ? 0.72 : 1.0) * (1.0 - joint * 0.35) * mix(1.05, 0.72, wall);
-			col = stone;
+			float blk_x = along + 0.5 * mod(course, 2.0);
+			float joint_v = step(0.89, fract(blk_x));
+			float joint_h = step(0.84, fract(px.y / 5.0 + (side > 0.5 ? px.x : -px.x) * 0.1));
+			float joint = max(joint_v, joint_h * 0.75);
+			vec3 ashlar = mix(vec3(0.49, 0.46, 0.40), vec3(0.64, 0.69, 0.75), season_w.w * 0.5)
+				* (0.86 + 0.20 * speck(vec2(floor(blk_x), course)));
+			// Sunlit coping slab lip at top of built retaining wall
+			float coping = 1.0 - smoothstep(0.20, 0.30, wall);
+			ashlar = mix(ashlar, ashlar * 1.18 + vec3(0.05, 0.05, 0.03), coping * 0.65);
+			ashlar *= shade * (1.0 - joint * 0.34) * mix(1.04, 0.70, wall);
+
+			// 2. Natural stratified Shan-Shui cliff face (wild terraces & rocky ridges) using continuous px.y
+			float strata = texture(grain, vec2(px.x * 0.008, px.y * 0.042 + n * 1.5)).r;
+			float crack = smoothstep(0.045, 0.0, abs(texture(grain, vec2(px.x * 0.022 + px.y * 0.005, px.y * 0.018 + o)).r - 0.5));
+			vec3 nat_rock = mix(vec3(0.36, 0.34, 0.28), vec3(0.50, 0.47, 0.39), smoothstep(0.32, 0.68, strata));
+			nat_rock = mix(nat_rock, vec3(0.48, 0.53, 0.60), season_w.w * 0.55);
+			nat_rock *= (0.88 + f * 0.18 + (s - 0.5) * 0.08) * (1.0 - crack * 0.34) * shade * mix(1.02, 0.66, wall);
+			// Organic overhanging turf / moss / snow lip clinging to the top of grassy natural cliffs
+			float lip_depth = 0.26 + (n - 0.5) * 0.18 + (f - 0.5) * 0.10;
+			float turf_lip = (1.0 - smoothstep(lip_depth - 0.06, lip_depth + 0.06, wall)) * (1.0 - smoothstep(0.30, 0.55, m.r));
+			nat_rock = mix(nat_rock, turf_col * (side > 0.5 ? 0.80 : 0.96), turf_lip * 0.88);
+			// Moss clinging in shady crevices along mid-cliff
+			float cliff_moss = smoothstep(0.56, 0.72, o * 0.6 + n * 0.4) * smoothstep(0.20, 0.55, wall) * (1.0 - season_w.w * 0.7);
+			nat_rock = mix(nat_rock, moss_c * shade * 0.85, cliff_moss * 0.45);
+
+			vec3 face_col = mix(nat_rock, ashlar, built);
+
+			// 3. Cascading mountain waterfall (飞瀑) strictly gated on upper tile water (prevents dry-cliff bleed)
+			float wf_src = texture(map, (floor(t) + 0.5) / tiles).g;
+			float wf = smoothstep(0.42, 0.54, wf_src) * (1.0 - cloudy);
+			if (wf > 0.01) {
+				float streak1 = texture(grain, vec2(px.x * 0.085, px.y * 0.048 - TIME * 0.85)).r;
+				float streak2 = texture(grain, vec2(px.x * 0.17 + 0.31, px.y * 0.070 - TIME * 1.35)).r;
+				float silk = smoothstep(0.44, 0.78, streak1 * 0.6 + streak2 * 0.4);
+				float crest = (1.0 - smoothstep(0.16, 0.32, wall)) * (0.65 + 0.35 * streak2);
+				float spray = smoothstep(0.68, 0.96, wall) * (0.55 + 0.45 * sin(px.x * 0.35 + TIME * 4.5));
+				vec3 fall_col = mix(vec3(0.22, 0.52, 0.56), vec3(0.42, 0.72, 0.74), side > 0.5 ? 0.35 : 0.72);
+				fall_col = mix(fall_col, vec3(0.76, 0.91, 0.94), silk * 0.68);
+				fall_col = mix(fall_col, vec3(0.92, 0.97, 0.99), clamp(crest * 0.62 + spray * 0.72, 0.0, 0.92));
+				face_col = mix(face_col, fall_col, wf);
+			}
+			col = face_col;
 		} else {
-			// A kerb along the edge.
+			// Terrace top rim: dressed stone kerb near halls/yards, soft weathered stone/turf edge on natural hills.
 			float south = texture(heights, (floor(t) + vec2(0.5, 1.5)) / tiles).r * 255.0;
 			float east = texture(heights, (floor(t) + vec2(1.5, 0.5)) / tiles).r * 255.0;
 			float west = texture(heights, (floor(t) + vec2(-0.5, 0.5)) / tiles).r * 255.0;
 			float north = texture(heights, (floor(t) + vec2(0.5, -0.5)) / tiles).r * 255.0;
-			float k = max(max(step(0.86, in_.y) * step(south, up - 0.5), step(0.86, in_.x) * step(east, up - 0.5)), max(step(in_.x, 0.10) * step(west, up - 0.5), step(in_.y, 0.10) * step(north, up - 0.5)));
-			if (steps_ < 0.5) col = mix(col, vec3(0.70, 0.67, 0.58) * (0.9 + s * 0.12), k);
+			float drop_s = step(south, up - 0.5);
+			float drop_e = step(east, up - 0.5);
+			float drop_w = step(west, up - 0.5);
+			float drop_n = step(north, up - 0.5);
+			float kerb = max(max(step(0.86, in_.y) * drop_s, step(0.86, in_.x) * drop_e), max(step(in_.x, 0.10) * drop_w, step(in_.y, 0.10) * drop_n));
+			float rim_line = max(max(smoothstep(0.82, 0.87, in_.y) * (1.0 - step(0.87, in_.y)) * drop_s, smoothstep(0.82, 0.87, in_.x) * (1.0 - step(0.87, in_.x)) * drop_e), 0.0);
+			if (steps_ < 0.5 && water < 0.45) {
+				vec3 built_kerb = mix(vec3(0.72, 0.69, 0.60), vec3(0.82, 0.85, 0.88), season_w.w * 0.45) * (0.92 + s * 0.10);
+				vec3 nat_kerb = mix(col * 0.93, vec3(0.49, 0.49, 0.38), 0.20 + 0.14 * f);
+				col = mix(col, mix(nat_kerb, built_kerb, built), kerb);
+				col *= 1.0 - rim_line * built * 0.14;
+			}
 			col *= 1.0 + up * 0.03;
 		}
 		if (steps_ > 0.5) {
 			float go = steps_ < 1.5 ? in_.y : (steps_ < 2.5 ? in_.x : (steps_ < 3.5 ? 1.0 - in_.x : 1.0 - in_.y));
+			float across = (steps_ < 1.5 || steps_ > 3.5) ? in_.x : in_.y;
+			float cheek = max(step(across, 0.14), step(0.86, across));
 			float tread = fract(go * 5.0);
-			col = mix(vec3(0.66, 0.63, 0.55), vec3(0.36, 0.33, 0.29), step(0.72, tread)) * (0.92 + s * 0.12) * (1.0 - wall * 0.25);
+			vec3 stair_col = mix(vec3(0.68, 0.65, 0.57), vec3(0.35, 0.32, 0.28), step(0.70, tread));
+			stair_col = mix(stair_col, vec3(0.76, 0.73, 0.66), (1.0 - smoothstep(0.0, 0.16, tread)) * 0.55);
+			// Flanking dressed stone stair cheek-walls (侧栏)
+			vec3 cheek_col = mix(vec3(0.54, 0.51, 0.45), vec3(0.64, 0.61, 0.54), step(across, 0.5));
+			stair_col = mix(stair_col, cheek_col, cheek);
+			stair_col = mix(stair_col, vec3(0.80, 0.84, 0.88), season_w.w * 0.40);
+			col = stair_col * (0.92 + s * 0.10) * (1.0 - wall * 0.24);
+		}
+	}
+
+	// Grounded cliff-foot ambient shadow, per-side plunge-pool foam, and soft drifting mountain mist below upper terraces.
+	if (tallest > 0 && wall == 0.0) {
+		vec2 in_t = fract(t);
+		float h_n = texture(heights, (floor(t) + vec2(0.5, -0.5)) / tiles).r * 255.0;
+		float h_w = texture(heights, (floor(t) + vec2(-0.5, 0.5)) / tiles).r * 255.0;
+		float h_nw = texture(heights, (floor(t) + vec2(-0.5, -0.5)) / tiles).r * 255.0;
+		float below_n = step(up + 0.5, h_n);
+		float below_w = step(up + 0.5, h_w);
+		float below_nw = step(up + 0.5, h_nw);
+		float foot_d = min(min(below_n > 0.5 ? in_t.y : 1.0, below_w > 0.5 ? in_t.x : 1.0), below_nw > 0.5 ? length(in_t) : 1.0);
+		if (foot_d < 1.0) {
+			// Subtle ambient shadow right against the cliff base for crisp 3D grounding
+			float ao = (1.0 - smoothstep(0.0, 0.22, foot_d)) * 0.18;
+			col *= 1.0 - ao;
+			// Per-side plunge-pool white foam strictly beneath a waterfall drop (no bleed onto dry cliffs)
+			if (water > 0.4 && cloudy < 0.5) {
+				float g_n = texture(map, (floor(t) + vec2(0.5, -0.5)) / tiles).g;
+				float g_w = texture(map, (floor(t) + vec2(-0.5, 0.5)) / tiles).g;
+				float g_nw = texture(map, (floor(t) + vec2(-0.5, -0.5)) / tiles).g;
+				float p_n = below_n * smoothstep(0.42, 0.56, g_n) * (1.0 - smoothstep(0.0, 0.65, in_t.y));
+				float p_w = below_w * smoothstep(0.42, 0.56, g_w) * (1.0 - smoothstep(0.0, 0.65, in_t.x));
+				float p_nw = below_nw * smoothstep(0.42, 0.56, g_nw) * (1.0 - smoothstep(0.0, 0.65, length(in_t)));
+				float plunge = max(max(p_n, p_w), p_nw);
+				float swirl = 0.60 + 0.40 * sin(px.x * 0.28 + px.y * 0.18 - TIME * 3.8);
+				col = mix(col, vec3(0.88, 0.96, 0.98), plunge * swirl * 0.72);
+			}
+			// Soft drifting valley mist hugging the lower edge & wrapping cleanly around SE corners
+			float m_band = (1.0 - smoothstep(0.08, 0.92, foot_d));
+			float wisp1 = texture(grain, t * 0.065 + vec2(TIME * 0.014, -TIME * 0.005)).r;
+			float wisp2 = texture(grain, t * 0.14 - vec2(TIME * 0.009, TIME * 0.004)).r;
+			float mist_a = smoothstep(0.38, 0.74, wisp1 * 0.6 + wisp2 * 0.4) * m_band * 0.24;
+			vec3 mist_col = mix(mix(vec3(0.82, 0.89, 0.86), vec3(0.90, 0.86, 0.76), season_w.z), vec3(0.92, 0.95, 0.98), season_w.w);
+			col = mix(col, mist_col, mist_a);
 		}
 	}
 
