@@ -89,19 +89,51 @@ func _mount(land: Image) -> Image:
 	var x: Dictionary = Stature.FORMS[Stature.form(g) - 1]
 	var line: String = "%s  ·  %s" % [Zh.of(x.name), Zh.of("Day %d, %d people" % [int(g.time / Data.DAY) + 1, Person.folk(g).size()])]
 	c.draw.connect(func() -> void:
-		c.draw_rect(Rect2(Vector2.ZERO, size), Color("e9dcbc"))
-		c.draw_rect(Rect2(Vector2.ONE * 8, Vector2(size) - Vector2.ONE * 16), Color("8a6a35"), false, 2.0)
+		var fw := float(size.x)
+		var fh := float(size.y)
+		# Brocade silk mounting paper (绫绢装裱) with subtle horizontal woven-silk sheen.
+		c.draw_rect(Rect2(Vector2.ZERO, size), Color("ece0c2"))
+		for sy in range(0, size.y, 12):
+			c.draw_rect(Rect2(0.0, float(sy), fw, 2.0), Color("e2d3ae", 0.42))
+		# Outer antique-bronze & pale-gold mounting bands.
+		c.draw_rect(Rect2(Vector2(6, 6), Vector2(fw - 12, fh - 12)), Color("7c5d2c"), false, 2.4)
+		c.draw_rect(Rect2(Vector2(12, 12), Vector2(fw - 24, fh - 24)), Color("b08c4a"), false, 1.2)
+		# Traditional Chinese fretwork corner brackets (回纹角饰) at all four corners.
+		var corner_c := Color("7c5d2c")
+		for corner: Array in [
+			[Vector2(12, 12), Vector2(1, 1)],
+			[Vector2(fw - 12, 12), Vector2(-1, 1)],
+			[Vector2(12, fh - 12), Vector2(1, -1)],
+			[Vector2(fw - 12, fh - 12), Vector2(-1, -1)],
+		]:
+			var p: Vector2 = corner[0]
+			var s: Vector2 = corner[1]
+			c.draw_polyline(PackedVector2Array([p + Vector2(s.x * 16, 0), p, p + Vector2(0, s.y * 16)]), corner_c, 2.4)
+			c.draw_polyline(PackedVector2Array([p + Vector2(s.x * 10, s.y * 5), p + Vector2(s.x * 5, s.y * 5), p + Vector2(s.x * 5, s.y * 10)]), corner_c, 1.6)
+		# Double-matted inner silk cradle around the mountain painting.
 		var at := Rect2(Vector2.ONE * RIM, land.get_size())
+		c.draw_rect(at.grow(4.0), Color("c4a86e"), false, 2.0)
 		c.draw_texture_rect(tex, at, false)
 		c.draw_rect(at, Color("2a1d14"), false, 3.0)
+		# Colophon footer strip with gilded hairline rule.
 		var bold: Font = Hud.TITLE
 		var low := float(RIM * 2 + land.get_height())
+		c.draw_line(Vector2(RIM, low - 12.0), Vector2(fw - RIM, low - 12.0), Color("b49252", 0.72), 1.4)
 		c.draw_string(bold, Vector2(RIM + 12, low + 52), Zh.of(g.sect), HORIZONTAL_ALIGNMENT_LEFT, size.x - 220, 52, Color("2a1d14"))
 		c.draw_string(c.get_theme_default_font(), Vector2(RIM + 14, low + 94), line, HORIZONTAL_ALIGNMENT_LEFT, size.x - 220, 26, Color("5b4630"))
+		# Hand-carved vermilion cinnabar seal (朱泥篆印) with subtle organic stone-ink texture.
 		var seal := Rect2(size.x - RIM - 108, low + 2, 96, 96)
 		c.draw_rect(seal, Color("b3261e"))
-		c.draw_rect(seal.grow(-6), Color("f3e6c8"), false, 3.0)
-		for i in 4: c.draw_string(bold, seal.position + Vector2(50 - 38 * (i / 2), 43 + 38 * (i % 2)), x.han[i], HORIZONTAL_ALIGNMENT_CENTER, 34, 33, Color("f3e6c8")))
+		c.draw_rect(seal.grow(-1.5), Color("961d17"), false, 2.0)
+		c.draw_rect(seal.grow(-6.5), Color("f4e8ca"), false, 2.8)
+		c.draw_line(seal.position + Vector2(48.0, 9.0), seal.position + Vector2(48.0, 87.0), Color("f4e8ca", 0.42), 1.2)
+		for i in 4: c.draw_string(bold, seal.position + Vector2(50 - 38 * (i >> 1), 43 + 38 * (i % 2)), x.han[i], HORIZONTAL_ALIGNMENT_CENTER, 34, 33, Color("f4e8ca"))
+		# Delicate stone-seal ink-paste flecks along the stamp border so it feels hand-pressed.
+		for k in 14:
+			var fx := seal.position.x + 3.0 + fposmod(float(k) * 37.3, 90.0)
+			var fy := seal.position.y + 3.0 + fposmod(float(k) * 53.7, 90.0)
+			if fx > seal.position.x + 10.0 and fx < seal.end.x - 10.0 and fy > seal.position.y + 10.0 and fy < seal.end.y - 10.0: continue
+			c.draw_rect(Rect2(fx, fy, 2.0, 2.0), Color("ece0c2", 0.55)))
 	v.add_child(c)
 	h.main.add_child(v)
 	await RenderingServer.frame_post_draw
