@@ -51,10 +51,10 @@ func test_chinese() -> void:
 	Zh.turn(false)
 	ok(Zh.of("Rice terrace") == "Rice terrace", "nothing is translated while the game is in English")
 	Zh.on = true
-	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉和魏安之成了好朋友。"], ["%s", "%s"],
+	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为挚友。"], ["%s", "%s"],
 			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "出手属水，护身属火"], ["09:00, Water", "巳时，水"], ["Middle grade spirit artifact 中品灵器. Takes 13% less damage.", "中品灵器。所受伤害少13%。"],
-			["Heyu: to The Lynx Stair, 15 hours left", "和玉：去猞猁梯，还有7个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉找到了安之，人还活着，在猞猁梯。"],
-			["Everyone's mood +6. Heyu loses 25% health.", "人人心境+6。和玉失去25% 气血。"]]:
+			["Heyu: to The Lynx Stair, 15 hours left", "和玉：前往猞猁梯，还剩7个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉找到了安之，人还平安，就在猞猁梯。"],
+			["Everyone's mood +6. Heyu loses 25% health.", "全宗心情+6。和玉气血-25%。"]]:
 		eq(Zh.of(x[0]), x[1], "in Chinese")
 	Zh.leave(["Peach Blossom Sect", "Bob"])
 	ok(Zh.of("Bob is home from The Lynx Stair.").begins_with("Bob"), "a name somebody typed stays as it was typed")
@@ -10409,20 +10409,23 @@ func test_arms_in_chinese() -> void:
 func test_plain_chinese() -> void:
 	Zh.turn(true)
 	Zh.missed.clear()
-	for x: Array in [["Gain 18 rice, the party's insight +4", "得灵米18斗，队伍悟性+4"],
-			["Relations with the Iron Lotus +8, everyone's mood -7", "与铁莲门交情+8，人人心境-7"],
+	for x: Array in [["Gain 18 rice, the party's insight +4", "获得18斗灵米，队伍悟性+4"],
+			["Relations with the Iron Lotus +8, everyone's mood -7", "与铁莲门关系+8，全宗心情-7"],
 			["The Well of Stars 星渊 has opened at The Mirror Lake.", "星渊开了，就在镜湖。"],
-			["The year of the Pig begins. It is the own year of Dongli, Mingzhu.", "猪年到了。东篱、明珠今年是本命年。"],
-			["Dressing wounds for a friend (on the way)", "在给一个朋友包扎（在路上）"],
+			["The year of the Pig begins. It is the own year of Dongli, Mingzhu.", "猪年到来。今年是东篱、明珠的本命年。"],
+			["Dressing wounds for a friend (on the way)", "正为一个朋友包扎（途中）"],
 			["Ahead: the heart of the realm", "前方：秘境之心"],
-			["White Banner Assembly. Minglu was still standing when the drum stopped. The prize: a copy of Needle in the Cotton, for our shelves.", "白旗正道会。鼓停的时候，鸣鹿还站着。彩头是一本绵里针心法，放上了咱们的书架。"],
-			["The gate is shut for another year. We took in 7.", "山门关了，明年再开。咱们收下了7个人。"],
-			["A letter from Yinshan. The sour well. We chose: climb down and look, and it went well. Gain 18 rice, the party's insight +4.", "隐山来信：井水酸了。我们选了「下井看看，成了。得灵米18斗，队伍悟性+4」。"],
-			["Scouts report ash wolves a day away: about 2. They are fire 火. Water beats it, and metal loses to it.", "探子说灰狼离咱们只有一天了，来的大约有2个。他们属火。水克它，它克金。"],
-			["Bones by the door, and breathing inside: 2 of them. Mist lynxes.", "洞口有骨头，里头有喘气声，是2只雾猞。"],
+			["White Banner Assembly. Minglu was still standing when the drum stopped. The prize: a copy of Needle in the Cotton, for our shelves.", "白旗正道会。鼓声停下时，鸣鹿仍站着。奖品是一本绵里针心法，已收入藏经阁。"],
+			["The gate is shut for another year. We took in 7.", "山门关闭，明年再开。本次收下7人。"],
+			["Head of the Forging Hall 器堂", "器堂堂主"],
+			["Apprentice of the Works Hall 工堂", "工堂学徒"],
+			["Autumn, of the Broken Fan", "破扇秋"],
+			["A letter from Yinshan. The sour well. We chose: climb down and look, and it went well. Gain 18 rice, the party's insight +4.", "隐山来信：酸苦的井水。本宗的决定：「下井查看，结果顺利。获得18斗灵米，队伍悟性+4」。"],
+			["Scouts report ash wolves a day away: about 2. They are fire 火. Water beats it, and metal loses to it.", "斥候来报：灰狼距此只有一日路程，数量约为2。来敌属火，水克之，金为其所克。"],
+			["Bones by the door, and breathing inside: 2 of them. Mist lynxes.", "洞口有白骨，里面传来呼吸声：2只雾猞。"],
 			["In the bottom of the sack: Ember Lotus, Swordheart Grass, Silver Frond ×2, Greenthread, Moon Dew, Frost Orchid, Earth beast core, Metal beast core, Fire beast core, 2 torn pages of a lost law, star iron.",
 				"口袋最底下：赤焰莲、剑心草、银叶草 ×2、青丝藤、月华露、寒霜兰、土属妖丹、金属妖丹、火属妖丹、失传功法的残页2张、星铁。"],
-			["Talking with Zhiyao (on the way) because I promised myself I would and it did me good before", "在跟知遥聊天（在路上），因为答应过自己，再说上回做完挺舒坦"],
+			["Talking with Zhiyao (on the way) because I promised myself I would and it did me good before", "正与知遥交谈（途中），因为答应过自己，又因为上回做完挺舒坦"],
 			["Praise someone 嘉奖", "嘉奖"], ["The river has left its bed 大水", "大水：河换了道"], ["Thimble 小雷龙", "顶针 小雷龙"],
 			["Jade of the Pig (peerless grade dharma treasure)", "猪佩（极品法宝）"]]:
 		eq(Zh.of(x[0]), x[1], "plain Chinese")
@@ -10435,7 +10438,7 @@ func test_long_lines_in_chinese() -> void:
 	var a := Zh.of("In the bottom of the sack: Frost Orchid ×2, Ember Lotus ×3, Old Man Root ×2, Yellow Essence ×2, Earth beast core, Metal beast core, Water beast core, 3 torn pages of a lost law, cold iron, star iron.")
 	ok(a.begins_with("口袋最底下：寒霜兰") and a.contains("×2") and a.contains("寒铁"), a)
 	a = Zh.of("At the assembly: 云根宗 leads all sects until the next assembly: 13 for it, 10 against. It is settled so.")
-	ok(a.begins_with("万宗大会：到下一回为止，由云根宗"), a)
+	ok(a.begins_with("万宗大会：下一届之前由云根宗"), a)
 	for t: String in ["the Unbeaten", "Master of the Quiet Step", "of the Broken Fan"]: a = Zh.of("I met Fuling%s%s at our gate, and they bowed first" % [" " if t.begins_with("of") else ", ", t])
 	Zh.of("sealed")
 	print("  ", a)

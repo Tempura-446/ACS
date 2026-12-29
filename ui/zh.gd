@@ -98,8 +98,8 @@ static func _watches(s: String) -> String:
 		s = s.replace(m.get_string(), said)
 	return s
 
-## What is counted, and the word it is counted by. The thing comes first, as in the account books: 灵石三十枚.
-const COUNTED := {"灵石": "枚", "灵米": "斗", "木材": "根", "石料": "块", "矿石": "块", "兽皮": "张", "灵草": "株", "饭食": "份", "丹药": "枚", "兵器": "件", "护甲": "件", "符箓": "张", "灵晶": "枚"}
+## What is counted, and the word it is counted by. What is told comes with its measure word, 三十块灵石; an effect does without: 灵石+30.
+const COUNTED := {"灵石": "块", "灵米": "斗", "木材": "根", "石料": "块", "矿石": "块", "兽皮": "张", "灵草": "株", "饭食": "份", "丹药": "枚", "兵器": "件", "护甲": "件", "符箓": "张", "灵晶": "枚"}
 const UNITS := "枚斗根块张株份件个日天年月次名人位场议章重阶层票处座级步里岁载时小颗只卷页句道片面席笔套种条顶双柄把口盏炉方格成分点倍元宿站桩间家派匹头卦刻秒秋度半"
 static var _digit: RegEx
 static var _said: RegEx  ## signs that a bit is more than a name
@@ -115,16 +115,16 @@ static var _herd: RegEx
 ## Amounts, their measure words and the space around figures, in one place for every sentence there is.
 static func neat(s: String) -> String:
 	if _digit.search(s):
-		s = _turned(_before, s, func(m: RegExMatch) -> String: return m.get_string(3) + _much(m.get_string(1), m.get_string(2), m.get_string(3)))
-		s = _turned(_bare, s, func(m: RegExMatch) -> String: return m.get_string(1) + _much(m.get_string(2), m.get_string(3), m.get_string(1)))
+		s = _turned(_before, s, func(m: RegExMatch) -> String: return _much(m.get_string(1), m.get_string(2), m.get_string(3)))
+		s = _turned(_bare, s, func(m: RegExMatch) -> String: return _much(m.get_string(2), m.get_string(3), m.get_string(1), m.get_string(0) == s))
 		s = _herd.sub(_pack.sub(s, "$1只$2", true), "$1头$2", true)
 		s = _gap.sub(s, "", true)
 		s = _whose.sub(s, "$1", true)
 	s = _comma.sub(s, "，", true)
 	return _again.sub(s, "$1", true)
 
-static func _much(sign_: String, n: String, what: String) -> String:
-	return sign_ + n + (COUNTED.get(what, "枚") as String)
+static func _much(sign_: String, n: String, what: String, alone := false) -> String:
+	return what + sign_ + n if sign_ or alone else n + (COUNTED.get(what, "枚") as String) + what
 
 static func _turned(rx: RegEx, s: String, how: Callable) -> String:
 	var out := ""
@@ -136,7 +136,7 @@ static func _turned(rx: RegEx, s: String, how: Callable) -> String:
 
 static func _load() -> void:
 	var what := "(" + "|".join(COUNTED.keys()) + "|[\\x{4e00}-\\x{9fff}]{2,3}丹(?![\\x{4e00}-\\x{9fff}]))"
-	_said = RegEx.create_from_string("[+\\-%：；。！？（了是\\d]|器$|客$|谪仙$|^(得|失|这|人人|成|没|会|还|再|不|也)")
+	_said = RegEx.create_from_string("[+\\-%：；。！？（了是\\d]|器$|客$|谪仙$|^(得|失|获得|全宗|全队|这|人人|成|没|会|还|再|不|也)")
 	_comma = RegEx.create_from_string(", ?(?=[\\x{4e00}-\\x{9fff}])")
 	_pack = RegEx.create_from_string("(\\d) ?个(灰狼|雾猞)")
 	_herd = RegEx.create_from_string("(\\d) ?个(石野猪)")
@@ -144,7 +144,7 @@ static func _load() -> void:
 	_before = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?(?<![\\d./第+-])([+-]?)(\\d+(?:\\.\\d+)?) ?" + what)
 	_bare = RegEx.create_from_string("(?:(?<=[\\x{4e00}-\\x{9fff}]) )?" + what + " ?([+-]?)(\\d+(?:\\.\\d+)?)(?![\\d./%:]| ?[" + UNITS + "])")
 	_gap = RegEx.create_from_string("(?<=[\\x{4e00}-\\x{9fff}]) (?=[+-]?\\d)|(?<=\\d) (?=[" + UNITS + "])")
-	_whose = RegEx.create_from_string("的(心境|悟性|灵气|忠诚|心魔|气血)(?=[+-]\\d)")
+	_whose = RegEx.create_from_string("的(心情|悟性|灵气|忠诚|心魔|气血)(?=[+-]\\d)")
 	_again = RegEx.create_from_string("([\\x{4e00}-\\x{9fff}]{2,})（\\1）")
 	_hours = RegEx.create_from_string("(?:(\\d+)/)?(\\d+) ?小时")
 	_latin = RegEx.create_from_string("[A-Za-z]{2}|\\b[A-Za-z]\\b")
@@ -213,7 +213,7 @@ static func _look(s: String, depth: int) -> Array:
 	if _exact.has(s + "."): return [_exact[s + "."].trim_suffix("。"), 0]  # a last sentence whose full stop was the form's
 	if s.ends_with(WAY):
 		var there := _find(s.trim_suffix(WAY), depth)
-		if there[1] == 0: return [there[0] + "（在路上）", 0]
+		if there[1] == 0: return [there[0] + "（途中）", 0]
 	var t := s.strip_edges()
 	if t != s and t != "":
 		# A space that parted two English words parts nothing in Chinese, but one beside a number stays.
