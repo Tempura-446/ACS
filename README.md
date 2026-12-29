@@ -4,23 +4,24 @@
 
 Raise disciples from Qi Refining (炼气) to the Golden Core (金丹), shape the valley by feng shui, and survive the tribulation,
 or play endless mode, where the realms go on to the edge of the sky and the world changes age every year.
-No account and no ads. Plays without a connection; it goes online only to look for a newer version of itself, which can be switched off. Plays in Chinese (简体中文) or English; change it on the title screen or in the Chronicle. Made with Godot 4.8; all art and sound is made by code in this repository.
+No account and no ads. Plays without a connection; it goes online only to look for a newer version of itself, which can be switched off. Plays in Chinese (简体中文) or English; change it on the title screen or in Settings. Made with Godot 4.8; all art and sound is made by code in this repository.
 "Cloudroot" is a working title.
 
 ---
 
-## Latest Release (`v2.4.0`)
+## Latest Release (`v2.5.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-2.4.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.4.0/Cloudroot-2.4.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.4.0/Cloudroot-2.4.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-2.5.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.5.0/Cloudroot-2.5.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.5.0/Cloudroot-2.5.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v2.5.0, a clear desk 案头清明**: Small matters wait as letters instead of stopping the day, and a trusted elder can answer them in their own way. One desk for letters, routine and chronicle, with a page that finds everything. Three small goals always within reach, and every fourth brings a stroke of fortune. Large sects run lighter.
 - **v2.4.0, sect wars 宗门大战**: Up to sixty people march under one banner in teams of their own, camp below another mountain for days, and break its gate. Scout first, cut their road, their spring and their watch, and choose the hour. The people you know stand on the wall. Afterwards make them a branch, take in their people, or walk away. And a strong enemy can do the same to you.
 - **v2.3.0, grudges and friends 江湖恩怨**: Whoever leads a raid is somebody. The best of other houses remember what happened between us, grow, and come back: for a duel, with a warning, with one bag and nowhere to sleep, or as the new master of their house. A ranking of all under heaven, and people on the map painted twice as fine.
 - **v2.2.0, power one can feel 神通**: Fourteen great powers that wake in very few, each held by one person at a time. Every sword on the mountain rises, the river freezes, somebody who died yesterday asks for their tea. Spells become their owner's own and answer each other by element, and the masters of other sects bring great powers of their own.
