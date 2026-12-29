@@ -473,6 +473,7 @@ func refresh(dt: float, moving: bool) -> void:
 			var rect := World.room_rect(r)
 			for y in range(rect.position.y, rect.end.y): for x in range(rect.position.x, rect.end.x): _floor_of[Vector2i(x, y)] = r.id
 	_inside = {}
+	_look_ahead()
 	for d: Dictionary in g.disciples:
 		var at: int = _floor_of.get(Vector2i((d.pos + Vector2(0.5, 0.5)).floor()), -1)
 		if at >= 0: _inside[at] = true
@@ -482,6 +483,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
 		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""])
+		f.modulate.a = 0.22 if _going.has(r.id) else 1.0
 		if r.done: _raise(r, seen, dt, full)
 	_flock(seen, dt, moving)
 	for d: Dictionary in g.disciples:
@@ -868,14 +870,15 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
 	var area := Rect2(World.room_rect(r))
-	var busy: bool = not tower and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
+	var going := _going.has(r.id)
+	var busy: bool = not tower and not going and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
 	var hiding := _anyone_behind(area)
 	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
 	_veil[r.id] = veil
 	# A building is many pieces, and most of the time nothing about them changes.
-	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil]
+	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil, going]
 	if not full and _built.get(r.id, []) == sig: return
 	_built[r.id] = sig
 	var corner := Vector2(r.x, r.y)
@@ -895,7 +898,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
 		f.show_as([r.mat, Works.grade(r), Essence.element(r), r.has("spec"), Studio.way if r.type == "great" else ""])
 		f.visible = open < 1
-		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
+		f.modulate.a = (1 - open) * (0.12 if going else lerpf(1.0, 0.32, veil))
 	if tower: return
 	for i in w + h:
 		for front in 2:
@@ -1322,6 +1325,15 @@ func _banner(at: Vector2) -> void:
 	over.draw_polyline(cloth, Look.INK, 1.2, true)
 
 var paper: DraftPage  ## the drawing board, when it is out
+var _going := {}  ## the buildings that move away on the drawing: they are only a shadow while one draws
+var _going_of := -1
+
+func _look_ahead() -> void:
+	var now: int = Draft._rev if paper != null and paper.on and g.has("draft") else -1
+	if now == _going_of: return
+	_going_of = now
+	_going = {}
+	if now >= 0: for it: Dictionary in Draft.items(g): if it.k == "move": _going[it.room] = true
 
 ## The drawing on the ground: while one draws, and faintly while the builders follow it.
 func _draw_paper() -> void:
@@ -1344,9 +1356,10 @@ func _draw_paper() -> void:
 				_:
 					if k == "move":
 						var r := Brain.room(g, it.room)
-						if r: DraftArt.arrow(over, Vector2(World.room_rect(r).get_center()), Vector2(Draft.rect(it).get_center()))
+						# One sees where a few go. Where the whole sect moves the arrows would only be a tangle.
+						if r and (_going.size() <= 8 or mine): DraftArt.arrow(over, Vector2(World.room_rect(r).get_center()), Vector2(Draft.rect(it).get_center()))
 					DraftArt.building(over, it, mine)
-			if drawing and k != "way": _label(Art.iso(Vector2(it.x, it.y) + Vector2(Draft.size_of(it)) * (0.5 if k != "court" else 0.06)) + Vector2(0, 6), str(i + 1), 18, DraftArt.LINE)
+			if drawing and k != "way" and list.size() <= 12: _label(Art.iso(Vector2(it.x, it.y) + Vector2(Draft.size_of(it)) * (0.5 if k != "court" else 0.06)) + Vector2(0, 6), str(i + 1), 18, DraftArt.LINE)
 
 func _draw_over() -> void:
 	if g.is_empty(): return
@@ -1367,7 +1380,7 @@ func _draw_over() -> void:
 			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
 			if r.done: _label(c + Vector2(0, 24), "%d°" % roundi(Climate.air(g, r)), 17, Look.heat(Climate.air(g, r)))
 	# In a crowd the newest go without a name until one looks closer.
-	var every := not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
+	var every := _going.size() <= 8 and not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
 	for d: Dictionary in g.disciples:
 		if not figs.has("d%d" % d.id): continue
 		var p: Vector2 = figs["d%d" % d.id].position

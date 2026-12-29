@@ -191,6 +191,7 @@ func _go(id: String, where: String) -> void:
 		"roam": h.roam.show()
 		"outer": h.outer.show()
 		"build": h.show_build()
+		"roads": h.roads.show()
 		"court": h.court.show()
 		"aegis": h.aegis.show()
 		"charts": h.charts.show()

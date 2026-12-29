@@ -290,7 +290,7 @@ static func _fetch(g: Dictionary, d: Dictionary, res: String) -> Dictionary:
 
 static func _plant(g: Dictionary, d: Dictionary, type: String) -> Dictionary:
 	for r: Dictionary in Brain._open(g, type, d):
-		if r.growth < 0 or r.growth >= 1: return {"kind": "farm", "pos": Brain._spot(g, r), "left": 40, "extra": {"room": r.id}}
+		if r.growth < 0 and not Draft.leaves(g, r) or r.growth >= 1: return {"kind": "farm", "pos": Brain._spot(g, r), "left": 40, "extra": {"room": r.id}}
 	return {}
 
 static func task(g: Dictionary, d: Dictionary) -> Dictionary:

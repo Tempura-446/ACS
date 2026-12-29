@@ -1934,6 +1934,7 @@ func start_place(type: String) -> void:
 	_mat = UiKit.best_material(g, type, _mat)
 	var kept := Layout.spot(g, type) if Layout.drawn(g) and not main.free_hand else Vector2i(-1, -1)
 	var p := kept if kept.x >= 0 else Sim.suggest(g, type, _mat) if g.rooms.is_empty() else Vector2i((main.world_at(root.size * Vector2(0.5, 0.35)) / Art.T).floor())
+	if kept.x < 0 and not main.free_hand: p = Streets.snap(g, type, p, -1, 5)
 	var d: Dictionary = Data.ROOMS[type]
 	main.valley.ghost = {"type": type, "mat": _mat, "x": clampi(p.x, 0, g.w - d.w), "y": clampi(p.y, 0, g.h - d.h), "done": true, "growth": 0.6}
 	place.show()
@@ -2230,6 +2231,7 @@ func ghost_moved() -> void:
 		lab("Now %+d where it stands." % FengShui.score(g, old).score, 16, Look.MUTED) if old else mats,
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
+		lab("Wall to wall with its neighbour: no road fits between." if Streets.house(r.type) and Streets.walled(draft.land(), r) else "", 15, Look.tone("bad")),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
 		_tight(nudge_items)] + [flow([hand] + _steps_from(r))] + [
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:

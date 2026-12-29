@@ -63,6 +63,7 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	if order: why.append(["Stands where the plan has it", order])
 	why.append_array(Precinct.why(g, r))
 	why.append_array(Giants.why(g, r))
+	why.append_array(Streets.why(g, r))
 	var total := 0
 	for w: Array in why:
 		total += w[1]

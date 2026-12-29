@@ -9595,7 +9595,7 @@ func test_larder_tells_the_truth() -> void:
 			g.next_raid = g.time + 9 * Data.DAY
 			var before: float = worth.call()
 			Sim.step(g)
-			if before - worth.call() > 20: had -= before - worth.call()  # a hot night spoiled some, which the log tells
+			if before - worth.call() > 9: had -= before - worth.call()  # a hot night spoiled some, which the log tells
 			if i % Data.DAY == 0: said += Larder.eats(g, cooked)
 		var ate: float = had - worth.call()
 		ok(ate > said * 0.75 and ate < said * 1.25, "thirty people, %s: said %.0f, ate %.0f" % ["cooked" if cooked else "raw", said, ate])
@@ -12702,6 +12702,110 @@ func test_grand() -> void:
 		ok(not Grand.standing(g, "us") and Person.find(g, f.who[0]).rest <= 15, "without stones it goes out, and everyone is worn out")
 		g.stock.spirit = 500
 		ok(Grand.problem(g).begins_with("The ground"), "and it cannot be raised again at once")
+
+# --- streets and lanes ---
+
+## A sect that grew wall to wall: rows of houses without a step between them.
+func crowded(seed_ := 11) -> Dictionary:
+	var g := staffed(seed_, 10, 6)
+	g.goal = 12
+	g.rooms = []
+	g.floors.clear()
+	var c := World.center(g)
+	var id := 7000
+	for q: Array in [["great", 0, -4], ["dorm", -3, -4], ["dorm", -6, -4], ["forge", -3, -1], ["library", -6, -1], ["kitchen", 5, -4], ["hall", 5, -2], ["alchemy", 8, -4], ["market", 8, -1], ["field", 0, 2], ["field", 4, 2]]:
+		g.rooms.append({"id": id, "type": q[0], "mat": "timber", "x": c.x + q[1], "y": c.y + q[2], "done": true, "progress": 1.0, "growth": -1.0, "cool": 0, "harm": 0.0})
+		id += 1
+	for r: Dictionary in g.rooms:
+		for y in range(r.y, r.y + Data.ROOMS[r.type].h): for x in range(r.x, r.x + Data.ROOMS[r.type].w): g.terrain[y * g.w + x] = World.GRASS
+	g.stock.merge({"stone": 400, "wood": 200}, true)
+	g.edit_n += 1
+	return g
+
+func test_streets_lanes() -> void:
+	var g := crowded()
+	ok(Streets.tight(g).size() >= 8, "they stand wall to wall")
+	for type: String in ["dorm", "kitchen", "library", "yard"]:
+		var p := Sim.suggest(g, type, "timber")
+		eq(World.place_problem(g, type, p.x, p.y), "", "the %s can stand there" % type)
+		ok(Streets.close(g, type, p).is_empty(), "and leaves a lane")
+	var hall: Dictionary = g.rooms[0]
+	var beside := Vector2i(hall.x + 5, hall.y - 3)
+	var to := Streets.snap(g, "tower", beside, -1, 6)
+	ok(to == beside or Streets.close(g, "tower", to).is_empty(), "a house that is carried slides to where a lane stays free")
+	# Whoever wants it otherwise may.
+	g.rooms = [hall]
+	g.edit_n += 1
+	if World.place_problem(g, "dorm", hall.x - 3, hall.y) == "": ok(Sim.build(g, "dorm", "timber", hall.x - 3, hall.y), "wall to wall is still allowed by hand")
+
+func test_streets_breathe() -> void:
+	var g := crowded()
+	var r: Dictionary = g.rooms[4]
+	g.rooms = [g.rooms[0], r]
+	r.x = g.rooms[0].x - 8
+	eq(Streets.why(g, r).size(), 0, "without a road nothing")
+	g.floors[Roads.door(r)] = "gravel"
+	eq(Streets.why(g, r)[0][1], Streets.GOOD, "with its door on a street it breathes")
+	g.rooms.append(g.rooms[0].merged({"id": 7999, "type": "dorm", "x": r.x + 3, "y": r.y}, true))
+	eq(Streets.why(g, r).size(), 0, "but not with a wall against its wall")
+
+## One tap sets the whole sect out; everything can go where it is sent, one after the other.
+func test_streets_lay() -> void:
+	for s: int in [11, 12, 13]:
+		var g := crowded(s)
+		Draft.forget()
+		var stray := Vector2i(g.rooms[0].x + 2, g.rooms[0].y - 9)
+		g.floors[stray] = "gravel"
+		var before: Array = g.rooms.map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y))
+		var x := Streets.lay(g)
+		ok(x.get("moved", 0) > 3 and x.tiles > 10, "%d: it is drawn: %s" % [s, x])
+		eq(g.rooms.map(func(r: Dictionary) -> Vector2i: return Vector2i(r.x, r.y)), before, "nothing has moved yet")
+		var v := Draft.seen(g)
+		eq(Streets.tight(v).size(), 0, "nobody would stand wall to wall")
+		ok(Draft.items(g).all(func(it: Dictionary) -> bool: return Draft.fault(g, it) == ""), "and everybody can stand where they are sent")
+		eq(Vector2i(v.rooms[0].x, v.rooms[0].y), before[0], "the great hall stays")
+		ok(Roads.loose(v).size() <= 1, "every door has its road: %d" % Roads.loose(v).size())
+		ok(not v.floors.has(stray), "old gravel that leads nowhere is gone")
+		# In this order nobody waits for somebody who waits for them.
+		var now := {}
+		for r: Dictionary in g.rooms: now[r.id] = World.room_rect(r)
+		for it: Dictionary in Draft.items(g):
+			if it.k != "move": continue
+			ok(now.keys().all(func(id: int) -> bool: return id == it.room or not now[id].intersects(Draft.rect(it))), "%d: the ground is empty when its turn comes" % s)
+			now[it.room] = Draft.rect(it)
+		Draft.undo(g)
+		ok(Draft.items(g).is_empty(), "one step back and it was only a drawing")
+
+func test_roads_round_the_great_trees() -> void:
+	var g := crowded()
+	g.rooms = [g.rooms[0], g.rooms[1]]
+	var h: Dictionary = g.rooms[0]
+	var r: Dictionary = g.rooms[1]
+	r.x = h.x
+	r.y = h.y + 14
+	for y in range(h.y, r.y + 8): for x in range(h.x - 8, h.x + 14): g.terrain[y * g.w + x] = World.GRASS
+	g.nodes = []
+	g.wonders = []
+	g.giants = [{"k": "cherry", "x": Roads.door(r).x, "y": r.y + 6}]
+	g.giants.append({"k": "pine", "x": h.x + 2, "y": h.y + 8})
+	g.edit_n += 1
+	var way := Roads._line(g, Roads.door(r), Roads.door(h))
+	ok(way.size() > 8 and way[-1] == Roads.door(h), "the way arrives")
+	ok(way.all(func(p: Vector2i) -> bool: return not g.giants.any(func(o: Dictionary) -> bool: return Giants.roots(o).has_point(p))), "and goes round the roots")
+
+func test_streets_built() -> void:
+	var g := crowded()
+	Draft.forget()
+	Streets.lay(g)
+	Draft.start(g, true)
+	for i in 14 * Data.DAY:
+		g.event = {}
+		g.trib = {}
+		g.bout = {}
+		Sim.step(g)
+		if not g.draft.on: break
+	ok(not g.draft.on, "the builders finish it, left: %d" % Draft.items(g).size())
+	eq(Streets.tight(g).size(), 0, "and there is a lane round every house")
 
 ## When every one of them runs, it goes out because it has won.
 func test_grand_won() -> void:

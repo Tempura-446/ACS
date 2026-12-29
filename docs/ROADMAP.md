@@ -350,6 +350,11 @@ What others do, and what we take from it:
 - **How it is drawn**: `tools/trees/grow.py` grows everything green. The great trees are `art/pictures/trees/`, the woods one sheet, `art/woods.png`.
 - **For Gemini**: any cell of the woods can be replaced alone (`art/pictures/woods/NAME.png`, 112 by 128), and so can every great tree (416 by 352) and what it drops (400 by 200).
 
+### 1.6.4, streets and lanes 街巷
+
+- **What it is**: a lane between any two houses and two steps of street before a door (`sim/streets.gd`). Suggestions and the snapping of a carried house keep to it; "Place freely" does not. `Streets.lay` draws a grown sect anew on the sheet of `Draft`: broad way, a street every five steps, moves in an order in which nobody waits in a ring.
+- **For Gemini**: `RoadArt.gravel` now covers whole streets and crossings; a broad way with a kerb of its own would lift it.
+
 ### 1.7, defence by layout 山门防务
 
 - **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.

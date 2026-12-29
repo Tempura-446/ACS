@@ -4,6 +4,7 @@ class_name Draft
 ## held against each other. Nothing here is needed to build: whoever would rather build at once still does.
 ##
 ## g.draft: {sheets: [[item, …], [item, …]], at: which sheet lies on top, on: the builders follow it, kept: [pattern, …], next: number}
+##       (a way may bring "off", old gravel that is taken up when it is done)
 ## item: {id, k: "room", type, mat, x, y} | {id, k: "move", room, type, mat, x, y} | {id, k: "court", kind, x, y, w, h}
 ##       | {id, k: "way", what: a floor or "wall", tiles: [Vector2i, …]}
 
@@ -64,6 +65,7 @@ static func seen(g: Dictionary, which := -1) -> Dictionary:
 				for i: int in v.rooms.size():
 					if v.rooms[i].id == it.room: v.rooms[i] = v.rooms[i].merged({"x": it.x, "y": it.y, "done": true}, true)
 			"way":
+				for p: Vector2i in it.get("off", []): v.floors.erase(p)
 				for p: Vector2i in it.tiles:
 					if it.what == "wall": v.walls[p] = true
 					else: v.floors[p] = it.what
@@ -346,7 +348,14 @@ static func blocked(g: Dictionary, it: Dictionary) -> String:
 			for o: Dictionary in g.rooms: if not o.done and (o.type == r.type or beds and o.type in Events.SLEEP): return "Another one like it is being put up first"
 			return Works.move_problem(g, r, it.x, it.y)
 		"court": return Precinct.problem(g, rect(it))
+		"way":
+			# Streets that were thought out with the houses are laid when the last house is out of the way.
+			if it.has("off") and items(g).any(func(o: Dictionary) -> bool: return o.k == "move"): return "The houses move first"
 	return ""
+
+## A field that is about to be laid out elsewhere is not sown again here.
+static func leaves(g: Dictionary, r: Dictionary) -> bool:
+	return g.has("draft") and g.draft.on and items(g).any(func(it: Dictionary) -> bool: return it.k == "move" and it.room == r.id)
 
 static func busy(g: Dictionary) -> bool:
 	return g.rooms.filter(func(r: Dictionary) -> bool: return not r.done).size() >= maxi(AHEAD, g.disciples.size() / 20)
@@ -355,6 +364,9 @@ static func busy(g: Dictionary) -> bool:
 static func next(g: Dictionary) -> Dictionary:
 	for it: Dictionary in items(g): if blocked(g, it) == "": return it
 	return {}
+
+## Ways are still to be laid as they are drawn: until then nobody treads a path of his own through the plan.
+static func paving(g: Dictionary) -> bool: return g.has("draft") and g.draft.on and items(g).any(func(it: Dictionary) -> bool: return it.k == "way")
 
 static func start(g: Dictionary, on: bool) -> void:
 	g.draft.on = on and not items(g).is_empty()
@@ -388,6 +400,9 @@ static func _do(g: Dictionary, it: Dictionary) -> bool:
 				it.tiles = left.slice(some.size())
 				_rev += 1
 				return true
+			if ok and it.get("off", []):
+				for p: Vector2i in it.off: if g.floors.get(p, "") == "gravel": g.floors.erase(p)
+				g.edit_n += 1
 	if ok:
 		items(g).erase(it)
 		_undo = []
