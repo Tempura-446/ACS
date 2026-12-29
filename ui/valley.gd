@@ -576,7 +576,7 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
 		f.show_as([x.down, g.aegis.up])
 	for x: Dictionary in (g.goods.heaps if g.has("goods") and Precinct.home(g) else []):
-		var id := "h%d" % x.id
+		var id := "heap%d" % x.id
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: GoodsArt.heap(ci, ci.key[0], ci.key[1]))
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
