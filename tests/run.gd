@@ -10419,7 +10419,7 @@ func test_plain_chinese() -> void:
 			["The gate is shut for another year. We took in 7.", "山门关了，明年再开。咱们收下了7个人。"],
 			["A letter from Yinshan. The sour well. We chose: climb down and look, and it went well. Gain 18 rice, the party's insight +4.", "隐山来信：井水酸了。本宗的决定：「下井看看，成了。得18斗灵米，队伍悟性+4」。"],
 			["Scouts report ash wolves a day away: about 2. They are fire 火. Water beats it, and metal loses to it.", "斥候来报：灰狼距此只有一日路程，数量约为2。来敌属火，水克之，金为其所克。"],
-			["Bones by the door, and breathing inside: 2 of them. Mist lynxes.", "洞口有骨头，里头有喘气声，是2只雾猞。"],
+			["Bones by the door, and breathing inside: 2 of them. Mist lynxes.", "洞口有白骨，里面传来呼吸声：2只雾猞。"],
 			["In the bottom of the sack: Ember Lotus, Swordheart Grass, Silver Frond ×2, Greenthread, Moon Dew, Frost Orchid, Earth beast core, Metal beast core, Fire beast core, 2 torn pages of a lost law, star iron.",
 				"口袋最底下：赤焰莲、剑心草、银叶草 ×2、青丝藤、月华露、寒霜兰、土属妖丹、金属妖丹、火属妖丹、失传功法的残页2张、星铁。"],
 			["Talking with Zhiyao (on the way) because I promised myself I would and it did me good before", "在跟知遥聊天（在路上），因为答应过自己，再说上回做完挺舒坦"],
