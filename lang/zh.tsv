@@ -3378,29 +3378,29 @@ It is over between you and %s.	你和%s完了。
 The master forgot me	掌门把我忘了
 You and %s have a child: %s.	你与%s诞下一个孩子：%s。
 A hairpin that is not theirs	一支不是自己的发簪
-%s has laid it on the table between you, very gently, and has not said a word. It belongs to %s.	%s把它轻轻放在你们中间的桌上，一个字也没说。它是%s的。
+%s has laid it on the table between you, very gently, and has not said a word. It belongs to %s.	%s把它轻轻放在两人中间的桌上，一句话也没说。东西是%s的。
 End it with %s	跟%s断了
-%s's bond -10. %s will not forgive you	%s的交情 -10。%s不会原谅你
+%s's bond -10. %s will not forgive you	与%s交情-10。%s不会原谅你
 Tell the truth, and ask %s to live with it	说实话，求%s受着
-%d%%: they allow it. Otherwise: they leave you	%d%%：肯了。否则：离开你
+%d%%: they allow it. Otherwise: they leave you	%d%%：答应了。否则：离你而去
 Deny everything	什么都不认
-35%: believed, this once. Otherwise: bond -45	35%：信你，就这一回。否则：交情 -45
+35%: believed, this once. Otherwise: bond -45	35%：信你这一回。否则：交情-45
 The master chose someone else	掌门选了别人
-%s thought about it for a day, and set a third cup.	%s想了一天，摆上了第三只杯子。
+%s thought about it for a day, and set a third cup.	%s想了一天，在桌上摆了第三只杯子。
 The master loved someone else	掌门心里有别人
-%s nodded, and put the hairpin in their own sleeve.	%s点点头，把簪子放进了自己袖子里。
-%s does not believe you, and neither does anyone else.	%s不信你，别人也不信。
+%s nodded, and put the hairpin in their own sleeve.	%s点点头，把发簪收进了自己袖中。
+%s does not believe you, and neither does anyone else.	%s不信，旁人也不信。
 The master lied to me	掌门骗了我
 Age of Rising Qi	灵气复苏纪
-Everyone gathers Qi 20% faster, beasts included: attacks are 10% larger.	人人聚气快 20%，妖兽也是：来犯的多 10%。
+Everyone gathers Qi 20% faster, beasts included: attacks are 10% larger.	全宗聚气速度+20%，妖兽也一样：来犯人数+10%。
 Age of Iron	铁血纪
-Attacks are 30% larger. Weapons and armour sell for much more.	来犯的多 30%。兵器护甲值钱多了。
+Attacks are 30% larger. Weapons and armour sell for much more.	来犯人数+30%。兵器护甲价格大涨。
 Age of Plenty	丰饶纪
-Rice and herbs are cheap, raiders are fat and slow: attacks are 20% smaller.	灵米灵草便宜，来的人又胖又慢：来犯的少 20%。
+Rice and herbs are cheap, raiders are fat and slow: attacks are 20% smaller.	灵米灵草便宜，山匪吃得又胖又慢：来犯人数-20%。
 Age of Ash	灰烬纪
-Qi runs 15% thinner and inner demons grow faster. Pills sell for more.	灵气薄 15%，心魔长得快。丹药值钱。
+Qi runs 15% thinner and inner demons grow faster. Pills sell for more.	聚气速度-15%，心魔增长更快。丹药价格上涨。
 Age of Falling Stars	陨星纪
-Insight comes to everyone, a little each day. Ore is cheap.	人人每天都长一点悟性。矿石便宜。
+Insight comes to everyone, a little each day. Ore is cheap.	全宗悟性每日略有增长。矿石便宜。
 Stand the watch	守好山
 Beat back %d more attacks.	再打退%d次来犯。
 Long roads	长长的路
@@ -3410,11 +3410,11 @@ See %d more missions finished.	再做完%d件任务。
 Hammer and needle	锤与针
 Make %d more pieces of gear.	再做%d件装备。
 New words	新的字
-Have disciples write %d more arts.	再让弟子写%d门功法。
+Have disciples write %d more arts.	让弟子再写出%d门功法。
 The stage remembers	擂台记得
-Win %d more bouts at the Contest of Five Peaks.	在五峰论剑再赢%d场。
+Win %d more bouts at the Contest of Five Peaks.	在五峰论剑再胜%d场。
 Seen everywhere	哪儿都见得着
-Attend or host %d more gatherings.	再去或再办%d场盛会。
+Attend or host %d more gatherings.	再参加或举办%d场盛会。
 Good as our word	说到做到
 Fill %d more paid orders.	再交上%d笔委托。
 A fuller table	桌子坐得更满
@@ -3423,10 +3423,10 @@ Higher	再高些
 Bring someone to %s.	让一个人到%s。
 Through the sky	从天上走
 See someone ascend.	看着一个人飞升。
-There is no last page now. Beyond the Golden Core are realms nobody here has names for yet.	往后没有最后一页了。金丹上头还有境界，这儿还没人叫得出名字。
+There is no last page now. Beyond the Golden Core are realms nobody here has names for yet.	再没有最后一页了。金丹之上另有境界，这一带还没人叫得出名字。
 The %s begins. %s	%s开始了。%s
 Goal reached: %s. Gift: %s.	目标达成：%s。贺礼：%s。
-%s stepped off the altar and did not come down. Everyone who sits on this mountain will gather Qi 6%% faster, for good.	%s从渡劫台上迈出去，没再下来。往后坐在这座山上的人，聚气都快 6%%。
+%s stepped off the altar and did not come down. Everyone who sits on this mountain will gather Qi 6%% faster, for good.	%s从渡劫台踏空而去，再没有回来。往后在这座山上打坐的人，聚气速度都+6%%。
 We saw someone ascend	咱们看见有人飞升了
 Outside the valley	在山谷外头
 Cannot build on water	水上不能盖
@@ -3435,21 +3435,21 @@ Nobody can walk here	这儿走不过去
 Overlaps the %s	跟%s叠上了
 The mission board stands here	任务榜在这儿
 %s stands here	%s在这儿
-We climbed out of the mist together	我们是一起从雾里爬出来的
-Three disciples climb out of the mist and call this place home.	三个弟子从雾里爬出来，把这儿当成了家。
+We climbed out of the mist together	当年一起从雾里走出来的
+Three disciples climb out of the mist and call this place home.	三名弟子从雾中走来，在此安家。
  1 days	 1 天
  1 day	 1 天
  1 trials	1 次
  1 trial	1 次
  1 hopefuls	1 个来投奔的人
  1 hopeful	1 个来投奔的人
-Scouts report %s a day away: about %d.	探子说%s离咱们只有一天了，来的大约有%d个。
+Scouts report %s a day away: about %d.	斥候来报：%s距此只有一日路程，数量约为%d。
  in siege order	，摆的是围山的阵势
 ash wolves	灰狼
 stone boars	石野猪
 mist lynxes	雾猞
 %s has grown into a spirit beast of the %s.	①已成长为②灵兽。
-%s is thinking of leaving. Lift their mood soon.	%s在想着走。快让他心情好起来。
+%s is thinking of leaving. Lift their mood soon.	%s有了去意。尽快让此人心情好起来。
 %s has left the sect.	%s走了。
 spirit stone	灵石
 Not on their mountain	在他们山上不行
@@ -3460,43 +3460,43 @@ Goes out to meet them	出去迎他们
 Keeps to the stores	守着库房
 Does not fight	不打
 Battle plan	打仗的安排
-Three or more who stand together fight as a formation. Sword beats crane, crane beats tortoise, tortoise beats sword.	三个人以上站在一起，就能结阵。剑阵克鹤翼阵，鹤翼阵克玄武阵，玄武阵克剑阵。
+Three or more who stand together fight as a formation. Sword beats crane, crane beats tortoise, tortoise beats sword.	三人以上站在一处即可结阵。剑阵克鹤翼阵，鹤翼阵克玄武阵，玄武阵克剑阵。
 Who gives the orders	谁来发令
 The steadiest of them	最稳的那个
 I will	我来
-They fight soundly without you. They miss about half of what the enemy captain is up to.	你不在，他们也打得稳。只是对面首领想干什么，约有一半看不出来。
-Orders appear at the foot of the screen when they come.	打起来时，号令在画面下方。
-Let them choose from what the scouts say	让他们照探子说的自己选
-Your own hand, once in each raid	你亲自出手，每回来犯一次
+They fight soundly without you. They miss about half of what the enemy captain is up to.	不必你开口，弟子也能稳扎稳打，只是约有一半看不出敌方首领的意图。
+Orders appear at the foot of the screen when they come.	开战后，号令会出现在画面下方。
+Let them choose from what the scouts say	让弟子根据斥候的消息自行选择
+Your own hand, once in each raid	掌门亲自出手，每次来犯限一次
 Where they stand	站在哪儿
 The last battle, day %d	上回打仗，第%d天
 %s, in %s %s	%s，结%s%s
 The scouts are certain of it.	探子说错不了。
-The scouts are %d%% sure. It may be a show put on for them. Spies, night watchers and a formation master see more.	探子有%d%% 的把握。说不定是演给他们看的。细作、守夜的人和阵师能看得更清。
-They have seen our %s before, and may come ready for it.	他们见过咱们的%s，可能有准备。
-They have counted our fighters, and bring enough for a real fight.	他们数过咱们能打的人，带的人够真打一场。
-Beasts. They have no captain and no plan.	是妖兽。没有首领，也没有计划。
-Not known yet. A formation master can work it out, and a fallen captain may carry it.	还不会。阵师能琢磨出来，倒下的首领身上也可能带着。
+The scouts are %d%% sure. It may be a show put on for them. Spies, night watchers and a formation master see more.	斥候有%d%%的把握。也可能是对方故意做给人看的。细作、守夜弟子与阵师能看得更准。
+They have seen our %s before, and may come ready for it.	对方见过本宗的%s，可能有所防备。
+They have counted our fighters, and bring enough for a real fight.	对方摸清了本宗有多少人能战，这次是带足人手来的。
+Beasts. They have no captain and no plan.	是妖兽。没有首领，也没有章法。
+Not known yet. A formation master can work it out, and a fallen captain may carry it.	尚未掌握。阵师可以推演出来，倒下的首领身上也可能带着。
 Beats what the scouts saw	克得住探子看见的阵
 What the scouts saw beats this	叫探子看见的阵克住
 Practice %d%%	熟练度%d%%
 Will not fight now	现在不肯打
-Half of them leave the line to get around us. Charge while they are split.	他们一半人离了队，想绕过咱们。趁他们分开，冲上去。
-Shoulder to shoulder in the gate, waiting for us to run onto their blades. Hold, and give them nothing.	他们肩挨着肩堵在门口，等咱们往刀口上撞。守住，什么也别给他们。
+Half of them leave the line to get around us. Charge while they are split.	敌方半数离队，想要包抄。趁其分散，冲锋。
+Shoulder to shoulder in the gate, waiting for us to run onto their blades. Hold, and give them nothing.	敌方肩并肩堵在门口，等我方撞上刀口。守住，别理他们。
 %s against %s	%s对%s
 No formation	未结阵
 no formation	未结阵
 They are leaving.	他们在走了。
 Their captain: %s	他们的首领：%s
 one of us	咱们一个人
-Their captain is watching us.	他们的首领在看着咱们。
-Their captain is down. They fight each for themselves.	他们的首领倒了，各打各的。
+Their captain is watching us.	敌方首领正盯着我方。
+Their captain is down. They fight each for themselves.	敌方首领倒下，余众各自为战。
 Protect %s	护住%s
 They decide	他们自己定
 Let them decide	让他们自己定
 Retreat	撤
 Call them back?	叫他们回来？
-Everyone who can walk goes home. Those who are down may be kept there.	走得动的都回家。倒下的可能会叫人扣住。
+Everyone who can walk goes home. Those who are down may be kept there.	能走的都会回来。倒下的人可能被扣留。
 Fight on	接着打
 Their gate is open	他们的山门开了
 The gate held	山门没破
@@ -3522,16 +3522,16 @@ Posts	职司
 Halls	堂口
 Orders	单子
 Write a mission	写一张任务
-The board is bare. Papers you write go up here, and disciples pin their own, paid from their own purses.	榜上什么也没有。你写的会贴在这儿，弟子也会贴自己的，自己掏钱。
+The board is bare. Papers you write go up here, and disciples pin their own, paid from their own purses.	榜上空空。你发布的任务贴在这里，弟子也会自掏腰包贴榜。
 House rules	门规
 Free roads	路随便走
 Disciples may leave on journeys of their own	弟子可以自己出门历练
 Elders' seal	长老的印
-Core disciples and elders may post missions paid from the stores	核心弟子和长老可以拿库里的钱贴任务
+Core disciples and elders may post missions paid from the stores	核心弟子和长老可以动用库存发布任务
 Open armoury	兵器库开着
-Those without gear may borrow what is in the stores	没有兵甲的人，可以借库里的
+Those without gear may borrow what is in the stores	没有兵甲的弟子可以借用库中之物
 Sect shop	宗门商铺
-Disciples may buy gear from the stores with their wages	弟子可以拿份例买库里的兵甲
+Disciples may buy gear from the stores with their wages	弟子可以用份例购买库中兵甲
 On	开
 Off	关
 Open, %d days left	贴着，还有%d天
@@ -3549,108 +3549,108 @@ Reward	酬劳
 Or add something from the stores:	或者从库里加点什么：
 Pin it to the board	贴上去
 Not enough spirit stones	灵石不够
-Whoever likes the work and the pay will take it. Or ask one of them now:	谁喜欢这活和这价，谁就来揭。也可以现在就问一个：
+Whoever likes the work and the pay will take it. Or ask one of them now:	谁中意这份差事和酬劳，谁就会揭榜。也可以现在就指名：
 %d%% yes	%d%% 会肯
 Ask %s	问问%s
 %s. Reward: %s.	%s。酬劳：%s。
-Ask, %d%% likely to agree	问问，约%d%% 会肯
+Ask, %d%% likely to agree	问一问，约%d%%会答应
 Not enough spirit stones for that reward	灵石不够付这份酬劳
 %s agrees	%s肯了
 %s refuses	%s不肯
 asks: %s	想要：%s
 Good	好
 Offer 3 more spirit stones	再加 3 灵石
-Insist: likelier, but costs 7 loyalty	硬要：更可能肯，不过忠诚 -7
+Insist: likelier, but costs 7 loyalty	强令：更可能答应，但忠诚-7
 Let it go	不要了
 Today	今日
 Day %d	第%d天
 Standing orders	平常的吩咐
 Waiting for your word	等你一句话
-Nothing. The mountain can look after itself today.	没有。今天这座山自己过得去。
+Nothing. The mountain can look after itself today.	没有。今日无事，由它去吧。
 Look	查看
 Since yesterday	昨天到现在
 %s attackers	来的属%s
 Well matched: %s	对上合适的：%s
 Badly matched: %s	对上吃亏的：%s
 %s in the stores would help	库里的%s用得上
-What is switched on here happens by itself, and never reaches your desk.	这里打开的，都会自己办，不再送到你桌上。
+What is switched on here happens by itself, and never reaches your desk.	这里开启的事项会自行办理，不再送来请示。
 Never sell below	低于这个数不卖
-Holds for the market, for carts and for paid orders.	坊市、货车和别人下的单都照这个来。
+Holds for the market, for carts and for paid orders.	坊市、商队与外来委托都以此为准。
 Open this page by itself	自己打开这一页
 Explanations	讲解
-A few words the first time something new comes up	头一回碰上新东西时说几句
+A few words the first time something new comes up	初次遇到新事物时，略作说明
 Understood	知道了
 Show me	带我去
 No more explanations	不用再讲
 Market	坊市
 Talk	交谈
 How things work	这些是怎么回事
-Nothing yet. Each thing is explained when it first matters.	还没有。什么事头一回要紧了，这里就会说明。
-Halls and wages come with the goal \"%s\".	做到「%s」这个目标，就有诸堂和份例了。
-Payday %s: %d due, %d in the chest	发份例，%s：要付%d，箱子里有%d
+Nothing yet. Each thing is explained when it first matters.	还没有。每件事初次用到时，这里都会说明。
+Halls and wages come with the goal \"%s\".	达成目标「%s」后，开放堂口与份例。
+Payday %s: %d due, %d in the chest	%s发份例：应付%d，库中有%d
 in %d days	还有%d天
-There is not enough. Unpaid people lose loyalty, and may walk away after a second empty payday.	不够。领不到份例的人忠诚会掉，第二回还是空的，可能就走了。
-Open a seat and set its pay per payday. People weigh it and sign for %d days, or do not. Living costs are %d%% of usual, and wages people expect move with them.	开一个位子，定好每回多少份例。人家会掂量，签%d天，或者不签。现在过日子的花费是平时的%d%%，想要的份例也跟着变。
+There is not enough. Unpaid people lose loyalty, and may walk away after a second empty payday.	不够发。领不到份例的人忠诚下降，连着两次落空，可能就此离去。
+Open a seat and set its pay per payday. People weigh it and sign for %d days, or do not. Living costs are %d%% of usual, and wages people expect move with them.	设一个职位，定下每期份例。弟子权衡之后，会签%d日，或者不签。眼下的花销是平时的%d%%，开口要的份例也随之变化。
 %d of %d filled	有人%d/%d
 No new seats	不再添位子
 Closed	停招
 Pays %d a payday	每回发份例%d
-More posts come with: %s.	往后还会有的职司：%s。
+More posts come with: %s.	后续开放的职司：%s。
 Seats	位子
 Pay each payday	每回份例
-Paid %d, bound for %d days	份例%d，还签着%d天
+Paid %d, bound for %d days	份例%d，任期还剩%d日
 Offer it to someone	问问谁愿意
 %swould expect %d	%s想要%d
 %s as %s	让%s当%s
-%d spirit stones every payday, for %d days. Once signed they are bound to it.	每回发份例%d 灵石，签%d天。签了就得做满。
-Offer it, %d%% likely to sign	就这个数，约%d%% 会签
+%d spirit stones every payday, for %d days. Once signed they are bound to it.	每期份例%d块灵石，任期%d日。签下之后，须做满期限。
+Offer it, %d%% likely to sign	开出此价，约%d%%会签
 %s signs	%s签了
 %s declines	%s不肯
-offers paid work as %s	有人请去做%s，有份例
+offers paid work as %s	正在招募%s，有份例可领
 Offer 2 more each payday	每回再加 2
-People lean towards a hall by nature and join it. They take its posts more gladly, and rise from apprentice to master in it.	人各有所好，自己会挑一个堂进去。本堂的职司他们更愿意接，也在堂里从学徒做到师傅。
+People lean towards a hall by nature and join it. They take its posts more gladly, and rise from apprentice to master in it.	弟子各有所好，会自行选择堂口加入。更愿接本堂的职司，也在堂中从学徒做到师傅。
 Led by %s. 	堂主：%s。
 Nobody leads it. 	还没有堂主。
 Level %d	第%d级
-Level %d: its people work %d%% faster at their posts.%s	第%d级：本堂的人在职司上做事快%d%%。%s
-A new hall. Its people will work %d%% faster for every level it gains.%s	新开的堂。每升一级，本堂的人在职司上做事快%d%%。%s
- %d more days of work to the next.	离下一级还差%d天的活。
+Level %d: its people work %d%% faster at their posts.%s	第%d级：本堂弟子履职效率+%d%%。%s
+A new hall. Its people will work %d%% faster for every level it gains.%s	新设的堂口。每升一级，本堂弟子履职效率+%d%%。%s
+ %d more days of work to the next.	距下一级还需%d日的工作。
 %s, %d days worked%s	%s，做了%d天%s
 Leads the hall	管着本堂
 Make head	让他管堂
-A head speeds everyone in the hall by 8% and is paid 2 each payday. Only a journeyman or master can lead.	有人管堂，全堂做事快 8%，每回份例多 2。得是熟手或师傅。
+A head speeds everyone in the hall by 8% and is paid 2 each payday. Only a journeyman or master can lead.	设一位堂主，全堂效率+8%，每期份例多2。须由熟手或师傅担任。
 Invite	请来
 In no hall	不在哪个堂
 %s joins the %s	%s加入%s
 %s would rather not	%s不太想去
-Villages and sects hire halls that have people at work. Filling an order pays wages and spreads our name. Breaking a promise does the opposite.	村子和门派会来雇有人手的堂。做完了有钱拿，名声也传开。说好了没做到，就反过来。
+Villages and sects hire halls that have people at work. Filling an order pays wages and spreads our name. Breaking a promise does the opposite.	村庄与各宗会委托有人手的堂口办事。按期完成，可得酬劳与声望；失约则适得其反。
 Nobody is asking for anything today.	今天没有人来求什么。
-%s asks the %s. Pays %d.	%s来找%s帮忙，给%d。
+%s asks the %s. Pays %d.	%s委托%s，酬劳%d。
 Due in %d days	还有%d天到期
 Wants an answer within %d days	%d天里要答复
-. %d of %d hours done	。已完成%d/%d小时
+. %d of %d hours done	，已完成%d/%d小时
 Accept	应下
 Not ready yet	还没备齐
 Post	职司
 %s of the %s %s	②的①③
 Head	堂主
-Holds no paid post, and does chores by the priorities below.	没有职司，照下面的先后做杂活。
+Holds no paid post, and does chores by the priorities below.	没有职司，按下方优先级做杂务。
 Offer one:	给个职司：
-%s, paid %d each payday%s. Bound for %d days.	%s，每回份例%d%s。还签着%d天。
+%s, paid %d each payday%s. Bound for %d days.	%s，每期份例%d%s。任期还剩%d日。
 , owed %d	，欠着%d
-The term is over. They ask for %d each payday to stay on.	期满了。要留下，每回份例得%d。
+The term is over. They ask for %d each payday to stay on.	任期已满。若要留任，每期份例需%d。
 End the contract early	提前解约
 Send %s from the post?	不让%s做了？
-It costs %d spirit stones and 6 loyalty.	要花%d 灵石，忠诚 -6。
+It costs %d spirit stones and 6 loyalty.	需花费%d块灵石，忠诚-6。
 Prices today	今日行情
-%s carries out your orders below.	%s照下面的单子买卖。
-Without a trader of our own, a pedlar comes every three days and keeps a third.	咱们自己没有商人，有个货郎每三天来一回，抽走三分之一。
-%s, %d for %.1f	%s，%d份 %.1f
-%s, %d%% of usual	%s，是平时的%d%%
+%s carries out your orders below.	%s按下方的单子负责买卖。
+Without a trader of our own, a pedlar comes every three days and keeps a third.	宗门没有自己的商人时，货郎每三日来一次，抽取三成佣金。
+%s, %d for %.1f	%s，%d份%.1f
+%s, %d%% of usual	%s，为平时的%d%%
 The lender	放债的
-We owe %d in %d days. If the chest is short, they take what is in the stores.	咱们欠着%d，还有%d天。到时灵石不够，他们就搬库里的东西。
+We owe %d in %d days. If the chest is short, they take what is in the stores.	欠债%d，还剩%d日。到期若灵石不足，债主会搬走库中之物。
 Pay %d back now	现在还%d
-Borrow %d, repay %d in %d days	借%d，还%d，%d天后
+Borrow %d, repay %d in %d days	借①块灵石，③日后还②
 Sell above %d	高于%d 便卖
 buy up to %d	买到%d 为止
 Buy up to %d	买到%d 为止
@@ -3659,12 +3659,12 @@ No orders	没有单子
 Falling	下跌
 Steady	没怎么变
 Rising	上涨
-%d for %.1f spirit stones today. Set to 0 for no order.	今天%d份 %.1f 灵石。设成 0 就不买也不卖。
+%d for %.1f spirit stones today. Set to 0 for no order.	今日%d份%.1f块灵石。设为0则不买卖。
 Sell what is above	多出来的卖掉
 Buy up to	买到这个数
 What moves the price	价钱为什么变
-Nothing much. It is drifting back to its usual level.	没什么。正慢慢回到平时的价。
-Selling a lot of one thing pushes its price down for a while.	一样东西卖得多了，价钱会低一阵子。
+Nothing much. It is drifting back to its usual level.	没有什么特别的事，正慢慢回到平时的价格。
+Selling a lot of one thing pushes its price down for a while.	同一样东西卖得太多，价格会低迷一阵。
 Done	完成
 The books	账册
 Nothing has been bought or sold yet.	还没买过，也没卖过。
@@ -3679,34 +3679,34 @@ Five times speed	五倍速度
 Disciples	弟子
 World	天下
 Chronicle	宗史
-Gold shows ley lines. Numbers are each room's feng shui.	金色是灵脉。数字是各屋的风水。
+Gold shows ley lines. Numbers are each room's feng shui.	金色为灵脉，数字为各处建筑的风水。
 %d more on your desk	还有%d件事等你处理
 Life	生平
 Not enough	不足
 Goods	货品
 Explain this page	讲讲这一页
 Taller or shorter	变高或变矮
-Nothing of ours is built on their mountain	这是别人的山，咱们盖不了房子
+Nothing of ours is built on their mountain	这是别人的山头，不能在此建造
 Qi sight is on	灵气视野已开
 Qi sight	灵气视野
-Shows ley lines and the feng shui of every room.	看得见灵脉，还有每间屋的风水。
+Shows ley lines and the feng shui of every room.	显示灵脉与每座建筑的风水。
 Shape the grounds	修整庭院
-Draw floors, carpets and walls. Place pagodas, lions and lotus basins.	铺地面、铺地毯、砌围墙，摆宝塔、石狮和莲池。
-Reach your next goals to learn: %s.	达成接下来的目标就能学会：%s。
+Draw floors, carpets and walls. Place pagodas, lions and lotus basins.	铺设地面、地毯，修筑围墙，安放宝塔、石狮与莲池。
+Reach your next goals to learn: %s.	达成后续目标即可学会：%s。
 You	你
-Your name in the world, your heart, and the gate.	你在天下的名声、你的心事，还有山门。
+Your name in the world, your heart, and the gate.	你在天下的名声、心中所念，以及山门。
 Sorted by: %s	排序：%s
 Custom	自己定
-%d more are at home, and know nothing yet.	还有%d人在山上，暂时什么也不知道。
+%d more are at home, and know nothing yet.	还有%d人留在山上，对此一无所知。
 On their own way to	自己出门去
 Travelling to	正去往
 Waiting below	在山下等着，目标
 Coming home from	正从那儿回来：
 Held by	被扣押于
 Trapped at	困在
-%s, %d, child of %s	%s，%d岁，%s的孩儿
+%s, %d, child of %s	%s，%d岁，%s之子女
  and you	和你
-Beds for %d. The gate opens to everyone on the first of spring, in %d days.	床有%d张。每年立春山门大开，还有%d天。
+Beds for %d. The gate opens to everyone on the first of spring, in %d days.	床位%d张。每年立春山门大开，还有%d日。
 Self	本人
 Ties	关系
 Gear	装备
@@ -3714,35 +3714,35 @@ Gear	装备
 Qi %d of %d	灵气%d/%d
 See all the realms	看看所有境界
 Choose a law	选择功法
-A strong root makes its law much faster. Changing later costs half of the Qi.	灵根越强，它那一行的功法练得越快。以后再换，灵气少一半。
+A strong root makes its law much faster. Changing later costs half of the Qi.	灵根越强，对应五行的功法进境越快。日后更换，灵气减半。
 Breakthrough to Foundation: %d%%	冲击筑基：%d%%
 Use a Foundation pill	使用筑基丹
 Using a Foundation pill	用一枚筑基丹
-Failure costs 40% of their Qi, wounds them and leaves a lasting scar.	失败了，灵气少 40%，会受伤，还会留下旧伤。
+Failure costs 40% of their Qi, wounds them and leaves a lasting scar.	若失败，灵气-40%，并会受伤，留下旧疾。
 Attempt breakthrough	冲击瓶颈
 Fill their Qi first	灵气先要攒满
 Heavenly tribulation	天劫
-These soften every strike:	这些能让每一道雷轻一点：
+These soften every strike:	以下各项可减轻每道天雷：
 Using a Thunder-ward pill	用一枚避雷丹
 Use a Thunder-ward pill	使用避雷丹
-Nine strikes. They can die. You can call them back between strikes. Go in at full health.	九道雷，会死人。每道之间都可以叫回来。气血满了再上。
+Nine strikes. They can die. You can call them back between strikes. Go in at full health.	天雷九道，可能丧命。两道之间可以召回。气血圆满再上。
 Face the tribulation	渡劫
 Build a thunder altar first	得先建一座渡劫台
 Wait until the valley is safe	等山谷太平了再说
-There is nothing left here for them to learn. If they go, everyone who stays will gather Qi 6% faster, for good.	这里已经没有什么可学的了。要是飞升走了，留下的人聚气永远快 6%。
+There is nothing left here for them to learn. If they go, everyone who stays will gather Qi 6% faster, for good.	这里已经没有什么可教的了。若飞升而去，留下的人聚气速度永久+6%。
 Let them ascend	让人去吧
 Let %s ascend?	让%s飞升？
-They leave the mountain for ever, and take only what they carry.	这一走就不回来了，只带走身上的东西。
+They leave the mountain for ever, and take only what they carry.	一去不返，只带走随身之物。
 Say goodbye	道别
-The core turns by itself now. Hunger and sleep barely touch them.	金丹自己转着，饿和困都不大沾身了。
-Meditating gives %.1f Qi an hour	打坐每小时得 %.1f 灵气
+The core turns by itself now. Hunger and sleep barely touch them.	金丹自行运转，饥饿与困倦几乎不再近身。
+Meditating gives %.1f Qi an hour	打坐每小时灵气+%.1f
 Change law	改修功法
-%s will lose half of the Qi gathered in this stage.	%s这个境界攒的灵气会少一半。
+%s will lose half of the Qi gathered in this stage.	%s在本境界积攒的灵气将减半。
 Keep %s	还是修%s
 The Foundation holds	筑基成了
 The Qi scatters	灵气散了
-%s opens their eyes, and the whole hall seems to breathe with them. Their health, strength and stamina have grown.	%s睁开眼，满屋子像跟着一起喘了口气。气血、力气、耐力都长了。
-%s survives, but something inside has cracked. They kept 60%% of their Qi and gained 12 insight, so the next attempt starts wiser.	%s活下来了，可身子里有什么裂开了。灵气还剩 60%%，悟性 +12，下回心里更有数。
+%s opens their eyes, and the whole hall seems to breathe with them. Their health, strength and stamina have grown.	%s睁开双眼，满堂仿佛都跟着呼出一口气。气血、力量与耐力皆有提升。
+%s survives, but something inside has cracked. They kept 60%% of their Qi and gained 12 insight, so the next attempt starts wiser.	%s活了下来，体内却有什么裂开了。灵气保住60%%，悟性+12，下一回会更有把握。
 Focus	专注
 Your own mix of priorities	自己排轻重
 Priorities	轻重缓急
@@ -3757,11 +3757,11 @@ Mood is moving towards %d	心情正往%d走
 Remembers	往事
 %s. Day %d.	%s。第%d天。
 Ambition: %s	心愿：%s
-Fulfilled. Mood is lifted for good.	做到了。心情从此都好些。
-%s. Fulfilling it gives 20 insight and a lasting better mood.	%s。做到了悟性 +20，心情从此都好些。
+Fulfilled. Mood is lifted for good.	得偿所愿。心情永久提升。
+%s. Fulfilling it gives 20 insight and a lasting better mood.	%s。实现后悟性+20，心情永久提升。
 Scars	伤疤
 %s of the %s	②的①
-Under construction. Disciples who can build will come when free.	正在盖。会盖房子的弟子一有空就来。
+Under construction. Disciples who can build will come when free.	正在建造。有空且会营造的弟子会前来施工。
 Waiting to be planted	等着播种
 Ready to harvest	可以收了
 Growing, %d%%	长着呢，%d%%
@@ -3786,10 +3786,10 @@ Annals	宗门史册
 Voices	对白
 Updates	更新
 Save and leave	保存并离开
-A day takes about %d seconds at normal speed, and %d at the fastest.	正常速度下，一天大约%d秒；最快时大约%d秒。
-A language model on your phone can word what disciples say to each other. It never decides anything, and nothing leaves the phone.	手机上的语言模型可以替弟子写他们之间说的话。它不做任何决定，也没有东西会离开手机。
+A day takes about %d seconds at normal speed, and %d at the fastest.	正常速度下，一日约%d秒；最快约%d秒。
+A language model on your phone can word what disciples say to each other. It never decides anything, and nothing leaves the phone.	手机上的语言模型可以为弟子之间的对话润色。它不做任何决定，数据也不会离开手机。
 This build was made without the model engine.	此版本未包含模型引擎。
-Off. The written lines are used.	没开。用的是写好的台词。
+Off. The written lines are used.	已关闭。使用预先写好的对白。
 Copying the model...	正在复制模型……
 Waking the model...	正在唤醒模型……
 Ready.	准备好了。
@@ -3797,11 +3797,11 @@ Copying the model, %d%%	正在复制模型，%d%%
 Turn off	关闭
 Turn on	开启
 Remove the model	移除模型
-Download a model whose name ends in .gguf, then choose it here. Gemma 4 E2B Instruct at Q4_K_M writes best, in Chinese and in English, and needs about 3 GB of storage. The game keeps its own copy, so you can delete the download afterwards.	下载一个文件名以 .gguf 结尾的模型，然后在这里选择。推荐 Gemma 4 E2B Instruct 的 Q4_K_M 版本，中英文对白皆佳，约需 3 GB 存储空间。游戏会保留自己的一份，下载的文件之后可以删除。
+Download a model whose name ends in .gguf, then choose it here. Gemma 4 E2B Instruct at Q4_K_M writes best, in Chinese and in English, and needs about 3 GB of storage. The game keeps its own copy, so you can delete the download afterwards.	下载一个文件名以 .gguf 结尾的模型，然后在这里选择。推荐 Gemma 4 E2B Instruct 的 Q4_K_M 版本，中英文对白都不错，约需 3 GB 存储空间。游戏会保留自己的一份，下载的文件之后可以删除。
 Choose another file	选择其他文件
 Choose the file	选择文件
-Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds.	写了%d段对话，胡言乱语扔掉%d段。上一段用了 %.1f 秒。
-Mist closes the pass. Reach the goal \"%s\" first.	山口有雾。先达成目标「%s」。
+Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds.	已生成%d段对话，剔除胡话%d段。上一段耗时%.1f秒。
+Mist closes the pass. Reach the goal \"%s\" first.	山口大雾弥漫。先达成目标「%s」。
 Back	返回
 The lands around %s	%s四周
 Explore	探索
@@ -3812,12 +3812,12 @@ Trade	通商
 On our own mountain.	就在咱们山上。
 At the %s.	地点：%s。
 Coming: %s.	去的有：%s。
-Choose up to three. The competition there tests %s. They leave when it opens.	最多选三个人。那边比的是%s。开场时动身。
+Choose up to three. The competition there tests %s. They leave when it opens.	最多选派三人。这场盛会比的是%s，开场时动身。
 Hold it here, %s	由咱们来办，%s
-To hold it here: %s	要在这里办，得有：%s
-The next great gathering is about %d days away.	下一场盛会大约在%d天后。
+To hold it here: %s	在本宗举办，需要：%s
+The next great gathering is about %d days away.	下一场盛会约在%d日后。
 Contest of Five Peaks, in %d days	五峰论剑，还有%d天
-Every twenty days each sect sends one champion. Three bouts to the title.%s	每二十天，各派出一个人。连赢三场就是魁首。%s
+Every twenty days each sect sends one champion. Three bouts to the title.%s	每二十日，各宗派出一名弟子。连胜三场即为魁首。%s
  We have won it %s.	咱们赢过%s。
 %d times	%d次
 Our land	咱们的地盘
@@ -3829,67 +3829,67 @@ The %s against the %s	%s打%s
 Holding it brings %s a day.	守住它，一天得%s。
 everyone a little insight	人人长一点悟性
 Our banner flies here. 	这里插着咱们的旗。
-The %s arrives in %d hours.	%s还有%d小时就到。
+The %s arrives in %d hours.	%s还有%d小时抵达。
 Visit %s	拜访%s
 Found a daughter house here	在这儿建别院
 Give it up	让出这块地
  to the %s, relations +6	让给%s，关系 +6
-The %s holds this place. Taking it means blood, and they will remember. %s	这儿归%s。要拿下来就得见血，他们会记着。%s
+The %s holds this place. Taking it means blood, and they will remember. %s	此地归%s所有。强取必见血，对方也会记仇。%s
 Raise our banner, %s	插上咱们的旗，%s
 To claim: %s	要占下来，得有：%s
-%s: %s %s, %d hours left	%s：%s%s，还有%d小时
+%s: %s %s, %d hours left	%s：%s%s，还剩%d小时
 marching on	正进军
 waiting below	在山下等着，目标
 home from	正从那儿回来：
 held by	被扣着，扣人的是
 trapped at	困在
 Recall	叫回来
-Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.	点一个地方。最多派三个弟子，找到什么都带回来。最强的人，未必离得开山上。
+Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.	点选一处地点，最多派三名弟子前往，所得都会带回。最强的人，山上未必离得开。
 Treasures of the world	天下至宝
 Lost in mist	雾里头
-Nobody has been there and come back to talk about it.	还没有人去过那儿，又回来说起。
+Nobody has been there and come back to talk about it.	还没有人去过，带回那里的消息。
 The trail of %s leads here	%s的线索通到这儿
-Send a party to follow it, and send your best to the last stop.	派一队人跟过去。最后一站，派最强的。
-Send a party, %d hours each way	派一队人，单程%d小时
-Party strength %d against %d. If it comes to a fight: %d%%.	这队人的战力%d，对方%d。真打起来：%d%%。
-Danger %d. The number beside each name is their strength.	凶险%d。名字旁边的数字是战力。
- This party: %+d%%, already counted.	这队人：%+d%%，已经算进去了。
- Nothing in it for this party.	五行上，这队人不赚不亏。
+Send a party to follow it, and send your best to the last stop.	派队伍追查线索。最后一站，要派最强的人。
+Send a party, %d hours each way	派出队伍，单程%d小时
+Party strength %d against %d. If it comes to a fight: %d%%.	队伍战力%d，对方%d。若要动手：胜率%d%%。
+Danger %d. The number beside each name is their strength.	凶险%d。名字旁的数字为战力。
+ This party: %+d%%, already counted.	本队：%+d%%，已计算在内。
+ Nothing in it for this party.	五行相当，本队不占便宜，也不吃亏。
 Danger unknown.	凶险不明。
-They pay well for %s, and make their own %s.	他们高价收%s，自己产%s。
-The cart: %s. Worth about %d there.	车上装的：%s。在那边大约值%d灵石。
+They pay well for %s, and make their own %s.	高价收购%s，自产%s。
+The cart: %s. Worth about %d there.	车上货物：%s。在当地约值%d块灵石。
 Set out	出发
 %s, relations %+d	%s，关系%+d
-Led by %s. Strength %d; ours is %d.	掌门是%s。他们实力%d，咱们%d。
-They hold a grudge of %d. It fades slowly.	他们还记着%d分仇，会慢慢淡下去。
+Led by %s. Strength %d; ours is %d.	掌门%s。对方实力%d，本宗%d。
+They hold a grudge of %d. It fades slowly.	对方还记着%d点仇怨，会慢慢淡去。
 at war with the %s	与%s交战
 friends of the %s	与%s交好
 enemies of the %s	与%s为敌
-They live by %s and are %s.%s	靠%s过活，日子%s。%s
+They live by %s and are %s.%s	以%s为生，境况%s。%s
 getting by	过得去
 poor	穷得很
  Money buys them blades.	他们有钱买好刀。
 They are %s.	他们%s。
-5 spirit stones, relations +12	5 灵石，关系 +12
+5 spirit stones, relations +12	灵石-5，关系+12
 Agree on trade	谈妥买卖
-A caravan every 4 days: %s	每 4 天一趟商队：%s
+A caravan every 4 days: %s	商队每4日一趟：%s
 Swear an alliance	缔结盟约
-They send two fighters to every raid	有人来犯，他们每回派两个人来帮忙
+They send two fighters to every raid	每逢来犯，派两人前来助战
 Wall	围墙
 Remove	移除
 Mirror on	镜像开
 Mirror off	镜像关
-Drag to draw. Two fingers move the view.	拖着画。两根手指挪动画面。
-Tap to place. %s, lends its element to rooms within 3 tiles.	点一下就放好。%s，三格以内的屋子都沾它那一行的气。
-Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you.	拖出一道围墙。记得留门：来敌翻墙慢，你也一样。
-Drag to pave. Everyone walks faster on floors.	拖着铺。人人走在上头都快些。
+Drag to draw. Two fingers move the view.	单指拖动绘制，双指移动画面。
+Tap to place. %s, lends its element to rooms within 3 tiles.	点按安放。%s，为三格以内的建筑带来自身五行。
+Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you.	拖出一道围墙。记得留门：外敌翻墙慢，自己人也慢。
+Drag to pave. Everyone walks faster on floors.	拖动铺设。走在上面，人人都快一些。
 %d tiles: %s	%d格：%s
  From %s.	从%s起。
- You have %d timber, %d stone, %d spirit.	现有%d 木材、%d 石料、%d 灵石。
+ You have %d timber, %d stone, %d spirit.	现有%d根木材、%d块石料、%d块灵石。
 Brick	砖
 Build here	就盖在这儿
-%s marked out. Disciples will build it.	%s的地方划好了，弟子会来盖。
-Nothing helps or harms this spot. Drag the room, or let us find a better one.	这儿没有什么帮它，也没有什么碍它。可以拖着挪一挪，也可以让咱们替你找个更好的地方。
+%s marked out. Disciples will build it.	%s已经划定，弟子会前来建造。
+Nothing helps or harms this spot. Drag the room, or let us find a better one.	这个位置无利无弊。可以拖动调整，也可以自动寻找更好的位置。
 Cancel	取消
 Find a spot	找个好地方
 Keep it	留着
@@ -3907,22 +3907,22 @@ Body untempered	未曾淬体
 %d to %d damage	伤害%d到%d
 , could be fatal	，可能要命
 Not enough Qi left	灵气不足
-Call them back: lose half their Qi, gain a scar	叫回来：灵气少一半，留一处伤疤
+Call them back: lose half their Qi, gain a scar	召回：灵气减半，留下旧疾
 The sect has a Golden Core	宗门里有金丹了
-On day %d, %s became the first of %s to outlast the storm. %s The mountain is yours now, and so is everything that will come looking for it.	第①天，②成了③头一个熬过雷劫的人。④从今往后，这座山是你的了，循着动静找上门来的，也都是你的了。
+On day %d, %s became the first of %s to outlast the storm. %s The mountain is yours now, and so is everything that will come looking for it.	第①日，②成为③首位渡过雷劫之人。④从今往后，这座山是你的了，循着动静找上门的，也归你应付。
 a disciple	一名弟子
-Nobody was lost on the way.	一路走来，一个人也没少。
+Nobody was lost on the way.	一路走来，一个人也没有少。
 Remember %s.	别忘了%s。
 Go on	往前走
-Endless play opens the realms beyond, brings a new age every year, and never runs out of goals.	无尽模式会开出更高的境界，每年换一个新的年景，目标也永远不会用完。
+Endless play opens the realms beyond, brings a new age every year, and never runs out of goals.	无尽模式会开放更高的境界，每年轮换新的年景，目标永无止境。
 Go on without an end	接着走，不设终点
 Keep playing as before	照原来的玩
 The mountain is quiet	山中归于寂静
-%s stood for a single day. The mist has taken the steps back.	%s只立了一天。雾把石阶又收了回去。
-%s stood for %d days. The mist has taken the steps back.	%s立了%d天。雾把石阶又收了回去。
+%s stood for a single day. The mist has taken the steps back.	%s只存在了一日。雾气漫过石阶，又收了回去。
+%s stood for %d days. The mist has taken the steps back.	%s存在了%d日。雾气漫过石阶，又收了回去。
 Found a new sect	开宗立派
 Cloudroot	云根
-Raise a sect on a mountain that does not want one.	这座山不想要什么宗门，你偏要在上头立一个。
+Raise a sect on a mountain that does not want one.	在一座并不欢迎宗门的山上，建立宗门。
 Continue %s, day %d	回到%s，第%d天
 Update to %s	更新到%s
 Version %s	版本%s
@@ -3932,29 +3932,29 @@ Lantern Ridge	灯岭
 Heron Gate	鹭门
 Still Water	静水
 Found a sect	开宗立派
-This replaces %s. It cannot be undone.	会盖掉%s，再也找不回来。
-Three disciples are waiting for an answer.	三个弟子在等你一句话。
+This replaces %s. It cannot be undone.	将覆盖%s，无法恢复。
+Three disciples are waiting for an answer.	三名弟子还在等一个答复。
 Another	换一个
 The sect	宗门
 You, its master	你，掌门
 Story	故事
 Endless	无尽
-No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out.	没有最后一页。金丹以上还有境界，每年换一个新年景，目标永远不会用完。
-Raise the first Golden Core. You can go on without an end after that.	养出头一个金丹。之后还可以接着玩，没有终点。
+No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out.	没有终点。金丹之上另有境界，每年轮换年景，目标永无止境。
+Raise the first Golden Core. You can go on without an end after that.	培养出第一位金丹修士。之后仍可继续，没有终点。
 Begin	开始
 Champion of five peaks	五峰魁首
 Out of the contest	论剑落败
 Strength %d	实力%d
 %s. Strength %d	%s。实力%d
- For us: %+d%%.	五行上，咱们%+d%%。
-Usually true, not always. Even stances give us %d%%; the right one adds 28, the wrong one takes 28.	多半是真的，不是回回。招式相当时胜算%d%%；选对了加 28，选错了减 28。
+ For us: %+d%%.	五行于我方：%+d%%。
+Usually true, not always. Even stances give us %d%%; the right one adds 28, the wrong one takes 28.	多半可信，并非次次都准。招式相当时胜率%d%%；选对+28，选错-28。
 Beats %s	克制%s
 +%d%%, once a bout	+%d%%，每场一次
 The long road up	往上的长路
 %s stands at %s %s.	%s现在是%s%s。
 %d years	%d年
 no end	没有头
-The years are how long most people live there. Realms past the Golden Core open in endless play.	年数是那个境界的人一般能活多久。金丹以上的境界，在无尽模式里开放。
+The years are how long most people live there. Realms past the Golden Core open in endless play.	年数为该境界的寻常寿元。金丹以上的境界在无尽模式中开放。
 How things are ranked	怎么排高低
 Gear and treasures	兵甲与法宝
 Heart methods and forms	心法与功法
@@ -3962,23 +3962,23 @@ Spirit beasts	灵兽
 Above all tiers	比哪一阶都高
 Legendary treasure 传世灵宝	传世灵宝
 Mythical treasure 先天至宝	先天至宝
-There is only one of each. A legendary treasure does something nothing else can. A mythical one changes a whole mountain, and decides for itself who may hold it.	每样只有一件。传说的，能做别的东西做不到的事。神话的，能改变一整座山，还自己选谁能拿它。
+There is only one of each. A legendary treasure does something nothing else can. A mythical one changes a whole mountain, and decides for itself who may hold it.	每样都只有一件。传说之宝，能做别的东西做不到的事。神话之宝，能改变整座山，并且自己择主。
 Grades	品级
-Gear and arts also have a grade inside their tier: low 下品, middle 中品, high 上品, peerless 极品. A peerless piece is about a third stronger than a low one, but a higher tier always beats a lower one.	兵甲和功法在同一阶里还分品级：下品、中品、上品、极品。极品比下品强三分之一左右，可是高一阶的总比低一阶的好。
-Skilled hands and costly work make better grades. Beasts rise an order in the Beast garden.	手艺好，花的工夫多，品级就高。灵兽在灵兽园里升阶。
+Gear and arts also have a grade inside their tier: low 下品, middle 中品, high 上品, peerless 极品. A peerless piece is about a third stronger than a low one, but a higher tier always beats a lower one.	兵甲与功法在同一品阶内还分下品、中品、上品、极品。极品比下品强约三分之一，但高一阶的总是胜过低一阶的。
+Skilled hands and costly work make better grades. Beasts rise an order in the Beast garden.	手艺越高、用工越细，品质越好。灵兽在灵兽园中升阶。
 The five elements 五行	五行
-A blow of the stronger element does 30% more. A blow of the weaker one does 20% less.	强的那一行，打出去多 30%；弱的那一行，少 20%。
-Weapons and arts decide the blow. Armour decides the body. Without them, a person has the element of their law. Ward towers strike with the element they are built of.	兵器和功法定出手属哪一行，护甲定身子属哪一行。都没有的话，看自己的功法。阵塔看它是用哪一行盖的。
+A blow of the stronger element does 30% more. A blow of the weaker one does 20% less.	以强克弱，伤害+30%；以弱击强，伤害-20%。
+Weapons and arts decide the blow. Armour decides the body. Without them, a person has the element of their law. Ward towers strike with the element they are built of.	出手的五行取决于兵器与武技，护身的五行取决于护甲。两者都没有时，以所修功法为准。阵塔则看建造时所用的五行。
 Short days	短的一天
 Long days	长的一天
 Very long days	很长的一天
 Attackers have entered the valley	来犯的人进山谷了
-Could not save. Is the phone's storage full?	存不了。手机是不是满了？
+Could not save. Is the phone's storage full?	无法存档。手机存储空间是否已满？
 Not enough materials for that many tiles	料不够铺这么多格
 Heart	心
 Memory	从前
 Master of %s	%s掌门
-Fame %d. %s, in the eyes of the world.	声望%d。外头怎么看：%s。
+Fame %d. %s, in the eyes of the world.	声望%d。世人眼中：%s。
 %d years old%s	%d岁%s
 . The stairs are steep this year	。今年的台阶有点陡
 Admission day in %d days	还有%d天收徒
@@ -3987,53 +3987,53 @@ The gate is open today	今天山门开着
 Go to the gate	去山门
 On your desk	等着你的事
 Nobody is named	还没定
-%s. %d%% would follow them gladly	%s。有%d%% 的人乐意跟着
+%s. %d%% would follow them gladly	%s。%d%%的人愿意追随
 You have about %d years	你大约还有%d年
-You have time for one person every half day. Bonds cool when nobody tends them, and a secret does not keep for ever.	每半天，你能抽空陪一个人。没人理的交情会凉，秘密也瞒不了一辈子。
-Nobody yet. You meet people by sharing a table at gatherings.	还没有。在盛会上同桌坐坐，就认识人了。
+You have time for one person every half day. Bonds cool when nobody tends them, and a secret does not keep for ever.	每半日可抽空陪伴一人。久不来往，交情会淡，秘密也瞒不了一辈子。
+Nobody yet. You meet people by sharing a table at gatherings.	还没有。在盛会上与人同席，便能结识。
 An acquaintance	认识的人
 Your love	你喜欢的人
 A secret	不可告人之情
 Married to you	跟你成了亲
 Of the %s	%s的人
 Someone closer to home	近处的人
-Core disciples and elders are your equals in everything but the seat. They are free to say no.	核心弟子和长老，除了那把椅子，跟你没什么不一样。人家可以说不。
+Core disciples and elders are your equals in everything but the seat. They are free to say no.	核心弟子与长老，只比你少一把椅子。他们可以拒绝。
 Your children	你的孩子
 , %d years old	，%d岁
 , grown, %s	，长大了，%s
-Nothing yet. The mountain is young.	还什么都没有。山还年轻。
+Nothing yet. The mountain is young.	还没有什么可记的。山还年轻。
 Those who sat here before	从前坐在这儿的人
-Day %d to day %d. %s	第%d天到第%d天。%s
-Died at %d, in their own bed	走的时候%d岁，在自己床上
+Day %d to day %d. %s	第%d日至第%d日。%s
+Died at %d, in their own bed	享年%d岁，在自家榻上离世
 Grows chrysanthemums now	现在种菊花
-Stepped off the altar and did not come down	从渡劫台上迈出去，没再下来
+Stepped off the altar and did not come down	自渡劫台踏空而去，再没有回来
 Those who left	走了的人
-on the road, and on good terms	在外头走着，大家好好的
+on the road, and on good terms	云游在外，好聚好散
 with the %s	在%s
-last seen walking fast	最后有人看见时，走得很快
+last seen walking fast	最后有人看见时，走得很急
 Those we buried	咱们送走的人
 Bond %d	交情%d
 End it with %s?	跟%s断了？
 There is no going back to how it was.	断了就回不到从前了。
-You go on leading the sect as whoever you name. The better the others think of them, the smoother it goes. They may say no.	立了谁，以后你就是谁，接着领这个宗门。大家越看得起他，越顺当。人家可以说不。
-Nobody yet. Core disciples, elders and your own grown children can be named.	还没有。核心弟子、长老和你长大了的孩子都可以。
+You go on leading the sect as whoever you name. The better the others think of them, the smoother it goes. They may say no.	日后你将以少掌门的身份继续执掌宗门。众人越敬重此人，交接越平稳。对方可以拒绝。
+Nobody yet. Core disciples, elders and your own grown children can be named.	还没有。核心弟子、长老与你成年的子女都可以。
 Standing %d	大家的看法%d
 %d%% to say yes	%d%% 会答应
 Step aside now	现在就让位
 Step aside?	让位？
-%s takes the seat today. You go on as them.	今天起%s坐这个位子，你接着做他。
+%s takes the seat today. You go on as them.	今日由%s接任掌门，你将以其身份继续。
 Step aside	让位
 Leave through the sky	从天上走
 To leave through the sky: 	要从天上走：
 Leave through the sky?	从天上走？
-You go the way the others went. %s takes the seat, and everyone gathers Qi 6%% faster, for good.	你走别人走过的那条路。%s坐上位子，往后人人聚气都快 6%%。
+You go the way the others went. %s takes the seat, and everyone gathers Qi 6%% faster, for good.	你将循前人之路飞升。%s接任掌门，此后全宗聚气速度+6%%。
 Go	去也
 %s, %s, %d years old	%s，%s，%d岁
-For everyone, as long as they sit there: %s	只要坐在那儿，人人都有：%s
+For everyone, as long as they sit there: %s	在位期间，全宗：%s
 What the others think: %d	大家怎么看：%d
-Ask them: %d%% to say yes	去问问：%d%% 会答应
+Ask them: %d%% to say yes	询问：%d%%会答应
 Admission day	收徒的日子
-%d %s and %d free %s. The gate closes at midnight.	还能考%d%s，空着的床%d张%s。半夜关门。
+%d %s and %d free %s. The gate closes at midnight.	还可考核%d%s，空床%d张%s。午夜关门。
 trial left	次
 trials left	次
 Says their %s root is strong	说自己%s灵根强
@@ -4043,12 +4043,12 @@ The steps are empty.	台阶上没有人。
 %d years old	%d岁
 %d %s left today	今天还能考%d%s
 Back to the line	回到队伍里
-A daughter house on land we hold. It has its own head, sends its yield home, and takes people off our beds. Left alone too long, it becomes somebody else.	盖在咱们地上的一处别院。它有自己的主事，会送东西回家，也省下咱们的床。太久没人理，它就成了别家。
+A daughter house on land we hold. It has its own head, sends its yield home, and takes people off our beds. Left alone too long, it becomes somebody else.	在宗门领地上建立的别院。自有主事，定期上缴产出，也能腾出宗门的床位。若太久不闻不问，便会自立门户。
 What it lives by	靠什么过日子
-Who goes: a head, and one to four others	谁去：一个主事，再加一到四个人
+Who goes: a head, and one to four others	人选：一名主事，另加一至四人
 , head	，院主
-The first one leads, and must be a core disciple or elder	头一个是主事，得是核心弟子或长老
-People at a post or on a mission are not free to go.	有职司或任务的人走不开。
+The first one leads, and must be a core disciple or elder	首位即为主事，须是核心弟子或长老
+People at a post or on a mission are not free to go.	有职司或任务在身的人无法前往。
 Choose at least two people	至少选两个人
 The head must be a core disciple or elder	主事得是核心弟子或长老
 Leave at least three at home	家里至少留三个人
@@ -4064,41 +4064,41 @@ scolds them	说一顿
 asks how they are and what they are doing	问问近况，问在做什么
 sits with them kindly	陪着坐坐
 Tasks	任务
-Doing: %s, for %s.	正在：%s，给%s做的。
+Doing: %s, for %s.	正在：%s，为%s所做。
 Give a task	派个活
 Raise to %s	升为%s
 Promise	许诺
-You promised: %s. %d days left to keep your word.	你答应过：%s。还有%d天。
-A promise lifts loyalty now, and more when kept. A broken one is not forgotten.	答应一件事，忠诚马上就涨，做到了涨得更多。没做到，人家不会忘。
+You promised: %s. %d days left to keep your word.	你答应过：%s。期限还剩%d日。
+A promise lifts loyalty now, and more when kept. A broken one is not forgotten.	许下承诺，忠诚立刻提升，兑现后提升更多。若是食言，对方不会忘记。
 Its story	它的来历
-Its spirit chose %s. With anyone else, its power sleeps.	里头的灵选了%s。在别人手里，它的本事睡着。
+Its spirit chose %s. With anyone else, its power sleeps.	器灵选中了%s。落到别人手里，便只是一件死物。
  Written by %s.	%s写的。
 Wears	身上
 Lent	借用
 Theirs	私人所有
 %s: none	%s：无
 Keeps	自己留下
-Something wrapped in cloth. They would rather not say.	用布包着的东西，不大想说是什么。
+Something wrapped in cloth. They would rather not say.	一件用布裹着的东西，不愿多说。
 For sale, %d	卖%d
 Give from the stores	从库里给
 Better	更佳
-None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.	还没有。得跟自己的功法相合。秘籍从遗迹和古庙里来，也许门里有人能写一部。
+None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.	还没有。心法须与所修功法相合。秘籍出自遗迹与古庙，门中弟子或许也能写出来。
 Forms 功法, %d of %d	功法，%d/%d
 They pick one up when they train.	练着练着就会了。
 On our shelves for them	架子上有，可以学
 Teach it	教给他
-They are writing a new %s, %d%% done.	在写一门新%s，写了%d%%。
-An art they have not shown anyone	一门没给别人看过的功法
-Ask them to share it, %d%% likely	请他拿出来给大家学，约%d%% 会肯
-Copy it carefully, then. It bites.	那抄的时候小心点，它咬人。
-It is not finished. It may never be finished.	还没写完。说不定永远写不完。
+They are writing a new %s, %d%% done.	正在编写一门新%s，已完成%d%%。
+An art they have not shown anyone	一门秘而不宣的功法
+Ask them to share it, %d%% likely	请其公开传授，约%d%%会答应
+Copy it carefully, then. It bites.	那就抄得小心些，它会咬人。
+It is not finished. It may never be finished.	还没写完。也许永远写不完。
 They wear %s, %s.	现在戴着%s，%s。
 Give it to %s for good	送给%s，不用还
 A gift is worth %d loyalty.	送礼，忠诚 +%d。
 Keep it in the stores	放回库里
 Something in cloth	布包着的东西
-%s came home with this and has not mentioned it.	%s带着它回来，没跟人提过。
-Nobody owns it, and it cannot be asked for. It chose %s.	它不归谁，也要不来。它选了%s。
+%s came home with this and has not mentioned it.	%s把它带了回来，没有对人提起。
+Nobody owns it, and it cannot be asked for. It chose %s.	它不属于任何人，也讨不来。它选中了%s。
 Leave them be	不去打扰
 Take it back	拿回来
 Ask them to wear it	请他戴上
@@ -4107,15 +4107,15 @@ Ask them to %s, %d%%	请他%s，%d%%
 show it and hand it over	拿出来看看，再交上来
 hand it over	交上来
 Ask	问问
-Take it. It was always the sect's.	拿去吧，本来就是宗里的。
+Take it. It was always the sect's.	拿去吧，它本来就是宗门的。
 What cloth?	什么布？
 No. I bled for it.	不行。我为它流过血。
 Leave it	算了
-At Foundation everyone chooses once, for good. Left alone, %s would take %s.	到了筑基，每个人选一回路，不能改。不管的话，%s会选%s。
+At Foundation everyone chooses once, for good. Left alone, %s would take %s.	筑基之后，每人只有一次择道的机会，定下便不能更改。若不加指点，%s会选择%s。
 %d years old, %d spirit stones of their own	%d岁，自己有%d块灵石
-With luck they will live to about %d.	运气好，能活到%d岁上下。
-At 100 it speaks aloud. Comfort, a Still heart pill and good company quiet it.	到了 100，它就开口说话。陪一陪，吃枚静心丹，有好朋友，都能让它安静。
-Touch anything here to see what it does and what makes it so. Attributes change slowly, with practice, with each new realm, and in a revelation.	点一下，就知道它管什么、怎么来的。资质变得慢，靠做事、靠破境、靠开悟。
+With luck they will live to about %d.	若无意外，寿元约%d岁。
+At 100 it speaks aloud. Comfort, a Still heart pill and good company quiet it.	达到100时，心魔便会开口说话。陪伴、静心丹与知交好友都能使其平息。
+Touch anything here to see what it does and what makes it so. Attributes change slowly, with practice, with each new realm, and in a revelation.	点按任意一项，可查看其作用与来源。资质变化缓慢，靠做事、破境与顿悟增长。
 Nature	性情
 Battle skills 战斗	战斗技艺
 Lifestyle skills 生活	生活技艺
@@ -4126,31 +4126,31 @@ Foes beaten	打倒的敌人
 Purse	钱袋
  A gift of sudden revelation.	开悟得来的天赋。
 Attack	攻击
-What one blow does before armour. Fighting, Qi Sense, realm, law, weapon and arts all feed it.	打在护甲上之前，一下有多重。武艺、灵觉、境界、功法、兵器和招式都算在里头。
-How much of every blow is turned aside. It comes from Guard, stage and what they wear, and never passes 60%.	每挨一下能挡掉多少。看护体、境界和穿戴，最多 60%。
-Grows with every stage, with Bone, and with what they wear.	每升一层、根骨高、穿戴好，都会涨。
-The chance that a blow meets nothing at all. It comes from Sense and Footwork.	对方打空的机会。看神识和身法。
+What one blow does before armour. Fighting, Qi Sense, realm, law, weapon and arts all feed it.	未计护甲时每一击的伤害。由武艺、灵觉、境界、功法、兵器与招式共同决定。
+How much of every blow is turned aside. It comes from Guard, stage and what they wear, and never passes 60%.	每次受击可抵挡的比例。取决于护体、境界与装备，最高60%。
+Grows with every stage, with Bone, and with what they wear.	随境界、根骨与装备提升。
+The chance that a blow meets nothing at all. It comes from Sense and Footwork.	完全避开攻击的几率。取决于神识与身法。
 Critical	暴击
-The chance to land a blow for 1.8 times as much. It comes from Luck and Fighting.	一下打出 1.8 倍的机会。看气运和武艺。
+The chance to land a blow for 1.8 times as much. It comes from Luck and Fighting.	造成1.8倍伤害的几率。取决于气运与武艺。
 Pace	脚程
-How fast they cross open ground, next to an ordinary person. Each realm adds 12%, and each level of Footwork 1%.	跟普通人比，走得有多快。每个大境界多 12%，身法每级多 1%。
-Quiet for now. An inner demon past 40 takes the shape of the strongest one.	眼下安静。心魔过了 40，哪个最强就变成哪个样子。
-%s has hold of them: %s. Bring their inner demon below 25 to free them: company, comfort, or a Still heart pill.	%s把人抓住了：%s。要放开，得把心魔压到 25 以下：陪一陪，劝一劝，或者吃枚静心丹。
-%s While it rules them: %s.	%s它管着的时候：%s。
+How fast they cross open ground, next to an ordinary person. Each realm adds 12%, and each level of Footwork 1%.	相对于常人的移动速度。每个大境界+12%，身法每级+1%。
+Quiet for now. An inner demon past 40 takes the shape of the strongest one.	眼下平静。心魔超过40后，会化作当时最强的那一种。
+%s has hold of them: %s. Bring their inner demon below 25 to free them: company, comfort, or a Still heart pill.	%s已被心魔所困：%s。将心魔压至25以下方可脱身：陪伴、开导，或服用静心丹。
+%s While it rules them: %s.	%s受其影响期间：%s。
 Next point	离下一点
-It grows with %s, up to %d points in a lifetime. Every new realm adds one more.	靠%s长，一辈子最多%d点。每破一个大境界再多一点。
+It grows with %s, up to %d points in a lifetime. Every new realm adds one more.	通过%s成长，一生最多提升%d点。每突破一个大境界，另有提升。
 %s root, %d	%s灵根，%d
-The stronger a root, the faster its law gathers Qi, and the likelier a breakthrough. Laws that grow from it: %s.	灵根越强，相合的功法聚气越快，突破也越容易成。从它长出来的功法：%s。
+The stronger a root, the faster its law gathers Qi, and the likelier a breakthrough. Laws that grow from it: %s.	灵根越强，对应功法聚气越快，突破也越容易。相应的功法：%s。
 %s %s, %d of 20	%s%s，%d/20
 No special talent.	没什么特别的天分。
-One star: learns it 40% faster.	一颗星：学得快 40%。
-Two stars: learns it 80% faster.	两颗星：学得快 80%。
-Three stars, a born master: learns it more than twice as fast.	三颗星，天生的好手：学得快一倍还多。
+One star: learns it 40% faster.	一星：学习速度+40%。
+Two stars: learns it 80% faster.	两星：学习速度+80%。
+Three stars, a born master: learns it more than twice as fast.	三星，天纵之才：学习速度翻倍有余。
 Wants to: %s.	想要：%s。
 Titleless	还没有名号
 Compare	比较
 What people call %s	大家叫%s什么
-A title comes from deeds. One is worn at a time.	名号是做出来的。一次戴一个。
+A title comes from deeds. One is worn at a time.	名号由事迹而来，同时只能佩戴一个。
 Worn	戴着
 %s. For %s.	%s。因%s得名。
 Within reach	快够着了
@@ -4167,33 +4167,33 @@ Sort by	排序
 Attributes	资质
 Gather until we have	采到这个数为止
 Craft materials	手艺用的料
-Turns up in boulders, spirit veins and ruins	从大石头、灵脉和遗迹里来
-From beasts we defeat, lairs and vales	从打倒的妖兽、兽穴和野谷里来
-The sect's name: %d. Contests, missions, land and fine work spread it, and better recruits follow.	宗门的声望：%d。论剑、做任务、占地、做出好东西，都会传开；来投奔的人也更好。
-Pills appear here once you can build an alchemy room.	能盖炼丹房以后，丹药就会列在这儿。
-Alchemists refine until each number is met.	炼丹师会一直炼到这些数。
+Turns up in boulders, spirit veins and ruins	出自巨石、灵脉与遗迹
+From beasts we defeat, lairs and vales	出自妖兽、兽穴与野谷
+The sect's name: %d. Contests, missions, land and fine work spread it, and better recruits follow.	宗门声望：%d。论剑、任务、占据领地与精良之作都能扬名，前来投奔的人资质也更好。
+Pills appear here once you can build an alchemy room.	能够建造炼丹房后，丹药会列在此处。
+Alchemists refine until each number is met.	炼丹师会持续炼制，直到各项数量达标。
 Keep ready	常备着
 have %d	现有%d
 Keep spare	多留几件
 Build %s first	先盖%s
-What %s, our best hand, would make:	咱们手艺最好的%s能做出：
+What %s, our best hand, would make:	手艺最好的%s可炼出：
 In the stores	库中所藏
-Nothing yet. The forge makes gear, and disciples bring things home from the world, though not all of it will reach this room.	还没有。炼器房能做，弟子也会从外头带东西回来，不过不是样样都会到这间屋里。
+Nothing yet. The forge makes gear, and disciples bring things home from the world, though not all of it will reach this room.	还没有。炼器房可以打造，弟子也会从外面带回来，只是未必都会交到库房。
 Give	赐予
 Offered by disciples	弟子拿来卖的
 %s asks %d	%s要%d
  Made by %s.	%s做的。
-%s. Those with a strong %s root get more from it, and stand first here.	%s。%s灵根强的人得的好处多，排在前头。
-It takes the element of whoever holds it.	谁拿着，它就跟谁同一行。
+%s. Those with a strong %s root get more from it, and stand first here.	%s。%s灵根强的人获益更多，排在前列。
+It takes the element of whoever holds it.	五行随持有者而定。
 Give to %s	给%s
 Wears %s, %s	身上是%s，%s
 Has none	没有
 Sell it for %d spirit stones	卖掉，得%d块灵石
-Anyone here may learn these. Heart methods 心法 deepen a law while meditating; forms 功法 are used in fights and grow with training.	门里人人都能学。心法在打坐时加深功法；招式在打斗里用，越练越强。
+Anyone here may learn these. Heart methods 心法 deepen a law while meditating; forms 功法 are used in fights and grow with training.	全宗弟子皆可修习。心法在打坐时加深功法；招式用于战斗，越用越强。
 Known by %s	%s会
 Nobody knows it yet	还没有人会
-%s is writing something new, %d%% done.	%s在写新的，写了%d%%。
-Prodigies from Qi Refining, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.	炼气的奇才，和筑基以上的人，悟性过了 30 就能写新功法。悟性越深，品阶越高。
+%s is writing something new, %d%% done.	%s正在编写新功法，已完成%d%%。
+Prodigies from Qi Refining, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.	炼气期的奇才，以及筑基以上的弟子，悟性超过30即可自创功法。悟性越高，品阶越高。
 Married	成亲了
 Parent	父母
 Child	孩子
@@ -4208,14 +4208,14 @@ Acquaintance	认识
 Strained	有点别扭
 Rival	对头
 Enemy	仇敌
-The nearer and thicker the line, the more they mean to each other. Touch someone to see why.	线越近越粗，两个人越要紧。点一个人看看为什么。
+The nearer and thicker the line, the more they mean to each other. Touch someone to see why.	连线越近越粗，情分越深。点选一人，可查看缘由。
 Family tree	家谱
 Your child	你的孩子
 Family	家人
 Teacher and student	师徒
 Friends	朋友
 Others	其他人
-Nobody yet. People grow close by working, eating and training side by side.	还没有。一起干活、吃饭、练功，人就熟了。
+Nobody yet. People grow close by working, eating and training side by side.	还没有。一起干活、吃饭、练功，自然就熟了。
 %s and %s	%s与%s
 They understand each other without trying.	不用说也懂对方。
 They get along when they try.	有心就处得来。
@@ -4226,22 +4226,22 @@ make peace	去和好
 keep them company	去陪陪他们
 See %s	查看%s
 Their story	他们的故事
-Born %d years ago%s. Came to us on day %d.	%d年前生的%s。第%d天来的。
+Born %d years ago%s. Came to us on day %d.	%d年前出生%s，第%d日入门。
  on this mountain	，就在这座山上
 Annals of the %s	%s的宗史
-Nobody is writing them yet. Open a seat for a chronicler under Missions, Posts. It needs a library.	还没人写。到「任务」的「职司」里给史官开个位子。得有藏经阁。
-Study goes %d%% faster in a sect that knows its own past.	知道自己从前的宗门，看书快%d%%。
+Nobody is writing them yet. Open a seat for a chronicler under Missions, Posts. It needs a library.	还没有人记录。先在「任务」的「职司」中设一位史官，并建有藏经阁。
+Study goes %d%% faster in a sect that knows its own past.	知道自己来历的宗门，读书速度+%d%%。
 Set down by %s	%s写的
 The family of %s	%s一家
-Touch a face to see the family from there. Grey faces are gone.	点一张脸，从他那儿看这家人。灰的脸已经不在了。
-There is only one of each. Rumours lead to some, rivals keep others, and a master smith may make one once in a lifetime. Each does something nothing else can.	每样只有一件。有些能跟着传闻找到，有些在别的门派手里，手艺到顶的炼器师一辈子也许能做出一件。每一件都能做别的东西做不到的事。
+Touch a face to see the family from there. Grey faces are gone.	点选一张面孔，从此人的角度看这个家族。灰色表示已经离世。
+There is only one of each. Rumours lead to some, rivals keep others, and a master smith may make one once in a lifetime. Each does something nothing else can.	每样都只有一件。有的可循传闻寻得，有的在别宗手里；绝顶的炼器师，一生或许能铸成一件。每一件都有独一无二的本事。
 Ours	咱们的
-None yet. The world is patient about these things.	还没有。这种事，天下从来不急。
+None yet. The world is patient about these things.	还没有。这种事急不来。
 Rumours	传闻
 In other hands	在别人手里
 Lost	失落
-There are %d more that nobody has spoken of in our lifetime.	还有%d件，咱们这辈子没听人说过。
- Old books hint at older things still, 先天至宝, for a sect that lasts long enough.	旧书里还提到更老的东西，先天至宝，留给撑得够久的宗门。
+There are %d more that nobody has spoken of in our lifetime.	另有%d件，这一辈子还没听人提起过。
+ Old books hint at older things still, 先天至宝, for a sect that lasts long enough.	古籍中还提到更古老的先天至宝，留给能够长存的宗门。
 Nobody can find it	没有人找得到
 With %s	在%s手中
 %s keeps it	%s收着
@@ -4250,58 +4250,58 @@ In an enemy's hands, still in the valley	在敌人手里，还没出山谷
 In our stores	在咱们库里
 Held by the %s	在%s手里
 Prize of the next Contest of Five Peaks	下一届五峰论剑的彩头
-The trail leads to %s, stop %d of %d. Warm for %d days	线索通到%s，第%d处，共%d处。还热着%d天
+The trail leads to %s, stop %d of %d. Warm for %d days	线索指向%s，第%d处，共%d处。%d日内有效
 Somewhere out there	在外头什么地方
 Gone from the world	世上没有了
 Show it on the map	在地图上看
 To buy it: %s	要买的话：%s
-%s challenges them for it, %d%%	让%s去挑战他们，%d%%
-If we lose, it costs up to 15 spirit stones and a bad wound. Win or lose, they will remember. They may also bring it here themselves, on a raid.	输了，最多赔15块灵石，加上一身重伤。输赢他们都会记着。他们打过来时，也可能自己把它带来。
+%s challenges them for it, %d%%	由%s前去挑战，胜率%d%%
+If we lose, it costs up to 15 spirit stones and a bad wound. Win or lose, they will remember. They may also bring it here themselves, on a raid.	若是落败，最多损失15块灵石，并受重伤。不论胜负，对方都会记住。对方来攻时，也可能将它带在身上。
 Open the armoury	打开兵器库
-%d attackers have fallen to it.	有%d个敌人倒在它底下。
-One attacker has fallen to it.	有一个敌人倒在它底下。
+%d attackers have fallen to it.	已有%d名敌人倒在它之下。
+One attacker has fallen to it.	已有一名敌人倒在它之下。
 %s, the spirit inside 器灵	%s，里头的灵
 It has chosen %s, and is %s.	它选了%s，%s。
 It has not chosen anyone yet.	它还没选人。
  Its power sleeps.	它的本事睡着。
-It loves %s. A happy, faithful keeper earns its trust; an unhappy one loses it.	它喜欢%s。主人高兴、忠心，它就信；主人难过，它就不信。
+It loves %s. A happy, faithful keeper earns its trust; an unhappy one loses it.	它喜欢%s。主人快活、忠诚，它便信任；主人郁郁寡欢，它便疏远。
 Put it into %s's hands	交到%s手里
 Sit down and talk with it	坐下来跟它说说话
 It has said enough for today	它今天说够了
 Bring an offering, %s	上供，%s
 This is version %s.	现在是%s 版。
-Asking GitHub...	正在问 GitHub……
+Asking GitHub...	正在连接 GitHub……
 Version %s is the newest.	%s 已是最新版本。
-Version %s is out. This is %s.	%s 版出来了，现在是%s。
+Version %s is out. This is %s.	新版本%s已发布，当前版本为%s。
 Downloading version %s	正在下载版本%s
 Version %s is ready to install.	版本%s 已可安装。
 Download, %d MB	下载，%d MB
-Downloading version %s, %d%%	正在下载版本%s，%d%%
+Downloading version %s, %d%%	正在下载%s版，%d%%
 You can close this and play on.	可以关掉这里继续玩。
 Stop	停止
-Your sect is saved first and stays as it is. Android asks before it installs, and the first time it also asks whether Cloudroot may install apps. After that, press Install again.	会先把宗门存好，什么都不变。安卓装之前会问一声，头一回还会问让不让云根装应用。答应以后，再点一次「安装」。
+Your sect is saved first and stays as it is. Android asks before it installs, and the first time it also asks whether Cloudroot may install apps. After that, press Install again.	更新前会先存档，宗门不受影响。安装前 Android 会请你确认；首次更新时，还会询问是否允许云根安装应用。允许之后，再点一次「安装」。
 Install	安装
 Check now	立即检查
 By itself	自己来
 Check once a day	每天检查一次
 Download too	并自动下载
-The check goes to GitHub and sends nothing about you or your sect. Downloads are large, so leave the second one off if you pay for data.	检查时会去 GitHub，不会发送你或宗门的任何东西。安装包很大，流量要花钱的话，把第二项关掉。
+The check goes to GitHub and sends nothing about you or your sect. Downloads are large, so leave the second one off if you pay for data.	检查更新时会连接 GitHub，不会发送与你或宗门有关的任何信息。安装包较大，若流量有限，请关闭第二项。
 What is new	更新了什么
-Version %s is out. See Updates in the Chronicle.	%s 版出来了，在「宗史」的更新里看。
-Version %s is ready to install. See Updates in the Chronicle.	%s 版可以装了，在「宗史」的更新里看。
-Could not reach GitHub. Is there a connection?	连不上 GitHub。有网络吗？
-GitHub did not answer as expected (%d). Try again later.	GitHub 答得不对（%d）。过会儿再试。
-The newest release has no build this game can use.	最新的版本里没有这个游戏能用的安装包。
+Version %s is out. See Updates in the Chronicle.	新版本%s已发布，详见「宗史」中的更新。
+Version %s is ready to install. See Updates in the Chronicle.	新版本%s可以安装，详见「宗史」中的更新。
+Could not reach GitHub. Is there a connection?	无法连接 GitHub，请检查网络。
+GitHub did not answer as expected (%d). Try again later.	GitHub 返回异常（%d），请稍后再试。
+The newest release has no build this game can use.	最新版本中没有适用的安装包。
 The download could not start.	下载开始不了。
-The download did not finish. It needs a connection and %d MB of storage.	没下载完。要有网络，还要%d MB 的空间。
-What arrived is not what was published, so it was thrown away. Try again.	收到的跟发布的不一样，扔掉了。再试一次。
-Android would not open the installer. The file is also on the releases page on GitHub.	安卓没打开安装程序。安装包在 GitHub 的发布页上也有。
-The game closed while loading this model. It is probably too big for this phone.	装这个模型的时候，游戏关掉了。它对这部手机来说大概太大。
+The download did not finish. It needs a connection and %d MB of storage.	下载未完成。需要网络连接，以及%d MB 存储空间。
+What arrived is not what was published, so it was thrown away. Try again.	下载的文件与发布的不一致，已删除。请重试。
+Android would not open the installer. The file is also on the releases page on GitHub.	无法打开安装程序。安装包也可在 GitHub 发布页下载。
+The game closed while loading this model. It is probably too big for this phone.	加载此模型时游戏意外退出。模型对这部手机来说可能过大。
 Choose a model	选择模型
-That is not a model file. Its name should end in .gguf.	这不是模型文件。名字应该以 .gguf 结尾。
+That is not a model file. Its name should end in .gguf.	这不是模型文件。文件名应以 .gguf 结尾。
 Could not write to storage.	无法写入存储。
-The copy did not finish. The phone may be out of storage.	没复制完。手机可能没地方了。
-This model could not be loaded. Try another file.	这个模型装不上，换个文件试试。
+The copy did not finish. The phone may be out of storage.	复制未完成，存储空间可能不足。
+This model could not be loaded. Try another file.	无法加载此模型，请换一个文件。
 {a} grumbles about a small chore. {b} teases.	{a}嘟囔一件小活。{b}逗趣。
 {a} remarks on the day. {b} answers drily.	{a}说起今天怎么样。{b}不冷不热地接一句。
 {a} invites {b} to sit for tea. {b} pretends to refuse.	{a}请{b}坐下喝茶。{b}装作不肯。
@@ -4387,27 +4387,27 @@ the beast	灵兽
 we are ahead	咱们占先
 they are ahead	他们占先
 nobody is ahead	谁也没占先
-They bow to us, and pay 3 spirit stones every four days while we are clearly stronger.	他们服了，只要咱们还明显比他们强，每四天付3块灵石。
-%s held here, for %d days more. Then they are sent home, and will not have enjoyed it.	%s扣在这儿，还有%d天。然后送回家，这几天不会好过。
+They bow to us, and pay 3 spirit stones every four days while we are clearly stronger.	对方俯首称臣。只要本宗实力明显占优，每四日进贡3块灵石。
+%s held here, for %d days more. Then they are sent home, and will not have enjoyed it.	%s被扣押在此，还剩%d日。期满后遣返，这段日子不会好过。
 Pay %d spirit stones for them	付%d 灵石赎他们
 At war, day %d	在打仗，第%d天
-%s. Whoever wins twice more than they lose can name terms, and so can whoever takes the other's gate.	%s。谁赢的比输的多两场，谁就能开条件；拿下对方山门的也行。
+%s. Whoever wins twice more than they lose can name terms, and so can whoever takes the other's gate.	%s。净胜两场者可以开出条件，攻下对方山门者亦然。
 Offer peace for %d spirit stones	付%d 灵石讲和
 March on their mountain	打到他们山上去
-Up to six go. The valley waits while they fight on the mountain, but not while they walk.	最多去六个人。在山上打的时候，山谷的时间停着；走路的时候不停。
-%s. Nobody will blame us for this war.	%s。这一仗，没人会怪咱们。
-We have no reason that others would accept. Their friends and everyone who does not hate them will like us 7 less, and our name for virtue suffers.	咱们说不出别人肯认的理由。他们的朋友，还有不恨他们的门派，跟咱们交情 -7，名声也坏了。
-With their old friends called in, they can put %d in our way.	把老朋友都叫来，他们能拿出%d来挡咱们。
- This party: %d. %s.	咱们这队：%d。%s。
-They have seen our %s, and may drill the answer to it.	他们见过咱们的%s，也许正练着怎么破。
-The last time we came by %s. They will be watching it.	上回咱们走的是%s，他们会盯着那儿。
-With us: two fighters each from the %s.	跟咱们一起的：每家两个人，来自%s。
+Up to six go. The valley waits while they fight on the mountain, but not while they walk.	最多出战六人。攻山时山谷中的时间暂停，赶路时不停。
+%s. Nobody will blame us for this war.	%s。这一战，没有人会怪罪本宗。
+We have no reason that others would accept. Their friends and everyone who does not hate them will like us 7 less, and our name for virtue suffers.	本宗师出无名。对方的盟友，以及所有不仇视对方的宗门，关系-7，名声也会受损。
+With their old friends called in, they can put %d in our way.	召集旧友之后，对方的战力可达%d。
+ This party: %d. %s.	本队战力：%d。%s。
+They have seen our %s, and may drill the answer to it.	对方见过本宗的%s，或许正在操练破解之法。
+The last time we came by %s. They will be watching it.	上次取道%s，对方会加以防备。
+With us: two fighters each from the %s.	同行助战：每宗两人，来自%s。
  and the 	和
 Who goes, %d of %d	谁去，%d/%d
 They choose	让他们自己选
 Provisions	干粮
-%d hours on the road. Which way up the mountain is decided at its foot, when the scouts have looked.	路上%d小时。走哪条路上山，到了山脚下，等探子看过再定。
-Attackers are a day away from our own valley.	他们离咱们山谷只有一天了。
+%d hours on the road. Which way up the mountain is decided at its foot, when the scouts have looked.	路上%d小时。抵达山脚、听过斥候回报之后，再决定从哪条路上山。
+Attackers are a day away from our own valley.	外敌距本宗山谷只有一日路程。
 March	进军
 Declare war and march	宣战，出发
 , well matched	，对上合适
@@ -4443,10 +4443,10 @@ find a treasure, %s	寻得宝物一件，%s
 gain a weapon, %s	得兵刃一件，%s
 gain a suit of armour, %s	得护甲一副，%s
 gain a treasure, %s	得宝物一件，%s
-%s loses %d%% health	%s失去%d%% 气血
-%s lose %d%% health	%s失去%d%% 气血
-the party loses %d%% health	队伍失去%d%% 气血
-both lose %d%% health	二人各失%d%% 气血
+%s loses %d%% health	%s气血-%d%%
+%s lose %d%% health	%s气血-%d%%
+the party loses %d%% health	全队气血-%d%%
+both lose %d%% health	二人气血各-%d%%
 Mortal tier	凡阶
 Yellow tier	黄阶
 Profound tier	玄阶
@@ -4507,28 +4507,28 @@ a core disciple	核心弟子
 an outer disciple	外门弟子
 %s are home from %s.	%s从%s回来了。
 %s is home from %s.	%s从%s回来了。
-%s are home from %s with %s for the stores.	%s从%s回来了，给库里带了%s。
-%s is home from %s with %s for the stores.	%s从%s回来了，给库里带了%s。
+%s are home from %s with %s for the stores.	%s自%s归来，为库房带回%s。
+%s is home from %s with %s for the stores.	%s自%s归来，为库房带回%s。
 %s sets out for %s.	%s动身去%s。
 %s set out for %s.	%s动身去%s。
 %s sets out for %s to defend it.	%s动身去守%s。
 %s set out for %s to defend it.	%s动身去守%s。
-%s sets out for %s to bring someone home.	%s动身去%s，接人回家。
-%s set out for %s to bring someone home.	%s动身去%s，接人回家。
-%s sets out for %s, washed and on time, for the gathering.	%s洗干净了，准时动身，去%s赴会。
-%s set out for %s, washed and on time, for the gathering.	%s洗干净了，准时动身，去%s赴会。
-%s would not come. %s is limping home bruised, and may try again.	%s不肯跟来。%s一身青紫，瘸着回来了，过些日子可以再去。
-%s would not come. %s are limping home bruised, and may try again.	%s不肯跟来。%s一身青紫，互相扶着回来了，过些日子可以再去。
+%s sets out for %s to bring someone home.	%s动身前往%s，接人回家。
+%s set out for %s to bring someone home.	%s动身前往%s，接人回家。
+%s sets out for %s, washed and on time, for the gathering.	%s收拾得整整齐齐，准时动身，前往%s赴会。
+%s set out for %s, washed and on time, for the gathering.	%s收拾得整整齐齐，准时动身，前往%s赴会。
+%s would not come. %s is limping home bruised, and may try again.	%s不肯同行。%s一身青紫，一瘸一拐地回来了，过些日子可以再去。
+%s would not come. %s are limping home bruised, and may try again.	%s不肯同行。%s一身青紫，互相搀扶着回来了，过些日子可以再去。
 %s, and it went badly	%s，没成
 %s, and it went well	%s，成了
-Their captain is down, by %s's hand. Their line comes apart.	他们的首领倒在%s手里，阵脚全乱了。
-The war is over: the %s has humbled the %s and taken %s.	仗打完了：%s压过了%s，拿下了%s。
-The gate is shut for another year. We took in %s. %s was last seen climbing towards the %s.	山门关了，明年再开。咱们收下了%s。最后有人看见%s往%s那边爬去了。
-The gate is shut for another year. We took in %s. %s was last seen climbing towards the %s, who are calling them a prodigy.	山门关了，明年再开。咱们收下了%s。最后有人看见%s往%s那边爬去了，那边都说来了个奇才。
-%s's inner demon has taken a shape: %s. %s	%s的心魔有了模样：%s。%s
-Something small and furious has eaten a sandal and fallen asleep in %s's hat.	有个又小又凶的东西吃掉了一只草鞋，在%s的斗笠里睡着了。
-Valley fever. Every night some of us fall ill. A mending pill cures one person.	山谷里闹起了热病。每夜都有人病倒。一枚疗伤丹治一个人。
-We have learned the %s. It was drawn on a cloth in the captain's sleeve.	咱们学会了%s。图就画在对面首领袖子里的一块布上。
+Their captain is down, by %s's hand. Their line comes apart.	敌方首领倒在%s手下，阵脚大乱。
+The war is over: the %s has humbled the %s and taken %s.	战事已了：%s压过%s，夺得%s。
+The gate is shut for another year. We took in %s. %s was last seen climbing towards the %s.	山门已闭，来年再开。本宗收下%s。最后有人看见%s往%s去了。
+The gate is shut for another year. We took in %s. %s was last seen climbing towards the %s, who are calling them a prodigy.	山门已闭，来年再开。本宗收下%s。最后有人看见%s往%s去了，那边都说来了个奇才。
+%s's inner demon has taken a shape: %s. %s	%s的心魔成形了：%s。%s
+Something small and furious has eaten a sandal and fallen asleep in %s's hat.	一只凶巴巴的小兽啃烂了一只草鞋，在%s的斗笠里睡着了。
+Valley fever. Every night some of us fall ill. A mending pill cures one person.	山谷里闹起热病，每夜都有弟子病倒。一枚疗伤丹可治愈一人。
+We have learned the %s. It was drawn on a cloth in the captain's sleeve.	本宗学会了%s。阵图就画在敌方首领袖中的一块布上。
 %s more things could be done here	在这儿还能做%s件事
 %s more thing could be done here	在这儿还能做%s件事
 %d spirit stone	%d 灵石
@@ -4540,14 +4540,14 @@ peak	圆满
 %s, peak	%s圆满
 %s because %s	%s，因为%s
 %s (on the way) because %s	%s（在路上），因为%s
-Beds for %d. The gate opens to everyone on the first of spring, in %d day.	有%d张床。立春那天山门对谁都开，还有%d天。
-%s: to %s, %d hours left	%s：去%s，还有%d小时
-%s: marching on %s, %d hours left	%s：正往%s打过去，还有%d小时
-%s: home from %s, %d hours left	%s：从%s回来，还有%d小时
-%s: waiting below %s, %d hours left	%s：在%s山下等着，还有%d小时
-%s: held by %s, %d hours left	%s：被%s扣着，还有%d小时
-%s: trapped at %s, %d hours left	%s：困在%s，还有%d小时
-%d tiles: %s You have %d timber, %d stone, %d spirit.	%d格：%s。现有%d 木材、%d 石料、%d 灵石。
+Beds for %d. The gate opens to everyone on the first of spring, in %d day.	床位%d张。立春之日山门大开，还有%d日。
+%s: to %s, %d hours left	%s：前往%s，还剩%d小时
+%s: marching on %s, %d hours left	%s：正在出征%s，还剩%d小时
+%s: home from %s, %d hours left	%s：自%s返回，还剩%d小时
+%s: waiting below %s, %d hours left	%s：在%s山下待命，还剩%d小时
+%s: held by %s, %d hours left	%s：被%s扣押，还剩%d小时
+%s: trapped at %s, %d hours left	%s：被困%s，还剩%d小时
+%d tiles: %s You have %d timber, %d stone, %d spirit.	%d格：%s。现有%d根木材、%d块石料、%d块灵石。
 "%s"	「%s」
 Strikes with %s	出手属%s
 guards with %s	护身属%s
@@ -4559,7 +4559,7 @@ Give it up to the %s, relations %+d	让给%s，关系%+d
 %d trial left today	今天还能考%d次
 %s, head of the house	%s，别院主事
 They say it is %s. %s	都说那是%s。%s
-%s and the Mist lynx looked at each other for a long time. The lynx left.	%s跟雾猞猁对看了很久。雾猞猁走了。
+%s and the Mist lynx looked at each other for a long time. The lynx left.	%s与雾猞猁对视良久。雾猞猁转身走了。
 %s is on the way home from the %s.	%s从%s往回走。
 %s are on the way home from the %s.	%s从%s往回走。
 it is a clear %s morning	%s天的早上，天气很好
@@ -4575,21 +4575,21 @@ The air burns	灵息如焚
 Nothing passes lightly	厚土镇行
 Every blade is awake	剑全醒了
 The water lies	水月惑人
-After every chamber everyone recovers 8% of their health.	每过一间，人人恢复 8% 气血。
-So do the guardians: they have 12% more of it.	守境妖灵也一样：气血多 12%。
-There is 2 less air, and whatever is found here is better.	灵息少 2，不过这里找到的东西都更好。
-Nobody can slip past a guardian.	谁也没法从守境妖灵旁边溜过去。
+After every chamber everyone recovers 8% of their health.	每过一间，全队恢复8%气血。
+So do the guardians: they have 12% more of it.	守境妖灵也一样：气血+12%。
+There is 2 less air, and whatever is found here is better.	灵息-2，但在此找到的东西更好。
+Nobody can slip past a guardian.	无人能从守境妖灵身旁溜过。
 Carved stones teach half as much again.	石刻教人的，多一半。
-Our people fight as if on a tiger marrow pill, and the guardians strike a fifth harder.	咱们的人打起来像吃了虎骨丹，守境妖灵出手也重五分之一。
-One sign in three shows the wrong chamber.	三个征兆里，有一个说的是假话。
-The heart offers a fourth gift.	秘境之心会多给一样东西，任你挑。
-Bamboo to the edge of sight, moving like water, with no wind to move it.	满眼都是竹子，动起来像水，却没有一丝风。
-A palace whose lamps were never put out.	这座宫里的灯，从来没人熄过。
-The floor is warm, then hot.	地面先是温的，后来是烫的。
-Fields under a stone sky, ploughed in straight lines by somebody long gone.	石头的天底下是一垄垄田，犁得笔直，犁田的人早就不在了。
-Ten thousand swords stand in the ground, and turn a little as you pass.	地上插着一万柄剑，你走过去，它们都微微转一转。
+Our people fight as if on a tiger marrow pill, and the guardians strike a fifth harder.	全队如同服下虎骨丹，守境妖灵的伤害也提高五分之一。
+One sign in three shows the wrong chamber.	三个征兆中，有一个是假的。
+The heart offers a fourth gift.	秘境之心多出第四样馈赠可选。
+Bamboo to the edge of sight, moving like water, with no wind to move it.	满目青竹，起伏如水，却没有一丝风。
+A palace whose lamps were never put out.	一座宫殿，灯火从未熄过。
+The floor is warm, then hot.	地面先是温热，后来烫脚。
+Fields under a stone sky, ploughed in straight lines by somebody long gone.	石穹之下田垄笔直，犁田的人早已不在。
+Ten thousand swords stand in the ground, and turn a little as you pass.	万剑插地，有人走过，剑身便微微一转。
 Black water with stars in it.	黑水里有星星。
-There are none above.	抬头看，天上一颗也没有。
+There are none above.	抬头望去，天上却一颗也没有。
 A guardian	守境妖灵
 Guardian	守境妖灵
 A sealed door	五行禁门
@@ -4601,25 +4601,25 @@ The heart mirror	照心镜
 A lingering soul	残魂
 The heart of the realm	秘境之心
 An empty chamber	空室
-Something large breathes in the dark, slowly, as if it had been doing so for a thousand years.	黑处有个很大的东西在喘气，慢慢的，像是已经这么喘了一千年。
+Something large breathes in the dark, slowly, as if it had been doing so for a thousand years.	暗处有庞然大物在缓缓呼吸，像是已经这样过了一千年。
 A formation of five elements bars the way.	一座五行禁制挡着路。
-Light runs along its lines and back again.	光顺着纹路跑过去，又跑回来。
+Light runs along its lines and back again.	光沿着纹路流过去，又流回来。
 Water that gives off its own light.	这水自己会发光。
 The air is easier here.	这儿喘气容易些。
-A wall of characters, cut by one hand over what must have been a lifetime.	满墙的字，一个人刻的，怕是刻了一辈子。
-Shelves, boxes, and a skeleton sitting very upright with a ledger on its knees.	架子，箱子，还有一具白骨坐得笔直，膝上摊着账本。
-Somebody planted this in rows.	这是有人一行一行种下的。
+A wall of characters, cut by one hand over what must have been a lifetime.	满墙文字出自一人之手，大概刻了一辈子。
+Shelves, boxes, and a skeleton sitting very upright with a ledger on its knees.	书架、木箱，还有一具端坐的白骨，膝上摊着账本。
+Somebody planted this in rows.	成行成列，是有人种下的。
 Nobody has weeded it since.	后来再没人除过草。
-A bronze mirror as tall as a door.	一面铜镜，跟门一样高。
-Whoever stands before it sees someone they know, and it is not a friend.	站到镜子前头，会看见一个认识的人，不是朋友。
-What is left of an old master sits by a cold stove, and is glad of the company.	一位老前辈只剩了这么点残魂，坐在冷炉子边上，有人来，很高兴。
-All the paths end here.	所有的路都到这里为止。
-Footprints in the dust, a broken box.	灰上有脚印，还有一只破箱子。
+A bronze mirror as tall as a door.	一面与门同高的铜镜。
+Whoever stands before it sees someone they know, and it is not a friend.	站到镜前，会看见一个熟人，却不是朋友。
+What is left of an old master sits by a cold stove, and is glad of the company.	一位前辈的残魂坐在冷炉旁，见有人来，很是高兴。
+All the paths end here.	所有的路，都到此为止。
+Footprints in the dust, a broken box.	尘土上有足迹，旁边是一只破箱子。
 Someone was here before us.	有人比咱们先来过。
 Take the treasure	拿走至宝
-One piece far better than anything else in here	一件宝物，比这里头别的都好得多
+One piece far better than anything else in here	一件宝物，胜过此间其余所有
 Take the scripture	拿走真经
-An art of the element of this realm, for our shelves	一门跟这儿同一行的功法，放进咱们的架子
+An art of the element of this realm, for our shelves	一门与此秘境五行相同的功法，收入藏经阁
 Send someone into the pool	派个人下灵池
 %s: Qi for this stage filled, Bone and Will +1	%s：这一境的灵气满了，根骨、心志 +1
 Take the seed of the realm	拿走秘境之种

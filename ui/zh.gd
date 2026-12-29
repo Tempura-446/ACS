@@ -136,7 +136,7 @@ static func _turned(rx: RegEx, s: String, how: Callable) -> String:
 
 static func _load() -> void:
 	var what := "(" + "|".join(COUNTED.keys()) + "|[\\x{4e00}-\\x{9fff}]{2,3}丹(?![\\x{4e00}-\\x{9fff}]))"
-	_said = RegEx.create_from_string("[+\\-%：；。！？（了是\\d]|器$|客$|谪仙$|^(得|失|这|人人|成|没|会|还|再|不|也)")
+	_said = RegEx.create_from_string("[+\\-%：；。！？（了是\\d]|器$|客$|谪仙$|^(得|失|获得|全宗|全队|这|人人|成|没|会|还|再|不|也)")
 	_comma = RegEx.create_from_string(", ?(?=[\\x{4e00}-\\x{9fff}])")
 	_pack = RegEx.create_from_string("(\\d) ?个(灰狼|雾猞)")
 	_herd = RegEx.create_from_string("(\\d) ?个(石野猪)")
