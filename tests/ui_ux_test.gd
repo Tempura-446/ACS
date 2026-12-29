@@ -176,6 +176,7 @@ class FakeValley extends Node2D:
 	var ghost := {}
 	var ghost_ok := true
 	var marks: Array = []
+	var marks_best: Array = []
 	var shake := 0.0
 	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
 
