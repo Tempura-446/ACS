@@ -25,6 +25,12 @@ static func body(a: String, t: float) -> Transform2D:
 			return Transform2D(sin(t * TAU) * 0.035, Vector2(sin(t * TAU) * 0.6, -1.6 * absf(sin(t * TAU))))
 	return Transform2D.IDENTITY
 
+## The sleeve from shoulder to hand. The cuff never falls behind the shoulder: an outline that crosses itself cannot be filled.
+static func sleeve_shape(sh: Vector2, hand: Vector2, ext: float, side: float) -> Array:
+	var far := absf(hand.x - sh.x)
+	var elbow := sh.lerp(hand, 0.55) + Vector2(0.0, 2.2 * (1.0 - ext))
+	return [sh + Vector2(0.0, -2.2), Vector2(sh.x + side * maxf(far - 1.0, 1.6), hand.y - 1.9), Vector2(sh.x + side * maxf(far - 2.2, 1.0), hand.y + 2.4), elbow + Vector2(0.0, 4.4), sh + Vector2(0.0, 2.6)]
+
 static func draw(ci: CanvasItem, a: String, t: float, tint := Color("e9e2d0")) -> void:
 	match a:
 		"fist":
@@ -45,14 +51,8 @@ static func draw(ci: CanvasItem, a: String, t: float, tint := Color("e9e2d0")) -
 				var ext: float = x[2]
 				var side: float = x[3]
 				var hand := sh.lerp(tgt, ext)
-				var elbow := sh.lerp(hand, 0.55) + Vector2(0.0, 2.2 * (1.0 - ext))
 				# Graceful draped Hanfu sleeve + contrasting cuff trim.
-				var top_a := sh + Vector2(0.0, -2.2)
-				var top_b := hand + Vector2(-side * 1.0, -1.9)
-				var bot_b := hand + Vector2(-side * 2.2, 2.4)
-				var drape := elbow + Vector2(0.0, 4.4)
-				var bot_a := sh + Vector2(0.0, 2.6)
-				Art.poly(ci, [top_a, top_b, bot_b, drape, bot_a], sleeve, INK, 1.1)
+				Art.poly(ci, sleeve_shape(sh, hand, ext, side), sleeve, INK, 1.1)
 				ci.draw_line(sh.lerp(hand, 0.78) + Vector2(0, -1.5), sh.lerp(hand, 0.78) + Vector2(0, 2.1), cuff, 2.6, true)
 				# Clenched fist with highlight.
 				ci.draw_circle(hand, 3.0, INK)

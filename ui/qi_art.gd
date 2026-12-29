@@ -32,6 +32,53 @@ static func _iso_ring(at: Vector2, r: float, segs: int, a0 := 0.0, a1 := TAU) ->
 		pts.append(at + Vector2.from_angle(a) * FLAT * r)
 	return pts
 
+## Many rings, or many filled ovals, go to the screen as one piece: one at a time they took 5 ms of every frame.
+static func _add_ring(segs: PackedVector2Array, at: Vector2, r: float, n: int) -> void:
+	var a := at + Vector2(r, 0)
+	for i in range(1, n + 1):
+		var b := at + Vector2.from_angle(i * TAU / n) * FLAT * r
+		segs.append(a)
+		segs.append(b)
+		a = b
+
+static func _add_oval(tris: PackedVector2Array, at: Vector2, r: Vector2) -> void:
+	var a := at + Vector2(r.x, 0)
+	for i in range(1, 21):
+		var b := at + Vector2.from_angle(i * TAU / 20) * r
+		tris.append(at)
+		tris.append(a)
+		tris.append(b)
+		a = b
+
+static func _fill(ci: CanvasItem, tris: PackedVector2Array, col: Color) -> void:
+	if tris.is_empty(): return
+	var idx := PackedInt32Array(range(tris.size()))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), idx, tris, PackedColorArray([col]))
+
+static func _lines_of(ci: CanvasItem, segs: PackedVector2Array, col: Color, w: float) -> void:
+	if segs.size() > 1: ci.draw_multiline(segs, col, w, true)
+
+## The marks at the doors, sorted by how they look: they only move when the land or the rooms do.
+static func _marks(doors: Array, dry: Array) -> Dictionary:
+	var m := {}
+	for k: String in ["pool", "pool_rich", "ring", "ring_rich", "cradle", "halo", "wide", "seal", "rim", "rim_shut", "cross", "cross_shut"]: m[k] = PackedVector2Array()
+	for d: Array in doors:
+		var p: Vector2 = d[0]
+		var end := "_rich" if d[1] else ""
+		_add_oval(m["pool" + end], p, Vector2(14.0, 7.0) if d[1] else Vector2(10.5, 5.2))
+		_add_ring(m["ring" + end], p, 11.5 if d[1] else 8.5, 20)
+		if d[2]: _add_ring(m.cradle, p, 16.5, 24)
+	for d: Array in dry:
+		var p: Vector2 = d[0]
+		var end := "_shut" if d[1] else ""
+		if d[1]:
+			_add_oval(m.halo, p, Vector2(18.5, 9.8))
+			_add_ring(m.wide, p, 17.5, 24)
+		_add_oval(m.seal, p, Vector2(12.5, 6.8))
+		_add_ring(m["rim" + end], p, 12.2, 20)
+		m["cross" + end].append_array(PackedVector2Array([p + Vector2(-5.2, -3.2), p + Vector2(5.2, 3.2), p + Vector2(5.2, -3.2), p + Vector2(-5.2, 3.2)]))
+	return m
+
 static func _sample_path(pts: PackedVector2Array, lens: PackedFloat32Array, dist: float) -> Vector2:
 	var n := pts.size()
 	if n == 0: return Vector2.ZERO
@@ -172,6 +219,7 @@ static func _work(g: Dictionary) -> Dictionary:
 		"ways": ways,
 		"dry": dry,
 		"doors": doors,
+		"marks": _marks(doors, dry),
 		"rushes": rushes,
 		"springs": spring_pts,
 		"ties": ties,
@@ -201,8 +249,12 @@ static func draw(ci: CanvasItem, g: Dictionary, t: float, sight: float) -> void:
 		ci.draw_multiline(segs, Color(c.lightened(0.50), (0.74 + i * 0.12) * s), 2.0 + i * 0.72, true)
 
 	# 2. Gliding luminous spirit comets (灵光游丝) flowing uniformly from springs to doorways
+	var view := (ci.get_global_transform_with_canvas().affine_inverse() * ci.get_viewport_rect()).grow(40.0)
 	var spacing := 135.0 if lean else 108.0
 	var speed := 68.0
+	var tails: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array(), PackedVector2Array()]
+	var tints: Array[PackedColorArray] = [PackedColorArray(), PackedColorArray(), PackedColorArray()]
+	var heads: Array = []
 	for wi in w.ways.size():
 		var way: Dictionary = w.ways[wi]
 		var pts: PackedVector2Array = way.pts
@@ -212,40 +264,52 @@ static func draw(ci: CanvasItem, g: Dictionary, t: float, sight: float) -> void:
 		var glow_col := HIGH.lerp(GOLD_QI, 0.45) if way.rich else HIGH
 		var dist := fposmod(t * speed + wi * 31.0, spacing)
 		while dist < total:
-			var head := _sample_path(pts, lens, dist)
-			var edge_fade := sin(clampf(dist / total, 0.0, 1.0) * PI)
-			var a := clampf(edge_fade * 2.6, 0.0, 1.0) * s
-			if a > 0.02:
-				if not lean and dist > 6.0:
-					# Tapered silk comet tail trailing behind along the curve
-					var t1 := _sample_path(pts, lens, maxf(0.0, dist - 9.0))
-					var t2 := _sample_path(pts, lens, maxf(0.0, dist - 19.0))
-					var t3 := _sample_path(pts, lens, maxf(0.0, dist - 29.0))
-					ci.draw_line(head, t1, Color(glow_col, 0.68 * a), 3.4, true)
-					ci.draw_line(t1, t2, Color(glow_col, 0.36 * a), 2.2, true)
-					ci.draw_line(t2, t3, Color(glow_col, 0.14 * a), 1.2, true)
-				ci.draw_circle(head, 5.2, Color(glow_col, 0.32 * a))
-				ci.draw_circle(head, 2.5, Color(head_col, 0.96 * a))
+			var here := dist
 			dist += spacing
+			var a := clampf(sin(here / total * PI) * 2.6, 0.0, 1.0) * s
+			if a <= 0.02: continue
+			var head := _sample_path(pts, lens, here)
+			if not view.has_point(head): continue
+			if not lean and here > 6.0:
+				# Tapered silk comet tail trailing behind along the curve
+				var from := head
+				for k in 3:
+					var to := _sample_path(pts, lens, maxf(0.0, here - [9.0, 19.0, 29.0][k]))
+					tails[k].append(from)
+					tails[k].append(to)
+					tints[k].append(Color(glow_col, [0.68, 0.36, 0.14][k] * a))
+					from = to
+			heads.append([head, Color(glow_col, 0.32 * a), Color(head_col, 0.96 * a)])
+	for k in 3:
+		if tails[k]: ci.draw_multiline_colors(tails[k], tints[k], [3.4, 2.2, 1.2][k], true)
+	for x: Array in heads:
+		ci.draw_circle(x[0], 5.2, x[1])
+		ci.draw_circle(x[0], 2.5, x[2])
 
 	# 3. Isometric Mountain Spirit Springs (灵泉出山) with Daoist lotus petals & ripples
+	var pools := PackedVector2Array()
+	var eyes := PackedVector2Array()
+	var petals := PackedVector2Array()
+	var ripples: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+	var seen: Array[Vector2] = []
 	for p: Vector2 in w.springs:
-		Art.oval(ci, p, Vector2(24.0, 12.0), Color(HIGH, 0.22 * s * pulse))
-		Art.oval(ci, p, Vector2(12.0, 6.0), Color(GOLD_QI, 0.30 * s * pulse))
+		if not view.has_point(p): continue
+		seen.append(p)
+		_add_oval(pools, p, Vector2(24.0, 12.0))
+		_add_oval(eyes, p, Vector2(12.0, 6.0))
 		# Expanding isometric spring ripple rings flat on the ground
-		for k in 2:
-			var u := fposmod(t * 0.55 + k * 0.5, 1.0)
-			var rr := 6.0 + u * 24.0
-			ci.draw_polyline(_iso_ring(p, rr, 24), Color(HIGH.lightened(0.25), (1.0 - u) * 0.78 * s), 1.8, true)
+		for k in 2: _add_ring(ripples[k], p, 6.0 + fposmod(t * 0.55 + k * 0.5, 1.0) * 24.0, 24)
 		# Rotating 6-petal isometric Daoist lotus seal around the spring eye
-		if not lean:
-			var spin := t * 0.65
-			for i in 6:
-				var ang := i * TAU / 6.0 + spin
-				var tip := p + Vector2.from_angle(ang) * FLAT * 14.5
-				var l_p := p + Vector2.from_angle(ang - 0.28) * FLAT * 7.5
-				var r_p := p + Vector2.from_angle(ang + 0.28) * FLAT * 7.5
-				ci.draw_polyline(PackedVector2Array([l_p, tip, r_p]), Color(GOLD_QI, 0.68 * s), 1.3, true)
+		if lean: continue
+		for i in 6:
+			var ang := i * TAU / 6.0 + t * 0.65
+			var tip := p + Vector2.from_angle(ang) * FLAT * 14.5
+			petals.append_array(PackedVector2Array([p + Vector2.from_angle(ang - 0.28) * FLAT * 7.5, tip, tip, p + Vector2.from_angle(ang + 0.28) * FLAT * 7.5]))
+	_fill(ci, pools, Color(HIGH, 0.22 * s * pulse))
+	_fill(ci, eyes, Color(GOLD_QI, 0.30 * s * pulse))
+	for k in 2: _lines_of(ci, ripples[k], Color(HIGH.lightened(0.25), (1.0 - fposmod(t * 0.55 + k * 0.5, 1.0)) * 0.78 * s), 1.8)
+	_lines_of(ci, petals, Color(GOLD_QI, 0.68 * s), 1.3)
+	for p in seen:
 		# Luminous spring pearl core & subtle rising vapor shimmer
 		ci.draw_circle(p, 4.4, Color(HIGH, 0.55 * s))
 		ci.draw_circle(p, 2.4, Color("f6fff9", 0.96 * s))
@@ -254,20 +318,17 @@ static func draw(ci: CanvasItem, g: Dictionary, t: float, sight: float) -> void:
 			ci.draw_circle(p + Vector2(sin(t * 2.0 + p.y) * 2.2, -5.0 - wu * 18.0), 2.0 + wu * 2.4, Color(HIGH.lightened(0.4), sin(wu * PI) * 0.34 * s))
 
 	# 4. Nourished & Sheltered Doorway Pools (得气 / 藏风聚气)
+	var m: Dictionary = w.marks
+	var rich_col := HIGH.lerp(GOLD_QI, 0.42)
+	_fill(ci, m.pool, Color(HIGH, 0.26 * s * pulse))
+	_fill(ci, m.pool_rich, Color(rich_col, 0.26 * s * pulse))
+	_lines_of(ci, m.ring, Color(HIGH.lightened(0.25), 0.72 * s), 1.5)
+	_lines_of(ci, m.ring_rich, Color(rich_col.lightened(0.25), 0.72 * s), 1.5)
+	# Embracing golden-jade double ring signifying sheltered Qi pocket (藏风聚气)
+	_lines_of(ci, m.cradle, Color(GOLD_QI, 0.78 * s * pulse), 1.7)
 	for d: Array in w.doors:
-		var p: Vector2 = d[0]
-		var rich: bool = d[1]
-		var shelt: bool = d[2]
-		var dc := HIGH.lerp(GOLD_QI, 0.42) if rich else HIGH
-		Art.oval(ci, p, Vector2(14.0 if rich else 10.5, 7.0 if rich else 5.2), Color(dc, 0.26 * s * pulse))
-		ci.draw_polyline(_iso_ring(p, 11.5 if rich else 8.5, 20), Color(dc.lightened(0.25), 0.72 * s), 1.5, true)
-		if shelt:
-			# Embracing golden-jade double ring signifying sheltered Qi pocket (藏风聚气)
-			ci.draw_polyline(_iso_ring(p, 16.5, 24), Color(GOLD_QI, 0.78 * s * pulse), 1.7, true)
-			for ci_i in 4:
-				var ca := ci_i * PI * 0.5 + t * 0.4
-				var cp := p + Vector2.from_angle(ca) * FLAT * 16.5
-				ci.draw_circle(cp, 1.8, Color(GOLD_QI, 0.92 * s))
+		if not d[2] or not view.has_point(d[0]): continue
+		for i in 4: ci.draw_circle(d[0] + Vector2.from_angle(i * PI * 0.5 + t * 0.4) * FLAT * 16.5, 1.8, Color(GOLD_QI, 0.92 * s))
 
 	# 5. Road-Rush Sha Warnings (路冲煞): bold dark-haloed crimson-amber chevrons streaming down straight streets
 	for rs: Array in w.rushes:
@@ -318,15 +379,12 @@ static func draw(ci: CanvasItem, g: Dictionary, t: float, sight: float) -> void:
 			ci.draw_line(apex + Vector2(4.5, -4.5), apex + Vector2(-4.5, 4.5), Color(col.lightened(0.25), 0.82 * s), 1.8, true)
 
 	# 7. Dry / Obstructed Door Seals (断气 / 开门见墙)
-	for dr: Array in w.dry:
-		var p: Vector2 = dr[0]
-		var blocked: bool = dr[1]
-		var rim_col := DRY.lerp(SHA, 0.45) if blocked else DRY
-		if blocked:
-			# Wider warning ring so obstructed-by-wall doors still peek cleanly around wall bases
-			Art.oval(ci, p, Vector2(18.5, 9.8), Color(SHA, 0.22 * s * pulse))
-			ci.draw_polyline(_iso_ring(p, 17.5, 24), Color(rim_col, 0.72 * s), 1.6, true)
-		Art.oval(ci, p, Vector2(12.5, 6.8), Color(0.08, 0.08, 0.11, 0.72 * s))
-		ci.draw_polyline(_iso_ring(p, 12.2, 20), Color(rim_col, 0.82 * s), 1.5, true)
-		ci.draw_line(p + Vector2(-5.2, -3.2), p + Vector2(5.2, 3.2), Color(rim_col.lightened(0.18), 0.96 * s), 2.3, true)
-		ci.draw_line(p + Vector2(5.2, -3.2), p + Vector2(-5.2, 3.2), Color(rim_col.lightened(0.18), 0.96 * s), 2.3, true)
+	var shut := DRY.lerp(SHA, 0.45)
+	# Wider warning ring so obstructed-by-wall doors still peek cleanly around wall bases
+	_fill(ci, m.halo, Color(SHA, 0.22 * s * pulse))
+	_lines_of(ci, m.wide, Color(shut, 0.72 * s), 1.6)
+	_fill(ci, m.seal, Color(0.08, 0.08, 0.11, 0.72 * s))
+	_lines_of(ci, m.rim, Color(DRY, 0.82 * s), 1.5)
+	_lines_of(ci, m.rim_shut, Color(shut, 0.82 * s), 1.5)
+	_lines_of(ci, m.cross, Color(DRY.lightened(0.18), 0.96 * s), 2.3)
+	_lines_of(ci, m.cross_shut, Color(shut.lightened(0.18), 0.96 * s), 2.3)

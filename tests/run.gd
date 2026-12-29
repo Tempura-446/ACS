@@ -13149,6 +13149,30 @@ func test_qi_runs() -> void:
 				was = QiFlow.at(g, p)
 		ok(reached > g.rooms.size() / 2, "most houses have some")
 
+func test_qi_marks() -> void:
+	var g := fort(3, false)
+	QiArt._lines = {}
+	var w := QiArt._work(g)
+	var m: Dictionary = w.marks
+	var rich: int = w.doors.filter(func(d: Array) -> bool: return d[1]).size()
+	var shut: int = w.dry.filter(func(d: Array) -> bool: return d[1]).size()
+	ok(not w.doors.is_empty() or not w.dry.is_empty(), "there are doors to mark")
+	ok(m.pool_rich.size() == rich * 60 and m.pool.size() == (w.doors.size() - rich) * 60, "every door with Qi has its pool")
+	ok(m.seal.size() == w.dry.size() * 60 and m.halo.size() == shut * 60, "every door without has its seal")
+	ok(m.cross.size() + m.cross_shut.size() == w.dry.size() * 4, "and its cross")
+	for r: Dictionary in g.rooms: r.done = false
+	w = QiArt._work(g)
+	ok(w.marks.seal.is_empty() and w.marks.pool.is_empty(), "no marks at houses that do not stand yet")
+
+func test_sleeves_can_be_filled() -> void:
+	var bad := 0
+	for i in 401:
+		for side: float in [1.0, -1.0]:
+			var ext := i / 400.0
+			var sh := Vector2(7.0 * side, -27.0)
+			if Geometry2D.triangulate_polygon(PackedVector2Array(LifeArt.sleeve_shape(sh, sh.lerp(Vector2(25.0 * side, -29.0), ext), ext, side))).is_empty(): bad += 1
+	ok(bad == 0, "a sleeve at every length of the punch (%d bad)" % bad)
+
 func test_qi_is_led() -> void:
 	# Open ground some way below a spring, wherever this valley has it.
 	var g := {}
