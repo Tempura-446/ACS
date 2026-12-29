@@ -12408,9 +12408,14 @@ func test_slope_good_for() -> void:
 	var hall := {"id": -2, "type": "hall", "mat": "timber", "x": c.x, "y": c.y - 7}
 	var shed := hall.merged({"type": "treasury"}, true)
 	var was: int = FengShui.score(g, hall).score
+	var before := QiFlow.at(g, Roads.door(hall))
 	var shed_was: int = FengShui.score(g, shed).score
 	_shape(g, "raise", Vector2i(-6, -11), Vector2i(8, -1))
-	eq(FengShui.score(g, hall).score, was + Slope.LIFT, "a meditation hall gains by height")
+	# Qi pays for the climb, so the door may drop below "some Qi" (4). Height itself is worth what it was.
+	var now := FengShui.score(g, hall)
+	eq(now.why.filter(func(w: Array) -> bool: return w[0].begins_with("High up")).map(func(w: Array) -> int: return w[1]), [Slope.LIFT], "a meditation hall gains by height")
+	ok(now.score > was, "and is better off for it, climb and all (%d, before %d)" % [now.score, was])
+	eq(roundi((before - QiFlow.at(g, Roads.door(hall))) * QiFlow.FULL), QiFlow.CLIMB, "the climb uses up its share of the Qi")
 	eq(FengShui.score(g, shed).score, shed_was, "a treasury does not")
 	var low := {"id": -2, "type": "treasury", "mat": "timber", "x": c.x, "y": c.y}
 	ok(FengShui.score(g, low).why.any(func(w: Array) -> bool: return w[1] == Slope.BACKED), "a terrace wall is a mountain at one's back")
