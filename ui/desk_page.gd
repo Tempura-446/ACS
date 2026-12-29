@@ -185,6 +185,7 @@ func teach(id: String) -> void:
 
 func _go(id: String, where: String) -> void:
 	match where:
+		"campaign": h.campaign.show()
 		"world":
 			h._site = -1
 			h.show_world()

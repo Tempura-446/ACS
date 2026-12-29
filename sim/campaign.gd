@@ -152,6 +152,7 @@ static func problem(g: Dictionary, id: String) -> String:
 	var no := barred(g, id)
 	if no: return no
 	if g.enemies or War.on(g): return "There is fighting already"
+	if Roam.here(g): return "You are on a journey of your own"
 	var n := going(g).size()
 	if n < LEAST: return "An army is at least %d people" % LEAST
 	if g.disciples.size() - n < HOME: return "At least %d must stay home" % HOME
@@ -257,6 +258,7 @@ static func act_problem(g: Dictionary, what: String, team := -1) -> String:
 	var c := now(g)
 	if not camped(g): return "Not now"
 	if War.on(g) or g.event: return "Not now"
+	if Roam.here(g): return "You are on a journey of your own"
 	if c.busy and what not in ["home", "food"]: return "They are still busy"
 	match what:
 		"scout": if LOOK.all(func(k: String) -> bool: return c.seen.has(k)): return "There is nothing more to find out"
@@ -758,7 +760,9 @@ static func due(st: Dictionary) -> int: return 3 if not st.has("branch") else (8
 ## Whoever is strong and hates us may come with everyone.
 static func daily(g: Dictionary) -> void:
 	if not g.has("host"): return
-	for id: String in g.sects: if g.sects[id].has("branch") and not War.bowed(g, id): loosen(g.sects[id])
+	for id: String in g.sects: if g.sects[id].has("branch") and not War.bowed(g, id):
+		loosen(g.sects[id])
+		Sim.say(g, "The %s has taken our board down. It is no branch of ours any more." % name_of(id), "bad")
 	if now(g) or g.hard == 0 or g.goal < 10 or g.time < g.host.next or g.time < 45 * Data.DAY or g.disciples.size() < NEED + 2 or _busy(g) or g.raid_warned or War.marching(g): return
 	_ours(g, func() -> void:
 		var id := War.foe(g)
@@ -810,7 +814,7 @@ static func answer_problem(g: Dictionary, k: String) -> String:
 	var c := now(g)
 	if not theirs(g) or c.stage != "camp": return "Not now"
 	if c.busy: return "They are still busy"
-	if g.enemies or g.event: return "There is fighting already"
+	if g.enemies or g.event or Roam.here(g): return "There is fighting already"
 	match k:
 		"burn":
 			if c.asked.has("burn") and g.time - c.asked.burn < Data.DAY: return "They are awake now. Tomorrow night"
@@ -843,7 +847,7 @@ static func give_way(g: Dictionary) -> bool:
 	return true
 
 static func _besieged(g: Dictionary, c: Dictionary) -> void:
-	if War.on(g): return
+	if War.on(g) or Roam.here(g): return
 	if War.foe(g) != c.foe or not g.sects.has(c.foe):
 		g.host.now = {}
 		return

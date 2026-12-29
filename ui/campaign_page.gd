@@ -163,7 +163,7 @@ func _camp() -> void:
 		h.body.add_child(h.btn("Call them back", _home))
 		return
 	h.hint("camp", "Green flags are ours, red ones still theirs. What you find out and what you take makes the storm easier, and every day costs rice.")
-	h.body.add_child(_meter("Their strength", "%d%%" % roundi(c.force * 100), func() -> float: return c.force, Look.tone("bad")))
+	h.body.add_child(_meter("Strength left to them", "%d%%" % roundi(c.force * 100), func() -> float: return c.force, Look.tone("bad")))
 	h.body.add_child(_meter("Their gate", "%d%%" % roundi(c.gate * 100), func() -> float: return c.gate, Look.GOLD))
 	h.body.add_child(_meter("Their great formation", "%d%%" % roundi(c.ward * 100), func() -> float: return c.ward, Look.MALACHITE))
 	h.body.add_child(h.live(h.lab("", 17, Look.TEXT, true), "text", func() -> String: return "Rice for %s days. Day %d below the wall." % [snappedf(Campaign.hungry(g), 0.1), int((g.time - c.since) / Data.DAY) + 1] if Campaign.ours(g) else ""))
@@ -242,7 +242,7 @@ func _below() -> void:
 	h.hint("below", "They stay about a week and storm the wall more than once. Throw them back, or make their nights so bad that they leave by themselves. If they get in twice, they name the terms.")
 	if c.stage == "road": h.body.add_child(h.live(h.lab("", 18, Look.tone("bad"), true), "text", func() -> String: return "They will be here in %d hours." % maxi(0, ceili((c.at - g.time) / float(Data.HOUR)))))
 	else:
-		h.body.add_child(_meter("Their strength", "%d%%" % roundi(c.force * 100), func() -> float: return c.force, Look.tone("bad")))
+		h.body.add_child(_meter("Strength left to them", "%d%%" % roundi(c.force * 100), func() -> float: return c.force, Look.tone("bad")))
 		h.body.add_child(h.live(h.lab("", 17), "text", func() -> String: return "They have food for %d days more. Below %d%% of their strength they go home." % [maxi(0, ceili((c.until - g.time) / float(Data.DAY))), 35]))
 		h.body.add_child(h.lab("Thrown back from the wall: %d. Broken in: %d." % [c.beat, c.lost], 16, Look.MUTED))
 	h.body.add_child(h.section("What we can do"))

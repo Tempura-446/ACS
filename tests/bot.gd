@@ -427,6 +427,7 @@ func _manage(g: Dictionary, built: int) -> int:
 	for id: String in hosts:
 		for what: String in ["ally", "pact"]: Sects.act(g, id, what)
 	if g.stock.spirit > 40: Sects.act(g, "reed", "gift")
+	_host(g)
 	_wage(g)
 	_fires(g)
 	if Furnace.lit(g): return built
@@ -464,6 +465,22 @@ func _dark(g: Dictionary) -> void:
 		Demonic.ask(g, names[0].id)
 		var by := Demonic.watcher(g, names[0].id)
 		if by and g.dark.watch.is_empty(): Demonic.watch(g, names[0].id, by.id)
+
+## An army once a sect is large enough, and the week below somebody's wall, on either side of it.
+func _host(g: Dictionary) -> void:
+	var c := Campaign.now(g)
+	if Campaign.theirs(g): for k: String in Campaign.RAID: Campaign.answer(g, k)
+	if Campaign.camped(g) and not War.on(g) and c.teams:
+		if Campaign.hungry(g) < 2: Campaign.act(g, "food")
+		var who: Array = Campaign.trip(g).party
+		var well: float = who.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp / Person.max_hp(d), 0.0) / maxf(1, who.size())
+		if well > 0.7 and c.seen.size() > 1 and not c.busy: Campaign.act(g, "storm" if int(g.time / Data.DAY) % 2 else "dark")
+		for k: String in ["scout", "spring", "road", "tower"]: Campaign.act(g, k, c.teams[int(g.time) / 40 % c.teams.size()].id)
+	if c or g.disciples.size() < 24 or g.raid_warned or g.next_raid - g.time < 3 * Data.DAY or OS.has_environment("PEACE"): return
+	for id: String in g.sects:
+		if War.cause(g, id) == "" and War.foe(g) != id or Campaign.barred(g, id): continue
+		Campaign.levy(g, g.disciples.size() / 2)
+		if Campaign.balance(g, War.party(g, Campaign.going(g)), {"foe": id}) > 0.7 and Campaign.march(g, id): return
 
 ## War when there is a reason for it and it looks winnable, never the day before a raid.
 func _wage(g: Dictionary) -> void:

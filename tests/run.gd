@@ -14476,7 +14476,7 @@ func test_campaign_army() -> void:
 	ok(Campaign.now(g).is_empty() and t.stage == "back", "they can be called home")
 	ok(t.loot.get("rice", 0) > 50, "and bring the rice back")
 	calmly(g, int(t.at - g.time) + 25)
-	ok(g.region.trips.is_empty() and g.disciples.size() == was.size(), "all of them come in at the gate: %s, %d of %d" % [g.region.trips.map(func(x: Dictionary) -> Array: return [x.stage, x.at - g.time, x.aim]), g.disciples.size(), was.size()])
+	ok(not g.region.trips.any(func(x: Dictionary) -> bool: return x.get("host", false)) and heads(g) == was, "all of them come in at the gate")
 
 func test_campaign_camp() -> void:
 	var g := camping()
@@ -14772,3 +14772,7 @@ func test_campaign_in_chinese() -> void:
 	for l: Dictionary in g.log: said.append(l.text)
 	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
 	Zh.turn(false)
+
+func test_campaign_lessons_lead_somewhere() -> void:
+	var desk := FileAccess.get_file_as_string("res://ui/desk_page.gd").get_slice("func _go(", 1)
+	for id: String in ["host", "below"]: ok(desk.contains("\"%s\":" % Steward.LESSONS[id][2]), "a lesson shows the way: " + id)
