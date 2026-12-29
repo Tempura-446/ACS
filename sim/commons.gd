@@ -225,6 +225,9 @@ static func _over(g: Dictionary) -> void:
 
 static func celebrate(g: Dictionary, what: String) -> void: if g.has("commons") and what in FEASTS: g.commons.feast = today(g)
 
+## Something to celebrate that no calendar knows: tonight, or tomorrow when the lamps are out already.
+static func rejoice(g: Dictionary) -> void: if g.has("commons"): g.commons.feast = today(g) + (0 if Brain.hour(g) < DUSK + 1 else 1)
+
 static func feast(g: Dictionary) -> bool: return home(g) and g.commons.feast == today(g) and not g.enemies
 
 ## How bright the lanterns are, from 0 to 1.

@@ -28,6 +28,7 @@ var casting := {}  ## {id, k}: someone is about to cast a spell, and the next ta
 var waiting := false  ## the days run fast until something comes up
 var _wait_for := {}
 var court_rect := Rect2i()  ## the court a finger is drawing
+var posing := false  ## a picture is being made: the view belongs to whoever paints it
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
@@ -251,6 +252,7 @@ func _process(dt: float) -> void:
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(dt, running)
+	if posing: return
 	sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt, playing)
 	if playing: _dome_sound()
 	if not _touch.is_empty() or g.enemies.is_empty(): _follow = -1.0
@@ -287,6 +289,7 @@ func world_at(screen: Vector2) -> Vector2:
 	return Art.ground_at(canvas_at(screen)) * Art.T
 
 func _input(e: InputEvent) -> void:
+	if posing: return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			if not playing or hud.covers(e.position): return

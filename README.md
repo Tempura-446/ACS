@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.9.0`)
+## Latest Release (`v2.0.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.9.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.9.0/Cloudroot-1.9.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.9.0/Cloudroot-1.9.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-2.0.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.0.0/Cloudroot-2.0.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.0.0/Cloudroot-2.0.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v2.0.0, the immortal mountain 仙山**: a sect grows from a camp under the trees to the immortal mountain in five forms. Each wants more people and some of the things on its list, and which of them is up to you. Pennants, clouds, cranes and floating rocks show how far it has come. Ground plans are laid around the huts you already have, a hint under the goal says what to do next, and the whole mountain can be kept as a picture. Building no longer makes the picture stop.
 - **v1.9.0, a lived-in mountain 人间烟火**: people use what you lay out. At dawn the gong calls them to practise together on the square, in the evening they sit by the water, and on feast days the whole sect is out under the lanterns. Visitors walk up to see your sights and talk about them at home. Five great works, each raised in three stages: a bell tower, a pagoda of lamps, a pool that holds the moon, a sword wall and a garden of four seasons. Elders ride their own beasts.
 - **v1.8.0, feng shui of the whole mountain 风水大局**: Qi rises where a ley line leaves the rock and runs to your doors, along ways and water, round walls and houses. Tap the eye to see its course. Good doors, sheltered places and courts that feed each other lift everyone inside; the great formation gains from pillars in the flow. A page says what is wrong and how to put it right.
 - **v1.7.1, the Chinese written anew 中文重写**: All of the Chinese has been written again from the beginning, the way a cultivation game made in China would say it. Effects use the set phrases of the genre, events and lore are spare and dry, and every name means the same thing everywhere.

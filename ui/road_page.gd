@@ -56,6 +56,7 @@ func _body() -> void:
 	if loose:
 		var tiles := 0
 		for r: Dictionary in loose: tiles += Roads.path_for(g, r).size()
+		if loose.any(func(r: Dictionary) -> bool: return Roads.path_for(g, r).is_empty()): h.body.add_child(h.lab("Some lie more than %d steps from any way. Pave the main way first, or lead a path closer by hand." % Roads.FAR, 16, Look.tone("bad")))
 		if tiles: _work("Join them up", "A gravel path from each door to the nearest way.", tiles, "gravel", func() -> bool:
 			var some := false
 			for r: Dictionary in loose: some = Roads.join(g, r) or some

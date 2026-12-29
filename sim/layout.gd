@@ -1,5 +1,5 @@
 class_name Layout
-## A sect that is laid out 宗门规制. The master chooses one of a few plans, and it lies on the ground as faint outlines: a gate, a
+## A sect that is laid out 宗门布局图. The master chooses one of a few plans, and it lies on the ground as faint outlines: a gate, a
 ## way, a square, the great hall at the end of it, and wings that answer each other. Buildings put up on their outline, ways that are
 ## paved and walls that close a court make order, and order is worth something. A sect without a plan loses nothing.
 ##
@@ -85,12 +85,15 @@ const PLANS := {
 }
 
 ## What order is worth, step by step. The first step costs nothing and gives nothing.
-const STEPS := [[0, "Grown as it came", "随地而建"], [25, "Laid out", "初具规制"], [50, "In good order", "井然有序"], [72, "A great sect's grounds", "大派气象"], [90, "Seen from the clouds", "云上可观"]]
+const STEPS := [[0, "Grown as it came", "随地而建"], [25, "Laid out", "初具规模"], [50, "In good order", "井然有序"], [72, "A great sect's grounds", "大派气象"], [90, "Seen from the clouds", "云上可观"]]
 const LUCK := [0, 2, 4, 7, 10]  ## feng shui for whatever stands in the plan
 const JOY := [0, 1, 2, 3, 5]
 const DRAW := [0.0, 0.2, 0.4, 0.7, 1.0]  ## more people at the gate
 const NAME := [0, 2, 4, 6, 10]  ## fame, once for each step
 const FIELD := ["field", "garden"]
+const OWN_WAY := 9.0
+const NEAR := 0.012  ## what a step away from where we live takes off the worth of a place for the whole plan
+const CLOSE := 6.0  ## so many steps make no difference: good ground is worth them
 
 ## The master's own design: no outlines at all. What was built is looked at as it stands.
 const OWN := {"name": "Our own design", "han": "自成一格", "text": "Build wherever you please. No lines on the ground, and order is seen in what you make of it: halls in line, wings that match, paved doorsteps, walls and lamps."}
@@ -110,7 +113,7 @@ static func choose(g: Dictionary, kind: String) -> void:
 	var at: Vector2i = World.center(g) if kind == "own" else seat(g, kind)[0]
 	g.layout = {"kind": kind, "x": at.x, "y": at.y, "since": g.time, "moving": false}
 	reckon(g)
-	Sim.say(g, "The plan of the sect is drawn 宗门规制: %s." % info(kind).name.to_lower(), "good")
+	Sim.say(g, "The plan of the sect is drawn 宗门布局图: %s." % info(kind).name.to_lower(), "good")
 
 static func give_up(g: Dictionary) -> void:
 	g.layout = {}
@@ -125,24 +128,31 @@ static func filled(g: Dictionary, s: Dictionary) -> Dictionary:
 	for r: Dictionary in g.rooms: if r.x == s.x and r.y == s.y and _size(r.type) == _size(s.type): return r
 	return {}
 
+## The middle of what stands already, or `or_` while next to nothing does. A sect grows outward from its beds: nobody walks forty steps
+## from bed to work gladly.
+static func heart(g: Dictionary, or_: Vector2i) -> Vector2i:
+	if g.rooms.size() < 3: return or_
+	var all := Vector2.ZERO
+	for r: Dictionary in g.rooms: all += Vector2(World.room_rect(r).get_center())
+	return Vector2i((all / g.rooms.size()).round())
+
 ## Outlines nobody has built on, and which nothing stands in the way of.
 static func empty(g: Dictionary, but := -1) -> Array:
 	return outlines(g, g.layout.kind, mid(g)).filter(func(s: Dictionary) -> bool: return World.place_problem(g, s.type, s.x, s.y, but) == "") if drawn(g) else []
 
-## Where the plan would have this building: its own outline first, then one as large that was meant for something else.
+## Where the plan would have this building: near what stands already. Its own outline is worth a walk of OWN_WAY steps more than one as
+## large that was meant for something else.
 static func spot(g: Dictionary, type: String, but := -1) -> Vector2i:
-	var free := empty(g, but)
-	for same: bool in [true, false]:
-		var best := Vector2i(-1, -1)
-		var far := INF
-		for s: Dictionary in free:
-			if (s.type != type) if same else (_size(s.type) != _size(type) or s.type in FIELD or type in FIELD): continue
-			var d := Vector2(s.x - g.layout.x, s.y - g.layout.y).length()
-			if d < far:
-				far = d
-				best = Vector2i(s.x, s.y)
-		if best.x >= 0: return best
-	return Vector2i(-1, -1)
+	var c := heart(g, mid(g))
+	var best := Vector2i(-1, -1)
+	var top := INF
+	for s: Dictionary in empty(g, but):
+		if s.type != type and (_size(s.type) != _size(type) or s.type in FIELD or type in FIELD): continue
+		var far := Vector2(s.x - c.x, s.y - c.y).length() + (0.0 if s.type == type else OWN_WAY)
+		if far < top:
+			top = far
+			best = Vector2i(s.x, s.y)
+	return best
 
 ## The outline a building carried by hand should fall into, if one is near.
 static func snap(g: Dictionary, type: String, at: Vector2i) -> Vector2i:
@@ -424,7 +434,7 @@ static func sound(g: Dictionary, s: Dictionary) -> bool:
 ## The best middle for a plan, and how much of it would lie on good ground there: [at, 0..1]. The great hall and the way up to
 ## it count most: a way that ends in a river leads nowhere. Where a great hall stands already it stays, unless its ground is far worse.
 static func seat(g: Dictionary, kind: String) -> Array:
-	var c := World.center(g)
+	var c := heart(g, World.center(g))
 	var hall := Court.hall(g)
 	var stands := Vector2i(hall.x + 2, hall.y + 4) if hall else Vector2i(-99, -99)
 	var best := stands if hall else c
@@ -433,7 +443,7 @@ static func seat(g: Dictionary, kind: String) -> Array:
 	for y in range(c.y - 44, c.y + 36, 4): for x in range(c.x - 44, c.x + 45, 4): tries.append(Vector2i(x, y))
 	for turn in 2:
 		for at: Vector2i in tries:
-			var far := Vector2(at - c).length() * 0.003
+			var far := maxf(0, Vector2(at - c).length() - CLOSE) * NEAR
 			if 1.0 - far <= top: continue
 			var v := _worth(g, kind, at) - far
 			if v > top:

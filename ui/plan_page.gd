@@ -1,6 +1,6 @@
 class_name PlanPage
 extends RefCounted
-## The plan of the sect 宗门规制: choose one, see what is still missing, and let the builders and the stores do the rest.
+## The plan of the sect 宗门布局图: choose one, see what is still missing, and let the builders and the stores do the rest.
 
 var h: Hud
 var g: Dictionary:
@@ -12,7 +12,7 @@ var _of := -1
 
 func show() -> void:
 	h.close_modal()
-	h._open_sheet("plan", "The plan of the sect 宗门规制", func() -> String: return str([g.get("layout", {}), g.get("grounds", {}).get("total", 0), g.rooms.size(), g.edit_n, _pick, _fits.size(), h.main.valley.show_plan,
+	h._open_sheet("plan", "The plan of the sect 宗门布局图", func() -> String: return str([g.get("layout", {}), g.get("grounds", {}).get("total", 0), g.rooms.size(), g.edit_n, _pick, _fits.size(), h.main.valley.show_plan,
 		["ways", "wall", "dress"].map(func(p: String) -> bool: return Layout.on(g) and Sim.can_afford(g, Layout.cost(g, p)))]), _body)
 
 ## An outline was touched: the building stands there as a ghost, to be paid for or not.
@@ -88,7 +88,8 @@ func _choose() -> void:
 		var v: Dictionary = Layout.PLANS[k]
 		var fit: float = _fits.get(k, 0.0)
 		h.body.add_child(h._card(h.row([_sketch(k, 104), h.col([h.row([h.lab(v.name, 19, Look.GOLD if _pick == k else Look.TEXT, true)]), h.lab(v.text, 16, Look.MUTED),
-			h.lab("Our ground takes %d%% of it" % roundi(fit * 100) if _fits.has(k) else "The surveyors are looking", 16, Look.tone("good") if fit >= 0.7 else Look.MUTED)], 2)], 8), func() -> void:
+			h.lab("Our ground takes %d%% of it" % roundi(fit * 100) if _fits.has(k) else "The surveyors are looking", 16, Look.tone("good") if fit >= 0.7 else Look.MUTED),
+			h.lab("%d steps from the gate to the back wall%s" % [v.gate - v.top, ". Short ways, good for a young sect" if v.gate - v.top < 30 else ""], 16, Look.MUTED)], 2)], 8), func() -> void:
 				_pick = ""
 				Layout.choose(g, k)
 				h.main.valley.show_plan = true

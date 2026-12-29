@@ -82,9 +82,10 @@ func run(t: Object, seeds: Array) -> void:
 				_seen = 0
 				print("day %d: %d people of %d beds, goal %d, mood %.0f, fame %d, fallen %d, rice %d meals %d wood %d stone %d spirit %d herbs %d, rooms %d, %.1f s" % [g.time / Data.DAY, all.size(), Events.beds(g), g.goal,
 					all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size()), g.fame, g.fallen.size(), g.stock.rice, g.stock.meals, g.stock.wood, g.stock.stone, g.stock.spirit, g.stock.herbs, g.rooms.size(), (Time.get_ticks_msec() - start) / 1000.0])
-			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
+			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("  rooms %s" % [g.rooms.map(func(r: Dictionary) -> String: return "%s@%d,%d%s%s" % [r.type, r.x, r.y, " " + r.mat, "" if r.done else " %.2f" % r.progress])]); print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])
 			if Roam.walking(g) and not g.event: Roam.wander(g)
 			if int(g.time) % 40 == 0 and not Roam.here(g): built = _manage(g, built)
+			if OS.has_environment("SHAPE") and int(g.time) % (Data.HOUR * 3) == 0 and not Roam.here(g) and not War.on(g): _shape(g)
 			if int(g.time) % Data.DAY == 0: _suspect(g)
 			if g.trib: _tribulation(g)
 			while g.bout:
@@ -123,6 +124,8 @@ func run(t: Object, seeds: Array) -> void:
 		print("  sky seen %d moved %d failed %d; upper visits %d jade %d heaven %d gifts %s throne %s stayed %d folk %s" % [g.stars.seen, g.stars.turned, g.stars.failed, g.upper.visits, g.upper.jade, g.upper.heaven, g.upper.gifts.keys(), g.upper.throne, g.upper.stayed, g.upper.folk.map(func(f: Dictionary) -> int: return int(f.trust))])
 		print("  wide chair %d votes %d marks %d blame %d veins %s small %d league %s throne %s %d mandate %d falls %d hosted %d caught %d" % [g.concord.chairs, g.concord.votes, g.concord.marks, g.concord.blame, g.concord.veins.keys().map(func(id: int) -> String: return "%s:%.1f" % [Region.site(g, id).owner, Concord.part(g, id)]), Concord.serving(g).size(), Concord.league_of(g, "us").get("of", []), g.throne.temper, g.throne.favour, g.throne.mandate, g.throne.falls, g.envoys.hosted, g.envoys.caught])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
+		print("  form %s now %s; %s" % [g.stature.book, Stature.next_text(g), Stature.asks(g).map(func(a: Dictionary) -> String: return "%s %d/%d%s" % [a.k, a.have, a.n, "*" if a.met else ""])])
+		if OS.has_environment("KEEP"): SaveGame.store(g, OS.get_environment("KEEP"))
 		if g.endless:
 			t.ok(not g.lost, "seed %d lasts" % s)
 			continue
@@ -498,7 +501,51 @@ var _walked := 0
 var _seen := 0
 var _spent := {}  ## what the waking hours go into; + is the way there
 
+## Somebody who reads the list of the next form and plans the grounds by it.
+func _shape(g: Dictionary) -> void:
+	if g.goal < 2 or g.enemies: return
+	if not Layout.on(g): Layout.choose(g, OS.get_environment("SHAPE"))
+	var spare := func(cost: Dictionary, keep := 40) -> bool: return cost.keys().all(func(k: String) -> bool: return g.stock.get(k, 0) >= cost[k] + keep)
+	if OS.has_environment("BARE"): return
+	for a: Dictionary in Stature.asks(g):
+		if a.met or not Stature.can(g, a.k): continue
+		match a.k:
+			"gate": if spare.call(Roads.gate_cost(g)): Roads.raise(g)
+			"doors":
+				var way: Array[Vector2i] = []
+				way.assign(Roads.main_way(g).filter(func(p: Vector2i) -> bool: return not g.floors.has(p)))
+				if way and spare.call(Sim.plan_cost("gravel", way.size()), 30): Sim.paint(g, "gravel", way)
+				for x: Dictionary in Roads.loose(g): Roads.join(g, x, 30)
+			"order", "square":
+				for part: String in ["ways", "dress", "wall"]: if spare.call(Layout.cost(g, part), 30): Layout.lay(g, part)
+				if g.goal >= 6 and spare.call({"wood": 0, "stone": 0}, 60): g.layout.moving = true
+				if a.k == "square" and Layout.missing(g, "ways").is_empty(): _square(g, a.n)
+			"wall": if spare.call(Bastion.ring_cost(g, Bastion.gaps(g).size())) and not g.rooms.any(func(x: Dictionary) -> bool: return not x.done): Bastion.enclose(g)
+			"watch", "work", "great":
+				var what: Array = ["tower"] if a.k == "watch" else (["great"] if a.k == "great" else Marvels.LIST.keys().filter(func(t: String) -> bool: return Marvels.of(g, t).is_empty()))
+				if what and not g.rooms.any(func(x: Dictionary) -> bool: return not x.done) and Goals.unlocked(g, what[0]):
+					var spot := _best(g, what[0], 18)
+					if spot: Sim.build(g, spot.type, spot.mat, spot.x, spot.y)
+
+## A paved square on open ground, as near as there is room for one.
+func _square(g: Dictionary, n: int) -> void:
+	var c := World.center(g)
+	var best := Vector2i(-1, -1)
+	for y in range(c.y - 26, c.y + 26 - n): for x in range(c.x - 26, c.x + 26 - n):
+		var p := Vector2i(x, y)
+		if best.x >= 0 and (p - c).length_squared() >= (best - c).length_squared(): continue
+		var good := true
+		for j in n: for i in n: if good and (not g.floors.has(p + Vector2i(i, j)) and not Sim._paintable(g, "slate", p + Vector2i(i, j))): good = false
+		if good: best = p
+	if best.x < 0: return
+	var tiles: Array[Vector2i] = []
+	for j in n: for i in n: if not g.floors.has(best + Vector2i(i, j)): tiles.append(best + Vector2i(i, j))
+	Sim.paint(g, "slate", tiles)
+
 func _best(g: Dictionary, type: String, wide := 10) -> Dictionary:
+	if OS.has_environment("SHAPE") and Layout.on(g):
+		var q := Layout.spot(g, type)
+		if q.x >= 0: for mat: String in ["brick", "timber"]: if Data.MATS.has(mat) and Sim.can_afford(g, Sim.room_cost(type, mat)): return {"type": type, "mat": mat, "x": q.x, "y": q.y}
 	var best := {}
 	var top := -999.0
 	var c := World.center(g)

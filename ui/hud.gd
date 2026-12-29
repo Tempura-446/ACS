@@ -102,6 +102,8 @@ var roads := RoadPage.new()
 var bastion := BastionPage.new()
 var qi := QiPage.new()
 var commons := CommonsPage.new()
+var stature := StaturePage.new()
+var postcard := Postcard.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
 var goods := GoodsPage.new()
@@ -250,7 +252,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [qi, commons, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [qi, commons, stature, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -486,6 +488,15 @@ func _build_top() -> void:
 			b.custom_minimum_size = Vector2(130, 44)
 			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			c.add_child(b)
+		# While a goal only wants waiting there is something to lay out.
+		var plan_ := Stature.hint(g) if Goals.waits(step) else {}
+		if plan_:
+			var pl := lab("Meanwhile: %s." % Zh.of(plan_.text), 16)
+			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			var pb := btn("Show me", func() -> void: _to(plan_.to))
+			pb.custom_minimum_size = Vector2(130, 44)
+			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c.add_child(row([pl, pb], 8))
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -508,7 +519,7 @@ func _build_top() -> void:
 	_layout.call_deferred()
 
 func _step_sig(step: Dictionary) -> String:
-	return str(step.get("to", "")) + str(step.get("text", "") != "")
+	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", "") if Goals.waits(step) else "")
 
 ## Opens whatever a goal's next step is done with.
 func _to(where: String) -> void:
@@ -528,6 +539,19 @@ func _to(where: String) -> void:
 		"people": show_people()
 		"battle": battle.show()
 		"me": me.show()
+		"paint": start_paint(what)
+		"page":
+			match what:
+				"roads": roads.show()
+				"courts": precinct.show()
+				"plan": plan.show()
+				"qi": qi.show()
+				"bastion": bastion.show()
+				"stature": stature.show()
+				"works":
+					_build_cat = "Great works"
+					if _sheet_kind == "build": close_sheet()
+					show_build()
 
 ## Endless goals count down, so the strip is redrawn as they do.
 func _goal_sig() -> String:
@@ -1007,7 +1031,8 @@ func show_build() -> void:
 		pinned.add_child(cat_flow)
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
-			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门规制", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if StaturePage.open(g): body.add_child(_card(col([lab("Forms of the sect 宗门五境", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
+			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门布局图", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
 			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
 			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
@@ -1022,6 +1047,7 @@ func show_build() -> void:
 		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
 		if _build_cat == "All":
 			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
+			if StaturePage.open(g): quick.append(btn("Forms of the sect", stature.show))
 			if Layout.open(g): quick.append(btn("The plan of the sect", plan.show))
 			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
 			if g.goal > 0: quick.append(btn("Courts", precinct.show))

@@ -175,9 +175,17 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	for k: String in ["partner", "master", "student", "feud"]:
 		if d[k] >= 0 and Person.any(g, d[k]).is_empty(): d[k] = -1
 
-static func daily(g: Dictionary) -> void:
-	for d: Dictionary in g.disciples.duplicate():
-		if not g.disciples.has(d) or Myself.is_me(d): continue
+const AT_ONCE := 6  ## how many lives of a crowd are looked at in one go
+
+## A crowd is looked at in several goes: true as long as somebody is left.
+static func daily(g: Dictionary) -> bool:
+	var ids: Array = g.get("lives_due", [])
+	if ids.is_empty(): ids = g.disciples.map(func(d: Dictionary) -> int: return d.id)
+	var now: Array = ids.slice(0, AT_ONCE) if Crowd.many(g) else ids
+	g.lives_due = ids.slice(now.size())
+	for id: int in now:
+		var d := Person.find(g, id)
+		if d.is_empty() or Myself.is_me(d): continue
 		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0) - neglect(g, d), 5, 85), 1.4)
 		if not d.has("heard"): d.heard = g.time
 		if neglect(g, d) >= 8 and d.notes.all(func(n: Array) -> bool: return n[0] != "The master has forgotten me"): loyalty(g, d, -3, "The master has forgotten me")
@@ -191,7 +199,9 @@ static func daily(g: Dictionary) -> void:
 		_feud(g, d)
 		if _years(g, d): continue
 		_leave(g, d)
+	if g.lives_due: return true
 	_children(g)
+	return false
 
 # --- love ---
 
