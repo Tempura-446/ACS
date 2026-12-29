@@ -13122,3 +13122,77 @@ func test_bastion_raise() -> void:
 	ok(old.has("keep") and old.keep.has("fires") and old.keep.grade == 0, "old saves get it")
 	for i in 60: Sim.step(old)
 	ok(true, "and go on")
+
+# --- 1.8: feng shui of the whole mountain ---
+
+func test_qi_runs() -> void:
+	for s: int in [3, 5, 8]:
+		var g := fort(s, false)
+		var f := QiFlow.field(g)
+		ok(not f.springs.is_empty(), "it rises somewhere")
+		var reached := 0
+		for r: Dictionary in g.rooms:
+			var way := QiFlow.course(g, Roads.door(r))
+			if way.is_empty(): continue
+			reached += 1
+			ok(way[0] in f.springs and way[-1] == Roads.door(r), "from the spring to the door")
+			var was := 2.0
+			for p: Vector2i in way:
+				ok(QiFlow.at(g, p) < was, "a little less with each step") if QiFlow.at(g, p) >= was else null
+				ok(not g.walls.has(p) and World.at(g, p.x, p.y) == World.GRASS, "never through a wall") if g.walls.has(p) else null
+				was = QiFlow.at(g, p)
+		ok(reached > g.rooms.size() / 2, "most houses have some")
+
+func test_qi_is_led() -> void:
+	# Open ground some way below a spring, wherever this valley has it.
+	var g := {}
+	var p := Vector2i(-1, -1)
+	for k in range(1, 12):
+		g = game(k)
+		g.rooms = []
+		g.walls = {}
+		g.floors = {}
+		for s: Vector2i in QiFlow.field(g).springs:
+			var clear := true
+			for y in range(1, 16): for x in range(-3, 4): clear = clear and World.at(g, s.x + x, s.y + y) == World.GRASS
+			if clear: p = s + Vector2i(0, 12)
+		if p.x >= 0: break
+	ok(p.x >= 0, "there is such ground")
+	if p.x < 0: return
+	var bare := QiFlow.at(g, p)
+	for y in range(1, 13): g.floors[p - Vector2i(0, 12 - y)] = "slate"
+	g.edit_n += 1
+	ok(QiFlow.at(g, p) > bare, "a way leads it on (%.2f, bare %.2f)" % [QiFlow.at(g, p), bare])
+	# Walled in on every side it does not arrive.
+	for v: Vector2i in Precinct.ring(Rect2i(p - Vector2i(2, 2), Vector2i(5, 5))): g.walls[v] = true
+	g.edit_n += 1
+	eq(QiFlow.at(g, p), 0.0, "a closed wall keeps it out")
+	g.walls.erase(p + Vector2i(0, -2))
+	g.edit_n += 1
+	ok(QiFlow.at(g, p) > 0.0, "a gate lets it in")
+	eq(QiFlow.sheltered(g, p + Vector2i(1, 0)), 4, "and the walls keep it")
+
+func test_qi_courts() -> void:
+	var g := fort(4, false)
+	g.courts = []
+	g.rooms = []
+	g.walls = {}
+	var c := World.center(g)
+	# Two courts side by side, each with one house of its own kind.
+	var pair := []
+	for a: String in Precinct.KINDS: for t: String in Precinct.KINDS[a].types: for b: String in Precinct.KINDS: for u: String in Precinct.KINDS[b].types:
+		if pair.is_empty() and a != b and Data.ROOMS[t].el and Data.ROOMS[u].el and Data.GENERATES[Data.ROOMS[t].el] == Data.ROOMS[u].el and not t in Data.OPEN_AIR and not u in Data.OPEN_AIR: pair = [[a, t], [b, u]]
+	ok(not pair.is_empty(), "there are kinds that feed each other")
+	for i in 2:
+		g.courts.append({"id": 900 + i, "kind": pair[i][0], "x": c.x + i * 16, "y": c.y, "w": 14, "h": 12, "gate": Vector2i(c.x + i * 16 + 7, c.y + 11), "name": 0, "grade": 1})
+		g.rooms.append({"id": 910 + i, "type": pair[i][1], "mat": "timber", "x": c.x + i * 16 + 3, "y": c.y + 3, "done": true, "progress": 1.0, "growth": -1.0, "cool": 0})
+	g.edit_n += 1
+	var t := QiFlow.ties(g)
+	ok(t.any(func(x: Array) -> bool: return x[0].id == 900 and x[1].id == 901 and x[2] == 1), "one feeds the other")
+	var has := func(r: Dictionary) -> bool: return QiFlow.why(g, r).any(func(w: Array) -> bool: return w[0] == "A court beside its own feeds it")
+	ok(has.call(g.rooms[1]), "and its houses gain")
+	ok(not has.call(g.rooms[0]), "not the other way round")
+	g.courts[1].x += 30
+	g.rooms[1].x += 30
+	g.edit_n += 1
+	ok(QiFlow.ties(g).is_empty(), "too far apart they do not feel each other")
