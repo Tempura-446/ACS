@@ -9652,6 +9652,7 @@ func test_master_has_a_body() -> void:
 	# One tap, and they do as they are told, once fed and awake.
 	m.food = 90.0
 	m.rest = 100.0
+	m.task = {}  # awake: whoever is on the way to bed goes to bed first
 	g.time = int(g.time / Data.DAY) * Data.DAY + 10 * Data.HOUR
 	Myself.order(g, "meditate")
 	for i in 40: Brain.step(g, m)
@@ -11102,7 +11103,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 66, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 67, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
