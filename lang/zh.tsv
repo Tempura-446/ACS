@@ -2694,70 +2694,70 @@ Lose 6 rice. Everyone's mood +9, everyone's insight +8	失去灵米6斗。全员
 Ask them to stay for good	请人留下别走了
 %d%%: %s comes home. Otherwise: they leave in the morning, smiling	%d%%：%s重归宗门。否则：次日清晨含笑离去
 Ask what is in the pack	问问包袱里是什么
-Gain 12 spirit stones, 8 ore. Learn of 2 places	得 12 灵石、8 矿石。得知 2 处地方
+Gain 12 spirit stones, 8 ore. Learn of 2 places	获得灵石12枚、矿石8块，并得知2处地点
 On their knees in the yard	跪在院子里
-%s led them here, and was still standing when the others ran. Now they are looking at the paving they once laid. Nobody wants to be the one to speak first.	是%s把他们领来的。别人都跑了，只剩这一个还站着，低头看着当年自己铺的青砖。谁也不想先开口。
+%s led them here, and was still standing when the others ran. Now they are looking at the paving they once laid. Nobody wants to be the one to speak first.	正是%s将来敌引至此处。余者四散奔逃，唯此一人仍立于原地，低头凝视着当年亲手铺下的青砖。双方相对无言。
 Give them back their robe	把旧袍子还给人家
-%d%%: %s comes home. Otherwise: they run, and will return	%d%%：%s回家。否则：跑了，以后还会来
+%d%%: %s comes home. Otherwise: they run, and will return	%d%%：%s重归宗门。否则：对方逃离，日后还会再来
 Open the gate and let them walk	开门，放人走
-The world hears of it: name +8, everyone's mood +4. They will not raise a hand to us again	这事传遍天下：名声 +8，人人心境 +4。那人不会再跟咱们动手
+The world hears of it: name +8, everyone's mood +4. They will not raise a hand to us again	此事传遍天下：名声+8，全员心情+4。此人不再与本宗为敌
 Break their cultivation	废其修为
-They will never return, but someone may, one day. Name -10, everyone's mood -6, fame +4	那人不会再来，但总有一天，会有别人来。名声 -10，人人心境 -6，声望 +4
+They will never return, but someone may, one day. Name -10, everyone's mood -6, fame +4	此人永不复返，但终有一日，会有旁人前来寻仇。名声-10，全员心情-6，声望+4
 Found in the lining of a coat	衣裳夹层里的信
-%s has your letters to %s. They have not been crying, or not lately. They want to know who else in this house can read.	你写给%s的信，在%s手里。没有哭，至少这会儿没有。只想问问，这山上还有谁识字。
+%s has your letters to %s. They have not been crying, or not lately. They want to know who else in this house can read.	%s手中握着你写给%s的书信。面上并无泪痕，至少此刻没有，只想知道，这山上还有谁识得字。
 Ask them to keep it between you	求人别说出去
-%d%%: they do, and it weighs on them. Otherwise: they tell the table	%d%%：答应了，心里却压上一块石头。否则：当着一桌人说了出来
+%d%%: they do, and it weighs on them. Otherwise: they tell the table	%d%%：答应保密，却从此心事重重。否则：于席间当众说破
 Tell the truth at supper	晚饭时说实话
-%s's loyalty +5. Your marriage hears it from you	%s忠诚 +5。这件事，道侣是从你嘴里听到的
+%s's loyalty +5. Your marriage hears it from you	%s忠诚+5。此事由你亲口向道侣坦白
 End it with %s tonight	今晚就跟%s断了
-%s's loyalty +10. %s will not forgive you	%s忠诚 +10。%s不会原谅你
+%s's loyalty +10. %s will not forgive you	%s忠诚+10。%s不会原谅你
 A sword under the bed	床底下的剑
-%s has kept something of %s's since they were small enough to hide behind the stove. This morning they laid it on the table in front of %s, and waited.	打从还躲得进灶台后头那么小起，%s就藏着%s的一件遗物。今早把它放到%s面前的桌上，等着。
+%s has kept something of %s's since they were small enough to hide behind the stove. This morning they laid it on the table in front of %s, and waited.	自幼年起，%s便私藏着%s的一件遗物。今晨，这件遗物被摆到%s面前的桌上，只等一个回答。
 Let it be settled at dawn	天亮时了结
-They fight. The loser is badly hurt, and the debt is paid	二人比剑。输的重伤，这笔账就清了
+They fight. The loser is badly hurt, and the debt is paid	二人以剑相决。败者重伤，旧债就此两清
 Tell them how it really was	把当年的实情说出来
-%d%%: they put it down, bond +45, both insight +12. Otherwise: a feud	%d%%：放下了，交情 +45，二人悟性 +12。否则：结成死仇
+%d%%: they put it down, bond +45, both insight +12. Otherwise: a feud	%d%%：放下仇怨，交情+45，二人悟性+12。否则：结为死仇
 Send %s to another house for a few years	送%s去别派待几年
-%s leaves as a friend, and may come back	%s好好地走了，也许还会回来
+%s leaves as a friend, and may come back	%s以友人的身份离去，他日或会重返
 Whose child is this	这是谁家的孩子
-%s has %s's eyes, which is the last thing you expected to see again. “You broke my parent's hands. I have come to see yours.”	%s的眼睛，跟%s的一模一样。你以为这辈子再也见不着了。「你废了我爹娘那双手。我来看看你的。」
-%d%%: they leave with their life. Otherwise: %s is badly hurt, fame -4	%d%%：放对方活着离开。否则：%s重伤，声望 -4
-Show them everything, and ask them to stay	把一切都给人看，请人留下
-%d%%: gain a disciple, name +5. Otherwise: they leave, everyone's mood -5	%d%%：得一名弟子，名声 +5。否则：走了，人人心境 -5
+%s has %s's eyes, which is the last thing you expected to see again. “You broke my parent's hands. I have come to see yours.”	%s的双眼，与%s如出一辙。你本以为此生再也不会见到这双眼睛。「当年，你废了我爹娘的双手。今日，我来看看你的。」
+%d%%: they leave with their life. Otherwise: %s is badly hurt, fame -4	%d%%：放对方安然离去。否则：%s重伤，声望-4
+Show them everything, and ask them to stay	坦诚相告，并恳请对方留下
+%d%%: gain a disciple, name +5. Otherwise: they leave, everyone's mood -5	%d%%：获得一名弟子，名声+5。否则：对方离去，全员心情-5
 Kneel	跪下
-Fame -6, name +6. They go home with nothing to hate	声望 -6，名声 +6。回家去了，再没有什么可恨的
-%s beat me at our own gate	%s在咱们自己的山门口打败了我
-%s was beaten at our own gate by %s.	%s在自家山门口败给了%s。
-%s went down the mountain without looking back. That is the end of it.	%s下山去了，没有回头。这事就到这儿。
+Fame -6, name +6. They go home with nothing to hate	声望-6，名声+6。对方释怀归乡，从此再无怨恨
+%s beat me at our own gate	在宗门山门前败于%s之手
+%s was beaten at our own gate by %s.	%s于本宗山门前败给了%s。
+%s went down the mountain without looking back. That is the end of it.	%s头也不回地下山而去，此事就此了结。
 An old debt was paid	旧账清了
 An old friend at the table	饭桌上来了老朋友
-%s left at first light, and had already swept the step.	天刚亮%s就走了，石阶已经扫过。
-%s was gone before the robe was folded.	袍子还没叠好，%s就不见了。
+%s left at first light, and had already swept the step.	天色方明，%s已悄然离去，石阶却已清扫一新。
+%s was gone before the robe was folded.	道袍尚未叠好，%s便已不见踪影。
 The master let them go	掌门放他们走了
 We heard it from the yard	院子里都听见了
 The master asked me to lie	掌门叫我说谎
 The master did the right thing	掌门做得对
 The master chose their family	掌门向着他们那一家
 The master told the truth	掌门说了实话
-%s told me how it really was	%s把当年的实情告诉了我
-%s and %s sat until dark, and then ate together.	%s和%s坐到天黑，然后一起吃了饭。
-%s did not believe a word of it. It is a feud now.	%s一个字也不信。这仇是结下了。
-%s left for a few years, with a letter of introduction and a very small bag.	%s要出去几年，带着一封荐书，一个很小的包袱。
+%s told me how it really was	%s将当年的真相如实相告
+%s and %s sat until dark, and then ate together.	%s与%s相对而坐，直至天黑，而后共进晚餐。
+%s did not believe a word of it. It is a feud now.	%s一个字也不肯相信，二人自此结仇。
+%s left for a few years, with a letter of introduction and a very small bag.	%s将外出游历数年，随身只带着一封荐书与一只小小的行囊。
 They spat on the step	人家朝石阶上啐了一口
 Terraces	梯田
-2 rice a day for each person there, and herbs	那儿每个人每天出 2 灵米，还有灵草
+2 rice a day for each person there, and herbs	院中每人每日产出灵米2斗，另有灵草
 Mines	矿洞
 Spirit stones and ore every day	每天有灵石和矿石
 Copying house	抄经阁
-Insight for everyone, here and there	人人长悟性，这儿那儿都是
+Insight for everyone, here and there	两院弟子悟性皆有增长
 Watchtower	望楼
-Two of its fighters come to every attack on us	每回有人打咱们，那儿来两个人帮忙
+Two of its fighters come to every attack on us	每逢外敌来犯，派两名高手助战
 Write to them	写信给他们
 Closeness +8. Once every two days	亲近 +8。两天一回
 Send a cart	送一车东西
-Lose 15 rice, 4 spirit stones. Closeness +16	失去灵米 15、灵石 4。亲近 +16
+Lose 15 rice, 4 spirit stones. Closeness +16	失去灵米15斗、灵石4枚。亲近+16
 Go yourself	自己去
-Takes your half day. Closeness +22	花你半天。亲近 +22
+Takes your half day. Closeness +22	耗费半日光阴。亲近+22
 Little %s	小%s
 %s-over-the-Water	隔水%s
 Lower %s	下%s
@@ -2766,75 +2766,75 @@ One daughter house is enough to worry about	一处别院已经够操心了
 Win a name in the world first	先在外头有点名声
 We hold no land to build on	没有能盖的地
 Needs 8 people at home	家里得有 8 个人
-Needs a core disciple or elder to lead it	得有核心弟子或长老去管
+Needs a core disciple or elder to lead it	须由核心弟子或长老主持
 The master gave me a mountain	掌门给了我一座山
-%s stands at %s. %s has gone to lead it, with %d others.	%s在%s立起来了。%s去管，带了%d个人。
+%s stands at %s. %s has gone to lead it, with %d others.	%s于%s落成。%s带领%d人前往主持。
 %s has moved to %s.	%s搬到%s去了。
 %s has come back from %s.	%s从%s回来了。
-%s stands empty. The last one out left a lamp in the window.	%s空了。最后走的人在窗口留了盏灯。
-%s has fallen. Its people came home on foot, carrying the sign.	%s丢了。那儿的人走着回来的，还扛着匾。
+%s stands empty. The last one out left a lamp in the window.	%s已人去楼空。最后离开之人，在窗前留了一盏灯。
+%s has fallen. Its people came home on foot, carrying the sign.	%s失守。院中弟子徒步返回宗门，肩上扛着昔日的匾额。
 Your last letter is still on the road	上一封信还在路上
-Needs 15 rice, 4 spirit stones	要灵米 15、灵石 4
-You have given today away already	你今天的工夫已经给了别人
+Needs 15 rice, 4 spirit stones	需要灵米15斗、灵石4枚
+You have given today away already	今日的闲暇已另有安排
 The master came to see us	掌门来看我们了
 One house with two roofs	一家人，两个屋顶
 They write when they need something	有事才写信来
 They have stopped asking permission	已经不来问了
 They are choosing a name of their own	正在给自己挑名字
-%s has taken in someone new: %s.	%s收了个新人：%s。
-%s has cut the knot. Its people walked to the empty halls of the %s and raised a banner of their own there: the %s, under %s.	%s自己走了。那儿的人去了%s空着的屋子，插起自己的旗：%s，掌门是%s。
-{n} has been sitting since last night. The incense in front of them stopped burning halfway, and the smoke is standing still.	{n}从昨夜坐到现在。面前的香烧到一半不烧了，烟也停在半空。
-{n} breathed in an hour ago and has not breathed out. They look very well.	{n}半个时辰前吸了一口气，到现在还没呼出来，气色却好得很。
-{n} has been on the same line since noon. The ink on the page has begun to move, very slowly, like fish.	{n}从晌午起就停在这一行。纸上的墨慢慢游了起来，像鱼。
-{n} closed the scroll and went on reading.	{n}合上了书，却还在往下读。
-{n} is standing in the terrace with a rice seedling in one hand. Every seedling in the field is leaning towards them.	{n}站在田里，手上拿着一株秧。满田的秧苗都朝这边歪过来。
-{n} put down the hoe and looked at the mud for a long time, and the mud looked back.	{n}放下锄头，盯着泥看了很久。泥也在盯着人看。
-{n} is watching a pot. The pot has been boiling without a fire since morning.	{n}守着一口锅。灶火早上就灭了，锅里的水一直滚到现在。
-{n} cut a radish once. It fell into a hundred slices, and each of them is perfectly round.	{n}切了一刀萝卜。萝卜散成一百片，片片都圆。
-The furnace is humming, and {n} is humming too, one note lower. Neither of them seems to have started it.	丹炉在响，{n}也跟着哼，低了一个音。谁先起的头，说不清了。
-{n} struck the iron, and the sound has not stopped. The hammer is hanging in the air, and so, a little, is {n}.	{n}一锤砸下去，那声响到现在没停。锤子悬在半空，{n}的脚也离了地。
-{n} was halfway through a stroke when a leaf touched the blade. That was two hours ago. The leaf is still there.	{n}一剑挥到一半，碰着一片落叶。一个时辰过去了，叶子还停在剑上。
-{n} has been practising the same step all day, and has just taken it for the first time.	同一步，{n}练了一整天。刚才，才算真正迈出去。
-{n} was counting stars on the night watch, and got to the end.	{n}守夜时数星星，数完了。
-{n} raised the axe and then did not see why. The tree is holding out a branch.	{n}举起斧头，忽然想不通为什么要砍。那棵树正递过来一根树枝。
-{n} laid the last tile, and the whole roof sighed.	{n}铺好最后一片瓦，整个屋顶都松了一口气。
-{n} went for a walk and found the place they were walking to in themselves. They are standing in the rain, quite dry.	{n}出去散步，发现要去的地方就在自己心里。这会儿正站在雨中，衣裳是干的。
-In the middle of somebody else's joke, {n} suddenly understood it. All of it. They are laughing and crying, and there is a wind.	别人的笑话刚讲到一半，{n}忽然懂了。全懂了。又是哭又是笑，平地起了一阵风。
-{n} was burning paper for the dead. The ash went up, and did not come down, and is writing something.	{n}给故去的人烧纸。灰飞上去，没有落下来，在天上写着什么。
-{n} lay down to mend, and has stopped noticing which parts of the world are {n}.	{n}躺着养伤，躺着躺着，分不清哪里是天地，哪里是{n}了。
-{n} was going nowhere in particular, and has arrived.	{n}随便走走，没想去哪儿，却到了。
-At {place}, {n} stopped to drink from a stream and saw their own face from before they were born.	走到{place}，{n}趴在溪边喝水，在水里看见了自己出生以前的脸。
+%s has taken in someone new: %s.	%s收下一名新弟子：%s。
+%s has cut the knot. Its people walked to the empty halls of the %s and raised a banner of their own there: the %s, under %s.	①与本宗分道扬镳。院中弟子迁入②的空置殿宇，自立门户，号称③，由④执掌。
+{n} has been sitting since last night. The incense in front of them stopped burning halfway, and the smoke is standing still.	自昨夜起，{n}便静坐至今。身前的线香燃至一半，忽然不再燃烧，青烟凝于半空。
+{n} breathed in an hour ago and has not breathed out. They look very well.	半个时辰前，{n}吸入一口气，至今未曾呼出，面色却愈发红润。
+{n} has been on the same line since noon. The ink on the page has begun to move, very slowly, like fish.	自正午起，{n}的目光便停在同一行字上。纸上墨迹缓缓游动，宛如池鱼。
+{n} closed the scroll and went on reading.	{n}合上书卷，却仍在继续阅读。
+{n} is standing in the terrace with a rice seedling in one hand. Every seedling in the field is leaning towards them.	{n}立于田中，手执一株秧苗。满田禾苗无风自动，尽皆向其倾身。
+{n} put down the hoe and looked at the mud for a long time, and the mud looked back.	{n}放下锄头，久久凝视脚下的泥土，而泥土亦在回望。
+{n} is watching a pot. The pot has been boiling without a fire since morning.	{n}守着一口锅。灶火清晨便已熄灭，锅中之水却沸腾至今。
+{n} cut a radish once. It fell into a hundred slices, and each of them is perfectly round.	{n}一刀切下，萝卜应声化作百片，片片浑圆无瑕。
+The furnace is humming, and {n} is humming too, one note lower. Neither of them seems to have started it.	丹炉低鸣，{n}亦随之轻吟，比炉声低了一个音。是谁先起的调，已无从分辨。
+{n} struck the iron, and the sound has not stopped. The hammer is hanging in the air, and so, a little, is {n}.	{n}一锤落下，余音至今未绝。铁锤悬于半空，{n}的双足亦已离地。
+{n} was halfway through a stroke when a leaf touched the blade. That was two hours ago. The leaf is still there.	{n}挥剑至半，剑锋触及一片落叶。一个时辰过去，那片叶仍停在剑上。
+{n} has been practising the same step all day, and has just taken it for the first time.	同样一步，{n}苦练了整整一日。直到方才，才算真正踏出。
+{n} was counting stars on the night watch, and got to the end.	{n}值夜时仰观星辰，竟将满天繁星尽数数清。
+{n} raised the axe and then did not see why. The tree is holding out a branch.	{n}举起斧头，忽然不解为何要砍。眼前那棵树，正缓缓递来一根枝条。
+{n} laid the last tile, and the whole roof sighed.	{n}铺好最后一片瓦，整座屋顶随之发出一声轻叹。
+{n} went for a walk and found the place they were walking to in themselves. They are standing in the rain, quite dry.	{n}外出漫步，方知要去的地方就在自己心中。此刻雨落满山，立于雨中，衣衫却滴水未沾。
+In the middle of somebody else's joke, {n} suddenly understood it. All of it. They are laughing and crying, and there is a wind.	旁人的笑话刚说到一半，{n}忽然彻悟，又哭又笑，四周平地风起。
+{n} was burning paper for the dead. The ash went up, and did not come down, and is writing something.	{n}正为逝者焚烧纸钱。纸灰扶摇而上，久久不落，在空中写着什么。
+{n} lay down to mend, and has stopped noticing which parts of the world are {n}.	{n}卧榻养伤，渐渐分不清何处是天地，何处是{n}。
+{n} was going nowhere in particular, and has arrived.	{n}信步而行，本无去处，却已然抵达。
+At {place}, {n} stopped to drink from a stream and saw their own face from before they were born.	行至{place}，{n}俯身饮水，在溪水中望见了自己出生以前的面容。
 Let them set everything down	什么都放下
 All scars heal, and no inner demon is left	旧伤全好，心魔散尽
 Let it run down into the roots	让它往下走，走进灵根
-%s root +25, every other root +8	%s灵根 +25，其余灵根 +8
+%s root +25, every other root +8	%s灵根+25，其余灵根+8
 Let it remake them	脱胎换骨
 All six attributes +2	六项资质各 +2
 Let it settle in the hands	让它留在手上
 Let them see all of it	让人看个完整
 Insight +45	悟性 +45
 They rise at once to %s	立时升至%s
-Foundation opens by itself, without a breakthrough and without risk	筑基自己就成了，不用突破，也没有风险
-Their Qi fills to the brim, and every strike of the next tribulation hurts 35% less	灵气满了，下一回天劫的雷都轻 35%
-%s\n\nEveryone has gone quiet. It will be over in a moment. What do you guard?	%s\n\n谁也不出声了。这一刻转眼就过。你要替人护住什么？
+Foundation opens by itself, without a breakthrough and without risk	无须突破，亦无风险，道基自成
+Their Qi fills to the brim, and every strike of the next tribulation hurts 35% less	灵气圆满，下一次天劫的天雷伤害-35%
+%s\n\nEveryone has gone quiet. It will be over in a moment. What do you guard?	%s\n\n四下寂静无声。良机转瞬即逝，你要守护何物？
 Let it carry them upwards	借这股势，往上走
-There is nowhere higher for them to go yet	再往上，眼下已经没有路了
+There is nowhere higher for them to go yet	目前已无更高的境界可以突破
 Let it stay with them: %s	留它一辈子：%s
 A gift for life. %s	终生天赋。%s
-Tell nobody to breathe, and let %s go on	叫所有人屏住气，让%s接着悟
-%d%%: %s, and more: %s. Otherwise it breaks: inner demon +25, and nothing is kept	%d%%：%s，外加：%s。否则前功尽弃：心魔 +25，什么也留不下
+Tell nobody to breathe, and let %s go on	令众人屏息静候，让%s继续参悟
+%d%%: %s, and more: %s. Otherwise it breaks: inner demon +25, and nothing is kept	%d%%：%s，并额外获得：%s。否则前功尽弃：心魔+25，一无所得
 It was right there	就差一点点
-I had it in my hand, and it closed	明明都握在手里了，它又合上了
-It broke. %s is sitting on the ground, asking everyone what they were just saying.	断了。%s坐在地上，逢人就问刚才说到哪儿了。
+I had it in my hand, and it closed	明明已握于掌中，却又悄然合上
+It broke. %s is sitting on the ground, asking everyone what they were just saying.	感悟就此中断。%s茫然坐于地上，逢人便问方才说到何处。
 , and 	，
 The world opened	天地为之一开
-For one moment I understood all of it	有那么一会儿，我全明白了
-The master kept the yard quiet for me	掌门叫全院子的人为我静下来
+For one moment I understood all of it	刹那之间，万法皆明
+The master kept the yard quiet for me	掌门令全院肃静，只为我一人
 Sudden revelation 顿悟. %s: %s.	顿悟。%s：%s。
 risen to %s in one breath	一息之间，升到%s
-full to the brim, and the sky knows their name	灵气满得要溢出来，天上也记住了这个名字
+full to the brim, and the sky knows their name	灵气充盈欲溢，天道亦已铭记其名
 %s, for life	%s，跟着一辈子
-every scar gone, and nothing whispering	旧伤都好了，耳边也没有声音了
+every scar gone, and nothing whispering	旧伤尽愈，耳畔低语亦归于沉寂
 deeper roots	灵根扎得更深
 remade, from the bones out	从骨头里换了个人
 surer hands	手更稳了
@@ -2865,43 +2865,43 @@ The Carp in the Emperor's Bath	御池锦鲤
 Two Thieves and a Buddha	二贼一佛
 So it was.	就是这样。
 Nobody slept much.	那夜没几个人睡着。
-The tea went cold while this was written.	写这段的时候，茶凉了。
-Those who were there tell it differently.	当时在场的人，说法不一样。
+The tea went cold while this was written.	落笔至此，茶已凉透。
+Those who were there tell it differently.	当日亲历之人，各执一词。
 It rained afterwards.	后来下雨了。
-Let whoever reads this do better.	看到这儿的人，要做得比我们好。
+Let whoever reads this do better.	后来者若见此文，当胜于我辈。
 The old pine saw all of it.	那棵老松全看见了。
-Ran into someone, quite by accident	碰见一个人，完全是碰巧
+Ran into someone, quite by accident	与故人不期而遇
 A proper cup of tea	像样的一杯茶
 beasts from the hills	山上下来的妖兽
 raiders of the %s	%s的人
-%s threw the yarrow sticks three times: %s, about day %d. We will be ready.	%s算了三回卦：%s，大约第%d天。咱们会有准备。
+%s threw the yarrow sticks three times: %s, about day %d. We will be ready.	%s三度起卦：%s，约在第%d日。本宗可早作准备。
 Music across the yard	院子那头有琴声
-My beast is well looked after	我的灵兽有人照看得好好的
-%s sat between %s and %s until they ran out of things to shout.	%s坐在%s和%s中间，坐到他们再没什么可嚷的。
+My beast is well looked after	灵兽得到了悉心照料
+%s sat between %s and %s until they ran out of things to shout.	%s坐于%s与%s之间，直至二人再无话可争。
 Maps sold	卖出地图
-%s worked out from old maps and gossip where %s lies.	%s从旧地图和闲话里，找出了%s在哪儿。
+%s worked out from old maps and gossip where %s lies.	%s从旧图与传闻中推断出了%s的所在。
 We caught a spy	咱们抓过他们的探子
-%s was seen on a roof of the %s, and came home faster than planned.	%s在%s的房顶上叫人看见了，回来得比打算的快。
-%s read a letter not meant for us: raiders of the %s, about day %d.	%s看了封不是给咱们的信：%s的人要来，大约第%d天。
-%s moved every signpost around the %s. They have lost two days and a cart.	%s把%s周围的路牌全转了个向。他们误了两天，还丢了一辆车。
+%s was seen on a roof of the %s, and came home faster than planned.	%s在%s的屋顶上被人发现，只得提前返回。
+%s read a letter not meant for us: raiders of the %s, about day %d.	%s截获一封密信：%s将派人来犯，约在第%d日。
+%s moved every signpost around the %s. They have lost two days and a cart.	%s将%s周边的路牌尽数调转。对方因此耽误两日，还丢失了一辆马车。
 Secrets sold	卖出秘密
-%s sold a secret of the %s back to the %s.	%s把%s的一个秘密，又卖回给了%s。
+%s sold a secret of the %s back to the %s.	%s将%s的一桩秘密，又卖回给了%s。
 Heard \"%s\"	听了「%s」
-Our own story, well told	咱们自己的故事，讲得真好
-%s told \"%s\" to %s, and to a pedlar who will repeat it.	%s讲了「%s」，听的有%s，还有个会到处去说的货郎。
+Our own story, well told	本宗的故事，讲得精彩绝伦
+%s told \"%s\" to %s, and to a pedlar who will repeat it.	%s讲述了「%s」，听者有%s，还有一位会将故事传遍四方的货郎。
 %d of us	咱们%d个人
 an empty kitchen	空灶房
 Core	核心
-Chapter %d: %s, year %d	第%d章：%s，第%d年
-%s closed chapter %d of our annals. Travellers have begun to ask for copies.	%s把宗史第%d章写完了。过路的人开始来讨抄本。
-Paper charms burn blue on %d sleeves.	符纸在%d只袖子上烧出蓝火。
-%d chapters written. Study goes %d%% faster for it	写了%d章，看书快%d%%
-%d of %d charms ready for the next raid	符备好了%d/%d，等下回来犯
-The next raid is foretold: about day %d	算出来了，下回来犯大约在第%d天
+Chapter %d: %s, year %d	第%d卷：%s，第%d年
+%s closed chapter %d of our annals. Travellers have begun to ask for copies.	%s写成宗史第%d卷。往来旅人纷纷前来求取抄本。
+Paper charms burn blue on %d sleeves.	符箓在%d名弟子的袖中燃起幽蓝火焰。
+%d chapters written. Study goes %d%% faster for it	已著宗史%d卷，读书速度+%d%%
+%d of %d charms ready for the next raid	已备符箓%d/%d，用于下一次御敌
+The next raid is foretold: about day %d	已推算出下一次来犯的日期：约在第%d日
 The next raid is not foretold yet	下回来犯还没算出来
 %d children to teach	有%d个孩子要教
 %d beasts still growing	还有%d头灵兽在长
-The formation is %d%% charged: raiders hit %d%% softer, towers %d%% harder	大阵满了%d%%：他们出手轻%d%%，护山塔重%d%%
+The formation is %d%% charged: raiders hit %d%% softer, towers %d%% harder	大阵充能%d%%：来敌伤害-%d%%，护山塔伤害+%d%%
 %d places still in the mist	还有%d个地方在雾里
 Gather %d %s	采集%d %s
 Refine	炼制
@@ -2922,7 +2922,7 @@ Spar	切磋
 Spar %d times with %s	与②切磋①回
 Make peace	和解
 Journey	历练
-Go to %s and come back with a story	去一趟%s，带个故事回来
+Go to %s and come back with a story	前往%s，带回一段见闻
 Hold our land	守住咱们的地
 Hold %s against the %s	守住%s，挡住%s
 Rescue	救人
@@ -2941,7 +2941,7 @@ Mission rewards	任务的酬劳
 You are the master	您是掌门
 It is there to be done	总得有人做
 I trust you	我信得过您
-Why should I, for this sect?	凭什么，为了这个宗门？
+Why should I, for this sect?	这样的宗门，凭什么要我效力？
 I would do it for %s anyway	为了%s，白做我也肯
 It is for %s, of all people	偏偏是为了%s
 The pay is good	给得多
@@ -2956,7 +2956,7 @@ This is beneath my rank	这不是我这个辈分做的
 I wanted to do it today anyway	我今天正想做这个
 It is what I came here for	我上山来就为了这个
 It is my hall's kind of work	这正是我们堂的活
-There is a hall for that, and it is not mine	有专门管这个的堂，不是我们
+There is a hall for that, and it is not mine	此事自有专门的堂口负责，与本堂无关
 I have a post to keep	我还有职司呢
 I know the furnace	炉子我熟
 I burn soup	我煮汤都糊
@@ -2990,25 +2990,25 @@ No, master.	不行，掌门。
 Ask someone else.	您问问别人吧。
 Forgive me. Not this.	您别怪我，这个不行。
 Not today	今天不行
-%s took a paper from the board: %s.	%s从榜上揭了一张：%s。
+%s took a paper from the board: %s.	%s揭下榜文：%s。
 I gave my word	我答应了
 A task well done	事情办得漂亮
-%s has finished: %s. Reward: %s.	%s办完了：%s。酬劳：%s。
-I did what was asked, and it was noticed	交代的事我做了，也有人看见了
+%s has finished: %s. Reward: %s.	%s已完成：%s。酬劳：%s。
+I did what was asked, and it was noticed	受托之事已成，亦得到了应有的认可
 %s answered my paper on the board	%s揭了我贴的那张
-%s ran out of days for a task: %s.	%s没赶上日子：%s。
+%s ran out of days for a task: %s.	%s未能按期完成任务：%s。
 I let the master down	我让掌门失望了
-%s pinned a paper to the board: %s. %s.	%s往榜上贴了一张：%s。%s。
+%s pinned a paper to the board: %s. %s.	%s张贴榜文：%s。%s。
 The stores are low	库里快空了
-I do not like the look of the pass	山口那边，我看着不对劲
-They have promise. Someone should tell them how to use it	是块料子，该有人教教怎么用
+I do not like the look of the pass	山口那边的情形，令人不安
+They have promise. Someone should tell them how to use it	此人颇有天资，只是缺少指点
 It only hurts when I breathe	就喘气的时候疼
-I am tired of hitting things with a broom	我不想再拿扫帚打东西了
+I am tired of hitting things with a broom	不想再拿扫帚当兵器了
 My robe has more wind in it than cloth	我这件衣裳，风比布多
-Bring tea. Or do not talk. Either is fine	带茶来。要么别说话。都行
-I will go easy. I will not go easy	我会手下留情的。我不会的
-I have been stuck on the same breath for a week	我卡在一口气上，都一个星期了
-There is a light out there at night. Somebody go and look	夜里那边有亮光。谁去看看
+Bring tea. Or do not talk. Either is fine	带茶来，或者安静坐着，都好
+I will go easy. I will not go easy	我会手下留情。不，我不会
+I have been stuck on the same breath for a week	卡在同一口气上，已整整七日
+There is a light out there at night. Somebody go and look	夜里那边有亮光，谁愿前去一探究竟
 For a recipe. Do not ask	配方要用。别问
 Medicine Hall	丹堂
 Pills, herbs and the sick.	管丹药、灵草和病人。
@@ -3023,19 +3023,19 @@ Everyone else depends on it.	别人都靠这儿吃饭。
 Works Hall	工堂
 Timber, stone and roofs.	管木头、石头和屋顶。
 Road Hall	商堂
-Trade, letters and other people's money.	管买卖、信件，还有别人的钱。
+Trade, letters and other people's money.	掌管贸易、书信与他人的银钱。
 Alchemist	炼丹师
-Fills the pill orders, and paid orders from outside	炼你要的丹药，也接外头的活
+Fills the pill orders, and paid orders from outside	按照订单炼制丹药，亦承接外来委托
 Herb keeper	灵植夫
-Tends the garden and searches the hills	照看药圃，也到山里找药
+Tends the garden and searches the hills	照看药圃，并上山采药
 Healer	医修
-Sits with the wounded until they mend	守着受伤的人，一直守到好
+Sits with the wounded until they mend	守护伤者，直至痊愈
 Smith	铁匠
 Makes weapons, and digs ore between orders	打兵器，没活时去挖矿
 Armourer	甲匠
 Makes robes and mail	做法袍和铠甲
 Charm writer 符师	符师
-Draws paper charms. In a raid each fighter burns one, and it takes the first blows	画符。来敌时每人烧一张，替自己挡下头几击
+Draws paper charms. In a raid each fighter burns one, and it takes the first blows	绘制符箓。御敌时每名战斗弟子消耗一张，可抵挡最初数次攻击
 Gate guard	门卫
 Walks the walls by day and drills between rounds	白天巡墙，中间操练
 Night watch	守夜人
@@ -3043,43 +3043,43 @@ Sleeps by day. Thieves hate them	白天睡觉。贼最恨他们
 Hunter	猎户
 Brings back hides and meat	带回皮子和肉
 Arbiter 执法	执法弟子
-Sits down with the two who like each other least, and walks the walls when all is quiet	叫最合不来的两个人坐下来谈，没事时巡墙
+Sits down with the two who like each other least, and walks the walls when all is quiet	调解宗门中最不和睦的两人，闲时巡视院墙
 Formation master 阵师	阵师
-Tunes the great formation at the ward towers. Raiders hit softer and towers hit harder. Each raid drains half of it	在护山塔边调大阵。来敌打得轻，塔打得重。每来犯一回，耗掉一半
+Tunes the great formation at the ward towers. Raiders hit softer and towers hit harder. Each raid drains half of it	在护山塔旁调理大阵，削弱来敌、增强护山塔。每次来犯消耗一半充能
 Scribe	抄经人
-Copies texts that outsiders pay for, and learns from them	替外头的人抄书挣钱，自己也学到一些
+Copies texts that outsiders pay for, and learns from them	承接外来抄书委托，自身亦可从中获益
 Lecturer	讲经师
-Teaches those below them. Needs Qi Refining, middle	教境界比自己低的人。得到炼气中期
+Teaches those below them. Needs Qi Refining, middle	教导境界低于自己的弟子。须达到炼气中期
 Chronicler 史官	史官
-Writes down what happens to us, chapter by chapter. The annals make everyone's study faster, and storytellers use them	把咱们这儿的事一章章写下来。有了宗史，人人读书更快，说书人也有得讲
+Writes down what happens to us, chapter by chapter. The annals make everyone's study faster, and storytellers use them	逐卷编撰宗史。宗史可加快全员读书速度，亦可为说书人提供素材
 Diviner 卜师	卜师
-Reads the sticks for the day of the next raid. A raid that was foretold is met 8% harder	抽签算下回来犯是哪天。算准了，迎战时出手重 8%
+Reads the sticks for the day of the next raid. A raid that was foretold is met 8% harder	占卜下一次来犯的日期。若卦象应验，御敌时伤害+8%
 Tutor 塾师	蒙师
-Teaches the children what they themselves do best, and sharpens their wit	孩子擅长什么就教什么，也叫他们脑子更灵
+Teaches the children what they themselves do best, and sharpens their wit	将自身所长传授给孩童，并启迪其心智
 Tea master 茶师	茶师
-One herb makes a pot. Everyone near the stove leaves rested, and a little wiser	一株灵草泡一壶茶。在灶边坐过的人，歇足了，也明白了一点
+One herb makes a pot. Everyone near the stove leaves rested, and a little wiser	以一株灵草烹煮一壶清茶。灶边众人得以休憩，并略增悟性
 Matchmaker 红娘	红娘
-Sees who might suit whom, and arranges for them to meet. Tells stories when everyone is settled	看得出谁跟谁合适，替他们安排见面。人人都有了着落，就讲故事
+Sees who might suit whom, and arranges for them to meet. Tells stories when everyone is settled	为合适的弟子牵线搭桥，安排相会。若无人可撮合，便讲述故事
 Storyteller 说书人	说书人
-Lifts the mood of everyone near the stove. Tales from our own annals bring loyalty and fame	灶边的人听了都高兴。讲咱们自己的事，还添忠诚和声望
+Lifts the mood of everyone near the stove. Tales from our own annals bring loyalty and fame	提升灶边众人的心情。若讲述本宗往事，还可提升忠诚与声望
 Musician 琴师	琴师
-Plays in the yard. Moods rise and inner demons fade for all who can hear it	在院子里弹琴。听得见的人，心境好了，心魔也淡了
+Plays in the yard. Moods rise and inner demons fade for all who can hear it	于庭院中抚琴。闻者心情提升，心魔消减
 Keeps a warm pot for everyone	给大家温着一锅吃的
 Farmer	灵农
 Rice first, then everything else that grows	先种稻子，再种别的
 Beast keeper 驯兽师	驯兽师
-Beasts grow up much faster in good hands. Hunts when there are none	有懂行的人养着，灵兽长得快得多。没有灵兽时去打猎
+Beasts grow up much faster in good hands. Hunts when there are none	灵兽在其照料下成长大幅加快。宗门中没有灵兽时，外出狩猎
 Builder	工匠
-Raises roofs, and carries timber when none are wanted	盖房子，没房子要盖就扛木头
+Raises roofs, and carries timber when none are wanted	建造房屋；若无建造事务，则搬运木材
 Gatherer	采集人
 Brings in whatever the stores lack most	库里最缺什么就采什么
 Mapmaker 舆图师	舆图师
-Finds places in the mist without leaving the desk, and sells maps when there are none left to find	不出屋子就能找到雾里的地方；没有可找的了，就卖地图
+Finds places in the mist without leaving the desk, and sells maps when there are none left to find	足不出户即可探明迷雾中的地点；若已无处可寻，则出售舆图
 Spy 细作	细作
-Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen	打听来犯的日子，把路牌转个方向，卖卖消息。偶尔会叫人看见
+Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen	打探来犯日期，调换敌方路牌，并贩卖情报。偶有失手被人发现
 Trader	商人
-Buys and sells to your standing orders in Market	照你定的数，在坊市买进卖出
-Writes to other sects, which slowly warm to us	给别的门派写信，慢慢攒交情
+Buys and sells to your standing orders in Market	按照预设数量在坊市自动买卖
+Writes to other sects, which slowly warm to us	与其他宗门通信，逐步增进交情
 Apprentice	学徒
 Journeyman	熟手
 Master	师傅
@@ -3109,48 +3109,48 @@ Ten days, then. You have my word.	那就十天。说好了。
 Then I start in the morning.	那我明早就去。
 I will not sign that.	这个我不签。
 Not this post.	这个职司不行。
-%s signed on as %s: %d spirit stones every payday, for %d days.	%s答应做%s：每回发俸%d 灵石，做%d天。
+%s signed on as %s: %d spirit stones every payday, for %d days.	%s就任%s：俸禄每期灵石%d枚，任期%d日。
 Wages	俸禄
 Sent from my post before the term was up	没到期就把我撤了
 The master agreed to my raise	掌门答应给我加钱
-%s has put down their tools. The post of %s is free.	%s放下家什不干了。%s空了出来。
+%s has put down their tools. The post of %s is free.	%s已辞去职务，%s一职空缺。
 %s has joined the %s.	%s进了%s。
 Not of this hall	不是这个堂的人
 Still an apprentice	还是学徒
 Another leads my hall now	我们堂现在归别人管
 The master gave me the %s	掌门把%s交给了我
 %s now leads the %s.	%s现在掌管%s。
-%s was given the hall I built	堂是我撑起来的，给了%s
+%s was given the hall I built	由我一手建立的堂口，却交给了%s
 it is my post	这是我的职司
-%s is now a %s of the %s.	%s升了%s，在%s。
-The %s has grown: everyone in it works faster.	%s升了阶：里头人人干活更快。
-%s has not come to work today. It will show in their wage.	%s今天没来上工，发俸时会少一截。
+%s is now a %s of the %s.	①在③中晋升为②。
+The %s has grown: everyone in it works faster.	%s已晋升一级：堂中全员劳作速度提升。
+%s has not come to work today. It will show in their wage.	%s今日未曾到岗，将扣除相应俸禄。
 My wages were not paid	没给我发俸
 Unpaid	没拿到俸禄
-%s has waited two paydays and walked away from the post of %s.	%s等了两回发俸，不做%s，走了。
+%s has waited two paydays and walked away from the post of %s.	%s两期未领到俸禄，愤而辞去%s一职。
 Payday	发俸
-%s waited for an answer about their raise, and has gone.	%s等着加俸的回话，没等到，走了。
-Payday, and the stores do not hold enough. People went home with promises.	今天发俸，库里不够。大家揣着一句话回去了。
-Payday: %d spirit stones went out in wages.	今天发俸：付出%d 灵石。
-%s's term is over. They will stay on as %s for %d a payday, not %d.	%s做满了。愿意接着做%s，每回要 %d 灵石，不是 %d。
-%s has served their term as %s and wants a change.	%s做完了%s的期限，想换个活。
+%s waited for an answer about their raise, and has gone.	%s迟迟等不到加俸的答复，已辞职离去。
+Payday, and the stores do not hold enough. People went home with promises.	俸禄发放之日，库存不足，众人只得到一句承诺。
+Payday: %d spirit stones went out in wages.	俸禄已发放：共支出灵石%d枚。
+%s's term is over. They will stay on as %s for %d a payday, not %d.	①任期已满。愿继续担任②，俸禄要求由灵石④枚调整为③枚。
+%s has served their term as %s and wants a change.	%s担任%s的任期已满，希望另谋他职。
 Pills	丹药
 Arms and armour	兵甲
-Floods below Salt Bridge have drowned the rice	盐桥下头发大水，稻子全淹了
-A bumper harvest: carts are queueing at every mill	大丰收：每座磨坊门口都排着车
-Something large has moved into the forest. Nobody is felling	有个大东西住进了林子，没人敢去砍树
-A new seam at Glass Gully has made ore cheap	琉璃沟出了新矿脉，矿石便宜了
+Floods below Salt Bridge have drowned the rice	盐桥下游洪水泛滥，稻田尽毁
+A bumper harvest: carts are queueing at every mill	喜获丰收：各处磨坊前车马如龙
+Something large has moved into the forest. Nobody is felling	巨兽盘踞山林，无人敢去伐木
+A new seam at Glass Gully has made ore cheap	琉璃沟发现新矿脉，矿石价格下跌
 A coughing sickness in the low villages	山下几个村子都在咳嗽
 Rot in the southern herb fields	南边的灵草田烂根了
-The magistrate is building a wall, and then another wall	县官在修墙，修完又修一道
-Every daughter in Persimmon Market is marrying in fur	柿子集的姑娘出嫁都要穿皮子
-Bandits are arming themselves, and so is everybody else	山匪在备兵器，别人也都在备
-Someone has been selling painted tin as swords	有人拿刷了漆的锡片当剑卖
-Cinder Hall has emptied its cellars onto the pill market	烬火堂把地窖里的丹药全倒出来卖了
-A quarry was gambled away in one night. Stone is cheap	有座采石场一晚上输掉了，石料便宜了
+The magistrate is building a wall, and then another wall	县令正大修城墙，一道接着一道
+Every daughter in Persimmon Market is marrying in fur	柿子集近来嫁女，皆以皮裘为嫁衣
+Bandits are arming themselves, and so is everybody else	山匪大肆购置兵器，各方亦纷纷效仿
+Someone has been selling painted tin as swords	有人以涂漆锡片冒充宝剑出售
+Cinder Hall has emptied its cellars onto the pill market	烬火堂倾尽库存，丹药充斥市面
+A quarry was gambled away in one night. Stone is cheap	一座采石场在赌桌上一夜易主，石料价格下跌
 Dug, found and built	挖的，找的，盖的
 War between sects	门派打仗
-The %s is too busy fighting to trade	%s忙着打仗，没空做买卖
+The %s is too busy fighting to trade	%s忙于战事，无暇贸易
 The %s is selling hard	%s在大把地卖
 The %s has little left to sell	%s没多少可卖了
 Bought at market	坊市买的
@@ -3159,48 +3159,48 @@ Sold at market	坊市卖的
 sold %d %s	卖了%d %s
 Sold to disciples	卖给弟子
 Bought %s with my own money	用自己的钱买了%s
-%s bought %s from the stores for %d.	%s从库里买了%s，花了灵石%d枚。
+%s bought %s from the stores for %d.	①以灵石③枚自库房购得②。
 Sesame cakes from the market	坊市的芝麻饼
 New ribbons from the market	坊市买的新头绳
 A puppet show at the market	坊市的傀儡戏
 Good wine from the market	坊市的好酒
 %s taste	%s的味道
-Honest trade at their gate	在他们山门口规规矩矩做过买卖
-%s sold the whole cart at %s for %d spirit stones.	%s在%s把一车货全卖了，得灵石%d枚。
+Honest trade at their gate	曾在其山门前公平交易
+%s sold the whole cart at %s for %d spirit stones.	%s在%s售出整车货物，获得灵石%d枚。
 The %s	%s
-%s asks the %s: %s, for %d spirit stones.	%s来找%s：%s，给灵石%d枚。
+%s asks the %s: %s, for %d spirit stones.	%s委托%s：%s，酬金灵石%d枚。
 A %s, %s or better	一件%s，%s或更好
 %d hours of %s	②①小时
 guards on their road	护送货物
 Outside orders	外头来的活
 We filled their order	咱们把他们要的交上了
-%s paid %d spirit stones for %s.	%s付了灵石%d枚，要的是%s。
+%s paid %d spirit stones for %s.	①支付灵石②枚，购得③。
 One loan at a time	一回只能借一笔
-The lender wants a rest from us	放债的想歇一歇，先不借给咱们
+The lender wants a rest from us	债主暂时不愿再向本宗放贷
 Borrowed	借来的
 Loan repaid	还掉的债
-The lender's man came, counted twice and bowed. The debt is paid.	放债的派人来了，数了两遍，行了个礼。债清了。
-Taken for a debt, and sold on to the %s	拿去抵了债，又卖给了%s
-The lender's men emptied the chest%s. The whole region has heard.	放债的人把钱箱搬空了%s。周围几个州都听说了。
+The lender's man came, counted twice and bowed. The debt is paid.	债主派人前来，清点两遍后躬身致意。债务已清。
+Taken for a debt, and sold on to the %s	被抵债取走，转卖给%s
+The lender's men emptied the chest%s. The whole region has heard.	债主派人搬空了库藏%s，此事已传遍四方。
  and carried off %s	，还拿走了%s
 News from the road: %s.	路上听来的：%s。
 We promised and did not deliver	咱们答应了，没交上
-%s waited for %s until today, and will tell people so.	%s一直等着%s，等到了今天，会把这事告诉别人的。
-A pedlar at the gate %s for us, and kept a third.	山门口的货郎替咱们%s，抽走了三分之一。
+%s waited for %s until today, and will tell people so.	%s苦候%s，直至今日。此事必会传扬出去。
+A pedlar at the gate %s for us, and kept a third.	山门前的货郎代为%s，抽取三成佣金。
 Exchange of Five Peaks	五峰交流会
-Five sects, forty tents, one kitchen. Young cultivators compare arts by day and broken bones by night.	五个门派，四十顶帐篷，一间灶房。年轻人白天比功夫，晚上比谁断的骨头多。
+Five sects, forty tents, one kitchen. Young cultivators compare arts by day and broken bones by night.	五宗齐聚，帐篷四十，灶台独一。年轻修士白日切磋武艺，夜里则比较谁断的骨头更多。
 White Banner Assembly	白旗正道会
-The upright sects sit in rows and speak in turn. Anyone who smiles is suspected of something.	正道门派一排排坐着，轮流说话。谁要是笑了，准有问题。
+The upright sects sit in rows and speak in turn. Anyone who smiles is suspected of something.	正道诸宗依次列座，轮流发言。谁若面露笑意，必遭众人侧目。
 Truce at Crossed Rivers	交江黑白会
-Upright and crooked share one island for two days. Every sword is tied into its sheath with red string.	正邪两道在一座岛上待两天。每把剑都用红绳拴在鞘里。
+Upright and crooked share one island for two days. Every sword is tied into its sheath with red string.	正邪两道同处一岛，为期两日。所有刀剑皆以红绳缚于鞘中。
 Night Market under the Hill	山下夜市
-No names, no lamps brighter than a candle. The crooked sects sell here what they would never admit to owning.	不问名字，灯不许比蜡烛亮。邪道的人在这儿卖他们打死也不认的东西。
+No names, no lamps brighter than a candle. The crooked sects sell here what they would never admit to owning.	不问姓名，不许点燃比烛火更亮的灯。邪道中人在此出售那些绝不会承认的货物。
 Meeting of a Hundred Cauldrons	百鼎丹会
-A hundred furnaces on one hillside. The smoke can be seen for three days, and tasted for four.	一面山坡上一百座丹炉。烟三天都看得见，四天都尝得到。
+A hundred furnaces on one hillside. The smoke can be seen for three days, and tasted for four.	百座丹炉遍布山坡。烟雾三日可见，药味四日不散。
 The Great Quenching	大淬剑会
-Smiths stand beside their own blades and say nothing. The blades are swung at iron posts, and then the talking starts.	铁匠站在自己打的刀剑旁边，一声不吭。等剑砍过铁柱，大家才开始说话。
+Smiths stand beside their own blades and say nothing. The blades are swung at iron posts, and then the talking starts.	铸剑师立于自己的作品旁，默然不语。唯有剑锋斩落铁柱之后，众人才会开口。
 Gathering of a Thousand Stitches	千针衣会
-Mail, robes and lacquered plate on forty wooden dolls. Archers test the entries. The dolls have seen worse years.	锁甲、法袍、漆甲，穿在四十个木头人身上，由弓手来试。这些木头人还见过更糟的年头。
+Mail, robes and lacquered plate on forty wooden dolls. Archers test the entries. The dolls have seen worse years.	锁甲、法袍与漆甲披挂在四十具木人身上，由弓手逐一试射。对木人而言，这还算不上最坏的年景。
 Enter the competition	下场比一比
 Sit in on the talks	坐下听他们论道
 Share a table with the others	跟别人坐一桌
@@ -3215,70 +3215,70 @@ Well spoken of	名声不错
 Nobody is sure	谁也说不准
 Whispered about	有人背后议论
 Crooked	邪道
-The upright sects will not sit with us	正道门派不肯跟咱们坐一起
+The upright sects will not sit with us	正道诸宗不愿与本宗同席
 They think we would tell	他们怕咱们说出去
 The %s hates us too much to let us in	%s太恨咱们，不让进
 Nothing is planned	什么都还没定
 It is ours already	已经归咱们办了
 Needs 20 fame	得有 20 声望
-The %s will be held on our mountain. Somebody sweep the steps.	%s在咱们山上办。谁去扫扫石阶。
-%s opens at the %s in %d days. %s	%s在%s开，还有%d天。%s
-Choose who goes, in World.	要让谁去，到「天下」里选。
+The %s will be held on our mountain. Somebody sweep the steps.	%s将在本宗举行。快些清扫石阶。
+%s opens at the %s in %d days. %s	%s将在%s举行，尚余%d日。%s
+Choose who goes, in World.	可在「天下」中选派弟子前往。
 The 	
 Guests at our gathering	来赴会的客人
 Guest	客人
 Gatherings	盛会
-%s, by %s, %d%%. The prize is %s	%s，由%s下场，%d%%。彩头是%s
+%s, by %s, %d%%. The prize is %s	%s，由%s出战，胜率%d%%。奖品为%s
 a manual	一本秘籍
 rare pills	珍稀丹药
 fine gear	精良装备
-Insight +10 for everyone who went, and perhaps an art for our shelves	去的人悟性 +10，说不定还给书架添一门功法
-Relations +5 with every sect here. You may meet someone	跟在场各派交情 +5。也许能认识个人
-%d%%: someone comes home with us, often a prodigy	%d%%：有人跟咱们回家，多半是个奇才
+Insight +10 for everyone who went, and perhaps an art for our shelves	参与弟子悟性+10，藏经阁或可新增一门功法
+Relations +5 with every sect here. You may meet someone	与在场各宗门交情+5，或可结识新友
+%d%%: someone comes home with us, often a prodigy	%d%%：带回一名新弟子，往往天资卓绝
 There is no free bed at home	家里没有空床
-We are seen as more upright. Relations +10 with the upright, -6 with the crooked	人家觉得咱们更正派。跟正道交情 +10，跟邪道 -6
-%d%%: a war ends, and both sides owe us	%d%%：有一场仗停下来，两边都欠咱们人情
+We are seen as more upright. Relations +10 with the upright, -6 with the crooked	本宗更受正道认可。与正道宗门交情+10，与邪道宗门-6
+%d%%: a war ends, and both sides owe us	%d%%：平息一场战事，双方皆欠本宗人情
 Nobody is at war	现在没人打仗
-%d spirit stones: a strong art, and a stronger inner demon for the one who copies it	%d 灵石：一门厉害的功法，抄它的人心魔也更重
-%d spirit stones: one sealed box, anything from a mortal tool to an immortal one	%d 灵石：一只封好的箱子，里头从凡器到仙器都有可能
-Every spare pill, a third above the market price	多出来的丹药全卖掉，比坊市贵三分之一
+%d spirit stones: a strong art, and a stronger inner demon for the one who copies it	灵石%d枚：换取一门强大功法，但抄录者心魔加剧
+%d spirit stones: one sealed box, anything from a mortal tool to an immortal one	灵石%d枚：换取一只封存的宝箱，所藏之物从凡器到仙器皆有可能
+Every spare pill, a third above the market price	出售所有多余丹药，价格高出坊市三分之一
 Start for home	回家
 See the guests to the gate	送客人出山门
 %d more thing%s could be done here	在这儿还能做%d件事
 It is over for this year	今年的完了
 Beaten in front of five sects	当着五个门派的面输了
-%s went out in the third round, to a stranger half their size. They learned something. Insight +5.	%s第三轮下场了，输给一个只有自己一半高的生人。学到了东西，悟性 +5。
+%s went out in the third round, to a stranger half their size. They learned something. Insight +5.	%s止步第三轮，败给一名身量仅及其半的陌生人。虽败犹有所得，悟性+5。
 Won at the %s	在%s上赢了
 The master sent me, and I won	掌门派我去，我赢了
 A good showing at their gathering	在他们的会上露了脸
-%s's furnace burned the cleanest. The prize: a foundation pill, a bone renewal pill and a still heart pill.	%s的炉子烧得最干净。彩头：筑基丹、续骨丹、静心丹各一枚。
-The old masters passed %s's work from hand to hand and said nothing, which is the highest praise. The prize: %s.	几位老前辈把%s做的东西传着看，谁也没说话，这就是最大的夸奖了。彩头：%s。
-%s was still standing when the drum stopped. The prize: a copy of %s, for our shelves.	鼓停的时候，%s还站着。彩头是一本%s，放上了咱们的书架。
-Six hours of talk, and one hour that mattered. Someone wrote it down: %s, for our shelves.	说了六小时，要紧的只有一小时。有人记了下来：%s，放上了咱们的书架。
-An old woman spoke for one breath about water. Everyone who heard it is still thinking.	有位老太太说起水，只说了一口气的工夫。听见的人到现在还在想。
+%s's furnace burned the cleanest. The prize: a foundation pill, a bone renewal pill and a still heart pill.	%s的炉火最为纯净，拔得头筹。奖品：筑基丹、续骨丹、静心丹各一枚。
+The old masters passed %s's work from hand to hand and said nothing, which is the highest praise. The prize: %s.	几位前辈将%s的作品逐一传看，默然不语，这便是最高的赞誉。奖品：%s。
+%s was still standing when the drum stopped. The prize: a copy of %s, for our shelves.	鼓声止时，%s仍屹立不倒。奖品：《%s》抄本一册，已收入藏经阁。
+Six hours of talk, and one hour that mattered. Someone wrote it down: %s, for our shelves.	六个时辰的论道，精华只在其中一个时辰。有人将其记录成册：《%s》，已收入藏经阁。
+An old woman spoke for one breath about water. Everyone who heard it is still thinking.	一位老妪以一息之间论水。凡听闻者，至今仍在思索。
 Good company at the %s	在%s上聊得来
-Too much wine, no fights. You shared a lantern with %s of the %s, who asked twice when you would be back.	酒喝多了，没打架。你跟%s同提了一盏灯，是%s的人，问了两回你什么时候再来。
-Too much wine, no fights, and one song that will have to be denied by everyone.	酒喝多了，没打架，还唱了一首往后谁也不会承认的歌。
-Three were good. All three already had a teacher glaring at us.	有三个好的。三个都有师父了，正瞪着咱们。
-%s was washing bowls behind the tents and correcting everyone's stance under their breath. They are coming with us.	%s在帐篷后头洗碗，小声纠正每个人的站姿。现在跟咱们回家了。
+Too much wine, no fights. You shared a lantern with %s of the %s, who asked twice when you would be back.	酒至酣处，相安无事。你与②的①共提一盏花灯，对方两度问起，你何时再来。
+Too much wine, no fights, and one song that will have to be denied by everyone.	酒至酣处，相安无事，还留下了一首事后无人肯承认的歌。
+Three were good. All three already had a teacher glaring at us.	其中三人资质上佳，可惜皆已拜师。那三位师父，此刻正怒目而视。
+%s was washing bowls behind the tents and correcting everyone's stance under their breath. They are coming with us.	%s在帐篷后清洗碗碟，不时低声纠正旁人的站姿。如今已随本宗弟子一同回山。
 The banner oath	旗誓
-One cup, one cut thumb, one long list of things we will never do. The upright sects saw it.	一杯酒，拇指上划一道，还有长长一串咱们绝不会做的事。正道门派都看见了。
+One cup, one cut thumb, one long list of things we will never do. The upright sects saw it.	饮一杯酒，割一指血，立下一长串绝不为之事。此番盟誓，正道诸宗皆已见证。
 Our poor peacemaking	咱们讲和没讲成
-By sunset the only thing the %s and the %s agreed on was that we should have stayed at home.	到太阳下山，%s和%s只谈妥了一件事：咱们不该来。
+By sunset the only thing the %s and the %s agreed on was that we should have stayed at home.	直至日落，%s与%s唯一达成的共识，便是本宗不该前来。
 We made peace for them	咱们替他们讲了和
-It took all night and one broken table. The war between the %s and the %s is over.	花了一整夜，还坏了一张桌子。%s跟%s的仗停了。
-%s copied it by candlelight and has not slept well since. On our shelves now: %s.	%s点着蜡烛抄完了它，之后就没睡好过。书架上多了一本：%s。
-The lid came off with a sound like a sigh. Inside: %s, a %s.	盖子开的时候，声音像叹气。里头是%s，%s。
-Every jar went before noon: about %d spirit stones for the chest.	不到晌午，瓶瓶罐罐全卖光了：大约%d 灵石进账。
+It took all night and one broken table. The war between the %s and the %s is over.	历经整夜，砸坏一张桌子，%s与%s的战事终于平息。
+%s copied it by candlelight and has not slept well since. On our shelves now: %s.	%s秉烛抄录，此后便再未睡过安稳觉。藏经阁新增：《%s》。
+The lid came off with a sound like a sigh. Inside: %s, a %s.	箱盖开启，似有一声叹息。箱中是%s，%s。
+Every jar went before noon: about %d spirit stones for the chest.	未至正午，丹药便已售罄，约获灵石%d枚。
 Press	抢攻
 Wait	静候
 Feint	虚招
 Their weight is on the front foot.	对方重心压在前脚。
-They have not blinked since the bow.	行礼到现在，对方一次眼都没眨。
-They breathe slowly and look at your hands.	对方呼吸很慢，盯着你的手。
+They have not blinked since the bow.	自行礼至今，对手未曾眨过一次眼。
+They breathe slowly and look at your hands.	对手呼吸绵长，双目紧盯着你的手。
 Their blade has not moved at all.	对方的剑一动没动。
 Their eyes go left. Their feet do not.	眼睛往左看，脚没动。
-They are smiling at something behind you.	对方朝你背后笑了一下。
+They are smiling at something behind you.	对手望向你的身后，微微一笑。
 First round	首轮
 Half of the peaks	半决
 The last bout	决战
@@ -3288,49 +3288,49 @@ of the Broken Fan	破扇
 Ninth Pupil	第九弟子
 the Laughing Spear	笑面枪
 Three-Cup	三杯倒
-The Contest of Five Peaks opens in four days. Choose a champion in World.	五峰论剑四天后开。到「天下」里选一个人上场。
-The Contest of Five Peaks was held without us. People noticed.	五峰论剑办完了，没有咱们。别人都看在眼里。
-%s was not fit to climb the stage. The Contest of Five Peaks was held without us.	%s伤没好，上不了台。五峰论剑，咱们缺了席。
+The Contest of Five Peaks opens in four days. Choose a champion in World.	五峰论剑将于四日后举行。可在「天下」中选派弟子出战。
+The Contest of Five Peaks was held without us. People noticed.	五峰论剑已经落幕，本宗却无人出席，各宗皆看在眼里。
+%s was not fit to climb the stage. The Contest of Five Peaks was held without us.	%s伤势未愈，无法登台。五峰论剑，本宗缺席。
 The drum stops.	鼓声停了。
-%s fills the stage. 	%s往台上一站，满台都是气势。
+%s fills the stage. 	%s登台而立，气势如虹。
 Read them perfectly. 	全看穿了。
 Walked straight into it. 	正撞在对方剑上。
-The touch is ours.	这一剑，咱们先碰着的。
+The touch is ours.	本宗弟子率先得手。
 The touch is theirs.	这一剑，归对方。
-%s is through. %s steps onto the stage.	%s赢了。%s走上台来。
+%s is through. %s steps onto the stage.	%s得胜晋级。%s登上擂台。
 Won at the Contest of Five Peaks by %s	%s在五峰论剑赢来的
-The five peaks bow. The prize is %s, and 12 spirit stones for the sect.	五峰的人都行了礼。彩头是%s，另有 12 灵石给宗门。
+The five peaks bow. The prize is %s, and 12 spirit stones for the sect.	五峰修士齐齐行礼。奖品为%s，宗门另得灵石12枚。
 %s won the Contest of Five Peaks.	%s赢了五峰论剑。
 The master chose me, and I won	掌门选了我，我赢了
 Five peaks bowed to me	五峰的人都朝我行礼
 Champions of the five peaks	五峰魁首
 They admired our champion	他们服了咱们的人
-%s is out in %s. The lesson gave 6 insight%s.	①在②败下阵来。这一课，悟性 +6③。
+%s is out in %s. The lesson gave 6 insight%s.	①于②落败。经此一战，悟性+6③。
  and %d spirit stones	，另得%d 灵石
 Lost before five peaks	在五峰面前输了
 %s went out of the contest in %s.	%s在论剑%s落败。
 The root stone	测灵石
-Shows every root exactly	每条灵根多强，看得一清二楚
+Shows every root exactly	精确显示每种灵根的资质
 The thousand steps	一千级台阶
-Shows their nature, and whether they are a prodigy	看得出性情，也看得出是不是奇才
+Shows their nature, and whether they are a prodigy	显示性情，并判断是否为奇才
 A trial of hands	动动手
-Shows their attributes, their best skills and what they want from life	看得出资质、最拿手的本领，还有想要什么
-In three days it is the first of spring. The gate opens once a year, and people are already on the road.	三天后就是立春。山门一年只开一回，已经有人在路上了。
+Shows their attributes, their best skills and what they want from life	显示各项属性、最擅长的技艺与人生志向
+In three days it is the first of spring. The gate opens once a year, and people are already on the road.	三日后便是立春。山门一年只开启一次，已有人踏上前来的路途。
 Hopeful	来投奔的人
-Admission day. %d people stand at the gate, and it closes at midnight.	今天收徒。山门口站着%d个人，半夜关门。
+Admission day. %d people stand at the gate, and it closes at midnight.	收徒之日已到。%d人正候于山门前，午夜关闭。
 No free bed	没有空床了
-The gate is shut for another year. We took in %s.	山门关了，明年再开。咱们收下了%s。
- %s was last seen climbing towards the %s%s.	最后有人看见%s往%s那边爬去了%s。
+The gate is shut for another year. We took in %s.	山门已闭，来年再开。本宗收下%s。
+ %s was last seen climbing towards the %s%s.	最后有人看见%s，正往%s而去%s。
 , who are calling them a prodigy	，那边都说来了个奇才
 Write a letter	写封信
 Spend an evening together	一起待一个晚上
-Free. More, if they are drawn to you	不花钱。要是对方喜欢你，会更好
+Free. More, if they are drawn to you	无需花费。若对方心生倾慕，效果更佳
 Send a gift	送份礼
 4 spirit stones	4 灵石
 Tell them how you feel	说出来
 Needs a bond of 40	要有 40 分交情
 Ask them to marry	求亲
-Needs a bond of 70, and a feast: 15 rice, 8 spirit stones	要有 70 分交情，还要办席：灵米 15，灵石 8
+Needs a bond of 70, and a feast: 15 rice, 8 spirit stones	需要交情70，并备办喜宴：灵米15斗、灵石8枚
 End it	到这儿吧
 They will not thank you	人家不会谢你
 Shen Wuyi	沈无衣
@@ -3351,32 +3351,32 @@ Needs a bond of 70	要有 70 分交情
 What is between you	你们俩之间
 The name of the sect	宗门的名字
 You are married	你已经成亲了
-Your handwriting is terrible. Write again.	你的字真难看。再写一封。
-I read it twice. The second time was for the jokes.	我看了两遍。第二遍是为了那几个笑话。
-It rained on the letter, or you did.	信上淋了雨，要么是淋了你。
-You walk too fast for someone with nowhere to be.	你又没什么地方要去，怎么走这么快。
-Look, the lamps are coming on below. Stay until the last one.	看，山下的灯亮起来了。待到最后一盏吧。
-Say something unwise. It is that sort of evening.	说句傻话吧，今晚就适合说傻话。
-You remembered. I said that once, in the snow.	你还记得。那话我就说过一回，在雪地里。
+Your handwriting is terrible. Write again.	你的字实在难看，重写一封。
+I read it twice. The second time was for the jokes.	信我读了两遍。第二遍，是为了那几个笑话。
+It rained on the letter, or you did.	信纸湿了一片。是雨水，还是你的泪？
+You walk too fast for someone with nowhere to be.	既无急事，何必走得这样快？
+Look, the lamps are coming on below. Stay until the last one.	看，山下的灯火渐次亮起。陪我等到最后一盏吧。
+Say something unwise. It is that sort of evening.	说句傻话吧，今夜正合适。
+You remembered. I said that once, in the snow.	原来你还记得。那句话，我只在雪中说过一次。
 It is too much. I am keeping it.	太贵重了。我收着。
-You do me an honour. Please do not do it again.	你看得起我，我知道。以后别再这样了。
-Ask me in another life. I will be nicer in it.	下辈子再问吧。那时候我脾气会好些。
+You do me an honour. Please do not do it again.	承蒙厚爱，此事往后莫要再提。
+Ask me in another life. I will be nicer in it.	来世再问吧。那时我的脾气，或许会好些。
 You took your time.	你可真慢。
-I had a speech ready. I have forgotten all of it. Yes.	我本来备了一番话，全忘了。好。
-%s has heard about this from %s. There will be no wedding while they live here.	%s听%s说了这件事。只要那人还住在这儿，就不会有亲事。
-Not yet. Ask me when the plum trees have finished arguing with the frost.	还不行。等梅花跟霜吵完了，再来问我。
+I had a speech ready. I have forgotten all of it. Yes.	我本备了一番话，如今全忘了。我愿意。
+%s has heard about this from %s. There will be no wedding while they live here.	%s已从%s口中得知此事。只要那人仍在山中，这门亲事便绝无可能。
+Not yet. Ask me when the plum trees have finished arguing with the frost.	时候未到。待梅花与霜雪分出胜负，再来问我。
 Yes. Now sit down before you fall down.	好。快坐下，别摔着。
 You ended it	是你说断的
 Then I will take my lamp with me.	那我把我的灯带走。
 A marriage between our houses	两家结了亲
-I married the master of this mountain	我跟这座山的掌门成了亲
+I married the master of this mountain	与此山掌门结为道侣
 The master's wedding	掌门大婚
-You and %s are married. The whole mountain ate too much.	你和%s成亲了。满山的人都吃撑了。
+You and %s are married. The whole mountain ate too much.	你与%s结为道侣，满山同庆，尽兴而归。
 You broke %s's heart	你让%s伤心了
 It is over between us	我们俩完了
 It is over between you and %s.	你和%s完了。
 The master forgot me	掌门把我忘了
-You and %s have a child: %s.	你和%s有孩子了：%s。
+You and %s have a child: %s.	你与%s诞下一个孩子：%s。
 A hairpin that is not theirs	一支不是自己的发簪
 %s has laid it on the table between you, very gently, and has not said a word. It belongs to %s.	%s把它轻轻放在你们中间的桌上，一个字也没说。它是%s的。
 End it with %s	跟%s断了
