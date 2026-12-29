@@ -44,6 +44,8 @@ const ROOMS := {
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
 	"outer": {"name": "Outer court", "w": 4, "h": 3, "el": "earth", "units": 18, "extra": {"rice": 10}, "cap": 0, "unlock": 8, "desc": "Straw mats for eight hands, who farm, haul, cook and sweep so that disciples need not. They eat our rice and want to be paid."},
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
+	"depot": {"name": "Storehouse", "w": 3, "h": 2, "el": "wood", "units": 10, "extra": {}, "cap": 0, "unlock": 3, "desc": "Things are set down here instead of being carried home, and there is a larder, so that nobody crosses the mountain for a meal. Workshops close to it have their material at hand, and two ox carts can stand beside it."},
+	"relay": {"name": "Relay station", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"rice": 6}, "cap": 0, "unlock": 6, "desc": "Cranes live here and fetch whoever has a long walk ahead, the weary first. With a second station far away, a roc can carry a whole crowd between them."},
 	"den": {"name": "Beast garden", "w": 4, "h": 3, "el": "wood", "units": 14, "extra": {"rice": 6}, "cap": 1, "unlock": 9, "desc": "Spirit beasts live here, eggs are kept warm, and those who feel at home guard it."},
 	"cell": {"name": "Holding cell", "w": 2, "h": 2, "el": "metal", "units": 12, "extra": {"ore": 2}, "cap": 0, "unlock": 8, "desc": "Keeps three raiders taken alive, dry and fed. Without one there is only the woodshed, and its lock is a joke."},
 	"cellar": {"name": "Ice cellar", "w": 2, "h": 2, "el": "water", "units": 12, "extra": {}, "cap": 0, "unlock": 6, "desc": "Food no longer spoils in the heat. Cools whatever stands beside it."},
@@ -53,11 +55,12 @@ const ROOMS := {
 	"teach": {"name": "Teaching hall", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 2}, "cap": 0, "unlock": 7, "desc": "One speaks here and many listen, and each hears something else. Lines of teachers and pupils begin here, and peaks of their own."},
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
 	"guest": {"name": "Guest court", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 3}, "cap": 0, "unlock": 9, "desc": "Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room."},
+	"stars": {"name": "Star terrace", "w": 3, "h": 3, "el": "water", "units": 24, "extra": {"spirit": 12}, "cap": 0, "unlock": 17, "desc": "Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
 const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()
@@ -191,6 +194,7 @@ const NAME_B := ["Heyu", "Anzhi", "Wuchen", "Suyin", "Tingfeng", "Yunxi", "Keson
 
 ## Laid by dragging. `per` tiles cost one unit of `res`.
 const FLOORS := {
+	"gravel": {"name": "Gravel", "res": "stone", "per": 8},
 	"slate": {"name": "Slate", "res": "stone", "per": 4},
 	"jade": {"name": "Jade tile", "res": "stone", "per": 3},
 	"sand": {"name": "Pale stone", "res": "stone", "per": 4},
@@ -285,6 +289,9 @@ const POWERS := {
 	"bolt": ["Flying light", "Strikes from six tiles away for %d%%", "Finger"], "ward": ["Ward", "A shield worth %d%% of their health", "Bell"],
 	"mend": ["Mending palm", "Heals the most wounded friend near by %d%% of the healer's health", "Palm"], "step": ["Ghost step", "Slips the next blows, %d%% of the time", "Step"],
 	"roar": ["Roar", "Stuns everyone near, %d%% as long as a breath", "Roar"],
+	"pierce": ["Run through", "Goes through the first and into whoever stands behind, for %d%% of a normal hit", "Spear"], "flurry": ["Flurry", "Three blows, each worth %d%% of a normal hit", "Sword"],
+	"seal": ["Sealed point", "Hits for %d%% of a normal hit, and they cannot move for a breath", "Needle"], "drain": ["Drain", "Hits for %d%% of a normal hit, and a third of it comes back as health", "Breath"],
+	"circle": ["Circle", "Everyone near stands behind a shield worth %d%% of their health", "Circle"],
 }
 
 ## Chosen once, on reaching Foundation.
@@ -300,7 +307,7 @@ const RANK_STAGE := [0, 1, 4, 5]  ## the stage at which someone has earned each 
 const YEAR := SEASON_DAYS * DAY  ## a season on the mountain counts as a year of a life
 const LIFESPAN := [80, 120, 200, 500, 1000, 2000, 3000, 5000, 9000, 99999]
 
-const HARD := [["Gentle", "Fewer, weaker enemies. Almost nobody dies."], ["True", "Raids test you, thieves come at night, and people can be lost."], ["Merciless", "Raiders look for your weak spot, rice goes bad, and winter kills. You can lose."]]
+const HARD := [["Gentle", "Fewer, weaker enemies, and the first of them on day 9. The gate can fall four times."], ["True", "Thin stores, and an attack on day 6. People can be lost. The gate can fall twice, and the third time ends it."], ["Merciless", "Raiders look for your weak spot, rice goes bad, and winter kills. The gate can fall once."]]
 
 const NODES := {
 	"tree": {"name": "Tree", "res": "wood", "yield": 6, "work": 30, "regrow": 12},

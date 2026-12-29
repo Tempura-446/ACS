@@ -229,7 +229,7 @@ static func sapped(g: Dictionary) -> bool: return open(g) and g.story.sap > g.ti
 # --- the chapters ---
 
 static func _busy(g: Dictionary) -> bool:
-	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty() or War.on(g) or Roam.on(g) or g.raid_warned and g.next_raid - g.time < Data.DAY / 2
+	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty() or War.on(g) or Roam.on(g) or g.raid_warned and g.next_raid - g.time < Data.DAY / 2 or Events.breath(g)
 
 static func hourly(g: Dictionary) -> void:
 	if not on(g): return
@@ -306,7 +306,7 @@ static func _scene(g: Dictionary) -> void:
 	if free.is_empty(): return
 	var id: String = Rng.pick(g, free)
 	s.seen.append(id)
-	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Rng.pick(g, Person.folk(g)).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
+	g.event = {"id": "story", "beat": "scene", "scene": id, "who": Person.someone(g).id, "bad": Scroll.SCENES[id].has("bad") and not Rng.chance(g, KEEP + 0.04 * s.heart)}
 
 static func heading(g: Dictionary) -> String: return "Chapter %s: %s" % [["None", "One", "Two", "Three", "Four", "Five"][g.story.chapter], Scroll.CHAPTERS[g.story.chapter].name]
 

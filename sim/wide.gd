@@ -259,7 +259,7 @@ static func _scatter(g: Dictionary, c: RandomNumberGenerator, heart: Rect2i, way
 			var kind := ""
 			var side := _land(Vector2(p - World.center(g)), g.heart == Vector2i.ZERO)
 			var wood: float = {"terrace": 0.07, "hills": 0.1, "forest": 0.34, "lake": 0.13}[side]
-			if r < wood * (1.35 if grove.get_noise_2d(x, y) > 0.0 else 0.35): kind = "tree"
+			if r < wood * lerpf(0.12, 1.9, smoothstep(-0.05, 0.2, grove.get_noise_2d(x, y))): kind = "tree"
 			elif by_rock and r > (0.66 if side == "terrace" else 0.8): kind = "crystal" if r > (0.93 if side == "terrace" else 0.97) else "boulder"
 			elif r > 0.992: kind = "boulder"
 			if kind:

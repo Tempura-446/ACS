@@ -33,7 +33,7 @@ static func turn(g: Dictionary) -> bool:
 static func look(g: Dictionary) -> void:
 	_rooms = {}
 	_nodes = {}
-	_with = {"tend": {}, "nurse": {}}
+	_with = {"tend": {}, "nurse": {}, "treat": {}}
 	for d: Dictionary in g.disciples:
 		var t: Dictionary = d.task
 		if t.is_empty(): continue
@@ -121,6 +121,8 @@ static func goods(g: Dictionary) -> Array:
 
 ## The nearest tree or stone that gives something, that is ready, and that `fits`. Searches outwards, square by square.
 static func nearest(g: Dictionary, pos: Vector2, res: String, fits: Callable) -> Dictionary:
+	var court := Precinct.first(g, pos, res, fits)
+	if court: return court
 	_chart(g)
 	var squares: Dictionary = _map.get(res, {})
 	if squares.is_empty(): return {}

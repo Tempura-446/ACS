@@ -43,7 +43,18 @@ const LINES := {
 }
 
 ## Four leanings from 0 to 1. They never change, so they are worked out rather than stored.
+static var _tempers := {}  ## face to [traits, temper], since neither changes from one day to the next
+
 static func temper(d: Dictionary) -> Dictionary:
+	var kept: Array = _tempers.get(int(d.look), [])
+	if kept and kept[0] == d.traits: return kept[1]
+	if _tempers.size() > 600: _tempers = {}
+	var t := _temper(d)
+	t.make_read_only()
+	_tempers[int(d.look)] = [d.traits.duplicate(), t]
+	return t
+
+static func _temper(d: Dictionary) -> Dictionary:
 	var h := absi(hash(int(d.look) * 31 + 7))
 	var t := {"social": (h % 100) / 100.0, "brave": (h / 100 % 100) / 100.0, "driven": (h / 10000 % 100) / 100.0, "curious": (h / 1000000 % 100) / 100.0}
 	for x: Array in [["warm", "social", 0.3], ["proud", "social", -0.25], ["timid", "brave", -0.5], ["reckless", "brave", 0.4], ["diligent", "driven", 0.4], ["dreamer", "driven", -0.3], ["curious", "curious", 0.4], ["serene", "social", 0.1]]:
@@ -158,7 +169,10 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 			if not Crowd.cared(g, o.id, "tend", d.id):
 				out.append({"kind": "tend", "prio": 4.0, "pos": at, "left": 50, "extra": {"with": o.id}})
 			continue
-		if not _free(o) or d.pos.distance_to(o.pos) > 22: continue
+		if d.pos.distance_to(o.pos) > 22: continue
+		var care := Debts.care(g, d, o)
+		if care: out.append(care)
+		if not _free(o): continue
 		var f := feeling(g, d, o)
 		var chat: float = 0.25 + t.social * 0.55 + clampf(f, -40, 60) * 0.006
 		if _wished(d, "chat", o.id): chat += 0.9
@@ -171,6 +185,9 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 	for w: Dictionary in g.wonders:
 		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 26: continue
 		out.append({"kind": "visit", "prio": 0.15 + t.curious * 0.45, "pos": Vector2i(w.x, w.y + 1), "left": 40, "extra": {"wonder": w.kind}})
+	for w: Dictionary in Giants.of(g):
+		if d.pos.distance_to(Vector2(w.x, w.y)) > 16 + t.curious * 16: continue
+		out.append({"kind": "visit", "prio": 0.12 + t.curious * 0.4, "pos": Vector2i(w.x + 1, w.y + 1), "left": 40, "extra": {"wonder": "tree_" + w.k}})
 	var den := Beasts.garden(g)
 	if den and (g.den or Beasts.of(d)): out.append({"kind": "pet", "prio": 0.2 + t.social * 0.2 + d.skills.beast * 0.02 + (0.3 if Beasts.of(d) else 0.0), "pos": Vector2i(den.x + 1, den.y + 1), "left": 36, "extra": {}})
 	# The board: worth a look twice a day, sooner for the poor and the busy.
@@ -214,7 +231,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 		if g.raid_warned: why.append(["trouble is coming", 0.6])
 	elif k in ["meditate", "study"]:
 		if h < 8: why.append(["mornings are clear", 1.15])
-	elif h >= 18 and not o.extra.has("for_job") and k not in ["tend", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
+	elif h >= 18 and not o.extra.has("for_job") and k not in ["tend", "treat", "cook", "train"]: why.append(["it is getting late", 0.75 + t.driven * 0.25])
 	if k == "chat":
 		var quiet: float = (g.time - d.get("talked", 0)) / float(Data.DAY)
 		if quiet > 0.4: why.append(["I have not talked to anyone all day", minf(3.0, 1.2 + quiet * 1.6)])
@@ -224,7 +241,7 @@ static func weigh(g: Dictionary, d: Dictionary, o: Dictionary) -> void:
 	if g.goal == 4 and k == "meditate" or g.goal == 5 and k == "alchemy": why.append(["we are all waiting for this", 2.0])
 	if _wished(d, k, o.extra.get("with", -1)): why.append(["I promised myself I would", 2.0 if fun else 1.5])
 	if not d.ambition_done and AMBITION_JOB[d.ambition] == k: why.append(["it is what I came here for", 1.25])
-	if d.last.has(k) and k not in ["build", "tend"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
+	if d.last.has(k) and k not in ["build", "tend", "treat"] and not o.extra.has("for_mission") and not o.extra.has("for_job"): why.append(["I have done enough of it", lerpf(0.75, 0.95, t.driven)])
 	if d.hall and k in Halls.HALLS[d.hall].verbs and k not in LEISURE: why.append(["it is my hall's work", 1.3])
 	if k == "train" and g.raid_warned: why.append(["raiders are close", 1.6])
 	if k == "alchemy" or k == "train":
@@ -427,7 +444,7 @@ static func _after(g: Dictionary, d: Dictionary, o: Dictionary, t: Dictionary) -
 			o.insight = minf(100, o.insight + 4 * deep)
 			Cultivation.gain(g, o, 10 * deep)
 			# A teacher's own arts, even secret ones, pass to a student.
-			if o.master == d.id: for id: int in d.forms.keys() + ([d.heart] if d.heart >= 0 else []):
+			if o.master == d.id: for id: int in d.forms.keys() + [d.heart, d.lesser].filter(func(id: int) -> bool: return id >= 0):
 				if d.forms.get(id, 100.0) >= 40 and Arts.learn(g, o, id):
 					Sim.say(g, "%s has passed %s on to %s." % [d.name, g.arts[id].name, o.name], "good", o.id)
 					break

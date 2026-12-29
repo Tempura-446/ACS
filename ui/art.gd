@@ -21,7 +21,36 @@ static func poly(ci: CanvasItem, pts: Array, col: Color, line := Color.TRANSPARE
 const ISO := Transform2D(Vector2(1, 0.5), Vector2(-1, 0.5), Vector2.ZERO)
 
 static func iso(tile: Vector2) -> Vector2:
-	return ISO * (tile * T)
+	return ISO * (tile * T) - Vector2(0, lift(tile) * RISE) if high else ISO * (tile * T)
+
+const RISE := 20.0  ## one terrace, in pixels
+## The heights of the land that is on show (see Slope). Everything that asks where a tile is on the screen is lifted with it.
+static var high := PackedByteArray()
+static var across := 0
+static var ramps := {}  ## {tile with stairs: the way down}
+
+static func stands(p: Vector2i) -> int:
+	return high[p.y * across + p.x] if high and p.x >= 0 and p.y >= 0 and p.x < across and p.y * across + p.x < high.size() else 0
+
+## How many terraces up. Half way down the stairs it is half of one.
+static func lift(tile: Vector2) -> float:
+	var p := Vector2i(tile.floor())
+	var h := float(stands(p))
+	if h == 0 or not ramps.has(p): return h
+	var d: Vector2i = ramps[p]
+	var u := tile - Vector2(p)
+	return h - (u.x if d.x > 0 else (1 - u.x if d.x < 0 else (u.y if d.y > 0 else 1 - u.y)))
+
+## The same place with the height given: for corners, which lie between tiles.
+static func on_level(tile: Vector2, h: float) -> Vector2: return ISO * (tile * T) - Vector2(0, h * RISE)
+
+## What piece of ground is seen at this point of the picture.
+static func ground_at(at: Vector2) -> Vector2:
+	if high:
+		for h in range(3, 0, -1):
+			var t := ISO.affine_inverse() * (at + Vector2(0, h * RISE)) / T
+			if stands(Vector2i(t.floor())) >= h: return t
+	return ISO.affine_inverse() * at / T
 
 const SPRITES := ["pine0", "pine1", "pine2", "oak0", "oak1", "autumn", "pale", "stump",
 	"boulder0", "boulder1", "rubble", "crystal", "shard", "bush0", "bush1", "bush2",
@@ -72,38 +101,27 @@ static func atlas() -> Texture2D:
 	return _atlas
 
 static func sprite(ci: CanvasItem, name: String, at := Vector2.ZERO) -> void:
+	if Woods.has(name):
+		Woods.draw(ci, name, at)
+		return
 	var made := Pictures.find("sprites/" + name, CELL)
 	if made:
 		ci.draw_texture_rect(made, Rect2(at - FOOT, CELL), false)
 		return
+	if name == "blossom":  # the ornament is a young cherry, like those of the groves
+		Woods.draw(ci, "w:cherry1", at)
+		return
 	var tex := atlas()
 	ci.draw_texture_rect_region(tex, Rect2(at - FOOT, CELL), Rect2(_index[name], CELL))
 
-static func tree_sprite(seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> String:
-	if not grown:
-		return "stump"
-	var h := absi(hash(seed_ * 7 + 3))
-	# Eastern bamboo slope stays emerald even in Winter ("Three Friends of Winter").
-	if pos.x > 54 and pos.y > 32 and h % 100 < 45:
-		return "bamboo0" if (h / 100) % 2 == 0 else "bamboo1"
-	if lush:
-		return "pale"
-	var pick := (h / 41) % 8
-	var is_pine := pick in [0, 1, 2, 4, 7]
-	if season == "Winter":
-		return "pine_snow" if is_pine else "oak_snow"
-	if season == "Autumn":
-		if not is_pine:
-			return "maple" if (h / 17) % 10 < 6 else "autumn"
-		return ["pine0", "pine1", "pine2"][(h / 13) % 3]
-	if season == "Spring" and not is_pine and pos.y > 58 and (h / 19) % 5 == 0:
-		return "blossom"
-	return ["pine0", "pine1", "pine2", "oak0", "pine0", "oak1", "autumn", "pine1"][pick]
+## Which tree stands here. What grows where is decided by the ground, see Woods.kind: pines by the rock, willows and
+## bamboo by the water, and whole groves of one sort rather than one of each.
+static func tree_sprite(seed_: int, grown: bool, wood := "oak", season := "Spring") -> String:
+	return Woods.tree(seed_, wood, season) if grown else "stump"
 
-static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, lush: bool, pos := Vector2i.ZERO, season := "Spring") -> void:
-	var h := absi(hash(seed_ * 7 + 3))
+static func node(ci: CanvasItem, kind: String, seed_: int, grown: bool, wood := "oak", season := "Spring") -> void:
 	match kind:
-		"tree": sprite(ci, tree_sprite(seed_, grown, lush, pos, season))
-		"boulder": sprite(ci, ["boulder0", "boulder1"][h % 2] if grown else "rubble")
+		"tree": sprite(ci, tree_sprite(seed_, grown, wood, season))
+		"boulder": sprite(ci, Woods.stone(seed_, season) if grown else "rubble")
 		"crystal": sprite(ci, "crystal" if grown else "shard")
 

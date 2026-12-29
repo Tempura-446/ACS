@@ -8,7 +8,7 @@ var g: Dictionary:
 var said := {}  ## person id to the last thing they answered
 
 func sig(d: Dictionary) -> Array:
-	return [int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
+	return [int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.lesser, d.layers.values().map(func(v: float) -> int: return int(v)), d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
 
 # --- talking ---
 
@@ -27,6 +27,7 @@ func talk(d: Dictionary) -> void:
 	h.self_.hands(d)
 	body.add_child(h.section(Lives.loyal_text(d)))
 	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))
+	for t: String in [Renown.why(d), Renown.hint(d)]: if t: body.add_child(h.lab(t + ".", 16, Look.MUTED if t != Renown.hint(d) else Look.GOLD))
 	body.add_child(h.reasons(d.notes.filter(func(n: Array) -> bool: return n[1] != 0)))
 	body.add_child(h.section("Tasks"))
 	var m := Board.find(g, d.mission)
@@ -71,7 +72,15 @@ func tale_button(v: VBoxContainer, it: Dictionary) -> void:
 
 func art_card(a: Dictionary, note: String, cb: Callable, d := {}) -> Control:
 	return h._card(h.row([ItemArt.art(a), h.col([h.row([h.lab(a.name, 18, Look.TIER[a.tier], true)] + el_tag(a.el) + [h.lab(Items.stamp(a), 17, Look.TIER[a.tier], true, false)]),
-		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a, d) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + fit_line(d, a.el) + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0)], 10), cb)
+		h.lab(Items.cap(Items.tier_text(a)) + ". " + Arts.describe(a, d) + (" Written by %s." % a.author if a.author else ""), 16, Look.MUTED)] + fit_line(d, a.el) + _more(d, a) + ([h.lab(note, 16, Look.GOLD, true)] if note else []), 0)], 10), cb)
+
+## What a book lacks, what it costs, and whether the hand holds the right thing for it.
+func _more(d: Dictionary, a: Dictionary) -> Array:
+	var out := []
+	if a.get("gap", 0): out.append(h.lab(Lore.gap_text(a) + ".", 16, Look.tone("bad")))
+	if a.type == "heart" and a.get("canon", "") and Canon.HEARTS[a.canon][6]: out.append(h.lab("Its price: %s." % Canon.price(a.canon), 16, Look.tone("bad")))
+	if d and a.type == "form" and Arts.in_hand(d, a): out.append(h.lab("The right weapon for it." if Arts.in_hand(d, a) > 0 else "Not the right weapon for it.", 16, Look.tone("good" if Arts.in_hand(d, a) > 0 else "bad")))
+	return out
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
@@ -93,12 +102,10 @@ func gear(d: Dictionary) -> void:
 		body.add_child(h.section("Give from the stores"))
 		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
 		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it), d))
-	body.add_child(h.section("Heart method 心法"))
-	if d.heart >= 0: body.add_child(art_card(g.arts[d.heart], "", func() -> void: pass, d))
-	else: body.add_child(h.lab("None yet. It must match their law. Manuals come from ruins and shrines, or someone here may write one.", 16, Look.MUTED))
+	h.lore.hearts(d)
 	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
 	for id: int in d.forms:
-		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: pass, d))
+		body.add_child(art_card(g.arts[id], "%s, %d%%" % [Arts.depth(d.forms[id]), d.forms[id]], func() -> void: h.lore.about(g.arts[id]), d))
 		body.add_child(h.bar(func() -> float: return d.forms.get(id, 0.0) / 100.0, Look.TIER[g.arts[id].tier], 6))
 	if d.forms.is_empty(): body.add_child(h.lab("They pick one up when they train.", 16, Look.MUTED))
 	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))

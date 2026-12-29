@@ -341,12 +341,165 @@ static func _el_tint(d: Dictionary) -> Color:
 		return Look.EL[Data.LAWS[law].el]
 	return Color("dbe4ea")
 
+## 0.26.0 Ways of a Sect (道统): ceremonial livery palette & signature attire accents read from Studio.way.
+## Keys: robe tint, blend weight, under-gown tint, trim accent, ribbon accent.
+const WAY_DRESS := {
+	"sword":    {"tint": Color("c9d6e2"), "mix": 0.36, "gown": Color("e8eff5"), "trim": Color("b8ccd8"), "rib": Color("6da0cc")},
+	"mercy":    {"tint": Color("9ad0b4"), "mix": 0.38, "gown": Color("eef5ee"), "trim": Color("58a882"), "rib": Color("7ed0a6")},
+	"kin":      {"tint": Color("6a9864"), "mix": 0.34, "gown": Color("e2d6bc"), "trim": Color("c48a4a"), "rib": Color("d67b3c")},
+	"incense":  {"tint": Color("d49238"), "mix": 0.42, "gown": Color("f2e4c2"), "trim": Color("c43e2a"), "rib": Color("e4b046")},
+	"silence":  {"tint": Color("869cb0"), "mix": 0.38, "gown": Color("e5ebf0"), "trim": Color("a9bcc8"), "rib": Color("c6d4de")},
+	"hearth":   {"tint": Color("b65c3c"), "mix": 0.36, "gown": Color("f0e2cc"), "trim": Color("d69d46"), "rib": Color("d04b38")},
+	"coin":     {"tint": Color("8a4864"), "mix": 0.38, "gown": Color("eedfc4"), "trim": Color("e0b24a"), "rib": Color("c83e36")},
+	"cauldron": {"tint": Color("bf5a36"), "mix": 0.36, "gown": Color("efe5d2"), "trim": Color("cf8a3c"), "rib": Color("e06838")},
+	"fang":     {"tint": Color("6e2228"), "mix": 0.42, "gown": Color("382428"), "trim": Color("c43a34"), "rib": Color("d64838")},
+	"elders":   {"tint": Color("5a4c3e"), "mix": 0.38, "gown": Color("e6dec8"), "trim": Color("c8a45c"), "rib": Color("b49658")},
+	"letters":  {"tint": Color("3c5276"), "mix": 0.38, "gown": Color("eef0ec"), "trim": Color("d4d8dc"), "rib": Color("5b84b4")},
+	"road":     {"tint": Color("587450"), "mix": 0.34, "gown": Color("ddd4be"), "trim": Color("a67c46"), "rib": Color("c69244")},
+	"dark":     {"tint": Color("361a30"), "mix": 0.48, "gown": Color("241422"), "trim": Color("b82c3e"), "rib": Color("c42c44")},
+}
+
+static func _way_key(d: Dictionary) -> String:
+	var w: String = str(d.get("way", Studio.way))
+	return w if WAY_DRESS.has(w) else ""
+
+## Behind-body sect dress pieces rendered behind the torso/shoulders.
+static func _way_behind_accent(ci: CanvasItem, way: String, back: bool, pose: String, d: Dictionary, up: Vector2, o: Color, el_col: Color) -> void:
+	match way:
+		"sword":
+			if not back and str(d.get("focus", "")) != "guard" and pose != "fight":
+				# Pommel and crossguard peeking diagonally behind shoulder on front poses.
+				ci.draw_line(Vector2(6.0, -30.5) + up, Vector2(-6.5, -13.5) + up, o, 2.8, true)
+				ci.draw_line(Vector2(6.0, -30.5) + up, Vector2(-6.5, -13.5) + up, Color("4b5c6e"), 1.6, true)
+				ci.draw_line(Vector2(6.4, -31.0) + up, Vector2(8.8, -34.2) + up, Color("dce6ee"), 1.5, true)
+				ci.draw_line(Vector2(7.6, -29.6) + up, Vector2(5.2, -31.4) + up, el_col.lerp(Look.GOLD, 0.55), 1.1, true)
+		"road":
+			if not back:
+				# Edge of woven bamboo conical hat (斗笠) peeking behind shoulders on front poses.
+				var hc := Vector2(0.0, -25.5) + up
+				Art.oval(ci, hc, Vector2(9.2, 6.2), o)
+				Art.oval(ci, hc, Vector2(8.4, 5.5), Color("b89656"))
+		"dark":
+			# Drifting twin blood-cinnabar demonic spirit ribbons.
+			for s: float in [-1.0, 1.0]:
+				brush(ci, [Vector2(s * 3.2, -29.0) + up, Vector2(s * 9.5, -24.0) + up, Vector2(s * 12.2, -15.0) + up], Color("b8243a", 0.78), 1.7)
+
+## Torso & waist sect accents rendered under arms so folded hands remain in front.
+static func _way_torso_accent(ci: CanvasItem, way: String, back: bool, pose: String, up: Vector2, stride: float, o: Color) -> void:
+	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
+	match way:
+		"mercy":
+			# Emerald medicine gourd at hip + lotus jade collar clasp.
+			if not back:
+				ci.draw_circle(Vector2(0.0, -27.2) + up, 1.3, Color("66c496"))
+			if pose != "sit":
+				var gp := Vector2(4.2 + stride * 0.5, -16.8) + up
+				ci.draw_circle(gp + Vector2(0, -1.6), 1.4, o)
+				ci.draw_circle(gp + Vector2(0, 0.4), 2.1, o)
+				ci.draw_circle(gp + Vector2(0, -1.6), 1.0, Color("56b888"))
+				ci.draw_circle(gp + Vector2(0, 0.4), 1.65, Color("48a478"))
+				ci.draw_line(gp + Vector2(-0.8, -0.5), gp + Vector2(0.8, -0.5), Color("d04a38"), 0.8, true)
+		"incense":
+			# Diagonal vermilion-gold temple kasaya sash across chest/back.
+			if back:
+				Art.poly(ci, m.call([Vector2(3.6, -32.2), Vector2(5.4, -30.8), Vector2(-3.2, -20.6), Vector2(-4.6, -22.2)]), Color("c63d28"), o, 0.5)
+			else:
+				Art.poly(ci, m.call([Vector2(-4.8, -31.4), Vector2(-2.6, -32.6), Vector2(4.6, -21.8), Vector2(3.0, -20.2)]), Color("c63d28"), o, 0.5)
+				ci.draw_line(Vector2(-3.8, -31.6) + up, Vector2(3.8, -21.0) + up, Look.GOLD, 0.85, true)
+				ci.draw_circle(Vector2(-2.6, -29.8) + up, 1.35, Look.GOLD)
+		"hearth":
+			# Warm cinnabar-gold clan knot pendant & woven waist cord.
+			ci.draw_line(Vector2(-4.4, -21.4) + up, Vector2(4.4, -21.4) + up, Color("c83e2e"), 1.2, true)
+			if not back and pose != "sit":
+				ci.draw_circle(Vector2(0.0, -19.8) + up, 1.5, Color("d84634"))
+				ci.draw_circle(Vector2(0.0, -19.8) + up, 0.7, Look.GOLD)
+		"coin":
+			# Gleaming gilded brass coin medallion belt-clasp.
+			if not back:
+				ci.draw_circle(Vector2(0.0, -21.5) + up, 2.2, o)
+				ci.draw_circle(Vector2(0.0, -21.5) + up, 1.7, Color("ecc254"))
+				ci.draw_rect(Rect2(Vector2(-0.6, -22.1) + up, Vector2(1.2, 1.2)), Color("4a2c16"))
+		"cauldron":
+			# Warm apothecary cream-copper waist apron over lower robe.
+			if not back and pose != "sit":
+				Art.poly(ci, m.call([Vector2(-3.2, -20.0), Vector2(3.2, -20.0), Vector2(4.0, -9.8), Vector2(0.0, -8.4), Vector2(-4.0, -9.8)]), Color("ede2cc"), Color("a86832"), 0.65)
+				ci.draw_line(Vector2(-2.6, -11.2) + up, Vector2(2.6, -11.2) + up, Color("c86832"), 0.85, true)
+		"fang":
+			# Crimson beast-fang belt stud.
+			if not back:
+				ci.draw_circle(Vector2(0.0, -21.5) + up, 1.5, Color("d83830"))
+		"elders":
+			# Solemn ivory-and-gold ancestral ceremonial stole down both lapels.
+			if not back:
+				for s: float in [-1.0, 1.0]:
+					Art.poly(ci, m.call([Vector2(s * 1.4, -32.4), Vector2(s * 3.2, -32.0), Vector2(s * 2.8, -22.2), Vector2(s * 1.2, -22.2)]), Color("e8dec4"), Color("9e7e42"), 0.5)
+		"letters":
+			# Crisp scholar's wide ivory lapel collar & ink-jade hanging brush-case.
+			if not back:
+				ci.draw_line(Vector2(-2.9, -32.5) + up, Vector2(2.2, -22.6) + up, Color("f0f2ec"), 1.9, true)
+				ci.draw_line(Vector2(2.9, -32.5) + up, Vector2(-0.6, -25.4) + up, Color("f0f2ec"), 1.6, true)
+				if pose != "sit":
+					ci.draw_line(Vector2(3.8 + stride * 0.4, -20.0) + up, Vector2(4.2 + stride * 0.5, -13.0) + up, Color("2e3c4c"), 1.5, true)
+					ci.draw_circle(Vector2(4.2 + stride * 0.5, -12.8) + up, 0.9, Color("d8e2e8"))
+		"dark":
+			# Blood-jade chest charm on front poses.
+			if not back:
+				Art.poly(ci, m.call([Vector2(0.0, -29.6), Vector2(1.4, -27.4), Vector2(0.0, -25.2), Vector2(-1.4, -27.4)]), Color("d8324a"), o, 0.45)
+
+## Shoulder mantles, pauldrons, and back-worn gear rendered over sleeve tops (before the head).
+static func _way_over_accent(ci: CanvasItem, way: String, back: bool, pose: String, d: Dictionary, up: Vector2, o: Color, trim: Color, el_col: Color) -> void:
+	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
+	match way:
+		"sword":
+			# Forged silver-steel sword-sect shoulder guards.
+			for s: float in [-1.0, 1.0]:
+				Art.poly(ci, m.call([Vector2(s * 3.0, -32.4), Vector2(s * 6.8, -30.8), Vector2(s * 6.8, -27.4), Vector2(s * 3.8, -28.2)]), Color("cfdbe4"), o, 0.55)
+				ci.draw_line(Vector2(s * 3.6, -30.8) + up, Vector2(s * 6.2, -29.6) + up, Look.GOLD, 0.8, true)
+			if back and str(d.get("focus", "")) != "guard" and pose != "fight":
+				# Slung sword-sect scabbard visibly worn across the back.
+				ci.draw_line(Vector2(6.0, -30.5) + up, Vector2(-6.5, -13.5) + up, o, 2.8, true)
+				ci.draw_line(Vector2(6.0, -30.5) + up, Vector2(-6.5, -13.5) + up, Color("4b5c6e"), 1.6, true)
+				ci.draw_line(Vector2(6.4, -31.0) + up, Vector2(8.8, -34.2) + up, Color("dce6ee"), 1.5, true)
+				ci.draw_line(Vector2(7.6, -29.6) + up, Vector2(5.2, -31.4) + up, el_col.lerp(Look.GOLD, 0.55), 1.1, true)
+		"kin":
+			# Warm russet-ivory spirit-fur shoulder mantle framing the collar.
+			shape(ci, m.call([Vector2(-6.2, -30.2), Vector2(-4.4, -33.2), Vector2(0.0, -31.8), Vector2(4.4, -33.2), Vector2(6.2, -30.2), Vector2(4.8, -27.4), Vector2(0.0, -28.8), Vector2(-4.8, -27.4)]), Color("e2cca8"), o, 0.55)
+			for fx: float in [-3.6, -1.2, 1.2, 3.6]:
+				ci.draw_line(Vector2(fx, -31.8) + up, Vector2(fx * 1.08, -28.6) + up, Color("a47644"), 0.7, true)
+		"silence":
+			# Airy pale cloud-silver Daoist shoulder stole (云肩).
+			Art.poly(ci, m.call([Vector2(-6.6, -29.2), Vector2(-4.4, -32.6), Vector2(0.0, -31.4), Vector2(4.4, -32.6), Vector2(6.6, -29.2), Vector2(3.6, -27.2), Vector2(0.0, -28.6), Vector2(-3.6, -27.2)]), Color("d8e2e8", 0.92), Color("708698"), 0.55)
+		"fang":
+			# Sharp dark-iron & scarlet war pauldrons over upper shoulders.
+			for s: float in [-1.0, 1.0]:
+				Art.poly(ci, m.call([Vector2(s * 2.8, -32.6), Vector2(s * 7.4, -31.4), Vector2(s * 6.6, -27.2), Vector2(s * 3.4, -28.6)]), Color("3e3034"), o, 0.6)
+				ci.draw_line(Vector2(s * 3.4, -31.8) + up, Vector2(s * 6.9, -30.6) + up, Color("cc3830"), 1.0, true)
+		"road":
+			# Weather-worn traveler's shoulder capelet (披风), plus slung bamboo hat on back poses.
+			Art.poly(ci, m.call([Vector2(-6.5, -29.6), Vector2(-4.4, -32.6), Vector2(4.4, -32.6), Vector2(6.5, -29.6), Vector2(5.6, -25.6), Vector2(0.0, -26.8), Vector2(-5.6, -25.6)]), Color("6b563c"), o, 0.55)
+			ci.draw_line(Vector2(-5.2, -26.4) + up, Vector2(5.2, -26.4) + up, trim, 0.75, true)
+			if back:
+				var hc := Vector2(0.0, -24.5) + up
+				Art.oval(ci, hc, Vector2(8.8, 6.0), o)
+				Art.oval(ci, hc, Vector2(8.0, 5.3), Color("b89656"))
+				Art.oval(ci, hc + Vector2(0, -0.6), Vector2(5.2, 3.2), Color("cfa968"))
+				ci.draw_circle(hc + Vector2(0, -1.0), 1.5, Color("8a6632"))
+				for k in 5:
+					var ang := float(k) * PI / 5.0
+					ci.draw_line(hc + Vector2(cos(ang) * 7.2, sin(ang) * 4.5), hc - Vector2(cos(ang) * 7.2, sin(ang) * 4.5), Color("8a6632", 0.55), 0.7, true)
+		"dark":
+			# Flared obsidian-crimson demonic shoulder mantle over upper sleeves.
+			for s: float in [-1.0, 1.0]:
+				Art.poly(ci, m.call([Vector2(s * 2.4, -32.6), Vector2(s * 7.8, -32.0), Vector2(s * 6.6, -26.6), Vector2(s * 3.0, -28.4)]), Color("2b1224"), o, 0.65)
+				ci.draw_line(Vector2(s * 3.2, -31.8) + up, Vector2(s * 7.2, -31.2) + up, Color("d02e46"), 1.05, true)
+
 ## Poses: stand, sit, fight, walk0, walk1. Add "back_" to stand or walk to see them from behind.
 static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var back := pose.begins_with("back_")
 	if back: pose = pose.substr(5)
 	var stride: float = {"walk0": 1.0, "walk1": -1.0}.get(pose, 0.0)
 	var t := map_traits(d)
+	var way := _way_key(d)
 	var c := robe(d)
 	var el_col := _el_tint(d)
 	var stage_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
@@ -358,6 +511,12 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var up := Vector2(0, 11) if pose == "sit" else Vector2(0, -absf(stride) * 0.8)
 	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
 	var gown := c.darkened(0.22) if realm < 1 else c.lerp(Color("ece4d2"), 0.66)
+	if way != "":
+		var wd: Dictionary = WAY_DRESS[way]
+		c = c.lerp(wd.tint as Color, float(wd.mix))
+		gown = (wd.gown as Color).lerp(c, 0.18 if realm >= 1 else 0.42)
+		trim = (wd.trim as Color) if realm < 2 else (wd.trim as Color).lerp(Color("e2be62"), 0.48)
+		rib = (wd.rib as Color).lerp(rib, 0.25)
 	if back: gown = c.darkened(0.06)
 	var hair: Color = t.hair
 	var style: int = t.style
@@ -375,6 +534,8 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 		Art.poly(ci, m.call([Vector2(-9.5, -20), Vector2(-8.2, -18.8), Vector2(12.2, -41.4), Vector2(14.0, -45.0), Vector2(10.6, -42.6)]), el_col.lerp(Color("f4fbff"), 0.65), o, 0.5)
 		ci.draw_line(Vector2(-10.8, -21.2) + up, Vector2(-7.0, -17.6) + up, Look.GOLD, 1.4, true)
 		ci.draw_line(Vector2(-9.2, -19.2) + up, Vector2(-12.2, -16.0) + up, Color("6c2820"), 1.5, true)
+	if way != "":
+		_way_behind_accent(ci, way, back, pose, d, up, o, el_col)
 
 	if not back:
 		# Flowing trailing sash ribbons behind waist
@@ -418,10 +579,14 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 		brush(ci, m.call([Vector2(0.4, -20), Vector2(1.4 + stride, -13.5), Vector2(0.4 + stride, -7.2)]), rib.lerp(trim, 0.35), 1.5)
 		ci.draw_circle(Vector2(-3.5 + stride, -15.4) + up, 1.25, Color("8fd9bd"), true, -1, true)
 		ci.draw_line(Vector2(-3.5 + stride, -14.2) + up, Vector2(-3.8 + stride, -10.8) + up, Color("c8453a"), 1.0, true)
+	if way != "":
+		_way_torso_accent(ci, way, back, pose, up, stride, o)
 
 	if pose == "fight": _arms_fight(ci, c, trim, o, t.skin, el_col)
 	elif stride != 0 or back: _arms_swing(ci, c, trim, o, t.skin, up, stride)
 	else: _arms_calm(ci, c, trim, o, t.skin, up, pose == "sit")
+	if way != "":
+		_way_over_accent(ci, way, back, pose, d, up, o, trim, el_col)
 	if str(d.get("focus", "")) == "guard" and pose != "fight":
 		if back:
 			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, o, 3.2, true)
@@ -613,7 +778,7 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 	match kind:
 		"blade":
 			# Iron Lotus blade (Metal): slate-iron armor, bamboo hat, red veil, steel sabre
-			body(ci, {"look": 1221, "law": "blade", "stage": 4, "mood": 20, "scars": []})
+			body(ci, {"look": 1221, "law": "blade", "stage": 4, "mood": 20, "scars": [], "way": ""})
 			var iron := Color("464a56")
 			shape(ci, [Vector2(-4, -32), Vector2(-7, -22), Vector2(-10, -3), Vector2(0, -1.4), Vector2(10, -3), Vector2(7, -22), Vector2(4, -32)], iron, o, 0.9)
 			for x: float in [-5, 0, 5]: brush(ci, [Vector2(x * 0.5, -24), Vector2(x * 0.9, -13), Vector2(x * 1.2, -3)], iron.darkened(0.4), 1.4)
@@ -626,7 +791,7 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 			return
 		"reed_sword":
 			# Reed Court sword (Water): pale azure & ivory lakeside scholar-swordsman with spirit sword
-			body(ci, {"look": 1144, "law": "tide", "stage": 4, "mood": 60, "scars": []}, "fight")
+			body(ci, {"look": 1144, "law": "tide", "stage": 4, "mood": 60, "scars": [], "way": ""}, "fight")
 			var mist := Color("3b76a8")
 			shape(ci, [Vector2(-4.4, -32), Vector2(-8, -22), Vector2(-9.6, -4), Vector2(0, -2.2), Vector2(9.6, -4), Vector2(8, -22), Vector2(4.4, -32)], Color("dce8f2"), o, 0.8)
 			Art.poly(ci, [Vector2(-4, -32), Vector2(4, -32), Vector2(1, -21), Vector2(-1, -21)], mist, o, 0.5)
@@ -639,7 +804,7 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 			return
 		"cinder_adept":
 			# Cinder Hall adept (Fire): crimson-charcoal alchemist fighter with flame-edged sabre
-			body(ci, {"look": 1326, "law": "ember", "stage": 4, "mood": 30, "scars": []})
+			body(ci, {"look": 1326, "law": "ember", "stage": 4, "mood": 30, "scars": [], "way": ""})
 			var coal := Color("2e1e20")
 			var crim := Color("b63324")
 			shape(ci, [Vector2(-4.2, -32), Vector2(-7.8, -21), Vector2(-10.4, -3), Vector2(0, -1.6), Vector2(10.4, -3), Vector2(7.8, -21), Vector2(4.2, -32)], coal, o, 0.85)
@@ -652,7 +817,7 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 			return
 		"moss_monk":
 			# Mossback monk (Earth): ochre & moss-olive mountain monk with prayer beads and heavy staff
-			body(ci, {"look": 1035, "law": "mountain", "stage": 4, "mood": 50, "scars": []})
+			body(ci, {"look": 1035, "law": "mountain", "stage": 4, "mood": 50, "scars": [], "way": ""})
 			var ochre := Color("b4863c")
 			var moss := Color("4e6b3d")
 			shape(ci, [Vector2(-4.5, -32), Vector2(-8.2, -21), Vector2(-10.6, -3), Vector2(0, -1.4), Vector2(10.6, -3), Vector2(8.2, -21), Vector2(4.5, -32)], ochre, o, 0.85)
@@ -667,7 +832,7 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 			return
 		"kite_duelist":
 			# Kite Pavilion duelist (Wood): agile emerald & cream vest, fluttering ribbons, slender green sword
-			body(ci, {"look": 1067, "law": "greenwood", "stage": 4, "mood": 70, "scars": []}, "fight")
+			body(ci, {"look": 1067, "law": "greenwood", "stage": 4, "mood": 70, "scars": [], "way": ""}, "fight")
 			var jade := Color("3e8254")
 			shape(ci, [Vector2(-4, -32), Vector2(-7, -21), Vector2(-9.2, -4), Vector2(0, -2.5), Vector2(9.2, -4), Vector2(7, -21), Vector2(4, -32)], Color("efe8d6"), o, 0.8)
 			shape(ci, [Vector2(-4.5, -32), Vector2(-6.8, -21), Vector2(-5.4, -10), Vector2(5.4, -10), Vector2(6.8, -21), Vector2(4.5, -32)], jade, o, 0.7)

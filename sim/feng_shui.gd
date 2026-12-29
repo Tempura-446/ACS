@@ -38,6 +38,7 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	if _has(g, r, r.y - 4, r.y - 1, World.WATER):
 		why.append(["Water at its back (north)", -6])
 
+	why.append_array(Slope.why(g, r))
 	var near := 0
 	var mine := Rect2i(r.x, r.y, d.w, d.h).grow(3)
 	for o: Dictionary in g.rooms:
@@ -60,6 +61,9 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 		charm = limited
 	var order := Layout.luck(g, r)
 	if order: why.append(["Stands where the plan has it", order])
+	why.append_array(Precinct.why(g, r))
+	why.append_array(Giants.why(g, r))
+	why.append_array(Streets.why(g, r))
 	var total := 0
 	for w: Array in why:
 		total += w[1]
@@ -76,7 +80,18 @@ static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> b
 				return true
 	return false
 
+static var _powers := {}  ## room to [the room, step, changes made to the land, power]
+
+## How well work goes in a room. Where many people work it is weighed anew every other hour, and when something is built.
 static func power(g: Dictionary, r: Dictionary) -> float:
+	if not Crowd.many(g): return _power(g, r)
+	var was: Array = _powers.get(r.id, [])
+	if was and is_same(was[0], r) and g.time >= was[1] and g.time - was[1] < 2 * Data.HOUR and was[2] == g.edit_n: return was[3]
+	var v := _power(g, r)
+	_powers[r.id] = [r, g.time, g.edit_n, v]
+	return v
+
+static func _power(g: Dictionary, r: Dictionary) -> float:
 	return clampf(1.0 + score(g, r).score / 100.0, 0.5, 1.8) * Works.force(r) * Essence.force(g, r)
 
 static func grade(s: int) -> String:

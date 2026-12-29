@@ -172,14 +172,18 @@ static func _lure(g: Dictionary, d: Dictionary, foe: Dictionary) -> bool:
 	return false
 
 ## Whom to go for: finish the wounded first, help whoever is being mobbed, and go for those our element beats.
-static func _pick(g: Dictionary, d: Dictionary) -> Dictionary:
+static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	var foe := {}
 	var least := 1e9
 	var hit := Elements.strikes(d)
 	var skin := Elements.guards(d)
+	var suits := {}  ## element to how much better we stand against it
+	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
 	for e: Dictionary in g.enemies:
 		var el: String = e.get("el", "")
-		var worth: float = d.pos.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4 - Battle.pull(g, d, e) - judge(d, e)
+		if not suits.has(el): suits[el] = (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4
+		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e)
+		if pulled: worth -= Battle.pull(g, d, e)
 		if worth < least:
 			least = worth
 			foe = e
@@ -193,11 +197,24 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	if (int(g.time) + d.id) % 3 and d.task.has("foe"):
 		for e: Dictionary in g.enemies: if e.id == d.task.foe: foe = e
 	if foe.is_empty():
-		foe = _pick(g, d)
+		var seat: Variant = Zhen.seat(Zhen.mine(g, "us", d.id), d.id)
+		foe = _pick(g, d, d.pos if seat == null else seat)
 		d.task.foe = foe.id
-		d.task.post = Battle.post(g, d)
+		d.task.post = null if seat != null else Battle.post(g, d)
 	var post: Variant = d.task.post
 	var best: float = d.pos.distance_to(foe.pos)
+	# In a formation everyone fights from their own place.
+	var fig := Zhen.mine(g, "us", d.id)
+	var own: Variant = Zhen.seat(fig, d.id)
+	var arm := reach(d)
+	if own != null:
+		Zhen.go(g, d, own)
+		best = d.pos.distance_to(foe.pos)
+		if d.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.FAR + Forms.gift(fig.form, "reach")
+		if best > arm:
+			Arts.loose(g, d, foe, best)
+			d.cool -= 1
+			return
 	# Someone with a place to hold does not leave it for an enemy who is not coming.
 	if post != null and best > reach(d) and foe.pos.distance_to(post) > Battle.reach(g, d):
 		d.cool -= 1
@@ -212,8 +229,8 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 	Fabao.act(g, d, foe, best)
 	_thunder(g, d)
 	if not g.enemies.has(foe): return
-	if best <= reach(d):
-		d.task.path = []
+	if best <= arm:
+		if own == null: d.task.path = []
 		if d.cool <= 0:
 			var way := Arms.manner(d)
 			d.cool = way.get("cool", 10)
@@ -267,9 +284,9 @@ static func _thunder(g: Dictionary, d: Dictionary) -> void:
 
 static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "") -> void:
 	var k := Elements.edge(el, e.get("el", ""))
-	if by and Battle.evens(g): k = maxf(k, 1.0)
+	if by and Battle.evens(g, by): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
-	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0)
+	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
 	e.hp -= dmg
 	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
@@ -312,7 +329,7 @@ static func step(g: Dictionary) -> void:
 			_spawn(g, g.band.kind)
 		return
 	if g.enemies.is_empty():
-		if g.time >= g.next_raid:
+		if g.time >= g.next_raid and not Karma.spared(g):
 			g.band = {"kind": g.raid_kind, "seen": true, "next": 0, "waves": (1 + g.hard) if g.raid_kind == "siege" else 0}
 			g.treasures.blood = g.time
 			g.band.woken = not Relics.home(g, "wake").is_empty()
@@ -385,6 +402,7 @@ static func _won(g: Dictionary) -> void:
 	if g.band.get("night", false): Year.seen_out(g)
 	elif g.raid_kind == "beast": Beasts.wounded(g)
 	_turn(g)
+	Karma.held(g)
 	g.raids += 1
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
 	if g.raid_kind in ["rival", "siege"]: Zodiac.turn_up(g, 14, "One of them dropped something green in the grass: %s.")
@@ -438,31 +456,43 @@ static func _leave(g: Dictionary, text: String, robbed := false) -> void:
 		g.sects[g.raid_sect].struck = g.time
 		War.tally(g, g.raid_sect, -1)
 	_over(g)
+	var broken: bool = robbed or Karma.broken(g)
 	if g.band.get("kind", "") == "thief": g.raiding = false
 	else: _schedule(g)
 	Sim.say(g, text, "info")
+	if broken and g.band.get("kind", "") != "thief": Karma.fell(g)
 	Story.after(g, false, robbed)
 
 ## Where an attacker is heading: a person, the stores, a building, or away with what they took.
 static func _prey(g: Dictionary, e: Dictionary) -> Dictionary:
 	var foe := {}
 	var best := 1e9
+	# What is the same for all of them is asked once: in a great battle this runs over thousands of pairs.
+	var at: Vector2 = e.pos
+	var weak: bool = e.aim == "weak"
+	var picky: bool = g.hard == 2 and e.human
+	var now: float = g.time
+	var mark: int = g.battle.foe.mark if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" else -1
 	for d: Dictionary in g.disciples:
 		if d.downed: continue
-		var dist: float = e.pos.distance_to(d.pos)
+		var dist: float = at.distance_to(d.pos)
 		# Some hunt the weakest they can see instead of the nearest.
-		if e.aim == "weak" and dist < 16: dist = dist * 0.3 + d.hp / 12.0
+		if weak and dist < 16: dist = dist * 0.3 + d.hp / 12.0
 		# On Merciless, people also go for whoever their element beats.
-		elif g.hard == 2 and e.human: dist += Elements.standing(d, e.get("el", "")) * 4
-		if Battle.on(g) and g.battle.foe.get("order", "") == "hunt" and g.battle.foe.mark == d.id: dist = dist * 0.4 - 1
-		if Spells.hidden(g, d): dist += 60
+		elif picky and (dist - 4 < best or mark == d.id): dist += Elements.standing(d, e.get("el", "")) * 4
+		if mark >= 0 and mark == d.id: dist = dist * 0.4 - 1
+		if d.get("unseen", 0) > now: dist += 60
 		if dist < best:
 			best = dist
 			foe = d
 	return foe
 
 static func _enemy(g: Dictionary, e: Dictionary) -> void:
-	var foe := _prey(g, e)
+	# Among many, an enemy looks about every third step and keeps to whom it chose in between.
+	var foe := {}
+	if Crowd.many(g) and (int(g.time) + int(e.id)) % 3 and e.has("prey"): foe = Person.find(g, e.prey)
+	if foe.is_empty() or foe.downed: foe = _prey(g, e)
+	e.prey = foe.get("id", -1)
 	if e.aim == "relic": foe = _keeper(g, e, foe)
 	if foe.is_empty() and g.band.get("kind", "") != "thief" and not (Aegis.up(g) and not Aegis.inside(g, e.pos)):
 		_rob(g)
@@ -505,7 +535,16 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.aim == "pillar" and dist > 1.4:
 		to = Vector2i(Aegis.where(Aegis.by_id(g, e.pillar)))
 		dist = 99.0
-	if dist <= 1.4 and foe:
+	var arm := 1.4
+	var fig := Zhen.mine(g, "them", e.id) if e.aim == "people" and Battle.on(g) else {}
+	var own: Variant = Zhen.seat(fig, e.id)
+	if own != null:
+		to = Vector2i((own as Vector2).round())
+		if e.pos.distance_to(own) < 2.5 and World.reachable(g, to.x, to.y):
+			e.path = []
+			e.pos = e.pos.move_toward(own, 0.15 * World.pace(g, e.pos) * Flags.drag(g, e.pos, true))
+			if e.pos.distance_to(own) < Zhen.NEAR: arm += Zhen.THEIRS[g.hard] + Forms.gift(fig.form, "reach")
+	if dist <= arm and foe:
 		e.path = []
 		if e.cool <= 0:
 			e.cool = 12
@@ -514,13 +553,15 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				e.drawn = true
 				blow *= 2.5
 			if e.get("power", "") == "stagger": foe.cool += 8
+			blow = Lore.strikes(g, e, foe, blow)
 			_swing(g, e, foe.pos, e.get("el", ""), 1.3 if e.get("captain", false) else 1.0)
-			_hurt(g, foe, blow, e.get("el", ""))
+			_hurt(g, foe, blow, e.get("el", ""), e)
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")
 			if Person.sum(foe, "thorns") and g.enemies.has(e): _hit_enemy(g, e, blow * Person.sum(foe, "thorns"), foe)
 			if foe.downed and g.plan == "relic" and g.enemies.has(e): _snatch(g, e, foe)
 		return
-	if Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
+	if own != null and e.path.is_empty() and e.pos.distance_to(own) < 2.5: return
+	if own == null and Battle.on(g) and e.aim == "people" and Battle.behind(g, e, dist): return
 	if e.path.is_empty() or int(g.time + e.id) % 12 == 0: e.path = World.path(g, e.pos, to)
 	_go(g, e)
 
@@ -559,7 +600,7 @@ static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
 	if e.aim == "flag":
 		var f := Flags.by_id(g, e.get("flag", -1))
 		return Vector2i(f.x, f.y) if f else World.center(g)
-	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type != "altar"))
+	var done: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done and (r.type not in ["altar", "stars"]))
 	var seat := Court.hall(g)
 	if e.aim == "stores":
 		if g.plan == "relic" and Court.hung(g): return Vector2i(seat.x + 2, seat.y + 1)
@@ -639,10 +680,10 @@ static func _rob(g: Dictionary) -> void:
 	for res: String in g.stock: g.stock[res] = int(g.stock[res] * 0.7)
 	_leave(g, "With nobody left standing, the attackers carry off a third of the stores.", true)
 
-static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
+static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}) -> void:
 	var k := Elements.edge(el, Elements.guards(d))
-	if Battle.evens(g): k = minf(k, 1.0)
-	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d) * (Battle.PACE if Battle.on(g) else 1.0)
+	if Battle.evens(g, d): k = minf(k, 1.0)
+	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d, from) * (Battle.PACE if Battle.on(g) else 1.0)
 	if g.disciples.any(func(o: Dictionary) -> bool: return not o.downed and Relics.has(o, "gate") and o.pos.distance_to(d.pos) < 5.5): raw *= 0.6
 	if d.slip > 0 and Rng.chance(g, d.slip):
 		d.slip = maxf(0, d.slip - 0.25)
@@ -656,10 +697,17 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 		Person.learn(d, "step", 0.4)
 		return
 	if g.raiding: raw *= 1.0 - g.array * 0.0015
-	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Heaven.hit(g)
+	raw *= (1.1 if Zodiac.perilous(g, d) else 1.0) * (0.92 if Four.on(g, "tortoise") else 1.0) * Wardens.gift(g, "take") * Heaven.hit(g)
 	var dmg := Beasts.cover(g, d, raw * (1.0 - Person.armor(d)) * Flags.shield(g, d.pos, false))
 	if dmg <= 0: return
 	Person.learn(d, "guard", 0.15)
+	var fig := Zhen.mine(g, "us", d.id) if Battle.on(g) else {}
+	var part := Forms.gift(fig.form, "share") if fig and fig.up else 0.0
+	if part:
+		# The links carry it on. Nobody falls from a wound that was not theirs.
+		var by := Zhen.beside(g, fig, d, Zhen.ours(g))
+		for o: Dictionary in by: o.hp = maxf(minf(o.hp, 1), o.hp - dmg * part / by.size())
+		if by: dmg *= 1.0 - part
 	if d.ward > 0:
 		var held := minf(d.ward, dmg)
 		d.ward -= held
@@ -696,7 +744,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "") -> void:
 ## How far along the enemy is: the calendar, held back when the sect has been brought low, so that one lost raid is not the end.
 static func pressure(g: Dictionary) -> float:
 	var day: float = g.time / float(Data.DAY)
-	return (minf(day, day * 0.35 + Sects.my_power(g) * 0.17) if Heaven.pity(g) else day) * Endless.mod(g, "raid", 1.0) * Heaven.size(g) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g)
+	return (minf(day, day * 0.35 + Sects.my_power(g) * 0.17) if Heaven.pity(g) else day) * Endless.mod(g, "raid", 1.0) * Heaven.size(g) * (1.0 + g.tide) * (g.omen if g.raid_kind == "beast" else 1.0) * (1.0 + 0.07 * Relics.weight(g)) * Story.weight(g) * Karma.grip(g)
 
 ## Raiders talk. A sect that buried people is left with less worth taking; on Merciless, one that never bleeds draws bigger bands.
 static func _turn(g: Dictionary) -> void:
@@ -708,10 +756,11 @@ static func _turn(g: Dictionary) -> void:
 ## Health and blow of an ordinary attacker today.
 static func strength(g: Dictionary) -> Array:
 	var day := pressure(g)
-	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g), (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard]]
+	var k := sqrt(Karma.mod(g, "raid"))  # half of what a decision changed shows in their health, half in their blows
+	return [(26 + day * 2.3) * [0.75, 1.1, 1.25][g.hard] * Heaven.health(g) * k, (4 + day * 0.21) * [0.7, 1.25, 1.35][g.hard] * k]
 
 static func size(g: Dictionary) -> int:
-	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8, 1, 8 + _crowd(g) / 6)
+	return clampi(1 + int(pressure(g) / 11.0 * [0.7, 1.05, 1.65][g.hard]) + _crowd(g) / 8 + Karma.pack(g), 1, 8 + _crowd(g) / 6)
 
 ## A large sect is worth a larger raid.
 static func _crowd(g: Dictionary) -> int: return maxi(0, g.disciples.size() - 14)

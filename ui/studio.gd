@@ -13,18 +13,27 @@ func _exit_tree() -> void:
 	if me == self:
 		me = null
 
+## Somebody who does not belong to the sect, so its robes are not theirs.
+static func outsider(d: Dictionary) -> Dictionary:
+	var out := d.duplicate()
+	out.way = ""
+	return out
+
 static func look_key(d: Dictionary) -> String:
 	var st_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
 	var scars: Variant = d.get("scars", [])
-	return "%d/%s/%d/%d/%s/%s" % [int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
+	return "%s/%d/%s/%d/%d/%s/%s" % [str(d.get("way", way)), int(d.get("look", 0)), str(d.get("law", "")), int(Data.STAGES[st_i].realm), int(float(d.get("mood", 60.0)) / 30.0), scars is Array and (scars as Array).size() > 0, str(d.get("focus", "")) == "guard"]
 
 ## `kind` is "bust" (320x400 painterly WebP) or a pose from Painter.body (96x80, feet on 48,72).
 func picture(d: Dictionary, kind: String) -> Texture2D:
 	if kind == "bust":
 		var face := Pictures.face(d)
 		return face if face else Portraits.texture(Portraits.pick(d))
+	var key := kind + look_key(d)
+	if _pictures.has(key): return _again(key)
 	var who := d.duplicate(true)
-	return paint(kind + look_key(d), Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
+	if not who.has("way"): who.way = way  # painted a moment later, so it keeps the dress it was asked for
+	return paint(key, Vector2i(96, 80), Vector2(48, 72), 1.25, func(ci: CanvasItem) -> void: Painter.body(ci, who, kind), true, 0.35, 24.0)
 
 const PAD := Vector2(24, 116)  ## room left of and above a building's top corner (fits upturned flying eaves)
 
@@ -50,6 +59,7 @@ func inside(r: Dictionary) -> Texture2D:
 		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "law" and r.done: JusticeView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "teach" and r.done: LectureView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
+		if r.type == "stars" and r.done: StarsView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "great" and r.done: CourtView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.done: GradeView.inside(ci, s.grade, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0), true, 0.4, 24.0)
 
@@ -72,12 +82,36 @@ func outside(r: Dictionary) -> Texture2D:
 		if r.type == "great": CourtView.outside(ci, el, def.w * 32.0, def.h * 32.0)
 		GradeView.outside(ci, grade, def.w * 32.0, def.h * 32.0), true, 0.4, 24.0)
 
+const ROOM := 96 * 1024 * 1024  ## bytes that finished pictures may take together
+
+var _bytes := 0
+
+static var holding: Variant = null  ## while a figure draws itself: the pictures it used
+
+## A picture that is asked for again moves to the end of the line.
+func _again(key: String) -> Texture2D:
+	var tex: Texture2D = _pictures[key]
+	_pictures.erase(key)
+	_pictures[key] = tex
+	if holding != null: holding.append(tex)
+	return tex
+
+## Puts a picture by. When there is no more room, those nobody asked for the longest go first, and never all at once:
+## a hundred people in a fight need about eight hundred.
+func _keep(key: String, tex: Texture2D, px: Vector2i) -> void:
+	_pictures[key] = tex
+	if holding != null: holding.append(tex)
+	_bytes += px.x * px.y * 4
+	while _bytes > ROOM and _pictures.size() > 1:
+		var old: String = _pictures.keys()[0]
+		_bytes -= int(_pictures[old].get_width() * _pictures[old].get_height()) * 4
+		_pictures.erase(old)
+
 func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable, edge := true, dither := 0.8, levels := 17.0) -> Texture2D:
-	if _pictures.has(key): return _pictures[key]
+	if _pictures.has(key): return _again(key)
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
 	if not is_inside_tree(): return tex
-	if _pictures.size() > 400: _pictures.clear()
-	_pictures[key] = tex
+	_keep(key, tex, px)
 	var v := Pixel.rig(px, origin, scale, fn, edge, dither, levels)
 	add_child(v)
 	_develop(v, tex)
@@ -85,11 +119,10 @@ func paint(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callabl
 
 ## Paints smoothly at native resolution (e.g. 2x logical size) with mipmaps and no 4-bit VGA dither.
 func paint_smooth(key: String, px: Vector2i, origin: Vector2, scale: float, fn: Callable) -> Texture2D:
-	if _pictures.has(key): return _pictures[key]
+	if _pictures.has(key): return _again(key)
 	var tex := ImageTexture.create_from_image(Image.create_empty(px.x, px.y, true, Image.FORMAT_RGBA8))
 	if not is_inside_tree(): return tex
-	if _pictures.size() > 400: _pictures.clear()
-	_pictures[key] = tex
+	_keep(key, tex, px)
 	var v := SubViewport.new()
 	v.size = px
 	v.transparent_bg = true

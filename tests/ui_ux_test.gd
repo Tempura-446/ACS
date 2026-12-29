@@ -180,6 +180,7 @@ class FakeValley extends Node2D:
 	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
 
 class FakeMain extends Node:
+	func _zoom_to(_k: float) -> void: pass
 	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
 	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
 	var free_hand := false
@@ -493,3 +494,140 @@ func test_review_regressions() -> void:
 	_cleanup_hud(pack)
 
 
+
+func test_the_library_page() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var d: Dictionary = g.disciples[0]
+	d.stage = 7
+	d.insight = 90.0
+	g.rooms.append({"id": 990, "type": "library", "mat": "timber", "done": true, "x": 20, "y": 20, "progress": 1.0, "growth": -1.0, "cool": 0})
+	Lore.daily(g)
+	eq(g.shelf.filter(func(id: int) -> bool: return g.arts[id].type == "heart").map(func(id: int) -> String: return g.arts[id].el).reduce(func(a: Dictionary, e: String) -> Dictionary: a[e] = true; return a, {}).size(), 5, "the first shelves hold a method for each element")
+	for t: String in ["Ours", "Methods", "Schools", "Sects", "Desk"]:
+		hud.lore.show(t)
+		var texts: Array[String] = []
+		_find_texts(hud.body, texts)
+		ok(texts.size() > 6, "the library shows %s" % t)
+	hud.lore.choose(d, "heart")
+	ok(hud.modal.visible, "a method can be chosen")
+	hud.close_modal()
+	var ids: Array = g.shelf.filter(func(id: int) -> bool: return Lore.problem(g, d, id, "heart") == "")
+	if ids: hud.lore._take(d, ids[0], "heart")
+	eq(d.heart, ids[0] if ids else -1, "and is followed")
+	hud.lore.about(g.arts[g.shelf[0]])
+	ok(hud.modal.visible, "a book opens")
+	hud.close_modal()
+	hud.open_disciple(d.id)
+	hud._tab = "Gear"
+	hud.open_disciple(d.id)
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
+func test_goods_page() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 20
+	hud.goods.show()
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("Nobody has counted yet")), "a new sect has nothing to tell")
+	for i in 60: g.goods.feet = {"all": 100.0, "eat": 30.0, "sleep": 20.0}
+	hud._rebuild("")
+	said.clear()
+	_find_texts(hud.body, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("5.0 on their feet")), "then it says how much people walk")
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
+## The drawing board: everything a thumb does there, in the order it does it.
+func test_the_drawing() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var main: Variant = hud.main
+	g.goal = 20
+	hud.draft.enter()
+	ok(hud.draft.on and hud.place.visible, "the drawing board comes out")
+	var stock: Dictionary = g.stock.duplicate()
+	var s := Precinct.site(g)
+	ok(s.has_area(), "there is ground for a court")
+	hud.precinct.found("study", s)
+	ok(hud.draft.chosen >= 0 and g.courts.is_empty(), "a court is on the paper, not on the ground")
+	var id: int = hud.draft.chosen
+	for t: String in ["hall", "library"]: ok(not Draft.add_in(g, Draft.VIRTUAL - id, t, "timber").is_empty(), "the %s goes in" % t)
+	hud.draft.pick(Draft.items(g)[1].id)
+	hud.draft._carry(Draft.items(g)[1])
+	ok(main.valley.ghost.has("plan"), "what is drawn can be picked up")
+	hud._draw_room(main.valley.ghost)
+	ok(hud.draft.chosen == Draft.items(g)[1].id, "and put down")
+	hud.start_place("dorm")
+	ok(main.valley.ghost.type == "dorm", "a building is drawn with the same gestures")
+	hud.cancel_place()
+	ok(hud.draft.on and hud.place.visible, "and leads back to the board")
+	hud.draft._buildings()
+	ok(hud.sheet.visible and not hud.place.visible, "a list takes the board's place")
+	hud.draft._courts()
+	hud.draft.sheets()
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	ok(said.size() > 8, "the order is written down")
+	hud.close_sheet()
+	for t: String in ["kitchen", "forge"]:
+		var p := Sim.suggest(Draft.seen(g), t, "timber")
+		Draft.add_room(g, t, "timber", p.x, p.y)
+	for k: String in DraftArt.LAYERS:
+		hud.draft.layer = k
+		hud.draft.bar()
+		ok(k == "walk" or not hud.draft.dust().is_empty(), "the layer %s shows something" % k)
+	eq(g.stock, stock, "all of it for nothing")
+	hud.draft.leave()
+	for n: int in [0, 1]:
+		g.ways.gate = {} if n == 0 else {"x": 5, "y": 5, "grade": 1}
+		hud.start_paint("gate")
+		ok(is_instance_valid(hud._note) and hud._note.text.contains("Tap where the gate should stand"), "one chooses the place of the gate oneself")
+		hud.cancel_place()
+	g.ways.gate = {}
+	ok(not hud.draft.on and not hud.place.visible and hud.nav.visible, "the drawing is put away")
+	eq(Draft.items(g).size(), 5, "and kept")
+	hud.draft.enter()
+	hud._open_sheet("other", "Other", func() -> String: return "", func() -> void: pass)
+	ok(not hud.draft.on, "another page puts it away as well")
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
+func test_the_polish_of_1_0_2() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	# The rim of a card answers to the finger as well.
+	var card := hud._card(hud.lab("A card"), func() -> void: pass)
+	card.size = Vector2(300, 60)
+	hud.add_child(card)
+	card.notification(Container.NOTIFICATION_SORT_CHILDREN)
+	var b: Button = card.get_children().filter(func(c: Node) -> bool: return c is Button)[0]
+	eq(b.size, card.size, "the whole card can be pressed")
+	hud.remove_child(card)
+	card.free()
+	# A letter of commission does not keep somebody who has left.
+	hud.board.draft = {"kind": "duel", "what": 987654, "n": 1, "pay": 2, "item": {}}
+	for k: String in Board.KINDS:
+		if Board.KINDS[k].ask != "person": continue
+		hud.board.compose(-1, k)
+		hud.board.draft.what = 987654
+		hud._fill() if hud.has_method("_fill") else hud.board._compose_body()
+		ok(hud.board._choices(k).any(func(c: Array) -> bool: return c[0] == hud.board.draft.what), "%s names somebody who is here" % k)
+	hud.close_sheet()
+	# Those who fell have their place among the masters.
+	g.line = [{"name": "Yun Test", "look": g.me.look, "law": "", "from": 0, "to": 10, "how": "fell", "age": 40}, {"name": "Yun Next", "look": g.me.look, "law": "", "from": 10, "to": 20, "how": "up", "age": 90}]
+	hud.me.tab = "Memory"
+	hud.me.show()
+	var said: Array[String] = []
+	_find_texts(hud, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("Yun Test")), "the fallen master is remembered")
+	hud.close_sheet()
+	g.plan = Combat.PLANS.keys()[0]
+	ok(not Combat.sign_text(g).contains("{"), "the signs before a raid are written out")
+	_cleanup_hud(pack)

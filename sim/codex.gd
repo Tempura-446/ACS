@@ -26,6 +26,9 @@ const SHELVES := {
 
 static var _all := {}
 
+const KIND := {"point": "A point. It beats wings, and breaks on a shell.", "wing": "Wings. They beat a shell, and a point goes through them.",
+	"shell": "A shell. It beats a point, and wings close around it.", "wheel": "A wheel. Nothing beats it, and it beats nobody."}
+
 static func shelf(id: String) -> Array:
 	if not _all.has(id): _all[id] = _fill(id)
 	return _all[id]
@@ -62,8 +65,10 @@ static func _fill(id: String) -> Array:
 		"houses":
 			for k: String in Data.ROOMS: out.append(_e("room:" + k, Data.ROOMS[k].name, [Data.ROOMS[k].desc]))
 			for k: String in Data.WONDERS: out.append(_e("wonder:" + k, Data.WONDERS[k].name, [_stop(Data.WONDERS[k].desc)]))
+			for k: String in Giants.LIST: out.append(_e("giant:" + k, Giants.LIST[k].name, [Giants.LIST[k].text], Giants.LIST[k].han))
 		"battle":
-			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + (["Beats the %s." % Battle.FORMS[Battle.FORMS[k].beats].name] if Battle.FORMS.has(Battle.FORMS[k].get("beats", "")) else []), Battle.FORMS[k].han))
+			for k: String in Battle.FORMS: out.append(_e("form:" + k, Battle.FORMS[k].name, [Battle.FORMS[k].text] + [Battle.FORMS[k].from, KIND[Battle.FORMS[k].way]], Battle.FORMS[k].han))
+			for k: String in Grand.KINDS: out.append(_e("grand:" + k, Grand.KINDS[k].name, [Grand.KINDS[k].text], Grand.KINDS[k].han, true))
 			for k: String in Flags.PATTERNS: out.append(_e("flag:" + k, Flags.PATTERNS[k].name, [Flags.PATTERNS[k].text, _flags(Flags.PATTERNS[k].get("need", {}))], Flags.PATTERNS[k].han))
 			for el: String in Data.ELS: out.append(_e("el:" + el, Data.EL_NAME[el], [Elements.WHY[el] + ".", "Feeds %s." % Data.EL_NAME[Data.GENERATES[el]].to_lower()], Elements.HAN[el]))
 		"furnace":
@@ -81,6 +86,7 @@ static func _fill(id: String) -> Array:
 		"signs":
 			for k: String in Zodiac.ORDER: out.append(_e("sign:" + k, "The %s" % Zodiac.SIGNS[k].name, [Zodiac.SIGNS[k].text, Zodiac.gift_text(k) + "."], Zodiac.SIGNS[k].han))
 			for k: String in Four.LIST: out.append(_e("four:" + k, Four.LIST[k].name, [Four.LIST[k].gift + ".", Four.LIST[k].call + "."], Four.LIST[k].han))
+			for k: String in Wardens.LIST: out.append(_e("warden:" + k, Wardens.LIST[k].name, [Wardens.LIST[k].text, Wardens.gift_text(k) + "."], Wardens.LIST[k].han, true))
 		"anchors":
 			for k: String in Essence.LEGENDS: out.append(_e("anchor:" + k, Essence.LEGENDS[k].name, [Essence.LEGENDS[k].text, Essence.LEGENDS[k].more + "."], Essence.LEGENDS[k].han))
 			for k: String in Data.ELS: out.append(_e("essence:" + k, Essence.KINDS[k].name, [Essence.KINDS[k].text, "Worn: %s." % Items.stat_text(Essence.stats({"essence": k, "tier": 2, "el": k}, {})).to_lower()], Essence.KINDS[k].han))
@@ -101,6 +107,9 @@ static func _fill(id: String) -> Array:
 		"heaven":
 			for k: String in Heaven.WAYS: out.append(_e("heaven:" + k, Heaven.WAYS[k].name, [Heaven.WAYS[k].text], Heaven.WAYS[k].han))
 			for i in Heaven.NINE.size(): out.append(_e("heaven:%d" % (i + 1), "Heaven %d" % (i + 1), [Heaven.NINE[i][0] + "."], Heaven.NINE[i][1]))
+			for k: String in Stars.SIGNS: out.append(_e("omen:" + k, Stars.SIGNS[k].name, [Stars.SIGNS[k].text + "."], Stars.SIGNS[k].han))
+			for k: String in Upper.AIRS: out.append(_e("air:" + k, Upper.AIRS[k].name, [Upper.AIRS[k].text + "."], Upper.AIRS[k].han))
+			for k: String in Upper.GIFTS: out.append(_e("gift:" + k, Upper.GIFTS[k].name, [Upper.GIFTS[k].text + "."], Upper.GIFTS[k].han))
 		"world":
 			for k: String in Sects.ALL: out.append(_e("sect:" + k, Sects.ALL[k].name, [Data.EL_NAME[Sects.ALL[k].el], Sects.ALL[k].desc]))
 			for k: String in Year.LIST: out.append(_e("year:" + k, Year.LIST[k].name, [_stop(Year.LIST[k].soon)], Year.LIST[k].han))
@@ -120,6 +129,9 @@ static func around(g: Dictionary) -> Array:
 	for b: Dictionary in Beasts.all(g): if b.get("form", ""): out["beast:" + b.form] = true
 	for c: Dictionary in g.charts.known: out["chart:" + c.kind] = true
 	for e: Dictionary in g.elixirs: if e.has("kind"): out["elixir:" + e.kind] = true
+	for k: String in g.wardens.kept: out["warden:" + k] = true
+	if g.wardens.guest: out["warden:" + g.wardens.guest.k] = true
+	if g.grand.kind: out["grand:" + g.grand.kind] = true
 	return out.keys()
 
 # --- a word on a page ---

@@ -55,6 +55,8 @@ const PLACES := [
 ]
 ## Where the great sects and the small ones stand in a new world.
 const SEATS := {"iron": [104, 436], "reed": [686, 418], "cinder": [404, 742], "moss": [158, 158], "kite": [470, 404], "crane": [394, 108], "ink": [310, 506], "night": [676, 132], "scale": [664, 716], "silk": [128, 734], "maw": [92, 132], "veil": [560, 742]}
+const CAPITAL := Vector2(367, 485)  ## where the mortal court sits, and where all sects meet: both well clear of any place one can walk to
+const ASSEMBLY := Vector2(277, 20)
 const LODGES := {"moth": [326, 420], "bell": [456, 142], "needle": [622, 160], "willow": [612, 494], "crow": [478, 824], "gourd": [60, 752], "fox": [60, 330], "brick": [122, 40]}
 
 # --- drawing the map ---
@@ -242,6 +244,7 @@ static func settle(g: Dictionary, t: Dictionary, s: Dictionary, chance: int) -> 
 		g.fame += 1
 		Sim.say(g, "%s did what they could at %s, and it was not enough." % [Region.names(t.party), s.name], "bad")
 		return
+	if a.id in ["flood", "plague", "bandits", "beast", "heretic"]: Renown.thank(g, Rng.pick(g.renown, t.party), s.name, 0.75)
 	g.region.nine.affairs.erase(a)
 	_follows(g, k, def.good)
 	var top := lord(g, k)

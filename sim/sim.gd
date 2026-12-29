@@ -27,6 +27,7 @@ static func _elsewhere(g: Dictionary) -> Array:
 	for t: Dictionary in g.get("tablets", []): out.append_array([t.person, t.life.get("child", {})])
 	for x: Dictionary in g.exiles + g.sky + g.me.hearts + g.get("cell", []): out.append(x.get("person", {}))
 	for h: Dictionary in g.get("hermits", []): out.append(h.person)
+	for f: Dictionary in g.get("upper", {}).get("folk", []): out.append(f.person)
 	out.append_array(Town.people_of(g) + Outer.people_of(g))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
@@ -59,10 +60,15 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
 	Arms.fresh(g)
+	Lore.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)
 	Aegis.fresh(g)
 	Charts.fresh(g)
+	Forms.fresh(g)
+	Teams.fresh(g)
+	Grand.fresh(g)
+	Wardens.fresh(g)
 	Story.fresh(g)
 	Justice.fresh(g)
 	Laws.fresh(g)
@@ -75,10 +81,23 @@ static func upgrade(g: Dictionary) -> void:
 	Roam.fresh(g)
 	Town.fresh(g)
 	Outer.fresh(g)
+	Karma.fresh(g)
+	Renown.fresh(g)
+	Travel.fresh(g)
+	Relay.fresh(g)
+	Precinct.fresh(g)
+	Draft.fresh(g)
+	Goods.fresh(g)
+	Slope.fresh(g)
+	Roads.fresh(g)
 	Afoot.fresh(g)
-	if not g.battle.has("joint"): g.battle.joint = {"us": 0.0, "them": 0.0}
+	Bazaar.fresh(g)
+	Beds.fresh(g)
+	Upper.fresh(g)
+	Stars.fresh(g)
 	if not g.has("arts"): Arts.fresh(g)
 	if not g.has("post"): g.post = _post(g)
+	Giants.fresh(g)
 	Halls.setup(g)
 	Market.setup(g)
 	var orders := Steward.fresh()
@@ -99,6 +118,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.has(k[0]): g[k[0]] = k[1]
 	if not g.has("wonders"): World.wonders(g)
 	if not Wide.on(g) and g.away.is_empty(): Wide.grow(g, true)
+	if not g.has("lake"): g.lake = {}
 	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"
 	for d: Dictionary in Person.everyone(g) + g.guests.map(func(u: Dictionary) -> Dictionary: return u.event.get("recruit", {})) + [g.event.get("recruit", {})]:
 		if d.is_empty(): continue
@@ -111,6 +131,7 @@ static func upgrade(g: Dictionary) -> void:
 			d.fork = 0
 		Halls.fresh(d)
 		Stats.fresh(d)
+		Lore.person(d)
 		Zodiac.mark(g, d, d.get("since", g.time) if g.children.has(d) else d.get("born", g.time))
 		if not d.skills.has("craft"): d.skills.craft = Rng.between(g, 0, 4)
 		if not d.prio.has("forge"): d.prio.forge = Data.FOCI[d.focus].prio[-1] if Data.FOCI.has(d.focus) else 1
@@ -154,6 +175,7 @@ static func _post(g: Dictionary) -> Vector2i:
 ## The weather where the player is looking.
 static func weather(g: Dictionary) -> String:
 	if Realm.fighting(g): return "clear"
+	if g.has("roam") and Roam.here(g) and g.roam.site >= Upper.FIRST: return "clear"
 	if g.has("roam") and Roam.here(g) and g.roam.site >= 0: return Skies.plain(g, Lands.spot(g, g.roam.site))
 	return valley_sky(g)
 
@@ -166,8 +188,19 @@ static func valley_sky(g: Dictionary) -> String:
 	return "rain" if roll < (32 if s == "Spring" else 18) else "clear"
 
 ## One day is a day, however the sentence was put together.
+const COUNTED := "day|hour|trial|hopeful|year|piece|time|stone|point|flag|thing|prisoner|place|pill|hand|building|attacker|seat|mark|beast|step|stage|prayer|pillar|other|lesson|journey|chapter|camp|breath|art|wound|wedding|weapon|tile|stroke|stop|stall|spell|sleeve|sign|shrine|sheet|second|scrap|room|recipe|rank|raid|quarrel|pot|peak|page|order|offering|mission|miracle|land|herb|hearer|guest|friendship|favour|evening|clue|charm|broom|bout|bed|attack|realm|disciple|contest|friend|scar|core|wave|pupil|lot|gathering"
+static var _many: RegEx
+static var _one: RegEx
 static func plain(text: String) -> String:
-	return text.replace(" 1 days", " 1 day").replace(" 1 trials", " 1 trial").replace(" 1 hopefuls", " 1 hopeful")
+	if not text.contains("1 "): return text
+	if not _many: _many = RegEx.create_from_string("(?<![\\w.,/+-])(1 (?:(?:more|spirit|new|torn|secret|young|small|close|lasting|beast) )?(?:%s))s\\b" % COUNTED)
+	return _many.sub(text, "$1", true)
+
+## The other way round, for whoever only knows the sentence with many of them.
+static func plural(text: String) -> String:
+	if not text.contains("1 "): return text
+	if not _one: _one = RegEx.create_from_string("(?<![\\w.,/+-])(1 (?:(?:more|spirit|new|torn|secret|young|small|close|lasting|beast) )?(?:%s))\\b" % COUNTED)
+	return _one.sub(text, "$1s", true)
 
 static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1
@@ -180,8 +213,31 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	d.story.append({"t": g.time, "text": g.log[-1].text, "tone": tone})
 	if d.story.size() > 40: d.story.remove_at(1)
 
+## What is done once a day, in this order.
+static var _daily: Array[Callable] = []
+static func dailies() -> Array[Callable]:
+	if _daily.is_empty(): _daily = [Haul.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily]
+	return _daily
+
+## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
+static func _dues(g: Dictionary, n: int) -> void:
+	var at: int = g.get("due", -1)
+	if at < 0: return
+	for i in n:
+		if at >= dailies().size(): break
+		g.due = at + 1
+		dailies()[at].call(g)
+		at += 1
+	if at >= dailies().size(): g.due = -1
+
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
+	if g.enemies or Crowd.many(g): Person.fighting()
+	_step(g)
+	if g.event and Karma.small(g): Karma.settle(g)
+	Person.rested()
+
+static func _step(g: Dictionary) -> void:
 	if g.lost:
 		Story.lost(g)
 		return
@@ -195,11 +251,12 @@ static func step(g: Dictionary) -> void:
 	var here: int = g.disciples.size()
 	for d: Dictionary in g.disciples.duplicate():
 		if g.disciples.size() == here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
+	Relay.step(g)
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
-			r.growth = minf(1, r.growth + pace * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
+			r.growth = minf(1, r.growth + pace * Karma.mod(g, "grow") * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
 	Combat.step(g)
 	Guests.step(g)
 	if not g.raid_warned and not g.enemies and g.next_raid - g.time < Data.DAY:
@@ -207,12 +264,21 @@ static func step(g: Dictionary) -> void:
 		Combat.scout(g)
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
 	# A crowd's hourly business is spread over the hour.
-	if Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
+	var many := Crowd.many(g)
+	if many:
+		for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
+		_dues(g, 4)
+		match int(g.time) % Data.HOUR:
+			4: Climate.hourly(g)
+			8: Person.mingle(g)
+			12: Spells.hourly(g)
+			16: Steward.hourly(g)
+	elif g.get("due", -1) >= 0: _dues(g, 999)
 	if int(g.time) % Data.HOUR == 0:
-		Climate.hourly(g)
+		if not many: Climate.hourly(g)
 		Court.hourly(g)
-		Person.mingle(g)
-		if not Crowd.many(g): for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
+		if not many: Person.mingle(g)
+		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
 		Region.hourly(g)
 		War.hourly(g)
 		Realm.hourly(g)
@@ -225,13 +291,14 @@ static func step(g: Dictionary) -> void:
 		Essence.hourly(g)
 		Tenets.hourly(g)
 		Concord.hourly(g)
+		Lore.hourly(g)
 		Flags.hourly(g)
 		Aegis.hourly(g)
 		Demonic.hourly(g)
 		Husk.hourly(g)
 		Golden.hourly(g)
 		Fabao.hourly(g)
-		Spells.hourly(g)
+		if not many: Spells.hourly(g)
 		Faith.hourly(g)
 		Quest.hourly(g)
 		Story.hourly(g)
@@ -240,59 +307,20 @@ static func step(g: Dictionary) -> void:
 		Afoot.hourly(g)
 		Myself.hourly(g)
 		Layout.hourly(g)
+		Precinct.hourly(g)
+		Draft.hourly(g)
+		Goods.hourly(g)
+		Bazaar.hourly(g)
+		Contest.hourly(g)
+		Stars.hourly(g)
+		Upper.hourly(g)
+		Karma.hourly(g)
 		Board.meet(g)
 		if int(g.time) % Data.DAY == 0:
-			Market.daily(g)
-			Halls.daily(g)
-			Sects.daily(g)
-			War.daily(g)
-			Realm.daily(g)
-			Furnace.daily(g)
-			Charts.daily(g)
-			Story.daily(g)
-			Region.daily(g)
-			Lives.daily(g)
-			Lineage.daily(g)
-			Tenets.daily(g)
-			Concord.daily(g)
-			Far.daily(g)
-			Rivals.daily(g)
-			Nine.daily(g)
-			Board.daily(g)
-			Cup.daily(g)
-			Endless.daily(g)
-			Fairs.daily(g)
-			Master.daily(g)
-			Admission.daily(g)
-			Elders.daily(g)
-			Beasts.daily(g)
-			Hardship.daily(g)
-			Heir.daily(g)
-			Saga.daily(g)
-			Above.daily(g)
-			Peak.daily(g)
-			Relics.daily(g)
-			Dawn.daily(g)
-			Stats.daily(g)
-			Titles.daily(g)
-			Arms.daily(g)
-			Kin.daily(g)
-			Demonic.daily(g)
-			Souls.daily(g)
-			Husk.daily(g)
-			Spirits.daily(g)
-			Laws.daily(g)
-			Flesh.daily(g)
-			Captives.daily(g)
-			Justice.daily(g)
-			Faith.daily(g)
-			Climate.daily(g)
-			Year.daily(g)
-			Habit.daily(g)
-			Outer.daily(g)
-			Afoot.daily(g)
-			Myself.daily(g)
-		Steward.hourly(g)
+			_dues(g, 999)  # whatever a very long night left over
+			g.due = 0
+			if not many: _dues(g, 999)
+		if not many: Steward.hourly(g)
 		Goals.step(g)
 	Events.step(g)
 
@@ -303,6 +331,8 @@ static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	Plans.hourly(g, d)
 	Lives.hourly(g, d)
 	Halls.hourly(g, d)
+	Bazaar.turns(g, d)
+	Contest.turns(g, d)
 	Dawn.turns(g, d)
 	Demonic.turns(g, d)
 	Husk.turns(g, d)
@@ -357,6 +387,7 @@ static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> b
 	g.next_id += 1
 	g.rooms.append(r)
 	settle(g, r)
+	Roads.built(g, r)
 	return true
 
 ## Whatever grows or lies on the plot goes to the stores.
@@ -381,9 +412,13 @@ static func _clear_node(g: Dictionary, n: Dictionary) -> void:
 static func plan(g: Dictionary, tool: String, a: Vector2i, b: Vector2i, mirror: bool) -> Array[Vector2i]:
 	var rect := Rect2i(a, Vector2i.ZERO).expand(b)
 	if Data.DECOR.has(tool) or tool.begins_with("flag_") or tool in ["pillar", "unpillar"]: rect = Rect2i(b, Vector2i.ZERO)
+	var axis := World.center(g).x * 2
+	if Slope.TOOLS.has(tool):
+		var them := Slope.plan(g, tool, rect)
+		if mirror: for p: Vector2i in Slope.plan(g, tool, Rect2i(Vector2i(axis - rect.end.x, rect.position.y), rect.size)): if p not in them: them.append(p)
+		return them
 	var out: Array[Vector2i] = []
 	var seen := {}
-	var axis := World.center(g).x * 2
 	for y in range(rect.position.y, rect.end.y + 1):
 		for x in range(rect.position.x, rect.end.x + 1):
 			if tool == "wall" and x > rect.position.x and x < rect.end.x and y > rect.position.y and y < rect.end.y: continue
@@ -400,7 +435,7 @@ static func decor_at(g: Dictionary, p: Vector2i) -> Dictionary:
 static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	if tool == "unpillar": return not Aegis.at(g, p).is_empty() and not g.enemies
 	if tool == "pillar": return Aegis.problem(g, p) == ""
-	if tool == "erase": return g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
+	if tool == "erase": return g.stairs.has(p) or g.floors.has(p) or g.walls.has(p) or not decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty()
 	if not Flags.at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return false
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
@@ -416,6 +451,7 @@ static func plan_cost(tool: String, n: int) -> Dictionary:
 		var each := {}
 		for res: String in Flags.COST: each[res] = Flags.COST[res] * n
 		return each
+	if Slope.TOOLS.has(tool): return Slope.cost(tool, n)
 	if tool == "wall": return {"stone": ceili(n / float(Data.WALL_PER))}
 	if Data.FLOORS.has(tool): return {Data.FLOORS[tool].res: ceili(n / float(Data.FLOORS[tool].per))}
 	var cost: Dictionary = Data.DECOR[tool].cost.duplicate()
@@ -425,6 +461,11 @@ static func plan_cost(tool: String, n: int) -> Dictionary:
 static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	var cost := plan_cost(tool, tiles.size())
 	if tiles.is_empty() or not can_afford(g, cost): return false
+	if Slope.TOOLS.has(tool):
+		if not Slope.paint(g, tool, tiles): return false
+		pay(g, cost)
+		if tool == "stream": for n: Dictionary in g.nodes.duplicate(): if Vector2i(n.x, n.y) in tiles: _clear_node(g, n)
+		return true
 	pay(g, cost)
 	var hit := {}
 	for p in tiles: hit[p] = true
@@ -434,8 +475,7 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 	for p in tiles:
 		match tool:
 			"erase":
-				g.floors.erase(p)
-				g.walls.erase(p)
+				if not g.floors.erase(p) and not g.walls.erase(p): g.stairs.erase(p)
 				g.decor.erase(decor_at(g, p))
 				Flags.remove(g, Flags.at(g, p))
 			"pillar": Aegis.plant(g, p)
@@ -482,7 +522,9 @@ static func next_order(g: Dictionary) -> String:
 static func alerts(g: Dictionary) -> Array:
 	var road := []
 	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
-	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to])
+	var read := Steward.unread(g).size()
+	if Karma.toll(g) and Karma.left(g) == 1: road.append([Karma.standing(g), -7])
+	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
 
 ## A job that has work waiting but that no disciple's priorities allow.
 static func unstaffed(g: Dictionary) -> String:
@@ -500,16 +542,27 @@ static func unstaffed(g: Dictionary) -> String:
 
 ## The best nearby plot for a room, so newcomers can learn from a good example.
 static func suggest(g: Dictionary, type: String, mat: String, but := -1, far := 9) -> Vector2i:
+	if but < 0:
+		var court := Precinct.spot(g, type, mat)
+		if court.x >= 0: return court
 	if Layout.drawn(g) and but < 0:
 		var kept := Layout.spot(g, type)
 		if kept.x >= 0: return kept
+	if type == Goods.ROOM and but < 0:
+		var near := Goods.suggest(g)
+		if near.x >= 0: return near
+	if type == Relay.ROOM and but < 0:
+		var away := Relay.suggest(g)
+		if away.x >= 0: return away
 	var c := World.center(g)
 	var best := c
 	var top := -1e9
 	for y in range(c.y - far, c.y + far + 1):
 		for x in range(c.x - far, c.x + far + 1):
-			if World.place_problem(g, type, x, y, but): continue
-			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5
+			if World.place_problem(g, type, x, y, but) or Precinct.unfit(g, type, Rect2i(x, y, Data.ROOMS[type].w, Data.ROOMS[type].h)): continue
+			# As long as there is ground with a lane round it, nothing is put wall to wall.
+			if far < 32 and Streets.close(g, type, Vector2i(x, y), but): continue
+			var s: float = FengShui.score(g, {"id": but if but >= 0 else -2, "type": type, "mat": mat, "x": x, "y": y}).score - Vector2(x - c.x, y - c.y).length() * 1.5 + Roads.ease_of(g, type, Vector2i(x, y), but)
 			if s > top:
 				top = s
 				best = Vector2i(x, y)

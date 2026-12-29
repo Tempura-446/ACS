@@ -45,6 +45,9 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `story/foe-<id>.png` | 128 x 160 | The enemies, head and shoulders with their own background: elder, demon, thief, turned, mask, exile, echo. Who they are is in `sim/scroll.gd` under `FOES`. The game shows them as a dark shape until they are named, so the outline should not give them away. Without one, a borrowed face. |
 | `simples/<name>.png`, `eggs/<element>.png` | 32 x 32 | Rare herbs, `core_<element>`, `star` iron, and eggs. |
 | `stuff/<material>.png` | 64 x 64 | What a piece is made of: cold, copper, meteor, mystic, thunder, ironwood, bone, horn, icesilk, spider, firefeather, clay. |
+| `arts/<school>.png` | 64 x 64 | The book of a form, by its school: sword, saber, palm, finger, spear, step, body, sound, soul, array. Without one, the book in the colour of its element is shown. |
+| `sprites/stall0.png` to `sprites/stall3.png` | 96 x 128 | A stall on the evening of the disciples' market, foot at (48, 112), transparent: four different ones with an awning, a table of goods and a lantern. Until then a plain one is drawn by the code. |
+| `arts/<key>.png` | 64 x 64 | One named book, by its key in `Canon.HEARTS` or `Canon.FORMS`. It comes before the picture of its school. |
 | `relics/made-<kind>.png` | 112 x 112 | A masterwork of our own smiths, with its own background. |
 | `essences/<element>.png` | 80 x 80 | The five materials, transparent like the items: wood a leafing bough, fire a small flame that burns alone, earth a handful of living soil, metal a lump of ringing iron, water a deep pearl. |
 | `anchors/<name>.png` | 112 x 112 | The six legendary anchors, transparent: `ladder` a branch of the tree people climbed to heaven, `crow` a feather out of the sun, `seal` a stone seal shaped like a mountain, `dawn` white iron that will be a sword, `eye` a drop of the deepest sea, `stone` a stone of five colours. |
@@ -57,6 +60,11 @@ larger in exactly the same proportions; four times is a good size to deliver, at
 | `banners/<bent>.png` | 80 x 120 | A hanging banner for each peak, transparent: sword, pill, craft, field, book. |
 | `icons/<goods>.png` | 24 x 24 | Goods in the top bar: wood, stone, rice, meals, herbs, spirit, ore, hide. Must be readable at 24 pixels. |
 | `sites/<kind>.png` | 44 x 44 | Places on the world map, foot at (22, 30), transparent. The rest of the world map is in [world-map.md](world-map.md). |
+| `sky/<sign>.png` | 64 x 64 | The fourteen signs over the star terrace, round, names in `Stars.SIGNS` (`sim/stars.gd`). Without one, two characters stand there. |
+| `sky/chart.png` | 388 x 250 | The night sky behind them, without rings or signs. |
+| `buildings/stars-inside.png`, `-inside-g2`, `-inside-g3` | 96 x 96, open air | The star terrace: a round floor with a sky map, and an armillary sphere. |
+| `lands/cloud`, `peach`, `star`, `court`, `void` | 72 x 56 | The five grounds of the upper realm. |
+| `finds/jade.png`, `finds/throne.png` | 96 x 128 | Sky jade lying about, and the empty throne. |
 
 Buildings are seen from above at a slant: x runs down to the right, y down to the left, and a tile is a diamond 64 wide and
 32 high. The top corner of the floor lies at (tiles deep x 32 + 12, 112). Paint over a photograph of the old one so walls,
@@ -82,3 +90,16 @@ keep it that way.
 
 As soon as one portrait exists for a way of wearing the hair, everybody who wears it that way uses the pictures. So add them
 in batches of at least four for one hairstyle, once the style is settled.
+
+## Trees and undergrowth
+
+Everything green in the valley is grown by `python3 tools/trees/grow.py` (needs numpy and Pillow): the great trees in
+`art/pictures/trees/` and the woods in one sheet, `art/woods.png`. To replace one, there is no need to touch the script:
+
+| Name | Size | What |
+| --- | --- | --- |
+| `woods/NAME` | 112 x 128, stands at 56, 112 | one tree, bush, tuft, stone or lotus; the names are in `Woods.cells()` |
+| `trees/KEY`, `trees/KEY-snow` | 416 x 352, stands at 208, 330 | a great tree: `cherry`, `maple`, `ginkgo`, `pine`, `wisteria` |
+| `trees/KEY-ground` | 400 x 200, round its middle | what it has dropped |
+
+The land keeps to moss, olive and ochre on purpose. Bright colour belongs to the great trees and the halls.

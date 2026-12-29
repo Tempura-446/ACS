@@ -14,7 +14,11 @@ const CRIMES := {
 	"brawl": {"name": "Raising a hand against one of ours", "han": "私斗", "weight": 2.0},
 	"theft": {"name": "Taking from the stores", "han": "窃库", "weight": 3.0},
 	"leak": {"name": "Telling others what we guard", "han": "通敌", "weight": 4.0},
+	"cheat": {"name": "Selling a fake to one of ours", "han": "售假", "weight": 2.0},
+	"debt": {"name": "Not paying what is owed", "han": "赖账", "weight": 2.0},
+	"purse": {"name": "Reaching into the purse of the hall", "han": "中饱私囊", "weight": 3.0},
 }
+const BROUGHT := ["cheat", "debt", "purse"]  ## these only come from what really happened
 const SENTENCES := {
 	"clear": {"name": "Not guilty", "han": "无罪", "weight": 0.0, "text": "The matter is dropped, and so is the suspicion."},
 	"mercy": {"name": "Forgive it", "han": "赦免", "weight": 0.0, "text": "They did it, and they are forgiven. Some never forget such a day. Others see that it costs nothing."},
@@ -117,7 +121,7 @@ static func accuse(g: Dictionary, want := "") -> Dictionary:
 	var kinds := {}
 	if Person.folk(g).size() < 4: return {}
 	for k: String in CRIMES:
-		if want and k != want or k == "rule" and not g.court.rule or k == "theft" and g.stock.spirit < 8 or k == "leak" and (_enemy(g) == "" or not g.flags and not g.aegis.pillars): continue
+		if k in BROUGHT or want and k != want or k == "rule" and not g.court.rule or k == "theft" and g.stock.spirit < 8 or k == "leak" and (_enemy(g) == "" or not g.flags and not g.aegis.pillars): continue
 		if k == "brawl":
 			var pairs := rough(g)
 			if pairs: kinds[k] = 1.2 if pairs[0][2] <= -20 else 0.7
@@ -161,9 +165,24 @@ static func accuse(g: Dictionary, want := "") -> Dictionary:
 	Sim.say(g, story(g, c), "bad", who.id)
 	return c
 
+## Somebody brings a matter of money before the hall. False if there is no time for it.
+static func bring(g: Dictionary, kind: String, who: int, harmed: int, much: float) -> bool:
+	var d := Person.find(g, who)
+	if d.is_empty() or g.justice.cases.size() > MOST or g.justice.cases.any(func(x: Dictionary) -> bool: return x.kind == kind and x.who == who): return false
+	# Now and then a fake was sold in good faith.
+	var honest: bool = kind == "cheat" and Rng.chance(g.life, 0.2)
+	g.justice.cases.append({"id": g.next_id, "kind": kind, "who": who, "name": d.name, "real": -1 if honest else who, "harmed": harmed, "loss": 0, "owe": much, "sect": "", "sure": Rng.between(g.life, 50, 72), "clues": [], "at": g.time, "heard": -Data.DAY})
+	g.next_id += 1
+	g.justice.n += 1
+	Sim.say(g, story(g, g.justice.cases[-1]), "bad", who)
+	return true
+
 static func story(g: Dictionary, c: Dictionary) -> String:
 	var n: String = c.name
 	match c.kind:
+		"cheat": return "%s sold %s a fake at the market, for %d spirit stones." % [n, Person.any(g, c.harmed).get("name", "somebody"), ceili(c.owe)]
+		"debt": return "%s owes %s %d spirit stones and does not pay." % [n, Person.any(g, c.harmed).get("name", "somebody"), ceili(c.owe)]
+		"purse": return "%d spirit stones from the purse of a hall cannot be accounted for. %s held the purse." % [ceili(c.owe), n]
 		"theft": return "%d spirit stones are missing from the stores. People say it was %s." % [c.loss, n]
 		"leak": return "The %s know where our flags and pillars stand. People say that %s wrote to them." % [Sects.ALL[c.sect].name, n]
 		"brawl": return "%s and %s have come to blows. It is said that %s began it." % [n, Person.any(g, c.harmed).get("name", "somebody"), n]
@@ -176,7 +195,8 @@ static func guilty(c: Dictionary) -> bool: return c.who == c.real
 ## One more thing comes to light. It points the right way more often the better whoever asks is at asking.
 static func probe(g: Dictionary, c: Dictionary, by: Dictionary, much: float) -> void:
 	var skill: float = by.skills.talk + Stats.edge(by, "grace") * 0.5 if by else 8.0
-	var right := Rng.chance(g, clampf(0.78 + skill * 0.012, 0.6, 0.97))
+	# Friends swear to whatever helps.
+	var right := Rng.chance(g, clampf(0.78 + skill * 0.012 - (Circles.cover(g, c.who) if guilty(c) else 0.0), 0.55, 0.97))
 	var against := guilty(c) == right
 	c.sure = clampf(c.sure + (much if against else -much), 2, 98)
 	var side: String = "against" if against else "for"
@@ -245,6 +265,8 @@ static func judge(g: Dictionary, c: Dictionary, how: String, by := {}) -> bool:
 	g.justice.past.push_front({"who": n, "kind": c.kind, "how": how, "day": int(g.time / Data.DAY) + 1, "sure": roundi(c.sure), "wrong": false, "id": c.id})
 	g.justice.past = g.justice.past.slice(0, 8)
 	if by: Titles.did(by, "settle")
+	if c.kind == "debt": Debts.judged(g, c.who, c.harmed, how)
+	elif c.kind in BROUGHT and did and how not in ["clear", "mercy", "scold"]: Debts.give_back(g, d, hurt, c.owe)
 	if how == "clear":
 		Sim.say(g, "%s leaves the discipline hall with a clean name." % n, "good", d.id)
 		if did: _order(g, -3)

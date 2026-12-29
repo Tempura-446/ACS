@@ -14,9 +14,11 @@ const THINGS := {
 	"traveller": ["A traveller", "客", 0], "hermit": ["Somebody", "人", 0], "shrine": ["A wayside shrine", "庙", 0], "den": ["A den", "兽", 0], "spring": ["A warm spring", "泉", 0],
 	"stele": ["A stone with writing", "碑", 0], "grave": ["Somebody unburied", "冢", 5], "lost": ["Somebody sitting on a stone", "寻", 0],
 	"keeper": ["A shopkeeper", "商", 99], "sale": ["The auction hall", "拍", 99], "board": ["The job board", "榜", 99], "folk": ["Somebody from here", "民", 99],
+	"jade": ["Sky jade", "玉", 0], "risen": ["Somebody who rose", "仙", 0], "warden": ["The keeper of the stair", "关", 0], "throne": ["An empty throne", "座", 0], "trove": ["The sky market", "市", 99],
 }
 ## Beasts by the ground they live on.
-const WILD := {"wood": ["Ash wolf", "Stone boar"], "bamboo": ["Mist lynx"], "ruin": ["Ash wolf", "Sword shade"], "gorge": ["Stone boar"], "pass": ["Mist lynx", "Ash wolf"], "mist": ["Star lynx"], "wayside": ["Ash wolf", "Mist lynx"], "town": ["Ash wolf"]}
+const WILD := {"wood": ["Ash wolf", "Stone boar"], "bamboo": ["Mist lynx"], "ruin": ["Ash wolf", "Sword shade"], "gorge": ["Stone boar"], "pass": ["Mist lynx", "Ash wolf"], "mist": ["Star lynx"], "wayside": ["Ash wolf", "Mist lynx"], "town": ["Ash wolf"],
+	"cloud": ["Mist lynx", "Star lynx"], "peach": ["Mist lynx", "Stone boar"], "star": ["Star lynx", "Ash wolf"], "court": ["Sword shade"], "void": ["Sword shade", "Star lynx"]}
 const EL := {"Ash wolf": "fire", "Stone boar": "earth", "Mist lynx": "wood", "Sword shade": "metal", "Star lynx": "water"}
 
 static func fresh(g: Dictionary) -> void:
@@ -156,12 +158,14 @@ static func _road(g: Dictionary, t: Dictionary, from: int, to: int, spent: int) 
 	r.from = from
 	r.next = to
 	r.site = from
-	var hours := Lands.hours(g, from, to)
+	# The master walks with a carriage only if one is free; whoever can fly does.
+	t.ride = Travel.best(g, t.party) if to >= 0 or not t.has("ride") else t.ride
+	var hours := Travel.hours(Lands.hours(g, from, to), t.ride)
 	if t.party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): hours = maxi(3, hours / 2)
 	t.start = g.time
 	t.at = g.time + hours * Data.HOUR + spent
 	t.site = to if to >= 0 else maxi(from, 0)
-	t.road = to >= 0 and Rng.chance(g, 0.62)
+	t.road = to >= 0 and not Upper.is_place(maxi(from, to)) and Rng.chance(g, 0.62)
 	t.stage = "roam" if to >= 0 else "back"
 	if hours < 10: return
 	if r.packs > 0:
@@ -253,9 +257,11 @@ static func enter(g: Dictionary, id: int) -> void:
 	Town.arrive(g, s)
 
 const AIR := {"wood": "The trees stand so close that the path has to ask its way.", "bamboo": "Bamboo on every side, moving like water.", "ruin": "Grass has moved in, and the roofs have moved out.", "gorge": "Every step comes back from the other wall.",
-	"pass": "Snow, and somebody else's footprints in it.", "mist": "The far shore comes and goes.", "town": "Smoke, dogs, and somebody shouting the price of cabbages."}
+	"pass": "Snow, and somebody else's footprints in it.", "mist": "The far shore comes and goes.", "town": "Smoke, dogs, and somebody shouting the price of cabbages.",
+	"cloud": "Under the railing there is nothing but white, and it is moving.", "peach": "Every tree is in flower, and none of the flowers falls.", "star": "The ground is warm, and rings when one steps on it.", "court": "Steps, gates, more steps. Everything has been swept, and nobody is there.", "void": "Here the sky is under our feet as well."}
 
-static func _mood(g: Dictionary, _s: Dictionary) -> String:
+static func _mood(g: Dictionary, s: Dictionary) -> String:
+	if s.get("role", "") == "city": return "White walls, white steps, and somebody shouting the price of peaches."
 	return AIR.get(biome(g), "")
 
 ## What there is in a place. Boxes stay open and graves stay filled; herbs, beasts and travellers come again.
@@ -277,9 +283,9 @@ static func _things(g: Dictionary, s: Dictionary, land: Dictionary, ways: Dictio
 		Town.stalls(g, store, s, land)
 	if g.time - store.at >= AGAIN * Data.DAY and Lands.biome(s) != "town":
 		store.at = g.time
-		store.things = store.things.filter(func(x: Dictionary) -> bool: return x.k in ["way", "stele", "shrine", "spring", "lost"] or x.k == "cave" and not x.done or x.has("job"))
+		store.things = store.things.filter(func(x: Dictionary) -> bool: return x.k in ["way", "stele", "shrine", "spring", "lost", "warden", "throne", "trove"] or x.k == "cave" and not x.done or x.has("job"))
 		for x: Dictionary in store.things: if x.k in ["shrine", "spring"]: x.done = false
-		var stock: Dictionary = Lands.BIOMES[Lands.biome(s)].stock
+		var stock: Dictionary = Upper.stock(g, s) if Upper.is_place(s.id) else Lands.BIOMES[Lands.biome(s)].stock
 		for k: String in stock:
 			var want := int(stock[k]) + int(Rng.chance(g, fposmod(stock[k], 1.0)))
 			want -= store.things.filter(func(x: Dictionary) -> bool: return x.k == k and not x.has("job")).size()
@@ -288,6 +294,7 @@ static func _things(g: Dictionary, s: Dictionary, land: Dictionary, ways: Dictio
 		if h.site != s.id or h.state == "gone" or h.at > g.time: continue
 		if not store.things.any(func(x: Dictionary) -> bool: return x.k == "hermit"): _drop(g, store, land, "hermit", at)
 		for x: Dictionary in store.things: if x.k == "hermit": x.done = false
+	if Upper.is_place(s.id): Upper.things(g, store, s, land, at)
 	Town.errands(g, store, s, land, at)
 	return store
 
@@ -331,6 +338,11 @@ static func _show(g: Dictionary, x: Dictionary) -> void:
 		if p.is_empty(): return
 		face = p.person
 		title = p.person.name.get_slice(" ", 1)
+	elif x.k in Upper.THINGS:
+		var who := Upper.face(g, x)
+		if who.is_empty(): return
+		face = who[0]
+		title = who[1]
 	if face.is_empty(): return
 	g.guests.append({"id": g.next_id, "person": face, "title": title, "pos": Vector2(x.x, x.y), "path": [], "stage": "stand", "event": {}, "cool": 0, "thing": x.id})
 	g.next_id += 1
@@ -480,6 +492,7 @@ static func sense(g: Dictionary) -> String:
 
 ## How hard a place is for this party: 1 is an even fight.
 static func risk(g: Dictionary, id: int) -> float:
+	if Upper.is_place(id): return Upper.risk(g, id)
 	var s := Region.site(g, id)
 	var hard: float = s.danger if s else 30.0
 	if s.get("kind", "") == "seat": hard = 40.0
@@ -525,6 +538,7 @@ static func _brawl(g: Dictionary, kind: String, n: int, much: float, at: Vector2
 		if p.x < 0: p = Vector2i(l.pos.round())
 		var e := {"id": g.next_id, "kind": kind, "el": "" if man else EL[kind], "pos": Vector2(p), "hp": all * part * f[0], "max_hp": all * part * f[0], "atk": all * part * f[1] * (0.95 if i == 0 else 1.0), "human": man, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}
 		if i == 0 and n > 2: e.merge({"size": 1.35, "name": "Bandit chief" if man else "The old one"})
+		if Upper.here(g): e.merge({"name": "The keeper of the stair" if what.why == "warden" and i == 0 else Upper.BEASTS[kind], "sky": true}, true)
 		g.next_id += 1
 		g.enemies.append(e)
 
@@ -560,6 +574,7 @@ static func fought(g: Dictionary, won: bool, why: String) -> void:
 			Sim.say(g, "What slept in the cave does not get up again.", "good")
 			g.event = {"id": "roam", "mode": "cave", "thing": x.id, "depth": what.depth, "hand": -1}
 		"camp": Sim.say(g, "The fire is still burning. Nobody sleeps much more that night.", "good")
+	if Upper.here(g): Upper.won(g, what, x)
 	if r.site < 0: _go_on(g)
 
 static func _spoils(g: Dictionary, x: Dictionary) -> void:
@@ -581,6 +596,7 @@ static func _beaten(g: Dictionary, why: String) -> void:
 	var fled := why == "We called the retreat"
 	r.lost += 1
 	for k: String in t.loot: t.loot[k] = int(t.loot[k] * (0.8 if fled else 0.5))
+	if t.get("jade", 0): t.jade = int(t.jade * (0.8 if fled else 0.5))
 	if not fled: t.finds = t.finds.slice(0, t.finds.size() / 2)
 	for d: Dictionary in g.disciples:
 		d.hp = clampf(d.hp, Person.max_hp(d) * 0.18, Person.max_hp(d) * (0.8 if fled else 0.3))
@@ -647,6 +663,7 @@ static func camp(g: Dictionary) -> bool:
 
 static func meet(g: Dictionary, x: Dictionary) -> void:
 	if x.k in ["keeper", "sale", "board", "folk"]: return Town.meet(g, x)
+	if x.k in Upper.THINGS: return Upper.meet(g, x)
 	match x.k:
 		"herb":
 			_gone(g, x)
@@ -755,7 +772,7 @@ static func view(g: Dictionary) -> Dictionary:
 			text = "Hour %d of the day. We carry food for %d camps." % [int(Brain.hour(g)), g.roam.packs]
 		"den":
 			title = "A den"
-			text = "Bones by the door, and breathing inside: %d of them. %s" % [x.n, {"Ash wolf": "Ash wolves", "Stone boar": "Stone boars", "Mist lynx": "Mist lynxes", "Sword shade": "Sword shades", "Star lynx": "Star lynxes"}[x.beast] + "."]
+			text = "Bones by the door, and breathing inside: %d of them. %s" % [x.n, (Upper.MANY if Upper.here(g) else {"Ash wolf": "Ash wolves", "Stone boar": "Stone boars", "Mist lynx": "Mist lynxes", "Sword shade": "Sword shades", "Star lynx": "Star lynxes"})[x.beast] + "."]
 			if x.has("job"): text += " This is the den they asked us to clear."
 		"chest":
 			title = "An old box"
@@ -1043,6 +1060,7 @@ static func _hermit_act(g: Dictionary, x: Dictionary, k: String) -> void:
 # --- on, or home ---
 
 static func depart(g: Dictionary, to: int) -> void:
+	if to < 0 and Upper.wish(g): return
 	var r: Dictionary = g.roam
 	var t := trip(g)
 	var from: int = r.site
@@ -1058,6 +1076,7 @@ static func home(g: Dictionary, t: Dictionary) -> void:
 	if not on(g) or g.roam.trip != t.id: return
 	var r: Dictionary = g.roam
 	g.walks += 1
+	if r.get("up", false): Upper.home(g, t)
 	g.fame += 2
 	var days := int((g.time - r.since) / float(Data.DAY))
 	var n: int = r.letters.size()
@@ -1074,16 +1093,8 @@ static func home(g: Dictionary, t: Dictionary) -> void:
 static func ordinary(g: Dictionary) -> bool:
 	return g.event.id in Events.IDS or Tales.LIST.has(g.event.id) and Tales.LIST[g.event.id].at == "home" and not g.event.has("trip")
 
-## Whoever holds the seal decides as they are: the bold take chances, the careful do not spend.
-static func decide(g: Dictionary) -> void:
-	var seat: Dictionary = g.roam if on(g) else g.me.shut
-	var d := Person.find(g, seat.deputy)
-	if d.is_empty():
-		var them := deputies(g, [])
-		if them.is_empty(): return
-		d = them[0]
-		seat.deputy = d.id
-	var v := Events.view(g)
+## What somebody would choose, being who they are.
+static func lean(g: Dictionary, v: Dictionary, d: Dictionary) -> int:
 	var temper := Mind.temper(d)
 	var best := -1
 	var top := -99.0
@@ -1098,7 +1109,19 @@ static func decide(g: Dictionary) -> void:
 		if s > top:
 			top = s
 			best = i
-	if best < 0: best = v.options.size() - 1
+	return best if best >= 0 else v.options.size() - 1
+
+## Whoever holds the seal decides as they are: the bold take chances, the careful do not spend.
+static func decide(g: Dictionary) -> void:
+	var seat: Dictionary = g.roam if on(g) else g.me.shut
+	var d := Person.find(g, seat.deputy)
+	if d.is_empty():
+		var them := deputies(g, [])
+		if them.is_empty(): return
+		d = them[0]
+		seat.deputy = d.id
+	var v := Events.view(g)
+	var best := lean(g, v, d)
 	var did: String = v.options[best][0]
 	Events.choose(g, best)
 	# Whatever it was, it is over: nobody leaves a question on the table for weeks.

@@ -124,7 +124,7 @@ static func send(g: Dictionary, ids: Array) -> bool:
 		d.roamed = g.time
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
-	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "realm", "own": false, "well": true, "cargo": {}, "taking": 0.0})
+	g.region.trips.append({"id": g.next_id, "ride": Travel.best(g, who), "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "realm", "own": false, "well": true, "cargo": {}, "taking": 0.0})
 	g.next_id += 1
 	Sim.say(g, "%s set out for the gate at %s." % [Region.names(who), s.name], "info")
 	return true
@@ -663,7 +663,7 @@ static func ground(g: Dictionary, el: String) -> Dictionary:
 	var terrain := PackedByteArray()
 	var vein := PackedFloat32Array()
 	var mid := Vector2(13, 13)
-	var out := {"w": SIDE, "h": SIDE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	var out := {"w": SIDE, "h": SIDE, "terrain": terrain, "vein": vein, "nodes": [], "rooms": [], "floors": {}, "walls": {}, "decor": [], "flags": [], "wonders": [], "giants": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 	for y in SIDE:
 		for x in SIDE:
 			var far := Vector2(x, y).distance_to(mid) + n.get_noise_2d(x * 2, y * 2) * 2.5

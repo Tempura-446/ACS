@@ -1,6 +1,16 @@
 class_name Person
 ## A disciple's creation, body, mood and bonds.
 
+## Takes a trait away. Another side of them shows instead: everybody has two at least.
+static func lose(r: Dictionary, d: Dictionary, what: String) -> void:
+	d.traits.erase(what)
+	while d.traits.size() < 2:
+		var t: String = Rng.pick(r, Data.TRAITS.keys().slice(0, Data.BORN))
+		if t != what and t not in d.traits and t not in Data.RARE_TRAITS: d.traits.append(t)
+
+## The second thing one would say about them. Sects from before 1.5 may know people with only one.
+static func other_side(d: Dictionary) -> String: return d.traits[mini(1, d.traits.size() - 1)]
+
 static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var name := ""
 	# Given names are what the player sees, so they are kept apart while there are enough to go round.
@@ -61,15 +71,27 @@ static func set_prio(d: Dictionary, job: String, v: int) -> void:
 	d.prio[job] = v
 	d.focus = "custom"
 
+static var _stood := {}  ## number to place in the list of disciples
+
 static func find(g: Dictionary, id: int) -> Dictionary:
-	for d: Dictionary in g.disciples:
-		if d.id == id:
-			return d
+	# People rarely change places in the list, so first look where they stood the last time.
+	var all: Array = g.disciples
+	var at: int = _stood.get(id, -1)
+	if at >= 0 and at < all.size() and all[at].id == id: return all[at]
+	for i in all.size():
+		if all[i].id == id:
+			_stood[id] = i
+			return all[i]
 	return {}
 
 ## Those at home who answer to the master, which is everybody but the master.
 static func folk(g: Dictionary) -> Array:
 	return g.disciples.filter(func(d: Dictionary) -> bool: return not d.get("me", false))
+
+## One of the disciples by chance, or the master when nobody else is left.
+static func someone(g: Dictionary) -> Dictionary:
+	var all := folk(g)
+	return Rng.pick(g, all if all else g.disciples)
 
 ## Those at home, those on the road, and those in the daughter house.
 static func everyone(g: Dictionary) -> Array:
@@ -95,7 +117,24 @@ static func might(d: Dictionary) -> float:
 static func realm(d: Dictionary) -> int:
 	return Data.STAGES[d.stage].realm
 
+static var _full := {}  ## number to full health, while `_fight` holds
+static var _fight := false
+
+## In a fight, and in a crowd, everybody's full health is asked for many times in one step. Until `rested` it is worked out once for each.
+static func fighting() -> void:
+	_full = {}
+	_fight = true
+
+static func rested() -> void: _fight = false
+
 static func max_hp(d: Dictionary) -> float:
+	if not _fight: return _max_hp(d)
+	var id: int = d.get("id", -1)
+	if id < 0: return _max_hp(d)
+	if not _full.has(id): _full[id] = _max_hp(d)
+	return _full[id]
+
+static func _max_hp(d: Dictionary) -> float:
 	var v: float = 60.0 + Cultivation.level(d) * 20.0
 	if d.traits.has("hardy"): v *= 1.2
 	if d.traits.has("adamant"): v *= 1.25
@@ -125,9 +164,11 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.traits.has("dreamer"): v *= 0.85
 	if skill == "alchemy" and d.traits.has("emberear"): v *= 1.3
 	if d.mood < 25: v *= 0.7
+	v *= d.get("yoke", 1.0)
 	if d.get("spur", 0) > 0: v *= 1.2
 	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
+	v *= 1.0 + d.get("crew", 0.0)
 	return v * (1.0 + sum(d, "work")) * Lineage.pace(d, skill)
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
@@ -138,7 +179,9 @@ static func feel(g: Dictionary, d: Dictionary, text: String, val: int, days: flo
 	d.moodlets.append({"text": text, "val": val, "until": g.time + int(days * Data.DAY)})
 
 static func friends(d: Dictionary) -> int:
-	return d.bonds.values().filter(func(v: float) -> bool: return v >= 40).size()
+	var n := 0
+	for id: int in d.bonds: if d.bonds[id] >= 40: n += 1
+	return n
 
 static func rivals(d: Dictionary) -> int:
 	return d.bonds.values().filter(func(v: float) -> bool: return v <= -30).size()
@@ -165,7 +208,22 @@ static func mood_reasons(d: Dictionary) -> Array:
 	out.append_array(d.get("court", {}).get("mood", []))
 	for m: Dictionary in d.moodlets:
 		out.append([m.text, m.val])
+	# The more somebody has to be glad of, the less the next thing adds, and the same goes for sorrow. Without this a long
+	# game makes everybody blissful whatever happens, and one bad night breaks a whole sect.
+	var glad := 0.0
+	var sad := 0.0
+	for r_: Array in out.slice(1):
+		if r_[1] > 0: glad += r_[1]
+		else: sad -= r_[1]
+	var used := roundi(_wear(glad, 15, 32) - glad)
+	var numb := roundi(sad - _wear(sad, 25, 32))
+	if used: out.append(["One gets used to good things", used])
+	if numb: out.append(["After so much grief, more hardly hurts", numb])
 	return out
+
+## Counts in full up to `free`, then less and less, and never more than `free` + `more`.
+static func _wear(v: float, free: float, more: float) -> float:
+	return v if v <= free else free + more * (1.0 - exp((free - v) / more))
 
 static func mood_target(d: Dictionary) -> float:
 	var s := 0.0
@@ -233,6 +291,7 @@ static func scar(g: Dictionary, d: Dictionary, id: String) -> void:
 	Sim.say(g, "%s is left with a lasting scar: %s." % [d.name, Data.SCARS[id][0].to_lower()], "bad", d.id)
 
 static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
+	Haul.drop(g, d)
 	if d.get("me", false):
 		# On the road somebody always finds the master in time.
 		if died and Roam.on(g):

@@ -59,7 +59,7 @@ static func daily(g: Dictionary) -> void:
 	if left == YEAR and g.time > Data.DAY:
 		var n := clampi(5 + g.fame / 15 + Person.everyone(g).size() / 8 + Rng.i(g, 0, 3), 5, 20)
 		var people := []
-		for i in n: people.append(applicant(g))
+		for i in n: people.append(Renown.stranger(g))
 		var own: Dictionary = Outer.reader(g)
 		if own:
 			people.append(own)
@@ -83,7 +83,7 @@ static func opens(g: Dictionary, d: Dictionary) -> bool:
 static func pull(g: Dictionary) -> Array:
 	var all: Array = g.disciples
 	var mood: float = all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size())
-	return [["The mountain is there for everyone to see", 1.0], ["Our name", minf(3.0, g.fame / 25.0)], ["Those who live here tell others about it", minf(3.0, all.size() / 15.0)],
+	return [["People with nowhere else to go", 1.0], ["Our name", Renown.GRADES[Renown.grade(g)][2]], ["Those who live here tell others about it", minf(3.0, all.size() / 15.0)],
 		["People are happy here" if mood >= 50 else "People are not happy here", clampf((mood - 50) / 12.0, -2, 1.5)]] + ([["The grounds look like a great sect's", Layout.DRAW[Layout.step(g)]]] if Layout.step(g) else [])
 
 ## Between the great days people come in twos and threes, and the gate sees to them by the master's rule.
@@ -93,7 +93,7 @@ static func _drift(g: Dictionary) -> void:
 	var free := free_beds(g)
 	var came := []
 	for i in mini(n, maxi(0, free)):
-		var d := applicant(g)
+		var d := Renown.stranger(g)
 		if not opens(g, d): continue
 		_enter(g, d)
 		came.append(d)
@@ -101,7 +101,7 @@ static func _drift(g: Dictionary) -> void:
 	if came: _told(g, came)
 
 static func _told(g: Dictionary, came: Array) -> void:
-	Sim.say(g, "%d new at the gate, and there are beds for them: %s." % [came.size(), Region.names(came)] if came.size() > 1 else "%s knocked at the gate, and stayed." % came[0].name, "good", came[0].id)
+	Sim.say(g, "%d new at the gate, and there are beds for them: %s." % [came.size(), Region.names(came)] if came.size() > 1 else "%s knocked at the gate, and stayed. %s." % [came[0].name, Renown.why(came[0])], "good", came[0].id)
 	for d: Dictionary in came: if d.traits.has("prodigy"): Sim.say(g, "The root stone rang when %s touched it. A prodigy, and nobody had told them." % d.name, "good", d.id)
 
 static func test(g: Dictionary, id: int, what: String) -> bool:
@@ -124,6 +124,7 @@ static func admit(g: Dictionary, id: int) -> bool:
 	return false
 
 static func join(g: Dictionary, d: Dictionary) -> void:
+	if not d.has("came"): Renown.mark(d, "met")
 	_enter(g, d)
 	Sim.say(g, "%s joins the sect." % d.name, "good", d.id)
 

@@ -12,7 +12,7 @@ static func held(g: Dictionary) -> Array:
 static func sum(g: Dictionary, what: String) -> float:
 	var v := 0.0
 	for c: Dictionary in held(g): v += worth(c, what)
-	return v
+	return v + Stars.sum(g, what)
 
 static func has(g: Dictionary, what: String) -> bool:
 	return held(g).any(func(c: Dictionary) -> bool: return Scroll.FATES[c.id].do.has(what))

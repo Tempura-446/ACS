@@ -9,16 +9,25 @@ static func _who(g: Dictionary, e: Dictionary, k := "who") -> Dictionary:
 
 const SLEEP := ["dorm", "long"]  ## where people sleep
 
+## The beds we have. A house that is only being carried elsewhere keeps its beds: nobody is turned away for the sake of half a day.
 static func beds(g: Dictionary) -> int:
-	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(g.rooms, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
+	var up: Array = g.rooms.map(func(r: Dictionary) -> Dictionary: return r if not r.has("moved") else r.merged({"done": true}, true))
+	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(up, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
+
+## The first weeks, when everything is new.
+static func young(g: Dictionary) -> bool: return g.time < 20 * Data.DAY
+
+## In the first weeks one question does not come on the heels of another: eight hours pass in between.
+static func breath(g: Dictionary) -> bool: return young(g) and g.time - g.get("heard", -9999) < 8 * Data.HOUR
 
 static func step(g: Dictionary) -> void:
+	if breath(g): return
 	if g.event or g.trib or g.bout or g.enemies or g.time < g.next_event or g.disciples.is_empty(): return
 	if g.guests.any(func(u: Dictionary) -> bool: return u.stage == "in"): return
 	var young: bool = g.time < EARLY * Data.DAY
 	g.next_event = g.time + int((Rng.between(g, 0.7, 1.4) if young else Rng.between(g, 1.8, 3.4)) * Heaven.news(g) * Tenets.news(g) * Data.DAY)
 	for x: Dictionary in g.later:
-		if x.at > g.time: continue
+		if x.at > g.time or Tales.LIST[x.id].at == "due": continue
 		g.later.erase(x)
 		var here: bool = g.disciples.any(func(d: Dictionary) -> bool: return d.id == x.who)
 		return Tales.begin(g, [x.id], {"who": x.who} if here else {})
@@ -35,10 +44,9 @@ static func step(g: Dictionary) -> void:
 	var id: String = Rng.pick(g, pool)
 	if Person.folk(g).size() < 4 and _can(g, "wanderer") and Rng.chance(g, 0.6): id = "wanderer"
 	g.last_event = id
-	var e := {"id": id, "who": Rng.pick(g, Person.folk(g)).id}
+	var e := {"id": id, "who": Person.someone(g).id}
 	if id == "wanderer":
-		e.recruit = Person.create(g, Vector2(World.center(g)))
-		Tenets.draw(g, e.recruit)
+		e.recruit = Renown.stranger(g)
 	if id == "quarrel":
 		var others: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return d.id != e.who)
 		e.other = Rng.pick(g, others).id
@@ -66,6 +74,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "dawn": return Dawn.view(g)
 	if e.id == "oath": return Tenets.view(g)
 	if e.id == "concord": return Concord.view(g)
+	if e.id == "lore": return Lore.view(g)
 	if e.id == "four": return Four.view(g)
 	if e.id == "line": return Lineage.view(g)
 	if e.id == "jade": return Zodiac.view(g)
@@ -78,6 +87,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "year": return Year.view(g)
 	if e.id == "roam": return Roam.view(g)
 	if e.id == "town": return Town.view(g)
+	if e.id == "upper": return Upper.view(g)
 	if e.id == "outer": return Outer.view(g)
 	if e.id == "story": return Story.view(g)
 	var d := _who(g, e)
@@ -87,7 +97,7 @@ static func view(g: Dictionary) -> Dictionary:
 		"wanderer":
 			var r: Dictionary = e.recruit
 			var best: String = Data.ELS.reduce(func(a: String, b: String) -> String: return a if r.roots[a] >= r.roots[b] else b)
-			return {"title": "A stranger at the gate", "text": "%s has walked nine days to find a teacher. %s and %s, with a %s root of %d." % [r.name, Data.TRAITS[r.traits[0]][0], Data.TRAITS[r.traits[1]][0].to_lower(), Data.EL_NAME[best].to_lower(), r.roots[best]],
+			return {"title": "A stranger at the gate", "text": "%s has walked nine days to find a teacher. %s and %s, with a %s root of %d." % [r.name, Data.TRAITS[r.traits[0]][0], Data.TRAITS[Person.other_side(r)][0].to_lower(), Data.EL_NAME[best].to_lower(), r.roots[best]],
 				"options": [["Take them in", "Gain a disciple", true], ["Send them on with rice", "Lose 3 rice, everyone's mood +4", s.rice >= 3], ["Turn them away", "Nothing changes", true]]}
 		"merchant": return {"title": "The jade peddler", "text": "A peddler with one ear and three donkeys unrolls a cloth of goods. The donkeys have opinions about the price.",
 			"options": [["Buy spirit stones", "Give 25 timber, gain 6 spirit stones", s.wood >= 25], ["Sell spirit stones", "Give 4 spirit stones, gain 14 herbs", s.spirit >= 4], ["Wave them on", "Nothing changes", true]]}
@@ -111,11 +121,13 @@ static func view(g: Dictionary) -> Dictionary:
 
 static func choose(g: Dictionary, i: int) -> void:
 	if g.event.is_empty(): return
+	g.heard = g.time
 	if Tales.LIST.has(g.event.id):
 		Tales.choose(g, i)
 		return
 	if g.event.id == "roam": return Roam.choose(g, i)
 	if g.event.id == "town": return Town.choose(g, i)
+	if g.event.id == "upper": return Upper.choose(g, i)
 	if g.event.id == "outer": return Outer.choose(g, i)
 	if g.event.id == "story": return Story.choose(g, i)
 	if g.event.id == "fair":
@@ -136,6 +148,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "jade": return Zodiac.choose(g, i)
 	if g.event.id == "oath": return Tenets.choose(g, i)
 	if g.event.id == "concord": return Concord.choose(g, i)
+	if g.event.id == "lore": return Lore.choose(g, i)
 	if g.event.id == "dawn":
 		Dawn.choose(g, i)
 		return

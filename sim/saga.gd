@@ -38,6 +38,8 @@ static func _friend(g: Dictionary, x: Dictionary) -> Dictionary:
 		var v: float = x.person.bonds.get(o.id, 0.0)
 		if v > 0 and (best.is_empty() or v > x.person.bonds.get(best.id, 0.0)): best = o
 	if best.is_empty() and Person.folk(g): best = Person.folk(g).reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Mind.temper(a).social >= Mind.temper(b).social else b)
+	# When everybody else has gone, the master goes down in person.
+	if best.is_empty() and g.disciples: best = g.disciples[0]
 	return best
 
 static func _strongest(g: Dictionary) -> Dictionary:
@@ -99,7 +101,7 @@ static func daily(g: Dictionary) -> void:
 	Tales.begin(g, ["wander"], {"who": Rng.pick(g, restless).id})
 
 static func _busy(g: Dictionary) -> bool:
-	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty()
+	return not (g.event.is_empty() and g.enemies.is_empty() and g.trib.is_empty() and g.bout.is_empty()) or g.disciples.is_empty() or Events.breath(g)
 
 ## They come at the head of someone else's fighters.
 static func _lead(g: Dictionary, x: Dictionary) -> void:

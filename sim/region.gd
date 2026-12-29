@@ -39,6 +39,7 @@ static func fresh(g: Dictionary) -> Dictionary:
 	return {"sites": sites, "trips": [], "done": 0}
 
 static func site(g: Dictionary, id: int) -> Dictionary:
+	if id >= Upper.FIRST: return Upper.site(g, id)
 	return g.region.sites[id] if id >= 0 and id < g.region.sites.size() else {}
 
 static func trip(g: Dictionary, id: int) -> Dictionary:
@@ -61,8 +62,9 @@ static func hours(s: Dictionary) -> int:
 	return mini(s.get("way", 9999), maxi(5, roundi(minf(far, Nine.CLOSE) * 0.16 + maxf(0, far - Nine.CLOSE) * 0.06)))
 
 ## How long the way is for these people.
-static func road(s: Dictionary, party: Array, g := {}) -> int:
-	var n := roundi(hours(s) / Tenets.mod(g, "road", 0.2))
+static func road(s: Dictionary, party: Array, g := {}, ride := "") -> int:
+	var n := Travel.hours(roundi(hours(s) / Tenets.mod(g, "road", 0.2)), ride if ride else Travel.best(g, party))
+	if g: n = maxi(2, ceili(n * Relay.shorter(g, s)))
 	return maxi(3, n / 2) if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")) else n
 
 static func might(party: Array) -> float:
@@ -72,6 +74,7 @@ static func might(party: Array) -> float:
 
 ## Chance in percent that a party handles whatever the place throws at it.
 static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
+	if aim == "steal" and s.sect: return Lore.steal_odds(g, party, s.sect)
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
@@ -104,6 +107,8 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 		if g.time - s.get("traded", -9999) < 4 * Data.DAY: return "They are still sorting our last cart"
 		if Market.cargo(g, s, maxi(1, ids.size())).is_empty(): return "Nothing to spare for a cart"
 	if aim == "seek" and Souls.sought(g).is_empty(): return "Nobody is waiting to be found"
+	if aim == "steal" and (not s.sect or not Lore.open(g) or Lore.worth_stealing(g, s.sect).is_empty()): return "Nothing left to read there"
+	if aim == "scout" and Renown.look_problem(g, s): return Renown.look_problem(g, s)
 	if aim == "affair" and Nine.affair(g, s.id).is_empty(): return "Nothing is happening there now"
 	if aim == "seize" and s.owner in ["", "us"]: return "Nobody to take it from"
 	if g.region.trips.any(func(t: Dictionary) -> bool: return t.site == s.id and t.stage == "out" and t.aim != "meet"): return "A party is already on its way"
@@ -118,7 +123,7 @@ static func stranded(g: Dictionary, site_id: int) -> Dictionary:
 		if t.site == site_id and t.stage == "lost": return t
 	return {}
 
-static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own := false) -> bool:
+static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own := false, wish := "") -> bool:
 	var s := site(g, site_id)
 	if s.is_empty() or problem(g, ids, s, aim): return false
 	var party := []
@@ -131,14 +136,15 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		if not own: Lives.kept(g, d, "journey")
 	var id: int = g.next_id
 	g.next_id += 1
-	g.region.trips.append({"id": id, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
+	var ride := Travel.pick(g, party, aim, own, wish)
+	g.region.trips.append({"id": id, "ride": ride, "party": party, "site": site_id, "stage": "out", "start": g.time, "at": g.time + road(s, party, g, ride) * Data.HOUR, "loot": {}, "finds": [], "road": Rng.chance(g, 0.3), "aim": aim, "own": own, "well": true, "cargo": {}, "taking": 0.0})
 	if aim == "trade":
 		var t: Dictionary = g.region.trips[-1]
-		t.cargo = Market.cargo(g, s, party.size())
+		t.cargo = Market.cargo(g, s, Travel.load_of(ride, party.size()))
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
 	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
-	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "trade": " with a loaded cart", "affair": " to see what can be done", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
+	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "scout": " to look for talent", "trade": " with a loaded cart", "affair": " to see what can be done", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 
 static func names(party: Array) -> String:
@@ -203,7 +209,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + road(s, t.party, g) * Data.HOUR
+	t.at = g.time + road(s, t.party, g, t.get("ride", "foot")) * Data.HOUR
 	var lost := stranded(g, s.id)
 	if lost and lost.get("captive", "") and not Rng.chance(g, chance / 100.0):
 		t.well = false
@@ -225,6 +231,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		t.finds += lost.finds
 	match t.aim:
 		"rescue": return
+		"scout":
+			Renown.look(g, t, s)
+			return
 		"seek":
 			Souls.arrive(g, t, s)
 			return
@@ -236,6 +245,9 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 			return
 		"affair":
 			Nine.settle(g, t, s, chance)
+			return
+		"steal":
+			Lore.arrive(g, t, s, chance)
 			return
 		"hold", "seize":
 			var won := Rng.chance(g, chance / 100.0)
@@ -260,6 +272,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	s.ready = g.time + REST * Data.DAY
 	if Rng.chance(g, 0.3 + chance * 0.004): t.finds.append([Rng.pick(g, t.party).id, Items.find(g, s)])
 	var found := Arms.gather(g, s)
+	Lore.wall(g, t, s)
 	if found: t.stuff = t.get("stuff", []) + [found]
 	if s.kind in ["vein", "ruin"]: t.loot.ore = t.loot.get("ore", 0) + Rng.i(g, 3, 6)
 	if s.kind in ["lair", "vale"]: t.loot.hide = t.loot.get("hide", 0) + Rng.i(g, 2, 5)
@@ -340,6 +353,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
 	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
 	if t.well: Charts.hook(g, "trip")
+	if t.well and t.aim == "journey" and s.kind == "village": Renown.thank(g, t.party[0], s.name, 0.2)
 	var once := []
 	for n: String in rare: if n not in once: once.append(n)
 	if rare: Sim.say(g, "In the bottom of the sack: %s." % ", ".join(once.map(func(n: String) -> String: return n if rare.count(n) == 1 else "%s ×%d" % [n, rare.count(n)])), "good")
@@ -361,7 +375,7 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet"]: Admission.bring(g, t.party, t.own)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 

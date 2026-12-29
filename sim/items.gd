@@ -86,7 +86,8 @@ static func stat_text(st: Dictionary) -> String:
 	var out := []
 	for k: String in st:
 		if not Data.STAT.has(k):
-			out.append(Laws.text({k: st[k]}))
+			var deed := Laws.text({k: st[k]})
+			if deed: out.append(deed)
 			continue
 		var v: float = st[k]
 		var n := roundi(v * (1 if k in ["qi", "mood"] else 100))

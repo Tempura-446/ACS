@@ -7,19 +7,30 @@ var g: Dictionary:
 	get: return h.g
 var tab := "Today"
 
-func show() -> void:
+func show(at := "Today") -> void:
 	g.report.show = false
-	tab = "Today"
-	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0)]), _body)
+	tab = at
+	h._open_sheet("desk", "Day %d" % (int(g.time / Data.DAY) + 1), func() -> String: return str([tab, Steward.asks(g), g.standing, g.karma, g.want, g.plan, g.raid_warned, g.vault.size(), g.disciples.map(func(d: Dictionary) -> String: return Elements.strikes(d) + Elements.guards(d)), g.report.get("at", 0), Steward.unread(g)]), _body)
 
 func _body() -> void:
-	h.body.add_child(h.tabs(["Today", "Standing orders"], tab, func(t: String) -> void: tab = t))
+	var tabs := ["Today", "Standing orders"]
+	if Steward.unread(g) or tab == "To read": tabs.append("To read")
+	h.body.add_child(h.tabs(tabs, tab, func(t: String) -> void: tab = t))
 	if tab == "Today": _today()
+	elif tab == "To read": _reading()
 	else: _orders()
+
+## What has turned up lately and can be read about in one's own time.
+func _reading() -> void:
+	var list := Steward.unread(g)
+	if list.is_empty(): h.body.add_child(h.lab("You have read everything.", 17, Look.MUTED))
+	for id: String in list: h.body.add_child(h.btn(Steward.LESSONS[id][0], func() -> void: teach(id)))
+	if list.size() > 1: h.body.add_child(h.btn("Put it all away", func() -> void:
+		for id: String in list: Steward.learned(g, id)))
 
 func _today() -> void:
 	if g.raid_warned and g.plan:
-		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.PLANS[g.plan].sign + " " + Combat.PLANS[g.plan].tip, 16)], 0))
+		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.sign_text(g) + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
 	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), h.btn("Wait for news", _wait)]))
 	if Demonic.stirring(g): h.body.add_child(h.btn("Whispers", h.dark.show))
@@ -28,6 +39,7 @@ func _today() -> void:
 	if Outer.open(g): h.body.add_child(h.btn("The outer court 外院", h.outer.show))
 	if Roam.on(g): h.body.add_child(h.btn("Our own journey 云游", h.roam.show))
 	if g.cell: h.body.add_child(h.btn("Prisoners", h.cell.show))
+	_karma()
 	_quest()
 	_story()
 	h.body.add_child(h.section("The year 四时"))
@@ -76,6 +88,19 @@ func _coming(el: String) -> void:
 	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon"] + Arms.BODY and Items.element(it) == Elements.answer(el))
 	aid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	for it: Dictionary in aid.slice(0, 2): h.body.add_child(h.btn("%s in the stores would help" % it.name, func() -> void: h.stores._item(it)))
+
+## What our decisions have left behind: what holds for some days, what is still to come, and how much the gate can take.
+func _karma() -> void:
+	var some := Karma.threads(g)
+	var now: Array = g.karma.yokes.filter(func(y: Dictionary) -> bool: return y.until > g.time)
+	var hurt: bool = Karma.toll(g) and g.karma.falls > 0
+	if not some and not now and not hurt: return
+	h.body.add_child(h.section("Cause and effect 因果"))
+	if hurt: h.body.add_child(h.lab(Karma.standing(g), 18, Look.tone("bad"), true))
+	for x: Array in some: h.body.add_child(h.col([h.lab(x[0] + ".", 17), h.lab(Karma.when(x[1]) + ".", 16, Look.MUTED)], 0))
+	for y: Dictionary in now:
+		var text := Karma.yoke_text(y.k, y.v, (y.until - g.time) / Data.DAY)
+		h.body.add_child(h.lab(text[0].to_upper() + text.substr(1) + ".", 16, Look.tone("good" if (y.v > 1) != (y.k == "raid") else "bad")))
 
 ## What the sect has said it will do, or the three things it might.
 func _quest() -> void:
@@ -130,6 +155,8 @@ func _orders() -> void:
 	h.hint("standing", "What is switched on here happens by itself, and never reaches your desk.")
 	for k: String in Steward.STANDING:
 		h.body.add_child(h.row([h.col([h.lab(Steward.STANDING[k][0], 17, Look.TEXT, true), h.lab(Steward.STANDING[k][1], 16, Look.MUTED)], 0), h.chip("On" if g.standing[k] else "Off", g.standing[k], func() -> void: g.standing[k] = not g.standing[k])]))
+	for x: Array in [["ask", "Small matters are settled for you", "Whoever it concerns answers, the way they are. What has a price still comes to you."], ["tend", "Fires are tended without you", "Pills and gear are made by whoever holds the bellows. Only the lightning asks."]]:
+		h.body.add_child(h.row([h.col([h.lab(x[1], 17, Look.TEXT, true), h.lab(x[2], 16, Look.MUTED)], 0), h.chip("Off" if g.karma[x[0]] else "On", not g.karma[x[0]], func() -> void: g.karma[x[0]] = not g.karma[x[0]])], 10))
 	h.body.add_child(h.section("Never sell below"))
 	h.hint("keep", "Holds for the market, for carts and for paid orders.")
 	for res: String in Market.GOODS:
@@ -164,11 +191,15 @@ func _go(id: String, where: String) -> void:
 		"roam": h.roam.show()
 		"outer": h.outer.show()
 		"build": h.show_build()
+		"roads": h.roads.show()
 		"court": h.court.show()
 		"aegis": h.aegis.show()
 		"charts": h.charts.show()
 		"story": h.story.show()
 		"justice": h.justice.show()
+		"life": h.life.show("Market")
+		"circles": h.life.show("Cliques")
+		"heads": h.life.show("Halls")
 		"market": h.stores.show("Market")
 		"people": h.show_people()
 		"me": h.me.show()
@@ -181,6 +212,8 @@ func _go(id: String, where: String) -> void:
 		"oath": h.oath.show()
 		"concord": h.concord.show()
 		"guest": h.concord.show("Guests")
+		"stars": h.stars.show("Sky")
+		"gate_up": h.stars.show("Gate")
 		"lines": h.lines.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()

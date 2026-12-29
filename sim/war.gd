@@ -17,7 +17,7 @@ const WAYS := {
 }
 const LEAN := {"iron": "gate", "reed": "path", "cinder": "night", "moss": "gate", "kite": "path", "veil": "night", "crane": "path", "ink": "gate", "silk": "path", "night": "night", "scale": "gate", "maw": "gate"}
 ## What belongs to a place rather than to the sect: set aside during the battle, and put back afterwards.
-const HOME := ["w", "h", "terrain", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
+const HOME := ["w", "h", "terrain", "high", "stairs", "spans", "streams", "vein", "nodes", "rooms", "floors", "walls", "decor", "flags", "wonders", "giants", "post", "disciples", "guests", "children", "enemies", "band", "raiding", "raid_kind", "raid_sect", "raid_ends", "plan", "array", "foretold", "time"]
 const MAT := {"wood": "timber", "fire": "brick", "earth": "stone", "metal": "bronze", "water": "jade"}
 const SIGN := {"wood": "blossom", "fire": "brazier", "earth": "lion", "metal": "pagoda", "water": "basin"}
 
@@ -128,7 +128,7 @@ static func march(g: Dictionary, ids: Array, id: String) -> bool:
 		g.disciples.erase(d)
 		Lives.kept(g, d, "journey")
 	var s := seat(g, id)
-	g.region.trips.append({"id": g.next_id, "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
+	g.region.trips.append({"id": g.next_id, "ride": Travel.best(g, who), "party": who, "site": s.id, "stage": "out", "start": g.time, "at": g.time + Region.road(s, who, g) * Data.HOUR, "loot": {}, "finds": [], "road": false, "aim": "war", "own": false, "well": true, "cargo": {}, "taking": 0.0, "foe": id})
 	g.next_id += 1
 	Sim.say(g, "%s march on the %s under our banner." % [Region.names(who), Sects.ALL[id].name], "info")
 	_talked(g, id, strong / all)
@@ -190,7 +190,7 @@ static func marching(g: Dictionary) -> bool:
 static func _turn_back(g: Dictionary, t: Dictionary) -> void:
 	t.stage = "back"
 	t.start = g.time
-	t.at = g.time + Region.road(Region.site(g, t.site), t.party, g) * Data.HOUR
+	t.at = g.time + Region.road(Region.site(g, t.site), t.party, g, t.get("ride", "foot")) * Data.HOUR
 
 # --- questions put to the master ---
 
@@ -222,9 +222,10 @@ static func options(g: Dictionary) -> Array:
 			if relic: out.append(["relic", "%s, and nothing else" % Relics.name_of(g, relic), "The one thing they will never forgive. Relations -20"])
 			elif Region.held(g, id): out.append(["land", "Their land at %s" % Region.held(g, id)[0].name, "It is ours from today. Relations -10"])
 			if g.feud.get("won", false):
+				if Lore.theirs(g, id).any(func(a: int) -> bool: return Lore.missing(g, a)): out.append(["books", "The key to their library", "Every art of their house, whole. They will want it back one day. Relations -15"])
 				if st.power < Sects.my_power(g) * 0.7: out.append(["bow", "They bow to us", "3 spirit stones every four days and two fighters when we need them, for as long as we are clearly stronger. The others like us less"])
 				if st.power < 45: out.append(["end", "Put out their lamps", "The %s ends today. Fame +8, virtue -15, and every other sect remembers it" % name])
-			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they teach us a formation" if _new_form(g, id) else "")])
+			out.append(["mercy", "Leave them their mountain", "Their grudge is forgotten, relations +30, virtue +8%s" % (", and they give us a formation manual" if _new_form(g, id) else "")])
 	return out
 
 static func view(g: Dictionary) -> Dictionary:
@@ -301,8 +302,8 @@ static func treasure(g: Dictionary, id: String) -> String:
 	return ""
 
 static func _new_form(g: Dictionary, id: String) -> String:
-	var k: String = Sects.ALL[id].get("form", Battle.HABIT.get(id, "sword"))
-	return "" if g.battle.known.has(k) else k
+	var k := Forms.of_sect(g, id, 99)
+	return "" if Forms.holds(g, k) else k
 
 static func _terms(g: Dictionary, id: String, pick: String) -> void:
 	var st: Dictionary = g.sects[id]
@@ -327,6 +328,10 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			s.threat = {}
 			Sects.change(g, id, -10, "We took %s" % s.name)
 			Sim.say(g, "The %s leaves us %s." % [name, s.name], "good")
+		"books":
+			for a: int in Lore.theirs(g, id): Lore.gain(g, a, 0, true)
+			Sects.change(g, id, -15, "We emptied their library")
+			Sim.say(g, "Three carts of books come home from the %s." % name, "good")
 		"bow":
 			st.bow = g.time
 			st.ally = false
@@ -348,7 +353,7 @@ static func _terms(g: Dictionary, id: String, pick: String) -> void:
 			g.virtue = minf(100, g.virtue + 8)
 			g.fame += 3
 			var k := _new_form(g, id)
-			if k: Battle.learn(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
+			if k: Forms.give(g, k, "%s showed it to us, and said it was the least they could do" % Sects.ALL[id].leader)
 			Sim.say(g, "We walked away from an open gate. People will tell that one for a while.", "good")
 	_peace(g)
 
@@ -405,8 +410,9 @@ static func daily(g: Dictionary) -> void:
 
 ## Their mountain, the same at every visit for as long as the same people live on it.
 static func ground(g: Dictionary, id: String) -> Dictionary:
-	var out := {"flags": [], "wonders": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
+	var out := {"flags": [], "wonders": [], "giants": [], "post": Vector2i(-99, -99), "guests": [], "children": []}
 	out.merge(Mounts.ground(id, Sects.ALL[id].el, Sects.built(g, id), hash("%s %d %d" % [id, g.sects[id].get("gen", 0), int(g.seed)])))
+	Giants.lend(out, hash("%s %d" % [id, int(g.seed)]))
 	return out
 
 ## Sets home aside and puts other ground under these people's feet. sect: whose fighters are there, or "" for beasts.
@@ -415,6 +421,7 @@ static func aside(g: Dictionary, who: Array, land: Dictionary, sect: String, mor
 	keep.merge(more)
 	for k: String in HOME: keep[k] = g[k]
 	g.away = keep
+	g.merge({"high": PackedByteArray(), "stairs": {}, "spans": {}, "streams": {}}, true)
 	g.merge(land, true)
 	g.edit_n += 1
 	g.merge({"disciples": who, "enemies": [], "band": {"kind": "war", "seen": true, "next": 0, "waves": 0}, "raiding": true, "raid_kind": "rival" if sect else "beast", "raid_sect": sect, "raid_ends": g.time + LAST, "plan": "", "array": 0.0, "foretold": false}, true)
@@ -429,6 +436,8 @@ static func restore(g: Dictionary) -> Array:
 	g.edit_n += 1
 	g.battle.foe = a.foe
 	g.away = {}
+	if not a.has("giants"): g.erase("giants")
+	Giants.fresh(g)
 	for d: Dictionary in who: d.task = {}
 	return who
 

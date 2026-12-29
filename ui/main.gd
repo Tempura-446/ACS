@@ -27,6 +27,7 @@ var config := ConfigFile.new()
 var casting := {}  ## {id, k}: someone is about to cast a spell, and the next tap says where
 var waiting := false  ## the days run fast until something comes up
 var _wait_for := {}
+var court_rect := Rect2i()  ## the court a finger is drawing
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
@@ -66,6 +67,7 @@ func _ready() -> void:
 	add_child(valley)
 	add_child(cam)
 	hud.main = self
+	valley.paper = hud.draft
 	add_child(hud)
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
@@ -101,7 +103,10 @@ func _open(game: Dictionary) -> void:
 	_dome = -1
 	if game.is_empty(): return
 	g = game
+	hud.draft.on = false
+	Draft.forget()
 	voice.forget()
+	Sects.wake(g)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -131,6 +136,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	_kept = -1
 	var made := Sim.new_game(how.seed if how.get("seed", -1) >= 0 else randi() % 1000000, sect, Heaven.hardness(how, hard))
 	Heaven.begin(made, how)
+	Karma.begin(made)
 	_open(made)
 	resume()
 	save()
@@ -221,10 +227,12 @@ func _process(dt: float) -> void:
 		if _away:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
-	var running: bool = playing and speed > 0 and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
+	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
-		while _debt >= 1:
+		# Steps that take long are spread over the coming pictures instead of holding one up.
+		var from := Time.get_ticks_usec()
+		while _debt >= 1 and (Time.get_ticks_usec() - from < 9000):
 			_debt -= 1
 			Sim.step(g)
 			if waiting and int(g.time) % 10 == 0 and _news():
@@ -276,7 +284,7 @@ func canvas_at(screen: Vector2) -> Vector2:
 	return get_viewport().get_canvas_transform().affine_inverse() * screen
 
 func world_at(screen: Vector2) -> Vector2:
-	return Art.ISO.affine_inverse() * canvas_at(screen)
+	return Art.ground_at(canvas_at(screen)) * Art.T
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventScreenTouch:
@@ -336,6 +344,10 @@ func _zoom(k: float, at: Vector2) -> void:
 func zoom_step(k: float) -> void:
 	_zoom(k, get_viewport().get_visible_rect().size * 0.5)
 
+func _zoom_to(k: float) -> void:
+	_glide = Vector2.ZERO
+	if cam.zoom.x > k: cam.zoom = Vector2(k, k)
+
 func center_sect() -> void:
 	_glide = Vector2.ZERO
 	cam.zoom = Vector2(1.1, 1.1)
@@ -345,15 +357,78 @@ func center_sect() -> void:
 	else:
 		focus_on(g.away.stand if War.on(g) else Vector2(World.center(g)), true)
 
+## The outline of a court, as drawn or as suggested.
+func show_court(s: Rect2i) -> void:
+	court_rect = s
+	valley.paint_plan = Precinct.ring(s)
+	valley.paint_ok = Precinct.problem(hud.draft.land(), s) == ""
+	hud.paint_note()
+
+var put_no := ""  ## what speaks against setting a court of the drawing down here
+
+## A court of the drawing that is being moved, or a kept one that is being set down, with its middle under the finger.
+func _carry_court(to: Vector2i) -> void:
+	var size := Vector2i.ZERO
+	var n := int(tool.get_slice("_", 1))
+	if tool.begins_with("shift_"):
+		var it := Draft.find(g, n)
+		if it.is_empty(): return
+		size = Vector2i(it.w, it.h)
+	else: size = Vector2i(g.draft.kept[n].w, g.draft.kept[n].h)
+	court_rect = Rect2i(to - size / 2, size)
+	if tool.begins_with("shift_"): put_no = Precinct.problem(Draft.seen(g), court_rect, Draft.VIRTUAL - n)
+	else: put_no = Draft.keep_problem(g, g.draft.kept[n], court_rect.position)
+	valley.paint_plan = Precinct.ring(court_rect)
+	valley.paint_ok = put_no == ""
+	hud.paint_note()
+
+func put_down() -> void:
+	var n := int(tool.get_slice("_", 1))
+	var was := tool
+	var at := court_rect.position
+	hud.cancel_place()
+	if was.begins_with("shift_"):
+		if not Draft.shift(g, n, at.x, at.y): hud.toast("Not everything in it fits there", "bad")
+		hud.draft.pick(n)
+	elif Draft.set_down(g, g.draft.kept[n], at): sfx.play("good", 0.75)
+
 func _plan(to: Vector2i) -> void:
+	if tool.begins_with("shift_") or tool.begins_with("kept_"):
+		aim = to
+		_carry_court(to)
+		return
 	aim = to
-	valley.paint_plan = Sim.plan(g, tool, _paint_from, to, mirror)
-	valley.paint_ok = Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
+	if tool == "gate":
+		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
+		valley.paint_ok = Roads.gate_problem(g, to) == ""
+		return
+	if tool.begins_with("court_"):
+		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
+		show_court(Rect2i(s.position, s.size + Vector2i.ONE))
+		return
+	valley.paint_plan = Sim.plan(hud.draft.land(), tool, _paint_from, to, mirror)
+	if hud.draft.on and tool == "erase":
+		valley.paint_plan.clear()
+		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
+		for y in range(s.position.y, s.end.y + 1): for x in range(s.position.x, s.end.x + 1): valley.paint_plan.append(Vector2i(x, y))
+	valley.paint_ok = hud.draft.on or Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size()))
 	hud.paint_note()
 
 func _lay() -> void:
-	if valley.paint_plan:
+	if tool == "gate" and valley.paint_plan:
+		var no := Roads.gate_problem(g, aim)
+		if no: hud.toast(no, "bad")
+		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
+		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif tool.begins_with("court_") or tool.begins_with("shift_") or tool.begins_with("kept_"):
+		# The outline stays until somebody says yes to it.
+		hud.paint_note()
+		return
+	elif valley.paint_plan and hud.draft.on:
+		if Draft.erase(g, valley.paint_plan) if tool == "erase" else Draft.add_way(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
+	elif valley.paint_plan:
 		if Sim.paint(g, tool, valley.paint_plan): sfx.play("tap", 0.7)
+		elif tool == "stream" and Sim.can_afford(g, Sim.plan_cost(tool, valley.paint_plan.size())): hud.toast("The water would cut a building off. Leave a way across.", "bad")
 		else: hud.toast("Not enough materials for that many tiles", "bad")
 	valley.paint_plan.clear()
 	valley._slow = 0
@@ -368,6 +443,10 @@ func _ghost_to(w: Vector2) -> void:
 		var in_plan := Layout.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y))
 		valley.ghost.x = in_plan.x
 		valley.ghost.y = in_plan.y
+	elif not free_hand:
+		var by_way := Roads.snap(g, valley.ghost.type, Vector2i(valley.ghost.x, valley.ghost.y), valley.ghost.get("id", -1))
+		valley.ghost.x = by_way.x
+		valley.ghost.y = by_way.y
 	hud.ghost_moved()
 
 func _tap(screen: Vector2) -> void:
@@ -379,12 +458,16 @@ func _tap(screen: Vector2) -> void:
 	if casting:
 		hud.spell.fall(w / Art.T)
 		return
+	if hud.draft.on:
+		hud.draft.tap(Vector2i((w / Art.T).floor()))
+		return
 	if Roam.walking(g):
 		_stroll(w, c)
 		return
 	var best := 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
+		if not valley.figs.has("d%d" % d.id): continue  # came through the gate since the last picture
 		var at: Vector2 = valley.figs["d%d" % d.id].position - Vector2(0, 28)
 		if at.distance_to(c) < best:
 			best = at.distance_to(c)
@@ -411,17 +494,30 @@ func _tap(screen: Vector2) -> void:
 		return
 	for up: float in [0.0, 30.0, 58.0]:
 		# the ground first, then walls and roofs standing in front of it
-		var tile := Vector2i((Art.ISO.affine_inverse() * (c + Vector2(0, up)) / Art.T).floor())
+		var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())
 		for r: Dictionary in g.rooms:
 			if up > 0 and r.type in Data.OPEN_AIR: continue
 			if World.room_rect(r).has_point(tile):
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
+	if Precinct.home(g):
+		for up: float in [0.0, 24.0, 44.0]:
+			var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())
+			for o: Dictionary in g.courts:
+				if Vector2i(o.gate) == tile:
+					sfx.play("tap")
+					hud.precinct.open(o.id)
+					return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")
 			hud.toast("%s. %s." % [Data.WONDERS[o.kind].name, Data.WONDERS[o.kind].desc])
+			return
+	for o: Dictionary in Giants.of(g):
+		if Rect2(Art.iso(Vector2(o.x + 0.5, o.y + 0.5)) - Vector2(30, 120), Vector2(60, 130)).has_point(c):
+			sfx.play("tap")
+			hud.toast(Zh.of(Giants.LIST[o.k].name) + (": " if not Zh.on else "：") + Zh.of(Giants.LIST[o.k].text))
 			return
 	hud.close_sheet()
 
@@ -449,7 +545,7 @@ func _stroll(w: Vector2, c: Vector2) -> void:
 		if not Roam.touch(g, want): hud.toast("There is no way through", "bad")
 		return
 	for d: Dictionary in g.disciples:
-		if (valley.figs["d%d" % d.id].position - Vector2(0, 28)).distance_to(c) < 20:
+		if valley.figs.has("d%d" % d.id) and (valley.figs["d%d" % d.id].position - Vector2(0, 28)).distance_to(c) < 20:
 			sfx.play("tap")
 			hud.open_disciple(d.id)
 			return

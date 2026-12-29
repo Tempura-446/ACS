@@ -18,8 +18,8 @@ const LONG := [0.0, 0.0, 1.0, 1.6]  ## days of work, against building it the fir
 const GIVES := {
 	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
-	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"],
-	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"],
+	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"], "relay": ["perch"], "depot": ["carts"],
+	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"], "stars": ["stars"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -62,9 +62,15 @@ static func gains(type: String, n: int) -> Array:
 			"mend": out.append("The struck down recover %d%% faster still" % roundi((FORCE[n] - 1) * 100))
 			"hands": out.append("Mats for %d hands" % (Outer.BEDS + 2 * (n - 1)))
 			"guard": out.append(["", "", "Thieves carry off only a quarter as much", "Thieves carry off only a fifth as much"][n])
+			"perch": out.append("%d perches" % (1 + n))
+			"carts": out.append("room for %d ox carts" % (1 + n))
 			"beasts": out.append("Room for %d more beasts" % (2 * (n - 1)))
 			"prisoner": out.append("Room for %d prisoners" % (Captives.EACH + n - 1))
 			"bout": out.append("Bouts here teach %d%% more" % roundi((FORCE[n] - 1) * 100))
+			"stars":
+				out.append("%d signs can be read ahead" % (n + 1))
+				out.append("Reading and turning them succeeds %d%% more often" % (8 * (n - 1)))
+				out.append("%d can come down from above at once" % n)
 			"court":
 				out.append("Other buildings may be raised to %s" % NAMES[n])
 				out.append("What warms other sects to us works %d%% better" % Court.WELCOME[n])
@@ -136,6 +142,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 		if r.progress >= 1:
 			r.progress = 1.0
 			r.done = true
+			r.erase("moved")
 			Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
 	elif r.has("up"):
 		r.up += speed / (units * 10.0 * LONG[grade(r) + 1])
@@ -171,12 +178,15 @@ static func move(g: Dictionary, id: int, x: int, y: int) -> bool:
 	_free(g, r)
 	r.x = x
 	r.y = y
-	if r.done: r.progress = 0.5
+	if r.done:
+		r.progress = 0.5
+		r.moved = true
 	r.done = false
 	r.growth = -1.0
 	for k: String in ["power", "air", "old"]: r.erase(k)
 	Sim.settle(g, r)
 	g.edit_n += 1
+	Roads.built(g, r)
 	return true
 
 static func _free(g: Dictionary, r: Dictionary, only_builders := false) -> void:

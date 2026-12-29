@@ -51,7 +51,10 @@ var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var arms := ArmsPage.new()
+var lore := LorePage.new()
 var signs := SignsPage.new()
+var teams := TeamsPage.new()
+var grand := GrandPage.new()
 var nine := NinePage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
@@ -59,8 +62,10 @@ var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
 var concord := ConcordPage.new()
+var stars := StarsPage.new()
 var stats := StatsPage.new()
 var ties := TiesPage.new()
+var life := LifePage.new()
 var _who := "All"  ## which part of the sect the list shows
 var _rows := 0  ## how many of them, before "Show more"
 const ROWS := 24
@@ -93,6 +98,11 @@ var town := TownPage.new()
 var outer := OuterPage.new()
 var land := LandPage.new()
 var plan := PlanPage.new()
+var roads := RoadPage.new()
+var precinct := PrecinctPage.new()
+var draft := DraftPage.new()
+var goods := GoodsPage.new()
+var relay := RelayPage.new()
 var self_ := MyselfPage.new()
 var court := CourtPage.new()
 var aegis := AegisPage.new()
@@ -188,6 +198,11 @@ func flow(kids: Array) -> HFlowContainer:
 	for k: Node in kids: f.add_child(k)
 	return f
 
+func _tight(kids: Array) -> HFlowContainer:
+	var f := flow(kids)
+	f.add_theme_constant_override("h_separation", 4)
+	return f
+
 ## Keeps a property up to date while the node lives.
 func live(n: Node, prop: String, fn: Callable) -> Node:
 	n.set(prop, fn.call())
@@ -232,7 +247,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, signs, heaven, lines, lecture, land, anchors, oath, concord, stats, ties, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, nine]: p.h = self
+	for p: RefCounted in [teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -307,7 +322,7 @@ func _layout() -> void:
 	_safe_t = t
 	nav.position = Vector2(0, s.y - 64 - b)
 	nav.size = Vector2(s.x, 64 + b)
-	var side := minf(400, s.x * 0.44) if wide else s.x
+	var side := _side()
 	top.position = Vector2(l, t)
 	var top_w := s.x - l - r if not wide else minf(s.x * 0.56 - l, s.x - side - r - 60.0 - l)
 	top.size = Vector2(maxf(280.0, top_w), 0)
@@ -329,6 +344,9 @@ func _layout() -> void:
 	orders.position = Vector2(s.x - side - (r if wide else 0.0), s.y - 64 - b - tall)
 	_place_layout()
 
+## The pages are laid out for a phone held upright, so beside the valley they need as much room as there.
+func _side() -> float: return minf(432, root.size.x * 0.6) if wide else root.size.x
+
 func _place_layout() -> void:
 	var h := place.get_combined_minimum_size().y
 	place.size.y = h
@@ -344,8 +362,7 @@ func _sync_map_bar() -> void:
 	map_bar.size = bar_sz
 	var right_x := s.x - _safe_r - 8.0
 	if wide and (sheet.visible or place.visible or orders.visible):
-		var side := minf(400.0, s.x * 0.44)
-		right_x = s.x - side - _safe_r - 8.0
+		right_x = s.x - _side() - _safe_r - 8.0
 	var floor_y := nav.position.y - 10.0
 	if not wide:
 		if sheet.visible: floor_y = minf(floor_y, sheet.position.y - 10.0)
@@ -431,6 +448,7 @@ func _build_top() -> void:
 	var stock_btn := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: stock_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	stock_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	stock_btn.custom_minimum_size.y = 36
 	stock_btn.tooltip_text = "Stores"
 	stock_btn.pressed.connect(func() -> void:
 		main.sfx.play("tap")
@@ -598,7 +616,8 @@ func _process(dt: float) -> void:
 	if _tick > 0: return
 	_tick = 0.15
 	_nav_counts = UiKit.nav_counts(g)
-	_meet()
+	if draft.on and not sheet.visible and not place.visible and not modal: draft.bar()
+	if not draft.on: _meet()
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
 	for x: Array in _live:
 		var v: Variant = x[2].call()
@@ -702,10 +721,18 @@ func follow(text: String, to: int) -> void:
 		if text.contains("chart"): charts.show()
 		else: aegis.show()
 	elif to == -22: story.show()
+	elif to == -40: grand.beasts()
 	elif to == -23: lines.show()
 	elif to == -24: anchors.show()
 	elif to == -25: oath.show()
 	elif to == -26: concord.show("Assembly" if g.concord.doom else "Small sects")
+	elif to == -27: life.show("Cliques")
+	elif to == -28: life.show("Debts")
+	elif to == -29: life.show("Contest")
+	elif to == -30: life.show("Halls")
+	elif to == -33: desk.show("To read")
+	elif to == -31: stars.show("Sky")
+	elif to == -32: stars.show("Gate")
 	elif to == -12: refine.show()
 	elif to == -13:
 		var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return text.begins_with(d.name))
@@ -748,13 +775,18 @@ func _default_opener(kind: String) -> Callable:
 		"beasts": return beasts.show
 		"treasures": return treasure.show
 		"arms": return arms.show
+		"lore": return lore.show
 		"signs": return signs.show
+		"teams": return teams.show
+		"grand": return grand.show
+		"beasts_guard": return grand.beasts
 		"nine": return nine.show
 		"lines": return lines.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
 		"concord": return concord.show
+		"stars": return stars.show
 		"cell": return cell.show
 		"talisman": return talisman.show
 		"faith": return faith.show
@@ -766,6 +798,7 @@ func _default_opener(kind: String) -> Callable:
 		"charts": return charts.show
 		"story": return story.show
 		"justice": return justice.show
+		"life": return life.show
 		"roam": return roam.show
 		_: return Callable()
 
@@ -778,9 +811,25 @@ func _scroll_top() -> void:
 	while up and not up is ScrollContainer: up = up.get_parent()
 	if up: (up as ScrollContainer).set_deferred("scroll_vertical", 0)
 
+## A long title first goes without its second name, then gets smaller, before anything of it is cut off.
+func _fit_title(head: Label, name: String, room: float) -> void:
+	var font := head.get_theme_font("font")
+	var long := func(size: int) -> bool: return font.get_string_size(Zh.of(head.text), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > room
+	var tail := name.substr(name.rfind(" ") + 1)
+	if long.call(24) and not Zh.on and tail and tail[0] >= "\u3000": head.text = name.trim_suffix(" " + tail)
+	var size := 24
+	while size > 18 and long.call(size): size -= 1
+	head.add_theme_font_size_override("font_size", size)
+
 func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header_extra: Array = [], reopen := Callable()) -> void:
 	Guard.mark("page " + kind)
 	cancel_place()
+	if draft.on:
+		# A list of the drawing board takes the board's place. Any other page puts the drawing away.
+		if kind.begins_with("draft_"):
+			place.hide()
+			nav.show()
+		else: draft.leave()
 	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
 		_history.append(_current_opener)
 		if _history.size() > 8: _history.pop_front()
@@ -848,6 +897,7 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header
 	var head := title(name, 24)
 	head.autowrap_mode = TextServer.AUTOWRAP_OFF
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_fit_title(head, name, 410.0 - 44.0 * (left_btns.size() + (2 if wide else 3)) - header_extra.size() * 44.0)
 	var header_row := row(left_btns + [head] + header_extra + [_ask] + ([] if wide else [grow]) + [x], 0)
 	sheet.add_child(col([header_row, pinned, scroll], 4))
 	_sheet_sig = sig
@@ -872,6 +922,12 @@ func _rebuild(s: String) -> void:
 	_pass_drag(body)
 
 ## Lets a finger that lands on a button still scroll the list.
+## A button with a line of its own may say more than fits into it.
+func _wrap(n: Node) -> void:
+	for c in n.get_children():
+		if c is Button and n is VBoxContainer: c.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_wrap(c)
+
 func _pass_drag(n: Node) -> void:
 	for c in n.get_children():
 		if c is Button: c.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -918,7 +974,8 @@ func back() -> bool:
 		return true
 	if modal: return false
 	if place.visible:
-		cancel_place()
+		if draft.on and main.tool == "" and main.valley.ghost.is_empty() and draft.chosen < 0: draft.leave()
+		else: cancel_place()
 		return true
 	if sheet.visible:
 		if _go_back(): return true
@@ -948,7 +1005,11 @@ func show_build() -> void:
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			if Layout.open(g): body.add_child(_card(col([lab("The plan of the sect 宗门规制", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
+			if Draft.open(g): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
+			if g.goal > 0: body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
+			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
+			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
 			if Flags.open(g): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
 			if Aegis.open(g): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
@@ -956,6 +1017,10 @@ func show_build() -> void:
 		if _build_cat == "All":
 			var quick: Array = ([btn("The lay of the land", land.show)] if Wide.on(g) else []) + [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			if Layout.open(g): quick.append(btn("The plan of the sect", plan.show))
+			if Draft.open(g): quick.append(btn("The drawing", draft.enter))
+			if g.goal > 0: quick.append(btn("Courts", precinct.show))
+			if g.goal > 0: quick.append(btn("Gate and roads", roads.show))
+			if g.goal >= 3: quick.append(btn("Goods on the way", goods.show))
 			if g.goal > 0: quick.append(btn("Shape the grounds", func() -> void: start_paint("slate")))
 			if Flags.open(g): quick.append(btn("Formation flags", flags.show))
 			if Aegis.open(g): quick.append(btn("The great formation", aegis.show))
@@ -989,7 +1054,14 @@ func _toggle(kind: String) -> bool:
 ## A tappable panel holding arbitrary content, with bronze top bevel and right chevron affordance.
 func _card(content: Control, cb: Callable) -> Control:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", Look.card_box(false))
+	# The whole card answers to the finger, its rim too.
+	var box := Look.card_box(false)
+	var pad := MarginContainer.new()
+	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "top", "right", "bottom"]:
+		pad.add_theme_constant_override("margin_" + side, int(box["content_margin_" + side]))
+		box["content_margin_" + side] = 0
+	p.add_theme_stylebox_override("panel", box)
 	var b := Button.new()
 	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
 	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 0.92, 0.72, 0.12), 4, 0))
@@ -1000,7 +1072,8 @@ func _card(content: Control, cb: Callable) -> Control:
 	var wrap := row([content, Icon.make("chevron", 14, Color(Look.MUTED, 0.72))], 6)
 	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ignore(wrap)
-	p.add_child(wrap)
+	pad.add_child(wrap)
+	p.add_child(pad)
 	p.add_child(b)
 	return p
 
@@ -1025,7 +1098,8 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
-		body.add_child(row([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)], 6))
+		body.add_child(flow([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)]))
+		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
@@ -1341,6 +1415,7 @@ func open_room(id: int) -> void:
 		if r.type == "great" and r.done and Aegis.open(g): body.add_child(btn("The great formation", func() -> void: aegis.show()))
 		if r.done and r.type == "teach": body.add_child(btn("Enter the teaching hall", func() -> void: lecture.show(), true))
 		if r.done and r.type == "law": body.add_child(btn("Hear the cases", func() -> void: justice.show(), true))
+		if r.done and r.type == "stars": body.add_child(btn("Look at the sky", func() -> void: stars.show("Sky"), true))
 		if r.done and r.type == "guest": body.add_child(btn("See the guests", func() -> void: concord.show("Guests"), true))
 		if not r.done:
 			body.add_child(lab("Under construction. Disciples who can build will come when free.", 17))
@@ -1351,21 +1426,27 @@ func open_room(id: int) -> void:
 		var s := FengShui.score(g, r)
 		body.add_child(section("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()]))
 		body.add_child(reasons(s.why))
+		var home := Precinct.of(g, r)
+		if home: body.add_child(btn("It stands in the %s" % Precinct.title(home), precinct.open.bind(home.id)))
 		body.add_child(lab("%s built of %s. Element: %s." % [def.name, Data.MATS[r.mat].name.to_lower(), Data.EL_NAME[Essence.element(r)].to_lower()], 16, Look.MUTED))
 		anchors.part(r)
 		if r.done:
 			var t := Climate.reading(g, r)
 			body.add_child(section("Warmth %d°, %s" % [roundi(t.at), Climate.word(t.at).to_lower()]))
 			body.add_child(degrees(t.why))
+		if r.type not in Layout.FIELD: body.add_child(flow(_steps_from(r)))
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "outer": body.add_child(btn("See the outer court", func() -> void: outer.show(), true))
+		if r.done and r.type in Goods.NEEDY: body.add_child(goods.said(r))
+		if r.done and r.type == Goods.ROOM: body.add_child(btn("See the goods on the way", goods.show, true))
+		if r.done and r.type == "relay": body.add_child(btn("See the flying beasts", func() -> void: relay.show(), true))
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
-		if r.type == "library": body.add_child(btn("See our arts", func() -> void: stores.show("Arts")))
+		if r.type == "library": body.add_child(btn("See our arts", func() -> void: lore.show()))
 		if r.done: body.add_child(btn("Move it somewhere else", func() -> void: start_move(r)))
 		var back := Sim.cost_text(Sim.refund(r))
 		body.add_child(btn("Take down, returns %s" % back if r.done else "Cancel, returns %s" % back, func() -> void:
@@ -1533,7 +1614,7 @@ func show_voices() -> void:
 			if v.has_file():
 				box.add_child(btn("Turn off" if v.on else "Turn on", func() -> void: v.switch(not v.on), not v.on))
 				box.add_child(btn("Remove the model", v.remove_file))
-			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Llama 3.2 3B Instruct at Q4_K_M writes best and needs 2 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
+			else: box.add_child(lab("Download a model whose name ends in .gguf, then choose it here. Gemma 4 E2B Instruct at Q4_K_M writes best, in Chinese and in English, and needs about 3 GB of storage. The game keeps its own copy, so you can delete the download afterwards.", 16, Look.MUTED))
 			box.add_child(btn("Choose another file" if v.has_file() else "Choose the file", v.choose_file, not v.has_file()))
 		if v.used + v.refused > 0:
 			box.add_child(lab("Conversations written: %d. Thrown away as nonsense: %d. The last took %.1f seconds." % [v.used, v.refused, v.last_ms / 1000.0], 16, Look.MUTED))
@@ -1602,7 +1683,7 @@ func show_world() -> void:
 	_site_panel()
 
 ## Reasons to send people somewhere, and what each is called.
-const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "affair": "Settle it", "seek": "Look for the child"}
+const AIMS := {"journey": "Explore", "hold": "Hold it", "seize": "Take it", "rescue": "Bring them home", "trade": "Trade", "steal": "Read their books by night", "affair": "Settle it", "seek": "Look for the child", "scout": "Look for talent 访才"}
 var _aim := "journey"
 
 func _aims(s: Dictionary) -> Array:
@@ -1612,12 +1693,18 @@ func _aims(s: Dictionary) -> Array:
 	if Nine.affair(g, s.id): out.append("affair")
 	if Souls.sought(g).any(func(t: Dictionary) -> bool: return Souls.left(g, t).has(s)): out.append("seek")
 	out.append("journey")
+	if Renown.can_look(s): out.append("scout")
 	if Market.takes_trade(g, s): out.append("trade")
 	if s.owner not in ["", "us"] and s.known: out.append("seize")
+	if s.kind == "seat" and Lore.open(g) and Lore.worth_stealing(g, s.sect): out.append("steal")
 	return out
 
 ## The news of the five sects and the contest, shown when no place is chosen.
 func _news(into: VBoxContainer) -> void:
+	if Stars.grade(g) or Upper.known(g):
+		into.add_child(btn("The gate of heaven 通天门" if Upper.known(g) or not Upper.able(g).is_empty() else "Star terrace 观星台", func() -> void:
+			close_modal()
+			stars.show("Gate" if Upper.known(g) or not Upper.able(g).is_empty() else "Sky"), true))
 	if Concord.open(g):
 		into.add_child(btn("The wide world 天下大势", func() -> void:
 			close_modal()
@@ -1690,6 +1777,37 @@ func _land(into: VBoxContainer, s: Dictionary) -> void:
 	into.add_child(lab(gives, 16, Look.MUTED))
 	into.add_child(b)
 
+var _ride := ""  ## how the next party travels, or "" for whatever is fastest
+
+## How they get there, and what stands in the stable.
+func _travel(into: VBoxContainer, s: Dictionary, party: Array) -> void:
+	var now := Travel.pick(g, party, _aim, false, _ride)
+	into.add_child(section("How they travel 行旅"))
+	into.add_child(flow(Travel.ways(g, party).map(func(k: String) -> Button: return chip("%s, %d hours" % [Travel.RIDES[k].name, Region.road(s, party, g, k)], now == k, func() -> void:
+		_ride = k
+		_site_panel()))))
+	if Travel.RIDES[now].has("text"): into.add_child(lab(Travel.RIDES[now].text, 16, Look.MUTED))
+	into.add_child(lab("In the stable: %d of %d horses, %d of %d carriages." % [Travel.spare(g, "horses"), g.stable.horses, Travel.spare(g, "carts"), g.stable.carts], 16, Look.MUTED))
+	var shop := []
+	for what: String in Travel.PRICE:
+		var no := Travel.buy_problem(g, what)
+		var b := btn(("Buy a horse, %s" if what == "horses" else "Build a carriage, %s") % Sim.cost_text(Travel.PRICE[what]) if not no else no, func() -> void:
+			if Travel.buy(g, what): main.sfx.play("build")
+			_site_panel())
+		b.disabled = no != ""
+		shop.append(b)
+	into.add_child(flow(shop))
+	if not Goals.unlocked(g, "relay") or s.id >= Upper.FIRST: return
+	var way := Relay.on_the_way(g, s)
+	if way: into.add_child(lab("%d of our relay stations on this road: %d%% shorter." % [way, roundi((1.0 - Relay.shorter(g, s)) * 100)], 16, Look.GOLD))
+	if s.get("relay", false): return
+	var why := Relay.post_problem(g, s)
+	var post := btn("Open a relay station here, %s" % Sim.cost_text(Relay.OUTPOST) if not why else why, func() -> void:
+		if Relay.set_up(g, s): main.sfx.play("build")
+		_site_panel())
+	post.disabled = why != ""
+	into.add_child(col([lab("Relay station 驿站", 17, Look.MUTED), post], 2))
+
 func _site_panel() -> void:
 	if not modal or not modal.has_meta("info"): return
 	var into: VBoxContainer = modal.get_meta("info")
@@ -1715,6 +1833,7 @@ func _site_panel() -> void:
 		roam.panel(into)
 		into.add_child(btn("Treasures of the world", treasure.show))
 		into.add_child(btn("Signs and guardians 四象生肖", signs.show))
+		if g.goal >= Wardens.GOAL[0]: into.add_child(btn("Guardian beasts 护山灵兽", grand.beasts))
 		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
@@ -1736,7 +1855,7 @@ func _site_panel() -> void:
 	spell.panel(into, s)
 	var aims := _aims(s)
 	if not aims.has(_aim): _aim = aims[0]
-	into.add_child(section("Send a party, %d hours each way" % Region.hours(s)))
+	into.add_child(section("Send a party"))
 	if aims.size() > 1: into.add_child(flow(aims.map(func(a: String) -> Button: return chip(AIMS[a], _aim == a, func() -> void:
 		_aim = a
 		_site_panel()))))
@@ -1751,8 +1870,11 @@ func _site_panel() -> void:
 		chips.append(c)
 	into.add_child(flow(chips))
 	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
+	_travel(into, s, party)
 	if s.known and _aim != "trade":
-		into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
+		if _aim == "scout": into.add_child(lab("Whoever speaks well and looks closely finds more. The gifted want something before they come along. %s" % ("Chance to find somebody: %d%%." % Renown.odds(g, party) if party else "Who has an eye for people?"), 16))
+		elif _aim == "steal": into.add_child(lab("Light feet, a good eye and luck count here, not strength. Whoever goes alone is seen least. %d%%." % Region.odds(g, party, s, _aim) if party else "Who has light feet?", 16))
+		else: into.add_child(lab("Party strength %d against %d. If it comes to a fight: %d%%." % [Region.might(party), Region.danger(g, s, _aim), Region.odds(g, party, s, _aim)] if party else "Danger %d. The number beside each name is their strength." % Region.danger(g, s, _aim), 16))
 		var el := Elements.site(s, _aim)
 		if el:
 			var n := Elements.odds(party, el)
@@ -1761,17 +1883,19 @@ func _site_panel() -> void:
 	if _aim == "trade":
 		var likes := Market.tastes(s)
 		into.add_child(lab("They pay well for %s, and make their own %s." % [" and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] > 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())), " and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] < 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())) if likes.values().any(func(v: float) -> bool: return v < 1) else "luck"], 16, Look.MUTED))
-		var cart := Market.cargo(g, s, maxi(1, party.size()))
+		var cart := Market.cargo(g, s, Travel.load_of(Travel.pick(g, party, _aim, false, _ride), maxi(1, party.size())))
 		if cart: into.add_child(lab("The cart: %s. Worth about %d there." % [Sim.cost_text(cart), Market.worth(g, s, cart, party)], 17, Look.GOLD))
 	var no := Region.problem(g, _party, s, _aim)
 	var go := btn("Set out" if not no else no, func() -> void:
-		if Region.send(g, _party, _site, _aim):
+		if Region.send(g, _party, _site, _aim, false, _ride):
 			main.sfx.play("good")
 			_party = []
 			main.save()
 			_site_panel(), true)
 	go.disabled = no != ""
 	into.add_child(go)
+	# Some of these say a lot: why not, and what it would cost.
+	_wrap(into)
 	_pass_drag(into)
 
 func _sect_panel(into: VBoxContainer, id: String) -> void:
@@ -1810,12 +1934,19 @@ func start_place(type: String) -> void:
 	_mat = UiKit.best_material(g, type, _mat)
 	var kept := Layout.spot(g, type) if Layout.drawn(g) and not main.free_hand else Vector2i(-1, -1)
 	var p := kept if kept.x >= 0 else Sim.suggest(g, type, _mat) if g.rooms.is_empty() else Vector2i((main.world_at(root.size * Vector2(0.5, 0.35)) / Art.T).floor())
+	if kept.x < 0 and not main.free_hand: p = Streets.snap(g, type, p, -1, 5)
 	var d: Dictionary = Data.ROOMS[type]
 	main.valley.ghost = {"type": type, "mat": _mat, "x": clampi(p.x, 0, g.w - d.w), "y": clampi(p.y, 0, g.h - d.h), "done": true, "growth": 0.6}
 	place.show()
 	nav.hide()
 	main.focus_on(Vector2(main.valley.ghost.x + d.w / 2.0, main.valley.ghost.y + d.h / 2.0))
 	ghost_moved()
+
+## How many steps it is from this door to what matters.
+func _steps_from(r: Dictionary) -> Array:
+	return Roads.steps(g, r).filter(func(q: Array) -> bool: return q[1] < 999).map(func(q: Array) -> Label:
+		var l := lab("%s: %d steps" % [{"gate": "Gate", "bed": "Nearest bed", "kitchen": "Kitchen"}[q[0]], q[1]], 15, Look.tone("good") if q[1] <= 12 else (Look.MUTED if q[1] <= 28 else Look.tone("bad")), false, false)
+		return l)
 
 ## The same strip as for a new building, but for one that stands already.
 func start_move(r: Dictionary) -> void:
@@ -1832,7 +1963,7 @@ func start_paint(tool: String) -> void:
 	var flagging := tool.begins_with("flag_") or tool == "erase" and _flagging
 	close_sheet()
 	_flagging = flagging
-	if not flagging and not _pillars and tool != "erase":
+	if not flagging and not _pillars and tool != "erase" and not tool.begins_with("court_"):
 		_paint_cat = UiKit.paint_category_of(tool)
 	main.aim = Vector2i(-1, -1)
 	main.valley.paint_flags = flagging
@@ -1848,7 +1979,34 @@ func start_paint(tool: String) -> void:
 	var names := {"wall": "Wall", "erase": "Remove"}
 	for f: String in Data.FLOORS: names[f] = Data.FLOORS[f].name
 	for o: String in Data.DECOR: names[o] = Data.DECOR[o].name
+	for t: String in Slope.TOOLS: names[t] = Slope.TOOLS[t].name
 	for e: String in Data.ELS: names["flag_" + e] = Data.EL_NAME[e]
+	if tool.begins_with("shift_") or tool.begins_with("kept_"):
+		_note = lab("", 16, Look.MUTED)
+		_found = btn("Put it here", func() -> void: main.put_down(), true)
+		place.add_child(col([title("Move the court" if tool.begins_with("shift_") else "Set the pattern down", 22), _note, row([btn("Cancel", cancel_place), _found])], 7))
+		paint_note()
+		_layout()
+		return
+	if tool.begins_with("court_"):
+		_note = lab("", 16, Look.MUTED)
+		var end := btn("Cancel", cancel_place)
+		end.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var kind := tool.trim_prefix("court_")
+		_found = btn("Draw it here" if draft.on else "Build it here", func() -> void:
+			var s: Rect2i = main.court_rect
+			cancel_place()
+			precinct.found(kind, s), true)
+		var look := btn("Find open ground", func() -> void:
+			var s := Precinct.site(draft.land())
+			if not s.has_area(): toast("No room for a court near the sect", "bad")
+			else:
+				main.show_court(s)
+				main.focus_on(Vector2(s.get_center())))
+		place.add_child(col([title(Precinct.KINDS[kind].name, 22), _note, flow([_found, look]), row([chip("All courts", false, precinct.show), end] if not draft.on else [end])], 7))
+		paint_note()
+		_layout()
+		return
 	var parts: Array = [title("Plant flags" if flagging else ("Place pillars" if _pillars else "Shape the grounds"), 22)]
 	if _pillars: parts.append(flow([chip("Pillar", tool == "pillar", func() -> void: start_paint("pillar")), chip("Remove", tool == "unpillar", func() -> void: start_paint("unpillar"))]))
 	elif flagging:
@@ -1859,7 +2017,7 @@ func start_paint(tool: String) -> void:
 		parts.append(flow(picks))
 	else:
 		var cats := []
-		for cat: String in UiKit.PAINT_CATS:
+		for cat: String in (UiKit.PAINT_CATS if not draft.on else ["Floors", "Walls"]):
 			var cb := chip(cat, _paint_cat == cat and tool != "erase", func() -> void:
 				_paint_cat = cat
 				var list := UiKit.paint_tools_for(cat)
@@ -1894,6 +2052,7 @@ func start_paint(tool: String) -> void:
 	paint_note()
 	_layout()
 var _note: Label
+var _found: Button  ## says yes to the outline of a court
 
 func paint_note() -> void:
 	if not is_instance_valid(_note): return
@@ -1906,9 +2065,21 @@ func paint_note() -> void:
 	var n: int = main.valley.paint_plan.size()
 	var hint := "Drag to draw. Two fingers move the view."
 	if Data.DECOR.has(main.tool): hint = "Tap to place. %s, lends its element to rooms within 3 tiles." % Data.EL_NAME[Data.DECOR[main.tool].el]
+	elif main.tool.begins_with("shift_") or main.tool.begins_with("kept_"):
+		_note.text = main.put_no + "." if n and main.put_no else "Drag it to where it should stand."
+		_found.disabled = n == 0 or main.put_no != ""
+		return
+	elif main.tool.begins_with("court_"):
+		var s: Vector2i = main.court_rect.size
+		var no := Precinct.problem(draft.land(), main.court_rect) if n else ""
+		_found.disabled = n == 0 or no != ""
+		_note.text = "Drag from corner to corner, around what stands or on open ground." if not n else (no + "." if no else "%d by %d steps: %s" % [s.x, s.y, Sim.cost_text(Precinct.cost(g, main.court_rect))])
+		return
+	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
 	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
+	elif Slope.TOOLS.has(main.tool): hint = Slope.TOOLS[main.tool].hint
 	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
-	var cost := Sim.plan_cost(main.tool, maxi(1, n))
+	var cost: Dictionary = Sim.plan_cost(main.tool, maxi(1, n)) if main.tool != "gate" else ({} if g.ways.gate else Roads.gate_cost(g))
 	_note.text = ("%d tiles: %s" % [n, Sim.cost_text(cost)] if n and cost else hint + (" From %s." % Sim.cost_text(cost) if cost else "")) + " You have %d timber, %d stone, %d spirit." % [g.stock.wood, g.stock.stone, g.stock.spirit]
 
 func _flag_note() -> void:
@@ -1938,6 +2109,7 @@ func cancel_place() -> void:
 	place.hide()
 	nav.show()
 	_sync_map_bar()
+	if draft.on: draft.bar()
 
 func _nudge_place(delta: Vector2i) -> void:
 	if main.valley.ghost.is_empty(): return
@@ -1950,15 +2122,16 @@ func ghost_moved() -> void:
 	var r: Dictionary = main.valley.ghost
 	if r.is_empty(): return
 	var old := Brain.room(g, r.get("id", -1))
-	if r.has("id") and old.is_empty():
+	if r.has("id") and old.is_empty() and not r.has("plan"):
 		cancel_place()
 		return
 	var problem := Works.move_problem(g, old, r.x, r.y) if old else Sim.build_problem(g, r.type, r.mat, r.x, r.y)
+	if draft.on: problem = Draft.room_problem(g, r.type, r.x, r.y, r.get("id", -1))
 	main.valley.ghost_ok = problem == ""
 	for c in place.get_children():
 		place.remove_child(c)
 		c.queue_free()
-	var s := FengShui.score(g, r)
+	var s := FengShui.score(draft.land(), r)
 	var mats := row([], 4)
 	for m: String in Data.MATS:
 		var b := chip("Brick" if m == "brick" else Data.MATS[m].name, r.mat == m, func() -> void:
@@ -2013,11 +2186,13 @@ func ghost_moved() -> void:
 		main.free_hand = not main.free_hand
 		ghost_moved())
 	hand.add_theme_font_size_override("font_size", 15)
-	if not Layout.drawn(g): hand.queue_free()
-	var ok := btn("Build here" if not problem else problem, func() -> void:
+	var ok := btn(("Draw it here" if draft.on else "Build here") if not problem else problem, func() -> void:
 		var name: String = Data.ROOMS[r.type].name
 		var rtype: String = r.type
 		var rmat: String = r.mat
+		if draft.on:
+			_draw_room(r)
+			return
 		if Sim.build(g, rtype, rmat, r.x, r.y):
 			main.sfx.play("good", 0.75)
 			if _keep_placing:
@@ -2038,11 +2213,16 @@ func ghost_moved() -> void:
 		mats.queue_free()
 		ok.queue_free()
 		ok = btn("Move here" if not problem else problem, func() -> void:
+			if draft.on:
+				if Draft.add_move(g, old.id, r.x, r.y): main.sfx.play("good", 0.75)
+				cancel_place()
+				return
 			if Works.move(g, old.id, r.x, r.y):
 				main.sfx.play("good", 0.75)
 				cancel_place()
 				toast("%s taken apart. Disciples will put it up again here." % Data.ROOMS[r.type].name), true)
 	ok.disabled = problem != ""
+	ok.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART  # some reasons are long
 	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var list := reasons(why.slice(0, 4))
 	list.custom_minimum_size.y = 56 if not wide else 0
@@ -2051,15 +2231,33 @@ func ghost_moved() -> void:
 		lab("Now %+d where it stands." % FengShui.score(g, old).score, 16, Look.MUTED) if old else mats,
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
+		lab("Wall to wall with its neighbour: no road fits between." if Streets.house(r.type) and Streets.walled(draft.land(), r) else "", 15, Look.tone("bad")),
 		list if why else lab("Nothing helps or harms this spot. Drag the room, or let us find a better one.", 16, Look.MUTED),
-		row(nudge_items, 4)] + ([flow([hand])] if Layout.drawn(g) else []) + [
+		_tight(nudge_items)] + [flow([hand] + _steps_from(r))] + [
 		row([btn("Cancel", cancel_place), btn("Find a spot", func() -> void:
-			var p := Sim.suggest(g, r.type, r.mat, r.get("id", -1))
+			var p := Sim.suggest(draft.land(), r.type, r.mat, r.get("id", -1))
 			r.x = p.x
 			r.y = p.y
 			main.focus_on(Vector2(p.x + 1, p.y + 1))
 			ghost_moved()), ok])], 6))
 	_layout()
+
+## A building lands on the paper instead of the ground.
+func _draw_room(r: Dictionary) -> void:
+	if r.has("plan"):
+		Draft.shift(g, r.plan, r.x, r.y, r.mat)
+		draft.pick(r.plan)
+		return
+	if Draft.add_room(g, r.type, r.mat, r.x, r.y).is_empty(): return
+	main.sfx.play("good", 0.75)
+	if not _keep_placing:
+		cancel_place()
+		return
+	var next := Sim.suggest(draft.land(), r.type, r.mat)
+	r.x = next.x
+	r.y = next.y
+	main.focus_on(Vector2(World.room_rect(r).get_center()))
+	ghost_moved()
 
 # --- dialogs ---
 
@@ -2098,6 +2296,7 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	_sync_map_bar()
 	var page := modal
 	var fit := func() -> void:
+		if not is_instance_valid(page) or not is_instance_valid(scroll): return
 		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
 	v.minimum_size_changed.connect(fit)
 	modal.resized.connect(fit)
@@ -2170,7 +2369,7 @@ func _show_event() -> void:
 		v.move_child(p, 1)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
-		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1] if o[2] else o[1] + ". " + (o[3] if o.size() > 3 else "You do not have enough") + ".", 16, Look.MUTED)], 0), func() -> void:
+		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1], 16, Look.MUTED)] + ([] if o[2] else [lab(o[3] if o.size() > 3 else "You do not have enough", 16, Look.tone("bad"))]), 0), func() -> void:
 			if not o[2]: return
 			Events.choose(g, i)
 			close_modal())
@@ -2232,7 +2431,13 @@ func _show_won() -> void:
 		v.add_child(btn("Keep playing as before", close_modal))
 
 func _show_lost() -> void:
-	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1])
+	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1] if g.time >= Data.DAY else "%s stood for a single day. The mist has taken the steps back." % g.sect)
+	if g.karma.falls >= Karma.STAND[g.hard]: v.add_child(lab("The gate fell once too often. What led to it stands in the chronicle.", 17, Look.MUTED))
+	for old: Dictionary in SaveGame.earlier().filter(func(x: Dictionary) -> bool: return not x.lost and x.sect == g.sect).slice(0, 2):
+		v.add_child(btn("Go back to day %d, %02d:%02d" % [int(old.time / Data.DAY) + 1, int(Brain.hour(old)), int(fposmod(Brain.hour(old), 1.0) * 60)], func() -> void:
+			close_modal()
+			main.back_to(old)
+			main.resume()))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
 
 func show_title(can_continue: bool) -> void:
@@ -2271,7 +2476,7 @@ func show_title(can_continue: bool) -> void:
 		main.resume(), true))
 	if Guard.crashed: v.add_child(btn("The game closed by itself last time", _after_crash))
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(can_continue), not can_continue))
-	var side := row([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)], 8)
+	var side := flow([btn("Save places 存档", saves.show), btn("Handbook 万法阁", codex.show), btn("Deeds 功绩", codex.deeds)])
 	for b: Button in side.get_children(): b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.add_child(side)
 	var fresh: bool = main.updater.state in ["found", "ready"]

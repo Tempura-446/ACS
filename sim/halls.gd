@@ -271,7 +271,7 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 
 ## The next piece of work for someone's post, in the shape of Brain's options.
 static func duty(g: Dictionary, d: Dictionary) -> Dictionary:
-	if not on_shift(d, Brain.hour(g)) or served(d): return {}
+	if not on_shift(d, Brain.hour(g)) or served(d) or Circles.off(g): return {}
 	var out := task(g, d)
 	if out.is_empty(): return {}
 	out.prio = 10.0  # they signed for it: little else wins during a shift
@@ -290,7 +290,7 @@ static func _fetch(g: Dictionary, d: Dictionary, res: String) -> Dictionary:
 
 static func _plant(g: Dictionary, d: Dictionary, type: String) -> Dictionary:
 	for r: Dictionary in Brain._open(g, type, d):
-		if r.growth < 0 or r.growth >= 1: return {"kind": "farm", "pos": Brain._spot(g, r), "left": 40, "extra": {"room": r.id}}
+		if r.growth < 0 and not Draft.leaves(g, r) or r.growth >= 1: return {"kind": "farm", "pos": Brain._spot(g, r), "left": 40, "extra": {"room": r.id}}
 	return {}
 
 static func task(g: Dictionary, d: Dictionary) -> Dictionary:
@@ -375,7 +375,7 @@ static func daily(g: Dictionary) -> void:
 			continue
 		var away: bool = not g.disciples.has(d)
 		var j: Dictionary = d.job
-		if away: j.today = SHIFT
+		if away or g.life.rest == int(g.time / Data.DAY) - 1: j.today = SHIFT  # a day off that was given is a day's work
 		j.have += minf(j.today, SHIFT) / SHIFT
 		j.days += 1
 		if j.today >= SHIFT * 0.7:

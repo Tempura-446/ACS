@@ -200,7 +200,7 @@ static func hourly(g: Dictionary) -> void:
 		var kind: String = d.task.get("kind", "")
 		d.force = minf(FULL, d.force + (5.0 if kind in ["sleep", "meditate"] else 2.0) * (1.0 + 0.1 * Person.realm(d)))
 	for d: Dictionary in g.disciples:
-		if can_learn(d) and offers(g, d):
+		if can_learn(d) and (not d.spell_at or g.time >= d.spell_at) and offers(g, d):
 			if not d.spell_at: d.spell_at = g.time + WAIT * Data.DAY
 			elif g.time >= d.spell_at: learn(g, d, offers(g, d)[0])
 		if g.enemies or d.task.get("kind", "") == "sleep": continue

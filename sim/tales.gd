@@ -7,6 +7,10 @@ class_name Tales
 ## loyal for all, loyal1 for {who}, loyal2 for {who} and {other}, pair [text, n] for both, demon, foe (relations with {foe}),
 ## depart (goes into the world for some years), storm (a great beast), house (closeness of the daughter house), partways (it leaves us: 1 kindly, -1 not),
 ## wed, duel, betray, release, and chance: %, "party", "one", "heart", "alone" or "loyal", with win and fail.
+## Tales marked "matter" are the ones that weigh something (see Karma), and "due" what comes back from them. There every side
+## costs something, and the first is no better than the others. day and till: when it may come; omen: what the desk says while
+## we wait; season: the realm of a recruit; further effects: fame, virtue, leap (one person full of Qi), yoke [[what, times, days]],
+## delay (days until the next attack), wreck, gone (one person leaves).
 ## Tales marked "called" never come by chance: something in the rules begins them.
 
 const LIST := {
@@ -51,6 +55,79 @@ const LIST := {
 		"options": [{"label": "Pay for one, as a sample", "gain": {"spirit": -1}, "mood": ["The cloud tax", 6]}, {"label": "Ask to see the ruler", "chance": 65, "win": {"gain": {"spirit": 4}, "learn": 3}, "fail": {"gain": {"herbs": -2}}}, {"label": "Tax him for the stair", "chance": 50, "win": {"gain": {"spirit": 3}, "mood": ["We taxed the taxman", 7]}, "fail": {"mood": ["He wrote it all down", -3]}}]},
 	"rainroof": {"at": "early", "once": true, "goal": 1, "two": true, "title": "One dry corner", "text": "The roof leaks everywhere but in one corner. {who} and {other} both got there first.",
 		"options": [{"label": "Mend the roof tonight", "gain": {"wood": -6}, "mood": ["Dry beds", 7]}, {"label": "Everyone into the corner", "bond": 18, "mood": ["All of us in one corner", 3]}, {"label": "Meditate in the rain", "qi": 12, "mood": ["The master and the rain", -3]}]},
+	# --- matters: a price on every side, and something that comes back ---
+	"tracks": {"at": "matter", "once": true, "till": 6, "title": "Paw prints at the spring", "text": "{who} went for water at first light. There are paw prints all round the spring, broader than a hand, and they go once about the house. The wolves are counting us.",
+		"options": [{"label": "Drive them off today", "chance": 50, "win": {"gain": {"hide": 4}, "hurt": 20, "yoke": [["raid", 0.4, 12]]}, "fail": {"hurt": 60, "yoke": [["raid", 0.7, 12]]}}, {"label": "Fell trees for a fence", "gain": {"wood": -20}, "yoke": [["raid", 0.55, 12]]}, {"label": "Bait them away with food", "gain": {"rice": -6}, "delay": 3, "then": ["tracks2", 3]}]},
+	"tracks2": {"at": "due", "once": true, "omen": "The wolves have tasted our rice", "title": "They came back for more", "text": "The bait lasted three nights. On the fourth they sat in a row below the gate and looked up, like guests waiting for supper.",
+		"options": [{"label": "Feed them again", "gain": {"rice": -8}, "delay": 2, "yoke": [["raid", 1.25, 12]]}, {"label": "Not another grain", "yoke": [["raid", 1.5, 12]], "loyal": 3}]},
+	"seedrice": {"at": "matter", "once": true, "day": 1, "till": 9, "title": "The last sack of seed", "text": "At the bottom of the store stands one sack of seed rice. The cook looks at the pot. {who}, who sows, looks at the cook.",
+		"options": [{"label": "Keep it, and eat thin", "mood": ["Thin soup, and seed in the store", -9], "yoke": [["work", 0.7, 6]], "then": ["seedrice2", 5]}, {"label": "Into the pot", "gain": {"meals": 10}, "yoke": [["grow", 0.35, 10]]}, {"label": "Borrow from the village", "gain": {"rice": 14}, "then": ["seedrice3", 6]}]},
+	"seedrice2": {"at": "due", "once": true, "omen": "The seed we saved is in the ground", "title": "What we did not eat", "text": "The seed has come up so thick that the frogs have to queue. There is more than the store will hold for long.",
+		"options": [{"label": "Bring it all in", "gain": {"rice": 26}, "yoke": [["work", 0.75, 3]]}, {"label": "Half of it to the village", "gain": {"rice": 13}, "fame": 3, "virtue": 6}]},
+	"seedrice3": {"at": "due", "once": true, "omen": "We owe the village rice", "title": "The village has come for its rice", "text": "The old headman has walked up by himself. He says there is no hurry. Then he sits down on the step, and does not get up again.",
+		"options": [{"label": "Pay it back, and some over", "gain": {"rice": -20}, "fame": 2}, {"label": "Work it off in their fields", "yoke": [["work", 0.55, 6]]}, {"label": "Say we have none", "virtue": -8, "fame": -3, "yoke": [["raid", 1.45, 15]]}]},
+	"pursued": {"at": "matter", "once": true, "day": 2, "beds": true, "season": 2, "title": "Blood on the stair", "text": "A stranger with a broken sword has fallen over our threshold. Torches are coming up the valley behind them. “Whatever they tell you,” the stranger says, “it was only half my fault.”",
+		"options": [{"label": "Hide them", "recruit": true, "then": ["pursued2", 4]}, {"label": "Hand them over", "gain": {"spirit": 9}, "mood": ["We gave up someone who asked for help", -9], "virtue": -10, "then": ["pursued3", 8]}, {"label": "Out by the back path", "gain": {"herbs": -4}, "chance": 50, "win": {"virtue": 5, "then": ["pursued4", 7]}, "fail": {"hurt": 50, "mood": ["They searched every room", -6]}}]},
+	"pursued2": {"at": "due", "once": true, "omen": "Somebody is still looking for the one we hid", "title": "The torches are back", "text": "This time there are more of them, and they are polite. They would like the name of everyone who came up our stair this month.",
+		"options": [{"label": "Pay them to forget it", "gain": {"spirit": -10}}, {"label": "Let them come and ask at the gate", "yoke": [["raid", 1.5, 10]], "delay": -2, "loyal": 5}, {"label": "Swear there was nobody", "chance": 45, "win": {"mood": ["They believed us", 5]}, "fail": {"wreck": true, "fame": -3}}]},
+	"pursued3": {"at": "due", "once": true, "omen": "The stranger we gave up had a family", "title": "Their sister is at the gate", "text": "She has the same face and an unbroken sword. She does not want to hear what we were paid. She wants to know who opened the door.",
+		"options": [{"label": "“I gave the order”", "chance": 40, "win": {"virtue": 4, "loyal": 6}, "fail": {"hurt": 70, "loyal": 3}}, {"label": "Give her the money, and more", "gain": {"spirit": -14}}, {"label": "Shut the gate", "yoke": [["raid", 1.6, 18]]}]},
+	"pursued4": {"at": "due", "once": true, "omen": "Somebody left by the back path", "title": "A parcel on the back path", "text": "No name, no letter. Inside lies half a broken sword, and beneath it something that was worth breaking it for.",
+		"options": [{"label": "Keep it", "item": ["weapon", 2]}, {"label": "Sell it, no questions asked", "gain": {"spirit": 12}, "virtue": -3}]},
+	"onebed": {"at": "matter", "once": true, "day": 3, "beds": true, "season": 1, "title": "Two at the gate, one mat", "text": "Two have come, and there is one mat left. One lights the lamp by looking at it, has walked out of two sects, and has already told us what is wrong with our roof. The other has swept the yard while we were talking.",
+		"options": [{"label": "Keep the one with the gift", "recruit": "prodigy", "loyal": -5, "then": ["onebed2", 9]}, {"label": "Keep the one with the broom", "recruit": "plain", "loyal": 5, "yoke": [["work", 1.15, 12]], "then": ["onebed3", 9]}, {"label": "Neither, we are hungry enough", "gain": {"rice": -2}, "mood": ["We sent both away", -5]}]},
+	"onebed2": {"at": "due", "once": true, "omen": "The one with the broom went somewhere else", "title": "The one with the broom", "text": "We hear they sweep for the bandits on the west road now. They know where our store is, because they swept there too.",
+		"options": [{"label": "Ask them back, with a gift", "gain": {"rice": -10, "spirit": -4}, "yoke": [["work", 1.15, 15]]}, {"label": "Move the store tonight", "yoke": [["work", 0.65, 4]]}, {"label": "What can a broom do?", "chance": 40, "win": {"insight": 2}, "fail": {"gain": {"rice": -16, "herbs": -6}, "yoke": [["raid", 1.35, 12]]}}]},
+	"onebed3": {"at": "due", "once": true, "sect": [-100, 100], "omen": "The gifted one found another gate", "title": "The one with the gift", "text": "The {sect} took them in, and they have gone up two steps already. {leader} sends thanks for our generosity. The letter is very well written.",
+		"options": [{"label": "Congratulate them", "rel": 12, "loyal": -4}, {"label": "Ask for a price", "chance": 45, "win": {"gain": {"spirit": 12}, "rel": -4}, "fail": {"rel": -14}}, {"label": "Train harder than they do", "yoke": [["qi", 1.5, 8], ["work", 0.7, 8]]}]},
+	"plague": {"at": "matter", "once": true, "day": 8, "title": "Fever in the valley", "text": "There is fever in the village. By evening they are standing at our gate with the children on their arms, and {who} already has a hand on the bar.",
+		"options": [{"label": "Open the gate", "gain": {"herbs": -5, "rice": -6}, "hurt": 40, "yoke": [["work", 0.65, 8]], "virtue": 12, "fame": 4, "then": ["plague2", 8]}, {"label": "Lower medicine on a rope", "gain": {"herbs": -9}, "virtue": 3}, {"label": "Keep the bar down", "mood": ["We listened to them all night", -10], "virtue": -12, "then": ["plague3", 8]}]},
+	"plague2": {"at": "due", "once": true, "omen": "The village has not forgotten the open gate", "title": "They have come to pay", "text": "The whole village stands in the yard with scythes and dumplings. They have heard that we are expecting trouble.",
+		"options": [{"label": "Let them stand watch with us", "yoke": [["raid", 0.5, 21]]}, {"label": "Let them help in the fields", "yoke": [["work", 1.45, 12], ["grow", 1.5, 12]]}, {"label": "Only the dumplings", "gain": {"meals": 10}, "loyal": 5, "fame": 3}]},
+	"plague3": {"at": "due", "once": true, "omen": "The village has not forgotten the closed gate", "title": "Nobody greets us any more", "text": "Eleven new graves by the road. When {who} went down for salt, every shutter closed. Only the raiders were told something: which of our walls is the low one.",
+		"options": [{"label": "Kneel at the graves", "gain": {"rice": -12, "spirit": -4}, "virtue": 6, "mood": ["We knelt in the rain", -4]}, {"label": "Raise the low wall", "gain": {"stone": -20, "wood": -12}}, {"label": "Let them hate us", "yoke": [["raid", 1.6, 18]], "fame": -4}]},
+	"loan": {"at": "matter", "once": true, "day": 5, "goal": 3, "sect": [-60, 60], "title": "Money without a string", "text": "A clerk of the {sect} has set a chest on our table. Twenty days ago {leader} would not have known our name. “No string,” says the clerk, and smooths out the paper with the string on it.",
+		"options": [{"label": "Take the chest", "gain": {"spirit": 16}, "then": ["loan2", 9]}, {"label": "Pawn our labour instead", "gain": {"spirit": 8}, "yoke": [["work", 0.65, 9]]}, {"label": "Send the chest home", "rel": -10, "loyal": 4}]},
+	"loan2": {"at": "due", "once": true, "sect": [-100, 100], "omen": "The {sect} will want its money back", "title": "The string", "text": "It is the same clerk with a different face. The {sect} asks for the chest back, and for the air that was in it.",
+		"options": [{"label": "Pay", "gain": {"spirit": -17}}, {"label": "Let them take a building", "wreck": true, "mood": ["They carried off our own beams", -7]}, {"label": "What chest?", "rel": -30, "fame": -4, "raid": true}]},
+	"traitor": {"at": "matter", "once": true, "day": 10, "two": true, "sect": [-100, 20], "title": "Our own map", "text": "A pedlar was carrying a drawing of our mountain, with every bed and every door. The hand is {who}'s. The buyer is the {sect}.",
+		"options": [{"label": "Send {who} away tonight", "gone": true, "loyal": -3, "yoke": [["raid", 0.75, 15]]}, {"label": "Burn it, and say nothing", "chance": "loyal", "win": {"loyal1": 30, "yoke": [["raid", 0.65, 15]]}, "fail": {"betray": true}}, {"label": "Sell them a false one", "chance": 50, "win": {"yoke": [["raid", 0.35, 15]], "rel": -8}, "fail": {"yoke": [["raid", 1.7, 15]], "rel": -8}}]},
+	"shortcut": {"at": "matter", "once": true, "day": 6, "goal": 4, "title": "The red pill", "text": "It was sewn into the lining of a coat we bought for winter. {who} knows what it is. It makes a year's work of one night, and nobody has ever written down what it makes of the next year.",
+		"options": [{"label": "Let {who} swallow it", "leap": true, "demon": 40, "then": ["shortcut2", 7]}, {"label": "Sell it", "gain": {"spirit": 11}, "virtue": -8, "then": ["shortcut3", 10]}, {"label": "Into the fire with it", "mine": ["It was mine, and it burned", -14], "virtue": 4, "insight": 3}]},
+	"shortcut2": {"at": "due", "once": true, "omen": "The red pill has not finished with whoever took it", "title": "The bill for one night", "text": "{who} does not sleep any more, and speaks to somebody behind us. The Qi is still there. So is something else.",
+		"options": [{"label": "Bleed it out", "hurt": 75, "demon": -45, "gain": {"herbs": -6}}, {"label": "All of us sit with {who}", "yoke": [["work", 0.65, 8]], "demon": -30, "loyal1": 12}, {"label": "It will pass", "chance": 35, "win": {"qi": 25}, "fail": {"scar": "demon", "demon": 20}}]},
+	"shortcut3": {"at": "due", "once": true, "omen": "Somebody bought the red pill", "title": "Whoever bought it", "text": "It was a boy from the ford, and he wanted to surprise his teacher. The teacher is standing in our yard now, with the empty box.",
+		"options": [{"label": "Give back the money, and more", "gain": {"spirit": -15}, "virtue": 4}, {"label": "Stand still for the blow", "hurt": 65, "virtue": 6}, {"label": "“He bought it, we did not feed it to him”", "virtue": -8, "fame": -6, "yoke": [["raid", 1.45, 15]]}]},
+	"ward": {"at": "matter", "once": true, "day": 14, "two": true, "sect": [-90, 25], "title": "A guest who may not leave", "text": "The {sect} offers peace, and wants something to hold on to: {who}, for a few years, with good food and a guard at the door. {leader} calls it a visit.",
+		"options": [{"label": "Let {who} go", "depart": true, "rel": 25, "delay": 5, "loyal": -5}, {"label": "Offer stones instead", "gain": {"spirit": -13}, "rel": 10, "delay": 2}, {"label": "Nobody of ours", "rel": -20, "loyal": 7, "yoke": [["raid", 1.45, 15]]}]},
+	"vein": {"at": "matter", "once": true, "day": 9, "goal": 4, "title": "The vein lies open", "text": "The rock behind the hall has split, and Qi is running out of it like water from a jar. One can drink. One can also drink too much.",
+		"options": [{"label": "Drink while it flows", "yoke": [["qi", 2.2, 9]], "then": ["vein2", 6]}, {"label": "Lead it to the fields", "yoke": [["grow", 2.2, 14], ["qi", 0.75, 14]]}, {"label": "Close it with our own hands", "gain": {"stone": -14}, "hurt": 30, "insight": 5, "loyal": 3}]},
+	"vein2": {"at": "due", "once": true, "omen": "The vein behind the hall is running low", "title": "The jar is empty", "text": "It stopped in the night, with a noise like somebody swallowing. The air in the hall tastes of nothing at all.",
+		"options": [{"label": "Feed it spirit stones", "gain": {"spirit": -15}}, {"label": "Wait until it fills", "yoke": [["qi", 0.35, 14]]}, {"label": "Dig deeper", "chance": 40, "win": {"yoke": [["qi", 1.5, 14]]}, "fail": {"hurt": 60, "yoke": [["qi", 0.35, 14]]}}]},
+	"tomb": {"at": "matter", "once": true, "day": 11, "title": "Somebody lives below us", "text": "The new post went into the ground and did not stop. Below lies a chamber, dry and swept, and on the lid it says: “Not yet.”",
+		"options": [{"label": "Open it", "item": ["weapon", 2], "demon": 20, "then": ["tomb2", 7]}, {"label": "Close it with rites", "gain": {"rice": -8, "wood": -12}, "then": ["tomb3", 8]}, {"label": "Break the slabs for our walls", "gain": {"stone": 34}, "virtue": -7, "mood": ["Our walls are made of a grave", -8]}]},
+	"tomb2": {"at": "due", "once": true, "omen": "What we took from the chamber belonged to somebody", "title": "“Yet”", "text": "The lid is standing open from the inside. Somebody very old is walking round the yard, looking for something with great patience.",
+		"options": [{"label": "Offer spirit stones for it", "gain": {"spirit": -14}, "insight": 4}, {"label": "Fight for it", "storm": true, "fame": 4}, {"label": "Offer them a room of their own", "wreck": true, "yoke": [["raid", 0.55, 18]]}]},
+	"tomb3": {"at": "due", "once": true, "omen": "Whoever sleeps below us has heard the rites", "title": "Good manners", "text": "{who} dreamt of an old host who poured tea and asked after our roof. In the morning there was something on the lid.",
+		"options": [{"label": "Accept the book", "item": ["manual", 2]}, {"label": "Ask for a watchful eye instead", "yoke": [["raid", 0.55, 21]]}]},
+	"water": {"at": "matter", "once": true, "day": 7, "goal": 2, "title": "One brook, two fields", "text": "It has not rained, and the brook has become thin. It reaches our terrace first and the village second. Since this morning somebody has been sitting down there, watching it.",
+		"options": [{"label": "Our field first", "yoke": [["grow", 1.5, 10]], "virtue": -7, "then": ["water2", 6]}, {"label": "Share it", "yoke": [["grow", 0.5, 10]], "fame": 3, "virtue": 7}, {"label": "Dig a well for both", "gain": {"stone": -16}, "hurt": 35, "fame": 5, "yoke": [["work", 0.7, 6]]}]},
+	"water2": {"at": "due", "once": true, "omen": "The village has counted every drop", "title": "Somebody has broken the dam", "text": "It happened at night, and everybody down there slept soundly, as they all say, one after another. Our terrace is a pond.",
+		"options": [{"label": "Rebuild it, and share", "gain": {"stone": -10, "wood": -10}, "virtue": 4}, {"label": "Post guards at the brook", "yoke": [["work", 0.7, 10]], "mood": ["Night watch over a brook", -4]}, {"label": "Let them bring the harvest up", "gain": {"rice": 18}, "virtue": -10, "fame": -6, "yoke": [["raid", 1.35, 15]]}]},
+	"orphan": {"at": "matter", "once": true, "day": 12, "beds": true, "title": "A knife too large", "text": "In the grass behind the tower {who} has found one of the raiders. They are barely grown, and the knife in their hand is too large. They say we killed their father, and it may even be true.",
+		"options": [{"label": "They stay with us", "recruit": true, "mood": ["A raider's child at our table", -4], "then": ["orphan2", 10]}, {"label": "Pay the village to raise them", "gain": {"spirit": -6, "rice": -6}, "virtue": 5}, {"label": "Let them run", "yoke": [["raid", 1.35, 12]], "then": ["orphan3", 12]}]},
+	"orphan2": {"at": "due", "once": true, "omen": "The raider's child still has the knife", "title": "The knife is gone from its nail", "text": "Everybody is asleep, except one. {who} is standing in the corridor, and at its other end stands the child.",
+		"options": [{"label": "Speak to them", "chance": "heart", "win": {"loyal": 6, "learn": 8, "virtue": 5}, "fail": {"hurt": 80}}, {"label": "Take the knife from them", "hurt": 25, "mood": ["We lock the knives away now", -6]}, {"label": "Lead them down the stair", "gain": {"rice": -6}, "virtue": -5, "loyal": -3}]},
+	"orphan3": {"at": "due", "once": true, "omen": "The one we let run is growing up", "title": "They have grown", "text": "A letter, stuck to the gate with a knife that fits the hand by now. It thanks us for the head start and gives a day.",
+		"options": [{"label": "Meet them alone", "chance": 45, "win": {"fame": 5, "virtue": 5}, "fail": {"hurt": 80}}, {"label": "Be ready", "gain": {"wood": -16, "stone": -10}, "storm": true}, {"label": "Leave stones at the gate", "gain": {"spirit": -12}, "fame": -3}]},
+	"asked": {"at": "matter", "once": true, "day": 13, "two": true, "title": "Lend me one of yours", "text": "An old hermit has watched {who} chop wood for two days without a word. Now he says: “Three years with me. After that you may have them back, if you still know them.”",
+		"options": [{"label": "Let {who} go", "depart": true, "item": ["manual", 2]}, {"label": "Ask him to teach here", "gain": {"rice": -12, "herbs": -6}, "learn": 14, "yoke": [["work", 0.75, 8]]}, {"label": "We need every hand", "loyal1": -18, "mine": ["I was not asked", -12], "yoke": [["work", 1.15, 8]]}]},
+	"nightfire": {"at": "matter", "once": true, "day": 9, "title": "Fire, and one row of buckets", "text": "The straw has caught, and there is one row of buckets. On the left is the store. On the right are the houses. {who} is shouting for a word from you.",
+		"options": [{"label": "The store", "wreck": true, "mood": ["We watched our own roof burn", -6]}, {"label": "The houses", "gain": {"rice": -16, "herbs": -6, "wood": -14}, "yoke": [["work", 0.85, 4]]}, {"label": "Two rows, and run", "chance": 40, "win": {"hurt": 20, "loyal": 5}, "fail": {"wreck": true, "gain": {"rice": -12, "wood": -10}, "hurt": 40}}]},
+	"theft": {"at": "matter", "once": true, "day": 6, "two": true, "goal": 3, "title": "For somebody ill", "text": "{who} has taken herbs from the store at night, and says so before anybody asks. They were for {other}, who coughs and had forbidden it.",
+		"options": [{"label": "The rule holds for everybody", "hurt": 35, "loyal1": -16, "loyal": 4}, {"label": "Forget it, this once", "loyal1": 14, "loyal": -5, "then": ["theft2", 6]}, {"label": "Pay for it yourself", "gain": {"spirit": -5}, "mood": ["The master paid", 4]}]},
+	"theft2": {"at": "due", "once": true, "omen": "Everybody knows that the store was opened once", "title": "Everybody has somebody ill", "text": "Seven jars are missing, and there are seven good reasons. {who} no longer looks at anybody.",
+		"options": [{"label": "Count, lock and note it down", "yoke": [["work", 0.75, 8]], "mood": ["Even the tea is under lock", -5]}, {"label": "Write the loss off", "gain": {"herbs": -9, "rice": -9}, "loyal": 3}, {"label": "One of them has to go", "gone": true, "loyal": -4, "fame": 2}]},
 	# --- at home ---
 	"envoy": {"at": "home", "sect": [-14, 59], "guest": "Envoy", "goal": 3, "title": "A letter with a ribbon", "text": "An envoy of the {sect} bows exactly as low as manners require. {leader} would like to know what kind of neighbours we are.",
 		"options": [{"label": "Pour the good tea", "gain": {"herbs": -3}, "rel": 12}, {"label": "Offer a trade of small gifts", "gain": {"wood": -12, "spirit": 3}, "rel": 4}, {"label": "Ask about the roads", "reveal": 2}]},
@@ -153,6 +230,19 @@ const LIST := {
 		"options": [{"label": "Send a better horse", "gain": {"spirit": -12}, "house": 18}, {"label": "Trust them to answer it", "chance": "loyal", "win": {"house": 20, "loyal": 3}, "fail": {"house": -16}}, {"label": "Answer the {sect} yourself", "rel": -12, "house": 5}]},
 	"peaksplit": {"at": "called", "title": "The knot", "text": "{who} has come in person, in new robes of a colour that is not ours. They have not sat down. {house} would like to be called something else.",
 		"options": [{"label": "Tie the new sash yourself", "partways": 1, "mood": ["We let them go well", 6]}, {"label": "Forbid it", "chance": "loyal", "win": {"house": 30}, "fail": {"partways": -1, "loyal": -3}}, {"label": "Ask for one more year, and send gifts", "gain": {"spirit": -15, "rice": -15}, "house": 34}]},
+	# Those our scouts found (see Renown.look): the gifted can choose, and each of them wants something.
+	"talent_mother": {"at": "called", "ask": true, "title": "Behind the sickroom", "text": "{newcomer} splits wood behind the house, and every log falls open before the axe touches it. Their mother coughs indoors. “I am not going anywhere,” they tell {who}, and split the next one.",
+		"options": [{"label": "Heal their mother first", "gain": {"herbs": -14}, "virtue": 5, "recruit": true}, {"label": "Talk them round", "chance": "talk", "win": {"recruit": true, "mine": ["I talked somebody away from a sickbed", -6]}, "fail": {"virtue": -2}}, {"label": "Leave herbs, and say goodbye", "gain": {"herbs": -5}, "virtue": 6}]},
+	"talent_price": {"at": "called", "ask": true, "title": "Three offers on the table", "text": "Two sects have been here before us. Their gifts are standing on the table, and {newcomer}'s father has put a third stool out for ours. {newcomer} makes the tea boil by looking at it.",
+		"options": [{"label": "Put more on the table", "gain": {"spirit": -14}, "recruit": true}, {"label": "Ask {newcomer} what they want", "chance": "talk", "win": {"recruit": true}, "fail": {"mine": ["Shown the door by somebody's father", -6]}}, {"label": "Drink the tea and go", "insight": 3}]},
+	"talent_duel": {"at": "called", "ask": true, "title": "Only somebody better", "text": "{newcomer} has beaten everybody in three villages and is bored. They throw {who} a stick. “If you win, I carry your bag. If I win, you carry mine.”",
+		"options": [{"label": "Pick up the stick", "chance": "fight", "win": {"recruit": true, "fame": 2}, "fail": {"hurt": 40, "fame": -1}}, {"label": "Offer them a real sword instead", "gain": {"spirit": -8, "ore": -10}, "recruit": true}, {"label": "Carry the bag for a mile", "learn": 5}]},
+	"talent_refused": {"at": "called", "ask": true, "title": "Sent home after three years", "text": "The {sect} kept {newcomer} for three years and then sent them home. Slow, says the letter, and no root worth naming. Every evening they still practise the only form they were taught. {who} has been watching for an hour, and cannot say what is wrong with it. Or right.",
+		"options": [{"label": "Take them along", "recruit": true, "late": true}, {"label": "Show them where the foot goes", "mine": ["Somebody listened", 6], "learn": 3, "virtue": 2}, {"label": "The letter will be right", "mine": ["I keep thinking about that form", -3]}]},
+	"talent_name": {"at": "called", "ask": true, "title": "And who are you?", "text": "{newcomer} has a list of sects, in order of fame, and reads it twice. We are not on it. “How do you spell that?”",
+		"options": [{"label": "Tell them who we are", "chance": "name", "win": {"recruit": true}, "fail": {"mine": ["Not even on the list", -7]}}, {"label": "Pay for a whole year in advance", "gain": {"spirit": -16}, "recruit": true}, {"label": "Write us in at the bottom", "mine": ["We are on the list now", 4]}]},
+	"talent_healer": {"at": "called", "ask": true, "title": "The only healer for miles", "text": "People stand in line in front of {newcomer}'s door, and leave upright. There is no other healer within two days of here. {newcomer} looks at the road over their heads.",
+		"options": [{"label": "Take them, and leave our medicine here", "gain": {"herbs": -16}, "recruit": true, "virtue": 3}, {"label": "Take them, and do not look round", "recruit": true, "virtue": -10}, {"label": "They belong here", "virtue": 5, "fame": 2}]},
 	"poach": {"at": "called", "title": "A letter that was not for you", "text": "The {sect} has written to {who}. Better rice, a private hall, and a master who remembers names.",
 		"options": [{"label": "Match the offer", "gain": {"spirit": -7}, "mine": ["The master fought for me", 8], "loyal1": 16}, {"label": "Tell them what they mean to this place", "chance": "loyal", "win": {"loyal1": 26, "mine": ["The master knew my name after all", 12]}, "fail": {"betray": true}}, {"label": "Let them go with a blessing", "release": true, "rel": 14}]},
 	"callarms": {"at": "called", "guest": "War messenger", "title": "Ash on the messenger's boots", "text": "The {sect} is at war with the {foe}, and asks which side of the road we are standing on.",
@@ -287,7 +377,8 @@ static func sects_for(g: Dictionary, id: String) -> Array:
 
 ## Fills in who and where, then opens the story, or sends a visitor walking in to bring it.
 static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
-	if ids.is_empty(): return
+	# A tale needs somebody at home to happen to.
+	if ids.is_empty() or present(g, e).is_empty(): return
 	# Whatever has been told least comes next, so nothing comes round again while something else is waiting.
 	var least: int = ids.reduce(func(v: int, x: String) -> int: return mini(v, g.told.get(x, 0)), 9999)
 	var fresh_ids := ids.filter(func(x: String) -> bool: return x != g.last_event and g.told.get(x, 0) <= least)
@@ -295,8 +386,8 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	g.last_event = e.id
 	g.told[e.id] = g.told.get(e.id, 0) + 1
 	var t: Dictionary = LIST[e.id]
+	if t.at in ["matter", "due"]: e.k = Karma.scale(g)
 	var party: Array = present(g, e)
-	if party.is_empty(): return
 	if e.has("trip"): party = party.duplicate()
 	party.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.id < b.id)
 	var who: Dictionary = _find(g, e.who) if e.has("who") else Rng.pick(g, party)
@@ -306,7 +397,9 @@ static func begin(g: Dictionary, ids: Array, e: Dictionary) -> void:
 	if not e.has("other"): e.other = rest[0].id if rest else -1
 	if t.has("sect") and not e.get("sect", ""): e.sect = Rng.pick(g, sects_for(g, e.id))
 	if t.options.any(func(o: Dictionary) -> bool: return o.has("recruit")):
-		if not e.has("recruit"): e.recruit = Person.create(g, Vector2(World.center(g)))
+		if not e.has("recruit"):
+			e.recruit = Person.create(g, Vector2(World.center(g)))
+			if t.has("season"): Admission.season(e.recruit, t.season)
 		if Rng.chance(g, t.get("unsure", 0.0)) and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 		if t.options.any(func(o: Dictionary) -> bool: return str(o.get("recruit", "")) == "prodigy") and not e.recruit.traits.has("prodigy"): e.recruit.traits.append("prodigy")
 	if e.get("auto", false): _alone(g, e, who)
@@ -356,6 +449,7 @@ static func _words(g: Dictionary, e: Dictionary, s: String) -> String:
 
 static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 	if o.chance is int: return o.chance
+	if o.chance in ["talk", "fight", "name"]: return Renown.percent(g, o.chance, _find(g, e.who), e.recruit)
 	if o.chance == "party":
 		var s := Region.site(g, e.site).duplicate()
 		if LIST[e.id].at == "road": return clampi(roundi(35 + Region.might(present(g, e)) * 0.7), 10, 94)
@@ -367,11 +461,24 @@ static func percent(g: Dictionary, e: Dictionary, o: Dictionary) -> int:
 	if o.chance == "loyal": return clampi(roundi(d.loyal * 1.1 + 18), 8, 92)
 	return clampi(roundi(50 + (Person.might(_find(g, e.who)) - g.sects[e.sect].power * 0.3) * 1.6) + Elements.odds([_find(g, e.who)], Sects.ALL[e.sect].el, 12), 10, 90)
 
+## The options as they stand for this event: what a matter asks for and gives grows with the sect (see Karma.scale).
+static func options(e: Dictionary) -> Array:
+	var all: Array = LIST[e.id].options
+	return all.map(func(o: Dictionary) -> Dictionary: return _scaled(o, e.k)) if e.has("k") else all
+
+static func _scaled(o: Dictionary, k: float) -> Dictionary:
+	var out := o.duplicate()
+	if out.has("gain"):
+		out.gain = {}
+		for res: String in o.gain: out.gain[res] = roundi(o.gain[res] * k)
+	for part: String in ["win", "fail"]: if out.has(part): out[part] = _scaled(out[part], k)
+	return out
+
 static func view(g: Dictionary) -> Dictionary:
 	var e: Dictionary = g.event
 	var t: Dictionary = LIST[e.id]
 	var opts := []
-	for o: Dictionary in t.options: opts.append([_words(g, e, o.label), effect_text(g, e, o), can(g, e, o)])
+	for o: Dictionary in options(e): opts.append([_words(g, e, o.label), effect_text(g, e, o), can(g, e, o)])
 	# Someone can always walk away, even with empty hands.
 	if not opts.any(func(o: Array) -> bool: return o[2]): opts.append(["Leave it be", "Nothing changes", true])
 	return {"title": _words(g, e, t.title), "text": _words(g, e, t.text), "options": opts}
@@ -427,7 +534,7 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("release"): out.append("they leave as a friend")
 	if o.has("depart"): out.append("%s leaves, and will come back changed" % who)
 	if o.has("reveal"): out.append("learn of %d places" % o.reveal)
-	if o.has("recruit"): out.append("gain a disciple")
+	if o.has("recruit"): out.append("gain a disciple" if not o.has("late") else "gain a disciple with weak roots, and nobody knows what is asleep in them")
 	if o.has("student"): out.append("%s teaches them" % who)
 	if o.has("part"): out.append("a marriage ends")
 	if o.has("raid"): out.append("they attack within a day")
@@ -435,6 +542,13 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("house"): out.append("closeness %+d" % o.house)
 	if o.has("partways"): out.append("they become a sect of their own, %s" % ("and a friend" if o.partways > 0 else "and no friend of ours"))
 	if o.has("lose_day"): out.append("a day's delay")
+	if o.has("fame"): out.append("fame %+d" % o.fame)
+	if o.has("virtue"): out.append("virtue %+d" % o.virtue)
+	if o.has("leap"): out.append("%s gathers all the Qi they can hold" % who)
+	for y: Array in o.get("yoke", []): out.append(Karma.yoke_text(y[0], y[1], y[2]))
+	if o.has("delay"): out.append("the next attack comes %d days %s" % [absi(o.delay), "later" if o.delay > 0 else "sooner"])
+	if o.has("wreck"): out.append("a building is lost")
+	if o.has("gone"): out.append("%s leaves us" % who)
 	if o.has("then"): out.append("something may come of it")
 	return ", ".join(out)
 
@@ -443,10 +557,12 @@ static func choose(g: Dictionary, i: int) -> void:
 	var t: Dictionary = LIST[e.id]
 	var v := view(g)
 	if i < 0 or i >= v.options.size() or not v.options[i][2]: return
-	if i >= t.options.size():
+	if t.at == "matter": g.karma.n += 1
+	var all := options(e)
+	if i >= all.size():
 		g.event = {}
 		return
-	var o: Dictionary = t.options[i]
+	var o: Dictionary = all[i]
 	if not o.has("chance"):
 		g.event = {}
 		_apply(g, e, o)
@@ -521,11 +637,24 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		Saga.leave(g, who, "", "friend" if Rng.chance(g, 0.75) else "foe")
 		Sim.say(g, "%s went down the steps two at a time, and waved from the pass." % who.name, "info")
 		Person.remove(g, who, false)
+	if o.has("fame"): g.fame = maxi(0, g.fame + o.fame)
+	if o.has("virtue"):
+		g.virtue = clampf(g.virtue + o.virtue, -100, 100)
+		if o.virtue >= 5 and who: Renown.thank(g, who, Region.site(g, e.site).name if trip else "", 0.3)
+	if o.has("leap") and who: Cultivation.gain(g, who, Cultivation.need(who))
+	for y: Array in o.get("yoke", []): Karma.yoke(g, y[0], y[1], y[2])
+	if o.has("delay") and not g.raid_warned: g.next_raid = maxi(int(g.time) + Data.DAY, g.next_raid + o.delay * Data.DAY)
+	if o.has("wreck"): Karma.wreck(g)
+	if o.has("gone") and who:
+		Sim.say(g, "%s went down the stair with a bundle, and did not look back." % who.name, "bad")
+		Person.remove(g, who, false)
 	if o.has("reveal"):
 		var n := Region.reveal(g, o.reveal)
 		Sim.say(g, "%d new places marked on the map." % n if n else "Every place they name is already on our map.", "good")
 	if o.has("recruit") and (not trip or Person.everyone(g).size() < Events.beds(g) + 1):
 		var r: Dictionary = e.recruit
+		if str(o.recruit) == "plain": Person.lose(g, r, "prodigy")
+		if not r.has("came"): Renown.mark(r, "tale", {}, LIST[e.id].title)
 		if trip:
 			r.pos = Vector2(World.center(g))
 			here.append(r)
@@ -550,7 +679,7 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		g.next_raid = mini(g.next_raid, g.time + int(0.8 * Data.DAY))
 	if o.has("house") and g.peak: g.peak.bond = clampf(g.peak.bond + o.house, 0, 100)
 	if o.has("partways") and g.peak: Peak.part(g, o.partways > 0)
-	if o.has("then"): g.later.append({"id": o.then[0], "at": g.time + int(o.then[1] * Rng.between(g, 0.8, 1.3) * Data.DAY), "who": e.who})
+	if o.has("then"): g.later.append({"id": o.then[0], "at": g.time + int(o.then[1] * Rng.between(g, 0.8, 1.3) * Data.DAY), "who": e.who, "sect": e.get("sect", "")})
 	if o.has("lose_day") and trip:
 		if Roam.here(g): g.time += o.lose_day * Data.DAY
 		else: trip.at += o.lose_day * Data.DAY

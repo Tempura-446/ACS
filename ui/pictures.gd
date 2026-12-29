@@ -12,6 +12,10 @@ static var _kept := {}
 static func slots() -> Dictionary:
 	var out := {}
 	for n: String in Art.cells(): out["sprites/" + n] = Art.CELL
+	for n: String in Woods.cells(): out["woods/" + n] = Woods.CELL
+	for n: String in Giants.LIST:
+		for x: String in ["", "-snow"]: out["trees/" + n + x] = Woods.GREAT
+		out["trees/%s-ground" % n] = Woods.CARPET
 	for style in 6: for i in FACES: out["people/hair%d-%d" % [style, i + 1]] = Vector2i(128, 160)
 	for n: String in RelicArt.GLOW:
 		if n in RelicArt.FORMS.values(): for step in Relics.GROW.size() + 1: out["relics/%s-%d" % [n, step]] = Vector2i(112, 112)
@@ -60,6 +64,8 @@ static func slots() -> Dictionary:
 	for n: String in Heaven.WAYS.keys() + range(1, 10).map(func(i: int) -> String: return str(i)): out["heavens/" + n] = Vector2i(80, 80)
 	for n: String in Four.LIST.keys() + ["qilin"]: out["guards/" + n] = Vector2i(388, 236)
 	for n: String in Fabao.THINGS: out["things/" + n] = Vector2i(64, 64)
+	for n: String in Stars.SIGNS: out["sky/" + n] = Vector2i(64, 64)
+	out["sky/chart"] = Vector2i(388, 250)
 	for n: String in RoamView.SPRITE.keys() + ["chest"]: out["finds/" + n] = Vector2i(96, 128)
 	for i in 9: out["cores/%d" % (i + 1)] = Vector2i(96, 96)
 	out["body/figure"] = Vector2i(140, 240)

@@ -138,6 +138,8 @@ static func find_bridges(game: Dictionary) -> Dictionary:
 				var east_ok := World.at(game, x + 1, y) == World.GRASS
 				if west_ok and east_ok:
 					out[p] = "ew"
+	if game.get("lake", {}) and Precinct.home(game):
+		for p: Vector2i in game.lake.deck: if World.at(game, p.x, p.y) == World.GRASS and not blocked.has(p): out[p] = "bend"
 	return out
 
 func _init() -> void:
@@ -203,6 +205,8 @@ func show_game(game: Dictionary) -> void:
 	_built = {}
 	for f: Node in _trees.values(): f.queue_free()
 	_trees = {}
+	for q: Dictionary in _falls: q.f.queue_free()
+	_falls = []
 	_tree_n = -1
 	_near = {}
 	_open = {}
@@ -241,6 +245,11 @@ func _grounds() -> void:
 	var sig := "%d %d %s" % [g.edit_n, g.rooms.size(), g.rooms.map(func(r: Dictionary) -> bool: return r.done)]
 	if sig == _grounds_sig: return
 	_grounds_sig = sig
+	Art.high = g.get("high", PackedByteArray())
+	Art.across = g.w
+	Art.ramps = {}
+	for p: Vector2i in g.get("stairs", {}): Art.ramps[p] = Slope.down(g, p)
+	_heights()
 	_bridges = find_bridges(g)
 	lush.resize(g.w * g.h)
 	lush.fill(0.0)
@@ -274,6 +283,17 @@ func _grounds() -> void:
 	_regrow()
 	tiles.queue_redraw()
 
+## Tells the ground how high each tile is, and where there are stairs.
+func _heights() -> void:
+	var mat := ground.material as ShaderMaterial
+	mat.set_shader_parameter("tallest", 0 if Art.high.is_empty() else int(Array(Art.high).max()))
+	if Art.high.is_empty(): return
+	var b := PackedByteArray()
+	b.resize(Art.high.size() * 2)
+	for i in Art.high.size(): b[i * 2] = Art.high[i]
+	for p: Vector2i in Art.ramps: b[(p.y * Art.across + p.x) * 2 + 1] = [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP].find(Art.ramps[p]) + 1
+	mat.set_shader_parameter("heights", ImageTexture.create_from_image(Image.create_from_data(Art.across, Art.high.size() / Art.across, false, Image.FORMAT_RG8, b)))
+
 var _base := PackedByteArray()
 var _base_of := PackedByteArray()
 
@@ -296,12 +316,21 @@ func _regrow() -> void:
 	_busy = {}
 	for n: Dictionary in g.nodes: _busy[Vector2i(n.x, n.y)] = true
 	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
+	_under = {}
+	for n: Dictionary in g.nodes: if n.kind == "tree": for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: _under[Vector2i(n.x, n.y) + d] = true
+	for t: Dictionary in Giants.of(g): for y in range(t.y - 1, t.y + 2): for x in range(t.x - 1, t.x + 2): _busy[Vector2i(x, y)] = true
 	for p: Vector2i in _bridges: _busy[p] = true
 	for r: Dictionary in g.rooms:
 		var rect := World.room_rect(r)
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x): _busy[Vector2i(x, y)] = true
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var s := Precinct.inner(c)
+			for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): _busy[Vector2i(x, y)] = true
 var _busy := {}
+var _under := {}  ## tiles beside a tree
+var _tints := {}  ## wall tiles that belong to a court, in its colour
 
 func _draw_growth(on: Node2D) -> void:
 	if g.is_empty() or lush.size() != g.w * g.h: return
@@ -309,31 +338,41 @@ func _draw_growth(on: Node2D) -> void:
 	for y in range(area.position.y, area.end.y): for x in range(area.position.x, area.end.x):
 		var i: int = y * g.w + x
 		var p := Vector2i(x, y)
-		if g.terrain[i] != World.GRASS or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
-		var h := hash(p)
+		if g.terrain[i] == World.ROCK or _busy.has(p) or g.floors.has(p) or g.walls.has(p): continue
+		var h := absi(hash(p))
 		var at := Art.iso(Vector2(p) + Vector2(0.3 + (h % 41) / 100.0, 0.3 + (h / 41 % 41) / 100.0)).round()
-		if lush[i] > 0.42:
-			if h % 10 < 4: Art.sprite(on, "reed", at)
-		elif h % 100 < 58:
-			Art.sprite(on, ["tuft0", "tuft1", "tuft2", "tuft3", "tuft0", "tuft1", "bush0", "bush1", "tuft3", "bush2"][h / 100 % 10], at)
-			if h / 1000 % 3 == 0: Art.sprite(on, "tuft1", at + Vector2(15, 6))
+		if g.terrain[i] == World.WATER:
+			var pads := Woods.lotus(g, x, y, h, _season_sig) if not Upper.here(g) else ""
+			if pads: Woods.draw(on, pads, at)
+		elif lush[i] <= 0.3: for what: String in Woods.floor_of(g, x, y, h, _under.has(p), _season_sig): Woods.draw(on, what, at)
 
 func _draw_tiles() -> void:
 	if g.is_empty(): return
+	for t: Dictionary in Giants.of(g): Woods.carpet(tiles, t.k, Art.iso(Vector2(t.x + 0.5, t.y + 0.5)))
 	for p: Vector2i in _bridges:
 		if g.floors.has(p): continue
 		Art.sprite(tiles, "bridge_deck", Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
 		var o := Vector2(p)
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if World.at(g, p.x + e[0].x, p.y + e[0].y) == World.WATER:
-				tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("4d3624"), 2.4)
-	for p: Vector2i in g.floors: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+				tiles.draw_line(Art.on_level(o + e[1], Art.stands(p)), Art.on_level(o + e[2], Art.stands(p)), Color("4d3624"), 2.4)
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var s := Precinct.inner(c)
+			for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x):
+				if World.at(g, x, y) == World.GRASS and not g.floors.has(Vector2i(x, y)): PrecinctArt.ground(tiles, c.kind, Vector2i(x, y))
+	var ways: Dictionary = Roads.of(g).get("trail", {}).merged(g.floors)
+	for p: Vector2i in Roads.of(g).get("trail", {}): if not g.floors.has(p): RoadArt.trail(tiles, p, ways)
 	for p: Vector2i in g.floors:
+		if g.floors[p] == "gravel": RoadArt.gravel(tiles, p, ways)
+		else: Art.sprite(tiles, "fl_" + g.floors[p], Art.iso(Vector2(p) + Vector2(0.5, 0.5)))
+	for p: Vector2i in g.floors:
+		if g.floors[p] == "gravel": continue
 		# a kerb where the paving meets something else
 		var o := Vector2(p)
 		for e: Array in [[Vector2i.LEFT, Vector2(0, 0), Vector2(0, 1)], [Vector2i.RIGHT, Vector2(1, 0), Vector2(1, 1)], [Vector2i.UP, Vector2(0, 0), Vector2(1, 0)], [Vector2i.DOWN, Vector2(0, 1), Vector2(1, 1)]]:
 			if g.floors.get(p + e[0], "") == g.floors[p]: continue
-			tiles.draw_line(Art.iso(o + e[1]), Art.iso(o + e[2]), Color("d9a94e") if g.floors[p] == "carpet" else Color("2a1c18"), 2)
+			tiles.draw_line(Art.on_level(o + e[1], Art.stands(p)), Art.on_level(o + e[2], Art.stands(p)), Color("d9a94e") if g.floors[p] == "carpet" else Color("2a1c18"), 2)
 
 func _joins(p: Vector2i) -> int:
 	return int(g.walls.has(p + Vector2i.UP)) + int(g.walls.has(p + Vector2i.LEFT)) * 2 + int(g.walls.has(p + Vector2i.DOWN)) * 4 + int(g.walls.has(p + Vector2i.RIGHT)) * 8
@@ -346,6 +385,7 @@ func _fig(id: String, layer: Node2D, fn: Callable) -> Figure:
 	return figs[id]
 
 var _floor_of := {}  ## tile to the room that covers it
+var _worn := {}  ## number to how they look now
 var _inside := {}  ## rooms with somebody in them
 
 func refresh(dt: float, moving: bool) -> void:
@@ -371,6 +411,19 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, w.kind))
 		f.position = Art.iso(Vector2(w.x + 0.5, w.y + 0.5)) + Vector2(0, 4)
 		f.show_as(w.kind)
+	for i: int in (Giants.of(g).size() if full else 0):
+		var t: Dictionary = Giants.of(g)[i]
+		var id := "o_giant%d" % i
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: Woods.great(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(t.x + 0.5, t.y + 0.5)) + Vector2(0, 6)
+		f.show_as([t.k, _season_sig])
+	for i: int in (g.life.stalls.size() if full and not Roam.here(g) and g.has("life") else 0):
+		var id := "stall%d" % i
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: StallArt.draw(ci, i))
+		f.position = Art.iso(Vector2(g.life.stalls[i].pos) + Vector2(0.5, 1.4)) + Vector2(0, 4)
+		f.show_as("stall")
 	roam.things(seen)
 	roam.hands(seen, dt, moving)
 	if full:
@@ -382,6 +435,10 @@ func refresh(dt: float, moving: bool) -> void:
 		for p: Vector2i in _bridges:
 			if g.floors.has(p): continue
 			var orient: String = _bridges[p]
+			if orient == "bend":
+				# a lantern at every other turn is enough
+				if (p.x * 3 + p.y) % 5: continue
+				orient = "ns" if World.at(g, p.x - 1, p.y) == World.WATER else "ew"
 			var sides: Array = [Vector2i.LEFT, Vector2i.RIGHT] if orient == "ns" else [Vector2i.UP, Vector2i.DOWN]
 			for s_i in sides.size():
 				var dir: Vector2i = sides[s_i]
@@ -393,12 +450,16 @@ func refresh(dt: float, moving: bool) -> void:
 				var edge_off := Vector2(dir) * 0.42
 				pf.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5) + edge_off) + Vector2(0, 2)
 				pf.show_as("bridge_post")
+	if full:
+		_tints = {}
+		if Precinct.home(g): for c: Dictionary in g.courts: for p: Vector2i in Precinct.ring(Precinct.rect(c)): _tints[p] = PrecinctArt.TINT[c.kind]
 	for p: Vector2i in (g.walls if full else {}):
 		var id := "w%d_%d" % [p.x, p.y]
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 		f.position = Art.iso(Vector2(p) + Vector2(0.5, 0.5))
 		f.show_as("wall%d" % _joins(p))
+		f.modulate = _tints.get(p, Color.WHITE)
 	var season_now := RoamView.season(g)
 	var season_changed := season_now != _season_sig
 	if season_changed:
@@ -412,6 +473,7 @@ func refresh(dt: float, moving: bool) -> void:
 			var rect := World.room_rect(r)
 			for y in range(rect.position.y, rect.end.y): for x in range(rect.position.x, rect.end.x): _floor_of[Vector2i(x, y)] = r.id
 	_inside = {}
+	_look_ahead()
 	for d: Dictionary in g.disciples:
 		var at: int = _floor_of.get(Vector2i((d.pos + Vector2(0.5, 0.5)).floor()), -1)
 		if at >= 0: _inside[at] = true
@@ -421,24 +483,75 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, floor_layer, func(ci: Figure) -> void: ci.draw_texture(Studio.me.inside(r), -Studio.room_origin(r)))
 		f.position = Art.iso(Vector2(r.x, r.y))
 		f.show_as([r.done, snappedf(r.growth, 0.2), Works.grade(r), r.has("spec"), Studio.way if r.type == "great" else ""])
+		f.modulate.a = 0.22 if _going.has(r.id) else 1.0
 		if r.done: _raise(r, seen, dt, full)
+	_flock(seen, dt, moving)
 	for d: Dictionary in g.disciples:
 		var id := "d%d" % d.id
 		seen[id] = true
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
+			if ci.key.size() > 2 and ci.key[2] == -2: return  # inside the cabin on a beast's back
 			Art.sprite(ci, "shadow")
+			if ci.key.size() > 2 and ci.key[2] >= 0:
+				# On the sword 御剑: the shadow stays below, the blade hums and everything behind it streams.
+				var t: float = ci.key[2] / 8.0
+				var up := Vector2(0, -20 - sin(t * TAU) * 1.6)
+				TravelArt.streaks(ci, up, 1.0, t, 1.5)
+				TravelArt.blade(ci, up + Vector2(2, 1), 1.0, 0.08, 23.0)
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72) + up)
+				return
+			if ci.key.size() > 6:
+				var away: bool = ci.key[1].begins_with("back")
+				if not away: WorkArt.burden(ci, ci.key[5], ci.key[6], false)
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				WorkArt.burden(ci, ci.key[5], ci.key[6], true)
+				return
+			if ci.key.size() > 3:
+				# At work 劳作: the body goes along with the tool.
+				var u: float = ci.key[3] / float(WorkArt.FRAMES)
+				ci.draw_set_transform_matrix(WorkArt.body(ci.key[4], u))
+				ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+				WorkArt.draw(ci, ci.key[4], u, ci.key[5])
+				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+				return
 			ci.draw_texture(Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
-		var lying: bool = d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty())
+		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
+		if lying and not d.downed: _asleep(d, f, seen)
 		var pose := _pose(d)
 		if pose == "stand":
 			if walking: pose = "walk%d" % (int(f.bob) % 2)
 			if f.away and not lying: pose = "back_" + pose
-		f.show_as([Studio.look_key(d), pose])
+		var carry := Haul.seen(d) if not lying and not d.has("cart") else ""
+		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
+		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
+		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
+		elif Relay.waiting(d): f.show_as([_worn[d.id], "stand"])
+		elif walking and Travel.aloft(d): f.show_as([_worn[d.id], "back_stand" if f.away else "stand", (Time.get_ticks_msec() / 125 + int(d.id)) % 8])
+		else:
+			var act := WorkArt.act(g, d)
+			if act and act != "sleep":
+				_face_work(d, f)
+				f.show_as([_worn[d.id], pose, -1, WorkArt.frame(act, d.id, Time.get_ticks_msec() if moving else 0), act, Look.EL.get(Elements.own(d), Color("8fd3b8"))])
+			elif carry: f.show_as([_worn[d.id], pose, -1, 0, "carry", carry, mini(3, d.loads)])
+			else: f.show_as([_worn[d.id], pose])
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard": _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
+	if Precinct.home(g):
+		for c: Dictionary in g.courts:
+			var id := "court%d" % c.id
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: PrecinctArt.gate(ci, ci.key[0], ci.key[1], ci.key[2]))
+			f.position = Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5))
+			f.show_as([c.kind, c.grade, Precinct.facing(c).x == 0])
+	var gate: Dictionary = Roads.of(g).get("gate", {})
+	if gate:
+		seen["gate"] = true
+		var f := _fig("gate", actors, func(ci: Figure) -> void: RoadArt.gate(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(gate.x + 0.5, gate.y + 0.5))
+		f.show_as([gate.grade, g.sect])
 	for x: Dictionary in g.get("flags", []):
 		var id := "f%d" % x.id
 		seen[id] = true
@@ -454,6 +567,22 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: AegisView.pillar(ci, ci.key[0], ci.key[1]))
 		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
 		f.show_as([x.down, g.aegis.up])
+	for x: Dictionary in (g.goods.heaps if g.has("goods") and Precinct.home(g) else []):
+		var id := "h%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: GoodsArt.heap(ci, ci.key[0], ci.key[1]))
+		f.position = Art.iso(Vector2(x.x + 0.5, x.y + 0.5))
+		f.show_as([Haul.seen({"load": x.res}), clampi(Goods.units(x.res) / 25, 0, 3)])
+	for d: Dictionary in g.disciples:
+		if not d.has("cart") or not figs.has("d%d" % d.id): continue
+		var id := "ox%d" % d.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: GoodsArt.cart(ci, ci.key[0], ci.key[1], ci.key[2] / 6.0))
+		var who: Figure = figs["d%d" % d.id]
+		var way := Vector2.RIGHT
+		if d.task.get("path", []): way = Art.iso(Vector2(d.task.path[0])) - Art.iso(d.pos)
+		f.position = who.position + Vector2(-46 if way.x >= 0 else 46, 3)
+		f.show_as([Haul.seen(d), 1.0 if way.x >= 0 else -1.0, (Time.get_ticks_msec() / 90) % 600 if moving and d.task.get("path", []) else 0])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
 	for u: Dictionary in g.guests:
 		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person
@@ -462,7 +591,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			Art.sprite(ci, "shadow")
-			ci.draw_texture(Studio.me.picture(u.person, ci.key), Vector2(-48, -72)))
+			ci.draw_texture(Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
 		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		f.show_as("back_" + pose if f.away and pose != "fight" else pose)
@@ -473,7 +602,7 @@ func refresh(dt: float, moving: bool) -> void:
 			var fresh := not figs.has(id)
 			var f := _fig(id, actors, func(ci: Figure) -> void:
 				Art.sprite(ci, "shadow")
-				ci.draw_texture(Studio.me.picture(p.person, ci.key), Vector2(-48, -72)))
+				ci.draw_texture(Studio.me.picture(Studio.outsider(p.person), ci.key), Vector2(-48, -72)))
 			_place(f, p.pos, dt, fresh, false, false)
 			f.show_as("stand")
 	for e: Dictionary in g.enemies:
@@ -488,6 +617,7 @@ func refresh(dt: float, moving: bool) -> void:
 			f.scale = Vector2.ONE * e.size
 			f.modulate = Color(0.62, 0.8, 1.15)
 		if Roam.here(g) and not e.human: f.scale = Vector2.ONE * e.get("size", 1.0)
+		if e.get("sky", false): f.modulate = Color(0.82, 0.95, 1.22)
 		if Realm.fighting(g) and not e.human:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
@@ -519,6 +649,7 @@ func refresh(dt: float, moving: bool) -> void:
 	if sw_sum > 0.001: _season_w /= sw_sum
 	var gm := ground.material as ShaderMaterial
 	gm.set_shader_parameter("sight", sight)
+	gm.set_shader_parameter("cloudy", float(Upper.here(g)))
 	gm.set_shader_parameter("season_w", _season_w)
 	_gloom = move_toward(_gloom, float(not g.trib.is_empty()), dt * 1.5)
 	if g.trib and not g.trib.result:
@@ -689,6 +820,7 @@ func _forest(dt: float, force_all := false) -> void:
 			_tree_i = (_tree_i + 1) % _shown.size()
 			_tree(_shown[_tree_i])
 	_part(dt)
+	_falling(dt)
 
 ## Trees grow thin while someone stands behind them, as roofs do.
 func _part(dt: float) -> void:
@@ -701,6 +833,17 @@ func _part(dt: float) -> void:
 				if n and n.regrow <= g.time and _trees.has(n.id):
 					hide[n.id] = true
 					if not _shy.has(n.id): _shy[n.id] = 0.0
+	# The crown of a great tree hides a whole courtyard: it thins for whoever is being watched, and while something is being built.
+	for i: int in Giants.of(g).size():
+		var f: Figure = figs.get("o_giant%d" % i)
+		if f == null: continue
+		var want := 1.0
+		for list: Array in [g.disciples, g.enemies]:
+			for d: Dictionary in list:
+				var off := Art.iso(d.pos + Vector2(0.5, 0.5)) - f.position
+				if absf(off.x) < 165 and off.y < -34 and off.y > -300: want = minf(want, 0.35 if d.get("id", -1) == selected or g.enemies else 0.72)
+		if ghost: want = minf(want, 0.35)
+		f.modulate.a = move_toward(f.modulate.a, want, dt * 2)
 	for id: int in _shy.keys():
 		_shy[id] = move_toward(_shy[id], float(hide.has(id)), dt * 4)
 		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
@@ -709,13 +852,13 @@ func _part(dt: float) -> void:
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)
 	if f == null:
-		# Bamboo grows on the south eastern slope at home. Out there it has a valley of its own.
-		var pos := Vector2i(n.x, n.y) + (Vector2i(60, 40) if Roam.here(g) and Roam.biome(g) == "bamboo" else Vector2i.ZERO)
-		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], ci.key[1], pos, ci.key[2]))
+		var wood := Woods.kind(g, n.x, n.y, Roam.biome(g) if Roam.here(g) else "") if n.kind == "tree" else ""
+		f = Figure.make(func(ci: Figure) -> void: Art.node(ci, n.kind, n.id, ci.key[0], wood, ci.key[1]))
 		f.position = Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) + Vector2(0, 3)
 		actors.add_child(f)
 		_trees[n.id] = f
-	f.show_as([n.regrow <= g.time, lush[n.y * g.w + n.x] > 0.42, _season_sig])
+	f.visible = n.regrow != Precinct.NEVER
+	f.show_as([n.regrow <= g.time, _season_sig])
 
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
@@ -727,14 +870,15 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	var h: int = Data.ROOMS[r.type].h
 	var tower: bool = r.type == "tower"
 	var area := Rect2(World.room_rect(r))
-	var busy: bool = not tower and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
+	var going := _going.has(r.id)
+	var busy: bool = not tower and not going and (r.id == selected or _inside.has(r.id) or r.type == "cell" and g.cell.any(func(p: Dictionary) -> bool: return area.has_point(p.pos + Vector2(0.5, 0.5))))
 	var open := move_toward(_open.get(r.id, 1.0 if busy else 0.0), 1.0 if busy else 0.0, dt * 4)
 	_open[r.id] = open
 	var hiding := _anyone_behind(area)
 	var veil := move_toward(_veil.get(r.id, float(hiding)), float(hiding), dt * 4)
 	_veil[r.id] = veil
 	# A building is many pieces, and most of the time nothing about them changes.
-	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil]
+	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil, going]
 	if not full and _built.get(r.id, []) == sig: return
 	_built[r.id] = sig
 	var corner := Vector2(r.x, r.y)
@@ -754,7 +898,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 		f.position = Art.iso(corner + foot) + Vector2(0, 1)
 		f.show_as([r.mat, Works.grade(r), Essence.element(r), r.has("spec"), Studio.way if r.type == "great" else ""])
 		f.visible = open < 1
-		f.modulate.a = (1 - open) * lerpf(1.0, 0.32, veil)
+		f.modulate.a = (1 - open) * (0.12 if going else lerpf(1.0, 0.32, veil))
 	if tower: return
 	for i in w + h:
 		for front in 2:
@@ -781,9 +925,51 @@ func _anyone_behind(area: Rect2) -> bool:
 
 func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
 
+const POSES := {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}
+
+## Whoever works on something looks at it.
+func _face_work(d: Dictionary, f: Figure) -> void:
+	var at := Vector2.INF
+	if d.task.has("node"):
+		var n := Crowd.node(g, d.task.node)
+		if n: at = Vector2(n.x, n.y)
+		# The tree shudders under the blow.
+		if n and n.kind == "tree" and _trees.has(n.id): _trees[n.id].rotation = 0.035 * sin(Time.get_ticks_msec() / 28.0) if f.key != null and f.key.size() > 3 and f.key[3] in [6, 7] else 0.0
+	elif d.task.get("with", -1) >= 0:
+		var o := Person.find(g, d.task.with)
+		if o: at = o.pos
+	if at == Vector2.INF: return
+	var x := Art.iso(at).x - Art.iso(d.pos).x
+	if absf(x) > 1.0: f.scale.x = signf(x)
+
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"
-	return {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}.get(d.task.kind, "stand")
+	return POSES.get(d.task.kind, "stand")
+
+## In a bed under a blanket, head on the pillow. Without a bed: on a straw mat.
+func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:
+	var r := Brain.room(g, d.task.room) if d.task.get("bed", -1) >= 0 else {}
+	var wide := 22.0
+	var foot := Art.iso(d.pos + Vector2(0.5, 1.1))
+	if r:
+		var b := Beds.place(r.type, Works.seats(r), d.task.bed)
+		wide = b.size.x - 1
+		foot = Art.iso(Vector2(r.x, r.y)) + House.p3(b.get_center().x, b.end.y - 1, 8)
+	f.position = foot + House.p3(0, -4, 0)
+	f.scale.x = 1.0
+	f.rotation = deg_to_rad(63)
+	f.modulate = Color.WHITE
+	var id := "z%d" % d.id
+	seen[id] = true
+	var over := _fig(id, actors, func(ci: Figure) -> void: House.quilt(ci, ci.key[0], ci.key[1]))
+	over.position = foot + Vector2(0, 0.2)
+	over.show_as([wide, int(d.task.get("bed", 0)) % 3 == 0])
+	if r: return
+	id = "y%d" % d.id
+	seen[id] = true
+	var mat := _fig(id, floor_layer, func(ci: Figure) -> void: House.mat(ci))
+	mat.position = foot
+	mat.show_as([0])
 
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
@@ -797,6 +983,7 @@ func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying
 	f.modulate = Color(1, 1, 1, 0.9) if lying else Color.WHITE
 
 func night() -> float:
+	if paper and paper.on: return 0.0  # one draws by daylight
 	var h := Brain.hour(g)
 	return clampf(1.0 - smoothstep(4.5, 7.0, h) + smoothstep(18.5, 21.5, h), 0, 1)
 
@@ -809,12 +996,86 @@ func sky() -> Color:
 	var gold := maxf(0, 1 - absf(h - 18.3) / 1.6) + maxf(0, 1 - absf(h - 6.3) / 1.3)
 	c = c.lerp(Color(1.0, 0.82, 0.66), gold * 0.6)
 	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
-	if Cultivation.season(g)[0] == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
+	if RoamView.season(g) == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
 	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
 	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
 
+## The flying beasts of the relay stations 驿站. Whoever rides sits in the cabin on their back.
+const PERCH := {"crane": [34.0, 74.0], "roc": [66.0, 112.0]}  ## half their length, how high they fly
+
+func _flock(seen: Dictionary, dt: float, moving: bool) -> void:
+	if not g.has("relay") or not Roads.home(g): return
+	var per := {}
+	for b: Dictionary in g.relay.beasts:
+		if b.trip >= 0: continue
+		var id := "rb%d" % b.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var up: bool = b.to != Relay.HERE
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			var long: float = PERCH[ci.key[0]][0]
+			var high: float = ci.key[2]
+			Art.oval(ci, Vector2(0, 2), Vector2(long * 0.7, long * 0.24), Color(0, 0, 0, 0.26 if high < 1 else 0.16))
+			var flap := sin(ci.key[1] / 10.0 * TAU)
+			TravelArt.bird(ci, ci.key[0], Vector2(0, -20.0 * long / 30.0 - high), 1.0, flap, long, high < 1))
+		var wing := _fig(id + "w", actors, func(ci: Figure) -> void:
+			if ci.key[2] >= 1: TravelArt.near_wing(ci, ci.key[0], Vector2(0, -20.0 * PERCH[ci.key[0]][0] / 30.0 - ci.key[2]), 1.0, sin(ci.key[1] / 10.0 * TAU), PERCH[ci.key[0]][0]))
+		seen[id + "w"] = true
+		# Those that stand at the same station keep out of each other's way.
+		var n: int = per.get(b.at, 0) if not up else 0
+		if not up: per[b.at] = n + 1
+		var spot: Vector2 = b.pos + (Vector2.ZERO if up else Vector2(n % 3 - 1, 0.4 * (n % 2)))
+		_place(f, spot, dt, fresh, false, false)
+		# Up quickly at the start, down again before the end.
+		var high: float = PERCH[b.kind][1] * smoothstep(0.0, 5.0, minf(b.pos.distance_to(b.goal), b.pos.distance_to(b.get("from", b.pos)))) if up else 0.0
+		wing.position = f.position + Vector2(0, 0.6)
+		wing.scale.x = f.scale.x
+		var ms := Time.get_ticks_msec() if moving else 0
+		var key := [b.kind, (int(ms / (90.0 if b.kind == "roc" else 60.0)) + int(b.id)) % 10 if high >= 1 else 0, snappedf(high, 2.0)]
+		f.show_as(key)
+		wing.show_as(key)
+
+## A tree that falls away from the axe, or a boulder that comes apart. The stump is there at once; this lies over it for a moment.
+var _falls := []
+
+func _fell(x: Dictionary) -> void:
+	var at := Art.iso(x.pos + Vector2(0.5, 0.5)) + Vector2(0, 3)
+	if _falls.size() >= 8 or not _trees.has(x.node): return
+	var f := Node2D.new()
+	f.position = at
+	if x.what == "tree":
+		var kind := [x.node, Woods.kind(g, int(x.pos.x), int(x.pos.y), Roam.biome(g) if Roam.here(g) else ""), _season_sig]
+		f.draw.connect(func() -> void: Art.node(f, "tree", kind[0], true, kind[1], kind[2]))
+	else: f.draw.connect(func() -> void: WorkArt.shards(f, x.what, f.get_meta("u", 0.0)))
+	actors.add_child(f)
+	_falls.append({"f": f, "t": 0.0, "side": 1.0 if at.x >= Art.iso(x.from + Vector2(0.5, 0.5)).x else -1.0, "tree": x.what == "tree"})
+
+func _falling(dt: float) -> void:
+	for q: Dictionary in _falls.duplicate():
+		q.t += dt
+		var f: Node2D = q.f
+		if q.tree:
+			# Slow at first, and then all at once, with a little bounce.
+			var u := minf(1.0, q.t / 1.1)
+			f.rotation = q.side * deg_to_rad(84) * (pow(u, 3.0) - (0.05 * sin((q.t - 1.1) * 22) * exp(-(q.t - 1.1) * 7) if q.t > 1.1 else 0.0))
+			if q.t >= 1.1 and not q.has("hit"):
+				q.hit = true
+				var dust := Node2D.new()
+				dust.position = f.position
+				dust.draw.connect(func() -> void: WorkArt.dust(dust, q.side, dust.get_meta("u", 0.0)))
+				actors.add_child(dust)
+				_falls.append({"f": dust, "t": 0.0, "tree": false})
+			f.modulate.a = 1.0 - smoothstep(1.5, 2.3, q.t)
+		else:
+			f.set_meta("u", minf(1.0, q.t / 0.9))
+			f.queue_redraw()
+		if q.t > (2.3 if q.tree else 0.95):
+			f.queue_free()
+			_falls.erase(q)
+
 func _effect(x: Dictionary) -> void:
 	match x.kind:
+		"fell": _fell(x)
 		"say":
 			if voice == null or not voice.takes(x): speak(x.who, x.text)
 		"raid": raid_at.emit(Art.iso(x.pos + Vector2(0.5, 0.5)))
@@ -831,6 +1092,12 @@ func _effect(x: Dictionary) -> void:
 			burst("ascend", x.pos)
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Four.LIST[x.k].han, "color": Look.EL[Four.LIST[x.k].el].lightened(0.4), "age": -1.0, "size": 34})
 			_rings.append({"pos": _mid(x.pos), "color": Look.EL[Four.LIST[x.k].el], "age": 0.0, "wide": 150.0})
+		"warden", "grand":
+			var el: String = Wardens.LIST[x.k].el if x.kind == "warden" else x.el
+			sound.emit("aegis_strike" if x.kind == "warden" else "gong")
+			burst("ascend", x.pos)
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": Wardens.LIST[x.k].han if x.kind == "warden" else x.text, "color": Look.EL[el].lightened(0.4), "age": -1.0, "size": 34})
+			_rings.append({"pos": _mid(x.pos), "color": Look.EL[el], "age": 0.0, "wide": 150.0 if x.kind == "warden" else 420.0})
 		"dawn": burst("dawn", x.pos, Look.EL[x.el].lightened(0.35))
 		"art":
 			var col: Color = Look.EL[x.el].lightened(0.25)
@@ -921,7 +1188,7 @@ func _draw_glow() -> void:
 			glow.draw_texture_rect(_glow_tex, Rect2(p - Vector2(s, s) / 2, Vector2(s, s)), false, Painter.robe(d).lightened(0.35))
 
 	if k > 0.22 and is_inside_tree():
-		var season: String = Cultivation.season(g)[0]
+		var season := RoamView.season(g)
 		if season != "Winter":
 			var vp := get_viewport()
 			if vp != null:
@@ -951,6 +1218,14 @@ func _draw_ambient() -> void:
 			var p := base + Vector2(sin(u * TAU + i * 2.1) * 10.0, -14.0 - u * 44.0)
 			var a := sin(u * PI) * 0.65
 			ambient.draw_circle(p, 2.2 - u * 0.8, Color(0.76, 0.96, 0.88, a))
+	for w: Dictionary in Giants.of(g):
+		if not Woods.FALL.has(w.k) or not _near.has(Vector2i(w.x / CHUNK, w.y / CHUNK)): continue
+		var root := Art.iso(Vector2(w.x + 0.5, w.y + 0.5))
+		for i in 16:
+			var h := absi(hash([w.x, i]))
+			var u := fposmod(t * (0.05 + h % 40 / 1000.0) + h % 997 / 997.0, 1.0)
+			var at := root + Vector2(h % 311 - 155 + u * 46 + sin(u * 17 + i) * 9, -210 + h / 311 % 90 + u * (225 - h / 311 % 90))
+			ambient.draw_rect(Rect2(at.round(), Vector2(3, 2) if i % 3 else Vector2(2, 3)), Color(Woods.FALL[w.k][i % 2], minf(1, (1 - u) * 5) * minf(1, u * 8)))
 	var shown_c := 0
 	for n: Dictionary in _crystals:
 		if n.regrow > g.time: continue
@@ -967,7 +1242,7 @@ func _draw_ambient() -> void:
 	if view.x <= 0.0 or view.y <= 0.0: return
 	var inv := vp.get_canvas_transform().affine_inverse()
 	ambient.draw_set_transform_matrix(inv)
-	var season: String = Cultivation.season(g)[0]
+	var season := RoamView.season(g)
 	var sky_now := Sim.weather(g)
 	if sky_now == "clear" and (season == "Spring" or season == "Autumn"):
 		var count := 26
@@ -1049,8 +1324,46 @@ func _banner(at: Vector2) -> void:
 	over.draw_colored_polygon(cloth, Look.CINNABAR)
 	over.draw_polyline(cloth, Look.INK, 1.2, true)
 
+var paper: DraftPage  ## the drawing board, when it is out
+var _going := {}  ## the buildings that move away on the drawing: they are only a shadow while one draws
+var _going_of := -1
+
+func _look_ahead() -> void:
+	var now: int = Draft._rev if paper != null and paper.on and g.has("draft") else -1
+	if now == _going_of: return
+	_going_of = now
+	_going = {}
+	if now >= 0: for it: Dictionary in Draft.items(g): if it.k == "move": _going[it.room] = true
+
+## The drawing on the ground: while one draws, and faintly while the builders follow it.
+func _draw_paper() -> void:
+	if not g.has("draft") or War.on(g) or Roam.here(g): return
+	var drawing: bool = paper != null and paper.on
+	if not drawing and not g.draft.on: return
+	if drawing:
+		var dust := paper.dust()
+		for p: Vector2i in dust: over.draw_colored_polygon(_diamond(Vector2(p), Vector2.ONE).slice(0, 4), dust[p])
+	var list := Draft.items(g)
+	var held: int = ghost.get("plan", -1)
+	for k: String in ["court", "way", "move", "room"]:
+		for i: int in list.size():
+			var it: Dictionary = list[i]
+			if it.k != k or it.id == held: continue
+			var mine: bool = drawing and paper.chosen == it.id
+			match k:
+				"court": DraftArt.court(over, it, mine)
+				"way": DraftArt.way(over, it, mine)
+				_:
+					if k == "move":
+						var r := Brain.room(g, it.room)
+						# One sees where a few go. Where the whole sect moves the arrows would only be a tangle.
+						if r and (_going.size() <= 8 or mine): DraftArt.arrow(over, Vector2(World.room_rect(r).get_center()), Vector2(Draft.rect(it).get_center()))
+					DraftArt.building(over, it, mine)
+			if drawing and k != "way" and list.size() <= 12: _label(Art.iso(Vector2(it.x, it.y) + Vector2(Draft.size_of(it)) * (0.5 if k != "court" else 0.06)) + Vector2(0, 6), str(i + 1), 18, DraftArt.LINE)
+
 func _draw_over() -> void:
 	if g.is_empty(): return
+	_draw_paper()
 	if g.get("flags", []) or paint_flags: _lines()
 	if Aegis.home(g) and (g.aegis.up or paint_pillars): AegisView.dome(over, g, paint_pillars)
 	for r: Dictionary in g.rooms:
@@ -1067,7 +1380,7 @@ func _draw_over() -> void:
 			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
 			if r.done: _label(c + Vector2(0, 24), "%d°" % roundi(Climate.air(g, r)), 17, Look.heat(Climate.air(g, r)))
 	# In a crowd the newest go without a name until one looks closer.
-	var every := not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
+	var every := _going.size() <= 8 and not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
 	for d: Dictionary in g.disciples:
 		if not figs.has("d%d" % d.id): continue
 		var p: Vector2 = figs["d%d" % d.id].position
@@ -1087,8 +1400,13 @@ func _draw_over() -> void:
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
 	roam.over()
+	if Precinct.home(g):
+		for c: Dictionary in g.courts: _label(Art.iso(Vector2(c.gate) + Vector2(0.5, 0.5)) - Vector2(0, 66), Precinct.title(c), 17, PrecinctArt.TINT[c.kind].lightened(0.2))
 	for w: Dictionary in g.wonders:
 		if sight > 0.5: _label(Art.iso(Vector2(w.x + 0.5, w.y + 1.4)), Data.WONDERS[w.kind].name, 15, Look.GOLD)
+	for t: Dictionary in Giants.of(g):
+		if sight > 0.5: _label(Art.iso(Vector2(t.x + 0.5, t.y + 1.4)), Giants.LIST[t.k].name, 15, Look.GOLD)
+	if sight > 0.5 and g.get("lake", {}) and not Roam.here(g): _label(Art.iso(Vector2(g.lake.x, g.lake.y - 4)), g.lake.name, 17, Color("a9d6c4"))
 	for id: int in _talk:
 		var key := "d%d" % id if figs.has("d%d" % id) else "g%d" % id
 		if figs.has(key): _bubble(figs[key].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
@@ -1126,6 +1444,7 @@ func _draw_over() -> void:
 		var col := Color("8fe08a") if ghost_ok else Look.CINNABAR
 		over.draw_colored_polygon(_diamond(at, size), Color(col, 0.35))
 		var open: bool = ghost.type in Data.OPEN_AIR
+		if ghost.type not in Layout.FIELD: over.draw_colored_polygon(_diamond(Vector2(Roads.door(ghost)), Vector2.ONE), Color(Look.GOLD, 0.45))
 		over.draw_texture(Studio.me.inside(ghost) if open else Studio.me.outside(ghost), Art.iso(at) - Studio.room_origin(ghost), Color(1, 1, 1, 0.8))
 		over.draw_polyline(_diamond(at, size), col, 3)
 		# the front, which feng shui calls south
@@ -1157,4 +1476,5 @@ func outline_at(tile: Vector2i) -> Dictionary:
 	return {}
 
 func _diamond(at: Vector2, size: Vector2) -> PackedVector2Array:
-	return PackedVector2Array([Art.iso(at), Art.iso(at + Vector2(size.x, 0)), Art.iso(at + size), Art.iso(at + Vector2(0, size.y)), Art.iso(at)])
+	var h := Art.stands(Vector2i((at + Vector2(0.01, 0.01)).floor()))
+	return PackedVector2Array([at, at + Vector2(size.x, 0), at + size, at + Vector2(0, size.y), at].map(func(p: Vector2) -> Vector2: return Art.on_level(p, h)))

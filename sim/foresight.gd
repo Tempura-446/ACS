@@ -45,7 +45,8 @@ static func winter_need(g: Dictionary) -> int:
 
 ## How much of something is worth gathering: what the master asked for, or more when we can see the need coming.
 static func target(g: Dictionary, res: String) -> int:
-	return maxi(g.targets[res], sense(g).wood + 10) if res == "wood" and sense(g).wood else int(g.targets[res])
+	var for_us := maxi(g.targets[res], sense(g).wood + 10) if res == "wood" and sense(g).wood else int(g.targets[res])
+	return maxi(for_us, Draft.wants(g, res))
 
 ## Adds what this person can see coming to the reasons for or against something.
 static func weigh(g: Dictionary, d: Dictionary, o: Dictionary, why: Array) -> void:
@@ -85,7 +86,7 @@ static func options(g: Dictionary, d: Dictionary) -> Array:
 		var want: float = clampf((b.x + b.y) / 2.0, 12, 24)
 		var best := {}
 		for r: Dictionary in g.rooms:
-			if not r.done or r.type in ["tower", "treasury", "altar", "cell"]: continue
+			if not r.done or r.type in ["tower", "treasury", "depot", "altar", "cell", "stars"]: continue
 			if best.is_empty() or absf(Climate.air(g, r) - want) < absf(Climate.air(g, best) - want): best = r
 		if best and absf(Climate.strain(d, Climate.air(g, best))) < absf(ache) - 2:
 			out.append({"kind": "thaw" if ache < 0 else "shade", "prio": 0.8 + absf(ache) * 0.12, "note": "I cannot feel my hands" if ache < 0 else "my head is swimming", "pos": Brain._spot(g, best), "left": 45, "extra": {}})

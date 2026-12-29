@@ -3,13 +3,13 @@ class_name UiKit
 ## room/paint categorization, Wu Xing material synergy, ghost nudging, and disciple cycling.
 
 const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds"]
-const PAINT_CATS := ["Floors", "Walls", "Decor"]
+const PAINT_CATS := ["Floors", "Walls", "Decor", "Slopes"]
 
 const ROOM_CAT := {
 	"dorm": "Living", "long": "Living", "field": "Living", "kitchen": "Living", "garden": "Living",
-	"infirmary": "Living", "cellar": "Living", "outer": "Living", "great": "Living", "guest": "Living",
+	"infirmary": "Living", "cellar": "Living", "outer": "Living", "relay": "Living", "depot": "Craft", "great": "Living", "guest": "Living",
 	"hall": "Qi", "library": "Qi", "teach": "Qi", "alchemy": "Qi", "frost": "Qi",
-	"kiln": "Qi", "altar": "Qi", "ancestral": "Qi",
+	"kiln": "Qi", "altar": "Qi", "stars": "Qi", "ancestral": "Qi",
 	"forge": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
 	"yard": "Defense", "tower": "Defense", "stage": "Defense", "law": "Defense", "cell": "Defense",
 }
@@ -24,6 +24,8 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 		var to: int = int(a.get("to", -99))
 		if to >= 0:
 			people_keys["d%d" % to] = true
+		elif to in [-27, -28, -29, -30]:
+			people_keys[str(a.get("key", ""))] = true
 		elif to in [-5, -6]:
 			people_keys["m%d" % to] = true
 		elif to == -13:
@@ -73,11 +75,14 @@ static func paint_tools_for(cat: String) -> Array[String]:
 			out.append("wall")
 		"Decor":
 			for o: String in Data.DECOR: out.append(o)
+		"Slopes":
+			for t: String in Slope.TOOLS: out.append(t)
 	return out
 
 static func paint_category_of(tool: String) -> String:
 	if tool == "wall": return "Walls"
 	if Data.DECOR.has(tool): return "Decor"
+	if Slope.TOOLS.has(tool): return "Slopes"
 	return "Floors"
 
 ## Exact Wu Xing material-to-room Feng Shui delta (+20 feeds, +14 matches, -20 stifles, -6 drains, 0 neutral).

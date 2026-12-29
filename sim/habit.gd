@@ -55,5 +55,5 @@ static func told(d: Dictionary) -> Array:
 	for el: String in Data.ELS: if d.scare.get("el_" + el, 0.0) >= 0.15: out.append(["Was struck down by %s. Leaves such enemies to others" % Data.EL_NAME[el].to_lower(), "bad"])
 	var all: Array = d.learnt.keys().filter(func(k: String) -> bool: return absf(d.learnt[k]) > 0.16 and Brain.DOING.has(k))
 	all.sort_custom(func(a: String, b: String) -> bool: return absf(d.learnt[a]) > absf(d.learnt[b]))
-	for k: String in all.slice(0, 4): out.append([("Does better after this: %s" if d.learnt[k] > 0 else "Comes away worse after this: %s") % Brain.DOING[k].replace(" with %s", "").replace(" %s", "").replace(" for %s", "").to_lower(), "good" if d.learnt[k] > 0 else "info"])
+	for k: String in all.slice(0, 4): out.append([("Does better after this: %s" if d.learnt[k] > 0 else "Comes away worse after this: %s") % Brain.DOING[k].replace(" with %s", "").replace(" for %s", "").replace(" to %s", "").replace(" %s", "").to_lower(), "good" if d.learnt[k] > 0 else "info"])
 	return out

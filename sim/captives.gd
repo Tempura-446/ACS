@@ -150,6 +150,7 @@ static func win(g: Dictionary, p: Dictionary) -> bool:
 	g.held.won += 1
 	var d: Dictionary = p.person
 	d.loyal = 45.0
+	Renown.mark(d, "cell")
 	Admission.join(g, d)
 	Mind.remember(g, d, "saved", "They fed me when they could have done anything else", 9)
 	if p.sect: Sects.change(g, p.sect, -5, "%s stayed with us" % d.name)

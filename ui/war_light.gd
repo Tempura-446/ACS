@@ -73,8 +73,14 @@ func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 	_seated = {}
 	if fighting:
 		for id: String in figs: if id[0] in ["d", "e"]: spots[id] = figs[id].position
-		for d: Dictionary in Battle.standing(g, false): _seated["d%d" % d.id] = true
-		for e: Dictionary in Battle.standing(g, true): _seated["e%d" % e.id] = true
+		_arrays = []
+		for side: String in ["us", "them"]:
+			var foe := side == "them"
+			for f: Dictionary in Zhen.all(g, side):
+				if not f.up: continue
+				var all := Battle.standing(g, foe, f)
+				_arrays.append([f, all, foe])
+				for x: Dictionary in all: _seated[("e%d" if foe else "d%d") % x.id] = true
 	visible = not live.is_empty()
 	under.visible = _lit.us > 0 or _lit.them > 0
 	if visible: queue_redraw()
@@ -87,6 +93,7 @@ func tick(dt: float, game: Dictionary, figs: Dictionary) -> void:
 # --- under the figures ---
 
 var _seated := {}
+var _arrays := []  ## [figure, those who stand in it, is it theirs]
 
 func _in(id: String) -> bool: return _seated.has(id)
 
@@ -99,48 +106,24 @@ func _ground() -> void:
 		if box != Rect2():
 			box = box.grow_individual(150, 95, 150, 95)
 			for k in 1 if simple else 2: under.draw_texture_rect(_glow, box, false, Color(0.02, 0.03, 0.09, 0.62 * side[1]))
-	_array(Battle.standing(g, false), "d%d", _lit.us, _was.us, false)
-	_array(Battle.standing(g, true), "e%d", _lit.them, _was.them, true)
+	for a: Array in _arrays: _array(a[0], a[1], "e%d" if a[2] else "d%d", _lit.them if a[2] else _lit.us, a[2])
 
-func _array(all: Array, mark: String, lit: float, form: String, foe: bool) -> void:
-	if lit <= 0 or all.size() < 3 or form == "": return
-	var at := []
-	for x: Dictionary in all: if spots.has(mark % x.id): at.append([spots[mark % x.id], x])
-	if at.size() < 3: return
+func _array(f: Dictionary, all: Array, mark: String, lit: float, foe: bool) -> void:
+	var form: String = f.form
+	if lit <= 0 or all.size() < 3: return
+	var here := {}  # person to where they are seen, for those who stand in their place
+	for x: Dictionary in all: if spots.has(mark % x.id): here[x.id] = spots[mark % x.id]
+	if here.size() < 3: return
 	var head := Battle.leads(all)
-	var lead := 0
-	for i in at.size(): if at[i][1].id == head.id: lead = i
-	var ready: float = clampf(g.battle.joint.them if foe else g.battle.joint.us, 0, Battle.JOINT) / Battle.JOINT
+	var ready: float = clampf(f.light, 0, Battle.JOINT) / Battle.JOINT
 	var base := THEIRS if foe else Color("35c4ff")
-	_wheel(at[lead][0], base, lit, ready, form)
-	for l: Array in links(form, at.map(func(x: Array) -> Vector2: return x[0]), lead): _link(at[l[0]][0], at[l[1]][0], base, lit * (0.55 + 0.45 * ready))
-	for x: Array in at: _seat(x[0], ink(Elements.strikes(x[1]) if not foe else "", foe), lit, x[1] == head)
-
-## Which seats are joined, as pairs of places in `at`. Each formation has its own figure, however people happen to stand.
-static func links(form: String, at: Array, lead: int) -> Array:
-	var out := []
-	var mid: Vector2 = at.reduce(func(v: Vector2, p: Vector2) -> Vector2: return v + p, Vector2.ZERO) / at.size()
-	var rest: Array = range(at.size()).filter(func(i: int) -> bool: return i != lead)
-	match form:
-		"sword":
-			# A spine through the leader, and a guard across it.
-			rest.sort_custom(func(a: int, b: int) -> bool: return at[a].distance_to(at[lead]) < at[b].distance_to(at[lead]))
-			for i in rest.size(): out.append([rest[i], lead if i < 3 else rest[i - 2]])
-		"crane":
-			# Two wings, each a chain from the leader outwards.
-			var left: Array = rest.filter(func(i: int) -> bool: return at[i].x < at[lead].x)
-			var right: Array = rest.filter(func(i: int) -> bool: return at[i].x >= at[lead].x)
-			for wing: Array in [left, right]:
-				wing.sort_custom(func(a: int, b: int) -> bool: return absf(at[a].x - at[lead].x) < absf(at[b].x - at[lead].x))
-				for i in wing.size(): out.append([wing[i], wing[i - 1] if i else lead])
-		_:
-			# A ring around the middle. In the Five Elements the star inside it is drawn as well.
-			var ring: Array = range(at.size())
-			ring.sort_custom(func(a: int, b: int) -> bool: return (at[a] - mid).angle() < (at[b] - mid).angle())
-			for i in ring.size(): out.append([ring[i], ring[(i + 1) % ring.size()]])
-			if form == "five" and ring.size() >= 5: for i in ring.size(): out.append([ring[i], ring[(i + 2) % ring.size()]])
-			elif form == "five" or ring.size() > 4: for i: int in rest: out.append([i, lead])
-	return out
+	if form == "grand": base = Look.EL[Grand.KINDS[Grand.OF_SECT.get(g.raid_sect, ["stars"])[0] if foe else g.grand.kind].el].lerp(base, 0.35 if foe else 0.0).lightened(0.15)
+	# The array turns under the middle of a ring, and under whoever leads a wedge or a pair of wings.
+	_wheel(here.values().reduce(func(v: Vector2, p: Vector2) -> Vector2: return v + p, Vector2.ZERO) / here.size() if Forms.info(form).way in ["shell", "wheel"] or not here.has(head.id) else here[head.id], base, lit, ready, form, 4.2 if form == "grand" else 1.0)
+	# A link is there only while both ends of it are held.
+	for l: Array in Zhen.links(form, f.who.size()):
+		if here.has(f.who[l[0]]) and here.has(f.who[l[1]]): _link(here[f.who[l[0]]], here[f.who[l[1]]], base, lit * (0.6 + 0.4 * ready))
+	for x: Dictionary in all: if here.has(x.id): _seat(here[x.id], ink("" if foe else Elements.strikes(x), foe), lit, x.id == head.id)
 
 func _hex(at: Vector2, r: float, turn := 0.0) -> PackedVector2Array:
 	var out := PackedVector2Array()
@@ -162,17 +145,17 @@ func _seat(at: Vector2, c: Color, lit: float, head: bool) -> void:
 
 func _link(a: Vector2, b: Vector2, c: Color, lit: float) -> void:
 	if not simple:
-		under.draw_line(a, b, Color(c, 0.16 * lit), 9, true)
-		under.draw_line(a, b, Color(c, 0.45 * lit), 3.4, true)
-	under.draw_line(a, b, Color(c.lightened(0.6), 0.8 * lit), 1.2, true)
+		under.draw_line(a, b, Color(c, 0.24 * lit), 11, true)
+		under.draw_line(a, b, Color(c, 0.75 * lit), 4.4, true)
+	under.draw_line(a, b, Color(c.lightened(0.6), 0.95 * lit), 1.8, true)
 	for k in 2:
 		var u := fposmod(_t * 0.7 + k * 0.5 + a.y * 0.01, 1.0)
 		under.draw_circle(a.lerp(b, u), 2.6, Color(1, 1, 1, 0.85 * lit * sin(u * PI)))
 
 ## The array itself, flat on the ground under the leader: rings, spokes and the eight trigrams, turning. The outer ring
 ## fills as the next joint strike comes closer.
-func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String) -> void:
-	var r := 62.0 * (0.7 + 0.3 * lit)
+func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String, big := 1.0) -> void:
+	var r := 62.0 * (0.7 + 0.3 * lit) * big
 	var flat := Vector2(1, 0.5)
 	under.draw_texture_rect(_glow, Rect2(at - Vector2(r * 1.5, r * 0.75), Vector2(r * 3, r * 1.5)), false, Color(c, 0.3 * lit))
 	for x: Array in [[1.0, 2.0, 0.75], [0.93, 1.0, 0.5], [0.66, 1.4, 0.6], [0.36, 1.0, 0.45]]:
@@ -192,7 +175,7 @@ func _wheel(at: Vector2, c: Color, lit: float, ready: float, form: String) -> vo
 			var half := side * r * 0.12
 			if i >> k & 1: under.draw_line(at + (mid - half) * flat, at + (mid + half) * flat, Color(c.lightened(0.3), 0.9 * lit), 1.8, true)
 			else: for s: float in [-1.0, 1.0]: under.draw_line(at + (mid + half * s) * flat, at + (mid + half * s * 0.25) * flat, Color(c.lightened(0.3), 0.9 * lit), 1.8, true)
-	var n: int = {"tortoise": 6, "sword": 3, "crane": 4, "five": 5}[form]
+	var n: int = {"sword": 3, "three": 3, "blood": 3, "crane": 4, "four": 4, "gates": 4, "geese": 3, "two": 2, "five": 5, "dipper": 7, "eight": 8, "nine": 9, "grand": 8}.get(form, 6)
 	for turn in 2 if n != 5 else 1:
 		var pts := PackedVector2Array()
 		for i in n + 1: pts.append(at + Vector2.from_angle(i * TAU / n * (2 if n == 5 else 1) - spin * 1.4 + turn * PI / n) * flat * r * 0.64)

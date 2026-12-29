@@ -28,7 +28,7 @@ static func texture(g: Dictionary, it: Dictionary) -> Texture2D:
 	if it.get("hidden", false): return picture("bundle")
 	if it.slot == "manual":
 		var a: Dictionary = g.arts[it.art]
-		return picture("%s-%s" % [a.type, a.el])
+		return book(a)
 	if Fabao.is_one(it): return _woken(it)
 	if it.slot == "charm": return picture(it.kind)
 	return _gear(it.kind, Items.element(it))
@@ -65,8 +65,15 @@ static func of(g: Dictionary, it: Dictionary, px := 56.0) -> Control:
 	var el: String = Items.element(it) if it.slot != "manual" else g.arts[it.art].el
 	return make(texture(g, it), px, Look.item(it), Look.EL.get(el, Look.MUTED))
 
+## A named book by its own picture, a form by its school, and everything else by its element.
+static func book(a: Dictionary) -> Texture2D:
+	for k: String in [a.get("canon", ""), Arts.school(a) if a.type == "form" else ""]:
+		var t := Pictures.find("arts/" + k, Vector2i(64, 64)) if k else null
+		if t: return t
+	return picture("%s-%s" % [a.type, a.el])
+
 static func art(a: Dictionary, px := 56.0) -> ItemArt:
-	return make(picture("%s-%s" % [a.type, a.el]), px, Look.TIER[a.tier], Look.EL.get(a.el, Look.MUTED))
+	return make(book(a), px, Look.TIER[a.tier], Look.EL.get(a.el, Look.MUTED))
 
 static func pill(kind: String, tier: int, px := 52.0) -> ItemArt:
 	return make(picture("pill-" + kind), px, Look.TIER[clampi(tier, 0, 4)] if kind != "slag" else Look.LINE)

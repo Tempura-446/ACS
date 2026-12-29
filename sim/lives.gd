@@ -19,7 +19,7 @@ const OATHS := {
 
 static func fresh(g: Dictionary) -> Dictionary:
 	return {"loyal": 50.0, "purse": 3.0, "rank": 0, "partner": -1, "master": -1, "student": -1, "parents": [], "feud": -1, "demon": 0.0, "path": "", "fork": 0,
-		"born": g.time - (Rng.i(g, 48, 66) if Rng.chance(g, 0.18) else Rng.i(g, 18, 36)) * Data.YEAR - Rng.i(g, 0, Data.YEAR - 1), "gear": {}, "bag": [], "forms": {}, "heart": -1, "sum": {}, "muse": {}, "mused": -99 * Data.DAY, "ward": 0.0, "slip": 0.0,
+		"born": g.time - (Rng.i(g, 48, 66) if Rng.chance(g, 0.18) else Rng.i(g, 18, 36)) * Data.YEAR - Rng.i(g, 0, Data.YEAR - 1), "gear": {}, "bag": [], "forms": {}, "heart": -1, "lesser": -1, "layers": {}, "seen": {}, "balanced": "", "sum": {}, "muse": {}, "mused": -99 * Data.DAY, "ward": 0.0, "slip": 0.0,
 		"oath": {}, "told": {}, "mission": -1, "roamed": g.time, "refused": 0, "notes": []}
 
 static func short(d: Dictionary) -> String:
