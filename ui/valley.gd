@@ -39,6 +39,7 @@ var _open := {}  ## how far each room has opened, 0 to 1
 var selected := -1
 var sight := 0.0
 var want_sight := false
+var currents := Node2D.new()  ## the flow of Qi, on the ground and behind the houses
 var ghost := {}
 var ghost_ok := false
 var show_plan := false  ## the outlines of the plan lie on the ground; they always do while something is being placed
@@ -171,6 +172,8 @@ func _ready() -> void:
 	add_child(growth)
 	add_child(tiles)
 	add_child(floor_layer)
+	currents.draw.connect(func() -> void: if sight > 0.05 and g: QiArt.draw(currents, g, Time.get_ticks_msec() / 1000.0, sight))
+	add_child(currents)
 	add_child(war.under)
 	actors.y_sort_enabled = true
 	add_child(actors)
@@ -646,7 +649,9 @@ func refresh(dt: float, moving: bool) -> void:
 		if _talk[id][1] > _talk[id][2]: _talk.erase(id)
 	_wet.queue_redraw()
 	ambient.queue_redraw()
+	var saw := sight
 	sight = move_toward(sight, float(want_sight or not ghost.is_empty()), dt * 4)
+	if sight > 0 or saw > 0: currents.queue_redraw()
 	var sw_target := season_weights(season_now)
 	var sw_step := dt * 0.8
 	_season_w = Vector4(move_toward(_season_w.x, sw_target.x, sw_step), move_toward(_season_w.y, sw_target.y, sw_step), move_toward(_season_w.z, sw_target.z, sw_step), move_toward(_season_w.w, sw_target.w, sw_step))
