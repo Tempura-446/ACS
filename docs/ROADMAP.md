@@ -449,6 +449,13 @@ No new system, only a smoother game.
 - `ui/desk_page.gd` is the last button of the bar: Today, Letters, Pages, Routine, Chronicle.
 - **For Gemini**: one pass over all menus, so that buttons, headings and icons match on every page. The search glass (`find` in `ui/icon.gd`) and the desk are simple stand-ins: the desk button still borrows the chronicle's icon. Wanted besides: an icon for every heading in `Index.GROUPS`, a sealed letter for the letters tab (light and weighty), a small picture for each of the ten boons in `Deeds.BOONS`, and a soft sound for a letter being laid down.
 
+### 2.6, secret realms 秘境探幽, built by Claude
+
+- `sim/depths.gd` is what is new about a realm: floors, blessings, curses, riddles, doors, friends, treasures. `sim/depth_lore.gd` holds every word and number of it. `sim/realm.gd` stays the frame: the map, steps, air, fights, the way out.
+- `ui/realm_map.gd` draws the map and the signs, darker with every floor. `ui/realm_page.gd` is the page.
+- Every picture below is used as soon as the file is there; until then plain drawings stand in.
+- **For Gemini**: a background for each kind of realm, `realms/<theme>` at 372 x 372 (`palace`, `tomb`, `garden`, `home`, `school`, `fair`); signs for the twelve new chambers, `chambers/<kind>` at 44 x 44 (`shrine`, `riddle`, `chasm`, `odd`, `champion`, `captive`, `throne`, `blade`, `ember`, `study`, `yard`, `stall`); the six treasures, `keeps/<id>` at 64 x 64 (`tidelamp`, `lastblade`, `ashrose`, `chessboard`, `bronzebell`, `brassscale`); guardians that look as if they had stood there for a thousand years, and sworn ones that bow before they fight; quiet music for the deep floors.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

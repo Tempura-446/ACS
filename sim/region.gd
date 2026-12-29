@@ -356,7 +356,9 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		g.star += t.star
 		rare.append("star iron")
 	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
-	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
+	if t.get("egg", ""):
+		var egg := Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
+		if t.get("old", false): egg.old = true
 	if t.well: Charts.hook(g, "trip")
 	if t.well and t.aim == "journey" and s.kind == "village": Renown.thank(g, t.party[0], s.name, 0.2)
 	var once := []

@@ -59,6 +59,7 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.pills.has(p): g.pills[p] = 0
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
+	Depths.fresh(g)
 	Arms.fresh(g)
 	Lore.fresh(g)
 	Court.fresh(g)

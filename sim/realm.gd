@@ -1,7 +1,7 @@
 class_name Realm
 ## Secret realms 秘境. Every few weeks the air folds at one of the thin places, and for three days there is a gate.
 ## Behind it lies a map of chambers that leads to a heart. Time stands still outside; what runs out inside is the air.
-## Another sect is always in there too, on its way to the same heart.
+## Another sect is always in there too, on its way to the same heart. Under the heart it goes on: see sim/depths.gd.
 
 const PARTY := 4
 const DEPTH := 5  ## rows of chambers before the heart
@@ -26,6 +26,18 @@ const KINDS := {
 	"mirror": ["The heart mirror", "A bronze mirror as tall as a door. Whoever stands before it sees someone they know, and it is not a friend."],
 	"ghost": ["A lingering soul", "What is left of an old master sits by a cold stove, and is glad of the company."],
 	"heart": ["The heart of the realm", "All the paths end here."],
+	"shrine": ["A wayside shrine", "Three lamps before a god nobody remembers, each burning in another colour. We may take the light of one."],
+	"riddle": ["A stone that asks", "A stone face over a closed door. It clears its throat, which takes some time."],
+	"chasm": ["A broken bridge", "The bridge held for all of us but one."],
+	"odd": ["Something strange", ""],
+	"champion": ["A sworn guardian", "It has been standing here with its hand on its weapon since the door was closed, and it bows before it begins."],
+	"captive": ["Somebody is in here", ""],
+	"throne": ["The audience hall", ""],
+	"blade": ["The unburied sword", ""],
+	"ember": ["The oldest tree", ""],
+	"study": ["The study", ""],
+	"yard": ["The training yard", ""],
+	"stall": ["The lit stall", ""],
 	"bare": ["An empty chamber", "Footprints in the dust, a broken box. Someone was here before us."],
 }
 const GIFTS := {
@@ -73,7 +85,7 @@ static func _stir(g: Dictionary) -> void:
 	var last: String = g.get("realm_last", "")
 	var el: String = Rng.pick(g, Data.ELS.filter(func(e: String) -> bool: return e != last))
 	g.realm_last = el
-	g.realm = {"el": el, "site": Rng.pick(g, places).id, "state": "near", "opens": g.time + NOTICE * Data.HOUR, "shuts": g.time + 999 * Data.DAY, "force": 0.0}
+	g.realm = {"el": el, "theme": Depths.draw(g, el), "site": Rng.pick(g, places).id, "state": "near", "opens": g.time + NOTICE * Data.HOUR, "shuts": g.time + 999 * Data.DAY, "force": 0.0}
 	Sim.say(g, "The air folds over %s, and birds fly round something nobody can see. A secret realm 秘境 will open there in a day and a half." % Region.site(g, g.realm.site).name, "good")
 
 static func _shut(g: Dictionary) -> void:
@@ -148,42 +160,46 @@ static func arrive(g: Dictionary, t: Dictionary) -> void:
 	t.stage = "inside"
 	var r: Dictionary = g.realm
 	r.merge({"state": "in", "trip": t.id, "at": -1, "mode": "path", "air": AIR - (2 if r.el == "fire" else 0), "said": LIST[r.el].text, "force": force(g), "allies": "", "foe": "", "steps": 0.0}, true)
-	r.rooms = _lay(g, r.el)
+	Depths.begin(r)
+	r.rooms = _lay(g, r.el, r.theme)
 	var ids: Array = g.sects.keys().filter(func(id: String) -> bool: return not War.bowed(g, id))
-	var id: String = Rng.pick(g, ids if ids else g.sects.keys())
-	r.rival = {"sect": id, "at": -1, "state": "in", "might": r.force * clampf(0.62 + g.sects[id].power / maxf(1, Sects.my_power(g)) * 0.12, 0.62, 0.95)}
+	r.rival = _newcomers(g, Rng.pick(g, ids if ids else g.sects.keys()))
 	# They came through the gate an hour before us.
 	r.steps = 1.0
 	_rival(g)
 	r.rooms[r.rival.at].seen = true
 	_look(g)
 	Sim.say(g, "%s went through the gate of %s." % [Region.names(t.party), name_of(g)], "info")
+	Depths.offer(g)
 	g.event = {"id": "realm"}
+
+static func _newcomers(g: Dictionary, id: String) -> Dictionary:
+	return {"sect": id, "at": -1, "state": "in", "might": g.realm.force * clampf(0.62 + g.sects[id].power / maxf(1, Sects.my_power(g)) * 0.12, 0.62, 0.95) * Depths.harder(g, Depths.floor_of(g))}
 
 static func party(g: Dictionary) -> Array:
 	return Region.trip(g, g.realm.trip).get("party", []) if g.realm.get("trip", 0) else []
 
 # --- the map ---
 
-static func _lay(g: Dictionary, el: String) -> Array:
+static func _lay(g: Dictionary, el: String, theme := "palace", floor_ := 1) -> Array:
+	var deep := Depths.rows(floor_)
 	var rows := []
 	var out := []
-	for row in DEPTH:
+	for row in deep:
 		var n := Rng.i(g, 2, 3)
 		var ids := []
 		for i in n:
 			ids.append(out.size())
-			var pool := ["seal", "spring", "text", "heap", "heap", "garden", "mirror", "ghost"]
-			if row: pool += ["guard", "guard", "guard"]
+			var pool: Array = ["seal", "spring", "text", "heap", "heap", "garden", "mirror", "ghost", "riddle", "odd", "odd", "chasm"] + DepthLore.THEMES[theme].more
+			if row or floor_ > 1: pool += ["guard", "guard", "guard"]
 			var mine: Array = pool.filter(func(k: String) -> bool: return not ids.any(func(j: int) -> bool: return j < out.size() and out[j].kind == k))
 			out.append({"row": row, "x": (i + 1.0) / (n + 1.0), "kind": Rng.pick(g, mine), "to": [], "sign": "", "done": false, "el": Rng.pick(g, Data.ELS)})
 		rows.append(ids)
-	# Somewhere on the way there is always water, and always something that wants to fight.
-	for need: Array in [["spring", 2, 3], ["guard", 1, 4]]:
-		if not out.any(func(c: Dictionary) -> bool: return c.kind == need[0]): out[Rng.pick(g, rows[Rng.i(g, need[1], need[2])])].kind = need[0]
+	# Somewhere on the way there is always water, always something that wants to fight, and what only this builder left.
+	Depths.furnish(g, out, theme, floor_)
 	rows.append([out.size()])
-	out.append({"row": DEPTH, "x": 0.5, "kind": "heart", "to": [], "sign": "heart", "done": false, "el": el})
-	for row in DEPTH:
+	out.append({"row": deep, "x": 0.5, "kind": "heart", "to": [], "sign": "heart", "done": false, "el": el})
+	for row in deep:
 		var next: Array = rows[row + 1]
 		for i: int in rows[row]:
 			for j: int in next: if absf(out[i].x - out[j].x) < 0.3 or next.size() == 1: out[i].to.append(j)
@@ -212,13 +228,17 @@ static func _look(g: Dictionary) -> void:
 	var sense: int = who.reduce(func(v: int, d: Dictionary) -> int: return maxi(v, Stats.edge(d, "sense")), 0)
 	for c: Dictionary in r.rooms:
 		if c.sign or c.row <= row: continue
-		if c.row == row + 1 or far or c.row == row + 2 and Rng.chance(g, 0.25 + sense * 0.06):
+		if c.row <= row + 1 + Depths.v(g, "see") or far or c.row == row + 2 and Rng.chance(g, 0.25 + sense * 0.06):
 			var lies: bool = r.el == "water" and Rng.chance(g, 0.33)
 			c.sign = Rng.pick(g, KINDS.keys().filter(func(k: String) -> bool: return k not in ["heart", "bare", c.kind])) if lies else c.kind
 
 ## Air the way out costs from here.
 static func way_out(g: Dictionary) -> int:
-	return ceili((here(g).get("row", -1) + 1) / 2.0)
+	return 0 if g.realm.get("won", false) else out_from(g, here(g).get("row", -1))
+
+## The same from another row. A heart we have reached has a door of its own.
+static func out_from(g: Dictionary, row: int) -> int:
+	return maxi(0, ceili((row + 1) / 2.0) - Depths.v(g, "door")) if row >= 0 else 0
 
 static func _spend(g: Dictionary, n: int) -> void:
 	g.realm.air -= n
@@ -231,7 +251,7 @@ static func _rival(g: Dictionary) -> void:
 	var r: Dictionary = g.realm
 	var v: Dictionary = r.rival
 	if v.state != "in": return
-	r.steps += [0.6, 0.72, 0.82][g.hard]
+	r.steps += [0.6, 0.72, 0.82][g.hard] * maxf(0.1, 1.0 - Depths.v(g, "slow") / 100.0)
 	if r.steps < 1: return
 	r.steps -= 1.0
 	if v.at >= 0 and r.rooms[v.at].kind == "heart":
@@ -263,34 +283,40 @@ static func _mean(g: Dictionary, f: Callable) -> float:
 static func danger(g: Dictionary) -> int:
 	var r: Dictionary = g.realm
 	if r.foe == "rival": return maxi(1, roundi(r.rival.might * (0.95 if here(g).get("kind", "") == "heart" else 1.0)))
-	return maxi(1, roundi(r.force * (0.85 if here(g).kind == "heart" else 0.42 + 0.07 * here(g).row) * [0.8, 1.0, 1.06][g.hard]))
+	return maxi(1, roundi(r.force * Depths.harder(g, Depths.floor_of(g)) * (0.85 if here(g).kind == "heart" else (0.72 if here(g).kind == "champion" else 0.42 + 0.07 * here(g).row)) * [0.8, 1.0, 1.06][g.hard]))
 
 static func forecast(g: Dictionary, foe: String) -> String:
 	var was: String = g.realm.foe
 	g.realm.foe = foe
-	var d := danger(g)
+	var d := maxi(1, roundi(danger(g) * Depths.soft_all(g, foe != "rival" and here(g).get("kind", "") in ["heart", "champion"])))
 	g.realm.foe = was
 	var ours := roundi(Region.might(party(g)) * _mean(g, func(x: Dictionary) -> float: return 0.35 + 0.65 * x.hp / Person.max_hp(x)) * (1.25 if g.realm.allies else 1.0))
 	var v := float(ours) / d
 	return "Strength %d against our %d as we stand. %s" % [d, ours, "We are far stronger" if v > 1.5 else ("We have the edge" if v > 1.12 else ("An even fight" if v > 0.88 else ("They have the edge" if v > 0.65 else "Far too strong for us")))]
 
-static func seal_odds(d: Dictionary, el: String) -> int:
+static func seal_odds(g: Dictionary, d: Dictionary, el: String) -> int:
 	var own := Elements.strikes(d)
-	return clampi(48 + (26 if Elements.beats(own, el) else (-16 if Elements.beats(el, own) else 0)) + Stats.edge(d, "sense") * 3 + int(d.skills.arts), 10, 95)
+	return Depths.odds(g, 48 + (26 if Elements.beats(own, el) else (-16 if Elements.beats(el, own) else 0)) + Stats.edge(d, "sense") * 3 + int(d.skills.arts), 10, 95)
 
-static func mirror_odds(d: Dictionary) -> int:
-	return clampi(52 + Stats.edge(d, "will") * 5 - int(d.demon * 0.3), 10, 95)
+static func mirror_odds(g: Dictionary, d: Dictionary) -> int:
+	return Depths.odds(g, 52 + Stats.edge(d, "will") * 5 - int(d.demon * 0.3), 10, 95)
 
 static func slip_odds(g: Dictionary) -> int:
-	return clampi(38 + roundi(_mean(g, func(d: Dictionary) -> float: return Stats.edge(d, "sense") * 3 + d.skills.step * 2.0)), 10, 85)
+	return Depths.odds(g, 38 + roundi(_mean(g, func(d: Dictionary) -> float: return Stats.edge(d, "sense") * 3 + d.skills.step * 2.0)), 10, 85)
 
 static func bluff_odds(g: Dictionary) -> int:
 	var d := _best(g, func(x: Dictionary) -> float: return x.skills.talk + Stats.edge(x, "grace"))
-	return clampi(34 + int(d.skills.talk * 2 + Stats.edge(d, "grace") * 3 + g.sects[g.realm.rival.sect].rel * 0.2), 8, 85)
+	return Depths.odds(g, 34 + int(d.skills.talk * 2 + Stats.edge(d, "grace") * 3 + g.sects[g.realm.rival.sect].rel * 0.2), 8, 85)
+
+static func calm_odds(g: Dictionary, d: Dictionary) -> int: return Depths.odds(g, Beasts.calm_odds(g, d, 12), 5, 90)
+
+static func root_odds(g: Dictionary, d: Dictionary) -> int: return Depths.odds(g, 45 + int(d.skills.farm * 3), 30, 95)
+
+static func race_odds(g: Dictionary) -> int: return Depths.odds(g, 36 + int(_mean(g, func(d: Dictionary) -> float: return d.skills.step) * 3), 10, 90)
 
 ## How likely someone is to be out before the gate closes, when the air is not enough.
 static func dash_odds(g: Dictionary, d: Dictionary) -> int:
-	return clampi(30 + int(45.0 * maxi(0, g.realm.air) / maxi(1, way_out(g))) + int(d.skills.step * 2) + Stats.edge(d, "luck") * 2, 15, 95)
+	return Depths.odds(g, 30 + int(45.0 * maxi(0, g.realm.air) / maxi(1, way_out(g))) + int(d.skills.step * 2) + Stats.edge(d, "luck") * 2, 15, 95)
 
 # --- what can be done ---
 
@@ -301,12 +327,16 @@ static func options(g: Dictionary) -> Array:
 	var out := []
 	var leader := func(k: String) -> Dictionary: return _best(g, func(d: Dictionary) -> float: return Stats.edge(d, k))
 	match r.mode:
+		"boon":
+			for k: String in r.pick: out.append(["boon_" + k, "%s (%s)" % [DepthLore.BOONS[k].name, DepthLore.THREADS[DepthLore.BOONS[k].thread].name.to_lower()], DepthLore.BOONS[k].does])
 		"path":
+			if Depths.can_go_down(g): out.append(["down", "Go down to the %s floor" % ["second", "third"][Depths.floor_of(g) - 1], "%d more air. Everything down there is stronger, and so is what it guards. Whoever is beaten leaves half behind" % Depths.air_below(g)])
+			if Depths.can_sit(g): out.append(["sit", "Sit by the heart", "2 air. Everyone recovers 22% health"])
 			for i: int in ways(g):
 				if r.air < 1: break
 				var x: Dictionary = r.rooms[i]
 				var side: String = "Ahead" if ways(g).size() == 1 else ("Left" if x.x < 0.4 else ("Right" if x.x > 0.6 else "Straight on"))
-				out.append(["go%d" % i, "%s: %s" % [side, KINDS[x.sign][0].to_lower() if x.sign else "nobody can tell"], "1 air"])
+				out.append(["go%d" % i, "%s: %s" % [side, KINDS[x.sign][0].to_lower() if x.sign else "nobody can tell"], "1 air" if Depths.pace(g) else "No air"])
 			var b := scout(g)
 			if b and r.get("scouted", -9) < c.get("row", -1) - 1 and r.air > way_out(g): out.append(["scout", "Send %s ahead" % Beasts.call_name(b), ("No air. " if b.form == "cloud" else "1 air. ") + "Shows the next two rows as they are" + ("" if b.form in ["cloud", "nose"] else ". One time in six it comes back hurt")])
 			out.append(_leave_text(g))
@@ -314,26 +344,30 @@ static func options(g: Dictionary) -> Array:
 			var s: Dictionary = g.sects[r.rival.sect]
 			out.append(["fight", "Draw swords", forecast(g, "rival") + ". Whoever loses is out, and leaves half of what they found. Relations -10"])
 			if s.rel >= 0 or s.ally: out.append(["join", "Walk on together", "Two of theirs fight beside us. At the heart they choose a gift too. Relations +8"])
+			if s.rel >= -20 and c.get("kind", "") != "heart": out.append(["trade", "Trade what we know", "This whole floor is shown, to them as well. They go on ahead. Relations +3"])
+			if c.get("kind", "") != "heart": out.append(["race", "Race them for the door", "1 air. %d%%: they lose the way. Otherwise what is in here is theirs" % race_odds(g)])
 			out.append(["bluff", "Tell them the ceiling is coming down", "%d%%: they turn back. Otherwise it comes to a fight" % bluff_odds(g)])
 			out.append(["wait", "Let them go first", "2 air"])
 		"gift":
-			for k: String in r.gifts: out.append([k, GIFTS[k][0], _gift_text(g, k)])
+			for k: String in r.gifts: out.append([k, GIFTS[k][0], _gift_text(g, k)] if GIFTS.has(k) else [k] + Depths.gift_text(g, k))
 		"room":
+			out.append_array(Depths.options(g))
 			match c.kind:
+				"champion": out.append(_leave_text(g))
 				"guard", "heart":
 					out.append(["fight", "Fight it", forecast(g, "guard") + ". " + Elements.text(c.el)])
 					if c.kind == "guard" and r.el != "earth": out.append(["slip", "Slip past", "%d%%: it sleeps on. Otherwise it wakes, and everyone starts the fight with 15%% less health" % slip_odds(g)])
 					if c.kind == "guard":
 						var who := _best(g, func(d: Dictionary) -> float: return d.skills.beast)
-						out.append(["calm", "Let %s hold out a hand" % Lives.short(who), "%d%%: one of its young comes with us. Otherwise it wakes, and everyone starts the fight with 15%% less health" % Beasts.calm_odds(g, who, 12)])
+						out.append(["calm", "Let %s hold out a hand" % Lives.short(who), "%d%%: one of its young comes with us. Otherwise it wakes, and everyone starts the fight with 15%% less health" % calm_odds(g, who)])
 					out.append(_leave_text(g))
 				"seal":
 					var who := party(g).duplicate()
-					who.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return seal_odds(a, c.el) > seal_odds(b, c.el))
-					for d: Dictionary in who.slice(0, 2): out.append(["seal%d" % d.id, "Let %s open it" % Lives.short(d), "%d%%: insight +15 and 4 spirit stones. Otherwise everyone loses 22%% health" % seal_odds(d, c.el)])
+					who.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return seal_odds(g, a, c.el) > seal_odds(g, b, c.el))
+					for d: Dictionary in who.slice(0, 2): out.append(["seal%d" % d.id, "Let %s open it" % Lives.short(d), "%d%%: insight +15 and 4 spirit stones. Otherwise everyone loses 22%% health" % seal_odds(g, d, c.el)])
 					out.append(["round", "Find another way round", "2 air"])
 				"spring":
-					out.append(["drink", "Drink", "Everyone recovers 35% health"])
+					out.append(["drink", "Drink", "Everyone recovers 35% health" + (", and whatever follows us is washed off" if r.curses else "")])
 					out.append(["breathe", "Sit until the breath is quiet", "3 more air"])
 					out.append(["bathe", "Let %s bathe" % Lives.short(leader.call("bone")), "Bone +1, and Qi"])
 				"text":
@@ -345,10 +379,10 @@ static func options(g: Dictionary) -> Array:
 				"garden":
 					out.append(["pick", "Pick what is ripe", "14 herbs, and a rare one"])
 					var d := _best(g, func(x: Dictionary) -> float: return x.skills.farm)
-					out.append(["root", "Let %s dig for the old root" % Lives.short(d), "1 air. %d%%: half a stage of Qi for whoever is furthest behind. Otherwise 4 herbs" % clampi(45 + int(d.skills.farm * 3), 45, 90)])
+					out.append(["root", "Let %s dig for the old root" % Lives.short(d), "1 air. %d%%: half a stage of Qi for whoever is furthest behind. Otherwise 4 herbs" % root_odds(g, d)])
 				"mirror":
 					var d: Dictionary = leader.call("will")
-					out.append(["look", "Let %s face it" % Lives.short(d), "%d%%: inner demon -30, Will +1. Otherwise inner demon +20" % mirror_odds(d)])
+					out.append(["look", "Let %s face it" % Lives.short(d), "%d%%: inner demon -30, Will +1. Otherwise inner demon +20" % mirror_odds(g, d)])
 					out.append(["cover", "Cover it with a coat", "Everyone's mood +4"])
 				"ghost":
 					var d := _pupil(g)
@@ -380,13 +414,16 @@ static func view(g: Dictionary) -> Dictionary:
 	var text: String = r.said
 	if r.mode == "meet":
 		title = "The %s" % Sects.ALL[r.rival.sect].name
-		text += " " + ("They stand before the heart, out of breath, and turn round." if here(g).kind == "heart" else "Lanterns ahead. They have seen ours as well.")
+		text += "\n" + ("They stand before the heart, out of breath, and turn round." if here(g).kind == "heart" else "Lanterns ahead. They have seen ours as well.")
+	elif r.mode == "boon":
+		title = "What will we carry with us?"
+		text += "\nIt lasts until we are out again."
 	elif r.mode == "gift":
 		title = KINDS.heart[0]
-		text += " The realm holds out both hands, and lets us take from one."
+		text += "\nThe realm holds out both hands, and lets us take from one."
 	elif r.mode == "room":
 		title = KINDS[here(g).kind][0]
-		text += " " + KINDS[here(g).kind][1]
+		text += "\n" + (Depths.text(g) if Depths.text(g) else KINDS[here(g).kind][1])
 		if here(g).kind == "seal": text += " It is %s %s." % [Data.EL_NAME[here(g).el].to_lower(), Elements.HAN[here(g).el]]
 	return {"title": title, "text": text.strip_edges(), "options": options(g).map(func(o: Array) -> Array: return [o[1], o[2], true])}
 
@@ -404,10 +441,18 @@ static func act(g: Dictionary, k: String) -> void:
 	r.said = ""
 	if k == "out": return _leave(g)
 	if k == "scout": return _scout(g)
+	if k == "down": return Depths.down(g)
+	if k == "sit": return Depths.sit(g)
+	if r.mode == "boon": return Depths.take(g, k.trim_prefix("boon_"))
 	if r.mode == "path": return _enter(g, int(k.trim_prefix("go")))
 	if r.mode == "meet": return _meet(g, k)
 	if r.mode == "gift": return _gift(g, k)
 	if k == "fight": return _battle(g, "guard")
+	if not Depths.act(g, k): _do(g, k)
+
+static func _do(g: Dictionary, k: String) -> void:
+	var r: Dictionary = g.realm
+	var c := here(g)
 	var t := Region.trip(g, r.trip)
 	var who := party(g)
 	var all := who.duplicate()
@@ -415,14 +460,14 @@ static func act(g: Dictionary, k: String) -> void:
 	var name := func(d: Dictionary) -> String: return Lives.short(d)
 	match k:
 		"slip":
-			if not Rng.chance(g, slip_odds(g) / 100.0):
+			if not Depths.chance(g, slip_odds(g)):
 				hurt.call(0.15)
 				return _battle(g, "guard")
 			r.said = "One foot, then the other. It did not wake."
 		"calm":
 			var d := _best(g, func(x: Dictionary) -> float: return x.skills.beast)
 			Person.learn(d, "beast", 1.0)
-			if not Rng.chance(g, Beasts.calm_odds(g, d, 12) / 100.0):
+			if not Depths.chance(g, calm_odds(g, d)):
 				hurt.call(0.15)
 				return _battle(g, "guard")
 			var b := Beasts.make(g, Beasts.EL_KIND[c.el], 1)
@@ -437,6 +482,7 @@ static func act(g: Dictionary, k: String) -> void:
 		"drink":
 			for d: Dictionary in who: d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * 0.35)
 			r.said = "It tastes of snow and of something green."
+			Depths.lift(g)
 		"breathe":
 			r.air += 3
 			r.said = "They sat until nobody could hear anybody breathe."
@@ -459,7 +505,7 @@ static func act(g: Dictionary, k: String) -> void:
 			var got := [_found(g, t, 0.0), _found(g, t, 0.0)]
 			t.loot.spirit = t.loot.get("spirit", 0) + 6
 			r.said = "%s and %s." % got
-			if Rng.chance(g, 0.5):
+			if not Depths.chance(g, 50):
 				hurt.call(0.25)
 				r.said += " Then the ceiling came down."
 		"pick":
@@ -469,7 +515,7 @@ static func act(g: Dictionary, k: String) -> void:
 		"root":
 			_spend(g, 1)
 			var d := _best(g, func(x: Dictionary) -> float: return x.skills.farm)
-			if Rng.chance(g, clampi(45 + int(d.skills.farm * 3), 45, 90) / 100.0):
+			if Depths.chance(g, root_odds(g, d)):
 				var low := _best(g, func(x: Dictionary) -> float: return -x.stage * 10.0 - x.qi / Cultivation.need(x))
 				Cultivation.gain(g, low, Cultivation.need(low) * 0.5)
 				r.said = "It was shaped like an old man, and it complained. %s ate it before it could finish." % name.call(low)
@@ -478,7 +524,7 @@ static func act(g: Dictionary, k: String) -> void:
 				r.said = "The root ran away. It truly did."
 		"look":
 			var d := _best(g, func(x: Dictionary) -> float: return Stats.edge(x, "will"))
-			if Rng.chance(g, mirror_odds(d) / 100.0):
+			if Depths.chance(g, mirror_odds(g, d)):
 				d.demon = maxf(0, d.demon - 30)
 				d.six.will += 1
 				r.said = "%s looked until the other one looked away." % name.call(d)
@@ -499,7 +545,7 @@ static func act(g: Dictionary, k: String) -> void:
 			r.said = "Someone will have to buy incense. The stove was warm when they left."
 		_:
 			var d := Person.any(g, int(k.trim_prefix("seal")))
-			if Rng.chance(g, seal_odds(d, c.el) / 100.0):
+			if Depths.chance(g, seal_odds(g, d, c.el)):
 				d.insight = minf(100, d.insight + 15)
 				t.loot.spirit = t.loot.get("spirit", 0) + 4
 				r.said = "%s touched five lines in the right order, and the door remembered being open." % name.call(d)
@@ -514,6 +560,7 @@ static func _cleared(g: Dictionary) -> void:
 	here(g).done = true
 	r.mode = "path"
 	if r.el == "wood": for d: Dictionary in party(g): d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * 0.08)
+	Depths.cleared(g)
 	_look(g)
 	# They may have come in behind us.
 	if met(g): r.mode = "meet"
@@ -540,7 +587,7 @@ static func _scout(g: Dictionary) -> void:
 static func _enter(g: Dictionary, i: int) -> void:
 	var r: Dictionary = g.realm
 	r.at = i
-	_spend(g, 1)
+	Depths.step(g)
 	var c := here(g)
 	c.sign = c.kind
 	if met(g):
@@ -573,6 +620,23 @@ static func _meet(g: Dictionary, k: String) -> void:
 			if not Rng.chance(g, bluff_odds(g) / 100.0): return _battle(g, "rival")
 			r.rival.state = "gone"
 			r.said = "They looked at the ceiling, thanked us, and went home."
+		"trade":
+			for x: Dictionary in r.rooms: x.sign = x.kind
+			Sects.change(g, id, 3, "We compared our maps in %s" % name_of(g))
+			for i in 9: if met(g): _rival(g)
+			if met(g): r.rival.state = "gone"
+			r.said = "Two maps on one stone, two lamps, and nobody mentioned what was missing on either."
+		"race":
+			_spend(g, 1)
+			if Depths.chance(g, race_odds(g)):
+				r.rival.state = "gone"
+				r.said = "Ours were through the door first, and closed it. It is a very heavy door."
+			else:
+				for i in 9: if met(g): _rival(g)
+				if met(g): r.rival.state = "gone"
+				here(g).kind = "bare"
+				here(g).sign = "bare"
+				r.said = "They were quicker, and left nothing but the shelves."
 		"wait":
 			_spend(g, 2)
 			if met(g): r.rival.state = "gone"
@@ -583,7 +647,7 @@ static func _after_meeting(g: Dictionary) -> void:
 	var c := here(g)
 	if c.kind == "heart" and not c.get("taken", false) and not g.realm.allies:
 		# They had already dealt with what sleeps here.
-		g.realm.said += " The keeper of the heart was down before we came."
+		g.realm.said += "\nThe keeper of the heart was down before we came."
 		return _offer(g)
 	if c.get("taken", false):
 		c.kind = "bare"
@@ -595,6 +659,7 @@ static func _after_meeting(g: Dictionary) -> void:
 # --- what is found ---
 
 static func _tier(g: Dictionary, more: float) -> int:
+	more += Depths.v(g, "find") + 9 * (Depths.floor_of(g) - 1)
 	return clampi(floori((14 + g.time / Data.DAY * 0.5 + more + (24 if g.realm.el == "fire" else 0)) / 32.0 + Rng.between(g, -0.4, 0.9)), 0, 4)
 
 static func _found(g: Dictionary, t: Dictionary, more: float) -> String:
@@ -608,11 +673,14 @@ static func _found(g: Dictionary, t: Dictionary, more: float) -> String:
 static func _offer(g: Dictionary) -> void:
 	var r: Dictionary = g.realm
 	var all: Array = GIFTS.keys().filter(func(k: String) -> bool: return (k != "seed" or g.seeds < 3) and (k != "flame" or not g.flames.has(r.el)))
-	while all.size() > (4 if r.el == "water" else 3): all.erase(Rng.pick(g, all))
+	var below := Depths.gifts(g)
+	while all.size() > maxi(1, (4 if r.el == "water" else 3) - below.size()): all.erase(Rng.pick(g, all))
+	all = below + all
+	r.gives = 2 if Depths.full(g, "luck") else 1
 	if r.allies:
-		var theirs: String = Rng.pick(g, all)
+		var theirs: String = Rng.pick(g, all.filter(func(k: String) -> bool: return k not in ["keep", "legend"]))
 		all.erase(theirs)
-		r.said += " Our friends of the %s choose first, and choose %s." % [Sects.ALL[r.allies].name, {"treasure": "the treasure", "art": "the scripture", "pool": "the pool", "seed": "the seed", "flame": "the fire"}[theirs]]
+		r.said += "\nOur friends of the %s choose first, and choose %s." % [Sects.ALL[r.allies].name, {"treasure": "the treasure", "art": "the scripture", "pool": "the pool", "seed": "the seed", "flame": "the fire", "chart": "the formation", "egg": "the egg"}[theirs]]
 	r.gifts = all
 	r.mode = "gift"
 
@@ -643,13 +711,18 @@ static func _gift(g: Dictionary, k: String) -> void:
 		"seed":
 			g.seeds += 1
 			r.said = "It is the size of a plum stone, and there is weather inside."
+		_: Depths.give(g, k, t)
+	r.gives = r.get("gives", 1) - 1
+	r.gifts.erase(k)
+	if r.gives > 0 and r.gifts: return
 	r.won = true
-	Charts.hook(g, "realm")
+	Depths.reached(g)
+	if Depths.floor_of(g) == 1: Charts.hook(g, "realm")
 	if t: t.pages = t.get("pages", 0) + 2
-	g.fame += 6
+	g.fame += 6 * Depths.floor_of(g)
 	here(g).done = true
 	r.mode = "path"
-	Sim.say(g, "%s reached the heart of %s." % [Region.names(t.party), name_of(g)], "good")
+	Sim.say(g, ("%s reached the heart of %s." if Depths.floor_of(g) == 1 else ("%s reached the second heart of %s." if Depths.floor_of(g) == 2 else "%s stood at the very bottom of %s.")) % [Region.names(t.party), name_of(g)], "good")
 
 # --- fights ---
 
@@ -720,10 +793,13 @@ static func _stand(g: Dictionary, much: int, sect: String) -> void:
 	var all: float = worth(g, f) * much / maxf(1, Region.might(g.disciples)) * weight[g.hard] * (CREW if sect else 1.0)
 	var r: Dictionary = g.realm
 	var c := here(g)
+	var big: bool = c.get("kind", "") in ["heart", "champion"] and sect == ""
+	var soft := Depths.soft(g, big)
+	r.weak = false
 	var add := func(kind: String, life: float, blow: float, at: Vector2) -> Dictionary:
 		if r.el == "wood" and not sect: life *= 1.12
 		if r.el == "metal": blow *= 1.2
-		var e := {"id": g.next_id, "kind": kind, "el": Sects.ALL[sect].el if sect else c.el, "pos": at, "hp": life * f[0], "max_hp": life * f[0], "atk": blow * f[1], "human": sect != "", "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}
+		var e := {"id": g.next_id, "kind": kind, "el": Sects.ALL[sect].el if sect else c.el, "pos": at, "hp": life * f[0] * soft.hp * soft.start, "max_hp": life * f[0] * soft.hp, "atk": blow * f[1] * soft.atk, "human": sect != "", "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}
 		g.next_id += 1
 		g.enemies.append(e)
 		return e
@@ -736,8 +812,9 @@ static func _stand(g: Dictionary, much: int, sect: String) -> void:
 		return
 	# One that has slept too long, and those that sleep beside it.
 	var heart: bool = c.kind == "heart"
-	var big: Dictionary = add.call(BODY[c.el], all * 0.56, all * 0.5, Vector2(13, 7))
-	big.merge({"name": KEEPER[c.el] if heart else "Guardian", "size": 1.9 if heart else 1.55, "breath": g.time + 50})
+	var sworn: bool = c.kind == "champion"
+	var first: Dictionary = add.call(BODY[c.el], all * 0.56, all * 0.5, Vector2(13, 7))
+	first.merge({"name": KEEPER[c.el] if heart else ("The Sworn One" if sworn else "Guardian"), "size": 1.9 if heart else (1.7 if sworn else 1.55), "breath": g.time + 50})
 	for i in (3 if heart else 2): add.call(BODY[c.el], all * (0.15 if heart else 0.22), all * (0.17 if heart else 0.25), Vector2(10 + i * 3, 8))
 
 ## A great one draws breath where everyone can see it, and lets it out over whoever has not stepped back.
@@ -794,27 +871,34 @@ static func fought(g: Dictionary, won: bool, _why: String) -> void:
 	if here(g).kind == "heart":
 		r.said += "%s lies down, and does not mind." % KEEPER[here(g).el]
 		return _offer(g)
-	r.said += "Where it slept: %s." % _found(g, t, 12.0)
+	var sworn: bool = here(g).kind == "champion"
+	r.said += ("Beside its post: %s." if sworn else "Where it slept: %s.") % _found(g, t, 18.0 if sworn else 12.0)
+	for i in Depths.v(g, "more"): r.said += "\nAnd %s." % _found(g, t, 6.0)
 	Furnace.add_core(g, here(g).el)
 	r.said += " Its core is still warm."
 	if Rng.chance(g, 0.3):
 		t.egg = here(g).el
 		r.said += " So is the egg it was lying on."
 	_cleared(g)
+	if sworn: Depths.offer(g)
 
 # --- out again ---
 
 static func _leave(g: Dictionary) -> void:
 	var r: Dictionary = g.realm
 	var t := Region.trip(g, r.trip)
-	if r.air < way_out(g): _strand(g, t, t.party.filter(func(d: Dictionary) -> bool: return not Rng.chance(g, dash_odds(g, d) / 100.0)))
+	if r.air < way_out(g):
+		var held: Array = t.party.filter(func(d: Dictionary) -> bool: return not Rng.chance(g, dash_odds(g, d) / 100.0))
+		Depths.go_back(g, t.party.filter(func(d: Dictionary) -> bool: return not held.has(d)), held)
+		_strand(g, t, held)
 	_gone(g, t)
 
 ## Beaten: the realm puts them outside, without half of what they carried. Those who were down may not be found in time.
 static func _thrown(g: Dictionary, t: Dictionary) -> void:
 	t.well = false
-	t.finds = t.finds.slice(0, t.finds.size() / 2)
-	for k: String in t.loot: t.loot[k] = t.loot[k] / 2
+	var part := 0.0 if Depths.v(g, "all") else (1.0 if Depths.full(g, "shade") else 0.5)
+	t.finds = t.finds.slice(0, int(t.finds.size() * part))
+	for k: String in t.loot: t.loot[k] = int(t.loot[k] * part)
 	_strand(g, t, t.party.filter(func(d: Dictionary) -> bool: return d.downed and Rng.chance(g, [0.1, 0.3, 0.45][g.hard])))
 	for d: Dictionary in t.party:
 		d.downed = false
@@ -838,6 +922,11 @@ static func _gone(g: Dictionary, t: Dictionary) -> void:
 	if t.party.is_empty():
 		g.region.trips.erase(t)
 		return
+	# Whoever we found in there walks home with the others.
+	for d: Dictionary in t.get("saved", []):
+		for o: Dictionary in t.party: Person.change_bond(g, d, o, 25)
+		t.party.append(d)
+	t.erase("saved")
 	# What the missing carried is carried by someone else.
 	for f: Array in t.finds: if not t.party.any(func(d: Dictionary) -> bool: return d.id == f[0]): f[0] = t.party[0].id
 	for d: Dictionary in t.party:
@@ -873,23 +962,32 @@ static func sensible(g: Dictionary) -> int:
 	var at := func(k: String) -> int: return keys.find(k)
 	var even := func(foe: String) -> bool:
 		r.foe = foe
-		return Region.might(party(g)) * (0.35 + 0.65 * fit) > danger(g) * 0.95
+		return Region.might(party(g)) * (0.35 + 0.65 * fit) > danger(g) * Depths.soft_all(g, foe != "rival" and here(g).get("kind", "") in ["heart", "champion"]) * 0.95
 	match r.mode:
+		"boon": return Depths.sensible_boon(g)
 		"path":
-			if r.get("won", false) or r.air - 1 < ceili((here(g).get("row", -1) + 2) / 2.0) or fit < 0.35: return keys.size() - 1
+			if keys.has("sit") and fit < 0.92 and r.air - 2 + Depths.air_below(g) >= Depths.ROWS + 5: return at.call("sit")
+			if keys.has("down") and Depths.sensible_down(g): return at.call("down")
+			if r.get("won", false) or r.air - 1 < out_from(g, here(g).get("row", -1) + 1) or fit < 0.35: return keys.size() - 1
 			var best := keys.size() - 1
 			var top := -1.0
-			if keys.has("scout") and r.air > ceili((here(g).get("row", -1) + 2) / 2.0) + 2: return at.call("scout")
+			if keys.has("scout") and r.air > out_from(g, here(g).get("row", -1) + 1) + 2: return at.call("scout")
 			for i in keys.size() - 1:
 				if not keys[i].begins_with("go"): continue
 				var c: Dictionary = r.rooms[int(keys[i].trim_prefix("go"))]
-				var v: float = {"heap": 5.0, "spring": 3.0 + (1 - fit) * 6, "garden": 3.0, "ghost": 3.5, "text": 3.0, "mirror": 2.0, "seal": 2.0, "guard": 4.0 * fit, "heart": 9.0, "bare": 1.0, "": 2.5}[c.sign]
+				var v: float = {"heap": 5.0, "spring": 3.0 + (1 - fit) * 6, "garden": 3.0, "ghost": 3.5, "text": 3.0, "mirror": 2.0, "seal": 2.0, "guard": 4.0 * fit, "heart": 9.0, "bare": 1.0, "": 2.5, "shrine": 6.0, "champion": 4.5 * fit, "captive": 5.0, "riddle": 2.5, "chasm": 1.5, "odd": 3.2}.get(c.sign, 4.0)
 				if v > top:
 					top = v
 					best = i
 			return best
 		"meet": return at.call("join") if keys.has("join") else (at.call("fight") if even.call("rival") else at.call("wait"))
 		"gift": return 0
+	if keys[0].begins_with("door"): return 0
+	if keys.has("light"): return at.call("light")
+	if keys.has("a0"): return at.call("a0") if int(here(g).get("n", 0)) % 4 else at.call("round")
+	if keys.has("pull"): return at.call("rope") if r.air > out_from(g, here(g).row) + 5 else at.call("pull")
+	if here(g).kind == "captive": return at.call("s1") if keys.has("s1") and r.air > out_from(g, here(g).row) + 4 else at.call("s0")
+	if keys.has("s1"): return at.call("s1")
 	for k: String in ["drink" if fit < 0.7 else "breathe", "read", "one", "pick", "look", "promise"]: if keys.has(k): return at.call(k)
 	if keys.has("fight"): return at.call("fight") if even.call("guard") else (at.call("slip") if keys.has("slip") else keys.size() - 1)
 	return 0

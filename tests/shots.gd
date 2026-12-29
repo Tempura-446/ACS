@@ -1684,6 +1684,10 @@ func realms() -> void:
 		Realm.arrive(g, g.region.trips[-1])
 		await wait(24)
 		await shot("U4-gate-" + el)
+		# The first blessing, then the first door.
+		Realm.act(g, "boon_" + g.realm.pick[0])
+		main.hud.realm.inside()
+		await wait(12)
 		var r: Dictionary = g.realm
 		if el != "wood": r.rival.state = "gone"
 		var way: Array = Realm.ways(g)
