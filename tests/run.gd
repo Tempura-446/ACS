@@ -10409,7 +10409,7 @@ func test_arms_in_chinese() -> void:
 func test_plain_chinese() -> void:
 	Zh.turn(true)
 	Zh.missed.clear()
-	for x: Array in [["Gain 18 rice, the party's insight +4", "得18斗灵米，队伍悟性+4"],
+	for x: Array in [["Gain 18 rice, the party's insight +4", "获得18斗灵米，队伍悟性+4"],
 			["Relations with the Iron Lotus +8, everyone's mood -7", "与铁莲门关系+8，全宗心情-7"],
 			["The Well of Stars 星渊 has opened at The Mirror Lake.", "星渊开了，就在镜湖。"],
 			["The year of the Pig begins. It is the own year of Dongli, Mingzhu.", "猪年到了。东篱、明珠今年是本命年。"],
@@ -10417,7 +10417,7 @@ func test_plain_chinese() -> void:
 			["Ahead: the heart of the realm", "前方：秘境之心"],
 			["White Banner Assembly. Minglu was still standing when the drum stopped. The prize: a copy of Needle in the Cotton, for our shelves.", "白旗正道会。鼓停的时候，鸣鹿还站着。彩头是一本绵里针心法，放上了咱们的书架。"],
 			["The gate is shut for another year. We took in 7.", "山门关了，明年再开。咱们收下了7个人。"],
-			["A letter from Yinshan. The sour well. We chose: climb down and look, and it went well. Gain 18 rice, the party's insight +4.", "隐山来信：井水酸了。本宗的决定：「下井看看，成了。得18斗灵米，队伍悟性+4」。"],
+			["A letter from Yinshan. The sour well. We chose: climb down and look, and it went well. Gain 18 rice, the party's insight +4.", "隐山来信：井水酸了。本宗的决定：「下井看看，成了。获得18斗灵米，队伍悟性+4」。"],
 			["Scouts report ash wolves a day away: about 2. They are fire 火. Water beats it, and metal loses to it.", "斥候来报：灰狼距此只有一日路程，数量约为2。来敌属火，水克之，金为其所克。"],
 			["Bones by the door, and breathing inside: 2 of them. Mist lynxes.", "洞口有白骨，里面传来呼吸声：2只雾猞。"],
 			["In the bottom of the sack: Ember Lotus, Swordheart Grass, Silver Frond ×2, Greenthread, Moon Dew, Frost Orchid, Earth beast core, Metal beast core, Fire beast core, 2 torn pages of a lost law, star iron.",
