@@ -436,7 +436,7 @@ No new systems in 2.0.
 - `sim/campaign.gd`: the army (`g.host`): teams with a leader and a task, the road, days in camp, scouting, the three posts, rice, terms, and what comes of them later. The same file runs an enemy that camps below our gate.
 - `sim/siege.gd`: a storm on their mountain. The wall and the gate are real, teams follow a path of their own (`Siege.road`), the gate keeps its damage between storms.
 - `ui/campaign_page.gd` is the page. The small march of 2.0 stays as it is.
-- The launcher icon is new, asked for by the owner: `node tools/icon.js` paints all three files.
+- The launcher icon is new, asked for by the owner: `tools/icon.gd` paints all three files with the brushes of the game.
 - **For Gemini**: `ui/camp_art.gd` (tent, banner, weapon rack) and `ui/camp_map.gd` (the plan of the siege) are simple drawings, please make them your own; a picture for each of the letters and scenes (the lamp over the gate, the call from the wall, rain in the tents, the village, the enemy on the road, the branch, the packed bag); an army on the map as a column with banners instead of one walker; a gate that shows cracks; music for the camp and for the storm.
 
 ### 1.1, choices that count 取舍, built by Claude
