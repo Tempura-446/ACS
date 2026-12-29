@@ -543,8 +543,14 @@ static func unread(g: Dictionary) -> Array:
 static func _lay_out(g: Dictionary) -> void:
 	if not g.standing.teach: return
 	var quiet: Array = unread(g)
-	for id: String in LESSONS: if id not in URGENT and not g.lessons.has(id) and id not in quiet and _due(g, id): quiet.append(id)
 	g.lessons.quiet = quiet
+	# One thing at a time: the next page is laid out some hours after the last.
+	if g.time < g.lessons.get("laid", -9999) + 6 * Data.HOUR: return
+	for id: String in LESSONS:
+		if id in URGENT or g.lessons.has(id) or id in quiet or not _due(g, id): continue
+		quiet.append(id)
+		g.lessons.laid = g.time
+		return
 
 static func learned(g: Dictionary, id: String) -> void:
 	g.lessons[id] = true

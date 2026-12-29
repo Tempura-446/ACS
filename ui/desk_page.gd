@@ -7,7 +7,7 @@ var g: Dictionary:
 	get: return h.g
 var tab := "Today"
 
-const TABS := ["Today", "Letters", "Pages", "Orders", "Chronicle"]
+const TABS := ["Today", "Letters", "Pages", "Routine", "Chronicle"]
 
 func show(at := "") -> void:
 	g.report.show = false
@@ -41,7 +41,7 @@ func _body() -> void:
 		"Today": _today()
 		"Letters": _letters()
 		"Pages": h.index.into(h.body)
-		"Orders": _orders()
+		"Routine": _orders()
 		"Chronicle": h.log_into(h.pinned, h.body)
 
 # --- letters ---
@@ -53,7 +53,7 @@ func _letters() -> void:
 		var who := Person.any(g, x.e.get("who", -1))
 		var face: Dictionary = x.e.get("face", x.e.get("recruit", who))
 		var note: String = Tray.KINDS[x.kind][0]
-		var words := h.col([h.lab(x.title, 19, Look.TEXT, true), h.lab(note + (", and only you can answer" if x.heavy and not g.tray.trust else ""), 16, Look.GOLD if x.heavy else Look.MUTED), h.live(h.lab("", 16, Look.MUTED), "text", func() -> String: return Tray.when(g, x))], 0)
+		var words := h.col([h.lab(x.title, 19, Look.TEXT, true), h.lab(("%s, and only you can answer" % note) if x.heavy and not g.tray.trust else note, 16, Look.GOLD if x.heavy else Look.MUTED), h.live(h.lab("", 16, Look.MUTED), "text", func() -> String: return Tray.when(g, x))], 0)
 		h.body.add_child(h._card(h.row(([Portrait.make(face, 56)] if face else []) + [words], 10), _open.bind(x)))
 	if by.is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	elif by and g.tray.list: h.body.add_child(h.lab("%s will answer the light ones if you do not." % Lives.short(by), 16, Look.MUTED) if g.tray.help else h.lab("%s waits for you to answer." % Lives.short(by), 16, Look.MUTED))
@@ -153,10 +153,10 @@ func _deeds() -> void:
 	for k: String in g.deeds.now:
 		if Deeds.need(g, k) == 0: continue
 		h.body.add_child(h._card(h.col([h.row([h.lab(Deeds.LIST[k][0], 18, Look.TEXT, true), h.live(h.lab("", 17, Look.GOLD, true, false), "text", func() -> String: return "%d of %d" % [mini(Deeds.have(g, k), Deeds.need(g, k)), Deeds.need(g, k)])]),
-			h.lab(Deeds.text(g, k) + ". " + Zh.of("Gift: %s." % Sim.cost_text(Deeds.gift(g, k))), 16, Look.MUTED), h.bar(func() -> float: return Deeds.share(g, k), Look.GOLD, 8)], 3), h._to.bind(Deeds.where(k))))
+			h.lab("%s. Gift: %s." % [Deeds.text(g, k), Sim.cost_text(Deeds.gift(g, k))], 16, Look.MUTED), h.bar(func() -> float: return Deeds.share(g, k), Look.GOLD, 8)], 3), h._to.bind(Deeds.where(k))))
 	h.body.add_child(h.lab("%d done so far. %d more until the next stroke of fortune." % [g.deeds.done, Deeds.EVERY - g.deeds.done % Deeds.EVERY], 16, Look.MUTED))
 	var kept: Array = g.deeds.boons.keys().filter(func(k: String) -> bool: return k in Deeds.KEPT)
-	for k: String in kept: h.body.add_child(h.lab("%s: %d%%" % [Deeds.BOONS[k][0], absi(roundi((Deeds.mod(g, k) - 1) * 100))], 16, Look.tone("good")))
+	for k: String in kept: h.body.add_child(h.lab("%s. %s." % [Deeds.BOONS[k][0], Deeds.BOONS[k][1] % absi(roundi((Deeds.mod(g, k) - 1) * 100))], 16, Look.tone("good")))
 
 ## Who is coming, in elements: who should meet them, who should not, and what in the stores would help.
 func _coming(el: String) -> void:

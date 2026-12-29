@@ -33,12 +33,21 @@ const LIST := {
 	"spells": ["Fire at the fingertips", "Know %d spells between us", [1, 4, 9, 16, 26, 40], 8, "herbs"],
 	"casts": ["Not only for show", "Cast %d spells", [5, 20, 50, 100, 200], 9, "herbs"],
 	"arts": ["Names of our own", "Write %d arts of our own", [1, 3, 6, 10, 16], 11, "spirit"],
-	"raised": ["A second storey", "Raise %d buildings above the ground they began on", [1, 3, 6, 10, 16], 7, "stone"],
+	"raised": ["A second storey", "Raise %d buildings by a grade", [1, 3, 6, 10, 16], 7, "stone"],
 	"courts": ["Walls that keep the quiet", "Close %d courts", [1, 2, 4, 6], 6, "stone"],
 	"realms": ["Through the crack in the air", "Walk %d secret realms", [1, 2, 4, 7, 11], 9, "spirit"],
 	"beasts": ["Paws on the stair", "Keep %d spirit beasts", [1, 2, 4, 7, 11], 9, "rice"],
 	"lessons": ["The master's voice", "Hold %d lectures", [1, 4, 10, 20, 35], 8, "herbs"],
 	"prayers": ["Somebody was listening", "Answer %d prayers", [1, 4, 10, 20, 35], 9, "rice"],
+}
+## How the first step reads where it is a single one.
+const ONE := {
+	"raids": "Beat back an attack", "trips": "Bring a party home", "tasks": "Finish a mission", "base": "Bring somebody to Foundation",
+	"gold": "Form a golden core", "wise": "Bring somebody to 50 insight", "hands": "Bring somebody to skill 10 in anything",
+	"friends": "See two people become close friends", "wed": "Hold a wedding", "land": "Hold a place beyond the valley",
+	"ally": "Be on good terms with another sect", "spells": "Learn a spell", "arts": "Write an art of our own",
+	"raised": "Raise a building by a grade", "courts": "Close a court", "realms": "Walk a secret realm", "beasts": "Keep a spirit beast",
+	"lessons": "Hold a lecture", "prayers": "Answer a prayer",
 }
 ## What one step up is worth, and how much more every further one.
 const WORTH := {"rice": [14, 8], "wood": [14, 8], "stone": [12, 8], "herbs": [6, 4], "ore": [6, 4], "spirit": [3, 2]}
@@ -108,7 +117,7 @@ static func need(g: Dictionary, k: String) -> int:
 
 static func text(g: Dictionary, k: String) -> String:
 	var n := need(g, k)
-	return LIST[k][1] % n if n else ""
+	return ONE[k] if n == 1 and ONE.has(k) else LIST[k][1] % n if n else ""
 
 static func share(g: Dictionary, k: String) -> float:
 	var n := need(g, k)

@@ -707,7 +707,7 @@ func _process(dt: float) -> void:
 		var id := Steward.lesson(g)
 		if g.battle.unseen: battle.report()
 		elif id: desk.teach(id)
-		elif g.report.get("show", false) and not sheet.visible: desk.show()
+		elif g.report.get("show", false) and not sheet.visible: desk.show("Today")
 
 func _refresh_alerts() -> void:
 	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) else []
@@ -2449,7 +2449,7 @@ func _show_event() -> void:
 		v.add_child(flow([btn("Leave it on the desk", func() -> void:
 			Tray.lay(g)
 			close_modal()
-			main.save())] + ([btn("Let %s answer" % Lives.short(by), func() -> void:
+			main.save())] + ([btn("Leave it to %s" % Lives.short(by), func() -> void:
 			Tray.answer(g, by)
 			close_modal()
 			main.save())] if by else [])))
