@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v1.8.0`)
+## Latest Release (`v1.9.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-1.8.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.8.0/Cloudroot-1.8.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.8.0/Cloudroot-1.8.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-1.9.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v1.9.0/Cloudroot-1.9.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v1.9.0/Cloudroot-1.9.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v1.9.0, a lived-in mountain 人间烟火**: people use what you lay out. At dawn the gong calls them to practise together on the square, in the evening they sit by the water, and on feast days the whole sect is out under the lanterns. Visitors walk up to see your sights and talk about them at home. Five great works, each raised in three stages: a bell tower, a pagoda of lamps, a pool that holds the moon, a sword wall and a garden of four seasons. Elders ride their own beasts.
 - **v1.8.0, feng shui of the whole mountain 风水大局**: Qi rises where a ley line leaves the rock and runs to your doors, along ways and water, round walls and houses. Tap the eye to see its course. Good doors, sheltered places and courts that feed each other lift everyone inside; the great formation gains from pillars in the flow. A page says what is wrong and how to put it right.
 - **v1.7.1, the Chinese written anew 中文重写**: All of the Chinese has been written again from the beginning, the way a cultivation game made in China would say it. Effects use the set phrases of the genre, events and lore are spare and dry, and every name means the same thing everywhere.
 - **v1.7.0, defence by layout 山门防务**: How you build decides how you hold. One tap draws an outer wall round every house, with the mountain gate in it. Raiders have to break a gate or a wall first, and everyone behind it strikes at them all the while. Towers strike only what they can see, fire crosses to houses that touch, builders mend what was broken, and one court is the last to fall back to. After a battle a small map shows where it was decided.
