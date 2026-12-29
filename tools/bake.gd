@@ -348,8 +348,8 @@ func _initialize() -> void:
 		var grow: float = GROW[name] if GROW.has(name) else (1.0 if "_" in name or name.begins_with("wall") or name in ["pagoda", "shadow"] else 1.95)
 		var is_raider := name in RAIDERS
 		var is_soft := name in SOFT_BAKE or name.begins_with("wall") or name.begins_with("fl_") or (name.length() > 2 and name[0] == "w" and "_" in name)
-		var dither := 0.35 if is_raider else (0.4 if is_soft else 0.8)
-		var levels := 24.0 if (is_raider or is_soft) else 17.0
+		var dither := 0.15 if is_raider else (0.4 if is_soft else 0.8)
+		var levels := 36.0 if is_raider else (24.0 if is_soft else 17.0)
 		var edge := not (name.begins_with("fl_") or name == "bridge_deck" or name.begins_with("tuft") or name == "reed")
 		var v := Pixel.rig(Art.CELL, Art.FOOT, grow, func(ci: CanvasItem) -> void: c.paint(ci), edge, dither, levels)
 		root.add_child(v)
