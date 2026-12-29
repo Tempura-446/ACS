@@ -122,6 +122,7 @@ static func reasons(g: Dictionary) -> Array:
 	var c := Charts.now(g)
 	if absf(Charts.strength(c) - 1) > 0.01: out.append([Charts.KINDS[c.kind].name, roundi(base * (Charts.strength(c) - 1))])
 	if roundi(g.array * 0.3): out.append(["The great formation is tuned", roundi(base * g.array * 0.003)])
+	for x: Array in QiFlow.formation(g): out.append([x[0], roundi(base * x[1])])
 	var thin := clampf(sqrt(230.0 / maxf(1, area(shape(g)))), 0.65, 1.15)
 	if absf(thin - 1) > 0.03: out.append(["Drawn close" if thin > 1 else "Spread thin", roundi(base * (thin - 1))])
 	return out
