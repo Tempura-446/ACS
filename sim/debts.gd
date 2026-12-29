@@ -153,7 +153,7 @@ static func daily(g: Dictionary) -> void:
 			Sim.say(g, "%s has given up on what %s owes. They will not speak of it, or to each other." % [b.name, a.name], "bad", b.id)
 
 ## Those that have come to a quarrel and wait for somebody to say something.
-static func sour(g: Dictionary) -> Array: return g.life.debts.filter(func(x: Dictionary) -> bool: return x.late >= COURT and not x.work and not x.get("case", false) and g.disciples.has(Person.any(g, x.from)))
+static func sour(g: Dictionary) -> Array: return g.life.debts.filter(func(x: Dictionary) -> bool: return x.late >= COURT and not x.work and not x.get("case", false) and g.disciples.has(Person.any(g, x.from)) and not Person.any(g, x.to).is_empty())
 
 ## The master settles it: "pay" from the stores, "work" it off, or "drop" it.
 static func settle(g: Dictionary, x: Dictionary, how: String) -> bool:

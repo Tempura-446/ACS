@@ -270,6 +270,7 @@ static func _end(g: Dictionary, d: Dictionary, end: String) -> void:
 	Arts.tally(g, d)
 	d.hp = minf(d.hp, Person.max_hp(d))
 	Mind.remember(g, d, "pride", "The master was there on the last day of it", 9)
+	Might.stir(d, "past")
 	Sim.say(g, "%s will be known by another name now: %s." % [d.name, x.name], "good", d.id)
 	g.event = {"id": "cast", "who": d.id}
 

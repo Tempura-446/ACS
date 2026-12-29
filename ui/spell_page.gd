@@ -22,6 +22,9 @@ func section(d: Dictionary) -> void:
 
 func _head(d: Dictionary, k: String, note: String) -> Control:
 	var x: Dictionary = Spells.KINDS[k]
+	if Spells.turn(d, k) >= 0:
+		var t: Array = Spells.TURNS[k][Spells.turn(d, k)]
+		return h.row([h.lab("%s %s" % [t[0], t[1]], 18, Look.EL[x.el], true), h.lab(note, 16, Look.GOLD, true, false)])
 	return h.row([h.lab("%s %s" % [x.name, x.han], 18, Look.EL[x.el], true), h.lab(note, 16, Look.GOLD, true, false)])
 
 func _known(d: Dictionary, k: String) -> Control:
@@ -29,7 +32,18 @@ func _known(d: Dictionary, k: String) -> Control:
 	var go := h.btn("Cast", func() -> void: start(d, k), true)
 	go.custom_minimum_size.x = 84
 	h.live(go, "disabled", func() -> bool: return Spells.problem(d, k) != "" or x.aim == "foe" and g.enemies.is_empty() or x.aim == "held" and g.cell.is_empty())
-	return h.row([h.col([_head(d, k, "Force %d" % x.force), h.lab(Spells.does(d, k) + ".", 16, Look.MUTED)], 0), go], 10)
+	var words := [_head(d, k, "Force %d" % Spells.cost(d, k)), h.lab(Spells.does(d, k) + ".", 16, Look.MUTED)]
+	if Spells.turn(d, k) >= 0: words.append(h.lab(Spells.TURNS[k][Spells.turn(d, k)][2] + ".", 16, Look.GOLD))
+	elif not Spells.can_turn(d, k): words.append(h.lab("Cast %d of %d times before it becomes their own" % [d.spells[k], Spells.SKILLED], 16, Look.MUTED))
+	var line := h.row([h.col(words, 0), go], 10)
+	if not Spells.can_turn(d, k): return line
+	var all := [line, h.lab("They know it by heart now. Which way shall it go? It stays that way.", 16, Look.GOLD)]
+	for i in 2:
+		var t: Array = Spells.TURNS[k][i]
+		all.append(h._card(h.col([h.lab("%s %s" % [t[0], t[1]], 18, Look.EL[x.el], true), h.lab(t[2] + ".", 16, Look.MUTED)], 0), func() -> void:
+			if Spells.take_turn(g, d, k, i): h.main.sfx.play("rise", 1.2, -8)
+			h.main.save()))
+	return h.col(all, 6)
 
 # --- choosing where ---
 
@@ -41,20 +55,26 @@ func start(d: Dictionary, k: String) -> void:
 		h.show_world()
 		h.toast("Tap a place, then send the spell there.")
 		return
+	var what: String = {"ground": "Tap the ground.", "ours": "Tap one of us.", "foe": "Tap an enemy.", "held": "Tap a prisoner."}[x.aim]
+	if x.aim == "foe" and g.enemies.any(func(e: Dictionary) -> bool: return Spells.answers(e, x.el, g.time) != ""): what = "Tap an enemy. The golden ring is where it strikes hardest."
+	wait_for({"id": d.id, "k": k}, x, d, what, Spells.does(d, k))
+	h.main.valley.marks = _marks(d, k)
+	if x.aim == "foe": h.main.valley.marks_best = g.enemies.filter(func(e: Dictionary) -> bool: return Spells.answers(e, x.el, g.time) != "").map(func(e: Dictionary) -> Vector2: return e.pos)
+	if x.aim == "held" and g.cell: h.main.focus_on(g.cell[0].pos)
+
+## The world stands still until a finger comes down.
+func wait_for(c_: Dictionary, x: Dictionary, d: Dictionary, what: String, does: String) -> void:
 	h.close_sheet()
-	h.main.casting = {"id": d.id, "k": k}
+	h.main.casting = c_
 	for c in h.place.get_children():
 		h.place.remove_child(c)
 		c.queue_free()
-	var what: String = {"ground": "Tap the ground.", "ours": "Tap one of us.", "foe": "Tap an enemy.", "held": "Tap a prisoner."}[x.aim]
 	var stop := h.btn("Cancel", h.cancel_place)
 	stop.size_flags_horizontal = Control.SIZE_SHRINK_END
-	h.place.add_child(h.col([h.row([Portrait.make(d, 48), h.col([h.lab("%s: %s" % [Lives.short(d), x.name], 19, Look.EL[x.el], true), h.lab(what + " " + Spells.does(d, k) + ".", 16, Look.MUTED)], 0), stop], 10)], 6))
+	h.place.add_child(h.col([h.row([Portrait.make(d, 48), h.col([h.lab("%s: %s" % [Lives.short(d), x.name], 19, Look.EL[x.el], true), h.lab(what + " " + does + ".", 16, Look.MUTED)], 0), stop], 10)], 6))
 	h.place.show()
 	h.nav.hide()
 	h.main.valley.mark_ink = Look.EL[x.el].lightened(0.3)
-	h.main.valley.marks = _marks(d, k)
-	if x.aim == "held" and g.cell: h.main.focus_on(g.cell[0].pos)
 	h._layout()
 
 ## Everywhere it would do something.
@@ -72,6 +92,9 @@ func fall(at: Vector2) -> void:
 	var d := Person.find(g, c.id)
 	if d.is_empty():
 		h.cancel_place()
+		return
+	if c.has("might"):
+		h.might.fall(d, at)
 		return
 	# People stand in the middle of their tile, and are taller than it: a tap on their head counts too.
 	var aim := {"pos": at}
@@ -104,7 +127,7 @@ func _sure(d: Dictionary, aim: Dictionary) -> void:
 
 ## Spells that could be cast now, the strongest caster of each. For the bar under a battle.
 func ready() -> int:
-	return Spells.KINDS.keys().reduce(func(n: int, k: String) -> int: return n * 2 + int(not Spells.who(g, k).is_empty()), 0)
+	return g.enemies.filter(func(e: Dictionary) -> bool: return e.has("wet") and e.wet.until > g.time).size() + 100 * Spells.KINDS.keys().reduce(func(n: int, k: String) -> int: return n * 2 + int(not Spells.who(g, k).is_empty()), 0)
 
 func bar(most := 4) -> Control:
 	var line := []
@@ -112,7 +135,9 @@ func bar(most := 4) -> Control:
 		if not Spells.KINDS[k].aim in ["foe", "ours", "ground"] or k == "rain": continue
 		var them := Spells.who(g, k)
 		if them.is_empty(): continue
-		var c := h.chip("%s: %s" % [Lives.short(them[0]), Spells.KINDS[k].name.to_lower()], false, func() -> void: start(them[0], k))
+		var how := ""
+		if Spells.KINDS[k].aim == "foe": for e: Dictionary in g.enemies: if how == "": how = {"feeds": " 相生", "breaks": " 相克", "": ""}[Spells.answers(e, Spells.KINDS[k].el, g.time)]
+		var c := h.chip(Zh.of("%s: %s" % [Lives.short(them[0]), Spells.KINDS[k].name.to_lower()]) + how, how != "", func() -> void: start(them[0], k))
 		c.add_theme_font_size_override("font_size", 16)
 		c.add_theme_color_override("font_color", Look.EL[Spells.KINDS[k].el])
 		line.append(c)
