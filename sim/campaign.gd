@@ -225,6 +225,14 @@ static func people(g: Dictionary, team: Dictionary) -> Array:
 	var t := trip(g)
 	return t.party.filter(func(d: Dictionary) -> bool: return d.id in team.who) if t else []
 
+## One line about the war for the top of the screen, or "".
+static func word(g: Dictionary) -> String:
+	var c := now(g)
+	if c.is_empty() or War.on(g): return ""
+	var name := name_of(c.foe)
+	if c.by == "us": return "Our army is on the road to the %s." % name if c.stage == "road" else ("Our army camps below the %s. There is rice for %d days." % [name, int(hungry(g))])
+	return "The %s marches on us with everyone." % name if c.stage == "road" else "The %s camps below our gate." % name
+
 static func by_id(c: Dictionary, id: int) -> Dictionary:
 	for x: Dictionary in c.teams: if x.id == id: return x
 	return {}
@@ -780,10 +788,21 @@ const RAID := {
 static func strike_party(g: Dictionary) -> Array:
 	return able(g).filter(func(d: Dictionary) -> bool: return not Myself.is_me(d)).slice(0, 6)
 
+## Their tents below our gate, to be looked at: [what, where].
+static func tents(g: Dictionary) -> Array:
+	var c := now(g)
+	if c.get("by", "") != "them" or c.stage != "camp" or c.get("field", Vector2i.ZERO) == Vector2i.ZERO or not Bastion.home(g): return []
+	if not c.has("tents"):
+		c.tents = []
+		for x: Array in [["banner", Vector2(0, 0)], ["tent", Vector2(-3, 1)], ["tent", Vector2(3, 1)], ["rack", Vector2(1, 2)], ["tent", Vector2(0, 4)], ["tent", Vector2(-4, 4)], ["tent", Vector2(4, 4)]]:
+			var p: Vector2 = Vector2(c.field) + x[1]
+			if World.reachable(g, roundi(p.x), roundi(p.y)) and not Bastion.inside(g, p): c.tents.append([x[0], p])
+	return c.tents
+
 static func answer_odds(g: Dictionary, k: String) -> int:
 	var c := now(g)
 	match k:
-		"burn": return odds(strike_party(g), defence(g, c.foe, c.force) * 0.27)
+		"burn": return clampi(odds(strike_party(g), defence(g, c.foe, c.force) * 0.27) - 15 * c.get("burns", 0), 5, 90)
 		"word": return clampi(25 + 14 * g.sects.keys().filter(func(o: String) -> bool: return o != c.foe and g.sects[o].rel >= 40).size(), 20, 90)
 	return 100
 
@@ -793,7 +812,9 @@ static func answer_problem(g: Dictionary, k: String) -> String:
 	if c.busy: return "They are still busy"
 	if g.enemies or g.event: return "There is fighting already"
 	match k:
-		"burn": if strike_party(g).size() < 3: return "Nobody is fit to go"
+		"burn":
+			if c.asked.has("burn") and g.time - c.asked.burn < Data.DAY: return "They are awake now. Tomorrow night"
+			if strike_party(g).size() < 3: return "Nobody is fit to go"
 		"word":
 			if c.posts.has("word"): return "Word has gone out"
 			if g.stock.spirit < 4: return "Needs 4 spirit stones"
@@ -806,6 +827,7 @@ static func answer(g: Dictionary, k: String) -> bool:
 	if k == "word":
 		g.stock.spirit -= 4
 		c.posts.word = true
+	c.asked[k] = g.time
 	c.busy = {"what": k, "until": g.time + RAID[k][2] * Data.HOUR}
 	note(g, {"burn": "Six shadows went over the wall.", "word": "Two riders left by the goat path.", "field": "Everyone is out in the fields with sickles."}[k])
 	return true
@@ -830,6 +852,7 @@ static func _besieged(g: Dictionary, c: Dictionary) -> void:
 		c.stage = "camp"
 		c.until = g.time + 7 * Data.DAY
 		c.next = g.time + int(1.2 * Data.DAY)
+		c.field = Bastion.landing(g, true)
 		Sim.say(g, "Their tents stand below our gate. We count the fires twice, and get the same number.", "bad")
 		note(g, "Their tents are up below our gate.", "bad")
 		return
@@ -856,6 +879,7 @@ static func _answered(g: Dictionary, c: Dictionary) -> void:
 		"burn":
 			var who := strike_party(g)
 			var won := Rng.chance(g, answer_odds(g, "burn") / 100.0)
+			c.burns = c.get("burns", 0) + 1
 			for d: Dictionary in who: d.hp = maxf(Person.max_hp(d) * 0.2, d.hp - Person.max_hp(d) * Rng.between(g, 0.05, 0.15 if won else 0.45))
 			if won:
 				c.force -= 0.17

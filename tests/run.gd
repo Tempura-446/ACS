@@ -11116,7 +11116,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 69, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 70, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -14389,3 +14389,386 @@ func test_peers_chinese() -> void:
 		seen[t] = true
 		ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
 	Zh.on = false
+
+# --- a war with an army ---
+
+func host(s := 5, n := 20) -> Dictionary:
+	var g := staffed(s, 26, 5)
+	g.goal = 12
+	g.hard = 1
+	g.time = 50 * Data.DAY + 9 * Data.HOUR
+	g.next_event = g.time + 9999 * Data.DAY
+	g.next_raid = g.time + 999 * Data.DAY
+	g.next_thief = g.next_raid
+	for res: String in g.stock: g.stock[res] = 400
+	Campaign.levy(g, n)
+	return g
+
+func camping(s := 5, n := 20, sect := "iron") -> Dictionary:
+	var g := host(s, n)
+	ok(Campaign.march(g, sect), "the army leaves: " + Campaign.problem(g, sect))
+	War.arrive(g, Campaign.trip(g))
+	return g
+
+## Everyone there is, wherever they are just now.
+func heads(g: Dictionary) -> Array:
+	var out: Array = Person.everyone(g).map(func(d: Dictionary) -> int: return d.id)
+	out.sort()
+	return out
+
+func stormed(g: Dictionary) -> void:
+	for i in 2600:
+		if not War.on(g): return
+		if g.event: Events.choose(g, i % 2)
+		Sim.step(g)
+		g.fx.clear()
+	ok(false, "a storm ends")
+
+func calmly(g: Dictionary, n: int) -> void:
+	for i in n:
+		if g.event: Events.choose(g, 0)
+		g.trib = {}
+		g.bout = {}
+		Sim.step(g)
+		g.fx.clear()
+
+func test_campaign_army() -> void:
+	var g := host()
+	var teams: Array = g.host.draft.teams
+	eq(Campaign.going(g).size(), 20, "twenty were asked for")
+	ok(teams.all(func(t: Dictionary) -> bool: return t.who.size() <= Campaign.TEAM and t.lead in t.who), "each team has room and a leader")
+	for job: String in Campaign.JOBS: ok(teams.any(func(t: Dictionary) -> bool: return t.job == job), "somebody does this: " + job)
+	for n: int in [0, 7, 8, 13, 16, 22, 60]:
+		Campaign.levy(g, n)
+		var all := Campaign.going(g)
+		eq(all.size(), 0 if n < 8 else mini(n, g.disciples.size() - Campaign.HOME), "a levy of %d" % n)
+		var once := {}
+		for id: int in all: once[id] = true
+		eq(once.size(), all.size(), "nobody stands in two teams")
+	Campaign.levy(g, 20)
+	teams = g.host.draft.teams
+	var id: int = teams[0].lead
+	ok(Campaign.put(g, id, teams[-1].id), "somebody changes teams")
+	ok(teams[0].lead != id and teams[0].lead in teams[0].who and id in teams[-1].who, "and another leads the first")
+	ok(Campaign.put(g, id, -1) and id not in Campaign.going(g), "or stays home")
+	for t: Dictionary in teams: t.job = "guard"
+	ok(Campaign.problem(g, "iron") != "", "somebody has to climb or to push")
+	Campaign.levy(g, 20)
+	g.stock.rice = 1
+	ok(not Campaign.march(g, "iron"), "nobody marches without rice")
+	g.stock.rice = 400
+	g.sects.iron.ally = true
+	ok(Campaign.barred(g, "iron") != "", "nor on a friend")
+	g.sects.iron.ally = false
+	var was := heads(g)
+	ok(Campaign.march(g, "iron"), "they march")
+	eq(heads(g), was, "nobody is lost on the way out of the gate")
+	eq(War.foe(g), "iron", "and it is war")
+	ok(Campaign.barred(g, "reed") != "", "one army at a time")
+	ok(War.barred(g, "reed") != "", "and one war")
+	ok("road" in Campaign.word(g), "one can read where they are")
+	var t := Campaign.trip(g)
+	calmly(g, int(t.at - g.time) + 25)
+	eq(Campaign.now(g).stage, "camp", "they pitch their tents")
+	eq(t.stage, "siege", "below the mountain")
+	eq(heads(g), was, "everyone is there")
+	Campaign.home(g, "")
+	ok(Campaign.now(g).is_empty() and t.stage == "back", "they can be called home")
+	ok(t.loot.get("rice", 0) > 50, "and bring the rice back")
+	calmly(g, int(t.at - g.time) + 25)
+	ok(g.region.trips.is_empty() and g.disciples.size() == was.size(), "all of them come in at the gate: %s, %d of %d" % [g.region.trips.map(func(x: Dictionary) -> Array: return [x.stage, x.at - g.time, x.aim]), g.disciples.size(), was.size()])
+
+func test_campaign_camp() -> void:
+	var g := camping()
+	var c := Campaign.now(g)
+	for k: String in ["scout", "tower", "road", "spring"]:
+		ok(Campaign.act_problem(g, k, 0) == "", "one can " + k)
+		var many := 0
+		while (not c.posts.has(k) if k != "scout" else c.seen.size() < 4) and many < 60:
+			for d: Dictionary in Campaign.trip(g).party: d.hp = Person.max_hp(d)
+			ok(Campaign.act(g, k, 0), "a team sets out")
+			ok(Campaign.act_problem(g, "road" if k != "road" else "tower", 1) != "", "one thing at a time")
+			c.busy.until = g.time
+			Campaign._ours(g, func() -> void: Campaign._hour(g, c, Campaign.trip(g)))
+			c.rice = 200.0
+			g.event = {}
+			many += 1
+		ok(many < 60, "it is done one day: " + k)
+	eq(c.ward, 0.5, "half of their light is gone")
+	eq(c.watch, "gate", "nobody waits for us on the cliff")
+	ok(Campaign.act_problem(g, "scout", 0) != "" and Campaign.act_problem(g, "road", 0) != "", "nothing is done twice")
+	var before: float = c.force
+	g.time = int(g.time / Data.DAY + 1) * Data.DAY + 6 * Data.HOUR
+	c.since = g.time - Data.DAY
+	c.night = 99999
+	Campaign.hourly(g)
+	ok(c.force < before, "without their road they grow weaker")
+	c.convoy = 0
+	var rice: float = c.rice
+	ok(Campaign.act(g, "food"), "rice is sent for")
+	c.convoy = g.time
+	Campaign.hourly(g)
+	ok(c.rice > rice + 10, "and arrives")
+	# Hunger ends every siege.
+	c.rice = 0.0
+	for i in 4:
+		g.time = int(g.time / Data.DAY + 1) * Data.DAY + 12 * Data.HOUR
+		g.event = {}
+		if Campaign.now(g): Campaign.hourly(g)
+	ok(Campaign.now(g).is_empty(), "nobody can live on air")
+	# Whoever has little left asks for terms.
+	g = camping(6)
+	Campaign.now(g).force = 0.2
+	Campaign.hourly(g)
+	eq(g.feud.ask, "terms", "they come out with a white cloth")
+
+func test_campaign_walls() -> void:
+	var g := host()
+	for id: String in Far.SECTS: if not g.sects.has(id): g.sects[id] = g.sects.iron.duplicate(true)
+	g.sects[Demonic.SECT] = g.sects.iron.duplicate(true)
+	Sects.wake(g)
+	for id: String in Sects.ALL:
+		var land := War.ground(g, id)
+		var cut := Siege.fortify(land, id)
+		Siege._towers(land, cut[0], cut[1][1].x)
+		var keep := War.aside(g, g.disciples, land, id, {"host": true, "row": cut[0], "gate": cut[1], "duel": {}, "hold": 1.0, "most": 1.0, "camp": Mounts.mark(id, "camp"), "ward": 1.0, "leads": {}, "wait": []})
+		keep.stand = Siege.at(g)
+		var foot := Siege._near(g, Siege.at(g) + Vector2(0, 3))
+		var hall := Siege._near(g, Mounts.mark(id, "hall"))
+		var top := Siege._near(g, Mounts.mark(id, "path"))
+		ok(not Siege.inside(g, foot) and Siege.inside(g, hall) and Siege.inside(g, top), "the wall of %s runs between us and them" % id)
+		var gaps := range(land.w).filter(func(x: int) -> bool: return land.terrain[cut[0] * land.w + x] == World.GRASS and not land.walls.has(Vector2i(x, cut[0])))
+		ok(gaps.is_empty(), "there is no hole in the wall of %s" % id)
+		ok(not World.path(g, top, Vector2i(hall.round())).is_empty() or top.distance_to(hall) < 1.5, "the cliff of %s leads to the hall" % id)
+		for t: Vector2i in keep.gate: g.walls.erase(t)
+		g.edit_n += 1
+		ok(World.path(g, foot, Vector2i(hall.round())).any(func(p: Vector2i) -> bool: return p in keep.gate), "an open gate lets everyone in at %s" % id)
+		War.restore(g)
+
+func test_campaign_storm() -> void:
+	var g := camping(5, 20)
+	var was := heads(g)
+	var home: Array = g.battle.teams.duplicate(true)
+	var c := Campaign.now(g)
+	g.sects.iron.power = 20
+	c.force = 0.5
+	ok(Campaign.act(g, "storm"), "the drums begin")
+	ok(War.on(g) and Siege.shut(g), "before a shut gate")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return Siege.inside(g, d.pos)) and g.disciples.any(func(d: Dictionary) -> bool: return not Siege.inside(g, d.pos)), "some stand below and some on the cliff")
+	for i in 30: Sim.step(g)
+	ok(g.away.hold < g.away.most, "they beat on the gate")
+	ok(g.enemies.all(func(e: Dictionary) -> bool: return Siege.inside(g, e.pos)), "nobody comes out while it holds")
+	# A game put away in the middle of it goes on where it was.
+	g = bytes_to_var(var_to_bytes(g))
+	Sim.upgrade(g)
+	c = Campaign.now(g)
+	var wait: int = g.away.wait.size()
+	var up: int = g.disciples.size()
+	ok(Siege.call_up(g) and not Siege.call_up(g), "the reserve is called once")
+	eq(g.disciples.size(), up + wait, "and comes")
+	for e: Dictionary in g.enemies: e.hp = minf(e.hp, 30.0)
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	stormed(g)
+	ok(g.battle.report.won, "a weak mountain falls")
+	ok(g.feud.host and g.feud.ask == "terms", "and they ask what we want")
+	eq(g.battle.teams, home, "the teams of home are as they were")
+	ok(Campaign.now(g).is_empty(), "the siege is over")
+	var kept: int = g.region.trips.filter(func(t: Dictionary) -> bool: return t.stage == "kept" or t.get("captive", "") != "").reduce(func(v: int, t: Dictionary) -> int: return v + t.party.size(), 0)
+	eq(heads(g).size() + g.fallen.size(), was.size(), "everyone is accounted for, %d of them held" % kept)
+
+func test_campaign_beaten_back() -> void:
+	var g := camping(7, 20)
+	var was := heads(g)
+	var c := Campaign.now(g)
+	g.sects.iron.power = 140
+	ok(Campaign.act(g, "dark"), "they go at night")
+	eq(g.away.way, "night", "in the dark")
+	for i in 60: Sim.step(g)
+	var gate: float = g.away.hold / g.away.most
+	War.retreat(g)
+	stormed(g)
+	ok(not g.battle.report.won, "we were thrown back")
+	c = Campaign.now(g)
+	if c:
+		ok(absf(c.gate - gate) < 0.1, "what we broke stays broken: %.2f %.2f" % [c.gate, gate])
+		eq(Campaign.trip(g).stage, "siege", "the camp still stands")
+		ok(Campaign.act_problem(g, "storm") != "", "people have to rest")
+		eq(c.teams.reduce(func(v: int, t: Dictionary) -> int: return v + t.who.size(), 0), Campaign.trip(g).party.size(), "whoever fell is off the lists")
+	eq(heads(g).size() + g.fallen.size(), was.size(), "nobody has vanished")
+
+func test_campaign_duel_in_the_yard() -> void:
+	var g := camping(8, 20)
+	Campaign.now(g).inner = true
+	Campaign.now(g).force = 0.4
+	Campaign.act(g, "storm")
+	ok(War.on(g) and not Siege.shut(g), "somebody has opened the gate")
+	var head := Battle.chief(g)
+	if head.is_empty(): head = g.enemies[0]
+	head.captain = true
+	var d: Dictionary = g.disciples[0]
+	var p := Peers.of(g, "iron", Rivals.faces(g, "iron")[0])
+	Siege.dare(g, true, p, d)
+	if g.away.duel:
+		ok(Siege.barred(g, d.id, g.enemies.filter(func(e: Dictionary) -> bool: return e.id != g.away.duel.them)[0].id), "nobody else touches them")
+		ok(not Siege.barred(g, d.id, g.away.duel.them), "but each other")
+		for i in 40: Sim.step(g)
+	var hit: Array = g.enemies.filter(func(e: Dictionary) -> bool: return e.id == g.away.get("duel", {}).get("them", -1)) if War.on(g) else []
+	if hit:
+		hit[0].hp = 0.0
+		g.enemies.erase(hit[0])
+		Siege._judge(g)
+		ok(g.away.duel.is_empty(), "it is decided")
+	if War.on(g): War.retreat(g)
+	stormed(g)
+
+func test_campaign_terms() -> void:
+	for pick: String in ["branch", "folk", "mercy", "bow"]:
+		var g := camping(9, 20)
+		g.feud.host = true
+		g.feud.won = true
+		Campaign.home(g, "")
+		if pick in ["branch", "folk"]: ok(Campaign.terms(g, "iron").any(func(o: Array) -> bool: return o[0] == pick), "one can ask for " + pick)
+		var n: int = g.disciples.size()
+		_settle(g, pick)
+		match pick:
+			"branch":
+				ok(g.sects.iron.has("branch") and War.bowed(g, "iron"), "they are a branch of ours")
+				ok(Campaign.due(g.sects.iron) > 3, "and pay more than others")
+				for i in 3:
+					var h: Dictionary = g.duplicate(true)
+					h.host.later[0].at = h.time
+					Campaign._later(h)
+					eq(h.event.get("tale", ""), "branch", "one day they write")
+					Events.choose(h, i)
+					ok(h.event.is_empty(), "and get an answer")
+					if i == 0: ok(not h.sects.iron.has("branch") and not War.bowed(h, "iron"), "their name is their own again")
+			"folk":
+				ok(g.disciples.size() > n, "some came along")
+				for i in 3:
+					var h: Dictionary = g.duplicate(true)
+					h.host.later[0].at = h.time
+					Campaign._later(h)
+					eq(h.event.get("tale", ""), "belt", "one of them packs")
+					Events.choose(h, i)
+					ok(h.event.is_empty(), "and it is settled")
+			"mercy":
+				g.host.later[0].at = g.time
+				g.sects.iron.rel = 20.0
+				var had: int = g.stock.spirit
+				Campaign._later(g)
+				ok(g.stock.spirit > had, "a cart comes for the gate we did not walk through")
+
+func _settle(g: Dictionary, pick: String) -> void:
+	g.feud.ask = "terms"
+	g.event = {"id": "war", "what": "terms", "sect": War.foe(g)}
+	War._terms(g, War.foe(g), pick)
+	g.event = {}
+
+func test_campaign_matters() -> void:
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	for tale: String in ["lamp", "call", "rain", "village", "coming", "branch", "belt", "dare"]:
+		for i in 3:
+			var g := camping(20 + i, 16)
+			var p := Peers.of(g, "iron", Rivals.faces(g, "iron")[0])
+			p.owe = i == 0
+			var who: Dictionary = Campaign.trip(g).party[-1] if tale in ["call", "dare"] else g.disciples[1]
+			if tale == "coming":
+				Campaign.home(g, "")
+				g.feud = {}
+				Campaign.come(g, "iron")
+			elif tale == "dare":
+				Campaign.act(g, "storm")
+				who = g.disciples[0]
+			g.event = {"id": "host", "tale": tale, "sect": "iron", "p": p.id, "who": who.id}
+			var v := Events.view(g)
+			Zh.turn(true)
+			Zh.leave([])
+			for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]):
+				ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
+			Zh.turn(false)
+			if i >= v.options.size(): continue
+			ok(v.options[i][2], "this can be chosen: " + v.options[i][0])
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "it is over: %s %d" % [tale, i])
+			var said: Array = g.log.map(func(l: Dictionary) -> String: return l.text) + Campaign.now(g).get("told", []).map(func(x: Array) -> String: return x[1])
+			Zh.turn(true)
+			for t: String in said: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
+			Zh.turn(false)
+
+func test_campaign_before_our_gate() -> void:
+	for way in 3:
+		var g := host(30 + way)
+		g.sects.iron.rel = -80.0
+		Campaign.come(g, "iron")
+		ok(Campaign.theirs(g), "they are on the road")
+		Events.choose(g, 0)
+		if way == 2:
+			ok(Campaign.give_way(g) and Campaign.now(g).is_empty() and g.feud.is_empty(), "peace can be bought")
+			continue
+		var c := Campaign.now(g)
+		c.at = g.time
+		Campaign.hourly(g)
+		eq(c.stage, "camp", "and then below our gate")
+		for k: String in Campaign.RAID:
+			ok(Campaign.answer(g, k), "we can answer: " + k)
+			c.busy.until = g.time
+			Campaign.hourly(g)
+			ok(c.busy.is_empty(), "and it is done")
+		c.force = 1.0
+		c.next = g.time
+		g.event = {}
+		Campaign.hourly(g)
+		eq([g.raid_kind, g.raid_sect], ["siege", "iron"], "they come for the wall")
+		ok(g.next_raid - g.time < Data.DAY, "within hours")
+		for turn in 4:
+			if Campaign.now(g).is_empty(): break
+			g.raid_kind = "siege"
+			g.raid_sect = "iron"
+			g.band = {"kind": "siege", "seen": true, "next": 0, "waves": 0}
+			g.raiding = true
+			Battle.begin(g)
+			Combat._spawn(g, "siege")
+			if way == 0:
+				g.enemies = []
+				Combat._won(g)
+			else: Combat._leave(g, "The attackers withdraw.", true)
+			g.event = {}
+			if g.trib: g.trib = {}
+			Campaign.hourly(g)
+		ok(Campaign.now(g).is_empty(), "it comes to an end")
+		eq(g.feud.get("ask", ""), "terms" if way == 0 else "demand", "and somebody names the terms")
+
+func test_campaign_old_sects() -> void:
+	var g := host()
+	g.erase("host")
+	Sim.upgrade(g)
+	ok(g.has("host") and Campaign.now(g).is_empty(), "an older sect can raise an army too")
+	var was: Dictionary = g.host.duplicate(true)
+	Sim.upgrade(g)
+	eq(g.host, was, "and nothing is changed twice")
+	g.goal = 3
+	ok(not Campaign.open(g), "a young one has other worries")
+
+func test_campaign_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := []
+	for k: String in Campaign.JOBS: said += Campaign.JOBS[k]
+	for k: String in Campaign.POSTS:
+		said += [Campaign.POSTS[k][0], Campaign.POSTS[k][1], "%s has taken %s." % ["Team One", Campaign._low(Campaign.POSTS[k][0])], "%s sets out for %s." % ["Team Two", Campaign._low(Campaign.POSTS[k][0])]]
+	for k: String in Campaign.RAID: said += [Campaign.RAID[k][0], Campaign.RAID[k][1]]
+	for v: float in [2.0, 1.2, 0.9, 0.6, 0.3]: said.append(Campaign.forecast(v))
+	var g := camping(41, 20)
+	for o: Array in Campaign.terms(g, "iron"): said += [o[1], o[2]]
+	said.append(Campaign.word(g))
+	for i in 5: said.append("The %s storm did not carry the mountain. %d%% of their strength is left." % [["first", "second", "third", "fourth", "fifth"][i], 40])
+	var c := Campaign.now(g)
+	for i in 3 * Data.DAY:
+		if g.event: Events.choose(g, 0)
+		if Campaign.camped(g) and not c.busy: Campaign.act(g, ["scout", "road", "spring", "tower", "food"][i % 5], 0)
+		if not War.on(g): Sim.step(g)
+		g.fx.clear()
+	for x: Array in c.told: said.append(x[1])
+	for l: Dictionary in g.log: said.append(l.text)
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)

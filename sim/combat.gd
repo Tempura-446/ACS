@@ -852,6 +852,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 			if Vector2(p).distance_to(c) > 14: break
 	var outside := Bastion.landing(g, what in ["rival", "siege"])
 	if outside != Vector2i.ZERO: at = outside
+	if what == "siege" and Campaign.tents(g) and g.raid_sect == Campaign.now(g).foe: at = Campaign.now(g).field
 	if at == Vector2i.ZERO: at = World.center(g)
 	var human: bool = what != "beast"
 	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else (g.raid_beast if g.raid_beast else Rng.pick(g, Elements.BEASTS.keys())))

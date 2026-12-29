@@ -15,7 +15,7 @@ func standing() -> String:
 
 ## What the World page says about war, below everything else known about a sect.
 func panel(into: VBoxContainer, id: String) -> void:
-	if War.bowed(g, id): into.add_child(h.lab("They bow to us, and pay 3 spirit stones every four days while we are clearly stronger.", 17, Look.tone("good"), true))
+	if War.bowed(g, id) and not g.sects[id].has("branch"): into.add_child(h.lab("They bow to us, and pay %d spirit stones every four days while we are clearly stronger." % Campaign.due(g.sects[id]), 17, Look.tone("good"), true))
 	var held := War.captives(g, id)
 	if held:
 		into.add_child(h.lab("%s held here, for %d days more. Then they are sent home, and will not have enjoyed it." % [Region.names(held.party), maxi(1, ceili((held.at - g.time) / float(Data.DAY)))], 17, Look.tone("bad"), true))
@@ -35,7 +35,7 @@ func panel(into: VBoxContainer, id: String) -> void:
 		b.disabled = g.stock.spirit < fee or War.marching(g)
 		into.add_child(b)
 	var no := War.barred(g, id)
-	var go := h.btn("March on their mountain" if not no else no, func() -> void: show(id))
+	var go := h.btn("March with a small party" if not no else no, func() -> void: show(id))
 	go.disabled = no != ""
 	into.add_child(go)
 

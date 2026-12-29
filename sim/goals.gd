@@ -65,6 +65,8 @@ static func met(g: Dictionary) -> bool:
 ## `to` is "build:<room>", "person:<id>", "work:<id>", "stores:<tab>", "board", "world", "people", "battle", "core:<id>" or "me".
 ## "wait" says that nothing has to be done there, only time has to pass.
 static func next(g: Dictionary) -> Dictionary:
+	var war := Campaign.word(g)
+	if war: return {"text": war, "to": "page:campaign"}
 	if g.goal >= LIST.size() or met(g) or War.on(g): return {}
 	match int(g.goal):
 		0: return _raise(g, "dorm")

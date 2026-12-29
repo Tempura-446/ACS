@@ -414,6 +414,8 @@ const LESSONS := {
 	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
 	"spell": ["Spells 神通", "From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.", "person"],
 	"might": ["A great power 大神通", "One of us carries a power that stories are told about. It gathers for some days and is spent in one breath. Some are for a battle, some for quiet days. It can be forced before it has gathered, but then it may turn on whoever calls it.", "mights"],
+	"host": ["An army 宗门大战", "On the World map, choose a sect and raise an army instead of a small party. It camps below their mountain for days: look around, take the road and the spring they live on, then storm the wall. A team that climbs the cliff can open the gate from within.", "world"],
+	"below": ["A siege of our own 兵临城下", "They camp below our gate for a week and storm it more than once. The page about it says what can be done at night. If they get in twice, they name the terms.", "campaign"],
 	"peers": ["Somebody remembers us 江湖", "People of other houses remember what happened between us. They grow, and come back with a sword, a letter, a warning or one bag. When one of them lies in the grass, you decide what becomes of them, and every answer comes back in its own time.", "peers"],
 	"captive": ["Taken alive 囚徒", "Some raiders are still breathing when it is over. Ask them what they know, feed them, win them over, or trade them back to their sect. A holding cell keeps three, and keeps them in.", "cell"],
 	"faith": ["Incense 香火", "Take a village under our wing from the World map, and it comes to believe in us. Choose who receives the incense: they gather Qi faster the more is burnt. But people pray for things, and stop believing when nobody answers.", "faith"],
@@ -497,6 +499,8 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"heads": return Halls.open(g) and Person.folk(g).size() >= 12 and Halls.HALLS.keys().any(func(k: String) -> bool: return not Elders.leader(g, k).is_empty())
 		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"might": return not Might.holders(g).is_empty()
+		"host": return Campaign.open(g) and g.lessons.has("war") and not g.feud.is_empty()
+		"below": return Campaign.theirs(g)
 		"peers": return g.has("peers") and not g.peers.list.is_empty()
 		"captive": return not g.cell.is_empty()
 		"faith": return Faith.open(g) and g.region.sites.any(func(s: Dictionary) -> bool: return s.kind == "village" and s.visits > 0)
@@ -523,7 +527,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 
 ## The next thing worth explaining, or "". One at a time, and never two within six hours.
 ## Only what cannot wait is explained unasked. The rest lies on the desk until somebody wants to read it.
-const URGENT := ["karma", "law", "raid", "world", "posts", "break", "battle", "war", "want", "loyal", "trib", "siege", "story", "heart", "heir", "core", "dark", "husk"]
+const URGENT := ["karma", "law", "raid", "world", "posts", "break", "battle", "war", "want", "loyal", "trib", "siege", "below", "story", "heart", "heir", "core", "dark", "husk"]
 
 static func lesson(g: Dictionary) -> String:
 	if not g.standing.teach or g.time - g.lessons.get("at", -9999) < (12 if Events.young(g) and not g.raid_warned else 6) * Data.HOUR: return ""

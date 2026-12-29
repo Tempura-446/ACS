@@ -78,6 +78,17 @@ static func _towers(land: Dictionary, y: int, mid: int) -> void:
 			land.rooms.append({"id": -900 - side, "type": "tower", "mat": "stone", "x": p.x, "y": p.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "scar": 0.0})
 			break
 
+## Our own camp on their ground: [what, where]. Only to be looked at.
+static func tents(g: Dictionary) -> Array:
+	var a: Dictionary = g.away
+	if a.has("tents"): return a.tents
+	a.tents = []
+	var mid: Vector2 = a.camp
+	for x: Array in [["banner", Vector2(0, 1.5)], ["tent", Vector2(-4, 2)], ["tent", Vector2(4, 2)], ["tent", Vector2(-7, 4)], ["tent", Vector2(7, 4)], ["rack", Vector2(-2, 3)], ["tent", Vector2(1, 5)]]:
+		var p: Vector2 = mid + x[1]
+		if World.reachable(g, roundi(p.x), roundi(p.y)) and p.y > a.row + 3: a.tents.append([x[0], p])
+	return a.tents
+
 # --- it begins ---
 
 ## c: the campaign, t: the trip of the army, when: "day" or "night".

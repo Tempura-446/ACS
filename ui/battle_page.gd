@@ -139,7 +139,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -170,6 +170,8 @@ func _slim(out: Array) -> Array:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		c.add_theme_font_size_override("font_size", 16)
 	var all := [line, h.row(last, 6)]
+	var wall := h.campaign.bar()
+	if wall: all.insert(1, wall)
 	var light := h.aegis.bar()
 	if light: all.append(light)
 	var last_ := h.grand.bar()
@@ -242,6 +244,8 @@ func _bar() -> Array:
 		var c := h.chip("Two of us break their flags" if on else "Leave their flags alone", on, func() -> void: b.flags = not on)
 		c.add_theme_font_size_override("font_size", 16)
 		out.append(c)
+	var wall := h.campaign.bar()
+	if wall: out.append(wall)
 	out.append(h.row(last, 6))
 	var light := h.aegis.bar()
 	if light: out.append(light)

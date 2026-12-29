@@ -80,6 +80,7 @@ var updates := UpdatePage.new()
 var saves := SavesPage.new()
 var codex := CodexPage.new()
 var war := WarPage.new()
+var campaign := CampaignPage.new()
 var realm := RealmPage.new()
 var furnace := FurnacePage.new()
 var beasts := BeastsPage.new()
@@ -256,7 +257,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -555,6 +556,7 @@ func _to(where: String) -> void:
 				"cast": cast.show()
 				"mights": might.show()
 				"peers": peers.show()
+				"campaign": campaign.show()
 				"works":
 					_build_cat = "Great works"
 					if _sheet_kind == "build": close_sheet()
@@ -819,6 +821,7 @@ func _default_opener(kind: String) -> Callable:
 		"cast": return cast.show
 		"mights": return might.show
 		"peers": return peers.show
+		"campaign", "below": return campaign.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
@@ -1177,7 +1180,7 @@ func show_people() -> void:
 		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
-				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "roam": "Walking the world with you, on the way to", "camp": "Waiting below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
+				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "roam": "Walking the world with you, on the way to", "camp": "Waiting below", "siege": "Camped below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
 		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED))
 		body.add_child(btn("Who may stay", me.show)))
@@ -1877,6 +1880,7 @@ func _site_panel() -> void:
 		_pass_drag(into)
 		return
 	if _site < 0:
+		campaign.news(into)
 		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		nine.panel(into)
 		realm.panel(into)
@@ -1896,6 +1900,7 @@ func _site_panel() -> void:
 	if s.sect:
 		_sect_panel(into, s.sect)
 		war.panel(into, s.sect)
+		campaign.panel(into, s.sect)
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))

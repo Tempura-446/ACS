@@ -29,6 +29,7 @@ func _reading() -> void:
 		for id: String in list: Steward.learned(g, id)))
 
 func _today() -> void:
+	h.campaign.news(h.body)
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.sign_text(g) + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
