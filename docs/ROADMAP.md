@@ -439,6 +439,16 @@ No new systems in 2.0.
 - The launcher icon is new, asked for by the owner: `tools/icon.py` makes all three files out of `story/chapter-5.png`.
 - **For Gemini**: `ui/camp_art.gd` (tent, banner, weapon rack) and `ui/camp_map.gd` (the plan of the siege) are simple drawings, please make them your own; a picture for each of the letters and scenes (the lamp over the gate, the call from the wall, rain in the tents, the village, the enemy on the road, the branch, the packed bag); an army on the map as a column with banners instead of one walker; a gate that shows cracks; music for the camp and for the storm.
 
+### 2.5, a clear desk 案头清明, built by Claude
+
+No new system, only a smoother game.
+
+- `sim/tray.gd`: questions that can wait lie on the desk as letters (`g.tray`). `KINDS` are what the player may let through, `answer` is an elder deciding in character, `judge` teaches them. Only what arises by itself goes there, never what the player began.
+- `sim/deeds.gd`: three small goals at a time (`g.deeds`), a gift for each and one of three boons for every fourth.
+- `sim/index.gd` and `ui/index_page.gd`: every page in one list, with search, shortcuts, and the pace at which pages turn up. **A new page goes into `Index.LIST`, `Index.ready` and `IndexPage.open`**; a test looks after it.
+- `ui/desk_page.gd` is the last button of the bar: Today, Letters, Pages, Routine, Chronicle.
+- **For Gemini**: one pass over all menus, so that buttons, headings and icons match on every page. The search glass (`find` in `ui/icon.gd`) and the desk are simple stand-ins: the desk button still borrows the chronicle's icon. Wanted besides: an icon for every heading in `Index.GROUPS`, a sealed letter for the letters tab (light and weighty), a small picture for each of the ten boons in `Deeds.BOONS`, and a soft sound for a letter being laid down.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

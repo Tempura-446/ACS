@@ -11116,7 +11116,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 70, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 71, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -14788,3 +14788,210 @@ func test_campaign_scouts_come_too_late() -> void:
 		c.busy.until = g.time
 		Campaign._ours(g, func() -> void: Campaign._hour(g, c, Campaign.trip(g)))
 		ok(c.busy.is_empty() and c.told[-1][1].begins_with("The scouts"), "and come back without news: " + c.told[-1][1])
+
+# --- 2.5: the desk ---
+
+func _asked(g: Dictionary, id: String, more := {}) -> void: g.event = {"id": id}.merged(more)
+
+func test_tray_keeps_small_matters_off_the_day() -> void:
+	var g := staffed(61, 8)
+	g.tray = Tray.fresh()
+	ok(not g.tray.on, "a sect made in a test asks at once, as it always did")
+	Tray.begin(g)
+	_asked(g, "quarrel", {"who": g.disciples[0].id, "other": g.disciples[1].id})
+	eq(Tray.kind(g), "home", "a quarrel is daily life")
+	ok(Tray.takes(g), "and can wait")
+	Tray.lay(g)
+	ok(g.event.is_empty() and g.tray.list.size() == 1, "it lies on the desk and the day goes on")
+	ok(Steward.asks(g).any(func(a: Dictionary) -> bool: return a.to == -34), "the desk says so")
+	eq(UiKit.nav_counts(g).desk >= 1, true, "and so does the bar below")
+	var x: Dictionary = g.tray.list[0]
+	eq(x.until - g.time, Tray.DAYS * Data.DAY, "it waits for two days")
+	ok(Tray.open(g, x) and g.event.id == "quarrel" and g.tray.list.is_empty(), "it can be taken up")
+	g.time += Data.HOUR
+	Tray.lay(g)
+	eq(g.tray.list[0].until, x.until, "and laid back without gaining a day")
+	g.tray.list.clear()
+	g.tray.stop.home = true
+	_asked(g, "quarrel", {"who": g.disciples[0].id, "other": g.disciples[1].id})
+	ok(not Tray.takes(g), "whoever wants to hear of it at once does")
+	g.tray.stop.home = false
+	g.event = {}
+	for i in Tray.FULL: 
+		_asked(g, "rain")
+		Tray.lay(g)
+	_asked(g, "rain")
+	ok(not Tray.takes(g), "a full desk takes no more")
+
+func test_tray_elder_answers_in_their_own_way() -> void:
+	var g := staffed(62, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	var by: Dictionary = Steward.aides(g)[0]
+	Steward.set_aide(g, by.id)
+	_asked(g, "quarrel", {"who": g.disciples[1].id, "other": g.disciples[2].id})
+	Tray.lay(g)
+	Tray.hourly(g)
+	eq(g.tray.list.size(), 1, "they leave us time to answer first")
+	g.time += Tray.SOON * Data.HOUR
+	Tray.hourly(g)
+	ok(g.tray.list.is_empty() and g.event.is_empty(), "then they answer")
+	var did: Dictionary = g.tray.done[0]
+	eq(did.who, by.id, "and it is written down who did")
+	ok(Tray.why(g, did) != "", "and why")
+	var was: float = by.get("taught", {}).get(did.lean, 0.0)
+	Tray.judge(g, did, false)
+	ok(by.taught[did.lean] < was, "what they are told changes how they lean")
+	var now: float = by.taught[did.lean]
+	Tray.judge(g, did, false)
+	eq(by.taught[did.lean], now, "and it is told only once")
+	# Weighty letters are ours, unless we say otherwise.
+	Tales.begin(g, ["seedrice"], {})
+	ok(Tray.heavy(g), "the last sack of seed is no small thing")
+	if Tray.heavy(g):
+		Tray.lay(g)
+		g.time += Tray.SOON * Data.HOUR
+		Tray.hourly(g)
+		eq(g.tray.list.size(), 1, "a weighty one waits for the master")
+		g.time += Tray.DAYS * Data.DAY
+		Tray.hourly(g)
+		ok(not g.event.is_empty() and g.event.has("late"), "and is put in our hands at the last hour")
+
+func test_tray_never_takes_what_we_began() -> void:
+	var g := staffed(63, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	_asked(g, "rain")
+	Sim.step(g)
+	ok(g.event.get("id", "") == "rain" and g.tray.list.is_empty(), "a question that is already open stays open")
+
+func test_tray_survives_a_save() -> void:
+	var g := staffed(64, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	_asked(g, "quarrel", {"who": g.disciples[0].id, "other": g.disciples[1].id})
+	Tray.lay(g)
+	SaveGame.store(g, "user://tray.bin")
+	var h: Dictionary = SaveGame.load_game("user://tray.bin")
+	eq(h.tray.list.size(), 1, "letters are saved")
+	ok(Tray.open(h, h.tray.list[0]), "and can be opened after loading")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://tray.bin"))
+	h.erase("tray")
+	h.erase("deeds")
+	h.erase("index")
+	Sim.upgrade(h)
+	ok(h.has("tray") and h.has("deeds") and h.has("index"), "an older save gets a desk of its own")
+
+func test_deeds_are_within_reach() -> void:
+	var g := staffed(65, 8)
+	Deeds.fill(g)
+	ok(g.deeds.now.size() > 0 and g.deeds.now.size() <= 3, "a few small things to aim for")
+	for k: String in g.deeds.now:
+		ok(Deeds.need(g, k) > 0 and Deeds.share(g, k) <= 1.0, "%s can still be done" % k)
+		ok(not "%" in Deeds.text(g, k), "and says what it is: " + Deeds.text(g, k))
+		ok(Deeds.gift(g, k).values()[0] > 0, "and brings something")
+	for k: String in Deeds.ONE: ok(Deeds.LIST[k][2][0] == 1, "%s begins with a single one" % k)
+	for k: String in Deeds.LIST: ok(Deeds.LIST[k][2][0] != 1 or Deeds.ONE.has(k), "%s has a line for the first" % k)
+
+func test_deeds_bring_gifts_and_fortune() -> void:
+	var g := staffed(66, 8)
+	Deeds.fill(g)
+	var n: int = g.deeds.done
+	for i in 40:
+		if g.deeds.luck: break
+		var k: String = g.deeds.now[0] if g.deeds.now else ""
+		if k == "": break
+		g.deeds.now = ["fame"]
+		g.fame = maxi(g.fame, Deeds.need(g, "fame"))
+		if Deeds.need(g, "fame") == 0: break
+		var spirit: int = g.stock.spirit
+		Deeds.hourly(g)
+		ok(g.deeds.done > n and g.stock.spirit > spirit, "a finished deed is paid at once")
+		n = g.deeds.done
+	ok(g.deeds.luck.size() == 1 and g.deeds.done == Deeds.EVERY, "every fourth is a stroke of fortune")
+	eq(g.deeds.luck[0].size(), 3, "with three to choose from")
+	g.deeds.luck[0][0] = "work"
+	var was := Karma.mod(g, "work")
+	ok(Deeds.take(g, 0) and g.deeds.luck.is_empty(), "one is taken")
+	ok(Karma.mod(g, "work") > was, "and hands are quicker for good")
+	ok(not Deeds.take(g, 0), "and only one")
+
+func test_index_opens_one_at_a_time() -> void:
+	var g := game(67)
+	ok(not Index.known(g, "courts") and Index.known(g, "build"), "a young sect has a few pages")
+	g.goal = 5
+	Index.hourly(g)
+	var first: int = g.index.fresh.filter(func(k: String) -> bool: return k not in Index.PRESSING).size()
+	eq(first, 1, "of all that opens, one page turns up")
+	Index.hourly(g)
+	eq(g.index.fresh.filter(func(k: String) -> bool: return k not in Index.PRESSING).size(), 1, "and the next one takes its time")
+	ok(Index.waiting(g) > 0, "though more are waiting")
+	g.time += Index.APART * Data.HOUR
+	Index.hourly(g)
+	eq(g.index.fresh.filter(func(k: String) -> bool: return k not in Index.PRESSING).size(), 2, "half a day later it is there")
+	Index.looked(g, g.index.fresh[0])
+	eq(g.index.fresh.size() + 1, g.index.known.size() - Index.FIRST.size(), "what has been looked at is no longer new")
+
+func test_index_finds_things() -> void:
+	var g := staffed(68, 8)
+	for k: String in Index.LIST: Index.turn_up(g, k)
+	ok(Index.find(g, "sect wars").has(["page", "campaign"]), "a page by its name")
+	ok(Index.find(g, "宗门大战").has(["page", "campaign"]), "and by its Chinese name")
+	var d: Dictionary = Person.folk(g)[0]
+	ok(Index.find(g, d.name.to_lower()).has(["person", d.id]), "a person")
+	ok(Index.find(g, "kitchen").has(["room", "kitchen"]), "a building")
+	ok(Index.find(g, "  ").is_empty() and Index.find(g, "zzzz").is_empty(), "nothing by a name that is not there")
+	for k: String in Index.LIST.keys().slice(0, Index.PINS): ok(Index.pin(g, k), "a shortcut")
+	ok(not Index.pin(g, Index.LIST.keys()[Index.PINS]), "and no more than there is room for")
+	ok(Index.pin(g, Index.LIST.keys()[0]) and g.index.pins.size() == Index.PINS - 1, "one can be let go")
+	var page := FileAccess.get_file_as_string("res://ui/index_page.gd")
+	for k: String in Index.LIST:
+		ok(page.contains('"%s":' % k), "every page can be opened: " + k)
+		ok(Index.GROUPS.has(Index.LIST[k][1]), "and stands under a heading: " + k)
+		Index.ready(g, k)
+	for k: String in Deeds.LIST:
+		var to: String = str(Deeds.where(k))
+		if to.begins_with("page:"): ok(FileAccess.get_file_as_string("res://ui/hud.gd").contains('"%s": ' % to.get_slice(":", 1)), "a deed leads somewhere: " + to)
+
+func test_crowd_seeks_the_same_hall() -> void:
+	var g := crowded(69)
+	var d: Dictionary = g.disciples[3]
+	var halls: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.done)
+	var rates := Cultivation.qi_rates(g, d, halls)
+	for i in halls.size(): ok(absf(rates[i] - Cultivation.qi_rate(g, d, halls[i])) < 0.0001, "asking about many halls at once gives the same answer")
+	eq(Cultivation.qi_rates(g, d, []), [], "and no halls no answer")
+
+func test_desk_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var g := staffed(70, 8)
+	var said := []
+	for k: String in Index.LIST: said += [Index.LIST[k][0], Index.LIST[k][2]]
+	said += Index.GROUPS.values()
+	for k: String in Tray.KINDS: said += Tray.KINDS[k] + ["%s, and only you can answer" % Tray.KINDS[k][0]]
+	for k: String in Tray.WHY: said.append(Tray.WHY[k] % Lives.short(g.disciples[0]))
+	for k: String in Deeds.LIST:
+		said.append(Deeds.LIST[k][0])
+		for i in 2:
+			g.deeds.rung[k] = i
+			if Deeds.need(g, k): said += [Deeds.text(g, k), "%s: %s. Gift: %s." % [Deeds.LIST[k][0], Deeds.text(g, k), Sim.cost_text(Deeds.gift(g, k))], "%s. Gift: %s." % [Deeds.text(g, k), Sim.cost_text(Deeds.gift(g, k))]]
+	for k: String in Deeds.BOONS: said += [Deeds.BOONS[k][0], Deeds.boon_text(g, k) + "."]
+	for k: String in Deeds.KEPT: said.append("%s. %s." % [Deeds.BOONS[k][0], Deeds.BOONS[k][1] % 4])
+	for id: String in ["quarrel", "rain"]:
+		g.event = {"id": id, "who": g.disciples[1].id, "other": g.disciples[2].id}
+		Tray.answer(g, g.disciples[0])
+	for x: Dictionary in g.tray.done: said += [x.title, x.how + "."]
+	for l: Dictionary in g.log: said.append(l.text)
+	for s: String in said: ok(latin.search(Zh.of(s)) == null, "in Chinese: %s => %s" % [s, Zh.of(s)])
+	Zh.turn(false)
+
+## Whoever walks alone has nobody's robes to show, and the map must not ask for them.
+func test_map_shows_a_lone_walker() -> void:
+	var g := staffed(71, 8)
+	var m := RegionMap.new()
+	m.g = g
+	m.size = RegionMap.SIZE
+	g.region.trips = [{"id": 1, "party": [], "site": g.region.sites[0].id, "stage": "out", "start": g.time, "at": g.time + 100, "aim": "journey"}, {"id": 2, "party": [g.disciples[0]], "site": g.region.sites[1].id, "stage": "out", "start": g.time, "at": g.time + 100, "aim": "journey"}]
+	var r: Array = m.facts().roads
+	ok(r.size() == 2 and not r[0].has("robe") and r[1].robe.size() == 1, "robes only where there are people")
+	m.free()

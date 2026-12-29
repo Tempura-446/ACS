@@ -111,7 +111,7 @@ static func yoke(g: Dictionary, k: String, v: float, days: float) -> void:
 	g.karma.yokes.append({"k": k, "v": v, "until": g.time + int(days * Data.DAY)})
 
 static func mod(g: Dictionary, k: String) -> float:
-	var v := 1.0
+	var v := Deeds.mod(g, k)
 	for y: Dictionary in g.karma.yokes: if y.k == k and y.until > g.time: v *= y.v
 	return clampf(v, 0.3, 2.5)
 

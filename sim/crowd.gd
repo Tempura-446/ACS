@@ -47,6 +47,9 @@ static func look(g: Dictionary) -> void:
 
 static func done() -> void: _on = false
 
+## Whether somebody is making up their mind right now.
+static func thinking() -> bool: return _on
+
 ## Everybody whose task is in a room.
 static func inside(g: Dictionary, id: int) -> Array:
 	return _rooms.get(id, []) if _on else g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("room", -1) == id)

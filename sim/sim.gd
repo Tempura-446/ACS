@@ -82,6 +82,7 @@ static func upgrade(g: Dictionary) -> void:
 	Town.fresh(g)
 	Outer.fresh(g)
 	Karma.fresh(g)
+	if not g.has("tray"): g.tray = Tray.fresh()
 	Renown.fresh(g)
 	Travel.fresh(g)
 	Relay.fresh(g)
@@ -121,7 +122,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not Wide.on(g) and g.away.is_empty(): Wide.grow(g, true)
 	if not g.has("lake"): g.lake = {}
 	if g.raid_kind == "rival" and not g.raid_sect: g.raid_sect = "iron"
-	for d: Dictionary in Person.everyone(g) + g.guests.map(func(u: Dictionary) -> Dictionary: return u.event.get("recruit", {})) + [g.event.get("recruit", {})]:
+	for d: Dictionary in Person.everyone(g) + g.guests.map(func(u: Dictionary) -> Dictionary: return u.event.get("recruit", {})) + [g.event.get("recruit", {})] + g.tray.list.map(func(x: Dictionary) -> Dictionary: return x.e.get("recruit", {})):
 		if d.is_empty(): continue
 		for k: Array in [["mem", []], ["wish", {}], ["last", []], ["why", ""]]:
 			if not d.has(k[0]): d[k[0]] = k[1]
@@ -163,6 +164,8 @@ static func upgrade(g: Dictionary) -> void:
 	Peers.fresh(g)
 	Campaign.fresh(g)
 	Stature.fresh(g)
+	Deeds.fresh(g)
+	Index.fresh(g)
 	# 0.20.1 kept a woken treasure's old shape where the number of its former owner belongs.
 	for it: Dictionary in Person.everyone(g).reduce(func(all: Array, d: Dictionary) -> Array: return all + Items.all_of(d), g.vault.duplicate()):
 		if it.has("fab") and it.fab.get("was") is String:
@@ -224,7 +227,7 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 ## What is done once a day, in this order.
 static var _daily: Array[Callable] = []
 static func dailies() -> Array[Callable]:
-	if _daily.is_empty(): _daily = [Haul.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
+	if _daily.is_empty(): _daily = [Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
 	return _daily
 
 ## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.
@@ -244,8 +247,11 @@ static func _dues(g: Dictionary, n: int) -> void:
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
 static func step(g: Dictionary) -> void:
 	if g.enemies or Crowd.many(g): Person.fighting()
+	var asked: bool = not g.event.is_empty()
 	_step(g)
 	if g.event and Karma.small(g): Karma.settle(g)
+	# A question that came up by itself is laid in the tray, if it can wait. What the master began is never taken from their hand.
+	if g.event and not asked and Tray.takes(g): Tray.lay(g)
 	Person.rested()
 
 static func _step(g: Dictionary) -> void:
@@ -332,6 +338,10 @@ static func _step(g: Dictionary) -> void:
 		Stars.hourly(g)
 		Upper.hourly(g)
 		Karma.hourly(g)
+		Tray.hourly(g)
+		Index.hourly(g)
+		Deeds.hourly(g)
+		Deeds._guest(g)
 		Cast.hourly(g)
 		Might.hourly(g)
 		Peers.hourly(g)

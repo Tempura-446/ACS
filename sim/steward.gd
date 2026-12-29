@@ -26,6 +26,8 @@ static func asks(g: Dictionary) -> Array:
 	var out := []
 	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
+	var letters: int = g.tray.list.size()
+	if letters: add.call("letters%d" % g.tray.n, "A letter waits for you" if letters == 1 else "%d letters wait for you" % letters, -34)
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
 	for d: Dictionary in Person.folk(g):
 		var n: String = d.name
@@ -541,8 +543,14 @@ static func unread(g: Dictionary) -> Array:
 static func _lay_out(g: Dictionary) -> void:
 	if not g.standing.teach: return
 	var quiet: Array = unread(g)
-	for id: String in LESSONS: if id not in URGENT and not g.lessons.has(id) and id not in quiet and _due(g, id): quiet.append(id)
 	g.lessons.quiet = quiet
+	# One thing at a time: the next page is laid out some hours after the last.
+	if g.time < g.lessons.get("laid", -9999) + 6 * Data.HOUR: return
+	for id: String in LESSONS:
+		if id in URGENT or g.lessons.has(id) or id in quiet or not _due(g, id): continue
+		quiet.append(id)
+		g.lessons.laid = g.time
+		return
 
 static func learned(g: Dictionary, id: String) -> void:
 	g.lessons[id] = true

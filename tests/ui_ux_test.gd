@@ -168,6 +168,7 @@ class FakeSfx extends Node:
 	func play(_clip: String, _pitch := 1.0, _db := -8.0) -> void: pass
 
 class FakeValley extends Node2D:
+	var show_plan := false
 	var selected := -1
 	var want_sight := false
 	var paint_flags := false
@@ -181,6 +182,7 @@ class FakeValley extends Node2D:
 	func burst(_k: String, _p: Vector2, _c := Color.WHITE) -> void: pass
 
 class FakeMain extends Node:
+	func valley_center() -> Vector2: return Vector2.ZERO
 	func _zoom_to(_k: float) -> void: pass
 	const PACES := [["Short days", 1.0], ["Long days", 0.5], ["Very long days", 0.25]]
 	const SPEEDS := [0.0, 1.0, 2.0, 5.0]
@@ -631,4 +633,41 @@ func test_the_polish_of_1_0_2() -> void:
 	hud.close_sheet()
 	g.plan = Combat.PLANS.keys()[0]
 	ok(not Combat.sign_text(g).contains("{"), "the signs before a raid are written out")
+	_cleanup_hud(pack)
+
+## The desk: its five tabs, the way back to the tab one came from, and every page there is to open.
+func test_desk_and_every_page_from_it() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 20
+	Deeds.fill(g)
+	g.tray.on = true
+	g.event = {"id": "rain"}
+	Tray.lay(g)
+	for t: String in DeskPage.TABS:
+		hud.desk.show(t)
+		eq(hud._sheet_kind, "desk", "the desk opens at " + t)
+		var said: Array[String] = []
+		_find_texts(hud.sheet, said)
+		ok(said.size() > 6, "and has something on it: " + t)
+	hud.desk.show()
+	eq(hud.desk.tab, "Letters", "with a letter waiting the desk opens there")
+	hud.close_sheet()
+	hud.desk.show("Pages")
+	hud.show_people()
+	hud.close_sheet()
+	hud.desk.show("Pages")
+	hud.index.open("stores")
+	ok(hud.back() and hud._sheet_kind == "desk" and hud.desk.tab == "Pages", "Back from a page leads to the overview")
+	for k: String in Index.LIST:
+		# These take over the whole screen, or need the way there first.
+		if k in ["draft", "updates", "roam"]: continue
+		hud.close_modal()
+		hud.close_sheet()
+		hud.index.open(k)
+		ok(hud.sheet.visible or hud.modal != null, "a page opens: " + k)
+		ok(k in g.index.used, "and is remembered: " + k)
+	hud.close_modal()
+	hud.close_sheet()
 	_cleanup_hud(pack)
