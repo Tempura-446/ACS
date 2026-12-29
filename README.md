@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v2.0.1`)
+## Latest Release (`v2.1.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-2.0.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.0.1/Cloudroot-2.0.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.0.1/Cloudroot-2.0.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-2.1.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.1.0/Cloudroot-2.1.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.1.0/Cloudroot-2.1.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v2.1.0, people you will remember 人物**: Spend an hour with somebody over tea, chess or wine, and they begin to tell you what they were before the mountain. Fourteen pasts in three chapters, each with an end you have a hand in and a mark that stays. Small habits, people you keep an eye on, and a book in which every life is written.
 - **v2.0.1, new paint 焕彩**: The five great works, morning practice, scaffolding, lanterns and the flow of Qi are drawn anew, and the Qi view asks less than half as much of the phone.
 - **v2.0.0, the immortal mountain 仙山**: a sect grows from a camp under the trees to the immortal mountain in five forms. Each wants more people and some of the things on its list, and which of them is up to you. Pennants, clouds, cranes and floating rocks show how far it has come. Ground plans are laid around the huts you already have, a hint under the goal says what to do next, and the whole mountain can be kept as a picture. Building no longer makes the picture stop.
 - **v1.9.0, a lived-in mountain 人间烟火**: people use what you lay out. At dawn the gong calls them to practise together on the square, in the evening they sit by the water, and on feast days the whole sect is out under the lanterns. Visitors walk up to see your sights and talk about them at home. Five great works, each raised in three stages: a bell tower, a pagoda of lamps, a pool that holds the moon, a sword wall and a garden of four seasons. Elders ride their own beasts.

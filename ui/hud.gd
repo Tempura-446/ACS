@@ -103,6 +103,7 @@ var bastion := BastionPage.new()
 var qi := QiPage.new()
 var commons := CommonsPage.new()
 var stature := StaturePage.new()
+var cast := CastPage.new()
 var postcard := Postcard.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
@@ -252,7 +253,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [qi, commons, stature, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -548,6 +549,7 @@ func _to(where: String) -> void:
 				"qi": qi.show()
 				"bastion": bastion.show()
 				"stature": stature.show()
+				"cast": cast.show()
 				"works":
 					_build_cat = "Great works"
 					if _sheet_kind == "build": close_sheet()
@@ -809,6 +811,7 @@ func _default_opener(kind: String) -> Callable:
 		"beasts_guard": return grand.beasts
 		"nine": return nine.show
 		"lines": return lines.show
+		"cast": return cast.show
 		"teach": return lecture.show
 		"anchors": return anchors.show
 		"oath": return oath.show
@@ -1122,6 +1125,7 @@ func show_people() -> void:
 	if not _suppress_push: _reset_root()
 	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("%s. Your name in the world, your heart, and the gate." % Cultivation.title(Myself.of(g)) if Myself.of(g) else "Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
+		cast.strip()
 		var asks := {}
 		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
 		if g.disciples.size() > 1:
@@ -1390,6 +1394,7 @@ func _tab_life(d: Dictionary) -> void:
 		for i: int in steps.size():
 			body.add_child(row([lab(steps[i][0], 16, Look.tone("good") if i < d.plan.step else (Look.TEXT if i == d.plan.step else Look.MUTED)), lab("Done" if i < d.plan.step else ("Later" if i > d.plan.step else ""), 16, Look.tone("good") if i < d.plan.step else Look.MUTED, true, false)]))
 			if i == d.plan.step: body.add_child(bar(func() -> float: return clampf(Plans.part(g, d), 0, 1) if d.plan else 1.0, Look.GOLD, 10))
+	cast.past(d)
 	var told := Habit.told(d)
 	if told:
 		body.add_child(section("What life has taught them"))
@@ -2404,12 +2409,13 @@ func _show_event() -> void:
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
-	elif not face and (Tales.LIST.has(g.event.id) or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
+	elif not face and (Tales.LIST.has(g.event.id) or g.event.id == "cast" or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
 		var p := Portrait.make(face, 128)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p)
 		v.move_child(p, 1)
+	cast.picture(v)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
 		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1], 16, Look.MUTED)] + ([] if o[2] else [lab(o[3] if o.size() > 3 else "You do not have enough", 16, Look.tone("bad"))]), 0), func() -> void:

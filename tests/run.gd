@@ -1300,6 +1300,7 @@ func test_every_tale() -> void:
 		if t.at == "called": continue
 		for i: int in t.options.size():
 			for luck in 2:
+				if luck and t.at == "past" and not t.options[i].has("chance"): continue
 				var g := game(luck * 31 + i)
 				g.goal = 10
 				for r: String in g.stock: g.stock[r] = 60
@@ -1320,7 +1321,7 @@ func test_every_tale() -> void:
 					g.event = {}
 					for res: String in g.stock: Roam.trip(g).loot[res] = 60
 					e = {"trip": g.roam.trip, "site": wild.id, "sect": ""}
-				elif not t.at in ["home", "early", "after", "matter", "due"]:
+				elif not t.at in ["home", "early", "after", "matter", "due", "past"]:
 					var kind: String = t.at if t.at != "road" else "ruin"
 					var s: Dictionary = g.region.sites.filter(func(x: Dictionary) -> bool: return x.kind == kind)[0]
 					s.ready = 0
@@ -1342,6 +1343,7 @@ func test_every_tale() -> void:
 				var from: Dictionary = Roam.trip(g).loot if t.at == "roam" else g.stock
 				var before: int = from.herbs
 				Events.choose(g, i)
+				if t.at == "past" and g.event.get("id", "") == "cast": Events.choose(g, 0)
 				ok(g.event.is_empty(), "%s option %d resolves" % [id, i])
 				if t.options[i].get("gain", {}).get("herbs", 0) < 0: ok(from.herbs == before + t.options[i].gain.herbs, "%s takes what it says" % id)
 				for d: Dictionary in Person.everyone(g): ok(d.hp > 0 and is_finite(d.mood), "nobody breaks")
@@ -13676,3 +13678,179 @@ func test_goals_leave_time() -> void:
 	g.raiding = false
 	var step := Goals.next(g)
 	ok(step.to == "battle" and Goals.waits(step), "so there is before an attack")
+
+# --- 2.1, people one remembers ---
+
+func _cast_game(n: int) -> Dictionary:
+	var g := rich(n)
+	for i in 6: g.disciples.append(Person.create(g, Vector2(World.center(g)) + Vector2(i - 3, 2)))
+	g.next_raid = g.time + 90 * Data.DAY
+	return g
+
+func test_cast_closeness() -> void:
+	var g := _cast_game(3)
+	var d: Dictionary = Person.folk(g)[0]
+	var i := Cast.of(g, d)
+	ok(i.trust == 0.0 and i.love != i.hate and Origins.QUIRKS.has(i.quirk), "somebody new is a stranger with a nature of their own")
+	ok(Cast.of(g, d.duplicate(true)).quirk == i.quirk, "and stays who they are")
+	Lives.loyalty(g, d, 5, "The master praised me")
+	ok(i.trust == 3.0, "what the master does for them brings them closer")
+	Lives.loyalty(g, d, 5, "Good rice")
+	ok(i.trust == 3.0, "rice does not")
+	Lives.loyalty(g, d, -9, "The master scolded me")
+	ok(i.trust == 3.0, "and a scolding does not make a stranger")
+	for k in Cast.EYES: ok(Cast.watch(g, _another(g)), "there is room for number %d" % k)
+	ok(not Cast.watch(g, _another(g)) and Cast.watched(g) == Cast.EYES, "nobody can watch everybody")
+	ok(Cast.circle(g).size() == Cast.EYES, "they are the circle")
+	ok(Cast.worth(g).all(func(x: Array) -> bool: return not Cast.close(g, x[0]) and x[1]), "the others are worth a look, for a reason")
+
+func _another(g: Dictionary) -> Dictionary:
+	var d := Person.create(g, Vector2(World.center(g)))
+	g.disciples.append(d)
+	return d
+
+func test_cast_an_hour_together() -> void:
+	for k: String in Origins.TIME:
+		var g := _cast_game(5)
+		var d: Dictionary = Person.folk(g)[1]
+		g.time = int(g.time / Data.DAY + 1) * Data.DAY + 9 * Data.HOUR
+		g.next_event = g.time + 9 * Data.DAY
+		ok(Cast.time_problem(g, k, d) == "", "%s can be asked: %s" % [k, Cast.time_problem(g, k, d)])
+		var herbs: int = g.stock.herbs
+		ok(Cast.spend(g, k, d), "and is")
+		ok(g.stock.herbs == herbs - Origins.TIME[k].cost.get("herbs", 0), "it costs what it says")
+		ok(Cast.left(g) == 1 and Cast.time_problem(g, k, d) != "", "once a day with the same person")
+		for n in 400:
+			if k in Cast.of(g, d).knows: break
+			Sim.step(g)
+			g.event = {}
+		ok(k in Cast.of(g, d).knows, "%s takes place" % k)
+		ok(Cast.trust(g, d) >= Cast.GAIN[Cast.taste(g, d, k)], "and brings them closer")
+		ok("%" not in Brain.describe(Myself.here(g), g), "the master is somewhere")
+
+func test_cast_a_story_told() -> void:
+	var g := _cast_game(7)
+	var d: Dictionary = Person.folk(g)[0]
+	var heard := []
+	Cast.warm(g, d, 100)
+	for n in Data.DAY * 14:
+		Sim.step(g)
+		if str(g.event.get("id", "")).begins_with("past_"):
+			heard.append(g.event.id)
+			ok(g.event.who == d.id and not Karma.small(g), "it is theirs, and nobody else answers it")
+			Events.choose(g, 0)
+			if g.event: ok(g.event.id == "cast" and "%s" not in str(Events.view(g)), "the last page")
+		if g.event: Events.choose(g, 0)
+		g.event = {}
+		if Cast.of(g, d).end: break
+	var k: String = Cast.of(g, d).k
+	ok(heard == ["past_%s1" % k, "past_%s2" % k, "past_%s3" % k], "three chapters in order: %s" % [heard])
+	ok(Cast.of(g, d).end != "" and not Cast.sums(d).is_empty(), "and an end that leaves a mark")
+	ok(not Cast.ready(g, d), "after which there is no more to tell")
+
+func test_cast_stories_differ() -> void:
+	var g := _cast_game(9)
+	var seen := {}
+	for n in Origins.LIST.size():
+		var d := _another(g)
+		Cast._begin(g, d)
+		seen[Cast.of(g, d).k] = true
+		if Origins.LIST[Cast.of(g, d).k].sect: ok(g.sects.has(Cast.of(g, d).sect), "a real sect is in it")
+	ok(seen.size() == Origins.LIST.size(), "nobody tells a story somebody else has told")
+	var late := _another(g)
+	Cast._begin(g, late)
+	ok(Origins.LIST.has(Cast.of(g, late).k), "and one more person can still tell one")
+
+func test_cast_every_end() -> void:
+	for k: String in Origins.LIST:
+		var ends := {}
+		for i in 3:
+			for o: Dictionary in Tales.LIST["past_%s3" % k].options: for part: Dictionary in [o, o.get("win", {}), o.get("fail", {})]: if part.has("end"): ends[part.end] = true
+			ok(Tales.LIST.has("past_%s%d" % [k, i + 1]) and Tales.LIST["past_%s%d" % [k, i + 1]].at == "past", "%s has chapter %d" % [k, i + 1])
+		ok(ends.size() == Origins.LIST[k].ends.size() and ends.keys().all(func(e: String) -> bool: return Origins.LIST[k].ends.has(e)), "%s: every end can be reached: %s" % [k, ends.keys()])
+		for o: Dictionary in Tales.LIST["past_%s3" % k].options: ok(o.has("end") or o.has("chance") and o.win.has("end") and o.fail.has("end"), "%s ends whatever is said" % k)
+		ok(Tales.LIST["past_%s3" % k].options.any(func(o: Dictionary) -> bool: return o.get("chance", "") == "trust"), "%s: trust counts" % k)
+		for e: String in Origins.LIST[k].ends: ok(Items.stat_text(Origins.LIST[k].ends[e].plus) != "", "%s %s leaves something" % [k, e])
+	var g := _cast_game(11)
+	var d: Dictionary = Person.folk(g)[0]
+	var low := Cast.percent(g, d)
+	Cast.warm(g, d, 80)
+	ok(Cast.percent(g, d) > low + 30, "whoever trusts you follows you further")
+	Cast.of(g, d).k = "opera"
+	var mood := Person.sum(d, "mood")
+	Cast._end(g, d, "crane")
+	ok(is_equal_approx(Person.sum(d, "mood"), mood + 12), "the mark counts")
+
+func test_cast_habits() -> void:
+	var g := _cast_game(13)
+	g.time = int(g.time / Data.DAY + 1) * Data.DAY + 9 * Data.HOUR
+	var at: int = g.rng
+	for n in 200: Cast._ours(g, func() -> void: Cast._habit(g))
+	ok(g.rng == at, "habits throw their own dice")
+	ok(Person.folk(g).all(func(d: Dictionary) -> bool: return Cast.of(g, d).saw), "sooner or later one notices")
+	ok(g.fx.any(func(x: Dictionary) -> bool: return x.kind == "say"), "and hears it")
+
+func test_cast_book_of_lives() -> void:
+	var g := _cast_game(15)
+	var d: Dictionary = Person.folk(g)[0]
+	var o: Dictionary = Person.folk(g)[1]
+	Cast.warm(g, d, 60)
+	Cast._begin(g, d)
+	Cast.of(g, d).n = 3
+	Cast._end(g, d, Origins.LIST[Cast.of(g, d).k].ends.keys()[0])
+	ok("%" not in "".join(Cast.life(g, d)), "a life has no gaps: %s" % [Cast.life(g, d)])
+	Person.remove(g, d, true)
+	ok(g.cast.book.size() == 1 and g.cast.book[0].mark != "" and g.cast.book[0].lines[-1].begins_with("Died"), "the dead are written down")
+	o.rank = 0
+	o.stage = 0
+	Person.remove(g, o, false)
+	ok(g.cast.book.size() == 1, "a stranger who leaves is not")
+	for i in Cast.LIVES + 5:
+		var x := _another(g)
+		Cast.warm(g, x, 50)
+		Person.remove(g, x, false)
+	ok(g.cast.book.size() == Cast.LIVES, "the book has an end")
+
+func test_cast_old_saves() -> void:
+	var g := _cast_game(17)
+	g.time += 20 * Data.DAY
+	for d: Dictionary in g.disciples:
+		d.erase("inner")
+		d.erase("since")
+	g.erase("cast")
+	Sim.upgrade(g)
+	ok(g.has("cast") and Person.folk(g).all(func(d: Dictionary) -> bool: return d.has("since") and d.has("inner")), "a sect from before goes on")
+	for n in Data.DAY: Sim.step(g)
+	ok(true, "for a day at least")
+
+func test_cast_chinese() -> void:
+	var g := _cast_game(19)
+	Zh.turn(true)
+	Zh.missed = {}
+	var d: Dictionary = Person.folk(g)[0]
+	for k: String in Origins.LIST:
+		Cast.of(g, d).merge({"k": k, "sect": g.sects.keys()[0]}, true)
+		for i in 3:
+			g.event = {"id": "past_%s%d" % [k, i + 1], "who": d.id, "sect": g.sects.keys()[0]}
+			var v := Events.view(g)
+			for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): Zh.of(t)
+		for e: String in Origins.LIST[k].ends:
+			Cast.of(g, d).end = e
+			g.event = {"id": "cast", "who": d.id}
+			var v := Events.view(g)
+			for t: String in [v.title, v.text, v.options[0][0], v.options[0][1]]: Zh.of(t)
+		Cast.of(g, d).n = 3
+		for t: String in Cast.life(g, d): Zh.of(t)
+	for q: Dictionary in Origins.QUIRKS.values(): for t: String in [q.name, q.say, q.notice % Lives.short(d)]: Zh.of(t)
+	for p: String in Origins.PLAIN: Zh.of(p + ".")
+	for w: Dictionary in Origins.TIME.values(): for t: String in [w.name, w.desc, w.doing % "Lin"] + w.says: Zh.of(t)
+	for x: Array in Cast.worth(g): Zh.of(x[1] + ".")
+	Cast.of(g, d).saw = true
+	Cast._ours(g, func() -> void: for k: String in Origins.TIME: Cast.done(g, Myself.here(g), k, d))
+	g.time = 4 * Data.DAY
+	Cast.daily(g)
+	ok(g.log[-1].text.contains("by the well"), "a new master is told once")
+	for l: Dictionary in g.log.slice(-8): Zh.of(l.text)
+	for m: Dictionary in d.moodlets: Zh.of(m.text)
+	ok(Zh.missed.is_empty(), "all of it is told in Chinese: %s" % [Zh.missed])
+	Zh.turn(false)

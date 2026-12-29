@@ -38,7 +38,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4), "craft": Rng.between(g, 0, 4)}, "arms": {},
 		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
-		"mem": [], "wish": {}, "last": [], "why": "",
+		"mem": [], "wish": {}, "last": [], "why": "", "since": g.time,
 	}
 	_own_face(g, d)
 	d.merge(Lives.fresh(g))
@@ -301,6 +301,7 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 		if not Heir.succeed(g, "fell" if died else "aside"): g.lost = true
 		return
 	Kin.gone(g, d, died)
+	Cast.gone(g, d, died)
 	Lineage.gone(g, d, died)
 	g.disciples.erase(d)
 	Peak.here(g).erase(d)

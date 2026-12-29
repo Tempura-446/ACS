@@ -399,6 +399,17 @@ What others do, and what we take from it:
 
 No new systems in 2.0.
 
+### 2.1, people one remembers 人物, built by Claude
+
+- **What it is**: a handful of people in a crowd of a hundred whom the player knows. `sim/origins.gd` holds the words: sixteen plain beginnings, fourteen pasts
+  with their endings, twenty-four habits, five ways to spend an hour. `sim/cast.gd` holds the rules: closeness 0 to 100, chapters at 20, 45 and 75, one every two and
+  a half days at most, never the same past twice in a house, and the book of lives. The chapters stand in `sim/tales.gd` as `past_KEY1` to `past_KEY3` and say what
+  every answer does like any other tale. `ui/cast_page.gd` shows it all. On the map `Valley._mark` puts a small red seal over whoever is close.
+- **For Gemini**: a picture for each past, `art/pictures/pasts/KEY` at 388 by 236, shown with its chapters as soon as it is there (`ash`, `groom`, `thief`, `guard`, `healer`,
+  `prince`, `twin`, `dice`, `name`, `opera`, `ferry`, `page`, `wolf`, `star`; the texts say what is in them). The seal `Valley._mark` is plain. Two people at tea, at a
+  chessboard, over wine or at a writing table have no scene of their own yet: `WorkArt` uses the bowl and the brush.
+- **Next**: power one can feel 神通.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

@@ -32,6 +32,7 @@ static func age(g: Dictionary, d: Dictionary) -> int:
 static func loyalty(g: Dictionary, d: Dictionary, v: float, note: String) -> void:
 	if d.get("me", false): return
 	if v > 0 and (note.contains("master") or note.contains("Raised")): d.heard = g.time
+	if v > 0 and note.contains("master"): Cast.warm(g, d, minf(v, 5) * 0.6)
 	d.loyal = clampf(d.loyal + v, 0, 100)
 	if note:
 		d.notes.push_front([note, roundi(v)])
