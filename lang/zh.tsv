@@ -20,46 +20,46 @@ Fired brick	青砖
 Bronze	青铜
 Jade	玉
 Dormitory	弟子居
-Two beds. Disciples sleep faster and wake happier.	两张床。弟子睡得快，醒来心情好。
+Two beds. Disciples sleep faster and wake happier.	双人卧房。弟子恢复更快，醒来心情更佳。
 Rice terrace	灵田
 Grows rice. Slower in winter.	种灵米。冬天长得慢。
 Kitchen	膳房
-Turns rice into meals, which fill more and lift moods.	把灵米做成饭食，更顶饿，吃了心情也好。
+Turns rice into meals, which fill more and lift moods.	将灵米烹成饭食，更能饱腹，还能提振心情。
 Meditation hall	静室
-Gathers Qi. It takes the element of its material, so match it to a disciple's law.	在这里聚灵气。用什么材料盖，就属什么五行，最好跟弟子的功法相合。
+Gathers Qi. It takes the element of its material, so match it to a disciple's law.	聚拢灵气，供弟子打坐。五行随建材而定，宜与弟子所修功法相合。
 Herb garden	药圃
 Grows spirit herbs for pills.	种炼丹用的灵草。
 Alchemy room	炼丹房
-Refines herbs into pills. Set how many to keep in Stores.	把灵草炼成丹药。每种留多少，在库房里定。
+Refines herbs into pills. Set how many to keep in Stores.	以灵草炼制丹药。各类丹药的储备数量可在库房中设定。
 Training yard	演武场
 Disciples practise fighting here.	弟子在这里练功夫。
 Ward tower	护山塔
-Strikes enemies within seven tiles by itself, with the element it is built of.	七格以内有敌人就自己出手，属什么五行看建材。
+Strikes enemies within seven tiles by itself, with the element it is built of.	自动攻击七格内的敌人，攻击五行随建材而定。
 Market street	坊市
-Stalls by the gate. Traders and envoys work here, and disciples spend their wages.	山门口的摊子。行商和使者来这儿办事，弟子来这儿花俸禄。
+Stalls by the gate. Traders and envoys work here, and disciples spend their wages.	山门前的集市。行商与使者在此落脚，弟子也来此花用俸禄。
 Scripture pavilion	藏经阁
-Study builds insight, which steadies breakthroughs.	读书长悟性，悟性高了，突破更稳。
+Study builds insight, which steadies breakthroughs.	研读典籍可增长悟性，悟性越高，突破越稳。
 Healing house	疗伤堂
-The struck down recover three times as fast, wherever they lie.	倒下的人不管躺在哪儿，好起来都快三倍。
+The struck down recover three times as fast, wherever they lie.	重伤者无论身在何处，恢复速度均为平时的三倍。
 Forge	炼器房
-Turns ore into weapons. Set orders in Stores.	把矿石打成兵器。要打什么，在库房里定。
+Turns ore into weapons. Set orders in Stores.	将矿石锻造为兵器。可在库房中下达订单。
 Armour room	制甲房
-Turns hides and thread into robes, mail and cloaks.	把皮子和丝线做成法袍、铠甲和披风。
+Turns hides and thread into robes, mail and cloaks.	将兽皮与丝线制成法袍、铠甲与披风。
 Treasury	宝库
-Thick walls. Thieves and raiders carry off a third as much.	墙很厚。贼和来敌能搬走的，只剩三分之一。
+Thick walls. Thieves and raiders carry off a third as much.	墙体厚实，盗贼与来敌只能掠走原先三分之一的物资。
 Beast garden	灵兽园
-Spirit beasts grow stronger here, one order every nine days.	灵兽在这儿长得更壮，每九天升一阶。
+Spirit beasts grow stronger here, one order every nine days.	灵兽在此成长更快，每九日晋升一阶。
 Contest stage	论剑台
-Bouts here teach twice as much, and guests spread our name.	在这里切磋，学到的多一倍，来看的客人还会把咱们的名气带出去。
+Bouts here teach twice as much, and guests spread our name.	在此切磋，历练加倍；若有宾客观战，还能为宗门扬名。
 Thunder altar	雷坛
-Where a disciple faces the heavenly tribulation. A better score softens the lightning.	弟子在这里渡天劫。风水越好，雷越轻。
+Where a disciple faces the heavenly tribulation. A better score softens the lightning.	弟子渡劫之所。风水越佳，天雷威力越弱。
 an 	
 Greenwood Breathing	青木吐纳诀
 Wounds close twice as fast.	伤口合得快一倍。
 Ember Heart Scripture	赤焰心经
-Refines pills 50% faster, hits 10% harder.	炼丹快 50%，出手重 10%。
+Refines pills 50% faster, hits 10% harder.	炼丹速度+50%，伤害+10%。
 Still Mountain Canon	镇岳真经
-20% more health, softer tribulation.	气血多 20%，渡劫的雷也轻些。
+20% more health, softer tribulation.	气血+20%，天劫威力减弱。
 White Blade Sutra	白刃剑经
 Hits 35% harder.	出手重 35%。
 Deep Tide Manual	沧溟录
@@ -67,45 +67,45 @@ Gains insight 40% faster.	悟性增长快 40%。
 Diligent	勤勉
 Works 25% faster.	做事快 25%。
 Dreamer	多思
-Gathers Qi 15% faster, works 15% slower.	聚气快 15%，做事慢 15%。
+Gathers Qi 15% faster, works 15% slower.	聚气速度+15%，劳作速度-15%。
 Reckless	莽撞
-Hits 20% harder. Breakthroughs 5% less likely.	出手重 20%。突破成功率低 5%。
+Hits 20% harder. Breakthroughs 5% less likely.	伤害+20%，突破成功率-5%。
 Timid	怯懦
-Avoids fights unless guarding is their focus.	除非专门练护体，不然能躲就躲。
+Avoids fights unless guarding is their focus.	除非专司护卫，否则遇战即避。
 Gluttonous	贪嘴
 Gets hungry 40% faster.	饥饿来得快 40%。
 Warm	热肠
 Makes friends easily.	很容易交上朋友。
 Proud	孤傲
-Gathers Qi 10% faster, makes rivals easily.	聚气快 10%，也容易结仇。
+Gathers Qi 10% faster, makes rivals easily.	聚气速度+10%，但容易与人结仇。
 Serene	沉静
-Calmer mood. Breakthroughs 6% more likely.	心里安静。突破成功率高 6%。
+Calmer mood. Breakthroughs 6% more likely.	心境平和，突破成功率+6%。
 Hardy	体健
 20% more health.	气血多 20%。
 Curious	好问
 Gains insight 30% faster.	悟性增长快 30%。
 Prodigy	天纵奇才
-Gathers Qi 20% faster, and can write arts of their own from Qi Refining on.	聚气快 20%，到了炼气期就能自己写功法。
+Gathers Qi 20% faster, and can write arts of their own from Qi Refining on.	聚气速度+20%，炼气期起便可自创功法。
 Sword heart 剑心	剑心
-Hits 30% harder. The blade arrives before the thought.	出手重 30%。念头还没到，剑先到了。
+Hits 30% harder. The blade arrives before the thought.	伤害+30%。意未动，剑先至。
 Adamant body 金身	金身
-25% more health, and takes 8% less damage.	气血多 25%，挨打轻 8%。
+25% more health, and takes 8% less damage.	气血+25%，所受伤害-8%。
 Still water 止水	止水
-Inner demons find nothing to hold, and fade by themselves.	心魔抓不住什么，自己就散了。
+Inner demons find nothing to hold, and fade by themselves.	心魔无隙可乘，自行消散。
 The turning wheel 周天	周天
-Qi keeps gathering while they work, eat and sleep, at about a third of the usual pace.	干活、吃饭、睡觉时也在聚气，大约是平时的三分之一。
+Qi keeps gathering while they work, eat and sleep, at about a third of the usual pace.	劳作、进食、入睡时仍可聚气，速度约为平时的三分之一。
 Hears the furnace 丹心	丹心
-Pills succeed 20% more often, and refining goes 30% faster.	炼丹成功率高 20%，还快 30%。
+Pills succeed 20% more often, and refining goes 30% faster.	炼丹成功率+20%，炼丹速度+30%。
 Heaven's hand 天工	天工
-What they forge comes out nearly one tier better, and a masterpiece is far likelier.	做出来的东西差不多高一阶，也更容易出极品。
+What they forge comes out nearly one tier better, and a masterpiece is far likelier.	所锻器物品阶高出近一阶，更易出绝品。
 Friend of thunder 雷友	雷友
 Tribulation strikes hurt 20% less.	天劫的雷轻 20%。
 True voice 真言	真言
-Everyone else at home is in better spirits for hearing them.	家里别人听见他说话，心情都好些。
+Everyone else at home is in better spirits for hearing them.	同门听其谈笑，心情皆有提升。
 Tortoise breath 龟息	龟息
 Lives half as long again.	寿元延长一半。
 Sees the road 天眼	天眼
-Parties they travel with have odds 12 better.	他跟着的队伍，胜算高 12。
+Parties they travel with have odds 12 better.	随行队伍的胜算+12。
 Rise above	更上一层
 Reach the Foundation realm	踏入筑基期
 Master the furnace	丹道大成
@@ -117,41 +117,41 @@ Have 2 close friends	结下 2 位知交
 Know the Way	明道
 Reach 60 insight	悟性达到 60
 Qi gathering pill	聚气丹
-Taken before meditating, once a day at most: 30 Qi at once.	打坐前吃，一天最多一枚：马上得 30 灵气。
+Taken before meditating, once a day at most: 30 Qi at once.	打坐前服用，每日至多一枚：立得灵气30。
 Mending pill	疗伤丹
-Taken when badly hurt: restores 60 health.	伤重时吃：回 60 气血。
+Taken when badly hurt: restores 60 health.	重伤时服用：恢复气血60。
 Clear dew pill	清露丹
-Taken before study, once a day at most: 6 insight.	看书前吃，一天最多一枚：悟性 +6。
+Taken before study, once a day at most: 6 insight.	读书前服用，每日至多一枚：悟性+6。
 Still heart pill	静心丹
-Taken when an inner demon stirs: quiets it by 40.	心魔动了时吃：压下去 40。
+Taken when an inner demon stirs: quiets it by 40.	心魔躁动时服用：心魔-40。
 Tiger marrow pill	虎骨丹
-Taken when enemies come: hits 25% harder until the fight is over.	敌人来时吃：出手重 25%，到打完为止。
+Taken when enemies come: hits 25% harder until the fight is over.	临敌时服用：伤害+25%，直至战斗结束。
 Foundation pill	筑基丹
-Used in a realm breakthrough: +20% to the odds.	突破大境界时用：成功率 +20%。
+Used in a realm breakthrough: +20% to the odds.	突破大境界时服用：成功率+20%。
 Thunder-ward pill	避雷丹
-Used at the altar: tribulation strikes hurt 20% less.	在雷坛用：天劫的雷轻 20%。
+Used at the altar: tribulation strikes hurt 20% less.	渡劫时使用：天雷伤害-20%。
 Bone renewal pill	续骨丹
-Taken by the scarred: one lasting scar heals.	有伤疤的人吃：好一处旧伤。
+Taken by the scarred: one lasting scar heals.	身有旧伤者服用：治愈一处旧伤。
 Mortal	凡人
-Flesh, breath and rice. The first trickle of Qi is the hardest.	血肉之躯，吃五谷长大。最难的，是引来头一缕灵气。
+Flesh, breath and rice. The first trickle of Qi is the hardest.	肉体凡胎，食五谷而生。万事开头难，最难莫过引气入体。
 Qi Refining	炼气
-Nine layers. Qi is drawn in and refined until the body can hold no more.	共九层。把灵气引进身子里，一遍遍地炼，炼到再也装不下。
+Nine layers. Qi is drawn in and refined until the body can hold no more.	共分九层。引天地灵气入体，反复淬炼，直至丹田充盈。
 Foundation	筑基
-Qi turns to liquid and the body is laid anew. The breakthrough can fail. Everyone chooses a path here.	灵气化成了水，身子从头打过一遍根基。突破可能失败。到了这一步，各人走各人的路。
+Qi turns to liquid and the body is laid anew. The breakthrough can fail. Everyone chooses a path here.	灵气化液，重铸道基。此关凶险，突破或有失败；过此一关，便各择其道。
 Golden Core	金丹
-Nine strikes of heaven, and a core that turns by itself. Its grade is set by how the strikes were taken.	九道天雷，然后金丹自己转了起来。几品，看那些雷是怎么挨过来的。
+Nine strikes of heaven, and a core that turns by itself. Its grade is set by how the strikes were taken.	历九重天雷，金丹自成。丹成几品，全看渡劫时的应对。
 Nascent Soul	元婴
-The core opens. Something small and bright sits inside it, and has your face.	丹开了。里头坐着个小小的、亮亮的人，长着你的脸。
+The core opens. Something small and bright sits inside it, and has your face.	丹破婴生。丹田之中端坐一小人，通体莹润，面目与己无二。
 Spirit Transformation	化神
-The soul leaves the body and comes back when it likes.	元神能离开身子，想什么时候回来就什么时候回来。
+The soul leaves the body and comes back when it likes.	元神可离体遨游，来去随心。
 Void Refining	炼虚
-The empty places between things turn out not to be empty.	万物之间那些空的地方，原来并不空。
+The empty places between things turn out not to be empty.	至此方知，虚空非空。
 Body Integration	合体
-Soul and body are one again, and neither can be cut from the other.	元神和身子又成了一个，再也分不开。
+Soul and body are one again, and neither can be cut from the other.	神与身合，浑然一体，再不可分。
 Great Vehicle	大乘
-Nothing under heaven is a match. Only heaven is left.	天底下没有对手了。剩下的，只有天。
+Nothing under heaven is a match. Only heaven is left.	普天之下再无敌手，所余者唯有天道。
 Crossing Tribulation	渡劫
-One foot is already through the sky.	一只脚已经踩到天外头去了。
+One foot is already through the sky.	半步踏出，已在天外。
 Qi Refining, layer 1	炼气一层
 Qi Refining, layer 4	炼气四层
 Qi Refining, layer 7	炼气七层
@@ -189,7 +189,7 @@ Trains to fight and meets raiders first	练打斗，有人来犯先上
 Cracked meridian	经脉受损
 Gathers Qi 10% slower	聚气慢 10%
 Heart demon	心魔
-Breakthroughs 8% less likely, mood lower	突破成功率低 8%，心情也低
+Breakthroughs 8% less likely, mood lower	突破成功率-8%，心情下降
 Old wound	旧伤
 10% less health	气血少 10%
 Lin	林
@@ -242,7 +242,7 @@ Reading it gives insight	研读可增悟性
 The elder tree	老树
 Sitting beneath it lifts the mood	坐在树下，心情会好
 The hill shrine	山神祠
-Incense for the dead, calm for the living	给走了的人上香，活着的人心里静
+Incense for the dead, calm for the living	焚香祭逝者，静心慰生人
 Mortal tool	凡器
 Magic artifact	法器
 Magic	法器
@@ -337,104 +337,104 @@ Weapons	兵器
 Plain work	寻常做工
 Quick and cheap	省时省料
 Fine work	精细做工
-2 spirit stones each, one tier better on average	每件灵石 2 枚，平均好一阶
+2 spirit stones each, one tier better on average	每件多付灵石2枚，平均提升一阶
 Masterwork	呕心之作
-6 spirit stones each, two tiers better on average	每件灵石 6 枚，平均好两阶
+6 spirit stones each, two tiers better on average	每件多付灵石6枚，平均提升两阶
 Heavy blow	重击
-One blow worth %d%% of a normal hit	一下的威力是平常的%d%%
+One blow worth %d%% of a normal hit	单体一击，威力为普通攻击的%d%%
 Fist	拳
 Sweep	横扫
-Hits everyone near for %d%% of a normal hit	打近旁每个敌人，威力是平常的%d%%
+Hits everyone near for %d%% of a normal hit	攻击周围所有敌人，威力为普通攻击的%d%%
 Blade	刀
 Flying light	飞光
-Strikes from six tiles away for %d%%	六格外出手，威力是平常的%d%%
+Strikes from six tiles away for %d%%	六格外出手，威力为普通攻击的%d%%
 Finger	指
 Ward	护体
-A shield worth %d%% of their health	一层护盾，顶得上气血的%d%%
+A shield worth %d%% of their health	生成护盾，可抵挡相当于自身气血%d%%的伤害
 Bell	钟
 Mending palm	回春掌
-Heals the most wounded friend near by %d%% of the healer's health	给近旁伤得最重的朋友治伤，回复自己气血的%d%%
+Heals the most wounded friend near by %d%% of the healer's health	为附近伤势最重的同门疗伤，回复量为自身气血的%d%%
 Palm	掌
 Ghost step	鬼步
-Slips the next blows, %d%% of the time	后面几下，有%d%% 的机会躲开
+Slips the next blows, %d%% of the time	其后数击，有%d%%的几率闪避
 Step	步
 Roar	狮吼
-Stuns everyone near, %d%% as long as a breath	震晕近旁每个敌人，有一口气的%d%% 那么久
+Stuns everyone near, %d%% as long as a breath	震晕周围所有敌人，时长为一息的%d%%
 The Sword Path	剑道
-Hits 25% harder and learns to fight twice as fast. The world becomes a series of openings.	出手重 25%，武艺长得快一倍。看什么都有破绽。
+Hits 25% harder and learns to fight twice as fast. The world becomes a series of openings.	伤害+25%，战斗技艺成长速度翻倍。眼中所见，处处皆是破绽。
 The Cauldron Path	丹炉之道
-Works 30% faster. Pills, blades and robes come out better.	做事快 30%。丹药、兵器、衣裳都做得更好。
+Works 30% faster. Pills, blades and robes come out better.	劳作速度+30%，炼丹、炼器、制衣的成品更佳。
 The Heart Path	心道
-Insight grows 40% faster, lessons teach twice as much, and inner demons find little to hold.	悟性长得快 40%，上课教出来的多一倍，心魔不容易找上门。
+Insight grows 40% faster, lessons teach twice as much, and inner demons find little to hold.	悟性成长+40%，授业效果翻倍，心魔难侵。
 The Mountain Body	金刚之身
-35% more health and harder skin. Lightning is only weather.	气血多 35%，皮也更硬。天雷就当是下雨。
+35% more health and harder skin. Lightning is only weather.	气血+35%，体魄更坚。天雷加身，不过风雨。
 The Crooked Path	旁门左道
-Qi comes 35% faster and blows land harder, but an inner demon grows every day, and loyalty wears thin.	聚气快 35%，出手更重，可是心魔天天长，忠诚慢慢掉。
+Qi comes 35% faster and blows land harder, but an inner demon grows every day, and loyalty wears thin.	聚气速度+35%，伤害提升，但心魔日增，忠诚渐减。
 Outer disciple	外门弟子
 Inner disciple	内门弟子
 Core disciple	核心弟子
 Elder	长老
 Gentle	太平
-Fewer, weaker enemies. Almost nobody dies.	敌人少，也弱。几乎没人会死。
+Fewer, weaker enemies. Almost nobody dies.	敌人少而弱，弟子几乎不会丧命。
 True	寻常
-Raids test you, thieves come at night, and people can be lost.	有人来犯，夜里有贼，也会死人。
+Raids test you, thieves come at night, and people can be lost.	时有外敌来犯，夜间有盗贼出没，弟子可能丧命。
 Merciless	无情
-Raiders look for your weak spot, rice goes bad, and winter kills. You can lose.	来犯的人找弱的地方下手，灵米会坏，冬天会冻死人。会输。
+Raiders look for your weak spot, rice goes bad, and winter kills. You can lose.	来敌专攻薄弱之处，灵米会腐坏，严冬会冻死人，宗门可能覆灭。
 Tree	树
 Boulder	巨石
 Spirit crystal	灵晶
 A roof before nightfall	天黑以前，先有个屋顶
-Build a dormitory. Open Build, pick it, drag it where the score is good.	盖一间弟子居。打开「建造」，选中它，拖到风水好的地方。
+Build a dormitory. Open Build, pick it, drag it where the score is good.	建造一间弟子居。打开「建造」选中它，再拖到风水较好的位置。
 Rice for the mountain	山上得有米
-Build a rice terrace. Disciples plant and harvest by themselves.	开一块灵田。弟子会自己种，自己收。
+Build a rice terrace. Disciples plant and harvest by themselves.	开垦一块灵田。弟子会自行播种与收割。
 Smoke from the kitchen	灶房冒烟了
-Build a kitchen so rice becomes warm meals.	盖一间膳房，把灵米做成热饭。
+Build a kitchen so rice becomes warm meals.	建造一座膳房，将灵米烹成热饭。
 A place to breathe	能静下来的地方
-Build a meditation hall. Turn on Qi sight to find the ley lines.	盖一间静室。打开灵气视野，找到灵脉。
+Build a meditation hall. Turn on Qi sight to find the ley lines.	建造一间静室。开启灵气视野，即可看到灵脉走向。
 The first thread of Qi	第一缕灵气
-Fill a disciple's Qi, then choose a law for them that matches their strongest root.	让一个弟子攒满灵气，再挑一门跟最强灵根相合的功法。
+Fill a disciple's Qi, then choose a law for them that matches their strongest root.	让一名弟子的灵气圆满，再为其择一门与最强灵根相合的功法。
 The furnace is lit	炉子点着了
-Build a herb garden and an alchemy room, then refine one pill. Set orders in Stores.	盖药圃和炼丹房，炼成一枚丹药。在「库房」里下单。
+Build a herb garden and an alchemy room, then refine one pill. Set orders in Stores.	建造药圃与炼丹房，炼出一枚丹药。可在「库房」中下达订单。
 Something in the mist	雾里有东西
-Build a training yard or a ward tower. Beasts are coming.	盖演武场或者护山塔。妖兽要来了。
+Build a training yard or a ward tower. Beasts are coming.	妖兽将至。建造演武场或护山塔，以作防备。
 Hold the mountain	守住这座山
-Beat back an attack. Disciples with a Guard focus fight best.	打退一次来犯。专心守山的弟子最能打。
+Beat back an attack. Disciples with a Guard focus fight best.	击退一次来犯之敌。专司护卫的弟子战力最强。
 Words of the ancients	古人的话
-Build a scripture pavilion. Insight raises breakthrough odds.	盖一座藏经阁。悟性高了，突破更容易成。
+Build a scripture pavilion. Insight raises breakthrough odds.	建造一座藏经阁。悟性越高，突破越有把握。
 Lay the Foundation	筑基
-Bring a disciple through the Foundation breakthrough. Tap them to see their odds.	帮一个弟子突破到筑基。点开看看有几成把握。
+Bring a disciple through the Foundation breakthrough. Tap them to see their odds.	助一名弟子突破至筑基期。点选弟子可查看成功率。
 An altar for the storm	给天雷搭个台
-Build a thunder altar. A better feng shui score softens the lightning.	盖一座雷坛。风水越好，雷越轻。
+Build a thunder altar. A better feng shui score softens the lightning.	建造一座雷坛。风水越佳，天雷威力越弱。
 Steel of our own	自家打的兵器
-Build a forge or an armour room and make something. Set orders in Stores.	盖炼器房或制甲房，做出一样东西。在「库房」里下单。
+Build a forge or an armour room and make something. Set orders in Stores.	建造炼器房或制甲房，并制成一件器物。可在「库房」中下达订单。
 Paper on the board	榜上贴张纸
-See three missions finished. Post them from Missions, or ask someone directly.	看着三件任务做完。到「任务」里张榜，或者直接找人去做。
+See three missions finished. Post them from Missions, or ask someone directly.	完成三项任务。可在「任务」中张榜，也可直接指派弟子。
 Ground beyond the pass	山口外头的地
-Visit a vein, vale, village or shrine, then raise our banner over it from World.	到灵脉、野谷、村庄或古庙走一趟，再从「天下」插上咱们的旗。
+Visit a vein, vale, village or shrine, then raise our banner over it from World.	探访一处灵脉、野谷、村庄或古庙，再从「天下」中将其纳入宗门治下。
 A name on the spine	书脊上的名字
-Have a disciple write an art of their own. Prodigies and high realms can, once their insight passes 30.	让弟子自己写一门功法。奇才和境界高的人，悟性过了 30 就行。
+Have a disciple write an art of their own. Prodigies and high realms can, once their insight passes 30.	让一名弟子自创功法。天资卓绝或境界高深者，悟性过30即可。
 Five peaks, one stage	五座山，一个台
-Win a bout at the Contest of Five Peaks. Choose a champion in World.	在五峰论剑上赢一场。到「天下」里选人出战。
+Win a bout at the Contest of Five Peaks. Choose a champion in World.	在五峰论剑中取得一胜。可在「天下」中选派弟子出战。
 Nine strikes of heaven	九道天雷
-Fill a late Foundation disciple's Qi and survive the tribulation.	让一个筑基后期的弟子攒满灵气，再熬过天劫。
+Fill a late Foundation disciple's Qi and survive the tribulation.	让一名筑基后期的弟子灵气圆满，并渡过天劫。
 Beyond the mist	雾的那一头
-Open World and bring three parties home from journeys.	打开「天下」，让三队人出门再回来。
+Open World and bring three parties home from journeys.	打开「天下」，派出三支队伍历练并平安归来。
 A voice among the sects	各派之间，有咱们一句话
-Swear an alliance with another sect. Gifts and visits warm them to you.	跟另一个门派结盟。送礼、走动，都会让他们亲近咱们。
+Swear an alliance with another sect. Gifts and visits warm them to you.	与一个宗门结盟。赠礼、拜访均可增进交情。
 No more tribute	不再进贡
-Settle things with the Iron Lotus: win their friendship, or break their strength to 25.	跟铁莲门把事情了了：交成朋友，或者把他们的实力压到 25。
+Settle things with the Iron Lotus: win their friendship, or break their strength to 25.	了结与铁莲门的恩怨：化敌为友，或将其实力削至25。
 Who comes after	之后是谁
-Name an heir. Tap your own portrait in Disciples, then the card about who comes after you.	立一个继承人。在「弟子」里点自己的头像，再点之后是谁那张卡。
+Name an heir. Tap your own portrait in Disciples, then the card about who comes after you.	立下继任者。在「弟子」中点选自己的头像，再打开传位一栏。
 The gate swings both ways	门是两边开的
-Meet someone again who once left the mountain. The restless go; let them, and wait.	再遇见一个从前离开的人。想走的就让他走，然后等。
+Meet someone again who once left the mountain. The restless go; let them, and wait.	与曾经下山离去的弟子重逢。人各有志，去者不留，静候佳音。
 Two lamps in the dark	黑夜里两盏灯
-Found a daughter house on land we hold. Open that place in World.	在咱们占的地上建一座别院。到「天下」里打开那个地方。
+Found a daughter house on land we hold. Open that place in World.	在宗门所辖之地建立一座别院。可在「天下」中打开该地。
 The sixth peak	第六座峰
-Win the whole contest, or hold four places beyond the valley.	赢下整场论剑，或者在山谷外头守住四个地方。
+Win the whole contest, or hold four places beyond the valley.	夺得论剑魁首，或在山谷之外占据四处领地。
 Goal reached: %s.%s	目标达成：%s。%s
  Gift: %s.	贺礼：%s。
-The mist on the pass has thinned. Open World to send parties out and deal with other sects.	山口的雾淡了。打开「天下」，派人出门，跟别的门派打交道。
-Halls are open. Offer posts and wages in Missions, and watch prices in Stores.	堂口开了。在「任务」里开职司、定俸禄，在「库房」里看价钱。
+The mist on the pass has thinned. Open World to send parties out and deal with other sects.	山口迷雾渐散。打开「天下」，可派遣队伍外出，并与各宗门往来。
+Halls are open. Offer posts and wages in Missions, and watch prices in Stores.	堂口已开。可在「任务」中设立职司、定下俸禄，在「库房」中查看行情。
 %s the %s	②①
 Plain	朴素
 Any element	哪一行都行
@@ -449,15 +449,15 @@ Earth tier, %s grade	地阶%s
 Heaven tier, %s grade	天阶%s
 %s tier, %s grade	%s，%s
 %s grade %s	%s%s
-%s brought back a manual, %s, and copied it for our shelves.	%s带回一本秘籍，%s，又给咱们的架子抄了一本。
-%s came home with a manual and is reading it alone.	%s带回一本秘籍，正一个人看。
-%s came home with %s, and means to keep it.	%s带着%s回来，打算自己留着。
+%s brought back a manual, %s, and copied it for our shelves.	%s带回一部秘籍《%s》，并为宗门抄录了一份。
+%s came home with a manual and is reading it alone.	%s带回一部秘籍，正独自研读。
+%s came home with %s, and means to keep it.	%s带回了%s，打算自己留用。
 %s brought me %s	%s把%s带来给我
-%s brought %s home for %s.	%s带了%s回来，给%s的。
-%s laid %s on the sect's table and asked for nothing.	%s把%s放在宗里的桌上，什么也没要。
-%s has %s and would sell it to the sect for %d spirit stones.	%s有件%s，想卖给宗里，要灵石%d枚。
-%s came home with something wrapped in cloth, and changed the subject.	%s回来时抱着个布包，问起来就岔开话头。
-%s began to wrap %s in a cloth, caught sight of the mirror, and thought better of it.	%s拿块布去包%s，看见了镜子，又放下了。
+%s brought %s home for %s.	%s带回%s，赠予%s。
+%s laid %s on the sect's table and asked for nothing.	%s将%s献给宗门，分文不取。
+%s has %s and would sell it to the sect for %d spirit stones.	%s得了一件%s，愿以灵石%d枚卖予宗门。
+%s came home with something wrapped in cloth, and changed the subject.	%s归来时怀揣一个布包，问起时却顾左右而言他。
+%s began to wrap %s in a cloth, caught sight of the mirror, and thought better of it.	%s正要用布裹起%s，忽然瞥见镜中的自己，终究作罢。
 It is mine	这是我的
 Loyalty %d	忠诚%d
 Its worth	它值钱
@@ -467,7 +467,7 @@ The master asked for %s	掌门来要%s
 The master wanted what was mine	我的东西，掌门想要
 Gear sold	卖掉的装备
 Sold to the %s by the master of %s	由%s的掌门卖给了%s
-The %s bought %s before the ink was dry.	%s买下了%s，墨都还没干。
+The %s bought %s before the ink was dry.	墨迹未干，%s便将%s买了去。
 Left to %s by %s	留给%s的，%s留的
 %s left %s to %s.	%s把%s留给了%s。
 %s finished %s, a %s.	%s做成了%s，%s。
@@ -482,7 +482,7 @@ Mist lynx	雾猞
 Ash Wolf Hollow	灰狼谷
 Boarback Ridge	野猪岭
 The Lynx Stair	猞猁梯
-They are %s %s. %s beats it, and %s loses to it.	他们属②。③克它，它克④。
+They are %s %s. %s beats it, and %s loses to it.	来敌属②。③可克之，④为其所克。
 Strikes and guards with no element yet	出手和护身都还没有五行
 Strikes with %s, guards with %s	出手属%s，护身属%s
 no element	无五行
@@ -501,75 +501,75 @@ Blessed	大吉
 Auspicious	吉
 Ill-omened	凶
 Bone	根骨
-How much the body can take. Each point above ten: health +2.5%, damage taken -0.4%, and a longer life.	身子扛不扛得住。十点以上，每点：气血 +2.5%，受伤 -0.4%，活得也长。
+How much the body can take. Each point above ten: health +2.5%, damage taken -0.4%, and a longer life.	体魄强弱。超过十点后，每点：气血+2.5%，所受伤害-0.4%，并可延寿。
 training and hard labour	演武和干重活
 Wit	慧根
-How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.	明白得快不快。十点以上，每点：什么手艺都学得快 4%，悟性长得快 3%。
+How quickly things make sense. Each point above ten: every skill is learned 4% faster and insight comes 3% faster.	领悟快慢。超过十点后，每点：技艺成长+4%，悟性成长+3%。
 study and writing	看书和写字
 Sense	神识
-How far the mind reaches. Each point above ten: dodge +0.8%, pills +0.8% and better odds for a party on the road.	心思探得多远。十点以上，每点：闪避 +0.8%，炼丹 +0.8%，出门的队伍更有把握。
+How far the mind reaches. Each point above ten: dodge +0.8%, pills +0.8% and better odds for a party on the road.	神识深浅。超过十点后，每点：闪避+0.8%，炼丹成功率+0.8%，外出胜算亦有提升。
 standing watch and working the furnace	守夜和看炉子
 Grace	风仪
-How gladly others see them come. Each point above ten: friendships grow faster and a cart sells for 0.8% more.	别人见了高不高兴。十点以上，每点：交朋友更快，一车货多卖 0.8%。
+How gladly others see them come. Each point above ten: friendships grow faster and a cart sells for 0.8% more.	待人接物的风度。超过十点后，每点：交情增长更快，货物售价+0.8%。
 talking and teaching	说话和教人
 Luck	气运
-What heaven thinks of them. Each point above ten: critical blows +0.7%, wounds are 5% less often fatal, and revelations come more easily.	老天怎么看这个人。十点以上，每点：暴击 +0.7%，受了伤送命的少 5%，也更容易开悟。
+What heaven thinks of them. Each point above ten: critical blows +0.7%, wounds are 5% less often fatal, and revelations come more easily.	气运厚薄。超过十点后，每点：暴击+0.7%，重伤致死率-5%，更易顿悟。
 journeys alone	一个人出门
 Will	心志
-What does not bend. Each point above ten: breakthroughs +0.8%, tribulation strikes 0.8% softer, and inner demons find less to hold.	弯不弯得了。十点以上，每点：突破 +0.8%，天雷轻 0.8%，心魔也更难抓住什么。
+What does not bend. Each point above ten: breakthroughs +0.8%, tribulation strikes 0.8% softer, and inner demons find less to hold.	心志坚韧。超过十点后，每点：突破成功率+0.8%，天雷伤害-0.8%，心魔更难侵扰。
 Fighting	武艺
-Harder blows and more critical ones. Learned by training, sparring and raids.	打得更重，暴击更多。演武、切磋、守山时学。
+Harder blows and more critical ones. Learned by training, sparring and raids.	提升伤害与暴击。通过演武、切磋与御敌提升。
 Arts	术法
-Arts loosed in a fight are 2% stronger for each level. Learned by practising forms and using them.	每级让打斗里用的招式重 2%。练招和用招时学。
-Each level turns aside 1% of every blow. Learned by training, sparring and being hit.	每级把挨的每一下减掉 1%。演武、切磋、挨打时学。
+Arts loosed in a fight are 2% stronger for each level. Learned by practising forms and using them.	每级使战斗招式的威力+2%。通过演练与施展招式提升。
+Each level turns aside 1% of every blow. Learned by training, sparring and being hit.	每级使所受伤害-1%。通过演武、切磋与承受攻击提升。
 Footwork	身法
-Each level adds 0.5% dodge and 1% pace. Learned by sparring, standing watch and slipping blows.	每级闪避 +0.5%，走路快 1%。切磋、守夜、躲开招式时学。
+Each level adds 0.5% dodge and 1% pace. Learned by sparring, standing watch and slipping blows.	每级闪避+0.5%，移动速度+1%。通过切磋、守夜与闪避攻击提升。
 Qi Sense	灵觉
-Each level gathers Qi 0.8% faster, and lands blows 0.5% harder. Learned by meditating.	每级聚气快 0.8%，出手重 0.5%。打坐时学。
+Each level gathers Qi 0.8% faster, and lands blows 0.5% harder. Learned by meditating.	每级聚气速度+0.8%，伤害+0.5%。通过打坐提升。
 Alchemy	炼丹
-Fewer spoiled pills, faster work, and sometimes two from one furnace.	炼坏的少，炼得快，有时一炉出两枚。
+Fewer spoiled pills, faster work, and sometimes two from one furnace.	降低废丹率，加快炼丹速度，偶尔一炉双丹。
 Forging	炼器
-Higher tiers and finer grades of weapons and armour. A great smith may make one masterpiece.	做出的兵器护甲品阶更高。手艺到了顶，兴许能做出一件传世的。
+Higher tiers and finer grades of weapons and armour. A great smith may make one masterpiece.	提升兵器与护甲的品阶。技艺登峰造极者，或可铸成一件传世之作。
 Healing	医术
 Wounds they tend close faster.	经手的伤好得快。
 Farming	灵植
-Faster planting and harvest, and now and then a heavier crop.	种得快，收得快，时不时多收一些。
+Faster planting and harvest, and now and then a heavier crop.	播种与收割更快，偶尔丰收。
 Cooking	庖厨
-Faster meals, and now and then one more bowl from the same rice.	做饭快，时不时同样的米多出一碗。
+Faster meals, and now and then one more bowl from the same rice.	烹饪更快，同样的灵米偶尔能多出一份饭食。
 Building	营造
 Raises roofs faster.	盖房子快。
 Mining	采矿
-Breaks boulders and spirit crystals faster, and now and then finds more in them.	敲石头和灵晶快，时不时多敲出一些。
+Breaks boulders and spirit crystals faster, and now and then finds more in them.	开采山石与灵晶更快，偶尔额外获得产出。
 Gathering	采集
 Fells trees, forages and hunts faster.	砍树、采药、打猎都快。
 Speech	交际
-Talks go better, quarrels come less often, and a cart sells for more.	说得来，吵得少，一车货也多卖钱。
+Talks go better, quarrels come less often, and a cart sells for more.	交谈更为融洽，争执减少，货物售价提高。
 Music	音律
-A calmer yard: inner demons fade faster around someone who plays well.	有人弹得好，近旁的人心魔散得快。
+A calmer yard: inner demons fade faster around someone who plays well.	琴音清心，附近弟子的心魔消散更快。
 Taming	驭兽
-Beasts in their care grow up sooner, and and their own beast lends them 1% harder blows for each level.	经手的灵兽长得快；自己的灵兽，每级让人出手重 1%。
+Beasts in their care grow up sooner, and and their own beast lends them 1% harder blows for each level.	所照料的灵兽成长更快；每级使自身灵兽为主人增加1%伤害。
 Lore	学识
-Each level gathers insight 1.5% faster, and copied texts sell for more. Learned by study, copying and teaching.	每级悟性长得快 1.5%，抄的书也更值钱。看书、抄书、教人时学。
+Each level gathers insight 1.5% faster, and copied texts sell for more. Learned by study, copying and teaching.	每级悟性成长+1.5%，抄本售价更高。通过读书、抄录与授业提升。
 Anger	嗔怒
-Every old quarrel is happening now.	从前吵过的每一架，现在都还在吵。
+Every old quarrel is happening now.	昔日的每一场争执，都在眼前重演。
 Greed	贪
 There is never quite enough of it, whatever it is.	不管是什么，总觉得不够。
 Longing	痴念
-Someone's face is in the soup, the smoke and the moon.	汤里、烟里、月亮里，都是一个人的脸。
+Someone's face is in the soup, the smoke and the moon.	汤中、烟里、月下，皆是同一人的面容。
 Pride	傲慢
-They have stopped asking, because who is there to ask?	早就不问别人了。还能问谁呢？
+They have stopped asking, because who is there to ask?	已不再问了。举目四顾，又能问谁？
 Doubt	疑
-They check every door twice, and then the wall.	每扇门看两遍，然后再看看墙。
+They check every door twice, and then the wall.	每扇门都要查看两遍，再看一遍墙。
 Grief	哀恸
 They still set out one cup too many.	摆杯子，还是会多摆一只。
 Fear	惧
-They know the way out of every room.	哪间屋从哪儿出去，都知道。
+They know the way out of every room.	每间屋子的退路，都已了然于胸。
 Bloodlust	杀
 The quiet days are the difficult ones.	难熬的是没事的日子。
 Born with	与生俱来
 Practice	历练所得
 %s has let go of their %s.	%s把心里的%s放下了。
-%s's inner demon has taken a shape: %s %s. %s	%s的心魔有了模样：%s%s。%s
+%s's inner demon has taken a shape: %s %s. %s	%s的心魔已然成形：%s%s。%s
 Blows	出手
 Health	气血
 Qi	灵气
@@ -657,33 +657,33 @@ Beginner 入门	入门
 %s has begun to learn %s.	%s开始学%s了。
 I wrote %s, and it is good	我写成了%s，还不错
 Something new under heaven	天底下多了样新的
-%s has written a new %s: %s, %s. A copy lies on our shelves.	%s写成了一门新%s：%s，%s。架子上放了一本抄的。
+%s has written a new %s: %s, %s. A copy lies on our shelves.	%s创出一门%s：《%s》，%s。抄本已收入藏经阁。
 heart method	心法
-%s has written something new, and is not saying what.	%s写了点新东西，不肯说是什么。
+%s has written something new, and is not saying what.	%s写下了一门新功法，却不肯透露是什么。
 The master pressed me about my art	掌门老追问我那门功法
 Snowless	不沾雪
-A narrow grey sword that has never been wet. It will not leave its sheath against anyone its owner still loves.	一柄细长的灰剑，从没沾湿过。主人心里还放不下的人，它不肯出鞘去伤。
-Forged for a widow who never told the smith whom it was for.	一位寡妇请人铸的，到死也没告诉铸剑师，这剑是给谁的。
-A drunk swordsman swore that no snow lies on one certain grave at {place}.	有个喝醉的剑客赌咒，说{place}有座坟，坟上从不积雪。
-The grave was empty. The scabbard-maker's bill inside it was addressed to {place}.	坟是空的。里头只有一张剑鞘匠的账单，寄往{place}。
-A sword stands in the floor of the last hall. Forty blades lie around it, all cut through at the same height.	最里头的大殿，地上插着一柄剑。周围躺着四十把刀，都断在同一个高度。
+A narrow grey sword that has never been wet. It will not leave its sheath against anyone its owner still loves.	一柄狭长灰剑，从未饮血。若对手是剑主心中所爱，它便不肯出鞘。
+Forged for a widow who never told the smith whom it was for.	相传为一位寡妇所铸。至死，她也未曾告诉铸剑师，此剑是为谁而铸。
+A drunk swordsman swore that no snow lies on one certain grave at {place}.	有个醉酒的剑客赌咒说，{place}有一座孤坟，坟上从不积雪。
+The grave was empty. The scabbard-maker's bill inside it was addressed to {place}.	那是一座空坟，坟中只有一张剑鞘匠人的账单，写着要送往{place}。
+A sword stands in the floor of the last hall. Forty blades lie around it, all cut through at the same height.	最深处的大殿中，一剑插地而立。四周散落四十把断刀，断口齐平，高矮如一。
 The Old Argument	旧辩
-Two smiths could not agree on a hammer, so they made one together and never spoke again. Whatever it hits stops to think.	两位铁匠为一柄锤子谁也说服不了谁，干脆合打了一柄，从此再没说过话。挨了它的，都会停下来想一想。
-Two smiths carried one end each up a mountain, and only the hammer came down.	两位铁匠一人抬一头，上了山。下山的只有锤子。
-Miners at {place} hear something knocking from inside the rock, twice, and then a pause, as if waiting for an answer.	{place}的矿工听见石头里有东西在敲，敲两下，停一停，像在等人回话。
-The knocking has moved. They hear it at {place} now.	那敲击声换了地方。如今在{place}听得见。
-It is wedged between two stone figures who are still leaning towards each other, shouting.	它夹在两尊石像中间。两尊石像还探着身子，对着吼。
+Two smiths could not agree on a hammer, so they made one together and never spoke again. Whatever it hits stops to think.	两位铁匠为一柄锤该如何打造争执不下，索性合力铸成，此后终生不语。中此锤者，无不怔然失神。
+Two smiths carried one end each up a mountain, and only the hammer came down.	两位铁匠各抬一头，将锤抬上山去。最后下山的，只有这柄锤。
+Miners at {place} hear something knocking from inside the rock, twice, and then a pause, as if waiting for an answer.	{place}的矿工说，石中有物叩击，每两声便停一停，似在等人回应。
+The knocking has moved. They hear it at {place} now.	叩击声已换了地方，如今在{place}可以听见。
+It is wedged between two stone figures who are still leaning towards each other, shouting.	它卡在两尊石像之间。石像仍探身相向，似在争吵不休。
 Last Gate	守门
-A gatekeeper's spear, worn smooth by one pair of hands. People standing near it are harder to hurt.	守关人的长枪，被同一双手磨得溜光。站在它旁边的人，不容易受伤。
-One gatekeeper held a pass with it for nine days, so that a village could finish packing.	有个守关人拿着它守了山口九天，好让一村人把家当收拾完。
-A puppet play at {place} tells of a gatekeeper who would not leave. The puppet's spear is much too good for a puppet.	{place}有出傀儡戏，演一个不肯走的守关人。傀儡手里那杆枪，好得不像道具。
-The puppeteer's grandmother copied it from a carving at {place}.	耍傀儡的说，那是奶奶照着{place}的石刻雕的。
-Someone in old armour is standing in the last doorway. They have been dead for a long time, and are not letting anyone past.	最后一道门口站着个披旧甲的人，早就死了，却还是谁也不放过去。
+A gatekeeper's spear, worn smooth by one pair of hands. People standing near it are harder to hurt.	守关人的长枪，枪杆被同一双手磨得光滑如玉。立于其侧者，不易受伤。
+One gatekeeper held a pass with it for nine days, so that a village could finish packing.	曾有一位守关人持此枪独守山口九日，只为让一村百姓从容撤离。
+A puppet play at {place} tells of a gatekeeper who would not leave. The puppet's spear is much too good for a puppet.	{place}有一出傀儡戏，演的是一位不肯离去的守关人。傀儡手中那杆枪，精良得不似道具。
+The puppeteer's grandmother copied it from a carving at {place}.	傀儡师说，此枪是祖母照着{place}的石刻仿制的。
+Someone in old armour is standing in the last doorway. They have been dead for a long time, and are not letting anyone past.	最后一道门前，立着一个身披旧甲之人。死去多时，却仍不放任何人通过。
 Borrowed Wind	借东风
-Eight ribs, seven winds. The eighth was borrowed and has not been given back.	八根扇骨，七缕风。第八缕是借来的，还没还。
-A strategist burned a fleet with it, then apologised to the river.	有位军师用它烧掉了一支船队，事后向江水赔了不是。
-All the washing at {place} blows east, whatever the weather.	不管什么天气，{place}晾的衣裳都往东飘。
-A kite with no string has hung over {place} since spring.	有只没线的风筝，从开春起就悬在{place}上头。
+Eight ribs, seven winds. The eighth was borrowed and has not been given back.	八根扇骨，七缕清风。第八缕是借来的，至今未还。
+A strategist burned a fleet with it, then apologised to the river.	曾有军师以此扇火烧连营战船，事后临江谢罪。
+All the washing at {place} blows east, whatever the weather.	不论晴雨，{place}晾晒的衣裳总是向东飘。
+A kite with no string has hung over {place} since spring.	一只无线的风筝，自开春起便悬在{place}上空。
 A storm the size of a room, turning quietly. The fan is in the middle of it, half open.	一团屋子大小的风暴，静静地转着。扇子在正当中，半开着。
 What the River Kept	河留曲
 A flute of drowned jade. Played at dusk, it lets people put down what they have been carrying.	沉过江的玉做成的笛子。黄昏时吹起来，压在人心上的东西就能放下。
