@@ -53,7 +53,7 @@ func test_chinese() -> void:
 	Zh.on = true
 	for x: Array in [["Rice terrace", "灵田"], ["Lin Heyu and Wei Anzhi have become close friends.", "林和玉与魏安之结为挚友。"], ["%s", "%s"],
 			["Qi Refining 6 炼气六层", "炼气六层"], ["Strikes with water 水, guards with fire 火", "出手属水，护身属火"], ["09:00, Water", "巳时，水"], ["Middle grade spirit artifact 中品灵器. Takes 13% less damage.", "中品灵器。所受伤害少13%。"],
-			["Heyu: to The Lynx Stair, 15 hours left", "和玉：去猞猁梯，还有7个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉寻得安之，人尚平安，身在猞猁梯。"],
+			["Heyu: to The Lynx Stair, 15 hours left", "和玉：去猞猁梯，还有7个半时辰"], ["Heyu found Anzhi alive at The Lynx Stair.", "和玉找到了安之，人还平安，就在猞猁梯。"],
 			["Everyone's mood +6. Heyu loses 25% health.", "全宗心情+6。和玉失去25% 气血。"]]:
 		eq(Zh.of(x[0]), x[1], "in Chinese")
 	Zh.leave(["Peach Blossom Sect", "Bob"])
