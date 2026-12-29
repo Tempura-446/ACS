@@ -655,12 +655,60 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				ci.draw_circle(p3(q[0] + 10, q[1] + 14, 9), 2, Color("f2c355"))
 			for k in 7: ci.draw_circle(p3(w / 2 - 8 + (k * 5) % 17, d / 2 + 6 + (k * 7) % 11, 2), 2.6, Color("7fd8d2") if k % 2 else Color("f2c355"))
 		"depot":
-			# Plain, for Gemini to paint over: sacks, logs and crates under one roof.
-			for q: Array in [[8, 8, "8a5a33"], [32, 10, "9a7b4a"], [w - 30, 8, "7a4f2c"]]:
-				box(ci, q[0], q[1], 0, 20, 14, 10, Color(q[2]))
-				box(ci, q[0] + 3, q[1] + 2, 10, 14, 10, 7, Color(q[2]).lightened(0.15))
-			for k in 4: disc(ci, 14 + k * 9, d - 18, 1, 5, Color("d9c27a").darkened(0.06 * (k % 2)))
-			for k in 3: rod(ci, Vector3(w - 34, d - 22 + k * 5, 3), Vector3(w - 10, d - 22 + k * 5, 3), Color("8a5a33").lightened(0.08 * k), 4.0)
+			# Storehouse & Larder (货仓, 3x2: w=96, d=64). Every piece respects cutaway wall clearance (z <= y, z <= x, x <= w-12, y <= d-12).
+			# Low cedar dunnage pallets under back cargo zone & front-left grain zone (center aisle left open to doorway).
+			box(ci, 13, 14, 0, 36, 15, 1.6, Color("6c4628"))
+			box(ci, 14, 37, 0, 24, 15, 1.4, Color("7d5532"))
+			# Back-left: banded timber supply crates with diagonal cross-bracing & stacked bronze-bound chest.
+			box(ci, 14, 15, 1.6, 17, 12, 10.4, Color("8d5d36"))
+			ci.draw_line(p3(15.2, 27.1, 2.4), p3(29.8, 27.1, 11.2), Color("623e22"), 1.2)
+			ci.draw_line(p3(29.8, 27.1, 2.4), p3(15.2, 27.1, 11.2), Color("623e22"), 1.2)
+			box(ci, 17.0, 17.0, 12.0, 11.5, 8.5, 4.2, Color("a67644"))
+			ci.draw_circle(p3(22.7, 25.6, 13.9), 1.3, Color("e6bd56"))
+			box(ci, 33, 15.5, 1.6, 15, 12, 9.4, Color("7a4e2c"))
+			ci.draw_line(p3(34.2, 27.6, 6.2), p3(46.8, 27.6, 6.2), Color("4f321c"), 1.3)
+			# Wooden hooped grain barrel (米缸) with pale rice brim & bamboo scoop beside crates.
+			for bz: float in [0.0, 2.5, 5.0, 7.5, 9.8]:
+				disc(ci, 54.5, 20.5, bz, 5.2, Color("6e4424") if bz in [2.5, 7.5] else Color("8c5c34"))
+			disc(ci, 54.5, 20.5, 10.4, 4.2, Color("ebe0bc"))
+			rod(ci, Vector3(53.0, 20.0, 10.5), Vector3(57.2, 18.8, 13.8), Color("c89d58"), 1.4)
+			# Back-right: Larder provision table (膳食案) with glazed crocks, bamboo steamer, and quartermaster ledger.
+			box(ci, 62, 16, 0, 22, 12, 9.5, wood)
+			quad(ci, p3(63.2, 17.0, 9.7), p3(82.8, 17.0, 9.7), p3(82.8, 26.8, 9.7), p3(63.2, 26.8, 9.7), wood.lightened(0.16), false)
+			# Two glazed ceramic provision crocks (陶坛) tied with crimson cloth caps
+			for jx: float in [66.5, 72.5]:
+				disc(ci, jx, 20.0, 10.0, 2.8, Color("3c6b66"))
+				disc(ci, jx, 20.0, 12.2, 2.5, Color("4c847c"))
+				disc(ci, jx, 20.0, 13.6, 2.1, Color("b43c2c"))
+			# Tiered bamboo steamer basket (蒸笼) for warm rations
+			disc(ci, 79.0, 20.5, 10.0, 3.2, Color("bfa064"))
+			disc(ci, 79.0, 20.5, 12.2, 3.2, Color("d4b87c"))
+			disc(ci, 79.0, 20.5, 13.8, 2.6, Color("e6cfa0"))
+			# Open ledger scroll & ink dot on front corner of table
+			quad(ci, p3(65.0, 23.0, 9.8), p3(72.0, 23.0, 9.8), p3(72.0, 26.5, 9.8), p3(65.0, 26.5, 9.8), Color("f2ead2"), false)
+			ci.draw_circle(p3(74.8, 24.8, 9.9), 1.1, Color("262220"))
+			# Center aisle woven runner & brass balance scale pad leading to doorway
+			quad(ci, p3(42, 33, 0.4), p3(54, 33, 0.4), p3(54, 52, 0.4), p3(42, 52, 0.4), Color("9e8558", 0.72), false)
+			box(ci, 44.5, 35.0, 0.5, 7.0, 6.0, 2.2, Color("5a442e"))
+			disc(ci, 48.0, 38.0, 2.9, 2.0, Color("d8ab54"))
+			# Front-left: stacked plump tied burlap grain sacks (米袋)
+			for q: Array in [[18.5, 42.5, 1.8], [26.5, 42.0, 1.8], [33.5, 43.0, 1.8], [22.0, 47.2, 1.8], [30.0, 47.5, 1.8], [25.5, 44.5, 5.4]]:
+				var sx: float = q[0]
+				var sy: float = q[1]
+				var sz: float = q[2]
+				var sack_col := Color("d9c27a").darkened(0.05) if sz < 3.0 else Color("d9c27a").lightened(0.08)
+				disc(ci, sx, sy, sz, 4.4, O)
+				disc(ci, sx, sy, sz + 0.6, 3.8, sack_col)
+				disc(ci, sx, sy, sz + 2.6, 1.7, Color("b43c2c"))
+			# Front-right: neatly stacked sawn cedar logs (cut rings on camera-facing +x end) & dressed granite blocks (y_max = 51.5 <= d - 12)
+			for k in 3:
+				rod(ci, Vector3(62.5, 35.5 + k * 4.0, 2.6), Vector3(82.5, 35.5 + k * 4.0, 2.6), Color("8a5a33").lightened(0.08 * k), 4.2)
+				ci.draw_circle(p3(82.5, 35.5 + k * 4.0, 2.6), 1.9, Color("dfc08e"))
+			for ly: float in [37.5, 41.5]:
+				rod(ci, Vector3(63.5, ly, 5.8), Vector3(81.5, ly, 5.8), Color("9a683d"), 4.0)
+				ci.draw_circle(p3(81.5, ly, 5.8), 1.8, Color("e6cb9c"))
+			box(ci, 63.0, 46.5, 0.0, 9.0, 5.0, 4.8, Color("9a9890"))
+			box(ci, 73.5, 46.5, 0.0, 9.0, 5.0, 4.8, Color("8c8b84"))
 		"den":
 			quad(ci, p3(2, 2), p3(w - 2, 2), p3(w - 2, d - 2), p3(2, d - 2), Color("6f8a3c"), false)
 			for k in 26: ci.draw_line(p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)), p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)) - Vector2(0, 4), Color("9ab552"), 1.4)
