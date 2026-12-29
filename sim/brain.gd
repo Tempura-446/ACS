@@ -82,7 +82,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 		path = d.task.path
 		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else Commons.RUN if d.task.kind == "drill" else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else Commons.RUN if d.task.kind in ["drill", "feast"] else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01:
 		if not Travel.aloft(d): Roads.tread(g, path[0])
 		if d.task.has("hop") and path.size() == 1: return false
@@ -204,14 +204,14 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
+	if Commons.invited(g, d):
+		Commons.join(g, d)
+		return
 	if Bazaar.calls(g, d):
 		Bazaar.go(g, d)
 		return
 	if Commons.calls(g, d):
 		Commons.go(g, d)
-		return
-	if Commons.invited(g, d):
-		Commons.join(g, d)
 		return
 	if Contest.calls(g, d):
 		Contest.go(g, d)

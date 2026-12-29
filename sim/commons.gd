@@ -7,14 +7,15 @@ const LEAST := 5  ## steps from side to side before an open floor is a square
 const WIDEST := 11
 const FROM := 6  ## the hour of morning practice, and the hour when it is over
 const TILL := 9
-const LONG := 28  ## steps somebody practises
-const BREATH := 2.0  ## what an hour of breathing at sunrise 吐纳 is worth against one of sitting out in the open
+const END := 9.5  ## until when they stand there: whoever is early waits in the row, so that the square fills
+const BREATH := 2.5  ## what an hour of breathing at sunrise 吐纳 is worth against one of sitting out in the open
 const RUN := 2.4  ## nobody strolls to the gong
 const HEARD := 18  ## how far from the square the gong is heard
 const CARRY := 4  ## and how much further with every stage of the bell tower
 const FEW := 4
-const DUSK := 18
+const DUSK := 17
 const LATE := 21
+const OUT := 22.5  ## when the lanterns are burnt down
 const SEATS := 3  ## how many can sit in one pleasant place
 const APART := 7
 const FEASTS := ["plough", "clear", "boats", "seventh", "moon", "fair", "height", "eve"]
@@ -191,7 +192,7 @@ static func _bell(g: Dictionary) -> void:
 static func calls(g: Dictionary, d: Dictionary) -> bool:
 	if not home(g) or not g.get("commons", {}).get("drill", {}) or g.enemies: return false
 	var x: Dictionary = g.commons.drill
-	return x.day == today(g) and d.get("drilled", -1) != today(g) and Brain.hour(g) >= FROM and Brain.hour(g) < TILL and d.id in x.who
+	return x.day == today(g) and d.get("drilled", -1) != today(g) and Brain.hour(g) >= FROM and Brain.hour(g) < END and d.id in x.who
 
 static func go(g: Dictionary, d: Dictionary) -> void:
 	var spots := places(g)
@@ -201,7 +202,7 @@ static func go(g: Dictionary, d: Dictionary) -> void:
 	var s: Rect2i = square(g).rect
 	var front := Vector2(s.get_center().x, s.position.y)
 	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return Vector2(a).distance_squared_to(front) < Vector2(b).distance_squared_to(front))
-	Brain._start(g, d, "drill", spots[mini(i, spots.size() - 1)], LONG)
+	Brain._start(g, d, "drill", spots[mini(i, spots.size() - 1)], TILL * Data.HOUR)
 	d.why = "the gong has sounded"
 
 static func _over(g: Dictionary) -> void:
@@ -238,11 +239,19 @@ static func _drums(g: Dictionary, h: int) -> void:
 static func invited(g: Dictionary, d: Dictionary) -> bool:
 	return feast(g) and Brain.hour(g) >= DUSK and Brain.hour(g) < LATE and fit(d) and not Myself.is_me(d) and d.rest >= 25 and d.get("feasted", -1) != today(g)
 
+## Where people stand on such an evening: on the square, and round it when it is small.
+static func round_about(g: Dictionary) -> Array[Vector2i]:
+	var q := square(g)
+	var s: Rect2i = q.rect if q else Rect2i(World.center(g) - Vector2i(3, 3), Vector2i(7, 7))
+	if s.size.x < 9: s = s.grow(3)
+	var out: Array[Vector2i] = []
+	for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x):
+		if (x - s.position.x + y - s.position.y) % 2 == 0 and World.reachable(g, x, y) and not g.walls.has(Vector2i(x, y)) and (q and q.rect.has_point(Vector2i(x, y)) or not World.room_at(g, Vector2i(x, y))): out.append(Vector2i(x, y))
+	return out
+
 static func join(g: Dictionary, d: Dictionary) -> void:
-	var spots := places(g)
-	var at := World.center(g) + Vector2i((Vector2.from_angle(int(d.id) * 0.7) * (3.0 + int(d.id) % 3)).round())
-	if spots: at = spots[(int(d.id) * 7) % spots.size()]
-	Brain._start(g, d, "feast", at if World.reachable(g, at.x, at.y) else World.center(g), 50)
+	var spots := round_about(g)
+	Brain._start(g, d, "feast", spots[(int(d.id) * 7) % spots.size()] if spots else World.center(g), 60)
 	d.why = "nobody works tonight"
 
 # --- Somewhere to sit ---
@@ -274,9 +283,10 @@ static func work(g: Dictionary, d: Dictionary, t: Dictionary) -> bool:
 			t.left -= 1
 			if not t.has("rate"): t.rate = Cultivation.qi_rate(g, d, {}) * BREATH
 			if d.stage > 0 and not Cultivation.is_full(d): Cultivation.gain(g, d, t.rate)
-			if Brain.hour(g) >= TILL: t.left = 0
+			if Brain.hour(g) >= END: t.left = 0
 		"feast":
 			t.left -= 1
+			if Brain.hour(g) >= OUT: t.left = 0
 			if t.left <= 0:
 				d.feasted = today(g)
 				Person.feel(g, d, "Lanterns, and everybody out", 7, 2)
