@@ -1144,11 +1144,11 @@ func _ignore(n: Node) -> void:
 func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.left(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("%s. Your name in the world, your heart, and the gate." % Cultivation.title(Myself.of(g)) if Myself.of(g) else "Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		cast.strip()
 		var asks := {}
-		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		for a: Dictionary in Steward.left(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
 		if g.disciples.size() > 1:
 			var call: String = g.standing.call.get("kind", "")
 			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))

@@ -57,7 +57,13 @@ static func kind(g: Dictionary) -> String:
 
 ## Whether so much hangs on it that nobody else answers it unasked.
 static func heavy(g: Dictionary) -> bool:
+	# Two people the master hardly knows can marry without them.
+	if g.event.id == "courting" and Person.folk(g).size() >= Steward.CROWD and not ["who", "other"].any(func(k: String) -> bool: return _close(g, int(g.event.get(k, -1)))): return false
 	return kind(g) in ["matter", "heart", "scroll"] or Tales.LIST.has(g.event.id) and Tales.LIST[g.event.id].options.any(Karma._heavy) or g.event.id == "relic"
+
+## Whether somebody is close to the master, or of rank.
+static func _close(g: Dictionary, id: int) -> bool:
+	return id == g.me.id or Person.any(g, id).get("rank", 0) >= 2 or Cast.circle(g).any(func(d: Dictionary) -> bool: return d.id == id)
 
 ## Whether the open question can be laid aside. What has waited its two days cannot.
 static func may(g: Dictionary) -> bool:

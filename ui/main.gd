@@ -174,12 +174,12 @@ func wait() -> void:
 	if g.enemies or War.on(g): return
 	waiting = true
 	speed = maxi(1, speed)
-	_wait_for = {"keys": Steward.asks(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
+	_wait_for = {"keys": Steward.left(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
 
 func _news() -> bool:
 	if g.event or g.trib or g.bout or g.enemies or g.guests or g.lost or War.on(g) or g.time >= _wait_for.until: return true
 	if g.raid_warned and not _wait_for.warned or Person.everyone(g).size() < _wait_for.folk: return true
-	return Steward.asks(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
+	return Steward.left(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
 
 func set_speed(s: int) -> void:
 	waiting = false

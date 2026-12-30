@@ -27,6 +27,7 @@ static func asks(g: Dictionary) -> Array:
 	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
 	var letters: int = g.tray.list.size()
+	if g.tray.help and aide(g): letters = g.tray.list.filter(func(x: Dictionary) -> bool: return x.heavy).size()
 	if letters: add.call("letters%d" % g.tray.n, "A letter waits for you" if letters == 1 else "%d letters wait for you" % letters, -34)
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)
 	for d: Dictionary in Person.folk(g):
@@ -146,12 +147,19 @@ static func asks(g: Dictionary) -> Array:
 		if glad: add.call("wing", "The %s would serve us" % Concord.SMALL[glad[0]].name, -26)
 	if Heir.pressing(g): add.call("heir", "Name an heir", -6)
 	var cold: Array = g.disciples.filter(func(d: Dictionary) -> bool: return absf(Climate.strain(d)) >= Climate.CARE)
-	if cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
+	if cold.size() * 12 >= Person.folk(g).size() and cold: add.call("air", ("%s is freezing" if Climate.strain(cold[0]) < 0 else "%s is overheated") % cold[0].name if cold.size() == 1 else ("%d people are freezing" if Climate.strain(cold[0]) < 0 else "%d people are overheated") % cold.size(), cold[0].id)
 	var lacking := Sim.unstaffed(g)
 	if lacking: add.call("staff" + lacking, "Nobody is set to %s" % Data.JOB_NAME[lacking].to_lower(), -1)
 	if g.stock.rice + g.stock.meals < g.disciples.size(): add.call("food", "Food is running out", -1)
 	if Events.beds(g) < Person.everyone(g).size() and g.goal > 0: add.call("beds", "Not enough beds", -1)
 	return out
+
+## What is left for the master when somebody else sees to the small things: nothing flashes up only to vanish within the hour.
+static func left(g: Dictionary) -> Array:
+	var list := asks(g)
+	if aide(g).is_empty(): return list
+	var theirs := _theirs(g, list).map(func(x: Array) -> String: return x[0].key)
+	return list.filter(func(a: Dictionary) -> bool: return not a.key in theirs)
 
 ## Settles a matter straight from the desk. Returns false when it can no longer be done.
 static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
@@ -202,9 +210,9 @@ static func settle(g: Dictionary, a: Dictionary, what: String) -> bool:
 	return true
 
 ## Matters with one sensible answer that costs little: [ask, act]. Everything else stays on the desk.
-static func simple(g: Dictionary) -> Array:
+static func simple(g: Dictionary, list := asks(g)) -> Array:
 	var out := []
-	for a: Dictionary in asks(g):
+	for a: Dictionary in list:
 		if a.acts.is_empty(): continue
 		match (a.key as String).rstrip("0123456789"):
 			"law", "bath", "rank", "spell", "turn", "ready", "leave", "demon", "flags", "pillar", "jar", "owed": out.append([a, a.acts[0][1]])
@@ -315,15 +323,19 @@ static func _step_in(g: Dictionary) -> void:
 static func _aided(g: Dictionary) -> void:
 	_step_in(g)
 	if aide(g).is_empty(): return
-	# Nobody becomes an elder without a word from the master.
-	var list := simple(g).filter(func(x: Array) -> bool: return not (x[0].key as String).begins_with("rank") or Person.find(g, x[0].to).get("rank", 0) + 2 < Data.RANKS.size())
-	for a: Dictionary in asks(g):
-		var kind: String = (a.key as String).rstrip("0123456789")
-		if a.acts and (kind == "idle" or kind == "order" and not _big(g, a)): list.append([a, a.acts[0][1]])
+	var list := _theirs(g, asks(g))
 	for x: Array in list:
 		var how: String = x[0].acts.filter(func(y: Array) -> bool: return y[1] == x[1])[0][0]
 		if settle(g, x[0], x[1]): g.standing.did.append({"t": g.time, "text": x[0].text, "how": how})
 	while g.standing.did.size() > 30: g.standing.did.remove_at(0)
+
+## What somebody at the desk answers of `list`: [[ask, act], ...]. Nobody becomes an elder without a word from the master.
+static func _theirs(g: Dictionary, list: Array) -> Array:
+	var out := simple(g, list).filter(func(x: Array) -> bool: return not (x[0].key as String).begins_with("rank") or Person.find(g, x[0].to).get("rank", 0) + 2 < Data.RANKS.size())
+	for a: Dictionary in list:
+		var kind: String = (a.key as String).rstrip("0123456789")
+		if a.acts and (kind == "idle" or kind == "order" and not _big(g, a)): out.append([a, a.acts[0][1]])
+	return out
 
 ## What was settled at the desk within the last day, the newest first.
 static func did(g: Dictionary) -> Array:
@@ -382,7 +394,7 @@ static func news(g: Dictionary, since: int) -> Array:
 
 static func _lay(g: Dictionary) -> void:
 	var was: Dictionary = g.report
-	var keys: Array = asks(g).map(func(a: Dictionary) -> String: return a.key)
+	var keys: Array = left(g).map(func(a: Dictionary) -> String: return a.key)
 	var new_ones: Array = keys.filter(func(k: String) -> bool: return not was.get("keys", []).has(k))
 	var show: bool = g.goal >= 2 and (g.standing.report == "daily" or g.standing.report == "new" and new_ones.size() > 0)
 	g.report = {"at": g.time, "since": was.get("at", 0), "keys": keys, "show": show, "news": news(g, was.get("at", 0))}

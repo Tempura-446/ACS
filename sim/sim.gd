@@ -572,7 +572,7 @@ static func alerts(g: Dictionary) -> Array:
 	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
 	var read := Steward.unread(g).size()
 	if Karma.toll(g) and Karma.left(g) == 1: road.append([Karma.standing(g), -7])
-	return road + Steward.asks(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
+	return road + Steward.left(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
 
 ## A job that has work waiting but that no disciple's priorities allow.
 static func unstaffed(g: Dictionary) -> String:

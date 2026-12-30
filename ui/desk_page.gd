@@ -29,7 +29,7 @@ func toggle() -> void:
 func _key() -> String:
 	var all := [tab, g.standing, g.karma, g.tray.list.size(), g.tray.stop, g.tray.help, g.tray.trust]
 	match tab:
-		"Today": all += [Steward.asks(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
+		"Today": all += [Steward.left(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
 		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
 		"Pages": all = [tab, g.index.pins, g.index.fresh, g.index.known.size()]
 		"Chronicle": all = [tab, g.log_n, h._log_important]
@@ -94,9 +94,9 @@ func _today() -> void:
 	if g.index.pins: h.body.add_child(h.index.shortcuts())
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
-	var list := Steward.asks(g)
+	var list := Steward.left(g)
 	if list.is_empty(): h.body.add_child(h.lab("Nothing. The mountain can look after itself today.", 17, Look.MUTED))
-	var easy := Steward.simple(g).size()
+	var easy := Steward.simple(g, list).size()
 	if easy > 1 and Steward.aide(g).is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
 		if Steward.settle_simple(g): h.main.sfx.play("good")

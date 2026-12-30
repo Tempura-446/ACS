@@ -15314,8 +15314,9 @@ func test_index_opens_one_at_a_time() -> void:
 	g.time += Index.APART * Data.HOUR
 	Index.hourly(g)
 	eq(g.index.fresh.filter(func(k: String) -> bool: return k not in Index.PRESSING).size(), 2, "half a day later it is there")
-	Index.looked(g, g.index.fresh[0])
-	eq(g.index.fresh.size(), 1, "what has been looked at is no longer new")
+	var was: String = g.index.fresh[0]
+	Index.looked(g, was)
+	ok(not was in g.index.fresh and was in g.index.known, "what has been looked at is no longer new")
 
 func test_index_finds_things() -> void:
 	var g := staffed(68, 8)
