@@ -56,7 +56,7 @@ static func why(d: Dictionary) -> String:
 		"saved": return "%s saved their life at %s" % [c.name, c.place] if c.place else "%s saved their life" % c.name
 		"kin": return "%s saved their family at %s" % [c.name, c.place] if c.place else "%s saved their family" % c.name
 		"family": return "They are family of %s" % c.name
-		"hearth": return "Their family at %s has known us for years" % c.place
+		"hearth": return "Their family at %s has known us for years" % c.place if c.place else "Their family has known us for years"
 		"scout": return "%s went to find them" % c.name
 		"met": return "They met our people before they saw our gate"
 		"cell": return "They came as a prisoner, and stayed of their own will"
