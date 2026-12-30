@@ -160,6 +160,7 @@ static func names(party: Array) -> String:
 static func recall(g: Dictionary, id: int) -> void:
 	var t := trip(g, id)
 	if t.is_empty() or t.stage != "out" or t.own: return
+	if t.aim == "line": return Trade._turn_home(g, t)
 	t.stage = "back"
 	t.at = g.time + (g.time - t.start)
 	t.start = g.time
@@ -199,6 +200,7 @@ static func hourly(g: Dictionary) -> void:
 			if t.aim == "war": War.arrive(g, t)
 			elif t.aim == "realm": Realm.arrive(g, t)
 			elif t.aim == "meet": Afoot.meet(g, t)
+			elif t.aim == "line": Trade.stop(g, t, s)
 			else: _arrive(g, t, s)
 			return
 
@@ -211,6 +213,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		s.known = true
 		Sim.say(g, "%s found %s." % [names(t.party), s.name], "good")
 	Nine.came(g, s)
+	Trade.see(g, s)
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
@@ -325,6 +328,7 @@ static func _lost(g: Dictionary, t: Dictionary) -> void:
 
 static func _home(g: Dictionary, t: Dictionary) -> void:
 	g.region.trips.erase(t)
+	if t.aim == "line": Trade.unload(g, t)
 	g.region.done += 1
 	var at := Guests.edge(g)
 	var s := site(g, t.site)
@@ -382,7 +386,8 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout"]: Admission.bring(g, t.party, t.own)
+	if t.aim == "line": Trade.home(g, t)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout", "line"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
