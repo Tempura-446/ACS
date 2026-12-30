@@ -16981,9 +16981,9 @@ Water has broken into the vein of %s	%s的灵脉进了水
 Something is asleep in the vein of %s, and nobody digs there now	%s的灵脉里睡着东西，眼下没人敢挖
 The miners of %s have found a door	%s的矿工挖到了一扇门
 The stones of %s come up dull	%s挖出的灵石灵气稀薄
-The first chair	首座
-We sit in the first chair: they are fond of us, pay us half as much again, and fight whom we want	坐上首座：好感渐增，分红多五成，还可让其与对头开战
-A chair at the table	列席
+The first chair	上座
+We sit in the first chair: they are fond of us, pay us half as much again, and fight whom we want	居上座：好感渐增，分红多五成，还可让其与对头开战
+A chair at the table	入席
 Their clerk tells us what things cost, and when the tide will turn	掌柜会透露各地行情，灵潮将退时也会提个醒
 A name in the book	在册
 We get our part of what is dug every ten days	每十日分一次红
@@ -17123,21 +17123,21 @@ The rest is not for sale	剩下的不卖
 Shares	灵脉股份
 From the veins	灵脉分红
 Our part of what the veins gave: %d spirit stones.	灵脉分红到了，共灵石%d块。
-Only the first chair decides that	坐上首座才能决定
+Only the first chair decides that	居上座者才能决定
 There is a price war already	已有两家在打价格战
 The price war is over. %s has won, and %s is counting what is left.	价格战结束，%s胜出，%s正在清点剩下的家当。
 %s has won the price war	%s打赢了价格战
-We are holding it back	我们在囤货
-%s is holding it back	%s在囤货
+We are holding it back	我们在囤积
+%s is holding it back	%s在囤积
 Two houses are at a price war	两家正打价格战
 %s has bought it all up	已被%s买断
 One hoard at a time	一次只能囤一样
 There is no more of it to be had	市面上已无货可买
-The hoard	囤货
-The hoard of %s is broken, and people know who did it.	%s的囤货被冲垮了，人人都知道是谁出的手。
+The hoard	囤积
+The hoard of %s is broken, and people know who did it.	%s囤的货被冲垮了，人人都知道是谁出的手。
 %s has bought up all the %s in the land, and is waiting.	%s买断了天下的%s，正等着涨价。
-Somebody has sold a load of ours out of the back door	有人从后门偷卖了一批囤货
-%s has sold what it was holding back.	%s把囤货都卖了。
+Somebody has sold a load of ours out of the back door	有人从后门偷卖了一批存货
+%s has sold what it was holding back.	%s把囤着的货都卖了。
 Escort talismans	护行符
 The talisman burned, but %s pays nobody while the tide is out.	护行符烧了，可灵潮未回，%s谁也不赔。
 The escort talisman burned. %s makes good %d spirit stones.	护行符烧了，%s赔付灵石%d块。
@@ -17157,7 +17157,7 @@ paying out %d spirit stones	兑付灵石%d块
 trust in our notes %+d	灵票信誉%+d
 our word %+d	宗门信用%+d
 notes in the land %+d	流通灵票%+d
-%d loads of the hoard	囤货%d批
+%d loads of the hoard	存货%d批
 one of us is hurt	一人受伤
 Spirit stones -15, and they win more easily. They will not forget it, and the others will not either	灵石-15，助其取胜。这一家会记着，另一家也会
 We buy cheaply, and say nothing	趁机买便宜货，不表态
@@ -17165,10 +17165,10 @@ The price war	价格战
 Counting stones in the vault	在灵库清点灵石
 Spirit vault	灵库
 People leave spirit stones with us and carry home a note with our qi in it. We lend against heart oaths, and hope that not everybody comes back on one day.	旁人存入灵石，带走一张封有宗门灵气的灵票。也可凭心魔誓放贷，只盼众人别在同一天来兑。
-Keeper of the vault 掌库	掌库
+Keeper of the vault 司库	司库
 Feels which note is ours and which oath is meant. Knows how likely a loan comes back	辨得出灵票真假与誓言虚实，能看准一笔贷款有几成把握收回
 Stones and oaths 灵石庄	灵石庄
-Our spirit notes, loans and heart oaths, shares in spirit veins, and a hoard	灵票、借贷与心魔誓、灵脉股份、囤货
+Our spirit notes, loans and heart oaths, shares in spirit veins, and a hoard	灵票、借贷与心魔誓、灵脉股份、囤积
 The great houses lend, sell shares in their spirit veins, and give escort talismans to caravans. Build a spirit vault, and people leave their stones with us for a note with our qi in it. Those stones are not ours. Now and then the spirit tide goes out, and everybody wants them back at once.	四大商号放贷、出售灵脉股份，也为商队提供护行符。建起灵库后，旁人会存入灵石，换走封有宗门灵气的灵票。这些灵石并不属于宗门。隔些日子灵潮退去，众人会一齐来兑。
 Notes	灵票
 Loans	借贷
@@ -17186,7 +17186,7 @@ Heading for %d	正趋向%d
 What we promise those who leave stones here	给存灵石的人多少利息
 %d%% more every ten days. The more we promise, the more they bring.	每十日加息%d%%。利息越高，存的人越多。
 They get back what they brought. Few come for that.	存多少还多少，来的人不多。
-Nobody keeps the vault. A keeper of the vault makes our notes safer, and knows whose oath is meant.	灵库无人坐镇。有了掌库，灵票更可靠，也看得出谁的誓言是真心。
+Nobody keeps the vault. A keeper of the vault makes our notes safer, and knows whose oath is meant.	灵库无人坐镇。有了司库，灵票更可靠，也看得出谁的誓言是真心。
 In the book of the vault	灵库记事
 A heart oath binds the heart itself: whoever breaks it is eaten by their own demon. It is the safest pledge there is, and the only one that cannot be sold.	心魔誓以道心为押，违誓者遭心魔反噬。没有比它更稳妥的抵押，只是无法变卖。
 Who asks us	谁来借
@@ -17201,7 +17201,7 @@ We owe %d spirit stones, %s	欠灵石%d块，%s
 Lends up to %d, and wants %d%% on top	最多借%d块，加息%d%%
 Pledge: %s	抵押：%s
 %d now, %d back in %d days	现借①块，③日后还②块
-The keeper feels it: %d%%	掌库感应：把握%d%%
+The keeper feels it: %d%%	司库感应：把握%d%%
 As far as we can guess: %d%%	粗略估计：把握%d%%
 Lend it in notes	以灵票借出
 Lend it in stones	以灵石借出
@@ -17238,3 +17238,174 @@ An escort talisman 护行符 from one of the houses. If robbers win, it burns, a
 %s, %d%% of the load	%s，货值的%d%%
 Stand with %s	支持%s
 No talisman	不用符
+Wealth into the Dao 以财入道	以财入道
+Dawn tea	悟道茶
+Flame wine	烈阳灵酒
+Ice silk robe	冰蚕法衣
+Talisman paper	灵符纸
+Soul calming incense	定魂香
+Spirit iron	灵铁
+Jade bottles	玉瓶
+Insight +%d, and some pill poison is washed away	悟性+%d，并化去少许丹毒
+One cup a day for whoever stands nearest to understanding	每日一盏，给离开悟最近的人
+%d%% of the Qi a stage takes, and wounds close. The inner demon likes it too	灵气增长%d%%，伤口愈合，只是心魔也爱这一口
+One bowl a day for whoever is hurt or far behind	每日一碗，给有伤或修为落后的人
+Every strike of a tribulation lands %d%% softer. The robe burns in the last one	天雷伤害-%d%%，渡劫后法衣焚毁
+For whoever comes near a tribulation	给即将渡劫的人
+%d points more for a talisman that is drawn on it	用它画符，成绩+%d
+Taken whenever somebody draws a talisman	画符时自动取用
+A breakthrough succeeds %d%% more often. In a tribulation half of that softens the strikes	破境把握+%d%%，渡劫时减伤折半
+Burnt at the next breakthrough or tribulation	下次破境或渡劫时点燃
+%d%% that a piece from the forge comes out one tier higher	炼器时有%d%%的机会高出一阶
+Goes into the next piece that is forged	下次炼器时投入炉中
+%d%% that a new pill keeps its strength, and is one grade finer	新丹有%d%%的机会药力不散，高出一品
+The next pills are kept in it	下一炉丹药用它盛放
+The merit of our sect 功德	宗门功德
+Old wrongs weigh on us 业障	业障缠身
+Dreams in spirit stones	做梦都在数灵石
+Hears the abacus while meditating	打坐时听见算盘响
+Knows the price of most things	样样东西都说得出价钱
+Has been to market	去过几趟集市
+Untouched by the world	一尘不染
+Weighs coins 识利	识利
+Weighs goods 知物	知物
+Weighs people 知人	知人
+Weighs nothing 忘秤	忘秤
+What a thing costs is not what it is worth.	价钱是价钱，值不值是另一回事。
+Every thing has come from somewhere, and is on its way.	万物各有来处，也各有去处。
+Whoever sells also gives something away.	卖出去的东西里，总有一点是送的。
+The scale was in the hand all along. The hand is open.	秤原来一直在手里。手松开了。
+The third breath	第三口气
+%s once swore us a heart oath, and broke it. Last night they tried to break through. On the third breath the oath was sitting opposite, and it had their own face. They are still alive. The line on their hand has stopped just before the heart.	%s曾向宗门立下心魔誓，后来违了誓。昨夜破境，吐纳到第三口气，心魔就坐在对面，长着自己的脸。人还活着，手上那道黑线停在心口前一寸。
+Let them go free	解去誓约，放人离开
+They broke through at sunrise. In the evening there was a purse at our gate, and nobody beside it.	日出时境界破了。傍晚山门外多了一只钱袋，旁边没有人。
+They bowed for a long time. We have not heard from them since.	那人拜了很久，此后再没有音讯。
+What was sworn was sworn	誓言既立，自当应验
+The line took one more step. What they owned was brought to us in a small bag, and nobody wanted to count it.	黑线又进了一寸。那人的遗物装在一只小布袋里送来，谁也不愿去数。
+They asked where the broom was.	那人只问了一句，扫帚在哪里。
+They could not live, they said, where everybody has seen their hand.	那人说，人人都见过这只手，住不下去。
+Two sounds	两种声音
+%s came in from the counter and sat down to meditate. There was breath, and under it, quite softly, there was an abacus. They say that it is no longer two sounds.	%s从柜台回来，坐下吐纳。呼吸底下隐隐有算盘声，据说如今已分不出是两种声音。
+Then trade is your Way 以商入道	那便以商入道
+From now on every fair bargain is a breath. The dust does not have to be washed off any more. It has to be weighed.	从此每做成一笔公道买卖，便是一次吐纳。红尘不必洗去，只需称量。
+Put the abacus down, and sit	放下算盘，静心打坐
+On the first day it was very loud. On the ninth it was only rain.	头一日算盘声响得厉害，到第九日，只剩下雨声。
+Go on as before	照旧
+They nodded, and went back to the counter.	那人点点头，回柜台去了。
+The other ledger	功过簿
+In a small temple below the pass somebody keeps an account of us 功过簿. On the left is what we gave, on the right what we took. The priest does not know who writes in it. The ink is always dry.	关下小庙里有一本功过簿，记的是宗门。左页写给出去的，右页写拿进来的。庙祝不知道是谁在写，墨迹总是干的。
+Read the right hand page aloud	当众念出右页
+It took until evening. Some people came to correct it, and mostly in our favour.	一直念到天黑。有人上前更正，多半是替宗门说话。
+Lay stones on the left hand page	在左页上放些灵石
+In the morning they were gone, and there was a new line: thirty stones, without being asked.	第二天灵石不见了，簿上添了一行：灵石三十，未经人求。
+In the morning they were gone, and the new line stood on the right.	第二天灵石不见了，那一行却添在了右页。
+It is only a book	不过是本簿子
+Everybody agreed. Nobody slept well.	人人都这么说，夜里谁也没睡好。
+One copper	一文钱
+A traveller in straw shoes would like a pot of our best tea, and has one copper. The lamps lean towards them a little when they sit down.	一位穿草鞋的过客想喝一壶最好的茶，身上只有一文钱。客人落座时，灯火都朝那边偏了偏。
+Take the copper, and serve the tea	收下一文，奉茶
+They drank three cups and looked at the hill. Whoever poured has understood something since, and cannot say what.	客人喝了三盏，看了会儿山。倒茶的弟子从此像是明白了什么，却说不上来。
+It is on the house	这壶茶不收钱
+The copper lay under the cup all the same. It will not leave the table.	那文钱还是压在了茶盏下，怎么拿也拿不起来。
+The tea costs three stones	这壶茶要三块灵石
+They paid. Nobody saw where the stones came from, and afterwards the kettle would not boil for a week.	客人付了，没人看清灵石是从哪里来的。此后七天，壶里的水怎么也烧不开。
+Somebody who sat down	坐化的人
+Our people found bones beside the road, sitting very straight. There is a full purse, and a page: for my teacher, on the Mountain of Two Wells, whom I could not repay.	弟子在路边发现一具枯骨，坐得笔直。身旁有一只满满的钱袋和一页纸：带给双井山的师父，师恩未报。
+Carry it to the Mountain of Two Wells	送去双井山
+An old man counted the stones, counted them again, and asked whether the road had been dry.	一位老人把灵石数了两遍，然后问，那段路上可曾下雨。
+Bury the bones, and keep the purse	葬下枯骨，留下钱袋
+It was a good grave.	坟修得不错。
+Leave everything as it is	原样不动
+On the way home nobody talked.	回来的路上，谁也没说话。
+A small cloud	一小朵劫云
+For three days a small, dark cloud has been hanging above our stores, and nowhere else. It is counting, says our oldest cultivator. Heaven does not like it when so much lies still.	库房上空悬着一小朵黑云，三日不散，别处都是晴天。门中最年长的修士说，天在点数。财物积而不散，为天所忌。
+Give stones to every village below	散财给山下各村
+By the second village it had begun to rain, quite ordinarily.	走到第二个村子，天就下起了雨，寻常的雨。
+Sit down under it	坐到云下去
+Seven strikes, none of them larger than a hand. They hurt exactly where they should.	落了七道雷，每道不过巴掌大，道道劈在该疼的地方。
+It had counted very carefully.	它点得很仔细。
+Carry the stores somewhere else	把库房搬走
+The cloud went along.	云也跟着搬了。
+It weighs too much	秤重了
+Something is wrong with the scale at our counter. An honest load weighs what it weighs. But whatever was taken from somebody poor weighs twice as much, and now there is a queue.	柜上那杆秤出了怪事。来路清白的货，分量照旧；从穷人手里刮来的，便重一倍。如今门外排起了长队。
+Leave it standing there	就让它摆着
+The line became shorter, and the people in it a little taller.	队伍短了些，排队的人腰杆直了些。
+At night one hears it settle.	夜里听得见它在晃。
+Weigh ourselves	称一称自己
+It said the right thing, and that was worse than a joke would have been.	秤上的数一点不差，比说笑话还让人难受。
+It said a number, and somebody laughed too loudly.	秤上显出一个数，有人笑得太大声了。
+Enough of it is in store	库中已够用
+It takes a cultivator who is at least an apprentice of this craft	须由修士动手，手艺至少到学徒
+A cup of dawn tea, and the hill was suddenly clear	喝了一盏悟道茶，眼前的山忽然清楚了
+Flame wine, all the way down	一口灵酒，从喉咙热到丹田
+People went hungry for our rice	囤积粮草，令人挨饿
+We broke a heart oath	违背心魔誓
+The Way of trade	以商入道
+Red dust	红尘
+Stones burnt on the altar	焚灵石祭天
+%d spirit stones went up in one white flame.	灵石%d块化作一道白焰，直冲天际。
+Burnt for heaven	焚石祭天
+Burn spirit stones	破财消灾
+Two thirds of the strike go into the stones. Every time it takes twice as many	雷力大半落在灵石上，所需灵石逐次翻倍
+. Costs %d	，耗灵石%d块
+The master swore on their heart, and did not pay. There is a thin black line on their hand.	掌门立了心魔誓，却没有还债，手上现出一道细细的黑线。
+We broke our heart oath to %s	违背了对%s的心魔誓
+What was sworn has been paid. The black line is gone.	誓言已践，黑线消失了。
+Our heart oath has been kept after all	心魔誓终究还是守住了
+The vault breathes close by	邻近灵库
+Beasts came out of the wood before %s, and our caravan is bringing home their hides.	妖兽在%s外窜出林子，商队把它们打退，还带回了兽皮。
+Beasts before %s, beaten off	在%s外击退妖兽
+Beasts fell on our caravan before %s. What can be eaten has been eaten.	商队在%s外遭妖兽袭击，能吃的都被吃光了。
+Beasts before %s	在%s外遭遇妖兽
+A Qi storm caught our caravan before %s. They sat down in the middle of it, and breathed.	商队在%s外遇上灵气风暴，众人就地坐下，在风暴中吐纳。
+A Qi storm before %s, and nobody ran	在%s外遇灵气风暴，无人逃开
+A Qi storm tore a third of the load off our carts before %s.	商队在%s外遭灵气风暴，货物被卷走三成。
+A Qi storm before %s	在%s外遇灵气风暴
+%s has gone a step further on the Way of trade: %s.	%s的商道又进一步：%s。
+they join the sect	此人入宗
+the dust helps from now on, and hoarding rice hurts	红尘转为助力，囤积粮草则生心魔
+the red dust falls away	红尘尽去
+Carried stores from one end to the other	把库房从这头搬到那头
+They saw my hand, and gave me a broom	宗门看见了我的手，还是给了我一把扫帚
+Far away people have begun to talk about what lies in our vault. Some of them own ladders.	远方的人开始议论宗门灵库里有多少灵石，其中有些人家里备着梯子。
+Spirit goods	灵品
+Spirit goods 灵品	灵品
+A workshop can put Qi into its work: tea that clears the mind, incense for a breakthrough, robes for a tribulation. But heaven keeps accounts too. Virtue helps at every breakthrough, and hunger and broken oaths weigh on it. Whoever trades for long gathers red dust, unless trade becomes their Way.	工坊做活时可注入灵气，制成清心的茶、破境的香、渡劫的法衣。不过天道也在记账：功德有助破境，害人挨饿、违背誓言则成拖累。久在商途的人会沾染红尘，除非以商入道。
+Or swear on your heart 心魔誓. They lend more and ask for less. If it is not paid in time, nobody comes to our stores: the oath will be waiting at your next breakthrough, and at everybody else's a little.	也可立下心魔誓。借得更多，利息更低。逾期不还，没人来搬库房，但掌门破境时心魔会找上门，门人也会受些牵连。
+Swear, borrow %d, repay %d	立誓，借%d块，还%d块
+Sworn on the master's heart	以掌门心魔誓为押
+A cultivator who knows a craft can put Qi into the work. What comes out is used by itself, wherever it helps most. Forbid it if you would rather keep or sell it.	懂手艺的修士可在做活时注入灵气。制成的灵品会自动用在最需要的地方，想留着或卖掉，关掉取用即可。
+Nobody may touch it	不许取用
+Where they are made	灵品工坊
+%s workshop: put Qi into the work	%s工坊：注入灵气
+Put Qi into the work	注入灵气
+%s make %d pieces: %s	%s，可制③②件
+Use it wherever it helps	自动取用
+Sell one, %s, for %.1f	卖出一件%s，得灵石%.1f块
+Wandering cultivators buy it at the gate. Every further piece brings less, until some days have gone by.	散修会在山门外收购。连着卖，价钱会越来越低，过几日才回升。
+Heaven looks at whoever reaches for the next realm, and at everybody who stands behind them. What we did with our wealth is weighed there.	有人破境时，天道不只看这一人，也看其身后的宗门。钱财是怎么来的，又用在了哪里，都算在内。
+What weighs on every breakthrough and tribulation	破境与渡劫时的因果
+Nothing speaks for us, and nothing against us.	眼下无功也无过。
+Virtue lightens it. Hoarding rice or herbs until they are dear makes it heavy, and so does a heart oath that was broken. Hunger is forgotten slowly.	功德能减轻业障。囤积粮草抬高价钱、违背心魔誓，都会加重业障。挨过的饿，人们忘得很慢。
+The master swore to pay %s, and did not.	掌门立誓还清%s的债，却没有做到。
+Pay %d, and be free	还清灵石%d块，了结誓约
+Who broke an oath to us	谁违背了誓言
+%s, %d spirit stones. At their next breakthrough the oath will be waiting.	%s，欠灵石%d块。下次破境时，心魔自会找上门。
+The breath of the vault	灵库气息
+With %d spirit stones in it, every hall within %d steps gathers %d%% more Qi.	库中有灵石%d块，方圆%d步内的静修处聚气+%d%%。
+Raiders come sooner: everybody knows what lies here	财已露白，敌人会来得更早
+With 400 stones or more, raiders come sooner	库中灵石满400块，敌人会来得更早
+Many stones in one place breathe. A spirit vault near the meditation halls helps everybody in them.	灵石聚在一处便有灵气流转。灵库建在静修处附近，里头的人都能受益。
+What heaven has seen	天道所见
+Stones for the altar 破财消灾. They burn with the first strike.	破财消灾，头一道雷落下时焚尽。
+No stones	不焚
+Burn %d	焚%d块
+Red dust 红尘	红尘
+Whoever minds a counter, keeps the vault or travels with a caravan learns how the world talks. They bargain better, and find it harder to sit still. It falls away again when they stop.	守柜台、管灵库、跑商路的人，渐渐懂了人情世故。讲价更厉害，打坐却更难静心。离开商途后，红尘自会散去。
+Nobody here has any dust on their shoes.	门中还没人沾染红尘。
+Trade as a Way 以商入道	以商入道
+Sometimes somebody with much dust on them comes and says that the abacus and the breath have become one sound. If you let them, the dust will carry them instead of holding them back.	红尘深重的人，有时会来说算盘声与吐纳声已合为一声。若准其以商入道，红尘便不再拖累修行，反成助力。
+Qi %+d%%, breakthrough %+d%%	聚气%+d%%，破境%+d%%
+Not enough to make it from	材料不足
+insight %+d	悟性%+d
+Cause and debt	因果

@@ -62,6 +62,7 @@ func _body() -> void:
 	if why:
 		b.add_child(h.lab("These soften every strike:", 16, Look.MUTED))
 		b.add_child(h.reasons(why, true))
+	if Reckon.open(g): h.dao.offer(b, func() -> void: h._rebuild(""))
 	b.add_child(h.lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
 	var go := h.btn("Face the tribulation", func() -> void:
 		Trib.start(g, d, _ward, _gold)

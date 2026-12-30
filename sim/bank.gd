@@ -283,6 +283,7 @@ static func _lost(g: Dictionary, o: Dictionary) -> void:
 	b.made -= o.sum
 	if o.pledge == "oath":
 		b.mark = true
+		Reckon.broke(g, o)
 		Sim.say(g, "%s could not pay. The heart oath will not let go of them." % who_text(o), "bad")
 	else:
 		g.stock[o.pledge] += o.of
@@ -321,9 +322,14 @@ static func borrow_problem(g: Dictionary, id: String) -> String:
 	if g.bank.omen or ebbing(g): return "Nobody lends while the tide goes out"
 	return "" if can_borrow(g, id) >= 10 else "They have heard about us"
 
-static func borrow(g: Dictionary, id: String, sum: int) -> bool:
-	if borrow_problem(g, id) or sum > can_borrow(g, id) or sum <= 0: return false
-	g.bank.owed.append({"house": id, "sum": sum, "owe": ceili(sum * (1.0 + rate(g, id))), "until": g.time + 15 * Data.DAY})
+## Against a heart oath of the master they lend half as much again, and ask for half as much on top.
+static func on_oath(g: Dictionary, id: String) -> int: return 0 if g.dao.sworn else roundi(can_borrow(g, id) * 1.5 / 5.0) * 5
+
+static func owes(g: Dictionary, id: String, sum: int, oath: bool) -> int: return ceili(sum * (1.0 + rate(g, id) * (0.5 if oath else 1.0)))
+
+static func borrow(g: Dictionary, id: String, sum: int, oath := false) -> bool:
+	if borrow_problem(g, id) or sum > (on_oath(g, id) if oath else can_borrow(g, id)) or sum <= 0: return false
+	g.bank.owed.append({"house": id, "sum": sum, "owe": owes(g, id, sum, oath), "until": g.time + 15 * Data.DAY, "oath": oath})
 	g.stock.spirit += sum
 	g.market.book["Borrowed"] = g.market.book.get("Borrowed", 0.0) + sum
 	note(g, "We have borrowed %d from %s" % [sum, MartLore.HOUSES[id].name])
@@ -345,6 +351,11 @@ static func _owed(g: Dictionary) -> void:
 			Sim.say(g, "%s has been paid, to the last stone." % MartLore.HOUSES[o.house].name, "info")
 			continue
 		g.bank.owed.erase(o)
+		if o.get("oath", false):
+			Reckon.forsworn(g, o.house, o.owe)
+			_credit(g, -20)
+			Mart.house(g, o.house, -20)
+			continue
 		var left: float = o.owe - maxi(0, int(g.stock.spirit))
 		if g.stock.spirit > 0: Market.spend(g, "Loan repaid", int(g.stock.spirit))
 		# First our shares, then whatever is worth carrying away. They leave us half of everything, and all the rice.

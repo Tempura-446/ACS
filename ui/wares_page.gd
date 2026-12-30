@@ -2,7 +2,7 @@ class_name WaresPage
 extends RefCounted
 ## A hundred crafts 百工: the workshops and who sits in them, what lies on the shelves, our seal, orders and pieces with a name.
 
-const TABS := ["Workshops", "On the shelves", "Orders"]
+const TABS := ["Workshops", "Spirit goods", "On the shelves", "Orders"]
 
 var h: Hud
 var g: Dictionary:
@@ -17,7 +17,7 @@ func show(tab := "") -> void:
 
 func _sig() -> String:
 	var w: Dictionary = g.wares
-	return str([_tab, Wares.open(g), int(g.time / Data.DAY), Wares.shops(g).map(stamp), w.have, w.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken]), w.pieces.size(), w.use, w.most, w.mark, w.sell])
+	return str([_tab, Wares.open(g), int(g.time / Data.DAY), Wares.shops(g).map(stamp), w.have, w.orders.map(func(o: Dictionary) -> Array: return [o.id, o.taken]), w.pieces.size(), w.use, w.most, w.mark, w.sell, h.dao.sig()])
 
 ## What changes when somebody sits down, or something is chosen.
 func stamp(r: Dictionary) -> String: return str([r.get("ware", ""), r.get("pace", 1), Wares.at_bench(g, r).map(func(d: Dictionary) -> int: return d.id), Works.grade(r)]) if r.type == Wares.ROOM else ""
@@ -36,6 +36,7 @@ func _body() -> void:
 		h._rebuild(_sig())))
 	match _tab:
 		"Workshops": _shops()
+		"Spirit goods": h.dao.goods(self)
 		"On the shelves": _shelves()
 		"Orders": _orders()
 

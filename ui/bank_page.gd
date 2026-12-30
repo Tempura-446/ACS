@@ -2,7 +2,7 @@ class_name BankPage
 extends RefCounted
 ## Stones and oaths 灵石庄: our notes, loans both ways, shares in the spirit veins, and the hoard.
 
-const TABS := ["Notes", "Loans", "Veins", "The hoard"]
+const TABS := ["Notes", "Loans", "Veins", "The hoard", "Cause and debt"]
 
 var h: Hud
 var g: Dictionary:
@@ -18,7 +18,7 @@ func show(tab := "") -> void:
 
 func _sig() -> String:
 	var b: Dictionary = g.bank
-	return str([_tab, _good, Bank.open(g), int(g.time / Data.DAY), int(b.paper), int(g.stock.spirit), b.pays, b.asks.size(), b.loans.size(), b.owed.size(), b.hoard.get("lots", 0), b.war, b.veins.values().map(func(v: Dictionary) -> int: return v.ours), Bank.house(g).is_empty(), Bank.keeper(g).get("id", -1)])
+	return str([_tab, h.dao.sig(), _good, Bank.open(g), int(g.time / Data.DAY), int(b.paper), int(g.stock.spirit), b.pays, b.asks.size(), b.loans.size(), b.owed.size(), b.hoard.get("lots", 0), b.war, b.veins.values().map(func(v: Dictionary) -> int: return v.ours), Bank.house(g).is_empty(), Bank.keeper(g).get("id", -1)])
 
 func _again() -> void:
 	h.main.sfx.play("tap")
@@ -38,6 +38,7 @@ func _body() -> void:
 		"Notes": _notes()
 		"Loans": _loans()
 		"Veins": _veins()
+		"Cause and debt": h.dao.deeds(self)
 		"The hoard": _hoard()
 
 func _press(text: String, no: String, cb: Callable, gold := false) -> Button:
@@ -98,7 +99,7 @@ func _loans() -> void:
 		var x: Dictionary = MartLore.HOUSES[id]
 		var o := Bank.debt(g, id)
 		if o:
-			h.body.add_child(h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("We owe %d spirit stones, %s" % [o.owe, _days(o.until).to_lower()], 16, Look.CINNABAR)], 0))
+			h.body.add_child(h.col([h.lab(x.name, 17, Look.TEXT, true), h.lab("We owe %d spirit stones, %s" % [o.owe, _days(o.until).to_lower()], 16, Look.CINNABAR)] + ([h.lab("Sworn on the master's heart", 16, Look.GOLD)] if o.get("oath", false) else []), 0))
 			h.body.add_child(_press("Pay %d back now" % o.owe, "" if g.stock.spirit >= o.owe else "Not enough spirit stones", func() -> void: Bank.repay(g, o), true))
 		else:
 			var no := Bank.borrow_problem(g, id)
@@ -156,6 +157,11 @@ func _borrow(id: String) -> void:
 	for n: int in [20, 40, top]: if n <= top and n not in sums: sums.append(n)
 	for n: int in sums: v.add_child(h.btn("Borrow %d, repay %d" % [n, ceili(n * (1.0 + Bank.rate(g, id)))], func() -> void:
 		if Bank.borrow(g, id, n): _done()))
+	var most := Bank.on_oath(g, id)
+	if most:
+		v.add_child(h.lab("Or swear on your heart 心魔誓. They lend more and ask for less. If it is not paid in time, nobody comes to our stores: the oath will be waiting at your next breakthrough, and at everybody else's a little.", 16, Look.MUTED))
+		v.add_child(h.btn("Swear, borrow %d, repay %d" % [most, Bank.owes(g, id, most, true)], func() -> void:
+			if Bank.borrow(g, id, most, true): _done()))
 	v.add_child(h.btn("Close", _close, true))
 
 # --- the veins ---

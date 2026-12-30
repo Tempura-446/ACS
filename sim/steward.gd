@@ -436,6 +436,7 @@ const LESSONS := {
 	"anchors": ["Specialty rooms 五行秘室", "Two things full of one element, and one of the element that feeds it, turn a room into a specialty room. It takes the element and works much better. Set down in a room as they are, they do half as much. The six legendary anchors do it in full, and give the whole mountain something. Five rooms of five elements close a circle.", "anchors"],
 	"teach": ["The teaching hall 传功堂", "One speaks here and many listen: about the Way, a form or a craft. What each of them hears depends on how quick they are, on their roots, on whether they slept, and on what they think of the speaker. It can be left to run by itself every other day.", "teach"],
 	"clans": ["Families 家族", "The first child of two people begins a family. What sleeps in its blood grows stronger when like marries like. Say how a child should spend its days, and who should teach it. Under Families you can also introduce two people to each other. A family has wishes, and an opinion of the others.", "clans"],
+	"dao": ["Wealth into the Dao 以财入道", "A workshop can put Qi into its work: tea that clears the mind, incense for a breakthrough, robes for a tribulation. But heaven keeps accounts too. Virtue helps at every breakthrough, and hunger and broken oaths weigh on it. Whoever trades for long gathers red dust, unless trade becomes their Way.", "wares"],
 	"bank": ["Stones and oaths 灵石庄", "The great houses lend, sell shares in their spirit veins, and give escort talismans to caravans. Build a spirit vault, and people leave their stones with us for a note with our qi in it. Those stones are not ours. Now and then the spirit tide goes out, and everybody wants them back at once.", "bank"],
 	"wares": ["A hundred crafts 百工", "A workshop makes one thing: tea, wine, silk, paper, incense, ironware or porcelain. Give the same people the same bench, and they become masters. Good pieces make our seal known, and a known seal sells for more. Poor pieces under the seal do the opposite.", "wares"],
 	"trade": ["Roads of silver 商路", "Every town makes some things and lacks others, and its prices follow its stores. Send a caravan round with a purse: it buys where things are cheap and sells where they are dear. Word from a town grows old. Where they know us well, we can open a house of our own.", "trade"],
@@ -488,6 +489,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"trade": return Trade.open(g) and g.goal >= 5
 		"wares": return Halls.has_room(g, Wares.ROOM)
 		"bank": return Bank.open(g) and g.goal >= 6
+		"dao": return Reckon.open(g) and Halls.has_room(g, Wares.ROOM)
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
 		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()

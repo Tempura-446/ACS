@@ -43,7 +43,7 @@ const JOBS := {
 	"gatherer": {"name": "Gatherer", "hall": "works", "room": "", "skill": "gather", "pay": 3, "desc": "Brings in whatever the stores lack most"},
 	"mapmaker": {"name": "Mapmaker 舆图师", "hall": "road", "room": "library", "skill": "lore", "pay": 4, "desc": "Finds places in the mist without leaving the desk, and sells maps when there are none left to find"},
 	"spy": {"name": "Spy 细作", "hall": "road", "room": "market", "skill": "step", "pay": 6, "desc": "Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen"},
-	"keeper": {"name": "Keeper of the vault 掌库", "hall": "road", "room": "bank", "skill": "qisense", "pay": 5, "desc": "Feels which note is ours and which oath is meant. Knows how likely a loan comes back"},
+	"keeper": {"name": "Keeper of the vault 司库", "hall": "road", "room": "bank", "skill": "qisense", "pay": 5, "desc": "Feels which note is ours and which oath is meant. Knows how likely a loan comes back"},
 	"trader": {"name": "Trader", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Buys and sells to your standing orders in Market"},
 	"envoy": {"name": "Envoy", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Writes to other sects, which slowly warm to us"},
 }

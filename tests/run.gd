@@ -17337,3 +17337,367 @@ func test_the_vault_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\\n", " / "), "  =>  ", zh.replace("\\n", " / "))
 		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- wealth into the Dao ---
+
+func infused(k: String, q := 2, n := 1) -> Dictionary:
+	var g := banking()
+	near(g, "workshop")
+	g.dao.have[k][q] = n
+	return g
+
+func points(list: Array, what: String) -> int:
+	for x: Array in list: if x[0] == what: return x[1]
+	return 0
+
+func test_spirit_goods_are_made() -> void:
+	for k: String in DaoLore.LING:
+		var g := crafting(k, 20.0)
+		var d: Dictionary = g.disciples[1]
+		var r := workshop(g)
+		d.stage = 2
+		Wares._ours(g, func() -> void: Wares.finish(g, d, r, k))
+		eq(Ling.count(g, k), 0, "%s: ordinary work stays ordinary" % k)
+		r.ling = true
+		eq(Ling.problem(g, r), "", "%s: it can be done" % k)
+		var before: Dictionary = g.stock.duplicate()
+		var world: int = g.rng
+		Wares._ours(g, func() -> void: Wares.finish(g, d, r, k))
+		eq(g.rng, world, "its own dice")
+		eq(Ling.count(g, k), DaoLore.LING[k].out, "%s: as many as promised" % k)
+		for res: String in DaoLore.LING[k]["in"]: eq(before[res] - g.stock[res], DaoLore.LING[k]["in"][res], "%s: paid in %s" % [k, res])
+		d.stage = 0
+		var had := Wares.count(g, k)
+		Wares._ours(g, func() -> void: Wares.finish(g, d, r, k))
+		eq(Ling.count(g, k), DaoLore.LING[k].out, "no Qi, no spirit goods")
+		ok(Wares.count(g, k) > had, "but the round is not lost")
+		d.stage = 2
+		g.dao.have[k][1] = Ling.KEEP
+		ok(Ling.problem(g, r) != "", "enough is enough")
+
+func test_spirit_goods_help() -> void:
+	var g := infused("incense")
+	var d: Dictionary = g.disciples[1]
+	d.stage = 3
+	d.law = "tide"
+	d.qi = Cultivation.need(d)
+	g.virtue = 0
+	eq(points(Cultivation.odds(g, d, false).why, "Soul calming incense"), 9, "incense at the breakthrough")
+	g.dao.use.incense = false
+	eq(points(Cultivation.odds(g, d, false).why, "Soul calming incense"), 0, "unless it is forbidden")
+	g.dao.use.incense = true
+	Cultivation.attempt(g, d, false)
+	eq(Ling.count(g, "incense"), 0, "and it burns")
+	g = infused("tea")
+	d = g.disciples[1]
+	for o: Dictionary in g.disciples: o.insight = 95.0
+	d.stage = 2
+	d.insight = 20.0
+	d.toxin = 30.0
+	Ling.share_out(g)
+	eq(d.insight, 28.0, "tea finds whoever needs it")
+	eq(d.toxin, 22.0, "and washes a little")
+	g = infused("wine")
+	d = g.disciples[1]
+	for o: Dictionary in g.disciples: o.stage = 0
+	d.stage = 2
+	d.law = "tide"
+	d.qi = 0.0
+	d.demon = 0.0
+	d.hp = 5.0
+	Ling.share_out(g)
+	ok(d.qi > 0 and d.hp > 5 and d.demon > 0, "wine warms, and wakes something")
+	g = infused("china", 4, 3)
+	eq(Ling.bottled(g, 1), 2, "a jade bottle keeps a pill")
+	eq(Ling.bottled(g, 3), 3, "but it does no wonders")
+	eq(Ling.count(g, "china"), 1, "one bottle a time")
+	g = infused("tools", 4, 9)
+	g.stock.ore = 900
+	g.stock.wood = 900
+	g.stock.hide = 900
+	var plain := 0.0
+	var iron := 0.0
+	var smith: Dictionary = g.disciples[1]
+	for i in 9: iron += Items.craft(g, smith, "weapon").get("tier", 0)
+	eq(Ling.count(g, "tools"), 0, "spirit iron goes into the fire")
+	for i in 9: plain += Items.craft(g, smith, "weapon").get("tier", 0)
+	ok(iron > plain, "and makes better blades (%.0f, %.0f)" % [iron, plain])
+	g = infused("tea", 4, 4)
+	var first := Ling.price(g, "tea", 4)
+	g.stock.spirit = 0
+	for i in 4: ok(Ling.sell(g, "tea", 4), "sold")
+	ok(not Ling.sell(g, "tea", 4), "until there is none")
+	ok(Ling.price(g, "tea", 4) < first * 0.65, "the fourth brings less")
+	ok(g.stock.spirit >= int(first * 2), "and there are stones for it")
+
+func facing() -> Dictionary:
+	var g := banking()
+	near(g, "altar")
+	var d: Dictionary = g.disciples[1]
+	d.stage = 6
+	d.law = "tide"
+	d.qi = Cultivation.need(d)
+	d.hp = Person.max_hp(d)
+	d.demon = 0.0
+	g.enemies = []
+	g.virtue = 0
+	return g
+
+func test_wealth_burns_for_heaven() -> void:
+	var g := facing()
+	var d: Dictionary = g.disciples[1]
+	g.dao.offer = 2
+	eq(points(Trib.wards(g, d, false), "Stones burnt on the altar"), 10, "stones soften it")
+	g.dao.offer = 3
+	g.stock.spirit = 200
+	eq(points(Trib.wards(g, d, false), "Stones burnt on the altar"), 0, "only those we have")
+	g.dao.offer = 2
+	d.robe = 10
+	eq(points(Trib.wards(g, d, false), "Ice silk robe"), 10, "a robe")
+	ok(Trib.ready(g, d), "ready")
+	Trib.start(g, d, false)
+	eq(g.stock.spirit, 80, "they are gone")
+	eq(g.dao.offer, 0, "and the altar is empty")
+	var t: Dictionary = g.trib
+	ok(Trib.expected(t, "burn")[1] < Trib.expected(t, "guard")[1], "burning takes the most out of a strike")
+	Trib.strike(g, "burn")
+	eq(g.stock.spirit, 65, "fifteen")
+	Trib.strike(g, "burn")
+	eq(g.stock.spirit, 35, "then thirty")
+	Trib.strike(g, "burn")
+	eq(g.trib.wave, 2, "and what one does not have cannot burn")
+	eq(g.stock.spirit, 35, "nothing is taken for nothing")
+
+func test_heaven_keeps_accounts() -> void:
+	var g := facing()
+	var d: Dictionary = g.disciples[1]
+	eq(Reckon.weighed(g, d).size(), 0, "nothing for or against us")
+	g.virtue = 100
+	eq(Reckon.weighed(g, d)[0][1], 6, "virtue carries")
+	g.virtue = -100
+	eq(Reckon.weighed(g, d)[0][1], -12, "and the lack of it weighs twice as much")
+	g.virtue = 0
+	g.dao.hunger = 9.0
+	eq(points(Reckon.weighed(g, d), "People went hungry for our rice"), -3, "hunger is remembered")
+	g.dao.hunger = 0.0
+	g.bank.hoard = {"res": "rice", "lots": 10, "paid": 40.0, "dear": 0.3, "by": "", "since": g.time}
+	Reckon._ours(g, func() -> void: Reckon._day(g))
+	eq(g.dao.hunger, 1.0, "a day of it")
+	g.bank.hoard = {}
+	for i in 5: Reckon._ours(g, func() -> void: Reckon._day(g))
+	eq(g.dao.hunger, 0.0, "and it is forgotten slowly")
+
+func test_an_oath_of_our_own() -> void:
+	var g := banking()
+	var me := Myself.of(g)
+	var plain := Bank.can_borrow(g, "ox")
+	var most := Bank.on_oath(g, "ox")
+	ok(most > plain, "an oath is worth more")
+	ok(Bank.owes(g, "ox", 40, true) < Bank.owes(g, "ox", 40, false), "and costs less")
+	ok(not Bank.borrow(g, "ox", most), "but only on oath")
+	ok(Bank.borrow(g, "ox", most, true), "sworn")
+	g.stock.spirit = 3
+	g.stock.ore = 500
+	Bank.debt(g, "ox").until = g.time
+	Bank._owed(g)
+	eq(g.stock.ore, 500, "nobody comes to our stores")
+	ok(g.dao.sworn.size() > 0, "the oath stays")
+	g.virtue = 0
+	eq(points(Reckon.weighed(g, me), "We broke a heart oath"), -15, "it waits for the master")
+	eq(points(Reckon.weighed(g, g.disciples[-1]), "We broke a heart oath"), -4 if not Myself.is_me(g.disciples[-1]) else -15, "and stands behind everybody else")
+	eq(Bank.on_oath(g, "bell"), 0, "nobody believes a second one")
+	ok(not Reckon.atone(g), "not for nothing")
+	g.stock.spirit = 900
+	ok(Reckon.atone(g), "paid after all")
+	ok(g.dao.sworn.is_empty(), "free")
+
+func test_who_breaks_an_oath() -> void:
+	for i in 3:
+		var g := banking()
+		var o := asking()
+		g.bank.asks = [o]
+		Bank.lend(g, o, 1, false)
+		Bank._lost(g, o)
+		eq(g.dao.broken.size(), 1, "it is written down")
+		g.time = g.dao.broken[0].at + 1
+		g.event = {}
+		Reckon._ours(g, func() -> void: Reckon._moment(g))
+		eq(g.event.get("m", ""), "breaker", "the oath was waiting")
+		var v := Events.view(g)
+		ok("Shen Wuyi" in v.text and v.options.size() == 3, "three answers")
+		var n: int = g.disciples.size()
+		var had: int = g.stock.spirit
+		var virtue: float = g.virtue
+		Events.choose(g, i)
+		ok(g.event.is_empty(), "answered")
+		if i == 0: ok(g.virtue > virtue, "mercy")
+		if i == 1: ok(g.stock.spirit > had and g.virtue < virtue, "what was sworn was sworn")
+		if i == 2: ok(g.disciples.size() in [n, n + 1], "perhaps one more of us")
+	var g := banking()
+	Reckon._do(g, {"m": "breaker", "name": "Shen Wuyi", "sum": 20}, {"join": 1})
+	eq(g.disciples[-1].name, "Shen Wuyi", "they join under their own name")
+	ok(g.disciples[-1].scars.has("demon"), "with a mark")
+
+func test_the_vault_breathes() -> void:
+	var g := banking()
+	var seats: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type in Data.SEATS and r.done)
+	var hall: Dictionary = seats[0] if seats else near(g, Data.SEATS[0])
+	var d: Dictionary = g.disciples[1]
+	d.law = "tide"
+	g.dao.seat = []
+	var before := Cultivation.qi_rate(g, d, hall)
+	g.dao.seat = [hall.x + 3, hall.y]
+	eq(Reckon.vault_qi(g, hall), 14, "four hundred stones breathe")
+	ok(Cultivation.qi_rate(g, d, hall) > before, "and whoever sits close by breathes with them")
+	ok(absf(Cultivation.qi_rates(g, d, [hall])[0] - Cultivation.qi_rate(g, d, hall)) < 0.0001, "both ways of counting agree")
+	g.dao.seat = [hall.x + 20, hall.y]
+	eq(Reckon.vault_qi(g, hall), 0, "but not from far away")
+	g.stock.spirit = 1000
+	eq(Reckon.lure(g), 0.75, "and others hear of it")
+	g.stock.spirit = 100
+	eq(Reckon.lure(g), 1.0, "nobody walks far for a hundred")
+
+func test_red_dust() -> void:
+	var g := banking()
+	var d: Dictionary = g.disciples[1]
+	d.stage = 2
+	d.law = "tide"
+	d.qi = 0.0
+	d.demon = 0.0
+	d.job = {"id": "trader"}
+	for i in 20: Reckon._dust(g)
+	ok(d.dust > 40, "the counter leaves dust (%.0f)" % d.dust)
+	ok(points(Reckon.qi(d), "Red dust") < 0 and points(Reckon.weighed(g, d), "Red dust") < 0, "it holds back")
+	ok(Reckon.tongue(d) > 0, "but one learns to talk")
+	for o: Dictionary in g.disciples: eq(Reckon.way(o), 0, "nobody walks the Way of trade unasked")
+	d.way = "sword"
+	eq(Reckon.way(d), 0, "the way of a fighter is something else")
+	eq(Reckon._merchant(g).id, d.id, "somebody hears two sounds")
+	g.event = {"id": "dao", "m": "abacus", "who": d.id}
+	ok(d.name in Events.view(g).text, "by name")
+	Events.choose(g, 0)
+	eq(Reckon.way(d), 1, "a Way of trade")
+	ok(points(Reckon.qi(d), "The Way of trade") > 0, "now it carries")
+	for i in 130: Reckon._dust(g)
+	eq(Reckon.way(d), 4, "to the open hand")
+	d.demon = 0.0
+	g.bank.hoard = {"res": "rice", "lots": 10, "paid": 40.0, "dear": 0.3, "by": "", "since": g.time}
+	Reckon._dust(g)
+	ok(d.demon > 0, "whoever trades as a Way cannot starve people")
+	var o: Dictionary = g.disciples[2]
+	o.dust = 10.0
+	o.job = {}
+	for i in 12: Reckon._dust(g)
+	eq(o.dust, 0.0, "it falls away when one stops")
+
+func test_beasts_and_storms() -> void:
+	var seen := {}
+	for i in 12:
+		var g := traders(60 + i)
+		g.time += 20 * Data.DAY
+		var at := two_towns(g, "rice")
+		var folk: Array = g.disciples.slice(1, 3)
+		var t := {"party": folk, "cargo": {"rice": 40, "ore": 20}, "wares": {}, "purse": 10.0, "well": true, "ride": "", "line": -1}
+		var had := Trade.worth(g, t)
+		var rice: int = t.cargo.rice
+		if i % 2: Trade._ours(g, func() -> void: Reckon.beasts(g, t, at[0]))
+		else: Trade._ours(g, func() -> void: Reckon.storm(g, t, at[0]))
+		if t.well: seen["%d won" % (i % 2)] = 1
+		else:
+			seen["%d lost" % (i % 2)] = 1
+			ok(Trade.worth(g, t) < had, "something is gone")
+			if i % 2: ok(t.cargo.get("rice", 0) <= rice * 0.4, "beasts eat")
+		eq(t.purse, 10.0, "neither wants the purse")
+	ok(seen.size() >= 3, "both can go both ways %s" % str(seen))
+
+func test_moments_of_the_dao() -> void:
+	for m: String in DaoLore.MOMENTS: for i in 3: for again in 4:
+		var g := infused("tea")
+		g.stock.spirit = 500
+		g.virtue = 30
+		g.trade.lines = [{"id": 1}]
+		g.event = {"id": "dao", "m": m}
+		if m == "breaker": g.event.merge({"name": "Shen Wuyi", "sum": 20})
+		if m == "abacus": g.event.who = g.disciples[1].id
+		g.dao.rng = 77 + again * 131
+		var v := Events.view(g)
+		ok(v.options.size() == 3 and "%s" not in v.text and "%s" not in v.options[i][1], "%s: three answers" % m)
+		var world: int = g.rng
+		Events.choose(g, i)
+		ok(g.event.is_empty(), "%s: answered" % m)
+		eq(g.rng, world, "with its own dice")
+		ok(g.stock.spirit >= 0 and g.virtue <= 100, "%s: nothing out of bounds" % m)
+
+func test_the_dao_through_a_save() -> void:
+	var g := infused("silk", 3, 2)
+	g.disciples[1].robe = 13
+	g.disciples[1].dust = 33.0
+	SaveGame.store(g, "user://dao.bin")
+	var o: Dictionary = SaveGame.load_game("user://dao.bin")
+	Sim.upgrade(o)
+	eq(str(o.dao), str(g.dao), "all of it")
+	eq(o.disciples[1].robe, 13, "the robe")
+	o.erase("dao")
+	Sim.upgrade(o)
+	ok(o.has("dao") and Ling.count(o, "silk") == 0, "and older saves begin with nothing")
+
+func test_the_dao_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for k: String in DaoLore.LING:
+		said[Ling.name_of(k)] = true
+		said[DaoLore.LING[k].how + "."] = true
+		for q in 5: said[Ling.does(k, q) + "."] = true
+	for x: Array in DaoLore.WAY: for t: String in ["%s: %s" % [x[0], x[2]], x[0]]: said[t] = true
+	for x: Array in DaoLore.DUST: said["%s, 40 of 100" % x[1]] = true
+	for m: String in DaoLore.MOMENTS: for i in 3: for again in 4:
+		var g := infused("tea")
+		g.virtue = 30
+		g.trade.lines = [{"id": 1}]
+		g.event = {"id": "dao", "m": m}
+		if m == "breaker": g.event.merge({"name": "Shen Wuyi", "sum": 20})
+		if m == "abacus": g.event.who = g.disciples[1].id
+		g.dao.rng = 77 + again * 131
+		var v := Events.view(g)
+		for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+		Events.choose(g, i)
+		for l: Dictionary in g.log.slice(-2): said[l.text] = true
+	var g := banking()
+	g.dao.hunger = 9.0
+	g.dao.sworn = {"house": "ox", "owe": 40, "at": 0}
+	g.disciples[1].dust = 60.0
+	g.dao.offer = 1
+	g.disciples[1].robe = 5
+	g.dao.have.incense[2] = 2
+	for v: int in [60, -60]:
+		g.virtue = v
+		for x: Array in Reckon.wards(g, g.disciples[1]) + Reckon.qi(g.disciples[1]): said[x[0]] = true
+	Reckon.forsworn(g, "bell", 30)
+	g.stock.spirit = 900
+	Reckon.atone(g)
+	g.dao.offer = 1
+	Reckon.begun(g)
+	g.dao.seat = [1, 1]
+	Reckon._ours(g, func() -> void: Reckon._day(g))
+	g.disciples[1].barter = 1
+	g.disciples[1].deals = 50.0
+	Reckon._step(g, g.disciples[1])
+	for l: Dictionary in g.log.slice(-9): said[l.text] = true
+	for i in 12:
+		g.time += 20 * Data.DAY
+		var at := two_towns(g, "rice")
+		var t := {"party": g.disciples.slice(1, 3), "cargo": {"rice": 40}, "wares": {}, "purse": 10.0, "well": true, "ride": "", "line": -1}
+		if i % 2: Trade._ours(g, func() -> void: Reckon.beasts(g, t, at[0]))
+		else: Trade._ours(g, func() -> void: Reckon.storm(g, t, at[0]))
+		for l: Dictionary in g.log.slice(-1): said[l.text] = true
+	for x: Array in g.dao.log + g.trade.log: said[x[1]] = true
+	for k: String in Trib.STANCES: for t: String in Trib.STANCES[k]: said[t] = true
+	said["3 to 4 damage. Costs 15"] = true
+	said["Sell one, coarse 粗品, for 3.0"] = true
+	said["2 spirit stones, 5 ore, 3 wood make 1 pieces: spirit iron"] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\\n", " / "), "  =>  ", zh.replace("\\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

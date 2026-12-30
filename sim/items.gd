@@ -434,6 +434,8 @@ static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
 		Person.learn(d, "craft", 1.0)
 		g.crafted += 1
 		return great
+	var iron := Ling.spend(g, "tools")
+	if iron and Rng.chance(g, iron / 100.0): tier = mini(4, tier + 1)
 	var place := Arms.next_place(g, slot)
 	var it := Arms.finish(g, make(g, place, Rng.pick(g, Data.GEAR[place].keys()), tier, d.name, roll_grade(g, d.skills.craft + g.smith.fine * 3), Admission.best_root(d) if Rng.chance(g, 0.6) else ""), d)
 	Person.learn(d, "craft", 1.0)
