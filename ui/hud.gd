@@ -1071,8 +1071,7 @@ func show_build() -> void:
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			for id: String in ["plan", "scene", "guard"]:
-				var doors := Index.under(g, id)
-				if doors: body.add_child(_card(col([lab(Index.GROUPS[id], 19, Look.GOLD, true), lab(", ".join(doors.map(func(k: String) -> String: return Zh.of(Index.STRIP[id][k]))), 16, Look.MUTED)], 2), index.enter.bind(id)))
+				if Index.under(g, id): body.add_child(_card(col([lab(Index.GROUPS[id], 19, Look.GOLD, true), lab(index.names(id), 16, Look.MUTED)], 2), index.enter.bind(id)))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
 			return

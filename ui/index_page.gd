@@ -84,6 +84,10 @@ func open(k: String) -> void:
 		"updates": h.updates.show()
 	Index.looked(g, k)
 
+## What stands under a heading, in a line.
+func names(id: String) -> String:
+	return ("、" if Zh.on else ", ").join(Index.under(g, id).map(func(k: String) -> String: return Zh.of(Index.STRIP[id][k])))
+
 ## Opens a heading at whatever is most worth seeing there.
 func enter(id: String) -> void:
 	var k := Index.door(g, id)
@@ -95,13 +99,21 @@ func strip(kind: String) -> Control:
 	var id: String = Index.LIST[kind][1]
 	var all: Array = Index.under(g, id).filter(func(k: String) -> bool: return k == kind or k != "campaign" or not Campaign.now(g).is_empty())
 	if all.size() < 2: return null
-	var line := h.row([], 6)
+	var line := h.row([], 0)
 	var here: Button = null
 	for k: String in all:
 		var b := h.chip(Index.STRIP[id][k], k == kind, func() -> void: if k != kind: open(k))
-		b.add_theme_font_size_override("font_size", 15)
+		b.add_theme_font_size_override("font_size", 16)
 		b.mouse_filter = Control.MOUSE_FILTER_PASS
-		if k != kind and Index.unseen(g, k): b.add_theme_color_override("font_color", Look.GOLD)
+		# Words on a line, not pills: the tabs of the page itself stand right below.
+		var under := StyleBoxFlat.new()
+		under.bg_color = Color.TRANSPARENT
+		under.border_color = Look.GOLD if k == kind else Color(Look.MUTED, 0.25)
+		under.border_width_bottom = 3 if k == kind else 1
+		under.content_margin_left = 10
+		under.content_margin_right = 10
+		for t: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(t, under)
+		b.add_theme_color_override("font_color", Look.GOLD if k == kind or Index.unseen(g, k) else Look.MUTED)
 		if k == kind: here = b
 		line.add_child(b)
 	var box := ScrollContainer.new()
@@ -153,7 +165,7 @@ func _all(list: VBoxContainer) -> void:
 	for id: String in Index.GROUPS:
 		var all: Array = Index.under(g, id)
 		if id == "bar" or all.is_empty(): continue
-		var words := h.col([h.lab(Index.GROUPS[id], 19, Look.GOLD, true), h.lab(", ".join(all.map(func(k: String) -> String: return Zh.of(Index.STRIP[id][k]))), 16, Look.MUTED)], 0)
+		var words := h.col([h.lab(Index.GROUPS[id], 19, Look.GOLD, true), h.lab(names(id), 16, Look.MUTED)], 0)
 		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var new_: bool = all.any(func(k: String) -> bool: return k in g.index.fresh)
 		list.add_child(h._card(h.row([words] + ([h.lab("New", 16, Look.GOLD, true, false)] if new_ else []), 8), enter.bind(id)))

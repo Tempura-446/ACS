@@ -103,6 +103,13 @@ func _today() -> void:
 		h.main.save(), true))
 	for a: Dictionary in list:
 		if a.to == -7: continue
+		if a.acts.is_empty():
+			# Nothing to decide from here: the line itself leads there.
+			var of := Person.find(g, a.to) if a.to >= 0 else {}
+			var line := h.lab(a.text, 18, Look.TEXT, true)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.body.add_child(h._card(h.row([Portrait.make(of, 44), line], 10) if of else line, func() -> void: h.follow(a.text, a.to)))
+			continue
 		var buttons := []
 		for x: Array in a.acts:
 			buttons.append(h.btn(x[0], func() -> void:
