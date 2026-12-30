@@ -5309,7 +5309,8 @@ func test_flags_are_remembered() -> void:
 
 func test_flags_on_their_mountain() -> void:
 	var broke := 0
-	for id: String in Sects.ALL:
+	# The five neighbours: a game played before this one may have added far houses to the list.
+	for id: String in Sects.fresh(game(1)):
 		for on in 2:
 			var g := staffed(4, 8, 5)
 			g.sects[id].power = 90
