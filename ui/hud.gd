@@ -58,6 +58,7 @@ var grand := GrandPage.new()
 var nine := NinePage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
+var clans := ClanPage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
@@ -258,7 +259,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -829,6 +830,7 @@ func _default_opener(kind: String) -> Callable:
 		"beasts_guard": return grand.beasts
 		"nine": return nine.show
 		"lines": return lines.show
+		"clans": return clans.show
 		"cast": return cast.show
 		"mights": return might.show
 		"peers": return peers.show
@@ -1151,7 +1153,7 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
-		body.add_child(flow([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show)]))
+		body.add_child(flow([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show), btn("Families 家族", clans.show)]))
 		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
@@ -1185,7 +1187,7 @@ func show_people() -> void:
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
 				body.add_child(_card(row([Portrait.make(d, 60), col([lab(d.name, 19, Look.TEXT, true), lab("%s %s" % [{"out": "On their own way to" if t.own else "Travelling to", "roam": "Walking the world with you, on the way to", "camp": "Waiting below", "siege": "Camped below", "inside": "Inside, at", "kept": "Behind the closed gate at", "back": "Coming home from", "lost": "Held by" if t.get("captive", "") else "Trapped at"}[t.stage], Region.site(g, t.site).name if Region.site(g, t.site).known else "the mist"], 16, Look.MUTED)], 2)], 10), show_world))
-		for c: Dictionary in g.children: body.add_child(lab(_child_line(c), 17, Look.MUTED))
+		for c: Dictionary in g.children: body.add_child(_card(row([Portrait.make(c, 44), lab(_child_line(c), 17, Look.MUTED)], 10), func() -> void: clans.child(c.id)))
 		body.add_child(lab("Beds for %d. The gate opens to everyone on the first of spring, in %d days." % [Events.beds(g), Admission.days_left(g)], 16, Look.MUTED))
 		body.add_child(btn("Who may stay", me.show)))
 

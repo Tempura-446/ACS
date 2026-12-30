@@ -11501,7 +11501,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 71, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 72, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -15380,3 +15380,436 @@ func test_map_shows_a_lone_walker() -> void:
 	var r: Array = m.facts().roads
 	ok(r.size() == 2 and not r[0].has("robe") and r[1].robe.size() == 1, "robes only where there are people")
 	m.free()
+
+# --- families and generations ---
+
+## A sect of grown people, six of them of one kind of age, who have eaten and slept.
+func village(s := 27) -> Dictionary:
+	var g := game(s)
+	while g.disciples.size() < 10: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		d.born = g.time - 30 * Data.YEAR
+		d.food = 100.0
+		d.rest = 100.0
+		d.bonds = {}
+		d.feud = -1
+		d.blood = {"k": "", "v": 0.0}
+	for i in g.disciples.size(): g.disciples[i].name = ["Lin Anran", "Bai Heyu", "Shen Boyan", "Mo Suyin", "Tan Fuling", "Luo Jiuge", "Gu Anzhi", "Han Lingxi", "Ye Minglu", "Du Xueyi"][i % 10]
+	for res: String in g.stock: g.stock[res] = 200
+	return g
+
+func child_of(g: Dictionary, a: Dictionary, b: Dictionary, years := 0) -> Dictionary:
+	if a.partner < 0:
+		a.partner = b.id
+		b.partner = a.id
+	Lives._child(g, a, b)
+	var c: Dictionary = g.children[-1]
+	c.since = g.time - years * Data.DAY
+	g.event = {}
+	return c
+
+func test_a_family_begins() -> void:
+	var g := village()
+	var a: Dictionary = g.disciples[1]
+	var b: Dictionary = g.disciples[2]
+	ok(not Clan.on(g), "nobody is a family yet")
+	var c := child_of(g, a, b)
+	var home := Clan.of(g, c)
+	ok(home and a.clan == c.clan and b.clan == c.clan, "a child makes one of the three")
+	ok(home.name == Clan.surname(c) and Clan.head(g, home), "it has the child's name and a head")
+	eq(c.born_as, 2, "the second generation")
+	# A second child of the same two stays in the family.
+	var c2 := child_of(g, a, b)
+	eq(c2.clan, c.clan, "and so is the next one")
+	eq(Clan.surname(c2), home.name, "with the same name")
+	# Two houses, one cradle.
+	var x := child_of(g, g.disciples[3], g.disciples[4])
+	c.since = g.time - 30 * Data.DAY
+	Lives._children(g)
+	ok(g.disciples.has(c) and c.clan == home.id, "grown and still of the family")
+	ok(Clan.related(g, c, a) and Clan.related(g, c, c2), "family is family")
+	ok(not Clan.related(g, c, g.disciples[3]), "others are not")
+	x.clan = Clan.of(g, g.disciples[3]).id
+	Lives.wed(g, c, g.disciples[5], true)
+	eq(g.disciples[5].clan, home.id, "who has no family marries into one")
+	# Everybody dies in the end.
+	for d: Dictionary in Clan.members(g, home.id).duplicate(): Person.remove(g, d, true)
+	g.children = g.children.filter(func(o: Dictionary) -> bool: return o.get("clan", -1) != home.id)
+	home.end = 0
+	var last := Person.create(g, Vector2(World.center(g)))
+	last.clan = home.id
+	g.disciples.append(last)
+	Person.remove(g, last, true)
+	ok(home.end > 0 and not Clan.alive(g).has(home), "the last one shuts the door")
+	for i in 3:
+		g.event = {}
+		Clan.daily(g)
+
+func test_two_names_for_one_child() -> void:
+	for i in 3:
+		var g := village(30 + i)
+		child_of(g, g.disciples[1], g.disciples[2])
+		child_of(g, g.disciples[3], g.disciples[4])
+		var p: Dictionary = g.children[0]
+		var q: Dictionary = g.children[1]
+		g.children = []
+		for d: Dictionary in [p, q]:
+			d.erase("since")
+			d.born = g.time - 25 * Data.YEAR
+			g.disciples.append(d)
+		g.event = {}
+		Lives.wed(g, p, q, true)
+		Lives._child(g, p, q)
+		var c: Dictionary = g.children[-1]
+		ok(g.event.get("id", "") == "clan" and g.event.k == "name", "we are asked")
+		eq(Events.view(g).options.size(), 3, "three answers")
+		Events.choose(g, i)
+		ok(c.clan in [p.clan, q.clan] and Clan.surname(c) == Clan.of(g, c).name, "the name is the family's")
+		if i < 2: eq(c.clan, [p.clan, q.clan][i], "the one we said")
+		eq(c.born_as, 3, "the third generation")
+
+func test_old_blood() -> void:
+	var g := village()
+	var a: Dictionary = g.disciples[1]
+	var b: Dictionary = g.disciples[2]
+	eq(Clan.may_have(g, a, b), [], "nothing comes of nothing")
+	a.blood = {"k": "ember", "v": 20.0}
+	b.blood = {"k": "ember", "v": 20.0}
+	eq(Clan.may_have(g, a, b)[0][1], 100, "like with like is certain")
+	ok(Clan.may_have(g, a, b)[0][2] > 20, "and grows")
+	b.blood = {"k": "tide", "v": 30.0}
+	eq(Clan.may_have(g, a, b)[0][0], "mist", "fire and water make mist")
+	eq(Clan.may_have(g, a, b).reduce(func(n: int, x: Array) -> int: return n + x[1], 0), 100, "it adds up")
+	b.blood = {"k": "moon", "v": 10.0}
+	eq(Clan.may_have(g, a, b).reduce(func(n: int, x: Array) -> int: return n + x[1], 0), 100, "it adds up here too")
+	eq(Clan.blood_sums(a), {}, "asleep")
+	a.blood.v = 50.0
+	ok(absf(Clan.blood_sums(a).attack - 0.08) < 0.001 and not Clan.blood_sums(a).has("crit"), "half of it")
+	a.blood.v = 90.0
+	ok(Clan.blood_sums(a).has("crit"), "and more in the strongest")
+	Arts.tally(g, a)
+	ok(a.sum.get("attack", 0.0) >= 0.14, "it counts")
+	# Generation on generation of like with like.
+	var v := 18.0
+	for i in 5:
+		a.blood = {"k": "iron", "v": v}
+		b.blood = {"k": "iron", "v": v}
+		var c := Lives.born(g, a, b)
+		eq(c.blood.k, "iron", "it stays")
+		v = c.blood.v
+	ok(v > 45, "five generations make it strong: %d" % v)
+	# Whoever comes in is mostly nobody's heir.
+	var some := 0
+	for i in 200: some += int(Clan.blood(g, Person.create(g, Vector2.ZERO)).k != "")
+	ok(some > 8 and some < 45, "one in nine: %d of 200" % some)
+	for k: String in ClanLore.BLOODS:
+		for s: String in ClanLore.BLOODS[k].plus: ok(Data.STAT.has(s) or Laws.DEEDS.has(s), "%s means something" % s)
+		for s: String in ClanLore.BLOODS[k].more: ok(Data.STAT.has(s) or Laws.DEEDS.has(s), "%s means something" % s)
+
+func test_bringing_up_a_child() -> void:
+	var g := village()
+	var c := child_of(g, g.disciples[1], g.disciples[2], 1)
+	eq(Clan.laid(g, c).size(), 3, "three things lie near")
+	c.eye = true
+	g.clans.kid = -99999
+	g.time += 1
+	ok(Clan.close(g, c), "we asked to be told")
+	c.did = []
+	ok(Clan._ask_kid(g) and g.event.k == "grab", "the red cloth")
+	var six: int = c.six.values().reduce(func(n: int, v: int) -> int: return n + v, 0)
+	Events.choose(g, 0)
+	ok(c.has("grab") and c.six.values().reduce(func(n: int, v: int) -> int: return n + v, 0) > six, "they took something")
+	for k: String in ClanLore.MOMENTS:
+		for i in ClanLore.MOMENTS[k].opts.size():
+			g.event = {"id": "clan", "k": "moment", "kid": c.id, "m": k}
+			ok(Events.view(g).options[i][1] != "", "%s %d says what it does" % [k, i])
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "%s is over" % k)
+	for s: String in c.six: ok(c.six[s] >= 1 and c.six[s] <= 18, "within bounds")
+	# What they do all day.
+	for w: String in ClanLore.WAYS:
+		var d := child_of(g, g.disciples[3], g.disciples[4], 5)
+		d.way = w
+		for s: String in d.skills: d.skills[s] = 1.0
+		d.did = ["grab", "roof", "x", "y"]
+		var alone := 0.0
+		for i in 6: Clan._grow(g, d)
+		for s: String in Clan.way_skills(g, d): alone += d.skills[s]
+		ok(alone > 1.0 * Clan.way_skills(g, d).size(), "%s teaches" % w)
+		var by: Dictionary = g.disciples[6]
+		for s: String in by.skills: by.skills[s] = 14.0
+		ok(Clan.tutors(g, d).has(by), "somebody could teach them")
+		d.tutor = by.id
+		for s: String in d.skills: d.skills[s] = 1.0
+		for i in 6: Clan._grow(g, d)
+		ok(Clan.way_skills(g, d).reduce(func(v: float, s: String) -> float: return v + d.skills[s], 0.0) > alone, "a teacher helps")
+		g.children.erase(d)
+	# A teacher who has died is no teacher.
+	c.tutor = 987654
+	Clan._grow(g, c)
+	c.since = g.time - 30 * Data.DAY
+	Lives._children(g)
+	ok(g.disciples.has(c) and not c.has("tutor") and not c.has("eye"), "they put on the robe")
+
+func test_children_nobody_asks_about() -> void:
+	var g := village()
+	var c := child_of(g, g.disciples[1], g.disciples[2])
+	for i in 17:
+		g.time += Data.DAY
+		Clan._grow(g, c)
+	ok(c.has("grab") and c.did.size() == Clan.ASKS.size(), "their lives went on without us: %s" % [c.did])
+	eq(c.did.size(), c.did.reduce(func(m: Dictionary, k: String) -> Dictionary: return m.merged({k: true}), {}).size(), "nothing twice")
+
+func test_a_family_art() -> void:
+	var g := village()
+	child_of(g, g.disciples[1], g.disciples[2])
+	var a: Dictionary = g.disciples[1]
+	var home := Clan.of(g, a)
+	ok(Clan.art_problem(g, home) != "", "not yet")
+	a.skills.combat = 12.0
+	home.standing = 40.0
+	eq(Clan.art_problem(g, home), "", "now")
+	g.event = {"id": "clan", "k": "art", "a": home.id, "who": a.id}
+	Events.choose(g, 0)
+	eq(home.art.bent, "sword", "what they are best at")
+	eq(Clan.art_level(home), 1, "from the beginning")
+	var out: Dictionary = g.disciples[7]
+	Arts.tally(g, out)
+	var bare: float = out.sum.get("attack", 0.0)
+	home.art.xp = Clan._art_at(5) + 0.01
+	eq(Clan.art_level(home), 5, "level by level")
+	for n in range(1, 10):
+		home.art.xp = Clan._art_at(n) + 0.01
+		eq(Clan.art_level(home), n, "level %d" % n)
+	home.art.xp = 1e9
+	eq(Clan.art_level(home), 9, "and no further")
+	eq(Clan.art_part(home), 1.0, "full")
+	var was: float = Clan.sums(g, a).attack
+	ok(absf(was - 0.108) < 0.001, "for the family")
+	eq(Clan.sums(g, out).get("attack", 0.0), 0.0, "and nobody else")
+	home.content = 30.0
+	ok(Clan.open_problem(home) != "", "they would rather burn it")
+	home.content = 80.0
+	Clan.open_art(g, home)
+	Arts.tally(g, out)
+	ok(out.sum.attack > bare and home.content < 80, "now everybody has some of it")
+	# The other answers.
+	for i in [1, 2]:
+		var h := village(40 + i)
+		child_of(h, h.disciples[1], h.disciples[2])
+		h.disciples[1].skills.heal = 12.0
+		Clan.of(h, h.disciples[1]).standing = 40.0
+		h.event = {"id": "clan", "k": "art", "a": 1, "who": h.disciples[1].id}
+		Events.choose(h, i)
+		ok(h.event.is_empty() and Clan.at(h, 1).art.is_empty(), "no book: %d" % i)
+
+func test_a_thing_handed_down() -> void:
+	var g := village()
+	var c := child_of(g, g.disciples[1], g.disciples[2], 30)
+	Lives._children(g)
+	var a: Dictionary = g.disciples[1]
+	var home := Clan.of(g, a)
+	var it := Items.make(g, "weapon", "sword", 2)
+	a.gear = {"weapon": it}
+	c.gear = {}
+	Person.remove(g, a, true)
+	g.event = {}
+	eq(home.relic, it.id, "the best of it goes on")
+	ok(c.gear.get("weapon", {}).get("id", -1) == it.id, "to the child")
+	eq(it.kin.hands.size(), 2, "two have held it")
+	ok(Clan.sums(g, c).get("attack", 0.0) > 0, "it is worth more in the family")
+	eq(Clan.relic(g, home)[1].id, c.id, "we know where it is")
+	ok(Clan.relic_text(g, it) != "", "and what became of it")
+	ok(not Furnace.can_melt(it), "nobody melts it")
+	# In the stores it is not lent, and they want it back.
+	c.gear = {}
+	g.vault.append(it)
+	eq(Clan.relic(g, home)[1], {}, "in our stores")
+	for d: Dictionary in g.disciples: Items.borrow(g, d)
+	Items.outfit(g, "battle")
+	ok(g.vault.has(it), "it stays there")
+	g.clans.next = g.time + 999999
+	home.next = 0
+	home.wish = {}
+	Clan._wishes(g, home)
+	eq(home.wish.get("kind", ""), "back", "they ask for it")
+	var had: float = home.content
+	ok(Clan.grant(g, home) and not g.vault.has(it) and home.content > had, "and have it")
+	# Sold, it is not forgotten.
+	Items._drop(g, Clan.relic(g, home)[1], it)
+	g.vault.append(it)
+	had = home.content
+	Items.sell(g, it)
+	ok(home.relic == -1 and home.content < had, "they have heard of it")
+
+func test_what_families_want() -> void:
+	var g := village()
+	child_of(g, g.disciples[1], g.disciples[2], 6)
+	var home := Clan.of(g, g.disciples[1])
+	for k: String in ClanLore.WISHES:
+		home.wish = {"kind": k, "until": g.time + 999, "had": 0}
+		ok(Clan.wish_text(home) != "", "%s has words" % k)
+		var no := Clan.wish_problem(g, home)
+		if ClanLore.WISHES[k].act and no == "": ok(Clan.grant(g, home) and home.wish.is_empty(), "%s granted" % k)
+		else: ok(not Clan.grant(g, home), "%s is not ours to give" % k)
+	home.wish = {"kind": "rite", "until": g.time + 999, "had": 0}
+	Clan.rite(g, home)
+	ok(home.wish.is_empty() and Clan.rite_problem(g, home) != "", "one table at a time")
+	home.wish = {"kind": "match", "until": g.time + 999, "had": 0}
+	g.disciples[1].partner = -1
+	g.disciples[2].partner = -1
+	Lives.wed(g, g.disciples[1], g.disciples[6], true)
+	ok(home.wish.is_empty(), "a wedding")
+	home.wish = {"kind": "seat", "until": g.time + 999, "had": Clan._seats(g, home)}
+	g.disciples[1].rank += 1
+	Clan._wishes(g, home)
+	ok(home.wish.is_empty(), "a higher seat")
+	home.wish = {"kind": "gift", "until": g.time - 1, "had": 0}
+	var was: float = home.content
+	Clan._wishes(g, home)
+	ok(home.wish.is_empty() and home.content < was, "they stopped waiting")
+
+## Two families of three, side by side.
+func two_houses(s: int) -> Dictionary:
+	var g := village(s)
+	child_of(g, g.disciples[1], g.disciples[2], 30)
+	Lives._children(g)
+	child_of(g, g.disciples[3], g.disciples[4], 30)
+	Lives._children(g)
+	for d: Dictionary in g.disciples.slice(-2): d.born = g.time - 25 * Data.YEAR
+	g.event = {}
+	return g
+
+func test_two_families_at_odds() -> void:
+	for i in 4:
+		var g := two_houses(50 + i)
+		var all := Clan.alive(g)
+		eq(all.size(), 2, "two of them")
+		Clan.push(g, all[0].id, all[1].id, 60)
+		eq(Clan.worst(g).size(), 2, "they do not get on")
+		g.event = {"id": "clan", "k": "rift", "a": all[0].id, "b": all[1].id, "why": i}
+		eq(Events.view(g).options.size(), 4, "four ways")
+		Events.choose(g, i)
+		ok(g.event.is_empty() and Clan.rift(g, all[0].id, all[1].id) != 60, "it moves: %d" % i)
+	for i in 3:
+		var g := two_houses(60 + i)
+		var a: Dictionary = g.disciples[-1]
+		var b: Dictionary = g.disciples[-2]
+		Clan.push(g, a.clan, b.clan, 60)
+		a.bonds[b.id] = 60.0
+		b.bonds[a.id] = 60.0
+		eq(Clan.lovers(g).size(), 2, "on the wall between the houses")
+		g.event = {"id": "clan", "k": "lovers", "who": a.id, "other": b.id, "a": a.clan, "b": b.clan}
+		Events.choose(g, i)
+		eq(a.partner == b.id, i < 2, "married or not: %d" % i)
+	# A death at the hands of the other house does not end the story of a family.
+	var g := two_houses(70)
+	g.disciples[-1].feud = g.disciples[-2].id
+	g.disciples[-2].feud = g.disciples[-1].id
+	Clan._rub(g)
+	ok(Clan.rift(g, g.disciples[-1].clan, g.disciples[-2].clan) > 0, "a feud spreads to the houses")
+
+func test_one_name_on_every_door() -> void:
+	for i in 3:
+		var g := two_houses(80 + i)
+		var home := Clan.of(g, g.disciples[1])
+		var kid: Dictionary = g.disciples[-2]
+		Lives.wed(g, kid, g.disciples[6], true)
+		home.standing = 100.0
+		home.head = g.disciples[1].id
+		g.event = {"id": "clan", "k": "great", "a": home.id}
+		Events.choose(g, i)
+		ok(g.event.is_empty(), "answered")
+		if i == 0:
+			ok(kid.clan != home.id and Clan.of(g, kid).second, "a branch of its own")
+			eq(Clan.of(g, kid).name, home.name, "with the same name")
+
+func test_letters_and_baskets() -> void:
+	var yes := 0
+	for i in 12:
+		var g := two_houses(90 + i)
+		var d: Dictionary = g.disciples[-1]
+		var id: String = Sects.fresh(g).keys()[0]
+		var e := {"id": "clan", "k": "suitor", "who": d.id, "sect": id}
+		e.recruit = Clan._suitor(g, e)
+		g.event = e
+		var n: int = g.disciples.size()
+		ok(Clan.blood_text(e.recruit).contains("Blood"), "they bring something")
+		Events.choose(g, 0 if i < 9 else i - 9)
+		ok(g.event.is_empty() or g.event.id != "clan", "answered")
+		if g.disciples.size() > n:
+			yes += 1
+			eq(d.partner, g.disciples[-1].id, "married")
+			eq(g.disciples[-1].clan, d.clan, "and of the family")
+	ok(yes > 0, "some of them stay: %d" % yes)
+	for i in 3:
+		var g := village(110 + i)
+		var a: Dictionary = g.disciples[1]
+		var b: Dictionary = g.disciples[2]
+		Lives.wed(g, a, b, true)
+		ok(not Clan.couples(g).is_empty(), "a couple without a child")
+		g.event = {"id": "clan", "k": "basket", "who": a.id}
+		Events.choose(g, i)
+		eq(g.children.size(), 1 if i == 0 else 0, "a child in the house: %d" % i)
+		if i == 0: ok(g.children[0].clan == a.clan and g.children[0].parents == [a.id, b.id], "it is theirs")
+
+func test_introducing_two_people() -> void:
+	var g := village()
+	var a: Dictionary = g.disciples[1]
+	ok(Clan.matches(g, a).size() >= 5, "there are some")
+	for x: Array in Clan.matches(g, a): ok(x[1] >= 2 and x[1] <= 85 and x[0].id != a.id, "never certain")
+	var b: Dictionary = Clan.matches(g, a)[0][0]
+	ok(Clan.introduce(g, a, b) != "", "something comes of it")
+	g.event = {}
+	ok(Clan.intro_problem(g, a) != "" and Clan.introduce(g, a, b) == "", "not twice in a day")
+	b.born = g.time - 90 * Data.YEAR
+	eq(Clan.bars(g, a, b), "Not free", "not at ninety")
+	var won := 0
+	for i in 40:
+		var h := village(200 + i)
+		var x: Array = Clan.matches(h, h.disciples[1])[0]
+		Clan.introduce(h, h.disciples[1], x[0])
+		if h.event: won += 1
+	ok(won > 2 and won < 34, "sometimes: %d of 40" % won)
+
+func test_the_seat_in_a_family() -> void:
+	var g := two_houses(130)
+	var me := Myself.of(g)
+	ok(not me.is_empty(), "the master is here in person")
+	var home := Clan.of(g, g.disciples[-1])
+	var heir: Dictionary = g.disciples[-1]
+	me.clan = home.id
+	home.head = me.id
+	g.me.heir = heir.id
+	var was: float = home.standing
+	ok(Heir.succeed(g, "age"), "somebody follows")
+	ok(home.standing > was or Myself.of(g).clan != home.id, "the family is proud")
+	if Myself.of(g).get("clan", -1) == home.id: eq(home.head, Myself.of(g).id, "and has a new head")
+
+func test_families_in_an_old_save() -> void:
+	var g := two_houses(140)
+	g.children = []
+	child_of(g, g.disciples[5], g.disciples[6], 3)
+	g.erase("clans")
+	for d: Dictionary in g.disciples + g.children: for k: String in ["clan", "blood", "born_as", "way", "did", "grab"]: d.erase(k)
+	SaveGame.store(g, "user://clans.bin")
+	var h := SaveGame.load_game("user://clans.bin")
+	Sim.upgrade(h)
+	eq(Clan.alive(h).size(), 3, "three families were there all along")
+	ok(h.children[0].clan >= 0 and h.children[0].has("way"), "and the child is of one")
+	for i in 3:
+		h.event = {}
+		h.time += Data.DAY
+		Clan.daily(h)
+	Sim.upgrade(h)
+	eq(Clan.alive(h).size(), 3, "opening it again changes nothing")
+
+func test_family_matters_left_too_long() -> void:
+	for k: String in ["name", "grab", "moment", "head", "art", "rift", "lovers", "great", "suitor", "basket"]:
+		var g := two_houses(150)
+		var e := {"id": "clan", "k": k, "a": 77, "b": 78, "kid": 9999, "m": "roof", "who": 9999, "other": 9999, "old": 9999, "able": 9999, "why": 0, "sect": "x", "recruit": {}}
+		g.event = e
+		eq(Events.view(g).options.size(), 1, "%s: nothing left to decide" % k)
+		Events.choose(g, 0)
+		ok(g.event.is_empty(), "%s is gone" % k)
+		ok(not Tray._stands(g, {"e": e}), "%s does not lie on the desk" % k)

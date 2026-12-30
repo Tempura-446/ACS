@@ -113,7 +113,7 @@ static func _wares(g: Dictionary, d: Dictionary) -> Array:
 	var l: Dictionary = g.life
 	var out := []
 	for it: Dictionary in d.bag:
-		if out.size() >= 3 or it.loan or it.get("hidden", false) or it.get("unique", "") or it.slot not in Arms.WORN or Items.better(d, it): continue
+		if out.size() >= 3 or it.loan or it.has("kin") or it.get("hidden", false) or it.get("unique", "") or it.slot not in Arms.WORN or Items.better(d, it): continue
 		out.append({"kind": "gear", "it": it, "ask": maxi(1, roundi(Items.value(it) * Rng.between(l, 0.6, 1.2)))})
 	var bad := crook(d)
 	if d.skills.alchemy >= 4 and Halls.has_room(g, "alchemy") and Rng.chance(l, 0.75):

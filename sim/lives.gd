@@ -215,7 +215,7 @@ static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
 	if a.master == b.id or b.master == a.id or Souls.bars(g, a, b): return false
 	for x: Dictionary in [a, b]: if Myself.is_me(x) or x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
-	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
+	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents) or g.has("clans") and (a.parents or b.parents) and Clan.related(g, a, b))
 
 static func _love(g: Dictionary, d: Dictionary) -> void:
 	if g.event: return
@@ -256,13 +256,14 @@ static func wed(g: Dictionary, a: Dictionary, b: Dictionary, blessed: bool) -> v
 		Person.feel(g, x[0], "Newly married", 16, 8)
 		loyalty(g, x[0], 9 if blessed else -4, "The master blessed us" if blessed else "We married without a blessing")
 	Person.change_bond(g, a, b, 20)
+	Clan.wedded(g, a, b)
 	Sim.say(g, "%s and %s are married%s." % [a.name, b.name, "" if blessed else ", at night, by the shrine"], "good", a.id)
 
 static func _children(g: Dictionary) -> void:
 	for a: Dictionary in g.disciples:
 		var b := Person.find(g, a.partner)
 		if b.is_empty() or b.id < a.id or age(g, a) > 60 or g.children.any(func(c: Dictionary) -> bool: return a.id in c.parents): continue
-		if g.time - a.get("wed", 0) < 5 * Data.DAY or g.children.size() >= 3 or not Rng.chance(g, 0.12): continue
+		if g.time - a.get("wed", 0) < 5 * Data.DAY or g.children.size() >= Clan.room(g) or not Rng.chance(g, 0.12): continue
 		_child(g, a, b)
 		break
 	for c: Dictionary in g.children.duplicate():
@@ -276,6 +277,7 @@ static func _children(g: Dictionary) -> void:
 		c.hp = Person.max_hp(c)
 		g.disciples.append(c)
 		Sim.say(g, "%s is grown, and asks for a disciple's robe." % c.name, "good", c.id)
+		Clan.grown(g, c)
 		for id: int in c.parents:
 			var p := Person.find(g, id)
 			if p:
@@ -285,6 +287,7 @@ static func _children(g: Dictionary) -> void:
 static func _child(g: Dictionary, a: Dictionary, b: Dictionary) -> void:
 	var c := born(g, a, b)
 	c.parents = [a.id, b.id]
+	Clan.settle(g, c, a, b)
 	for p: Dictionary in [a, b]:
 		Mind.remember(g, p, "child", "%s was born on this mountain" % short(c), 10)
 		Person.feel(g, p, "A child in the house", 14, 8)
@@ -310,6 +313,7 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	for k: String in Stats.SKILLS: c.flair[k] = maxi(c.flair[k], maxi(a.flair[k], b.get("flair", a.flair)[k]) - 1)
 	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
 	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
+	Clan.inherit(g, c, a, b)
 	g.children.append(c)
 	Souls.enter(g, c)
 	return c

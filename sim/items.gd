@@ -207,7 +207,7 @@ static func borrow(g: Dictionary, d: Dictionary) -> void:
 	for slot: String in ["weapon"] + Arms.BODY:
 		var best := {}
 		for it: Dictionary in g.vault:
-			if it.slot == slot and not it.get("unique", "") and better(d, it) and (best.is_empty() or rank_for(d, it) > rank_for(d, best)): best = it
+			if it.slot == slot and not it.get("unique", "") and not it.has("kin") and better(d, it) and (best.is_empty() or rank_for(d, it) > rank_for(d, best)): best = it
 		# Leave the finest pieces for the master to hand out.
 		if best.is_empty() or best.tier > d.rank + 1: continue
 		g.vault.erase(best)
@@ -234,7 +234,7 @@ static func outfit(g: Dictionary, aim := "") -> int:
 			for it: Dictionary in d.bag.duplicate(): if it.slot == slot and not it.has("price") and not it.get("hidden", false) and better(d, it): wear(g, d, it)
 	if not aim: return 0
 	var n := 0
-	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in Arms.WORN and not it.get("unique", "") and not Essence.is_one(it))
+	var spare: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in Arms.WORN and not it.get("unique", "") and not it.has("kin") and not Essence.is_one(it))
 	while spare:
 		var most := 0.001
 		var who := {}
@@ -313,6 +313,7 @@ static func ask_odds(g: Dictionary, d: Dictionary, it: Dictionary) -> Dictionary
 	var why := [["It is mine", -25], ["Loyalty %d" % d.loyal, roundi(d.loyal * 0.9)], ["Its worth", -4 * it.tier * it.tier]]
 	if d.gear.get(it.slot, {}) == it: why.append(["They use it every day", -18])
 	if it.get("unique", ""): why.append(["There is only one", -20])
+	if it.has("kin"): why.append(["It has always been in the family", -45])
 	if Fabao.is_one(it) and it.fab.natal == d.id: why.append(["It is bound to their life", -60])
 	if d.traits.has("warm"): why.append(["Warm", 10])
 	if d.traits.has("proud"): why.append(["Proud", -10])
@@ -352,6 +353,7 @@ static func sell(g: Dictionary, it: Dictionary) -> void:
 	if not g.vault.has(it): return
 	g.vault.erase(it)
 	Market.earn(g, "Gear sold", sale(g, it))
+	Clan.sold(g, it)
 	if it.get("unique", ""):
 		var rich: String = g.sects.keys().reduce(func(a: String, b: String) -> String: return a if g.sects[a].wealth >= g.sects[b].wealth else b)
 		Relics.goes(g, it.unique, rich, "Sold to the %s by the master of %s" % [Sects.ALL[rich].name, g.sect])

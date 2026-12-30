@@ -302,6 +302,7 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 		if not Heir.succeed(g, "fell" if died else "aside"): g.lost = true
 		return
 	Kin.gone(g, d, died)
+	Clan.gone(g, d, died)
 	Cast.gone(g, d, died)
 	Lineage.gone(g, d, died)
 	g.disciples.erase(d)

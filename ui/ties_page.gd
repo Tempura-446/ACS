@@ -46,6 +46,7 @@ func show(d: Dictionary) -> void:
 	h.body.add_child(web)
 	Kin.daily(g)
 	if Kin.tree(g, d.id).reduce(func(n: int, r: Array) -> int: return n + r.size(), 0) > 1: h.body.add_child(h.btn("Family tree", func() -> void: tree(d.id)))
+	h.clans.part(d)
 	h.lines.part(d)
 	h.life.part(d)
 	h.body.add_child(h.section("You"))
