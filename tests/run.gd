@@ -15314,8 +15314,9 @@ func test_index_opens_one_at_a_time() -> void:
 	g.time += Index.APART * Data.HOUR
 	Index.hourly(g)
 	eq(g.index.fresh.filter(func(k: String) -> bool: return k not in Index.PRESSING).size(), 2, "half a day later it is there")
-	Index.looked(g, g.index.fresh[0])
-	eq(g.index.fresh.size() + 1, g.index.known.size() - Index.FIRST.size(), "what has been looked at is no longer new")
+	var was: String = g.index.fresh[0]
+	Index.looked(g, was)
+	ok(not was in g.index.fresh and was in g.index.known, "what has been looked at is no longer new")
 
 func test_index_finds_things() -> void:
 	var g := staffed(68, 8)
@@ -15353,6 +15354,7 @@ func test_desk_in_chinese() -> void:
 	var said := []
 	for k: String in Index.LIST: said += [Index.LIST[k][0], Index.LIST[k][2]]
 	said += Index.GROUPS.values()
+	for id: String in Index.STRIP: said += Index.STRIP[id].values()
 	for k: String in Tray.KINDS: said += Tray.KINDS[k] + ["%s, and only you can answer" % Tray.KINDS[k][0]]
 	for k: String in Tray.WHY: said.append(Tray.WHY[k] % Lives.short(g.disciples[0]))
 	for k: String in Deeds.LIST:
@@ -17701,3 +17703,69 @@ func test_the_dao_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\\n", " / "), "  =>  ", zh.replace("\\n", " / "))
 		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- a lighter hand ---
+
+func test_pages_stand_together() -> void:
+	var said := {}
+	for id: String in Index.STRIP:
+		ok(Index.GROUPS.has(id), "a strip has a heading: " + id)
+		ok(Index.STRIP[id].size() <= 7, "and is not too long: " + id)
+		for k: String in Index.STRIP[id]:
+			ok(Index.LIST.has(k) and Index.LIST[k][1] == id and not said.has(k), "every page stands in one strip: " + k)
+			said[k] = true
+	eq(said.size(), Index.LIST.size(), "and none is left out")
+	ok(Index.GROUPS.size() <= 13, "a dozen headings are enough")
+	var g := game(71)
+	g.goal = 5
+	Index.turn_up(g, "plan")
+	Index.looked(g, "plan")
+	g.index.next = g.time + 99999
+	Index.hourly(g)
+	ok(Index.known(g, "roads") and not "roads" in g.index.fresh, "what belongs to a page one knows joins it without a word")
+	ok(Index.unseen(g, "roads") and not Index.unseen(g, "plan"), "though the strip shows what is new")
+	eq(Index.door(g, "plan"), "plan", "a heading opens where one was last")
+	Index.looked(g, "stores")
+	g.time += 5
+	Index.looked(g, "roads")
+	eq(Index.door(g, "plan"), "roads", "and remembers it")
+	eq(Index.door(g, "beast"), "", "and an empty one leads nowhere")
+
+func test_somebody_steps_in() -> void:
+	var g := staffed(72, 14)
+	g.goal = 5
+	g.standing.aide = -1
+	for d: Dictionary in g.disciples: d.stage = maxi(d.stage, 1)
+	Steward._aided(g)
+	ok(Steward.aide(g).is_empty(), "nobody steps in where letters are not kept")
+	g.tray.on = true
+	var few: Array = g.disciples.slice(6)
+	var all: Array = g.disciples
+	g.disciples = all.slice(0, 6)
+	Steward._aided(g)
+	ok(Steward.aide(g).is_empty(), "with a few people the master does it")
+	g.disciples = all
+	var d: Dictionary = few[0]
+	d.law = ""
+	d.qi = 60.0
+	Steward._aided(g)
+	var by := Steward.aide(g)
+	ok(not by.is_empty() and not Myself.is_me(by), "with many somebody begins to sort the letters")
+	ok(d.law != "", "and small matters are settled")
+	ok(Steward.did(g).size() > 0, "and written down")
+	by.downed = true
+	Steward._aided(g)
+	eq(g.standing.aide, by.id, "nobody takes the place of somebody who is only ill")
+	by.downed = false
+	Steward.alone(g)
+	Steward._aided(g)
+	ok(Steward.aide(g).is_empty(), "the master can say no, and is not asked again")
+	Steward.set_aide(g, by.id)
+	g.disciples.erase(by)
+	Steward._aided(g)
+	ok(not Steward.aide(g).is_empty(), "whoever leaves is followed by somebody else")
+	var h: Dictionary = Person.folk(g)[0]
+	h.rank = Data.RANKS.size() - 2
+	if Lives.may_rise(g, h):
+		Steward._aided(g)
+		eq(h.rank, Data.RANKS.size() - 2, "only the master makes an elder")

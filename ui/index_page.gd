@@ -7,7 +7,6 @@ var h: Hud
 var g: Dictionary:
 	get: return h.g
 var _said := ""
-var group := ""  ## the heading that lies open, or "" for all
 
 func open(k: String) -> void:
 	match k:
@@ -85,6 +84,47 @@ func open(k: String) -> void:
 		"updates": h.updates.show()
 	Index.looked(g, k)
 
+## What stands under a heading, in a line.
+func names(id: String) -> String:
+	return ("、" if Zh.on else ", ").join(Index.under(g, id).map(func(k: String) -> String: return Zh.of(Index.STRIP[id][k])))
+
+## Opens a heading at whatever is most worth seeing there.
+func enter(id: String) -> void:
+	var k := Index.door(g, id)
+	if k: open(k)
+
+## The other pages about the same thing, in one line that can be pushed sideways. null when there are none.
+func strip(kind: String) -> Control:
+	if not Index.LIST.has(kind) or Index.LIST[kind][1] == "bar": return null
+	var id: String = Index.LIST[kind][1]
+	var all: Array = Index.under(g, id).filter(func(k: String) -> bool: return k == kind or k != "campaign" or not Campaign.now(g).is_empty())
+	if all.size() < 2: return null
+	var line := h.row([], 0)
+	var here: Button = null
+	for k: String in all:
+		var b := h.chip(Index.STRIP[id][k], k == kind, func() -> void: if k != kind: open(k))
+		b.add_theme_font_size_override("font_size", 16)
+		b.mouse_filter = Control.MOUSE_FILTER_PASS
+		# Words on a line, not pills: the tabs of the page itself stand right below.
+		var under := StyleBoxFlat.new()
+		under.bg_color = Color.TRANSPARENT
+		under.border_color = Look.GOLD if k == kind else Color(Look.MUTED, 0.25)
+		under.border_width_bottom = 3 if k == kind else 1
+		under.content_margin_left = 10
+		under.content_margin_right = 10
+		for t: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(t, under)
+		b.add_theme_color_override("font_color", Look.GOLD if k == kind or Index.unseen(g, k) else Look.MUTED)
+		if k == kind: here = b
+		line.add_child(b)
+	var box := ScrollContainer.new()
+	box.name = "Strip"
+	box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	box.scroll_deadzone = 12
+	box.add_child(line)
+	box.ready.connect(func() -> void: (func() -> void: if is_instance_valid(here): box.ensure_control_visible(here)).call_deferred())
+	return box
+
 func into(v: VBoxContainer) -> void:
 	var line := LineEdit.new()
 	line.placeholder_text = "Look for a page, a person or a building"
@@ -122,15 +162,13 @@ func _all(list: VBoxContainer) -> void:
 	if near:
 		list.add_child(h.section("Close at hand"))
 		list.add_child(shortcuts())
-	for k: String in g.index.fresh.duplicate(): list.add_child(_row(k))
 	for id: String in Index.GROUPS:
-		var all: Array = Index.under(g, id).filter(func(k: String) -> bool: return k not in g.index.fresh)
-		if all.is_empty(): continue
-		var open_: bool = group == id
-		list.add_child(h._card(h.row([h.col([h.lab(Index.GROUPS[id], 19, Look.GOLD, true), h.lab(", ".join(all.map(func(k: String) -> String: return plain(k))), 16, Look.MUTED)], 0)], 8), func() -> void:
-			group = "" if group == id else id
-			h._rebuild(h._sheet_sig.call())))
-		if open_: for k: String in all: list.add_child(_row(k))
+		var all: Array = Index.under(g, id)
+		if id == "bar" or all.is_empty(): continue
+		var words := h.col([h.lab(Index.GROUPS[id], 19, Look.GOLD, true), h.lab(names(id), 16, Look.MUTED)], 0)
+		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var new_: bool = all.any(func(k: String) -> bool: return k in g.index.fresh)
+		list.add_child(h._card(h.row([words] + ([h.lab("New", 16, Look.GOLD, true, false)] if new_ else []), 8), enter.bind(id)))
 	if Index.waiting(g): list.add_child(h.lab("More will turn up soon.", 16, Look.MUTED))
 
 ## The name without its second name, for places with little room.

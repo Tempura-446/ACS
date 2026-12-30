@@ -893,7 +893,9 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header
 			place.hide()
 			nav.show()
 		else: draft.leave()
-	if not _suppress_push and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
+	# Going along the strip is not a step further in: Back still leads to where one came from.
+	var beside: bool = Index.LIST.has(kind) and Index.LIST.has(_sheet_kind) and Index.LIST[kind][1] == Index.LIST[_sheet_kind][1] and Index.LIST[kind][1] != "bar"
+	if not _suppress_push and not beside and sheet.visible and _current_opener.is_valid() and _sheet_kind != kind:
 		_history.append(_current_opener)
 		if _history.size() > 8: _history.pop_front()
 	_open_seq += 1
@@ -962,7 +964,8 @@ func _open_sheet(kind: String, name: String, sig: Callable, fn: Callable, header
 	head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_fit_title(head, name, 410.0 - 44.0 * (left_btns.size() + (2 if wide else 3)) - header_extra.size() * 44.0)
 	var header_row := row(left_btns + [head] + header_extra + [_ask] + ([] if wide else [grow]) + [x], 0)
-	sheet.add_child(col([header_row, pinned, scroll], 4))
+	var strip := index.strip(kind)
+	sheet.add_child(col([header_row] + ([strip] if strip else []) + [pinned, scroll], 4))
 	_sheet_sig = sig
 	_sheet_fn = fn
 	sheet.show()
@@ -1067,24 +1070,16 @@ func show_build() -> void:
 		pinned.add_child(cat_flow)
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
-			if StaturePage.open(g) and Index.known(g, "stature"): body.add_child(_card(col([lab("Forms of the sect 宗门五境", 19, Look.GOLD, true), lab("What we look like from the foot of the mountain, what the next form wants, and a picture to keep.", 16, Look.MUTED)], 2), stature.show))
-			if Layout.open(g) and Index.known(g, "plan"): body.add_child(_card(col([lab("The plan of the sect 宗门布局图", 19, Look.GOLD, true), lab("Lay the sect out round one long way: a gate, a square, wings that answer each other.", 16, Look.MUTED)], 2), plan.show))
-			if Draft.open(g) and Index.known(g, "draft"): body.add_child(_card(col([lab("The drawing 蓝图", 19, Look.GOLD, true), lab("Lay out ways, courts and buildings on paper first. It costs nothing, and the builders follow it in your order.", 16, Look.MUTED)], 2), draft.enter))
-			if g.goal > 0 and Index.known(g, "courts"): body.add_child(_card(col([lab("Courts 院落", 19, Look.GOLD, true), lab("Drag out a court, give it a purpose, and keep the noise outside.", 16, Look.MUTED)], 2), precinct.show))
-			if g.goal > 0: body.add_child(_card(col([lab("Gate and roads 山门与道路", 19, Look.GOLD, true), lab("Raise the mountain gate, lay the main way, and give every door a path.", 16, Look.MUTED)], 2), roads.show))
-			if QiPage.open(g) and Index.known(g, "qi"): body.add_child(_card(col([lab("Feng shui of the mountain 风水大局", 19, Look.GOLD, true), lab("See where the Qi rises, which doors it reaches, and what keeps it out.", 16, Look.MUTED)], 2), qi.show))
-			if CommonsPage.open(g) and Index.known(g, "commons"): body.add_child(_card(col([lab("Life on the mountain 人间烟火", 19, Look.GOLD, true), lab("Where people practise and sit, and what visitors say about us.", 16, Look.MUTED)], 2), commons.show))
-			if BastionPage.open(g) and Index.known(g, "bastion"): body.add_child(_card(col([lab("Defence 山门防务", 19, Look.GOLD, true), lab("A wall round the mountain, gates that hold, towers that see, and a last court.", 16, Look.MUTED)], 2), bastion.show))
+			for id: String in ["plan", "scene", "guard"]:
+				if Index.under(g, id): body.add_child(_card(col([lab(Index.GROUPS[id], 19, Look.GOLD, true), lab(index.names(id), 16, Look.MUTED)], 2), index.enter.bind(id)))
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
-			if Flags.open(g) and Index.known(g, "flags"): body.add_child(_card(row([BeastView.flag("fire"), col([lab("Formation flags", 19, Look.GOLD, true), lab("Three or more make a formation that fights for us.", 16, Look.MUTED)], 0)], 8), flags.show))
-			if Aegis.open(g) and Index.known(g, "aegis"): body.add_child(_card(col([lab("The mountain guarding formation", 19, Look.GOLD, true), lab("One light over the whole sect. Raiders have to break it before they come in.", 16, Look.MUTED)], 2), aegis.show))
 			return
 		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
 		if _build_cat == "All":
 			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
 			# What has just turned up for the land stands here until somebody has looked at it. The rest is a page away.
-			for k: String in g.index.fresh: if Index.LIST[k][1] == "land": quick.append(btn(IndexPage.plain(k), index.open.bind(k), true))
+			for k: String in g.index.fresh: if Index.LIST[k][1] in ["plan", "scene"]: quick.append(btn(IndexPage.plain(k), index.open.bind(k), true))
 			quick.append(btn("Everything for the land", func() -> void: _to_grounds()))
 			for qb: Button in quick: qb.add_theme_font_size_override("font_size", 15)
 			body.add_child(flow(quick))
@@ -1148,11 +1143,11 @@ func _ignore(n: Node) -> void:
 func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
-	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.asks(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
+	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.left(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
 		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("%s. Your name in the world, your heart, and the gate." % Cultivation.title(Myself.of(g)) if Myself.of(g) else "Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
 		cast.strip()
 		var asks := {}
-		for a: Dictionary in Steward.asks(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
+		for a: Dictionary in Steward.left(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
 		if g.disciples.size() > 1:
 			var call: String = g.standing.call.get("kind", "")
 			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))

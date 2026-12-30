@@ -21,7 +21,7 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 	if g.is_empty(): return out
 	var people_keys := {}
 	var world_keys := {}
-	for a: Dictionary in Steward.asks(g):
+	for a: Dictionary in Steward.left(g):
 		var to: int = int(a.get("to", -99))
 		if to >= 0:
 			people_keys["d%d" % to] = true

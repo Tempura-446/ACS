@@ -29,9 +29,9 @@ func toggle() -> void:
 func _key() -> String:
 	var all := [tab, g.standing, g.karma, g.tray.list.size(), g.tray.stop, g.tray.help, g.tray.trust]
 	match tab:
-		"Today": all += [Steward.asks(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
+		"Today": all += [Steward.left(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
 		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
-		"Pages": all = [tab, g.index.pins, g.index.fresh, h.index.group]
+		"Pages": all = [tab, g.index.pins, g.index.fresh, g.index.known.size()]
 		"Chronicle": all = [tab, g.log_n, h._log_important]
 	return str(all)
 
@@ -94,15 +94,22 @@ func _today() -> void:
 	if g.index.pins: h.body.add_child(h.index.shortcuts())
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
-	var list := Steward.asks(g)
+	var list := Steward.left(g)
 	if list.is_empty(): h.body.add_child(h.lab("Nothing. The mountain can look after itself today.", 17, Look.MUTED))
-	var easy := Steward.simple(g).size()
+	var easy := Steward.simple(g, list).size()
 	if easy > 1 and Steward.aide(g).is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
 		if Steward.settle_simple(g): h.main.sfx.play("good")
 		h.main.save(), true))
 	for a: Dictionary in list:
 		if a.to == -7: continue
+		if a.acts.is_empty():
+			# Nothing to decide from here: the line itself leads there.
+			var of := Person.find(g, a.to) if a.to >= 0 else {}
+			var line := h.lab(a.text, 18, Look.TEXT, true)
+			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.body.add_child(h._card(h.row([Portrait.make(of, 44), line], 10) if of else line, func() -> void: h.follow(a.text, a.to)))
+			continue
 		var buttons := []
 		for x: Array in a.acts:
 			buttons.append(h.btn(x[0], func() -> void:
@@ -243,7 +250,7 @@ func _orders() -> void:
 	var who := Person.find(g, g.standing.aide) if g.standing.aide >= 0 else {}
 	if who:
 		h.body.add_child(h.row([Portrait.make(who, 48), h.col([h.lab(who.name, 18, Look.TEXT, true), h.lab("Answers the small things" if Steward.aide(g) else "Away or hurt, so the desk waits for you", 16, Look.MUTED)], 0)], 10))
-		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: g.standing.aide = -1)]))
+		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: Steward.alone(g))]))
 	elif Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	else: h.body.add_child(h.lab("Nobody here has begun to cultivate yet.", 16, Look.MUTED))
 	_may_stop()

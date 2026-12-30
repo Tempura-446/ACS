@@ -660,6 +660,14 @@ func test_desk_and_every_page_from_it() -> void:
 	hud.desk.show("Pages")
 	hud.index.open("stores")
 	ok(hud.back() and hud._sheet_kind == "desk" and hud.desk.tab == "Pages", "Back from a page leads to the overview")
+	for k: String in Index.LIST: Index.turn_up(g, k)
+	hud.close_sheet()
+	hud.desk.show("Pages")
+	hud.index.enter("guard")
+	ok(hud.sheet.find_child("Strip", true, false) != null, "a page shows the others about the same thing")
+	hud.index.open("charts")
+	hud.index.open("flags")
+	ok(hud.back() and hud._sheet_kind == "desk", "and going along them is not a step further in")
 	for k: String in Index.LIST:
 		# These take over the whole screen, or need the way there first.
 		if k in ["draft", "updates", "roam"]: continue
