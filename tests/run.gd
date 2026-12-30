@@ -17769,3 +17769,119 @@ func test_somebody_steps_in() -> void:
 	if Lives.may_rise(g, h):
 		Steward._aided(g)
 		eq(h.rank, Data.RANKS.size() - 2, "only the master makes an elder")
+
+# --- the first days ---
+
+func opened(k: int) -> Dictionary:
+	var g := Sim.new_game(k, "Cloudroot")
+	Karma.begin(g)
+	Tray.begin(g)
+	First.begin(g)
+	return g
+
+## Lives through the first days with the answers `how` (scene: option). Returns the scenes that came.
+func lived(g: Dictionary, how: Dictionary, days := 4.5) -> Array:
+	var came := []
+	while g.time < days * Data.DAY:
+		if g.event:
+			if g.event.id == "first":
+				came.append(g.event.m)
+				var v := First.view(g)
+				ok(not v.text.contains("{") and v.options.size() >= 2, "a scene can be read: " + g.event.m)
+				Events.choose(g, how.get(g.event.m, 0))
+			g.event = {}
+		Sim.step(g)
+	return came
+
+func test_first_days_are_told() -> void:
+	var g := opened(341)
+	eq(g.first.who.size(), 3, "three founders")
+	ok(g.first.who.values().all(func(id: int) -> bool: return not Myself.is_me(Person.any(g, id))), "and the master is none of them")
+	ok(First.who(g, "c").roots.values().max() >= 84, "one of them is gifted")
+	var a := First.who(g, "a")
+	ok(float(a.bonds.values().min()) < 0, "and two of them do not get on")
+	var raid: int = g.next_raid
+	var n: int = g.disciples.size()
+	eq(lived(g, {"night": 1}), ["gate", "words", "stranger", "night", "stone", "wakes"], "six scenes, one after another")
+	eq(First.scene(g), "name", "and one that comes much later")
+	eq(g.disciples.size(), n + 1, "whoever was carried in stays")
+	eq(g.raids, 0, "the dogs are no attack on the sect")
+	eq(g.next_raid, raid, "and the first real one comes when it would have come")
+
+func test_first_days_the_other_way() -> void:
+	for k in 4:
+		var g := opened(350 + k)
+		eq(lived(g, {"stranger": 2, "night": 0, "alone": k % 2, "stone": 1, "token": k % 3}), ["gate", "words", "stranger", "alone", "stone", "token"], "whoever is turned away sends word")
+		eq(g.fallen.size(), 0, "nobody dies of it")
+		ok(g.enemies.is_empty(), "and the dogs are gone")
+	var g := opened(355)
+	var came := lived(g, {"night": 2})
+	ok("token" in came and not "wakes" in came, "whoever was sold does not wake up here")
+	ok(g.virtue < 0, "and it is written down")
+	eq(g.first.stranger.key in FirstLore.STRANGERS, true, "though we never learn who it was")
+
+func test_first_days_differ() -> void:
+	var seen := {}
+	for k in 12:
+		var g := opened(360 + k)
+		seen[str(g.first.past.values()) + g.first.stranger.key] = true
+		for p: String in ["a", "b", "c"]: eq(Cast.of(g, First.who(g, p)).k, g.first.past[p], "their past is the one they carry on with")
+	ok(seen.size() >= 8, "hardly two beginnings are alike (%d)" % seen.size())
+	var old := game(372)
+	ok(not First.on(old), "older games know nothing of it")
+	First.step(old)
+	ok(old.event.is_empty(), "and are left alone")
+	var g := opened(373)
+	g.disciples.erase(First.who(g, "b"))
+	g.time = 8 * Data.HOUR
+	First.step(g)
+	ok(not First.on(g), "it does not go on without one of them")
+
+func test_first_days_through_a_save() -> void:
+	var g := opened(374)
+	g.time = 7 * Data.HOUR
+	First.step(g)
+	eq(g.event.get("m", ""), "gate", "the first scene")
+	SaveGame.store(g, "user://first.save")
+	var back := SaveGame.load_game("user://first.save")
+	Sim.upgrade(back)
+	eq(First.view(back), First.view(g), "reads the same after a save")
+	Events.choose(back, 0)
+	ok(First.has(back, "slip"), "and goes on")
+	eq(First.odds(back, "stone", FirstLore.SCENES.stone.opts[0]), 95, "what was found helps later")
+
+func test_the_name_comes_back() -> void:
+	for i in 3:
+		var g := opened(376 + i)
+		eq(lived(g, {"night": 1}).size(), 6, "the first days pass")
+		# What happens in between is told elsewhere: the clock goes on to the day before.
+		g.next_raid += 20 * Data.DAY
+		g.next_event += 20 * Data.DAY
+		g.karma.next += 20 * Data.DAY
+		g.time = 12 * Data.DAY
+		eq(lived(g, {"name": i}, 13.5), ["name"], "the other half turns up, last of all")
+		ok(not First.on(g), "and then it is over")
+		ok(g.first.fight.is_empty(), "and what was put aside for the dogs is back in its place")
+
+func test_first_days_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for k in 9:
+		var g := opened(380 + k)
+		for part: String in ["a", "b", "c"]:
+			g.first.past[part] = FirstLore.FOUNDERS[part].keys()[k % 3]
+		g.first.stranger.key = FirstLore.STRANGERS.keys()[k % 3]
+		for m: String in FirstLore.SCENES:
+			g.event = {"id": "first", "m": m}
+			var v := First.view(g)
+			for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+			for o: Array in FirstLore.SCENES[m].opts:
+				said[First._fill(g, o[2])] = true
+				if o.size() > 3: said[First._fill(g, o[5])] = true
+	for t: String in ["Grey dogs come through the broken gate.", "A grey dog comes through the broken gate.", "The first days on the mountain", "It was in my hand", "I held the shadow of a sword", "They carried me in, and did not ask", "They took me in", "The master took my side", "The master took the other side", "The master asked me first"]: said[t] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

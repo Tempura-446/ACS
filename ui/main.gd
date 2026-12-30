@@ -144,6 +144,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	Heaven.begin(made, how)
 	Karma.begin(made)
 	Tray.begin(made)
+	First.begin(made)
 	_open(made)
 	resume()
 	save()

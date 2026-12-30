@@ -309,6 +309,7 @@ static func _step(g: Dictionary) -> void:
 	elif g.get("due", -1) >= 0: _dues(g, 999)
 	if int(g.time) % Data.HOUR == 0:
 		if not many: Climate.hourly(g)
+		First.step(g)
 		Court.hourly(g)
 		if not many: Person.mingle(g)
 		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
