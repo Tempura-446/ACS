@@ -63,6 +63,7 @@ var mart := MartPage.new()
 var trade := TradePage.new()
 var wares := WaresPage.new()
 var bank := BankPage.new()
+var dao := DaoPage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
@@ -263,7 +264,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1333,6 +1334,7 @@ func _tab_qi(d: Dictionary) -> void:
 			body.add_child(lab("These soften every strike:", 16, Look.MUTED))
 			body.add_child(reasons(why, true))
 		if g.pills.thunder > 0: body.add_child(chip("Using a Thunder-ward pill" if _use_pill else "Use a Thunder-ward pill", _use_pill, func() -> void: _use_pill = not _use_pill))
+		if Reckon.open(g): dao.offer(body, func() -> void: _rebuild(""))
 		body.add_child(lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
 		var b := btn("Face the tribulation", func() -> void:
 			Trib.start(g, d, _use_pill)
@@ -1510,7 +1512,9 @@ func open_room(id: int) -> void:
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
-		if r.done and r.type == "workshop": wares.part(r, body)
+		if r.done and r.type == "workshop":
+			wares.part(r, body)
+			dao.part(r, body)
 		if r.done and r.type == "bank": body.add_child(btn("Stones and oaths 灵石庄", func() -> void: bank.show("Notes")))
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
@@ -2489,11 +2493,12 @@ func _show_trib() -> void:
 		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)] + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
 	for s: String in Trib.STANCES:
 		var x := Trib.expected(t, s)
-		var can: bool = s != "guard" or t.qi >= 20
+		var can: bool = (s != "guard" or t.qi >= 20) and (s != "burn" or Reckon.can_burn(g, t))
 		var note := "%d to %d damage" % x
 		var deadly: bool = x[1] >= t.hp
 		if deadly: note += ", could be fatal"
-		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)]), lab(Trib.STANCES[s][1] if can else "Not enough Qi left", 16, Look.MUTED)], 0), func() -> void:
+		if s == "burn": note += ". Costs %d" % Reckon.burn_cost(t)
+		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)]), lab(Trib.STANCES[s][1] if can else "Not enough Qi left" if s == "guard" else "Not enough spirit stones", 16, Look.MUTED)], 0), func() -> void:
 			if not can: return
 			Trib.strike(g, s)
 			main.save()

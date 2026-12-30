@@ -625,7 +625,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if slow or Rng.chance(g, (pill_chance(d, pill) + (12 if Four.has(g, "bird") else 0) + int(Wardens.gift(g, "pills"))) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
 		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
-		Furnace.store(g, pill, 2 if two else 1, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2))
+		Furnace.store(g, pill, 2 if two else 1, Ling.bottled(g, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2)))
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
 		Sim.say(g, "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)

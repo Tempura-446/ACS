@@ -166,7 +166,9 @@ static func aim(g: Dictionary, d: Dictionary, r: Dictionary, k: String) -> float
 
 ## Chances in percent for the five qualities.
 static func odds(g: Dictionary, d: Dictionary, r: Dictionary, k: String) -> Array:
-	var v := aim(g, d, r, k)
+	return spread(aim(g, d, r, k))
+
+static func spread(v: float) -> Array:
 	var out := []
 	var sum := 0.0
 	for q in 5:
@@ -190,7 +192,7 @@ static func work(g: Dictionary, d: Dictionary, r: Dictionary, t: Dictionary) -> 
 	if t.left <= 0: _ours(g, func() -> void: finish(g, d, r, k))
 
 static func finish(g: Dictionary, d: Dictionary, r: Dictionary, k: String) -> void:
-	if problem(g, r): return
+	if Ling.made(g, d, r, k) or problem(g, r): return
 	var def: Dictionary = WareLore.LIST[k]
 	Sim.pay(g, def["in"])
 	var o := odds(g, d, r, k)

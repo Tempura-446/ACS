@@ -59,6 +59,7 @@ static func _there(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		if s: out.append(["Hall feng shui", s])
 		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
 		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
+		if Reckon.vault_qi(g, room): out.append(["The vault breathes close by", Reckon.vault_qi(g, room)])
 		if law:
 			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
 			if h: out.append(["Hall element and law", h])
@@ -74,6 +75,7 @@ static func _own_last(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	if Fate.sum(g, "qi"): out.append(["Our fate", int(Fate.sum(g, "qi"))])
 	if Heaven.qi(g): out.append(["The will of heaven", Heaven.qi(g)])
+	out.append_array(Reckon.qi(d))
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])
@@ -211,6 +213,8 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	if Souls.ward(g): why.append(["The ancestors stand behind them", Souls.ward(g)])
 	if Fate.sum(g, "break"): why.append(["Our fate", int(Fate.sum(g, "break"))])
 	if d.partner >= 0: why.append(["Someone keeps watch at the door", 3])
+	why.append_array(Reckon.weighed(g, d))
+	if Reckon.incense(g): why.append(["Soul calming incense", Reckon.incense(g)])
 	why.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
 	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
 	var t := 0
@@ -227,6 +231,7 @@ static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
 	var c: int = odds(g, d, use_pill).chance
 	if use_pill:
 		Furnace.swallow(g, d, "foundation")
+	Ling.spend(g, "incense")
 	d.task = {}
 	if Rng.chance(g, c / 100.0):
 		d.insight *= 0.5

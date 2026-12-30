@@ -476,7 +476,11 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 | 2.9 | roads of silver 商路 | Every town has its own stores, makes some things, lacks others, and sets its own price. Our own carts, with a driver, guards, a route, tolls and robbers. The great houses run carts too, and one can see them on the map. What we know of a price is as old as the last person who came from there |
 | 3.0 | a hundred crafts 百工 | Things people make: tea, wine, silk, paper, incense, tools, porcelain. Workshops with masters and apprentices, quality, and our own seal, which is worth something once it is known. Everybody in the sect and in the towns wants some of these things, by purse and by taste |
 | 3.1 | stones and oaths 灵石庄 | Spirit notes with our qi in them, loans against heart oaths, shares in the spirit veins of the great houses, escort talismans, a price war, a hoard, and the ebb of the spirit tide, when it all comes due |
-| 3.2 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
+| 3.2 | wealth into the Dao 以财入道 | Spirit goods, heart oaths that come due, stones burnt for heaven, red dust, and trade as a Way |
+| 3.3 | a lighter hand | Fewer screens, fewer taps, and only what a sect needs |
+| 3.4 | the first fifteen minutes | Three founders, a broken gate, a stranger at dusk |
+| 3.5 | moments that matter | Slow time, drama on the mountain, real crises |
+| 3.6 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
 
 ### 2.8, a living market 坊市, built by Claude
 
@@ -498,6 +502,20 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - Caravans carry wares in `t.wares`, by "craft:quality". The street sells them through its shops.
 - `ui/wares_page.gd` is the page, `ui/craft_art.gd` the plain inside of a workshop.
 - **For Gemini**: `ui/craft_art.gd` is yours now: the inside of a workshop for each of the seven crafts (`CraftArt.inside`), perhaps richer with the grade of the hall; a movement for each craft at the bench (task `make`, today borrowed in `ui/work_art.gd` from other work); pictures for the seven wares in five qualities; seals; pictures for the ten moments and the fair (`WareLore.MOMENTS`); sounds for a loom, a potter's wheel and a small hammer.
+
+### 3.2, wealth into the Dao 以财入道, built by Claude
+
+- `sim/ling.gd`: spirit goods 灵品, made in a workshop whose `ling` switch is on, used up by breakthroughs, tribulations, the furnace, the forge and the talisman table, or handed round once a day. `sim/reckon.gd`: what heaven weighs (`Reckon.weighed`), heart oaths that come due, stones burnt in a tribulation, the breath of the vault, beasts and Qi storms on the road, red dust and the Way of trade. Words and numbers in `sim/dao_lore.gd`, everything saved in `g.dao`.
+- There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
+- **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
+
+### The three releases after it: no new systems
+
+Two reviews said the same thing: there is enough here, and it needs editing. So nothing new is built until these are done.
+
+- **3.3, a lighter hand**: fewer screens and fewer taps. Pages that overlap are merged, chores run by themselves, and a new sect sees only what it needs.
+- **3.4, the first fifteen minutes**: three founders who clash, a broken gate, somebody wounded at dusk, and one early wonder.
+- **3.5, moments that matter**: time slows before a great power, breakthroughs and trials happen on the mountain and not on a card, and a few real crises in every game. The difficulty is measured first.
 
 ### 3.1, stones and oaths 灵石庄, built by Claude
 

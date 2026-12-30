@@ -249,7 +249,7 @@ static func lots(t: Dictionary) -> int:
 
 static func tongue(party: Array) -> float:
 	var v := 0.0
-	for d: Dictionary in party: v = maxf(v, 0.05 * Halls.grade(d, "road") + (0.06 if d.hall == "road" else 0.0) + Mind.temper(d).social * 0.06 + 0.005 * Stats.edge(d, "grace") + 0.005 * d.skills.talk)
+	for d: Dictionary in party: v = maxf(v, 0.05 * Halls.grade(d, "road") + (0.06 if d.hall == "road" else 0.0) + Mind.temper(d).social * 0.06 + 0.005 * Stats.edge(d, "grace") + 0.005 * d.skills.talk + Reckon.tongue(d))
 	return minf(0.3, v)
 
 ## What the best place further on would pay for one more lot, when so many are on the cart already. They go by what they
@@ -378,6 +378,9 @@ static func fight_odds(g: Dictionary, party: Array, s: Dictionary) -> int:
 
 static func _robbers(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	if not Rng.chance(g, risk(g, t, s)): return
+	match Reckon.peril(g):
+		"beast": return Reckon.beasts(g, t, s)
+		"storm": return Reckon.storm(g, t, s)
 	if Rng.chance(g, fight_odds(g, t.party, s) / 100.0):
 		for d: Dictionary in t.party:
 			d.hp = maxf(5, d.hp * 0.85)
