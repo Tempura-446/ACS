@@ -16,7 +16,7 @@ const GRADES := [
 const HEARD := [0.0, 0.4, 0.6, 0.75, 0.88, 0.95]  ## how many strangers come because of the name
 const NEED := ["There was one mouth too many at home", "Two other gates had already turned them away", "The river took the house, and they followed the road", "Their old master died, and left them a broom", "They were tired of being hungry in the same place"]
 ## What each reason is worth on the first day: loyalty, and the bond with whoever they came for.
-const WORTH := {"name": [0, 0], "need": [6, 0], "saved": [20, 45], "kin": [15, 35], "family": [10, 55], "scout": [4, 30], "met": [2, 0], "cell": [0, 0], "peer": [0, 0], "tale": [0, 0], "freed": [25, 30]}
+const WORTH := {"name": [0, 0], "need": [6, 0], "saved": [20, 45], "kin": [15, 35], "family": [10, 55], "scout": [4, 30], "met": [2, 0], "cell": [0, 0], "peer": [0, 0], "tale": [0, 0], "freed": [25, 30], "hearth": [22, 0]}
 const REST := 8  ## days before the same place is worth another look
 const WAIT := 6  ## days somebody with a reason waits for a bed
 const TALENTS := ["talent_mother", "talent_price", "talent_duel", "talent_refused", "talent_name", "talent_healer"]
@@ -56,6 +56,7 @@ static func why(d: Dictionary) -> String:
 		"saved": return "%s saved their life at %s" % [c.name, c.place] if c.place else "%s saved their life" % c.name
 		"kin": return "%s saved their family at %s" % [c.name, c.place] if c.place else "%s saved their family" % c.name
 		"family": return "They are family of %s" % c.name
+		"hearth": return "Their family at %s has known us for years" % c.place
 		"scout": return "%s went to find them" % c.name
 		"met": return "They met our people before they saw our gate"
 		"cell": return "They came as a prisoner, and stayed of their own will"

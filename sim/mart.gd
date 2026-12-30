@@ -92,6 +92,8 @@ static func why(g: Dictionary) -> Array:
 	if kinds.has("inn"): out.append(["Travellers who stay the night", MartLore.TRADES.inn.crowd])
 	var calm := roundi((m.order - 50) * 0.16)
 	if calm: out.append(["It is quiet and safe" if calm > 0 else "Purses disappear here", calm])
+	var towns := Hearth.custom(g)
+	if towns: out.append(["The towns round us do well" if towns > 0 else "The towns round us are poor", towns])
 	if g.wars: out.append(["War on the roads", -4])
 	if g.enemies or g.raid_warned: out.append(["There is fighting at the gate", -12])
 	return out
@@ -175,11 +177,13 @@ static func admit(g: Dictionary, a: Dictionary) -> bool:
 	_put(g, a)
 	if a.gift: Market.earn(g, "Gifts", a.gift)
 	if MartLore.HOUSES.has(a.owner): house(g, a.owner, 6)
+	Hearth.admitted(g, a)
 	return true
 
 static func refuse(g: Dictionary, a: Dictionary) -> void:
 	g.mart.asks.erase(a)
 	if MartLore.HOUSES.has(a.owner): house(g, a.owner, -4)
+	Hearth.refused(g, a)
 	if a.owner == "ours":
 		var d := Person.any(g, a.who)
 		if d: Lives.loyalty(g, d, -4, "I was not allowed to open a shop")
@@ -550,12 +554,17 @@ static func _comes(g: Dictionary) -> void:
 	var m: Dictionary = g.mart
 	if m.folk.size() >= 4 + grade(g) * 2 or m.shops.is_empty(): return
 	var s: Dictionary = Rng.pick(g, m.shops)
+	var o := Hearth.comer(g)
+	if o and Hearth.aims(g, o): s = Hearth.aims(g, o)
 	if s.pos.x < 0: return
 	m.n += 1
 	var from: Vector2 = Vector2(Roads.root(g)) if Roads.of(g).get("gate", {}) else Guests.edge(g)
 	var way := World.path(g, from, door(g, s))
 	if way.is_empty(): return
-	m.folk.append({"id": m.n, "person": Guests.stranger(g), "title": "", "pos": from, "path": way, "stage": "shop", "wait": Rng.i(g, 14, 34), "from": from, "more": Rng.i(g, 0, 2)})
+	m.folk.append({"id": m.n, "person": Hearth.shows(o) if o else Guests.stranger(g), "title": "", "pos": from, "path": way, "stage": "shop", "wait": Rng.i(g, 14, 34), "from": from, "more": Rng.i(g, 0, 2)})
+	if o:
+		o.last = g.time
+		m.folk[-1].home = o.id
 
 static func step(g: Dictionary) -> void:
 	if not g.has("mart") or g.mart.folk.is_empty(): return
@@ -567,6 +576,13 @@ static func step(g: Dictionary) -> void:
 			u.pos = u.pos.move_toward(Vector2(u.path[0]), 0.2 * World.pace(g, u.pos))
 			if u.pos.distance_to(Vector2(u.path[0])) < 0.01: u.path.pop_front()
 			continue
+		if u.has("home") and not u.has("said"):
+			u.said = ""
+			var o := Hearth.home(g, u.home)
+			if o:
+				Hearth.arrived(g, o)
+				_ours(g, func() -> void: u.said = Hearth.says(g, o))
+				Hearth.meets(g, o)
 		if u.stage == "out": g.mart.folk.erase(u)
 		elif u.wait > 0: u.wait -= 1
 		elif u.get("more", 0) > 0:

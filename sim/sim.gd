@@ -28,7 +28,7 @@ static func _elsewhere(g: Dictionary) -> Array:
 	for x: Dictionary in g.exiles + g.sky + g.me.hearts + g.get("cell", []): out.append(x.get("person", {}))
 	for h: Dictionary in g.get("hermits", []): out.append(h.person)
 	for f: Dictionary in g.get("upper", {}).get("folk", []): out.append(f.person)
-	out.append_array(Town.people_of(g) + Mart.people_of(g) + Outer.people_of(g))
+	out.append_array(Town.people_of(g) + Mart.people_of(g) + Hearth.people_of(g) + Outer.people_of(g))
 	return (out + g.gate.get("people", [])).filter(func(d: Dictionary) -> bool: return d.has("skills"))
 
 ## Gives a sect saved by an older version whatever has been added since.
@@ -239,6 +239,7 @@ static func _goods_day(g: Dictionary) -> void:
 	Wares.daily(g)
 	Bank.daily(g)
 	Reckon.daily(g)
+	Hearth.daily(g)
 
 static func dailies() -> Array[Callable]:
 	if _daily.is_empty(): _daily = [Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Mart.daily, _goods_day, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Clan.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
@@ -312,6 +313,7 @@ static func _step(g: Dictionary) -> void:
 		if not many: Climate.hourly(g)
 		First.step(g)
 		Crisis.hourly(g)
+		Hearth.hourly(g)
 		Court.hourly(g)
 		if not many: Person.mingle(g)
 		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)

@@ -118,6 +118,7 @@ func _open(game: Dictionary) -> void:
 	_seen = [0, -1, 0]
 	Sects.wake(g)
 	if Karma.on(g): Crisis.begin(g, true)
+	Hearth.begin(g)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -151,6 +152,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	Tray.begin(made)
 	First.begin(made)
 	Crisis.begin(made)
+	Hearth.begin(made)
 	_open(made)
 	resume()
 	save()
@@ -520,6 +522,11 @@ func _tap(screen: Vector2) -> void:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
+	for u: Dictionary in Mart.folk(g):
+		if u.has("home") and valley.figs.has("k%d" % u.id) and (valley.figs["k%d" % u.id].position - Vector2(0, 28)).distance_to(c) < 26 and Hearth.home(g, u.home):
+			sfx.play("tap")
+			hud.hearth.open(u.home)
+			return
 	for p: Dictionary in g.cell:
 		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
 			sfx.play("tap")

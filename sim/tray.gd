@@ -44,6 +44,7 @@ static func kind(g: Dictionary) -> String:
 		"line": return "home"
 		"clan": return "matter" if Clan.heavy(e) else "home"
 		"trade", "ware": return "home"
+		"hearth": return "matter" if Hearth.heavy(e) else "home"
 		"bank": return "matter" if e.m == "queue" else "home"
 		"dao": return "matter" if e.m == "breaker" else "home"
 		"mart": return "" if e.k == "sale" else ("matter" if Mart.heavy(e) else "home")
@@ -99,6 +100,7 @@ static func _stands(g: Dictionary, x: Dictionary) -> bool:
 	if e.id == "line" and not ["a", "b"].all(func(k: String) -> bool: return not e.has(k) or not Lineage.line(g, e[k]).is_empty()): return false
 	if e.id == "clan" and Clan._over(g, e): return false
 	if e.id == "mart" and Mart._over(g, e): return false
+	if e.id == "hearth" and Hearth.over(g, e): return false
 	if e.id == "trade": return not Trade.over(g, e)
 	if e.id == "ware": return not Wares.over(g, e)
 	if e.id == "bank": return not Bank.over(g, e)

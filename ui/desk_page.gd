@@ -322,6 +322,7 @@ func _go(id: String, where: String) -> void:
 		"clans": h.clans.show()
 		"mart": h.mart.show()
 		"trade": h.trade.show()
+		"hearth": h.hearth.show()
 		"wares": h.wares.show()
 		"bank": h.bank.show()
 		"beasts": h.beasts.show()

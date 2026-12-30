@@ -58,7 +58,7 @@ static func rate(g: Dictionary, s: Dictionary, k: String) -> float:
 static func push(g: Dictionary, s: Dictionary, k: String, lots: float) -> void:
 	if not g.has("trade") or not Town.is_town(s) or not Market.GOODS.has(k): return
 	var t := of(g, s)
-	t.has[k] = clampf(t.has[k] + lots / size(s), 0.1, 3.0)
+	t.has[k] = clampf(t.has[k] + lots / (size(s) * Hearth.size(g, s)), 0.1, 3.0)
 
 ## Where the stores of a town are heading: down in a flood, a drought, or a war.
 static func aim(g: Dictionary, s: Dictionary, k: String) -> float:
@@ -542,7 +542,7 @@ static func _branch(g: Dictionary, s: Dictionary) -> void:
 			full += 1
 			push(g, s, k, -1.0)
 	# What people buy over the counter, day by day.
-	var takes: float = size(s) * 0.035 * b.tier * (1.0 + clampf(name_in(g, s), 0, 100) * 0.004)
+	var takes: float = size(s) * Hearth.size(g, s) * 0.035 * b.tier * (1.0 + clampf(name_in(g, s), 0, 100) * 0.004)
 	b.till += takes
 	b.made += takes
 	_name(g, s, 0.1)
