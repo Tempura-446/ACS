@@ -17885,3 +17885,129 @@ func test_first_days_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- crises ---
+
+## A sect of sixteen or so, in which any of the six could happen.
+func pressed(k: int) -> Dictionary:
+	var g := staffed(k, 16)
+	g.time = maxi(g.time, 22 * Data.DAY)
+	Karma.begin(g)
+	g.karma.next = g.time + 90 * Data.DAY
+	g.next_raid = g.time + 60 * Data.DAY
+	g.next_event = g.time + 60 * Data.DAY
+	for r: String in ["rice", "herbs", "meals", "spirit"]: g.stock[r] = 200
+	for d: Dictionary in g.disciples: d.stage = maxi(d.stage, 1)
+	g.disciples[3].stage = 4
+	Crisis.begin(g, true)
+	return g
+
+func crisis(g: Dictionary, k: String) -> void:
+	var a := Crisis.about(g, k)
+	ok(not a.is_empty(), "%s can happen" % k)
+	g.event = {"id": "crisis", "m": k, "who": a.get("who", -1), "sect": a.get("sect", ""), "n": a.get("n", 0)}
+
+func test_a_crisis_is_heard_coming() -> void:
+	var g := pressed(401)
+	g.time = g.time / Data.DAY * Data.DAY + 10 * Data.HOUR
+	var due: int = g.crisis.next
+	Crisis.hourly(g)
+	ok(g.crisis.now.is_empty(), "nothing yet")
+	g.time = due - Data.DAY - (due - Data.DAY) % Data.DAY + 10 * Data.HOUR
+	Crisis.hourly(g)
+	ok(not g.crisis.now.is_empty(), "somebody notices something")
+	ok(g.event.is_empty(), "a day before anything has to be decided")
+	eq(g.log[-1].tone, "bad", "and it is not good news")
+	g.time = g.crisis.next - g.crisis.next % Data.DAY + Data.DAY + 9 * Data.HOUR
+	Crisis.hourly(g)
+	eq(g.event.get("id", ""), "crisis", "then it is here")
+	eq(Tray.kind(g), "", "and cannot wait on the desk")
+	ok(g.crisis.next > g.time + 14 * Data.DAY, "the next one is far off")
+	eq(Crisis.view(g).options.size(), 3, "three answers")
+
+func test_every_crisis_costs_something() -> void:
+	for k: String in CrisisLore.LIST:
+		for i in 3:
+			for seed_ in 2:
+				var g := pressed(410 + seed_)
+				crisis(g, k)
+				var before := {"folk": Person.everyone(g).size(), "stock": g.stock.duplicate(), "virtue": g.virtue}
+				var v := Crisis.view(g)
+				ok(not v.text.contains("{") and not v.title.contains("{") and v.options[i][1].length() > 5, "%s %d can be read" % [k, i])
+				ok(v.options[i][2], "%s %d can be done" % [k, i])
+				Events.choose(g, i)
+				ok(g.event.is_empty(), "and is done")
+				var x := {"folk": Person.everyone(g).size(), "yokes": g.karma.yokes.filter(func(y: Dictionary) -> bool: return y.v < 1 or y.k == "raid").size()}
+				var hurt: bool = x.folk < before.folk or x.yokes > 0 or g.virtue < before.virtue or ["rice", "herbs", "spirit"].any(func(r: String) -> bool: return g.stock[r] < before.stock[r]) or g.disciples.any(func(d: Dictionary) -> bool: return d.demon > 0 or d.scars or d.hp < Person.max_hp(d) * 0.5)
+				ok(hurt or k in ["demand", "mouth"] and i == 2 or k == "mouth", "%s %d has its price" % [k, i])
+				for n in 60: Sim.step(g)
+				ok(not g.lost, "and the sect goes on")
+
+func test_what_a_crisis_leaves_behind() -> void:
+	var g := pressed(420)
+	crisis(g, "flood")
+	var n := Person.everyone(g).size()
+	Events.choose(g, 0)
+	eq(Person.everyone(g).size(), n + 3, "three stay")
+	eq(g.crisis.later.size(), 1, "and it is not the last we hear of it")
+	var rice: int = g.stock.rice
+	g.time = g.crisis.later[0].at + Data.DAY - g.crisis.later[0].at % Data.DAY + 9 * Data.HOUR
+	g.next_raid = g.time + 9 * Data.DAY
+	Crisis.hourly(g)
+	eq(g.stock.rice, rice + 20, "somebody remembers the cook")
+	ok(g.crisis.later.is_empty(), "once")
+	g = pressed(421)
+	crisis(g, "demand")
+	var sect: String = g.event.sect
+	Events.choose(g, 1)
+	eq(War.foe(g), sect, "whoever says no is at war")
+	g = pressed(422)
+	crisis(g, "split")
+	n = Person.everyone(g).size()
+	var gone: int = g.event.n
+	Events.choose(g, 0)
+	eq(Person.everyone(g).size(), n - gone - 1, "as many go as stood there")
+	g = pressed(423)
+	crisis(g, "mouth")
+	var d := Person.any(g, g.event.who)
+	var stage: int = d.stage
+	Events.choose(g, 1)
+	eq(d.stage, stage - 1, "a whole stage")
+
+func test_crises_do_not_run_out_or_pile_up() -> void:
+	var g := game(430)
+	ok(not g.has("crisis"), "a quiet game knows none")
+	Crisis.hourly(g)
+	ok(g.event.is_empty(), "and is left alone")
+	g = pressed(431)
+	g.crisis.seen = ["vein", "plague", "split", "flood"]
+	g.time = g.crisis.next - Data.HOUR
+	g.time += 10 * Data.HOUR - g.time % Data.DAY
+	Crisis.hourly(g)
+	ok(g.crisis.now.is_empty(), "four are enough for one game")
+	g.endless = true
+	g.time = maxi(g.time, g.crisis.next)
+	g.time += Data.DAY + 10 * Data.HOUR - g.time % Data.DAY
+	Crisis.hourly(g)
+	ok(not g.crisis.now.is_empty(), "unless it has no end")
+
+func test_crisis_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	var g := pressed(440)
+	for k: String in CrisisLore.LIST:
+		crisis(g, k)
+		var v := Crisis.view(g)
+		for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+		said[Crisis._fill(g, CrisisLore.LIST[k].omen, g.event)] = true
+		for o: Array in CrisisLore.LIST[k].opts:
+			said[Crisis._fill(g, o[1], g.event)] = true
+			if o.size() > 2: said[Crisis._fill(g, o[3], g.event)] = true
+	for k: String in CrisisLore.ECHO: said[Crisis._fill(g, CrisisLore.ECHO[k][1], {"who": -1, "sect": g.sects.keys()[0]})] = true
+	said["What we did when it mattered"] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

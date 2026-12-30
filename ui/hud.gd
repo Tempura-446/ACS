@@ -2457,8 +2457,9 @@ func _show_event() -> void:
 			v.move_child(art, 1)
 		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
 	if g.event.id in ["relic", "oath"]: pass
-	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
+	elif g.event.get("sect", "") and g.event.id != "crisis": face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.id == "crisis": face = Person.any(g, g.event.who)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.id in ["cast", "might"] or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)

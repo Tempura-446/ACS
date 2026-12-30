@@ -113,6 +113,7 @@ func _open(game: Dictionary) -> void:
 	Draft.forget()
 	voice.forget()
 	Sects.wake(g)
+	if Karma.on(g): Crisis.begin(g, true)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -145,6 +146,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	Karma.begin(made)
 	Tray.begin(made)
 	First.begin(made)
+	Crisis.begin(made)
 	_open(made)
 	resume()
 	save()
