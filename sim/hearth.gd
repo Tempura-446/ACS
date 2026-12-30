@@ -5,7 +5,7 @@ class_name Hearth
 ##
 ## g.folks: {rng, n, homes [], towns {site: {souls, was, said}}, next (the next matter), did [matters lately], later [{at, key, home, who, town}],
 ## asked {trade: how often somebody wanted it here and found none}, built [sites of new villages], built_at}
-## A home: id, site, work, who (the head: a person like any other), fam, kin [{name, r, born, gift, at ("" at home, "us", "gone")}], purse 0..100,
+## A home: id, site, work, who (the head: a person like any other), fam, kin [{name, r, born, gift, at ("" at home, "us", "own" a house of their own, "gone")}], purse 0..100,
 ## luck, regard -100..100, mem [[t, text, v]], wish {k, until}, seen (visits), last, sent, shop, low, was, did [matters], wait {}
 
 const HOMES := 22
@@ -230,6 +230,11 @@ static func _years(g: Dictionary, o: Dictionary) -> void:
 		if k.r == "child" and n >= 18 and not k.get("said", false):
 			k.said = true
 			remember(g, o, HearthLore.MEM.grown % k.name)
+		# The oldest go first. The last one stays, for the house.
+		elif k.r == "child" and n >= 21 and at_home(o, "child").filter(func(x: Dictionary) -> bool: return age(g, x) >= 18).size() > 1 and Rng.chance(g, 0.06):
+			k.at = "own"
+			remember(g, o, HearthLore.MEM.own % k.name)
+			continue
 		if n >= 66 and Rng.chance(g, 0.008 * (n - 64)):
 			o.kin.erase(k)
 			remember(g, o, HearthLore.MEM.elder % k.name, 3)

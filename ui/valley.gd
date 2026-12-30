@@ -682,9 +682,11 @@ func refresh(dt: float, moving: bool) -> void:
 				WorkArt.draw(ci, "fist", t)
 				return
 			Studio.figure(ci, Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
-		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
+		# In front of a counter they stand beside each other.
+		var apart := Vector2((u.id % 3 - 1) * 0.34, (u.id / 3 % 2) * 0.3) if u.has("home") and u.path.is_empty() else Vector2.ZERO
+		_place(f, u.pos + apart, dt, fresh, moving and not u.path.is_empty(), false)
 		if u.get("said", ""):
-			if sight > 0.35 and moving: speak(-u.id, u.said, 5.0)
+			if moving: speak(-u.id, u.said, 5.0)
 			u.said = ""
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
@@ -1758,7 +1760,7 @@ func _draw_over() -> void:
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
-	if sight > 0.6:
+	if get_viewport().get_canvas_transform().get_scale().x > 1.1:
 		for u: Dictionary in Mart.folk(g):
 			var o := Hearth.home(g, u.home) if u.has("home") else {}
 			if o and o.seen and figs.has("k%d" % u.id): _label(figs["k%d" % u.id].position + Vector2(0, 18), o.who.name, 14, Look.MALACHITE.lightened(0.3) if o.regard >= 25 else (Look.CINNABAR.lightened(0.3) if o.regard < -10 else Color("c9b89a")))

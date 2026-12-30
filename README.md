@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v3.5.0`)
+## Latest Release (`v3.6.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-3.5.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v3.5.0/Cloudroot-3.5.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v3.5.0/Cloudroot-3.5.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-3.6.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v3.6.0/Cloudroot-3.6.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v3.6.0/Cloudroot-3.6.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v3.6.0, everybody has a life 众生**: Your customers are real families with a home, a trade, good years and bad ones, who remember how you treated them. Towns grow or empty by how they are fed, and new villages settle on your road.
 - **v3.5.0, moments that matter 紧要关头**: Breakthroughs in the open with everybody watching, tribulations that fill the sky, time that slows at the last blow, and six crises that cost something whichever way you answer.
 - **v3.4.0, the first fifteen minutes 开山头几日**: A broken gate without a name, three founders who do not agree, a stranger at dusk, and a sunrise with the wrong shadow. Different in every new game.
 - **v3.3.0, a lighter hand**: Sixty-seven pages under eleven headings, somebody who sorts your letters, and a third of the taps.

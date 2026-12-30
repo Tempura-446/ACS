@@ -36,7 +36,7 @@ func _families() -> void:
 	short.sort_custom(func(a: String, b: String) -> bool: return g.folks.asked[a] > g.folks.asked[b])
 	if short:
 		h.body.add_child(h.section("They asked, and nobody sells it"))
-		h.body.add_child(h.row(short.slice(0, 5).map(func(k: String) -> Control: return h.col([MartPage.seal(k, 44), h.lab(MartLore.TRADES[k].name, 16, Look.MUTED, true, false)], 2)), 12))
+		h.body.add_child(h.flow(short.slice(0, 5).map(func(k: String) -> Control: return h.row([MartPage.seal(k, 32), h.lab(MartLore.TRADES[k].name, 16, Look.MUTED, true, false)], 6))))
 	var all := Hearth.known(g)
 	var need := all.filter(func(o: Dictionary) -> bool: return Hearth.lives(o) >= 3)
 	if need:
@@ -85,6 +85,7 @@ func open(id: int) -> void:
 func _kin(o: Dictionary, k: Dictionary) -> Control:
 	var where := ""
 	if k.at == "gone": where = "Far away"
+	elif k.at == "own": where = "Has moved out"
 	elif k.at == "us": where = "Lives with us"
 	var line := h.row([h.lab(k.name, 17, Look.TEXT, true), h.lab("%s, %d years old" % [HearthLore.KIN[k.r], Hearth.age(g, k)], 16, Look.MUTED, true, false), h.lab(where, 16, Look.GOLD, true, false)], 10)
 	if k.at == "us":

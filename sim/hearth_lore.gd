@@ -41,10 +41,10 @@ const SAID := {
 
 ## What stays with a family, by key: [what they remember, how much they think of us for it].
 const MEM := {
-	"found": "They found here what they were looking for", "vain": "They came all the way, and nobody sold what they needed", "sent": "We sent something down when it was needed",
-	"shop": "We gave them a plot in our street", "shut": "Their shop in our street had to close", "hunger": "There was nothing to eat at home",
-	"child": "%s was born", "elder": "%s died, very old", "heir": "%s took over the house", "up": "The good years began", "down": "The bad years began", "grown": "%s is grown up now", "came": "%s went up to the mountain",
-	"built": "We helped them build their village", "alone": "They built their village by themselves",
+	"found": "We found there what we were looking for", "vain": "We went all that way, and nobody sold what we needed", "sent": "Something came down from the mountain when we needed it",
+	"shop": "They gave us a plot in their street", "shut": "Our shop in their street had to close", "hunger": "There was nothing to eat at home",
+	"child": "%s was born", "elder": "%s died, very old", "heir": "%s took over the house", "up": "The good years began", "down": "The bad years began", "grown": "%s is grown up now", "own": "%s has a house of their own now", "came": "%s went up to the mountain",
+	"built": "They helped us build our village", "alone": "We built our village by ourselves",
 }
 
 ## Matters that reach the master. `opts`: [label, effects, what came of it, what the family remembers, echo or ""] and, where luck has a word in it,
