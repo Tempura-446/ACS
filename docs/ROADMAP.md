@@ -509,6 +509,15 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
 - **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
 
+### 3.4, the first fifteen minutes, built by Claude
+
+`sim/first.gd` tells the first days and `sim/first_lore.gd` holds their words. `Main` begins it for a new game only, so a game
+made in a test is as quiet as before. Seven scenes, each at its hour; which ones come, and what they cost, follows from the
+answers. The three founders keep their past (`Cast`), and the fight with the grey dogs does not count as an attack.
+
+For Gemini, when there is time (the cards show faces until then): the broken gate with the name cut off, the shadow of a sword
+lying across the valley at sunrise, the half token, and a grey dog of its own (it is drawn as an ash wolf now).
+
 ### 3.3, a lighter hand, built by Claude
 
 - `Index.STRIP` says which pages belong together and in which order; `IndexPage.strip` draws the line below the title. A new page needs a place in one of those strips, and never a heading of its own.
@@ -519,7 +528,6 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 
 Two reviews said the same thing: there is enough here, and it needs editing. So nothing new is built until these are done.
 
-- **3.4, the first fifteen minutes**: three founders who clash, a broken gate, somebody wounded at dusk, and one early wonder.
 - **3.5, moments that matter**: time slows before a great power, breakthroughs and trials happen on the mountain and not on a card, and a few real crises in every game. The difficulty is measured first.
 
 ### 3.1, stones and oaths 灵石庄, built by Claude

@@ -2429,6 +2429,24 @@ func _show_event() -> void:
 		if g.event.id == "four":
 			main.sfx.play("guard_" + g.event.k)
 			main.valley.burst("ascend", Aegis.heart(g))
+	if g.event.id == "first":
+		# Those it is about look at you while you read.
+		var faces: Array = {"gate": ["a", "b", "c"], "words": ["a", "b", "c"], "stone": ["c"]}.get(g.event.m, []).map(func(p: String) -> Dictionary: return First.who(g, p))
+		if g.event.m in ["stranger", "wakes"]: faces = [g.first.stranger.person]
+		if faces:
+			var line := row(faces.map(func(d: Dictionary) -> Control:
+				var under := lab(Lives.short(d), 16, Look.GOLD, true)
+				under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				var one := col([Portrait.make(d, 104 if faces.size() > 1 else 128)] + ([under] if g.event.m != "stranger" else []), 2)
+				one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				return one), 10)
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			v.add_child(line)
+			v.move_child(line, 1)
+		if g.event.m == "stone":
+			(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.5)
+			main.valley.burst("dawn", First.who(g, "c").pos, Look.GOLD.lightened(0.35))
+			main.sfx.play("rise", 0.7, -6.0)
 	if g.event.id == "story":
 		var told: bool = g.event.beat in ["heart", "last", "eve"] or g.event.beat == "told" and g.story.known and g.event.title.begins_with(g.story.name)
 		var art := StoryArt.make(maxi(1, g.story.chapter)) if g.event.beat in ["open", "fate"] else (StoryArt.foe(g) if told else null)
