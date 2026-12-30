@@ -16451,3 +16451,176 @@ A run of good days	近来顺手
 A run of bad days	近来不顺
 They get by	还过得去
 Help them over the week, for %d	接济%d块灵石，助其渡过难关
+Cart of %s	%s的货车
+Cart of The Grey Ox carters	青牛行的货车
+Cart of The Nine Bells	九铃商会的货车
+Cart of Lamp and Scale	灯秤号的货车
+Cart of The White Sail	白帆商号的货车
+Roads of silver 商路	商路
+What things cost in every town, our caravans, and our houses there	各地行情、宗门商队与外地分号
+Every town makes some things and lacks others, and its prices follow what is in its stores. Send a caravan round two or three of them with a purse: it buys where things are cheap and sells where they are dear. Word from a town grows old. Where they know us well, we can open a house of our own.	各地物产不同，物价随存货涨落。派一支商队，带上本钱走两三处：低价买进，高价卖出。行情听来几日就会过时。与当地混熟之后，还可开设分号。
+Choose where to go	选择去处
+Nobody will trade with us at %s	%s无人肯与我们交易
+Neither goods nor silver to trade with	既无货物，也无本钱
+The caravan of %s sets out for %s.	%s的商队启程，前往%s。
+They had run out of %s at %s. Our cart came just in time.	②的①早已断货，宗门的货车来得正是时候。
+Robbers stopped our caravan before %s, and were sorry.	劫匪在%s外拦下商队，反被打得落荒而逃。
+Robbers before %s, beaten off	在%s外击退劫匪
+Robbers stopped our caravan before %s, and took half of it.	商队在%s外遭劫，货物丢了一半。
+Robbed before %s	在%s外遭劫
+The caravan of %s is home, %d spirit stones to the good	%s的商队归来，净赚灵石%d块
+The caravan of %s is home, and has lost %d spirit stones	%s的商队归来，亏了灵石%d块
+the caravan's purse %+d	商队本钱%+d
+%d hours longer	耽搁%d小时
+%d hours shorter	省下%d小时
+wounds, %d%%	众人受伤，气血-%d%%
+losing %d%% of the load	货物损失%d%%
+our name in the next town %+d	下一站名声%+d
+their mood %+d	众人心情%+d
+the house's opinion of us %+d	商号交情%+d
+By the time you had decided, they were far down the road.	等你拿定主意，商队早已走远。
+A day on the road with the caravan	随商队赶了一天路
+We have a house there	已在此地设有分号
+They do not know us well enough. Trade there first	与当地还不够熟，先去做几次买卖
+A house of our own has opened at %s. Its sign can be read from the ferry.	宗门在%s的分号开张了，招牌在渡口就看得见。
+A house of our own at %s	在%s开设分号
+Houses in other towns	外地分号
+Our house at %s is closed	%s的分号歇业
+Our house at %s has taken the building next door.	%s的分号盘下了隔壁的铺面。
+Our house at %s has grown	%s的分号扩了铺面
+%s has run out of %s	①的②断货了
+What things cost, and our caravans	各地行情与商队
+Prices	行情
+Our houses	分号
+The roads beyond the valley are not open to us yet.	山外的商路尚未打通。
+A day old	昨日的消息
+%d days old	%d日前的消息
+What a town makes is cheap there, and what it lacks is dear. Every cart that comes or goes moves the price.	当地出产的便宜，短缺的昂贵。每来去一辆货车，价钱都会变动。
+Worth the way	值得一跑
+%s from %s to %s	①：②→③
+%.1f more for every %d, if the word still holds	若消息没过时，每②份多赚①灵石
+In want	断货之地
+Whoever brings some is not forgotten there	雪中送炭，当地人会记在心里
+What things cost	各地价钱
+For every %d. In the whole land: %.1f.	每①份的价钱。天下均价②。
+Nobody has brought word from anywhere yet.	还没有人带回各地的消息。
+All %d towns	查看全部%d处
+Only the cheapest and the dearest	只看最便宜与最贵的
+Heard on the road	路上听来的
+%s. %d hours from home. %s.	①，离山门②小时。③。
+The word is from today.	今日的消息。
+The word is %d days old.	%d日前的消息。
+Dear	偏贵
+Cheap	便宜
+Usual price	平价
+Nobody has brought word from there.	还没有人带回此地的消息。
+Of every price %d%% stays with the town.	当地抽成%d%%。
+A caravan by way of this town	派商队经过此地
+Our house	宗门分号
+Close our house	关掉分号
+Open a house of our own, %s	开设分号，%s
+%s. %d spirit stones in the till.	%s，柜上有灵石%d块。
+A counter	柜台
+A shop	铺面
+A trading house	大商号
+On the shelves: %s	存货：%s
+The shelves are empty. They buy when things are cheap.	暂无存货，待价钱便宜时自会收购。
+A caravan buys where it believes that things are cheap, and sells where it believes that they are dear. It believes what we have heard.	商队按听来的行情低买高卖。消息若已过时，到了地方才会知道。
+Our caravans have come home %d times, and brought in %d spirit stones.	商队往返%d趟，共赚灵石%d块。
+%d caravans are as many as we can keep an eye on.	眼下最多照管%d支商队。
+A new caravan	组建商队
+Who goes, the best talkers first	谁去？交际高的排在前面
+Where to, in this order	途经之地，按先后排列
+Silver in the purse	随身本钱
+Take along what our stores can spare	带上库房余货
+Set out again by themselves	歇一日后自行再出发
+%s, %d hours for the whole round, room for %d loads.	①，往返②小时，可载③批货物。
+If robbers stop them near %s, they win %d times in a hundred.	若在%s附近遇上劫匪，胜算%d%%。
+On the way home, %d hours	返程中，还需%d小时
+Bound for %s, %d hours	前往%s，还需%d小时
+Last time %+d, altogether %+d in %d rounds	上趟①灵石，③趟共②灵石
+The caravan	商队
+On the cart: %s. In the purse: %d.	车上：%s。本钱：灵石%d块。
+The book of this round	本趟账目
+The book of the last round	上趟账目
+Sold %s for %.1f	卖出%s，得灵石%.1f块
+Bought %s for %.1f	买进%s，付灵石%.1f块
+Nothing was worth it there	没有合算的买卖
+Give this caravan up	解散商队
+Call them home	召回
+A house of our own pays no dues, sends word every day, and buys and sells by itself. Every five days it sends home what it can spare.	分号不必抽成，每日传回行情，并自行低买高卖。每五日把盈余送回宗门。
+We have no house in any other town.	外地还没有分号。
+Where they know us	与宗门相熟之地
+One of their own	亲如乡里
+Welcome guests	座上宾
+Known by name	略有名声
+One of many	过路商客
+Not wanted	不受待见
+A broken wheel	车轮掉了
+The back wheel has come off in the middle of a ford. %s is standing in the water, holding up the cart and looking calm.	过河过到一半，后轮掉了。%s站在水里托着车，神色如常。
+Mend it here	就地修好
+It took until evening. Everybody knows a lot about wheels now.	一直修到天黑。如今人人都懂车轮了。
+Throw off what is heavy	扔掉重的货
+The fish will wonder about it for years.	河里的鱼怕是要琢磨好几年。
+Pay the farmer for his wheel	买下农夫的轮子
+He had it ready before we asked. It seems that this ford is a business.	还没开口，他就把轮子搬出来了。看来这处浅滩是门生意。
+A new toll	新设的关卡
+Across the road lies a pole that was not there last month. Four people in nearly matching coats ask for a tenth. The seal on their paper is still wet.	路上横着一根木杆，上个月还没有。四个人穿着差不多一样的衣裳，要抽一成。文书上的印泥还没干。
+Pay, and ask for a receipt	交钱，并索要凭据
+They had to ask how one writes one.	凭据怎么写，他们还得问我们。
+They lifted the pole. One of them held it like a flag.	他们抬起木杆放行，其中一个举得像面旗。
+They had heard of us. That was the trouble.	他们听说过本宗，麻烦就出在这里。
+Take the path over the hill	绕山路走
+It was steep, and there was another pole on it, but nobody at home.	山路很陡，那里也横着一根木杆，只是没人看守。
+A seat on the cart	搭车的老妇
+An old woman asks whether she may ride along as far as the next town. She has a hen, a bundle, and an opinion on how %s ties knots.	一位老妇想搭车去下一个镇子。她带着一只母鸡、一个包袱，还对%s打的绳结颇有意见。
+Let her ride	让她上车
+She was somebody's grandmother in the next town. As it turned out, everybody's.	她是下一个镇子上某家的祖母。到了才知道，半个镇子都是她的孙辈。
+Let her ride, and ask about the road	让她上车，顺便问路
+She knew a way through the mulberry fields that is on no map.	她知道一条穿过桑田的小路，哪张地图上都没有。
+There is no room	车上没有位置
+The hen looked back at us for a very long time.	那只母鸡回头看了我们很久。
+Two carts, one bridge	两车一桥
+A cart of a great house stands on the other end of a bridge for one. Its driver has unpacked his lunch.	桥窄，只容一车通过，对面停着一辆大商号的车。车夫已经把午饭摆了出来。
+Let them pass	让他们先过
+He raised his bowl to us. One remembers such things.	他举碗向我们致意。这种事，人是会记得的。
+Unpack ours too	我们也开饭
+By the third song somebody had the idea of building a wider bridge.	唱到第三支曲子，有人提议把桥修宽些。
+Drive on	照直开过去
+They backed off, and the lunch fell into the river.	对面退了回去，午饭掉进了河里。
+Neither of us backed off. The river is richer now.	两边都没退，便宜了这条河。
+The road has become a river, and the river has become a lake. The goods are dry so far. There is a temple with half a roof.	路成了河，河成了湖。货物暂时还没淋湿。旁边有座庙，屋顶剩一半。
+Wait under the half that is left	在那半边屋顶下等雨停
+They mended the other half, out of boredom.	闲来无事，大家把另一半也修好了。
+Go on under oilcloth	盖上油布赶路
+It held.	油布撑住了。
+It held on one side.	油布只撑住了一边。
+Sell here what cannot stand the wet	把怕潮的货就地卖掉
+The monks paid half of what it was worth, and prayed for the rest.	僧人们出了一半的价，另一半用诵经来抵。
+A bargain at dusk	傍晚的便宜货
+A man with a lantern offers a whole sack of star anise for next to nothing. He would rather not be seen by the next cart.	有个提灯笼的人要把一整袋八角贱卖，还不想让后面的车看见他。
+Buy it	买下来
+It was his own field, and he only did not want his brother to know.	东西是他自家地里种的，只是不想让他兄弟知道。
+It was the magistrate's star anise.	那是官府的八角。
+Ask what he is afraid of	问他怕什么
+His brother. We let the two talk it over. It took two hours and one pot.	怕他兄弟。我们让兄弟俩坐下来谈，喝掉一壶茶，也就谈妥了。
+Wish him a good night	道声晚安，各走各路
+The lantern went on alone.	灯笼独自往前去了。
+People who walk in our tracks	跟在车后的人
+Since yesterday eleven people have been walking behind the cart. They have nothing anybody could rob, and think that near us nobody will rob them.	从昨天起，有十一个人跟在车后。他们身无长物，觉得跟着我们就没人敢欺负。
+Share the rice	分他们些米粮
+They told it in the next town, and it grew on the way.	到了下一个镇子，他们把这事说了出去，越说越好听。
+Let them walk along	让他们跟着
+In the evenings one of them played the flute, quite badly.	到了晚上，其中一人会吹笛子，吹得实在不怎么样。
+Drive faster	加快赶路
+At night their fires were small, and very far behind.	夜里回头看，他们的火堆很小，离得很远。
+Tracks beside the road	路边的足迹
+Something has been walking beside us in the forest since noon. %s has counted the toes, and then counted again.	从中午起，林子里就有东西跟着我们走。%s数了数脚印上的趾头，又数了一遍。
+Leave it something to eat	给它留点吃的
+In the morning it was gone, and it had left us a hare.	第二天一早它走了，给我们留下一只野兔。
+Go and look for it	进林子找它
+It was small, and lost, and somebody in the next town cried when we brought it back.	它很小，是走丢的。送到下一个镇子，主人见了直掉眼泪。
+It was large, and not lost.	它很大，也没有走丢。
+Drive through the night	连夜赶路
+Nobody slept. Neither did it.	一夜没人合眼，它也没有。
+The town takes no part of our prices.	当地不向我们抽成。

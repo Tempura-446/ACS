@@ -428,7 +428,7 @@ static func fx_text(x: Dictionary) -> String:
 			"purse": out.append("the caravan's purse %+d" % x[k])
 			"hours": out.append("%d hours longer" % x[k] if x[k] > 0 else "%d hours shorter" % -x[k])
 			"hp": out.append("wounds, %d%%" % -x[k])
-			"load": out.append("%d%% of the goods lost" % -x[k])
+			"load": out.append("losing %d%% of the load" % -x[k])
 			"name": out.append("our name in the next town %+d" % x[k])
 			"fame": out.append("fame %+d" % x[k])
 			"virtue": out.append("virtue %+d" % x[k])

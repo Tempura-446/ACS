@@ -101,7 +101,7 @@ func town(s: Dictionary) -> void:
 			var f: float = x.f[k]
 			v.add_child(h.row([Icon.make(k, 24), h.lab("%s, %d for %.1f" % [good_name(k), Market.GOODS[k].lot, p], 17), h.lab("Dear" if f > 1.2 else ("Cheap" if f < 0.8 else "Usual price"), 16, Look.CINNABAR if f > 1.2 else (Look.MALACHITE if f < 0.8 else Look.MUTED), true, false)], 8))
 	else: v.add_child(h.lab("Nobody has brought word from there.", 16, Look.MUTED))
-	v.add_child(h.lab("Of every price %d%% stays with the town." % roundi(Trade.due(g, s) * 100), 16, Look.MUTED))
+	v.add_child(h.lab("Of every price %d%% stays with the town." % roundi(Trade.due(g, s) * 100) if roundi(Trade.due(g, s) * 100) else "The town takes no part of our prices.", 16, Look.MUTED))
 	if Trade.can_stop(g, s): v.add_child(h.btn("A caravan by way of this town", func() -> void:
 		if not _stops.has(s.id) and _stops.size() < Trade.STOPS: _stops.append(s.id)
 		show("Caravans")))

@@ -16615,3 +16615,56 @@ func test_trade_through_a_save() -> void:
 		t.at = b.time
 		Trade.stop(b, t, Region.site(b, t.site))
 		eq(t.stage, "back", "a caravan nobody remembers goes home")
+
+func test_trade_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for x: Array in TradeLore.NAME: said[x[1]] = true
+	for m: Dictionary in TradeLore.MOMENTS.values(): for o: Array in m.opts:
+		for x: Dictionary in ([o[1], o[4]] if o.size() == 6 else [o[1]]): said[Trade.fx_text(x)] = true
+	var g := traders(291)
+	var heard := func() -> void:
+		for l: Dictionary in g.log.slice(-8): said[l.text] = true
+		for x: Array in g.trade.log: said[x[1]] = true
+	var at := two_towns(g, "rice")
+	for k: String in TradeLore.MOMENTS: for i in 3: for again in 3:
+		var goer: Dictionary = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and Region.can_go(d) == "")[0]
+		var l := Trade.make(g, [goer.id], [at[0].id, at[1].id], 0, false, false)
+		g.stock.spirit = 500
+		l.purse = 60
+		Trade.set_out(g, l)
+		var t := Region.trip(g, l.trip)
+		t.cargo = {"ore": 60}
+		if again == 0:
+			for j in 20: Trade.push(g, at[0], "ore", -9)
+		Trade.stop(g, t, at[0])
+		Trade._ours(g, func() -> void: for j in 5: Trade._robbers(g, t, at[1]))
+		g.event = {"id": "trade", "cart": t.id, "m": k, "who": t.party[0].id, "house": "ox"}
+		var v := Events.view(g)
+		for x: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[x] = true
+		Events.choose(g, i)
+		Region._home(g, t)
+		heard.call()
+		for d: Dictionary in g.disciples:
+			d.hp = Person.max_hp(d)
+			for m: Dictionary in d.get("mem", []): said[m.text] = true
+		g.event = {}
+	g.stock.wood = 200
+	Trade.of(g, at[0]).name = 50.0
+	Trade.open_branch(g, at[0])
+	Trade.of(g, at[0]).branch.till = 90.0
+	Trade.close_branch(g, at[1])
+	heard.call()
+	Trade.of(g, at[1]).has.rice = 0.46
+	at[1].hurt = g.time + 9999
+	Trade.of(g, at[1]).luck.rice = 0.25
+	for i in 4: Trade._ours(g, func() -> void: Trade._day(g))
+	Trade.close_branch(g, at[0])
+	heard.call()
+	for id: String in MartLore.HOUSES: said[Afoot.name_of(g, {"kind": "cart", "sect": "", "house": id})] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)
