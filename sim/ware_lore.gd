@@ -8,8 +8,8 @@ const LIST := {
 	"wine": {"name": "Wine", "han": "酒", "el": "water", "skill": "cook", "in": {"rice": 12}, "out": 4, "work": 100, "base": 1.05, "at": ["inn", "grain"], "use": "Evenings are better", "said": "Our own wine, and somebody sang"},
 	"silk": {"name": "Silk", "han": "绸", "el": "fire", "skill": "craft", "in": {"herbs": 4, "hide": 1}, "out": 2, "work": 130, "base": 2.6, "at": ["cloth", "curio"], "use": "People turn round to look at us, and our name grows", "said": "Wore the new silk"},
 	"paper": {"name": "Paper", "han": "纸", "el": "wood", "skill": "arts", "in": {"wood": 10}, "out": 4, "work": 100, "base": 0.85, "at": ["book", "paper"], "use": "Everybody writes, and learns by it", "said": "Wrote until the page was full"},
-	"incense": {"name": "Incense", "han": "香", "el": "fire", "skill": "alchemy", "in": {"herbs": 4, "wood": 3}, "out": 3, "work": 110, "base": 1.35, "at": ["herb", "curio"], "use": "Heart demons grow quieter", "said": "The whole hall smelled of our incense"},
-	"tools": {"name": "Tools", "han": "器具", "el": "metal", "skill": "craft", "in": {"ore": 3, "wood": 3}, "out": 2, "work": 120, "base": 2.3, "at": ["yard", "smith"], "use": "All work goes faster", "said": "An axe that fits the hand"},
+	"incense": {"name": "Incense sticks", "han": "香", "el": "fire", "skill": "alchemy", "in": {"herbs": 4, "wood": 3}, "out": 3, "work": 110, "base": 1.35, "at": ["herb", "curio"], "use": "Heart demons grow quieter", "said": "The whole hall smelled of our incense"},
+	"tools": {"name": "Ironware", "han": "铁", "el": "metal", "skill": "craft", "in": {"ore": 3, "wood": 3}, "out": 2, "work": 120, "base": 2.3, "at": ["yard", "smith"], "use": "All work goes faster", "said": "An axe that fits the hand"},
 	"china": {"name": "Porcelain", "han": "瓷", "el": "earth", "skill": "craft", "in": {"stone": 10, "wood": 8}, "out": 3, "work": 130, "base": 1.75, "at": ["curio", "pawn"], "use": "Food tastes better from it", "said": "Ate from a bowl as thin as a leaf"},
 }
 const QUALITY := [["Coarse 粗品", 0.5], ["Common 常品", 1.0], ["Fine 良品", 1.8], ["Superb 精品", 3.4], ["Peerless 绝品", 7.0]]

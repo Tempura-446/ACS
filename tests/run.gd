@@ -16962,3 +16962,61 @@ func test_wares_through_a_save() -> void:
 	Trade.stop(o, t, at[0])
 	Region._home(o, t)
 	eq(l.runs, 1, "come home all the same")
+
+func test_crafts_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for k: String in WareLore.LIST:
+		var x: Dictionary = WareLore.LIST[k]
+		for t: String in [x.name, x.use + ".", x.said, "%s workshop" % x.name, "Everybody wants %s now. Nobody wants to be seen with %s." % [x.name.to_lower(), "tea"]]: said[t] = true
+		for o: Array in WareLore.SECRETS[k]:
+			said["%s has found something out that nobody else knows: %s." % ["Shen Wuyi", Wares._low(o[0])]] = true
+			for t: String in [o[0], o[3], "%s: %s" % [x.name, o[0]]]: said[t] = true
+		for a: String in Wares.FIRST: said["%s %s" % [a, Wares.LAST[k]]] = true
+	for x: Array in WareLore.QUALITY + WareLore.HANDS + WareLore.SHOW: said[x[0]] = true
+	for x: Array in WareLore.WAYS: for t: String in [x[0], x[3] + "."]: said[t] = true
+	for x: Array in WareLore.FAME: said[x[1]] = true
+	for m: Dictionary in WareLore.MOMENTS.values(): for o: Array in m.opts: for x: Dictionary in ([o[1], o[4]] if o.size() == 6 else [o[1]]): said[Wares.fx_text(x, "china")] = true
+	var g := crafting("china", 36, 306)
+	for s: Dictionary in Trade.towns(g): s.known = true
+	var d: Dictionary = g.disciples[1]
+	for m: String in WareLore.MOMENTS.keys() + ["fair"]: for i in 3: for again in 3:
+		g.stock.spirit = 300
+		g.wares.secret.china = []
+		g.wares.have.china = [3, 3, 3, 3, 0]
+		g.event = {"id": "ware", "m": m, "k": "china", "who": d.id}
+		var v := Events.view(g)
+		for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+		Events.choose(g, i)
+		for l: Dictionary in g.log.slice(-4): said[l.text] = true
+	d.hand.china = 13.5
+	for i in 30: Wares.practise(g, d, "china", 3)
+	g.wares.have.china[4] = 1
+	Wares._piece(g, d, "china")
+	Wares.give_piece(g, g.wares.pieces[0], g.sects.keys().filter(func(o: String) -> bool: return Wares.give_problem(g, o) == "")[0])
+	for i in WareLore.ORDERS.size():
+		var o := {"id": 77, "k": "china", "q": 2, "n": 3, "pay": 30, "site": Trade.towns(g)[i].id, "why": i, "until": g.time + i % 2 * 999, "taken": true}
+		g.wares.orders = [o]
+		said[Wares.order_text(g, o)] = true
+		said["%d %s, %s or better, for %d spirit stones" % [o.n, Wares.ware_name(o.k).to_lower(), Wares.quality(o.q).to_lower(), o.pay]] = true
+		g.wares.have.china = [0, 0, i, 0, 0]
+		said[Wares.deliver_problem(g, o)] = true
+		if not Wares.deliver(g, o): Wares._ours(g, func() -> void: Wares._order(g))
+	g.wares.orders = []
+	for i in 9: Wares._ours(g, func() -> void: Wares._order(g))
+	g.wares.mode = {}
+	Wares._ours(g, func() -> void: Wares._day(g))
+	for l: Dictionary in g.log.slice(-20): said[l.text] = true
+	for x: Array in g.wares.log: said[x[1]] = true
+	for m: Dictionary in d.mem: said[m.text] = true
+	for res: String in g.stock:
+		g.stock[res] = 0
+		said[Wares.problem(g, workshop(g))] = true
+	said[WaresPage.pieces({"tea": 3, "china": 2})] = true
+	for k: String in WareLore.LIST: said["%s make %d pieces, worth %.1f each when they are ordinary." % [WaresPage.cost(k), 4, 1.2]] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

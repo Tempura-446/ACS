@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v2.9.0`)
+## Latest Release (`v3.0.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-2.9.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.9.0/Cloudroot-2.9.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.9.0/Cloudroot-2.9.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-3.0.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v3.0.0/Cloudroot-3.0.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v3.0.0/Cloudroot-3.0.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v3.0.0, a hundred crafts 百工**: Workshops for tea, wine, silk, paper, incense, ironware and porcelain. Apprentices become masters, your own seal gets known or ruined, and people place orders. Sell at the gate, in your street, by caravan and in your houses abroad.
 - **v2.9.0, roads of silver 商路**: Every town has its own stores and its own prices. Send caravans round them, on news that may be old, past robbers and other people's carts, and open houses of your own where they know you.
 - **v2.8.0, a living market 坊市**: A street of shops inside your gate, whose neighbours, rents and thieves are your business. Rumours that may be true, contracts with four great houses, a sale under the hammer, and once in a while a market without lamps.
 - **v2.7.0, families and generations 家族传承**: Children who grow up on the mountain and are brought up the way you say, old blood that grows stronger from one generation to the next, arts a family teaches its own, heirlooms, matchmaking, and houses that quarrel at your table.

@@ -515,7 +515,7 @@ static func _moment(g: Dictionary) -> void:
 	w.told = Rng.pick(g, can)
 	g.event = {"id": "ware", "m": w.told, "k": k, "who": who.id}
 
-## The two best things we could show at the fair: [ware, quality].
+## The best thing we could show at the fair: [ware, quality].
 static func entries(g: Dictionary) -> Array:
 	var out := []
 	for k: String in WareLore.LIST: for q in range(4, 1, -1):

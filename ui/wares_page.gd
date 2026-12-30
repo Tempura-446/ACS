@@ -58,7 +58,7 @@ func _shops() -> void:
 		var k := Wares.ware(g, r)
 		var folk := Wares.at_bench(g, r)
 		var no := Wares.problem(g, r)
-		var rows := [h.lab("%s workshop" % Wares.ware_name(k), 18, Look.TEXT, true), h.lab(", ".join(folk.map(func(d: Dictionary) -> String: return "%s, %s" % [Lives.short(d), Wares.rank_name(d, k)])) if folk else "Whoever has time works here", 16, Look.MUTED)]
+		var rows := [h.lab("%s workshop" % Wares.ware_name(k), 18, Look.TEXT, true), h.lab(", ".join(folk.map(func(d: Dictionary) -> String: return "%s: %s" % [Lives.short(d), Wares.rank_name(d, k)])) if folk else "Whoever has time works here", 16, Look.MUTED)]
 		if no: rows.append(h.lab(no, 16, Look.CINNABAR))
 		h.body.add_child(h._card(h.row([_seal(k), h.col(rows, 0)], 10), func() -> void: h.open_room(r.id)))
 	if all.is_empty(): h.body.add_child(h.lab("There is no workshop yet. Build one, and choose what it makes.", 16, Look.MUTED))
@@ -71,7 +71,7 @@ func _shops() -> void:
 		if not any: h.body.add_child(h.section("The best hands we have"))
 		any = true
 		var d: Dictionary = best[0]
-		h.body.add_child(h._card(h.row([Portrait.make(d, 48), h.col([h.lab("%s, %s" % [Lives.short(d), Wares.rank_name(d, k)], 17, Look.TEXT, true), h.lab(Wares.ware_name(k), 16, Look.GOLD)], 0)], 10), func() -> void: h.open_disciple(d.id)))
+		h.body.add_child(h._card(h.row([Portrait.make(d, 48), h.col([h.lab("%s: %s" % [Lives.short(d), Wares.rank_name(d, k)], 17, Look.TEXT, true), h.lab(Wares.ware_name(k), 16, Look.GOLD)], 0)], 10), func() -> void: h.open_disciple(d.id)))
 	for k: String in WareLore.LIST: for i: int in g.wares.secret[k]:
 		if i == g.wares.secret[k][0] and k == WareLore.LIST.keys().filter(func(o: String) -> bool: return not g.wares.secret[o].is_empty())[0]: h.body.add_child(h.section("What only we know"))
 		h.body.add_child(h.lab("%s: %s" % [Wares.ware_name(k), WareLore.SECRETS[k][i][0]], 17, Look.GOLD, true))
@@ -101,7 +101,7 @@ func part(r: Dictionary, into: Control) -> void:
 	into.add_child(h.section("Who has a bench here, %d of %d" % [Wares.at_bench(g, r).size(), Works.seats(r)]))
 	var folk := Person.everyone(g).filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and (d.get("bench", -1) < 0 or d.bench == r.id) and d.job.is_empty() or d.get("bench", -1) == r.id)
 	folk.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Wares.aim(g, a, r, k) + int(a.get("bench", -1) == r.id) * 9 > Wares.aim(g, b, r, k) + int(b.get("bench", -1) == r.id) * 9)
-	into.add_child(h.flow(folk.slice(0, 7).map(func(d: Dictionary) -> Button: return h.chip("%s, %s" % [Lives.short(d), Wares.rank_name(d, k)], d.get("bench", -1) == r.id, func() -> void:
+	into.add_child(h.flow(folk.slice(0, 7).map(func(d: Dictionary) -> Button: return h.chip("%s: %s" % [Lives.short(d), Wares.rank_name(d, k)], d.get("bench", -1) == r.id, func() -> void:
 		h.main.sfx.play("tap" if Wares.seat(g, d, r) else "click")
 		h.main.save()))))
 	var best: Dictionary = folk[0] if folk else {}
