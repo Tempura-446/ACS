@@ -16,7 +16,7 @@ const STANDING := {
 const WHEN := {"new": "When something new comes up", "daily": "Every morning", "never": "Only when I tap it"}
 
 static func fresh() -> Dictionary:
-	return {"halls": true, "raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "doors": "fed", "did": [], "call": {}}
+	return {"halls": true, "raise": false, "rank": false, "work": false, "champion": false, "land": false, "pray": false, "stoves": true, "keep": {}, "report": "new", "teach": true, "aide": -1, "alone": false, "doors": "fed", "did": [], "call": {}}
 
 # --- what needs a decision ---
 
@@ -288,15 +288,35 @@ static func aide(g: Dictionary) -> Dictionary:
 
 static func set_aide(g: Dictionary, id: int) -> void:
 	g.standing.aide = id
+	g.standing.alone = false
 	var d := aide(g)
 	if d.is_empty(): return
 	Person.feel(g, d, "Trusted with the desk", 6, 3)
 	Sim.say(g, "%s keeps the desk from today." % d.name, "good", d.id)
 
+## The master would rather do it all in person.
+static func alone(g: Dictionary) -> void:
+	g.standing.aide = -1
+	g.standing.alone = true
+
+const CROWD := 10  ## from so many people on somebody sees to the small things unasked
+
+## Once there are many of us somebody begins to sort the letters, and goes on until they are told not to.
+static func _step_in(g: Dictionary) -> void:
+	if g.standing.alone or not g.tray.on or g.goal < 3 or Person.folk(g).size() < CROWD: return
+	if g.disciples.any(func(d: Dictionary) -> bool: return d.id == g.standing.aide): return
+	for d: Dictionary in aides(g):
+		if Myself.is_me(d): continue
+		g.standing.aide = d.id
+		Sim.say(g, "%s has begun to sort the letters. Small matters no longer come to you. The desk says who does it, under Routine." % d.name, "good", d.id)
+		return
+
 ## The small matters, answered without the master. Each is written down, to be read later.
 static func _aided(g: Dictionary) -> void:
+	_step_in(g)
 	if aide(g).is_empty(): return
-	var list := simple(g)
+	# Nobody becomes an elder without a word from the master.
+	var list := simple(g).filter(func(x: Array) -> bool: return not (x[0].key as String).begins_with("rank") or Person.find(g, x[0].to).get("rank", 0) + 2 < Data.RANKS.size())
 	for a: Dictionary in asks(g):
 		var kind: String = (a.key as String).rstrip("0123456789")
 		if a.acts and (kind == "idle" or kind == "order" and not _big(g, a)): list.append([a, a.acts[0][1]])

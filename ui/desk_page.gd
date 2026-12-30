@@ -31,7 +31,7 @@ func _key() -> String:
 	match tab:
 		"Today": all += [Steward.asks(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
 		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
-		"Pages": all = [tab, g.index.pins, g.index.fresh, h.index.group]
+		"Pages": all = [tab, g.index.pins, g.index.fresh, g.index.known.size()]
 		"Chronicle": all = [tab, g.log_n, h._log_important]
 	return str(all)
 
@@ -243,7 +243,7 @@ func _orders() -> void:
 	var who := Person.find(g, g.standing.aide) if g.standing.aide >= 0 else {}
 	if who:
 		h.body.add_child(h.row([Portrait.make(who, 48), h.col([h.lab(who.name, 18, Look.TEXT, true), h.lab("Answers the small things" if Steward.aide(g) else "Away or hurt, so the desk waits for you", 16, Look.MUTED)], 0)], 10))
-		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: g.standing.aide = -1)]))
+		h.body.add_child(h.row([h.btn("Somebody else", _pick), h.btn("I will do it myself", func() -> void: Steward.alone(g))]))
 	elif Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
 	else: h.body.add_child(h.lab("Nobody here has begun to cultivate yet.", 16, Look.MUTED))
 	_may_stop()

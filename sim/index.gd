@@ -9,82 +9,104 @@ class_name Index
 
 const APART := 12  ## hours between two new pages
 const PINS := 6
+## Pages about one thing stand together. The list of everything names only these, and a strip above each page leads to the others.
 const GROUPS := {
-	"people": "Our people",
+	"bar": "Always at hand",
+	"plan": "Laying out the sect 营造",
+	"scene": "The mountain and its guests",
+	"folk": "Our people",
 	"way": "Cultivation",
-	"land": "The land",
-	"craft": "Stores and making",
-	"fight": "Attack and defence",
+	"craft": "Workshops and tools",
+	"beast": "Beasts and treasures",
+	"trade": "Trade 商道",
+	"guard": "Defence",
 	"world": "The world outside",
 	"rule": "Order and belief",
+	"tale": "Chronicle and story",
 	"game": "The game itself",
+}
+## Which pages those are, in the order in which the strip shows them, and their names there.
+const STRIP := {
+	"bar": {"build": "Build", "people": "Disciples", "board": "Missions", "world": "World", "stores": "Stores"},
+	"plan": {"plan": "Plan", "draft": "Drawing", "courts": "Courts", "roads": "Paths", "qi": "Feng shui", "land": "Map"},
+	"scene": {"commons": "Daily life", "stature": "Outlook", "relay": "Relays", "peak": "Second peak"},
+	"folk": {"life": "Cliques", "clans": "Families", "lines": "Teachers", "cast": "Known faces", "outer": "Outer court", "me": "Yourself"},
+	"way": {"lore": "Library", "teach": "Lectures", "core": "Golden core", "mights": "Great powers", "stars": "Stars"},
+	"craft": {"wares": "Crafts", "furnace": "Pill furnace", "talisman": "Talismans", "arms": "Arms", "refine": "Treasure spirits", "anchors": "Rooms"},
+	"beast": {"beasts": "Garden", "beasts_guard": "Guardians", "signs": "Signs", "treasures": "Treasures"},
+	"trade": {"trade": "Caravans", "mart": "Market", "bank": "Vault", "goods": "Porters"},
+	"guard": {"battle": "Battle plan", "teams": "Teams", "bastion": "Walls", "aegis": "Great formation", "flags": "Flags", "charts": "Charts", "grand": "Last resort"},
+	"world": {"concord": "Assembly", "nine": "Provinces", "peers": "Other houses", "roam": "Travel", "campaign": "War"},
+	"rule": {"court": "Great hall", "oath": "Creed", "justice": "Discipline", "faith": "Incense", "souls": "Ancestors", "cell": "Prisoners", "dark": "Whispers"},
+	"tale": {"story": "Story", "log": "Log", "annals": "Annals"},
+	"game": {"settings": "Settings", "saves": "Saves", "heaven": "This run", "handbook": "Handbook", "updates": "Updates"},
 }
 ## page: [name, heading, what one does there]. In the order in which they turn up when several open at once.
 const LIST := {
-	"build": ["Build", "land", "Choose a building and place it"],
-	"people": ["Disciples", "people", "Everybody who lives here"],
-	"stores": ["Stores", "craft", "What we have, and how much to keep"],
-	"me": ["Yourself", "people", "Your name, your heart, and who comes after you"],
-	"log": ["Chronicle", "game", "What has happened, day by day"],
+	"build": ["Build", "bar", "Choose a building and place it"],
+	"people": ["Disciples", "bar", "Everybody who lives here"],
+	"stores": ["Stores", "bar", "What we have, and how much to keep"],
+	"me": ["Yourself", "folk", "Your name, your heart, and who comes after you"],
+	"log": ["Chronicle", "tale", "What has happened, day by day"],
 	"handbook": ["Handbook 万法阁", "game", "What every name in the game means"],
 	"settings": ["Settings", "game", "Sound, letters, saving and language"],
-	"board": ["Missions", "people", "Tasks, posts and paid work"],
-	"world": ["World", "world", "The map beyond the pass, and everybody on it"],
-	"stature": ["Forms of the sect 宗门五境", "land", "What we look like from the foot of the mountain"],
-	"roads": ["Gate and roads 山门与道路", "land", "The mountain gate, the main way, a path to every door"],
-	"battle": ["Battle plan", "fight", "Who stands where when somebody comes"],
-	"courts": ["Courts 院落", "land", "A piece of ground with a purpose and a wall round it"],
-	"plan": ["The plan of the sect 宗门布局图", "land", "One long way with wings on either side"],
-	"qi": ["Feng shui of the mountain 风水大局", "land", "Where the Qi rises and which doors it reaches"],
-	"story": ["The long scroll 长卷", "world", "Who is behind it all"],
-	"cast": ["People you know 人物", "people", "Those with a past, and how close they are to you"],
-	"lines": ["Teacher and pupil 师承", "people", "Who teaches whom"],
-	"clans": ["Families 家族", "people", "The families, their children, and who might suit whom"],
-	"bank": ["Stones and oaths 灵石庄", "world", "Our spirit notes, loans and heart oaths, shares in spirit veins, and a hoard"],
+	"board": ["Missions", "bar", "Tasks, posts and paid work"],
+	"world": ["World", "bar", "The map beyond the pass, and everybody on it"],
+	"stature": ["Forms of the sect 宗门五境", "scene", "What we look like from the foot of the mountain"],
+	"roads": ["Gate and roads 山门与道路", "plan", "The mountain gate, the main way, a path to every door"],
+	"battle": ["Battle plan", "guard", "Who stands where when somebody comes"],
+	"courts": ["Courts 院落", "plan", "A piece of ground with a purpose and a wall round it"],
+	"plan": ["The plan of the sect 宗门布局图", "plan", "One long way with wings on either side"],
+	"qi": ["Feng shui of the mountain 风水大局", "plan", "Where the Qi rises and which doors it reaches"],
+	"story": ["The long scroll 长卷", "tale", "Who is behind it all"],
+	"cast": ["People you know 人物", "folk", "Those with a past, and how close they are to you"],
+	"lines": ["Teacher and pupil 师承", "folk", "Who teaches whom"],
+	"clans": ["Families 家族", "folk", "The families, their children, and who might suit whom"],
+	"bank": ["Stones and oaths 灵石庄", "trade", "Our spirit notes, loans and heart oaths, shares in spirit veins, and a hoard"],
 	"wares": ["A hundred crafts 百工", "craft", "Workshops, the people in them, our seal, and orders"],
-	"trade": ["Roads of silver 商路", "world", "What things cost in every town, our caravans, and our houses there"],
-	"mart": ["Market street 坊市", "world", "Shops, rumours, contracts, and a sale under the hammer"],
+	"trade": ["Roads of silver 商路", "trade", "What things cost in every town, our caravans, and our houses there"],
+	"mart": ["Market street 坊市", "trade", "Shops, rumours, contracts, and a sale under the hammer"],
 	"oath": ["The way of the sect 道统", "rule", "What we swear to, and what it asks of us"],
-	"commons": ["Life on the mountain 人间烟火", "land", "The square, the visitors, and what they say about us"],
-	"draft": ["The drawing 蓝图", "land", "Lay everything out on paper first"],
-	"land": ["The lay of the land 山门舆图", "land", "The whole valley at a glance"],
-	"bastion": ["Defence 山门防务", "fight", "Walls, gates and towers"],
-	"teams": ["Teams", "fight", "People who fight side by side"],
-	"goods": ["Goods on the way 物流", "craft", "Who carries what, and how far"],
+	"commons": ["Life on the mountain 人间烟火", "scene", "The square, the visitors, and what they say about us"],
+	"draft": ["The drawing 蓝图", "plan", "Lay everything out on paper first"],
+	"land": ["The lay of the land 山门舆图", "plan", "The whole valley at a glance"],
+	"bastion": ["Defence 山门防务", "guard", "Walls, gates and towers"],
+	"teams": ["Teams", "guard", "People who fight side by side"],
+	"goods": ["Goods on the way 物流", "trade", "Who carries what, and how far"],
 	"furnace": ["The pill furnace", "craft", "Tend a fire yourself, and find new recipes"],
 	"lore": ["Library 藏经阁", "way", "Methods and schools, ours and theirs"],
 	"talisman": ["Talismans", "craft", "Draw them with a finger"],
 	"arms": ["The hundred arms 百兵谱", "craft", "Every kind of weapon there is"],
-	"life": ["Life in the sect 门中百态", "people", "Cliques, debts, contests and halls"],
-	"outer": ["The outer court 外院", "people", "Hands who do the plain work"],
+	"life": ["Life in the sect 门中百态", "folk", "Cliques, debts, contests and halls"],
+	"outer": ["The outer court 外院", "folk", "Hands who do the plain work"],
 	"roam": ["Walk the world 云游", "world", "Leave the gate and see it for yourself"],
 	"peers": ["Rivers and lakes 江湖", "world", "Rivals and friends from other houses"],
 	"nine": ["The nine provinces 九州", "world", "The whole world, and who rules where"],
-	"signs": ["Signs and guardians 四象生肖", "craft", "Twelve jades and four guardians"],
-	"aegis": ["Formation 护山大阵", "fight", "One light over the whole mountain"],
-	"flags": ["Formation flags", "fight", "Small formations on the ground"],
-	"charts": ["Formation charts 阵图", "fight", "The charts we have, and how to get better ones"],
+	"signs": ["Signs and guardians 四象生肖", "beast", "Twelve jades and four guardians"],
+	"aegis": ["Formation 护山大阵", "guard", "One light over the whole mountain"],
+	"flags": ["Formation flags", "guard", "Small formations on the ground"],
+	"charts": ["Formation charts 阵图", "guard", "The charts we have, and how to get better ones"],
 	"court": ["Great hall 宗门大殿", "rule", "Elders, quarrels and the word of the master"],
 	"teach": ["Teaching hall 传功堂", "way", "Lectures for everybody at once"],
 	"refine": ["Waking a treasure", "craft", "Give a thing a spirit of its own"],
 	"faith": ["Incense 香火", "rule", "The villages that pray to us"],
-	"beasts": ["The beast garden", "craft", "Spirit beasts, and eggs kept warm"],
-	"treasures": ["Treasures of the world", "craft", "The great treasures, and where their trail is"],
+	"beasts": ["The beast garden", "beast", "Spirit beasts, and eggs kept warm"],
+	"treasures": ["Treasures of the world", "beast", "The great treasures, and where their trail is"],
 	"anchors": ["Specialty rooms 五行秘室", "craft", "Rooms rebuilt round one element"],
 	"core": ["Forming a golden core", "way", "Get somebody ready for the storm"],
 	"mights": ["Great powers 大神通", "way", "The few who can move mountains"],
 	"stars": ["Star terrace 观星台", "way", "Read what is written above, and climb to it"],
 	"concord": ["The wide world 天下大势", "world", "The assembly of sects, and who leads it"],
-	"campaign": ["Sect wars 宗门大战", "fight", "Armies, camps and sieges"],
-	"grand": ["The last formation 镇宗绝阵", "fight", "What we do when nothing else is left"],
-	"beasts_guard": ["Guardian beasts 护山灵兽", "fight", "Who watches the gate at night"],
-	"relay": ["Relay stations 驿站", "land", "Great birds that carry people"],
+	"campaign": ["Sect wars 宗门大战", "world", "Armies, camps and sieges"],
+	"grand": ["The last formation 镇宗绝阵", "guard", "What we do when nothing else is left"],
+	"beasts_guard": ["Guardian beasts 护山灵兽", "beast", "Who watches the gate at night"],
+	"relay": ["Relay stations 驿站", "scene", "Great birds that carry people"],
 	"souls": ["Ancestral hall", "rule", "Those who have died, and those who have come back"],
 	"justice": ["Discipline hall 执法堂", "rule", "Rules, and what happens to whoever breaks them"],
 	"cell": ["Prisoners", "rule", "People we have caught"],
 	"dark": ["Whispers", "rule", "Somebody here walks the demonic way"],
-	"peak": ["A second mountain", "land", "Our own people on a mountain of their own"],
-	"annals": ["Annals of the sect", "game", "Everybody who ever lived here"],
+	"peak": ["A second mountain", "scene", "Our own people on a mountain of their own"],
+	"annals": ["Annals of the sect", "tale", "Everybody who ever lived here"],
 	"saves": ["Save places 存档", "game", "Keep this day, or go back to another"],
 	"heaven": ["The will of heaven 天道", "game", "What this run was dealt"],
 	"updates": ["Updates", "game", "Look for a newer version"],
@@ -160,11 +182,31 @@ static func known(g: Dictionary, k: String) -> bool: return k in g.index.known
 ## Lets the next page turn up, if there is one and it is time for it.
 static func hourly(g: Dictionary) -> void:
 	for k: String in LIST:
-		if known(g, k) or k not in PRESSING and g.time < g.index.next or not ready(g, k): continue
+		if known(g, k): continue
+		if k not in PRESSING and not LIST[k][1] in ["bar", "tale", "game"] and _met(g, LIST[k][1]):
+			# It only joins others that are known already, so nobody is called for it.
+			if ready(g, k): g.index.known.append(k)
+			continue
+		if k not in PRESSING and g.time < g.index.next or not ready(g, k): continue
 		turn_up(g, k)
 		if k not in PRESSING:
 			g.index.next = g.time + APART * Data.HOUR
 			return
+
+## Whether the master has met any page of this heading.
+static func _met(g: Dictionary, group: String) -> bool:
+	return STRIP[group].keys().any(func(k: String) -> bool: return k != "me" and known(g, k))
+
+## Known, and never looked at.
+static func unseen(g: Dictionary, k: String) -> bool: return known(g, k) and not g.index.used.has(k) and k not in FIRST
+
+## The page a heading opens with: what is new, then what was open last, then the first.
+static func door(g: Dictionary, group: String) -> String:
+	var all := under(g, group)
+	for k: String in all: if k in g.index.fresh: return k
+	var used: Array = all.filter(func(k: String) -> bool: return g.index.used.has(k))
+	used.sort_custom(func(a: String, b: String) -> bool: return g.index.used[a] > g.index.used[b])
+	return used[0] if used else (all[0] if all else "")
 
 static func turn_up(g: Dictionary, k: String) -> void:
 	if known(g, k): return
@@ -195,7 +237,7 @@ static func near(g: Dictionary) -> Array:
 	return (out + used).slice(0, PINS)
 
 static func under(g: Dictionary, group: String) -> Array:
-	return LIST.keys().filter(func(k: String) -> bool: return LIST[k][1] == group and known(g, k))
+	return STRIP[group].keys().filter(func(k: String) -> bool: return known(g, k))
 
 ## Pages, people and buildings whose name or line has `said` in it, in either language: [[what, key], ...].
 static func find(g: Dictionary, said: String) -> Array:
