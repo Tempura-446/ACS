@@ -464,6 +464,27 @@ No new system, only a smoother game.
 - `ui/clan_page.gd` is the page: Families, Children, Matches.
 - **For Gemini**: a gate board for a family in place of the plain seal with its character (`crest` in `ui/clan_page.gd`), in five grades from a plank to carved gold; a sign for each of the fourteen bloods in `ClanLore.BLOODS`, and a faint light round somebody whose blood is as strong as the first of them; the ten things laid on the red cloth (`ClanLore.GRAB`); a picture for each of the six ways a child may spend its days (`ClanLore.WAYS`); a golden cord round an heirloom; children who look like children, at four, nine and fourteen; a wedding between two houses.
 
+## From 2.8 on: a world that trades 万商
+
+The owner wants more than a cultivation game: a world to live in, where trade is a whole second way to be great. The rule
+for all of these versions: **nothing comes from nowhere.** What is sold was made by somebody, carried by somebody and paid
+for by somebody, and the player can walk up to every one of them. A sect that never trades must still be able to win.
+
+| Version | Name | What it adds |
+| --- | --- | --- |
+| 2.8 | the living market 坊市 | A street at home with shops, neighbours, rumours, contracts, sales and a night market |
+| 2.9 | roads of silver 商路 | Every town has its own stores, makes some things, lacks others, and sets its own price. Our own carts, with a driver, guards, a route, tolls and robbers. The great houses run carts too, and one can see them on the map. What we know of a price is as old as the last person who came from there |
+| 3.0 | a hundred crafts 百工 | Things people make: tea, wine, silk, paper, incense, tools, porcelain. Workshops with masters and apprentices, quality, and our own seal, which is worth something once it is known. Everybody in the sect and in the towns wants some of these things, by purse and by taste |
+| 3.1 | silver and paper 钱庄 | Lending and borrowing, notes, shares in a great house, insured carts, a price war, a corner on the rice market, and the day it all comes due |
+| 3.2 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
+
+### 2.8, a living market 坊市, built by Claude
+
+- `sim/mart.gd` holds the street (`g.mart`): shops, neighbours, rent, peace, customers, rumours, contracts, the hammer, the night market. It has its own dice. `sim/mart_lore.gd` holds every word and number.
+- `g.mart.lane` is where the street runs: two rows of shops with a paved lane between them. The master may lay it anywhere.
+- `ui/mart_page.gd` is the page: Shops, Dealings, Great houses. `ui/valley.gd` draws a shop with `StallArt`, by the number of its trade.
+- **For Gemini**: a front for each of the thirteen trades in `MartLore.TRADES` in place of the four stalls, in three sizes (a counter, a house front, a house with an upper floor), seen from both sides of the lane; hanging signs; an arch at each end of the street in five grades; emblems for the four great houses (`MartLore.HOUSES`); customers who carry baskets, parcels and children; lanterns at dusk; three lamps in the dark for the night market; the red cloth and the hammer; the sound of a street, by its grade.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

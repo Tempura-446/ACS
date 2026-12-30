@@ -193,6 +193,7 @@ func person(d: Dictionary) -> void:
 
 func market() -> void:
 	var m: Dictionary = g.market
+	if Mart.open(g): h.body.add_child(h.btn("Market street 坊市", h.mart.show, true))
 	if m.news:
 		for n: Dictionary in m.news: h.body.add_child(h.lab(n.text + ".", 17, Look.GOLD))
 	h.body.add_child(h.section("Prices today"))

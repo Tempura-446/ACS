@@ -411,6 +411,11 @@ func _plan(to: Vector2i) -> void:
 		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
 		valley.paint_ok = Roads.gate_problem(g, to) == ""
 		return
+	if tool == "street":
+		var at := Mart._site(g, maxi(2, g.mart.shops.size()), to, 2)
+		valley.paint_ok = not at.is_empty()
+		valley.paint_plan.assign(Mart.plots_at(g, at[0], at[1], Mart._full(g)) + Mart.lane_of(at[0], at[1]) if at else [to])
+		return
 	if tool.begins_with("court_"):
 		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
 		show_court(Rect2i(s.position, s.size + Vector2i.ONE))
@@ -429,6 +434,9 @@ func _lay() -> void:
 		if no: hud.toast(no, "bad")
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif tool == "street" and valley.paint_plan:
+		if Mart.lay(g, aim): sfx.play("build")
+		else: hud.toast("There is no room for two shops here", "bad")
 	elif tool.begins_with("court_") or tool.begins_with("shift_") or tool.begins_with("kept_"):
 		# The outline stays until somebody says yes to it.
 		hud.paint_note()
@@ -518,6 +526,12 @@ func _tap(screen: Vector2) -> void:
 					sfx.play("tap")
 					hud.precinct.open(o.id)
 					return
+	for s: Dictionary in Mart.shops_seen(g):
+		if Rect2(Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) - Vector2(34, 72), Vector2(68, 84)).has_point(c):
+			sfx.play("tap")
+			hud.mart.show()
+			hud.mart.open(s.id)
+			return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")

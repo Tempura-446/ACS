@@ -99,7 +99,7 @@ static func begin(g: Dictionary) -> void:
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.goods.size() > b.goods.size())
 	all = all.slice(0, 3 if l.ban else STALLS - 1)
 	if not l.ban and Rng.chance(l, 0.35 + minf(0.4, g.fame * 0.004)): all.append(_stranger(g))
-	var taken := []
+	var taken := Mart.spots(g)
 	for x: Dictionary in all:
 		x.pos = spot(g, taken)
 		taken.append(x.pos)

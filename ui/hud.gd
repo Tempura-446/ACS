@@ -59,6 +59,7 @@ var nine := NinePage.new()
 var heaven := HeavenPage.new()
 var lines := LineagePage.new()
 var clans := ClanPage.new()
+var mart := MartPage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
@@ -259,7 +260,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -831,6 +832,7 @@ func _default_opener(kind: String) -> Callable:
 		"nine": return nine.show
 		"lines": return lines.show
 		"clans": return clans.show
+		"mart": return mart.show
 		"cast": return cast.show
 		"mights": return might.show
 		"peers": return peers.show
@@ -2136,6 +2138,9 @@ func paint_note() -> void:
 		_note.text = "Drag from corner to corner, around what stands or on open ground." if not n else (no + "." if no else "%d by %d steps: %s" % [s.x, s.y, Sim.cost_text(Precinct.cost(g, main.court_rect))])
 		return
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
+	elif main.tool == "street":
+		_note.text = "Tap where the market street should run. The shops stand on both sides of it."
+		return
 	elif main.tool == "wall": hint = "Drag a rectangle of wall. Leave a gate: attackers climb slowly, and so do you."
 	elif Slope.TOOLS.has(main.tool): hint = Slope.TOOLS[main.tool].hint
 	elif Data.FLOORS.has(main.tool): hint = "Drag to pave. Everyone walks faster on floors."
