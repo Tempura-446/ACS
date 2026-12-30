@@ -6,6 +6,7 @@ var h: Hud
 var g: Dictionary:
 	get: return h.g
 var _who: Array = []
+var _told := ""  ## the blessing whose words are shown
 
 func _title(el: String) -> String:
 	return "%s %s" % [Realm.LIST[el].name, Realm.LIST[el].han]
@@ -15,6 +16,7 @@ func panel(into: VBoxContainer) -> void:
 	var r: Dictionary = g.realm
 	if r.is_empty() or r.state == "in": return
 	into.add_child(h.section(_title(r.el)))
+	if r.state in ["near", "open"]: into.add_child(h.lab(DepthLore.THEMES[r.theme].rumour, 16, Look.MUTED))
 	match r.state:
 		"near": into.add_child(h.lab("The gate opens in %d hours, at %s, and stands for %d days." % [Realm.hours_left(g), Region.site(g, r.site).name, Realm.OPEN], 17, Look.EL[r.el]))
 		"done": into.add_child(h.lab("Our people have been through it. It closes in %d hours." % Realm.hours_left(g), 16, Look.MUTED))
@@ -35,10 +37,16 @@ func _body() -> void:
 	var el: String = g.realm.el
 	var it: Dictionary = Realm.LIST[el]
 	var who := War.party(g, _who)
-	h.hint("realm", "Up to four go. Every step inside costs air, and so does the way out. The valley waits while they are in there, but not while they walk.")
+	h.hint("realm", "Up to four go. Every step inside costs air, and so does the way out. Under the first heart there are two more. The valley waits while they are in there, but not while they walk.")
 	h.body.add_child(h.lab(it.text, 17, Look.MUTED))
 	h.body.add_child(h.lab("The law of this place: %s." % (it.law[0].to_lower() + it.law.substr(1)), 18, Look.EL[el], true))
 	h.body.add_child(h.lab(it.does, 16))
+	var made: Dictionary = DepthLore.THEMES[g.realm.theme]
+	h.body.add_child(h.section("%s %s" % [made.name, made.han]))
+	h.body.add_child(h.lab(made.text, 16, Look.MUTED))
+	var deep: int = g.depths.best.get(g.realm.theme, 0)
+	h.body.add_child(h.lab("It goes down three floors.\n" + ("We have never been in one like it." if deep == 0 else ["We know the first floor.", "We have been on the second floor.", "We have stood at the bottom."][deep - 1]), 16))
+	if not g.depths.keeps.has(made.keep): h.body.add_child(h.lab("At the very bottom: %s. %s." % [Depths._low(DepthLore.KEEPS[made.keep].name), DepthLore.KEEPS[made.keep].does], 16, Look.GOLD))
 	h.body.add_child(h.section("Who goes, %d of %d" % [who.size(), Realm.PARTY]))
 	h.body.add_child(h.lab("Not only fighters: sharp senses hear what lies ahead and open sealed doors, wit reads, will faces the mirror, and a good talker can save a fight.", 16, Look.MUTED))
 	var all: Array = g.disciples.duplicate()
@@ -57,6 +65,22 @@ func _body() -> void:
 		h.close_sheet(), true)
 	b.disabled = no != ""
 	h.body.add_child(b)
+	_kept()
+
+## What we have brought home from the bottom.
+func _kept() -> void:
+	if g.depths.keeps.is_empty(): return
+	h.body.add_child(h.section("Treasures from the bottom, %d of %d" % [g.depths.keeps.size(), DepthLore.KEEPS.size()]))
+	for k: String in g.depths.keeps:
+		var it: Dictionary = DepthLore.KEEPS[k]
+		var words := h.col([h.lab("%s %s" % [it.name, it.han], 17, Look.GOLD, true), h.lab(it.does, 16), h.lab(it.text, 15, Look.MUTED)], 0)
+		var tex := Pictures.find("keeps/" + k, Vector2i(64, 64))
+		if tex:
+			var pic := TextureRect.new()
+			pic.texture = tex
+			pic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.body.add_child(h.row([pic, words], 10))
+		else: h.body.add_child(words)
 
 func _one(d: Dictionary) -> void:
 	var no := Region.can_go(d)
@@ -96,17 +120,20 @@ func inside() -> void:
 	var need := Realm.way_out(g)
 	var tight: bool = r.air <= need
 	var air := h.lab("Air %d" % maxi(0, r.air), 21, Look.tone("bad") if r.air < need else (Look.GOLD if tight else Look.tone("good")), true, false)
-	var head := h.row([h.title(Realm.name_of(g), 22), air])
-	into.add_child(h.lab("The way out from here costs %d. %s: %s." % [need, Data.EL_NAME[r.el], Realm.LIST[r.el].law[0].to_lower() + Realm.LIST[r.el].law.substr(1)], 15, Look.MUTED))
+	var where := h.title(DepthLore.THEMES[r.theme].name, 22)
+	var head := h.row([h.col([where, h.lab("%s, %s floor" % [Realm.name_of(g), ["first", "second", "third"][r.floor - 1]], 15, Look.MUTED)], 0), air])
+	into.add_child(h.lab(("The way out from here costs %d." % need if need else "The way out stands open.") + " %s: %s." % [Data.EL_NAME[r.el], Realm.LIST[r.el].law[0].to_lower() + Realm.LIST[r.el].law.substr(1)], 15, Look.MUTED))
 	var faces := []
 	for d: Dictionary in Realm.party(g):
 		faces.append(h.col([Portrait.make(d, 48), h.bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR, 5)], 2))
-	into.add_child(h.row(faces + [h.lab(_others(), 15, Look.MUTED)], 8))
+	into.add_child(h.row(faces, 8))
+	into.add_child(h.lab(_others(), 15, Look.MUTED))
 	if e.title != Realm.name_of(g): into.add_child(h.lab(e.title, 20, Look.GOLD, true))
 	if e.text: into.add_child(h.lab(e.text, 17))
 	var keys: Array = Realm.options(g)
 	for o: Array in keys:
-		into.add_child(h._card(h.col([h.lab(o[1], 18, Look.TEXT, true), h.lab(o[2], 16, Look.MUTED)], 0), func() -> void: _do(o[0])))
+		into.add_child(h._card(h.col([h.lab(o[1], 18, Look.TEXT, true)] + ([h.lab(o[2], 16, Look.MUTED)] if o[2] else []), 0), func() -> void: _do(o[0])))
+	_carried(into)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -119,10 +146,33 @@ func inside() -> void:
 	h.add_child(m)
 	if fresh: h.main.sfx.play("good", 0.7)
 
+## Blessings and curses, small. A tap says what one does.
+func _carried(into: VBoxContainer) -> void:
+	var r: Dictionary = g.realm
+	if r.boons.is_empty() and r.curses.is_empty(): return
+	into.add_child(h.section("What we carry with us"))
+	var chips := []
+	for k: String in r.boons + r.curses:
+		var it: Dictionary = DepthLore.BOONS.get(k, DepthLore.CURSES.get(k, {}))
+		var bad: bool = r.curses.has(k)
+		var c := h.chip(it.name, _told == k, func() -> void:
+			_told = "" if _told == k else k
+			inside())
+		c.add_theme_color_override("font_color", Look.tone("bad") if bad else (Look.GOLD if Depths.full(g, it.thread) else Look.TEXT))
+		chips.append(c)
+	into.add_child(h.flow(chips))
+	if _told not in r.boons + r.curses: return
+	var it: Dictionary = DepthLore.BOONS.get(_told, DepthLore.CURSES.get(_told, {}))
+	into.add_child(h.lab(it.does, 16))
+	if it.has("thread"):
+		var t: Dictionary = DepthLore.THREADS[it.thread]
+		into.add_child(h.lab("%s, %d of 3. With three: %s." % [t.name, mini(3, Depths.thread(g, it.thread)), Depths._low(t.full)], 15, Look.MUTED))
+
 func _others() -> String:
 	var r: Dictionary = g.realm
 	var name: String = Sects.ALL[r.rival.sect].name
 	match r.rival.state:
+		"none": return "We hear nobody else down here."
 		"with": return "The %s walks with us." % name
 		"gone": return "The %s has left." % name
 	if r.rooms[r.rival.at].kind == "heart": return "The %s is at the heart!" % name

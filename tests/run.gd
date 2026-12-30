@@ -4095,6 +4095,10 @@ func gate(s: int, el := "wood", hard := 1, stage := 5) -> Dictionary:
 func through(g: Dictionary) -> void:
 	Realm.send(g, g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id))
 	Realm.arrive(g, g.region.trips[-1])
+	# The gate asks what they will carry. Most tests want to know what happens without it.
+	if g.realm.get("mode", "") == "boon":
+		g.realm.pick = []
+		g.realm.mode = "path"
 
 func realm_fight(g: Dictionary) -> void:
 	var n := 0
@@ -4182,8 +4186,9 @@ func test_realm_rooms() -> void:
 			var what := "%s, %s" % [kind, all[i][0]]
 			if Realm.fighting(g): realm_fight(g)
 			elif all[i][0] == "out": eq([g.event, r.state], [{}, "done"], "out is out")
+			elif all[i][0] == "think": ok(r.mode == "room" and Realm.options(g).size() < all.size(), what + " leaves fewer answers")
 			else:
-				ok(r.mode == "path" and r.rooms[at].done and r.said != "", what + " is settled")
+				ok(r.mode in ["path", "boon"] and r.rooms[at].done and r.said != "", what + " is settled")
 				ok(r.air <= air + 3, what + " costs what it says")
 			ok(Person.everyone(g).size() + g.fallen.size() >= 8, what + ": nobody is lost")
 			i += 1
@@ -4205,7 +4210,7 @@ func test_realm_runs() -> void:
 			else: Events.choose(g, Rng.i(g, 0, Realm.options(g).size() - 1) if s % 2 else Realm.sensible(g))
 		ok(n < 200, "every visit comes to an end")
 		eq([g.w, g.rooms.size(), g.event, g.away], [home[0], home[1], {}, {}], "home is as it was")
-		eq(Person.everyone(g).size() + g.fallen.size(), before, "and everyone is accounted for")
+		eq(Person.everyone(g).size() + g.fallen.size() - g.depths.freed, before, "and everyone is accounted for")
 		eq(g.disciples.size(), home[2] - 4, "the four are still on the road")
 		ok(g.region.trips.all(func(t: Dictionary) -> bool: return not t.party.is_empty()), "no empty parties walk about")
 		var kept: Array = g.region.trips.filter(func(t: Dictionary) -> bool: return t.stage == "kept")
@@ -4294,6 +4299,384 @@ func test_realm_others() -> void:
 	for k: String in ["realm", "next_realm", "realms", "seeds"]: g.erase(k)
 	Sim.upgrade(g)
 	ok(g.realm == {} and g.next_realm > g.time and g.seeds == 0, "old games learn about it")
+
+# --- the depths of a secret realm ---
+
+func depth_room(seed_: int, kind: String, n := 0, el := "wood") -> Dictionary:
+	var g := gate(seed_, el)
+	through(g)
+	var r: Dictionary = g.realm
+	r.rival.state = "gone"
+	r.at = 3
+	r.rooms[3].merge({"kind": kind, "done": false, "n": n}, true)
+	r.mode = "room"
+	return g
+
+func test_depths_blessings() -> void:
+	var g := gate(5)
+	Realm.send(g, g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id))
+	Realm.arrive(g, g.region.trips[-1])
+	var r: Dictionary = g.realm
+	eq([r.mode, r.floor, Realm.options(g).size()], ["boon", 1, 3], "the gate offers three things")
+	Events.choose(g, 1)
+	eq([r.boons.size(), r.mode], [1, "path"], "one of them comes along")
+	for s in 40:
+		var h := gate(40 + s, Data.ELS[s % 5])
+		through(h)
+		h.realm.boons = ["whet", "long"]
+		h.realm.mode = "path"
+		Depths.offer(h)
+		var p: Array = h.realm.pick
+		if p.size() != 3 or p.any(func(k: String) -> bool: return h.realm.boons.has(k) or p.count(k) > 1) or p.filter(func(k: String) -> bool: return DepthLore.BOONS[k].has("pact")).size() > 1 or not p.any(func(k: String) -> bool: return DepthLore.BOONS[k].thread in ["edge", "breath"]): ok(false, "three different ones, one of a thread we hold, one bargain at most")
+	# Each says what it does, and does it.
+	for k: String in DepthLore.BOONS:
+		var b: Dictionary = DepthLore.BOONS[k]
+		ok(b.does != "" and DepthLore.THREADS.has(b.thread) and b.has("pact") == b.do.values().any(func(n: int) -> bool: return n < 0) or k == "oath", k + ": a bargain has another side, a blessing has none")
+	for t: String in DepthLore.THREADS: ok(DepthLore.BOONS.values().filter(func(b: Dictionary) -> bool: return b.thread == t).size() >= 5, "there are enough of each thread")
+	r.boons = []
+	r.next = "path"
+	var air: int = r.air
+	Depths.take(g, "long")
+	eq(r.air, air + 4, "air at once")
+	r.at = 5
+	r.rooms[5].row = 4
+	var out := Realm.way_out(g)
+	Depths.take(g, "back")
+	eq(Realm.way_out(g), out - 2, "a shorter way out")
+	var who := Realm.party(g)
+	var odds := Realm.mirror_odds(g, who[0])
+	r.curses.append("cold")
+	eq(Realm.mirror_odds(g, who[0]), odds - 9, "a curse is felt")
+	r.said = ""
+	Depths.lift(g)
+	eq([r.curses, Realm.mirror_odds(g, who[0])], [[], odds], "until it is washed off")
+	# Three of one thread.
+	r.boons = ["long", "deep", "knit"]
+	r.paces = 1
+	eq(Depths.pace(g), 0, "every second step is free")
+	r.boons = ["whet", "steady", "first"]
+	var soft := Depths.soft(g, false)
+	ok(soft.start == 0.8 and soft.hp < 0.85 and soft.atk < 0.85 and Depths.soft_all(g, false) < 0.8, "and foes are weaker by what was said")
+
+func test_depths_fight() -> void:
+	var life := []
+	for boons: Array in [[], ["whet"], ["debt"], ["whet", "steady", "first"]]:
+		var g := depth_room(23, "champion")
+		g.realm.boons = boons
+		Realm.act(g, "fight")
+		life.append(g.enemies[0].max_hp)
+		eq(g.enemies[0].hp < g.enemies[0].max_hp, boons.size() == 3, "three edges draw blood first")
+	ok(absf(life[1] / life[0] - 0.88) < 0.01 and absf(life[2] / life[0] - 1.12) < 0.01, "12% is 12%")
+	var g := depth_room(24, "champion")
+	Realm.act(g, "fight")
+	for e: Dictionary in g.enemies: e.hp = 1.0
+	realm_fight(g)
+	eq([g.realm.mode, g.realm.rooms[3].done], ["boon", true], "whoever beats a sworn guardian chooses a blessing")
+
+func test_depths_scenes() -> void:
+	# Every answer to every scene, twice: when it goes well and when it does not.
+	for kind: String in DepthLore.SCENES:
+		for n in DepthLore.SCENES[kind].size():
+			for i in DepthLore.SCENES[kind][n].opts.size():
+				for luck: bool in [true, false]:
+					var g := depth_room(60 + i, kind, n, Data.ELS[i])
+					var o: Array = DepthLore.SCENES[kind][n].opts[i]
+					if o[3] == 100 and not luck: continue
+					var t := Region.trip(g, g.realm.trip)
+					t.loot.spirit = 9
+					g.realm.boons = [] if luck else []
+					if luck: g.realm.sure = true
+					var key := "s%d" % i
+					var what := "%s %d, %s, %s" % [kind, n, key, luck]
+					var all := Realm.options(g).filter(func(x: Array) -> bool: return x[0] == key)
+					ok(all.size() == 1 and "%s" not in all[0][1] and "%s" not in all[0][2], what + " is offered")
+					var had := [g.realm.curses.size(), g.realm.air]
+					if luck: Realm.act(g, key)
+					else:
+						# Tries until it fails once.
+						for x in 60:
+							var h: Dictionary = bytes_to_var(var_to_bytes(g))
+							h.rng = x * 7717 + 3
+							if Rng.chance(h, Depths.scene_odds(h, o) / 100.0): continue
+							h.rng = x * 7717 + 3
+							g = h
+							break
+						Realm.act(g, key)
+					var r: Dictionary = g.realm
+					var fx: Dictionary = o[4] if luck else o[6]
+					ok(r.rooms[3].done and r.mode in ["path", "boon", "meet"] and r.said != "" and "%" not in r.said, what + " is told: " + r.said)
+					eq(r.mode == "boon", fx.has("boon") or fx.has("edge"), what + ": a blessing if it says so")
+					if fx.has("curse"): eq(r.curses.size(), had[0] + 1, what + ": a curse if it says so")
+					if fx.has("air") and fx.air > 0: eq(r.air, had[1] + fx.air, what + ": air")
+					if fx.has("free"): eq(Region.trip(g, r.trip).saved.size(), 1, what + ": somebody comes along")
+					ok(Realm.party(g).all(func(d: Dictionary) -> bool: return d.hp > 0 and d.demon >= 0), what + ": and everybody lives")
+
+func test_depths_riddle_and_bridge() -> void:
+	for n in 60:
+		var c := {"kind": "riddle", "n": n}
+		var a := Depths.answers(c)
+		if a.size() != 3 or not a.has(0): ok(false, "the right answer is always there")
+	ok(range(60).map(func(n: int) -> int: return Depths.answers({"n": n})[0]).count(0) < 35, "and not always first")
+	var g := depth_room(70, "riddle", 8)
+	Realm.act(g, "think")
+	eq(Depths.answers(g.realm.rooms[3]).size(), 2, "wit takes one away")
+	ok(Depths.answers(g.realm.rooms[3]).has(0), "a wrong one")
+	Realm.act(g, "a0")
+	eq(g.realm.mode, "boon", "a right answer is rewarded")
+	g = depth_room(70, "riddle", 8)
+	Realm.act(g, "a1")
+	eq([g.realm.mode, g.realm.curses.size()], ["path", 1], "a wrong one is not")
+	# The better the friend, the surer the hand.
+	g = depth_room(71, "chasm", 1)
+	var d := Depths.hanging(g)
+	for o: Dictionary in Realm.party(g): for x: Dictionary in Realm.party(g): o.bonds[x.id] = 0.0
+	var cold := Depths.pull_odds(g)
+	var f: Dictionary = Realm.party(g).filter(func(o: Dictionary) -> bool: return o.id != d.id)[1]
+	f.bonds[d.id] = 80.0
+	d.bonds[f.id] = 80.0
+	eq(Depths.friend_of(d, Realm.party(g)).id, f.id, "the friend goes")
+	ok(Depths.pull_odds(g) > cold + 15, "and holds on harder")
+	Realm.act(g, "pull")
+	ok(d.mem.any(func(m: Dictionary) -> bool: return m.with == f.id), "which is remembered")
+	# One alone, and one with a full sack.
+	g = depth_room(72, "chasm", 1)
+	var t := Region.trip(g, g.realm.trip)
+	t.finds = [[t.party[0].id, Items.make(g, "weapon", "spear", 1)], [t.party[0].id, Items.make(g, "weapon", "spear", 2)]]
+	t.loot = {"spirit": 9}
+	Realm.act(g, "cut")
+	eq([t.finds.size(), t.loot.spirit], [1, 4], "a sack cut loose is gone")
+	g = depth_room(73, "chasm", 1)
+	t = Region.trip(g, g.realm.trip)
+	t.party = t.party.slice(0, 1)
+	ok(Realm.options(g).any(func(o: Array) -> bool: return o[1] == "Climb out alone"), "alone one climbs")
+	Realm.act(g, "pull")
+	ok(g.realm.rooms[3].done, "and gets there")
+
+func test_depths_doors() -> void:
+	for i in DepthLore.DOORS.size():
+		var x: Dictionary = DepthLore.DOORS[i]
+		for kind: String in x.in:
+			var g := depth_room(80 + i, kind)
+			if kind == "heart": g.realm.at = g.realm.rooms.size() - 1
+			var d: Dictionary = Realm.party(g)[2]
+			ok(not Realm.options(g).any(func(o: Array) -> bool: return o[0] == "door%d" % i), "not for everybody")
+			if x.has("might"): Might.give(g, d, x.might)
+			if x.has("past"): Cast.of(g, d).merge({"k": x.past, "n": 1}, true)
+			if x.has("trait"): d.traits.append(x.trait)
+			var what := "%s in %s" % [x.get("might", x.get("past", x.get("trait", ""))), kind]
+			ok(Realm.options(g).any(func(o: Array) -> bool: return o[0] == "door%d" % i and Lives.short(d) in o[1]), what + " opens a door")
+			Realm.act(g, "door%d" % i)
+			if x.how == "weak":
+				ok(Realm.fighting(g) and g.enemies[0].hp < g.enemies[0].max_hp * 0.7, what + " weakens it")
+				realm_fight(g)
+				ok(not g.realm.get("weak", false), "once")
+			else: ok(g.realm.rooms[g.realm.at].done and g.realm.curses.is_empty() and not g.realm.sure and g.realm.said.begins_with(x.say), what + " goes well")
+			if x.has("might"): eq(d.might.charge, 0.0, "and takes all their force")
+	var g := depth_room(99, "guard", 0, "earth")
+	Realm.party(g)[0].traits.append("beastborn")
+	ok(Depths.doors(g).is_empty(), "nothing passes lightly under the fields")
+
+func test_depths_floors() -> void:
+	for s in 6:
+		var g := gate(110 + s, Data.ELS[s % 5])
+		through(g)
+		var r: Dictionary = g.realm
+		var t := Region.trip(g, r.trip)
+		for n in 3:
+			ok(not Realm.options(g).any(func(o: Array) -> bool: return o[0] == "down"), "no stair before the heart")
+			var last: int = r.rooms.size() - 1
+			eq([r.floor, r.rooms[last].row], [n + 1, 5 if n == 0 else 3], "floor %d" % (n + 1))
+			for k: String in [DepthLore.THEMES[r.theme].own, "shrine", "spring", "guard"] + (["champion"] if n else []): ok(r.rooms.any(func(c: Dictionary) -> bool: return c.kind == k or c.kind == "bare"), "%s on floor %d" % [k, n + 1])
+			r.rival.state = "gone"
+			r.at = last
+			r.mode = "room"
+			var much := Realm.danger(g)
+			Realm._offer(g)
+			if n == 2: ok("keep" in r.gifts, "what lies at the bottom")
+			else: ok("keep" not in r.gifts, "only at the bottom")
+			ok(r.gifts.size() >= 3, "three gifts")
+			var before: int = g.depths.keeps.size()
+			while r.mode == "gift": Realm.act(g, r.gifts[0])
+			eq(g.depths.keeps.size(), before + int(n == 2), "it is ours")
+			ok(r.won and Realm.way_out(g) == 0, "and there is a way home")
+			if n == 2: break
+			Realm.party(g)[0].hp = 5.0
+			var tired: int = r.air
+			Realm.act(g, "sit")
+			ok(r.air == tired - 2 and Realm.party(g)[0].hp > 5.0 and r.won, "air is strength for those who sit")
+			var air: int = r.air
+			var curse := Depths.air_below(g)
+			Realm.act(g, "down")
+			eq([r.mode, r.air, Realm.way_out(g)], ["boon", air + curse, 0], "down, with air, a blessing and a way back")
+			r.pick = []
+			r.mode = "path"
+			r.at = r.rooms.size() - 1
+			ok(Realm.danger(g) > much, "and stronger things")
+			r.at = -1
+		eq(g.depths.best, {r.theme: 3}, "the book knows how deep we have been")
+		eq(Realm.options(g).size(), 1, "there is nothing under the bottom")
+		Realm.act(g, "out")
+		eq([g.realm.state, t.stage], ["done", "back"], "home")
+	# What each of them does at home.
+	for k: String in DepthLore.KEEPS:
+		var g := game(3)
+		var what: String = DepthLore.KEEPS[k].do.keys()[0]
+		var was := Fate.sum(g, what)
+		g.depths.keeps.append(k)
+		eq(Fate.sum(g, what), was + DepthLore.KEEPS[k].do[what], k + " works at home")
+	# A legend, an egg of old blood, a formation.
+	var g := gate(120)
+	through(g)
+	g.realm.floor = 3
+	g.realm.at = g.realm.rooms.size() - 1
+	var id := Depths.legend(g)
+	ok(id != "", "there are legends nobody has heard of")
+	g.realm.merge({"mode": "gift", "gifts": ["legend", "egg", "chart"], "gives": 3}, true)
+	for k: String in ["legend", "egg", "chart"]: Realm.act(g, k)
+	eq(Relics.entry(g, id).at, "ours", "the legend is ours")
+	Realm.act(g, "out")
+	for i in 2 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+	ok(not Relics.find(g, id).is_empty(), "and comes home")
+	ok(g.eggs.any(func(x: Dictionary) -> bool: return x.get("old", false)), "and so does the egg")
+
+func test_depths_freed() -> void:
+	var g := depth_room(130, "captive")
+	var n := Person.everyone(g).size()
+	g.realm.sure = true
+	Realm.act(g, "s0")
+	g.realm.sure = false
+	var d: Dictionary = Region.trip(g, g.realm.trip).saved[0]
+	ok(d.name in g.realm.said or Lives.short(d) in g.realm.said, "we are told who")
+	g.realm.mode = "path"
+	g.realm.air = 9
+	Realm.act(g, "out")
+	for i in 2 * Data.DAY:
+		g.event = {}
+		Sim.step(g)
+	ok(g.disciples.has(d) and Person.everyone(g).size() == n + 1, "they come home with us")
+	ok(Renown.why(d) != "" and d.stage >= 1, "and we know why")
+
+func test_depths_friends() -> void:
+	# Whoever has a friend inside turns round in the gate.
+	var back := 0
+	var lost := 0
+	for s in 30:
+		var g := gate(140 + s)
+		through(g)
+		var all := Realm.party(g)
+		var held := [all[0]]
+		var out := [all[1], all[2], all[3]]
+		for d: Dictionary in all: for o: Dictionary in all: d.bonds[o.id] = 0.0
+		all[2].bonds[all[0].id] = 90.0
+		Depths.go_back(g, out, held)
+		if held.is_empty(): back += 1
+		else:
+			lost += 1
+			eq(held, [all[0], all[2]], "both stay")
+		eq(out.size() + held.size(), 4, "nobody is lost")
+	ok(back > 5 and lost > 3, "sometimes it ends well: %d of 30" % back)
+	var g := gate(139)
+	through(g)
+	var all := Realm.party(g)
+	for d: Dictionary in all: d.bonds.clear()
+	var held := [all[0]]
+	Depths.go_back(g, [all[1]], held)
+	eq(held, [all[0]], "strangers do not")
+
+func test_depths_rivals() -> void:
+	for how: String in ["trade", "race"]:
+		for luck: bool in [true, false]:
+			var g := gate(150)
+			through(g)
+			var r: Dictionary = g.realm
+			r.at = 0
+			r.rooms[0].merge({"kind": "heap", "done": false}, true)
+			r.rival.merge({"state": "in", "at": 0}, true)
+			g.sects[r.rival.sect].rel = 0
+			r.mode = "meet"
+			ok(Realm.options(g).any(func(o: Array) -> bool: return o[0] == how), how + " is possible")
+			r.sure = luck
+			if not luck: g.sects[r.rival.sect].rel = 0
+			Realm.act(g, how)
+			r.sure = false
+			ok(not Realm.met(g) and r.mode in ["room", "path"], how + " settles it")
+			if how == "trade": ok(r.rooms.all(func(c: Dictionary) -> bool: return c.sign != ""), "and shows the whole floor")
+
+func test_depths_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]{2,}")
+	var said := {}
+	for t: Dictionary in DepthLore.THEMES.values(): for k: String in ["name", "rumour", "text"]: said[t[k]] = true
+	for x: Dictionary in DepthLore.BOONS.values() + DepthLore.CURSES.values() + DepthLore.KEEPS.values() + DepthLore.THREADS.values(): for k: String in ["name", "does", "text", "full"]: if x.has(k): said[x[k]] = true
+	for q: Array in DepthLore.RIDDLES: for a: String in [q[0]] + q[1]: said[a] = true
+	for i in DepthLore.DOORS.size():
+		var x: Dictionary = DepthLore.DOORS[i]
+		said[x.say] = true
+		said[x.label % "Bai"] = true
+	for kind: String in Realm.KINDS:
+		for n in maxi(1, DepthLore.SCENES.get(kind, [0]).size()):
+			for luck in 3:
+				var g := depth_room(170 + luck, kind, n, Data.ELS[(n + luck) % 5])
+				g.realm.sure = luck == 0
+				var all := Realm.options(g)
+				said[Realm.view(g).text] = true
+				for i in all.size():
+					said[all[i][1]] = true
+					said[all[i][2]] = true
+					var h: Dictionary = bytes_to_var(var_to_bytes(g))
+					h.rng += i * 999
+					Realm.act(h, all[i][0])
+					if Realm.fighting(h) or not Realm.inside(h): continue
+					said[Realm.view(h).title] = true
+					said[Realm.view(h).text] = true
+					for o: Array in Realm.options(h):
+						said[o[1]] = true
+						said[o[2]] = true
+	for s in 8:
+		var g := gate(180 + s, Data.ELS[s % 5], 0)
+		Realm.send(g, g.disciples.slice(0, 4).map(func(d: Dictionary) -> int: return d.id))
+		Realm.arrive(g, g.region.trips[-1])
+		var n := 0
+		while Realm.inside(g) and n < 200:
+			n += 1
+			if Realm.fighting(g):
+				for e: Dictionary in g.enemies: e.hp = minf(e.hp, 3.0)
+				realm_fight(g)
+				continue
+			var v := Realm.view(g)
+			for x: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[x] = true
+			Events.choose(g, Realm.sensible(g))
+		for l: Dictionary in g.log.slice(-12): said[l.text] = true
+	var bad := said.keys().filter(func(x: String) -> bool: return x != "" and latin.search(Zh.of(x)) != null)
+	for x: String in bad.slice(0, 25): print("  no Chinese: ", x.replace("\n", " / "), "  ->  ", Zh.of(x).replace("\n", " / "))
+	if OS.has_environment("SAID"): for x: String in said: print("@", x.replace("\n", " / "), "\t", Zh.of(x).replace("\n", " / "))
+	Zh.turn(false)
+	eq(bad.size(), 0, "the depths speak Chinese, %d things said" % said.size())
+
+func test_depths_old_saves() -> void:
+	# A game saved inside a realm before there were depths.
+	var g := gate(160)
+	through(g)
+	for k: String in ["floor", "boons", "curses", "pick", "next", "paces", "sure", "weak", "gives", "theme"]: g.realm.erase(k)
+	for c: Dictionary in g.realm.rooms: c.erase("n")
+	g.erase("depths")
+	Sim.upgrade(g)
+	ok(g.realm.floor == 1 and DepthLore.THEMES.has(g.realm.theme) and g.depths.keeps == [], "old visits go on")
+	var n := 0
+	while Realm.inside(g) and n < 200:
+		n += 1
+		if Realm.fighting(g): realm_fight(g)
+		else: Events.choose(g, Realm.sensible(g))
+	ok(n < 200, "to the end")
+	# And one that was only a gate.
+	g = gate(161)
+	g.realm.erase("theme")
+	g.erase("depths")
+	Sim.upgrade(g)
+	through(g)
+	ok(Realm.inside(g), "old gates open")
 
 # --- the pill furnace and the forge ---
 
@@ -4764,6 +5147,7 @@ func test_beast_scouts_a_realm() -> void:
 			if g.event.get("id", "") == "realm": break
 			g.event = {}
 		if not Realm.inside(g): continue
+		g.realm.merge({"pick": [], "mode": "path"}, true)
 		var air: int = g.realm.air
 		if not Realm.options(g).any(func(o: Array) -> bool: return o[0] == "scout"):
 			ok(false, "a bound beast can go ahead")
@@ -4925,7 +5309,8 @@ func test_flags_are_remembered() -> void:
 
 func test_flags_on_their_mountain() -> void:
 	var broke := 0
-	for id: String in Sects.ALL:
+	# The five neighbours: a game played before this one may have added far houses to the list.
+	for id: String in Sects.fresh(game(1)):
 		for on in 2:
 			var g := staffed(4, 8, 5)
 			g.sects[id].power = 90

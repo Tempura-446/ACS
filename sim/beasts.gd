@@ -473,6 +473,7 @@ static func _eggs(g: Dictionary) -> void:
 		var b := make(g, EL_KIND[x.el])
 		b.trust = 40.0 + (15 if d else 0)
 		b.like = d.get("id", -1)
+		if x.get("old", false): b.gift = mini(2, maxi(1, b.gift) + 1)
 		if d: Mind.remember(g, d, "beast", "%s opened its eyes and looked at me" % call_name(b), 8)
 		if d and not d.gear.has("beast"):
 			d.gear.beast = b
