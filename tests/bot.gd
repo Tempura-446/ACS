@@ -13,6 +13,9 @@ func run(t: Object, seeds: Array) -> void:
 		Heaven.begin(g, {"step": int(OS.get_environment("STEP")), "way": OS.get_environment("WAY")})
 		Karma.begin(g)
 		if not OS.has_environment("ASKALL"): Tray.begin(g)
+		if not OS.has_environment("NOCRISIS"):
+			First.begin(g)
+			Crisis.begin(g)
 		# FROM=save: goes on with a game that was put away, for as many days as DAYS says.
 		if OS.has_environment("FROM"):
 			g = SaveGame.load_game(OS.get_environment("FROM"))
@@ -70,6 +73,13 @@ func run(t: Object, seeds: Array) -> void:
 				var may: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
 				Events.choose(g, may[int(g.time / Data.HOUR) % may.size()])
 			elif g.event.get("id", "") == "work": Events.choose(g, Furnace.sensible(g))
+			elif g.event.get("id", "") in ["first", "crisis"]:
+				# Another answer in every game, so that every way is lived with.
+				var ways_: Array = Events.view(g).options
+				var pick: int = (s + g.karma.n) % ways_.size()
+				if g.event.id == "crisis": print("  d%.0f crisis %s, answer %d, %d people" % [g.time / float(Data.DAY), g.event.m, pick, Person.everyone(g).size()])
+				Events.choose(g, pick if ways_[pick][2] else ways_.size() - 1)
+				if g.event.get("id", "") in ["first", "crisis"]: Events.choose(g, 0)
 			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)
