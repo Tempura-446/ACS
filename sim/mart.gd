@@ -531,14 +531,14 @@ static func visit(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 ## Somebody who comes up the road to buy something. They are not guests: nobody has to receive them.
 static func _comes(g: Dictionary) -> void:
 	var m: Dictionary = g.mart
-	if m.folk.size() >= 2 + grade(g) * 2 or m.shops.is_empty(): return
+	if m.folk.size() >= 4 + grade(g) * 2 or m.shops.is_empty(): return
 	var s: Dictionary = Rng.pick(g, m.shops)
 	if s.pos.x < 0: return
 	m.n += 1
 	var from: Vector2 = Vector2(Roads.root(g)) if Roads.of(g).get("gate", {}) else Guests.edge(g)
 	var way := World.path(g, from, door(g, s))
 	if way.is_empty(): return
-	m.folk.append({"id": m.n, "person": Guests.stranger(g), "title": "", "pos": from, "path": way, "stage": "shop", "wait": Rng.i(g, 40, 90), "from": from})
+	m.folk.append({"id": m.n, "person": Guests.stranger(g), "title": "", "pos": from, "path": way, "stage": "shop", "wait": Rng.i(g, 14, 34), "from": from, "more": Rng.i(g, 0, 2)})
 
 static func step(g: Dictionary) -> void:
 	if not g.has("mart") or g.mart.folk.is_empty(): return
@@ -552,6 +552,12 @@ static func step(g: Dictionary) -> void:
 			continue
 		if u.stage == "out": g.mart.folk.erase(u)
 		elif u.wait > 0: u.wait -= 1
+		elif u.get("more", 0) > 0:
+			# And what do they have over there?
+			u.more -= 1
+			_ours(g, func() -> void:
+				u.path = World.path(g, u.pos, door(g, Rng.pick(g, g.mart.shops))) if g.mart.shops else []
+				u.wait = Rng.i(g, 14, 34))
 		else:
 			u.stage = "out"
 			u.path = World.path(g, u.pos, Vector2i(u.from))
@@ -1020,4 +1026,7 @@ static func hourly(g: Dictionary) -> void:
 	if not open(g) or not Precinct.home(g) or g.mart.shops.is_empty() or g.enemies or g.raid_warned or War.on(g): return
 	var h := int(Brain.hour(g))
 	if h < HOURS[0] or h >= HOURS[1] or Sim.weather(g) == "rain" and h % 2: return
-	_ours(g, func() -> void: if Rng.chance(g, 0.3 + 0.1 * grade(g)): _comes(g))
+	# As many as the day brings, spread over the hours the street is open, though not all of them are seen.
+	_ours(g, func() -> void:
+		var n := crowd(g) / float(HOURS[1] - HOURS[0])
+		for i in floori(n) + int(Rng.chance(g, fmod(n, 1.0))): _comes(g))
