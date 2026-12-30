@@ -435,6 +435,7 @@ const LESSONS := {
 	"four": ["The four guardians 四象", "Now and then a guardian looks in, each only in its own season, and sets a trial. Its seal is a gift for the whole mountain, guards one side of the great formation, and lets you call it once in a great battle.", "signs"],
 	"anchors": ["Specialty rooms 五行秘室", "Two things full of one element, and one of the element that feeds it, turn a room into a specialty room. It takes the element and works much better. Set down in a room as they are, they do half as much. The six legendary anchors do it in full, and give the whole mountain something. Five rooms of five elements close a circle.", "anchors"],
 	"teach": ["The teaching hall 传功堂", "One speaks here and many listen: about the Way, a form or a craft. What each of them hears depends on how quick they are, on their roots, on whether they slept, and on what they think of the speaker. It can be left to run by itself every other day.", "teach"],
+	"clans": ["Families 家族", "The first child of two people begins a family. What sleeps in its blood grows stronger when like marries like. Say how a child should spend its days, and who should teach it. Under Families you can also introduce two people to each other. A family has wishes, and an opinion of the others.", "clans"],
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
 	"oath": ["The way of a sect 道统", "What we do again and again becomes what we are. Three beliefs are laid out, and one can be sworn. Each changes a rule, wants a certain building, and brings some people closer. Live by it and it grows strong. Forget it and it fades. Not everyone will like it.", "oath"],
@@ -478,6 +479,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"anchors": return g.anchors.found > 0 or not g.anchors.offer.is_empty()
 		"teach": return Lineage.grade(g) > 0
 		"lines": return not g.lineage.lines.is_empty()
+		"clans": return Clan.on(g)
 		"heaven": return g.heaven.told >= 0
 		"dawn": return g.dawns > 0
 		"oath": return not g.oath.offer.is_empty() or not g.oath.held.is_empty()

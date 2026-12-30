@@ -66,6 +66,7 @@ func item_card(it: Dictionary, note: String, cb: Callable, d := {}) -> Control:
 
 ## A button to the story of a thing there is only one of.
 func tale_button(v: VBoxContainer, it: Dictionary) -> void:
+	if it.has("kin"): v.add_child(h.lab(Clan.relic_text(g, it) + ".", 16, Look.GOLD))
 	if not it.get("unique", ""): return
 	v.add_child(h.btn("Its story", func() -> void: h.treasure.open(it.unique)))
 	var who := Person.any(g, Relics.entry(g, it.unique).get("spirit", {}).get("who", -1)) if it.myth else {}

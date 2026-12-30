@@ -42,6 +42,11 @@ static func other() -> String: return "English" if on else "中文"
 ## Guard the skill and guard the duty are one word in English and two in Chinese.
 static func skill(k: String) -> String: return Stats.SKILLS[k].han if on else Stats.SKILLS[k].name
 
+## The one character a family is known by, whichever language is on.
+static func han(name: String) -> String:
+	if not _latin: _load()
+	return (_exact.get(name, name) as String).left(1)
+
 ## Names the player typed are nobody's to translate, unless they are ones we offered.
 static func leave(names: Array) -> void:
 	if not _latin: _load()

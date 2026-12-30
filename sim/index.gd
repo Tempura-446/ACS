@@ -39,6 +39,7 @@ const LIST := {
 	"story": ["The long scroll 长卷", "world", "Who is behind it all"],
 	"cast": ["People you know 人物", "people", "Those with a past, and how close they are to you"],
 	"lines": ["Teacher and pupil 师承", "people", "Who teaches whom"],
+	"clans": ["Families 家族", "people", "The families, their children, and who might suit whom"],
 	"oath": ["The way of the sect 道统", "rule", "What we swear to, and what it asks of us"],
 	"commons": ["Life on the mountain 人间烟火", "land", "The square, the visitors, and what they say about us"],
 	"draft": ["The drawing 蓝图", "land", "Lay everything out on paper first"],
@@ -103,6 +104,7 @@ static func ready(g: Dictionary, k: String) -> bool:
 		"draft": return g.goal >= 4
 		"cast": return g.disciples.any(func(d: Dictionary) -> bool: return Cast.has_past(d))
 		"lines", "oath": return g.goal >= 2
+		"clans": return Clan.on(g) or g.disciples.any(func(d: Dictionary) -> bool: return d.partner >= 0)
 		"commons": return g.goal >= 4
 		"land": return Wide.on(g) and g.goal >= 2
 		"bastion": return g.goal >= 3 and g.raids > 0

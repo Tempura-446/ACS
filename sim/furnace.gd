@@ -542,7 +542,7 @@ static func _piece(g: Dictionary, d: Dictionary) -> Dictionary:
 	return Arms.finish(g, it, d, w.get("stuff", ""))
 
 static func can_melt(it: Dictionary) -> bool:
-	return it.slot in ["weapon"] + Arms.BODY and not it.get("unique", "") and not it.get("famed", "")
+	return it.slot in ["weapon"] + Arms.BODY and not it.get("unique", "") and not it.get("famed", "") and not it.has("kin")
 
 static func melts_to(it: Dictionary) -> Dictionary:
 	return {"ore" if it.slot == "weapon" else "hide": 1 + it.tier * 2, "star": maxi(0, it.tier - 1)}

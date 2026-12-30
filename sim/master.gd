@@ -187,11 +187,12 @@ static func daily(g: Dictionary) -> void:
 			return
 	for h: Dictionary in home:
 		var d := Person.find(g, h.who)
-		if d.is_empty() or h.bond < 50 or g.time - h.since < 5 * Data.DAY or Lives.age(g, d) > 60 or g.children.size() >= 3 or g.children.any(func(c: Dictionary) -> bool: return d.id in c.parents): continue
+		if d.is_empty() or h.bond < 50 or g.time - h.since < 5 * Data.DAY or Lives.age(g, d) > 60 or g.children.size() >= Clan.room(g) or g.children.any(func(c: Dictionary) -> bool: return d.id in c.parents): continue
 		if Rng.chance(g, 0.1):
 			var c := Lives.born(g, d, Myself.of(g) if Myself.of(g) else {"name": g.me.name, "roots": g.me.roots, "stage": 5})
 			c.parents = [d.id]
 			c.mine = true
+			Clan.settle(g, c, d, Myself.of(g))
 			Mind.remember(g, d, "child", "%s was born on this mountain" % Lives.short(c), 10)
 			Sim.say(g, "You and %s have a child: %s." % [Lives.short(d), c.name], "good", d.id)
 			return

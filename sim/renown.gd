@@ -173,6 +173,7 @@ static func _come(g: Dictionary, t: Dictionary) -> void:
 	mark(d, t.k, {"name": "x " + t.name}, t.place)
 	Admission._enter(g, d)
 	if who:
+		if t.k == "family" and Clan.of(g, who): d.clan = who.clan
 		Person.change_bond(g, who, d, WORTH[t.k][1])
 		if t.k != "family": Mind.remember(g, d, "saved", "%s was there when nobody else was" % t.name, 10, who.id)
 	Sim.say(g, "%s has come up the stair and wants to stay. %s." % [d.name, why(d)], "good", d.id)

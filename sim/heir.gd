@@ -136,10 +136,15 @@ static func succeed(g: Dictionary, how: String) -> bool:
 		else: c.erase("mine")
 	if g.cup.who == d.id: g.cup.who = -1
 	var old := Myself.of(g)
-	if old: _take_off(g, old)
+	var house: int = old.get("clan", -1)
+	if old:
+		Clan.gone(g, old, gone)
+		old.clan = -1
+		_take_off(g, old)
 	for o: Dictionary in Person.everyone(g): if o.master == d.id: o.master = Lineage.me(g)
 	g.me = {"name": d.name, "look": d.look, "law": d.law, "stage": d.stage, "roots": d.roots, "hearts": hearts, "acted": -999999, "born": d.born, "heir": -1, "since": g.time, "gift": gift}
 	Myself.take_seat(g, d)
+	Clan.seated(g, d, house)
 	if Roam.on(g) and g.roam.deputy == d.id: g.roam.deputy = -1
 	if how == "sky":
 		g.risen += 1

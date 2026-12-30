@@ -29,6 +29,7 @@ func open(k: String) -> void:
 		"story": h.story.show()
 		"cast": h.cast.show()
 		"lines": h.lines.show()
+		"clans": h.clans.show()
 		"oath": h.oath.show()
 		"commons": h.commons.show()
 		"draft": h.draft.enter()
