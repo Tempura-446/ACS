@@ -53,14 +53,14 @@ func _families() -> void:
 func _tone(o: Dictionary) -> Color: return Look.MALACHITE if o.regard >= 25 else (Look.CINNABAR if o.regard < -10 else Look.MUTED)
 
 func _card(o: Dictionary) -> void:
-	h.body.add_child(h._card(h.row([Portrait.make(o.who, 48), h.col([h.lab(o.who.name, 17, Look.TEXT, true), h.lab("%s. %s." % [Hearth.work_text(g, o), Hearth.lives_text(o)], 16, Look.MUTED), h.lab(Hearth.regard_text(o.regard) + ".", 16, _tone(o))], 0)], 10), func() -> void: open(o.id)))
+	h.body.add_child(h._card(h.row([Portrait.make(o.who, 48), h.col([h.lab(o.who.name, 17, Look.TEXT, true), h.lab(Hearth.work_text(g, o), 16, Look.MUTED), h.lab("%s. %s." % [Hearth.lives_text(o), Hearth.regard_text(o.regard)], 16, _tone(o))], 0)], 10), func() -> void: open(o.id)))
 
 ## One family.
 func open(id: int) -> void:
 	var o := Hearth.home(g, id)
 	if o.is_empty(): return
 	var v := h._modal("The %s family" % o.fam, "", true)
-	v.add_child(h.row([Portrait.make(o.who, 72), h.col([h.lab(o.who.name, 18, Look.TEXT, true), h.lab("%s, %d years old" % [Hearth.work_text(g, o), Lives.age(g, o.who)], 16), h.lab(Hearth.lives_text(o) + ".", 16, Look.GOLD), h.lab(Hearth.regard_text(o.regard) + ".", 16, _tone(o))], 1)], 12))
+	v.add_child(h.row([Portrait.make(o.who, 72), h.col([h.lab(o.who.name, 18, Look.TEXT, true), h.lab(Hearth.work_text(g, o), 16), h.lab("%d years old" % Lives.age(g, o.who), 16, Look.MUTED), h.lab(Hearth.lives_text(o) + ".", 16, Look.GOLD), h.lab(Hearth.regard_text(o.regard) + ".", 16, _tone(o))], 1)], 12))
 	if o.wish: v.add_child(h.lab("Looks for this in our street: %s" % MartLore.TRADES[o.wish.k].name, 16, Look.GOLD if Mart.has(g, [o.wish.k]) else Look.CINNABAR))
 	if o.kin:
 		v.add_child(h.section("The house"))

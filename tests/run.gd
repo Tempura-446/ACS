@@ -18338,8 +18338,6 @@ func test_the_villages_in_chinese() -> void:
 	for x: Array in HearthLore.LIVES + HearthLore.REGARD + HearthLore.GROWS: said[x[1] + "."] = 1
 	for k: String in HearthLore.WORK:
 		said["%s at %s" % [HearthLore.WORK[k].name, s.name]] = 1
-		said["%s at %s. %s." % [HearthLore.WORK[k].name, s.name, HearthLore.LIVES[2][1]]] = 1
-		said["%s at %s, 42 years old" % [HearthLore.WORK[k].name, s.name]] = 1
 	for k: String in HearthLore.KIN: said["%s, 9 years old" % HearthLore.KIN[k]] = 1
 	for x: String in HearthLore.VILLAGES: said[x] = 1
 	for x: String in ["There is not enough rice", "Nobody goes hungry", "Trouble in the place", "The beasts have been there", "Our house there gives work", "Our carts come and go", "It is under our wing", "We keep the peace there",
@@ -18349,7 +18347,7 @@ func test_the_villages_in_chinese() -> void:
 		"There is nobody at home any more", "Somebody from home was in the street, and had brought buns", "They have only just had something from us", "Send them a sack of rice, 8 rice", "A day in the villages",
 		"%s did not live through the fever" % o.kin[0].name, "Word from %s: %s did not live through the fever." % [s.name, o.kin[0].name], "Their family at %s has known us for years" % s.name, "The towns round us do well", "The towns round us are poor",
 		"Nobody has come up our road yet. Open a market street, and people from the villages will come to buy.", "Families", "Towns", "These people have homes, children and debts. They remember how they were treated here, and so will their children.",
-		"They asked, and nobody sells it", "They are not well", "People we know", "All 19 families", "Fewer", "The %s family" % o.fam, "Looks for this in our street: Herb shop", "The house", "How it goes with them", "What they remember", "Far away", "Lives with us",
+		"They asked, and nobody sells it", "They are not well", "People we know", "All 19 families", "They get by. They speak well of us.", "42 years old", "Fewer", "The %s family" % o.fam, "Looks for this in our street: Herb shop", "The house", "How it goes with them", "What they remember", "Far away", "Lives with us",
 		"A town that is fed grows, buys more, and sends more people up our road. A hungry one empties.", "It stands on our road. It is growing.", "480 people", "480 people. It is growing.", "Why people come and go", "People we know there", "What things cost there",
 		"Somebody from the villages", "It has settled itself in the meantime.", "Townspeople 众生"] + Index.LIST.hearth.slice(2) + Steward.LESSONS.hearth.slice(0, 2): said[x] = 1
 	for t: String in said:

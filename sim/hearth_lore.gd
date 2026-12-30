@@ -5,7 +5,7 @@ class_name HearthLore
 ## What people do for a living. of: said of the head. shop: what they would open in our street if they had the money. wants: shops they come for.
 ## lives: the good of the town their work hangs on.
 const WORK := {
-	"farmer": {"name": "Farmer", "shop": "grain", "wants": ["yard", "herb", "beast"], "lives": "rice"},
+	"farmer": {"name": "Rice farmer", "shop": "grain", "wants": ["yard", "herb", "beast"], "lives": "rice"},
 	"weaver": {"name": "Weaver", "shop": "cloth", "wants": ["tea", "curio", "herb"], "lives": "hide"},
 	"hunter": {"name": "Hunter", "shop": "beast", "wants": ["smith", "herb", "inn"], "lives": "hide"},
 	"healer": {"name": "Village physician", "shop": "herb", "wants": ["herb", "book", "pill"], "lives": "herbs"},
@@ -17,7 +17,7 @@ const WORK := {
 	"pedlar": {"name": "Pedlar", "shop": "curio", "wants": ["curio", "cloth", "pawn", "inn"], "lives": ""},
 	"seer": {"name": "Fortune teller", "shop": "paper", "wants": ["paper", "book", "tea"], "lives": ""},
 }
-const KIN := {"wife": "Wife", "husband": "Husband", "child": "Child", "parent": "Parent"}
+const KIN := {"wife": "Wife", "husband": "Husband", "child": "Child", "parent": "Elder of the house"}
 
 ## How a family lives, by its purse.
 const LIVES := [[78, "They have more than they need"], [50, "They live well"], [22, "They get by"], [9, "They count every grain"], [-99, "They have nothing left"]]
