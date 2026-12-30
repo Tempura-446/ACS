@@ -3,7 +3,7 @@ class_name Hearth
 ## under, their children grow up and their old ones die, and they remember how they were treated. The towns they live in grow and shrink
 ## by how they are fed, and where a road is quiet, new villages settle along it.
 ##
-## g.folks: {rng, n, homes [], towns {site: {souls, was, said}}, next (the next matter), did [matters lately], later [{at, key, home, who, town}],
+## g.folks: {rng, n, homes [], towns {site: {souls, was, said}}, next (the next matter), did {matter: when it last came}, later [{at, key, home, who, town}],
 ## asked {trade: how often somebody wanted it here and found none}, built [sites of new villages], built_at}
 ## A home: id, site, work, who (the head: a person like any other), fam, kin [{name, r, born, gift, at ("" at home, "us", "own" a house of their own, "gone")}], purse 0..100,
 ## luck, regard -100..100, mem [[t, text, v]], wish {k, until}, seen (visits), last, sent, shop, low, was, did [matters], wait {}
@@ -14,10 +14,11 @@ const EVERY := [4.0, 6.5]  ## days between two matters
 const GIFT := {"rice": 8}
 const GIFT_REST := 5  ## days before the same family is sent something again
 const VILLAGES := 3
+const REST := 22  ## days before the same kind of matter comes again, from another family
 
 static func begin(g: Dictionary) -> void:
 	if g.has("folks"): return
-	g.folks = {"rng": hash(int(g.seed) * 149 + 3607) & 0xffffffff, "n": 0, "homes": [], "towns": {}, "next": g.time + 5 * Data.DAY, "did": [], "later": [], "asked": {}, "built": [], "built_at": g.time}
+	g.folks = {"rng": hash(int(g.seed) * 149 + 3607) & 0xffffffff, "n": 0, "homes": [], "towns": {}, "next": g.time + 5 * Data.DAY, "did": {}, "later": [], "asked": {}, "built": [], "built_at": g.time}
 	_ours(g, func() -> void:
 		var near := _places(g)
 		for i in HOMES: _add(g, near[mini(int(pow(Rng.f(g), 1.6) * near.size()), near.size() - 1)]))
@@ -458,7 +459,7 @@ static func hourly(g: Dictionary) -> void:
 		if got.is_empty():
 			var can := []
 			for k: String in HearthLore.LIST:
-				if k in g.folks.did or k == "ruin": continue
+				if k == "ruin" or g.time - g.folks.did.get(k, -9999999) < REST * Data.DAY: continue
 				var x := about(g, k)
 				if x: can.append(x)
 			if can: got = Rng.pick(g, can)
@@ -469,8 +470,7 @@ static func hourly(g: Dictionary) -> void:
 	else: _tell(g, e)
 
 static func _tell(g: Dictionary, e: Dictionary) -> void:
-	g.folks.did.append(e.m)
-	if g.folks.did.size() > 6: g.folks.did.pop_front()
+	g.folks.did[e.m] = g.time
 	home(g, e.home).did.append(e.m)
 	g.event = e
 
