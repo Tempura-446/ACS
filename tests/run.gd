@@ -11501,7 +11501,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 73, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 74, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -16392,6 +16392,277 @@ func test_the_street_in_chinese() -> void:
 		g.mart.order = 0.0
 		Mart._day(g)
 		heard.call()
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)
+
+# --- roads of silver ---
+
+func traders(s := 29) -> Dictionary:
+	var g := village(s)
+	g.goal = 8
+	g.fame = 60
+	g.stock.spirit = 200
+	for x: Dictionary in Trade.towns(g): x.known = true
+	return g
+
+## Two towns that will have us, the first cheap for `k` and the second dear.
+func two_towns(g: Dictionary, k: String) -> Array:
+	var all: Array = Trade.towns(g).filter(func(s: Dictionary) -> bool: return Trade.can_stop(g, s) and s.kind == "village")
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Trade.rate(g, a, k) < Trade.rate(g, b, k))
+	for s: Dictionary in [all[0], all[-1]]: Trade.see(g, s)
+	return [all[0], all[-1]]
+
+func test_towns_have_stores() -> void:
+	var g := traders()
+	var s: Dictionary = Trade.towns(g)[0]
+	for k: String in Market.GOODS: ok(absf(Trade.rate(g, s, k) - Market.tastes(s).get(k, 1.0)) < 0.01, "%s: in an ordinary week as always" % k)
+	var was := Trade.price(g, s, "rice")
+	Trade.push(g, s, "rice", 6)
+	ok(Trade.price(g, s, "rice") < was, "six loads of rice make it cheaper")
+	Trade.push(g, s, "rice", -12)
+	ok(Trade.price(g, s, "rice") > was, "and without them it is dear")
+	for i in 60: Trade.push(g, s, "rice", -9)
+	ok(Trade.rate(g, s, "rice") <= 4.0 and Trade.wants(g, s) == ["rice"], "there is an end to it, and they want rice")
+	Trade._ours(g, func() -> void: for i in 60: Trade._day(g))
+	ok(Trade.of(g, s).has.rice > 0.25, "in time they help themselves")
+	s.hurt = g.time + 9999
+	ok(Trade.aim(g, s, "rice") < 1.0, "beasts in the fields are bad for the stores")
+	var world: int = g.rng
+	Trade.daily(g)
+	eq(g.rng, world, "trade throws its own dice")
+
+func test_word_from_other_towns() -> void:
+	var g := traders()
+	g.trade.seen = {}
+	var s: Dictionary = Trade.towns(g)[3]
+	eq(Trade.guess(g, s, "ore"), -1.0, "nobody has said anything")
+	eq(Trade.age(g, s), -1, "no word at all")
+	Trade.see(g, s)
+	var said := Trade.guess(g, s, "ore")
+	Trade.push(g, s, "ore", 9)
+	g.time += 3 * Data.DAY
+	ok(is_equal_approx(Trade.guess(g, s, "ore"), said) and Trade.price(g, s, "ore") < said, "what one knows grows old")
+	eq(Trade.age(g, s), 3, "three days old")
+	two_towns(g, "wood")
+	ok(Trade.best_runs(g, 9).any(func(x: Array) -> bool: return x[3] > 0.3), "somewhere it is worth the way")
+
+func test_a_caravan_goes_round() -> void:
+	var g := traders()
+	var at := two_towns(g, "wood")
+	Trade.push(g, at[0], "wood", 8)
+	Trade.push(g, at[1], "wood", -5)
+	for s: Dictionary in at: Trade.see(g, s)
+	var who := [g.disciples[1].id, g.disciples[2].id]
+	ok(Trade.problem(g, [], [at[0].id], 20) != "" and Trade.problem(g, who, [], 20) != "" and Trade.problem(g, who, [at[0].id], 9999) != "", "not without people, a way and a purse")
+	for d: Dictionary in g.disciples: d.hp = Person.max_hp(d)
+	var l := Trade.make(g, who, [at[0].id, at[1].id], 60, false, false)
+	var had: int = g.stock.spirit
+	var people: int = g.disciples.size()
+	ok(Trade.set_out(g, l) and g.stock.spirit == had - 60 and g.disciples.size() == people - 2, "off they go with sixty stones")
+	var t := Region.trip(g, l.trip)
+	ok(Afoot.trip_ends(g, t)[0] == Region.HOME, "from our own gate")
+	g.trade.last = g.time  # nothing happens on this road
+	var dear := Trade.price(g, at[1], "wood")
+	g.time = t.at
+	Trade.stop(g, t, at[0])
+	ok(t.cargo.get("wood", 0) > 0 and t.purse < 60, "wood where it is cheap")
+	eq(t.site, at[1].id, "then on to the next")
+	ok(Afoot.trip_ends(g, t)[0] == Lands.spot(g, at[0].id), "from there and not from home")
+	var n: int = t.cargo.wood
+	t.at = g.time
+	Trade.stop(g, t, at[1])
+	ok(t.cargo.get("wood", 0) < n and Trade.price(g, at[1], "wood") < dear, "sold where it is dear, and there it is dear no more")
+	eq(t.stage, "back", "and home")
+	Region._home(g, t)
+	ok(l.trip == -1 and l.runs == 1 and l.book.size() == 2 and g.disciples.size() == people, "everybody is back, with a book")
+	ok(g.stock.spirit > had - 60, "and the purse too")
+	ok(Trade.name_in(g, at[0]) > 0, "they have seen us there")
+
+func test_a_caravan_by_itself() -> void:
+	var g := traders()
+	var at := two_towns(g, "herbs")
+	for k: String in Market.GOODS: g.stock[k] = 400
+	var l := Trade.make(g, [g.disciples[1].id], [at[1].id], 0, true, true)
+	var herbs: int = g.stock.herbs
+	ok(Trade.set_out(g, l), "goods are as good as silver")
+	var t := Region.trip(g, l.trip)
+	ok(t.cargo.size() > 0 and Trade.lots(t) <= Trade.room(t.ride, 1), "as much as one can carry")
+	ok(t.cargo.get("herbs", 0) == herbs - int(g.stock.herbs), "out of our own stores")
+	Region.recall(g, t.id)
+	eq(t.stage, "back", "they can be called back")
+	g.time = t.at
+	Region._home(g, t)
+	eq(int(g.stock.herbs), herbs, "with everything")
+	g.time += 2 * Data.DAY
+	Trade.daily(g)
+	ok(l.trip >= 0, "and set out again by themselves")
+
+func test_robbers_and_the_road() -> void:
+	var lost := 0
+	for i in 60:
+		var g := traders()
+		g.trade.rng = 977 * i + 5
+		var at := two_towns(g, "ore")
+		var l := Trade.make(g, [g.disciples[1].id], [at[0].id], 90, false, false)
+		Trade.set_out(g, l)
+		var t := Region.trip(g, l.trip)
+		t.cargo = {"ore": 60}
+		g.disciples[0].hp = 9
+		var hp: float = t.party[0].hp
+		Trade._ours(g, func() -> void: Trade._robbers(g, t, at[0]))
+		if t.cargo.get("ore", 0) < 60:
+			lost += 1
+			ok(t.purse < 90 and t.party[0].hp < hp, "they take from the purse as well")
+	ok(lost > 0 and lost < 30, "now and then: %d of 60" % lost)
+	for k: String in TradeLore.MOMENTS: for i in 3:
+		var g := traders()
+		var at := two_towns(g, "ore")
+		var l := Trade.make(g, [g.disciples[1].id], [at[0].id], 40, false, false)
+		Trade.set_out(g, l)
+		var t := Region.trip(g, l.trip)
+		t.cargo = {"ore": 30}
+		g.event = {"id": "trade", "cart": t.id, "m": k, "who": t.party[0].id, "house": "ox"}
+		eq(Events.view(g).options.size(), 3, "%s has three answers" % k)
+		Tray.begin(g)
+		eq(Tray.kind(g), "home", "it can wait")
+		Events.choose(g, i)
+		ok(g.event.is_empty() and t.at > g.time and t.purse >= 0, "%s, answer %d" % [k, i])
+		g.event = {"id": "trade", "cart": 9999, "m": k, "who": 1, "house": "ox"}
+		eq(Events.view(g).options.size(), 1, "too late is too late")
+		Events.choose(g, 0)
+		ok(g.event.is_empty(), "and over")
+
+func test_rice_for_those_without() -> void:
+	var g := traders()
+	var at := two_towns(g, "rice")
+	var s: Dictionary = at[1]
+	for i in 20: Trade.push(g, s, "rice", -9)
+	Trade.see(g, s)
+	g.stock.rice = 900
+	var l := Trade.make(g, [g.disciples[1].id, g.disciples[2].id], [s.id], 0, true, false)
+	Trade.set_out(g, l)
+	var t := Region.trip(g, l.trip)
+	t.cargo = {"rice": 60}
+	var fame: float = g.fame
+	var name := Trade.name_in(g, s)
+	g.trade.last = g.time
+	g.trade.rng = 5
+	Trade.stop(g, t, s)
+	ok(g.fame > fame and Trade.name_in(g, s) > name + 6 and g.trade.fed == 1, "they will not forget it")
+
+func test_a_house_in_another_town() -> void:
+	var g := traders()
+	g.stock.wood = 300
+	var s: Dictionary = two_towns(g, "rice")[0]
+	ok(not Trade.open_branch(g, s), "not among strangers")
+	Trade.of(g, s).name = 20.0
+	ok(Trade.open_branch(g, s) and Trade.branches(g) == [s], "a house of our own")
+	eq(Trade.due(g, s), 0.0, "that pays no dues")
+	Trade.see(g, s)
+	var b: Dictionary = Trade.of(g, s).branch
+	b.till = 30.0
+	Trade.of(g, s).has.wood = 2.5
+	Trade._ours(g, func() -> void: Trade._branch(g, s))
+	ok(b.has.get("wood", 0) == 1 and Trade.of(g, s).has.wood < 2.5, "it buys what lies about")
+	Trade.of(g, s).has.wood = 0.3
+	Trade._ours(g, func() -> void: Trade._branch(g, s))
+	ok(b.has.wood == 0 and Trade.of(g, s).has.wood > 0.3, "and sells when it is wanted")
+	var home := 0.0
+	for i in 40:
+		g.time += Data.DAY
+		Trade._ours(g, func() -> void: Trade._day(g))
+	ok(g.market.book.get("Houses in other towns", 0.0) > 5, "every five days something comes home")
+	eq(Trade.age(g, s), 0, "with today's prices")
+	Trade.close_branch(g, s)
+	ok(Trade.branches(g).is_empty() and home == 0.0, "and it can be closed")
+
+func test_carts_of_others() -> void:
+	var g := traders()
+	g.goal = 9
+	var all := Trade.towns(g)
+	Trade.push(g, all[0], "hide", 20)
+	Trade.push(g, all[1], "hide", -20)
+	var x: Array = []
+	Trade._ours(g, func() -> void: x.append_array(Trade.errand(g, [all[0], all[1]])))
+	eq([x[0].id, x[1].id, x[2]], [all[0].id, all[1].id, "hide"], "from plenty to want")
+	var had: float = Trade.of(g, all[1]).has.hide
+	var m := Afoot.add(g, "cart", all[0].id, all[1].id, {"goods": {"hide": 8}, "house": "ox"})
+	ok(Afoot.name_of(g, m).contains(MartLore.HOUSES.ox.name), "a cart of a great house")
+	Afoot._arrive(g, m)
+	ok(Trade.of(g, all[1]).has.hide > had, "what it brings is there")
+
+func test_trade_through_a_save() -> void:
+	var g := traders()
+	var at := two_towns(g, "wood")
+	var l := Trade.make(g, [g.disciples[1].id], [at[0].id, at[1].id], 40, true, true)
+	Trade.set_out(g, l)
+	SaveGame.store(g, "user://trade.save")
+	var b: Dictionary = SaveGame.load_game("user://trade.save")
+	Sim.upgrade(b)
+	eq([b.trade.lines.size(), b.trade.lines[0].trip, b.region.trips.size()], [1, l.trip, g.region.trips.size()], "still on the road")
+	for i in 480 * 4:
+		if b.event: b.event = {}
+		Sim.step(b)
+	ok(b.trade.runs + b.trade.seen.size() > 0, "and it goes on")
+	b.erase("trade")
+	Sim.upgrade(b)
+	Trade.daily(b)
+	ok(b.trade.lines.is_empty(), "an older save starts without")
+	for t: Dictionary in b.region.trips: if t.aim == "line":
+		t.at = b.time
+		Trade.stop(b, t, Region.site(b, t.site))
+		eq(t.stage, "back", "a caravan nobody remembers goes home")
+
+func test_trade_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for x: Array in TradeLore.NAME: said[x[1]] = true
+	for m: Dictionary in TradeLore.MOMENTS.values(): for o: Array in m.opts:
+		for x: Dictionary in ([o[1], o[4]] if o.size() == 6 else [o[1]]): said[Trade.fx_text(x)] = true
+	var g := traders(291)
+	var heard := func() -> void:
+		for l: Dictionary in g.log.slice(-8): said[l.text] = true
+		for x: Array in g.trade.log: said[x[1]] = true
+	var at := two_towns(g, "rice")
+	for k: String in TradeLore.MOMENTS: for i in 3: for again in 3:
+		var goer: Dictionary = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and Region.can_go(d) == "")[0]
+		var l := Trade.make(g, [goer.id], [at[0].id, at[1].id], 0, false, false)
+		g.stock.spirit = 500
+		l.purse = 60
+		Trade.set_out(g, l)
+		var t := Region.trip(g, l.trip)
+		t.cargo = {"ore": 60}
+		if again == 0:
+			for j in 20: Trade.push(g, at[0], "ore", -9)
+		Trade.stop(g, t, at[0])
+		Trade._ours(g, func() -> void: for j in 5: Trade._robbers(g, t, at[1]))
+		g.event = {"id": "trade", "cart": t.id, "m": k, "who": t.party[0].id, "house": "ox"}
+		var v := Events.view(g)
+		for x: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[x] = true
+		Events.choose(g, i)
+		Region._home(g, t)
+		heard.call()
+		for d: Dictionary in g.disciples:
+			d.hp = Person.max_hp(d)
+			for m: Dictionary in d.get("mem", []): said[m.text] = true
+		g.event = {}
+	g.stock.wood = 200
+	Trade.of(g, at[0]).name = 50.0
+	Trade.open_branch(g, at[0])
+	Trade.of(g, at[0]).branch.till = 90.0
+	Trade.close_branch(g, at[1])
+	heard.call()
+	Trade.of(g, at[1]).has.rice = 0.46
+	at[1].hurt = g.time + 9999
+	Trade.of(g, at[1]).luck.rice = 0.25
+	for i in 4: Trade._ours(g, func() -> void: Trade._day(g))
+	Trade.close_branch(g, at[0])
+	heard.call()
+	for id: String in MartLore.HOUSES: said[Afoot.name_of(g, {"kind": "cart", "sect": "", "house": id})] = true
 	for t: String in said:
 		var zh := Zh.of(t)
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))

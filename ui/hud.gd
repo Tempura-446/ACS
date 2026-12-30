@@ -60,6 +60,7 @@ var heaven := HeavenPage.new()
 var lines := LineagePage.new()
 var clans := ClanPage.new()
 var mart := MartPage.new()
+var trade := TradePage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
@@ -260,7 +261,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -833,6 +834,7 @@ func _default_opener(kind: String) -> Callable:
 		"lines": return lines.show
 		"clans": return clans.show
 		"mart": return mart.show
+		"trade": return trade.show
 		"cast": return cast.show
 		"mights": return might.show
 		"peers": return peers.show
@@ -1942,6 +1944,7 @@ func _site_panel() -> void:
 	if _aim == "trade":
 		var likes := Market.tastes(s)
 		into.add_child(lab("They pay well for %s, and make their own %s." % [" and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] > 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())), " and ".join(likes.keys().filter(func(k: String) -> bool: return likes[k] < 1).map(func(k: String) -> String: return Data.RES_NAME[k].to_lower())) if likes.values().any(func(v: float) -> bool: return v < 1) else "luck"], 16, Look.MUTED))
+		into.add_child(btn("What things cost, and our caravans", func() -> void: trade.show()))
 		var cart := Market.cargo(g, s, Travel.load_of(Travel.pick(g, party, _aim, false, _ride), maxi(1, party.size())))
 		if cart: into.add_child(lab("The cart: %s. Worth about %d there." % [Sim.cost_text(cart), Market.worth(g, s, cart, party)], 17, Look.GOLD))
 	var no := Region.problem(g, _party, s, _aim)

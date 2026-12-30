@@ -314,6 +314,7 @@ func _go(id: String, where: String) -> void:
 		"lines": h.lines.show()
 		"clans": h.clans.show()
 		"mart": h.mart.show()
+		"trade": h.trade.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
 		"whispers": h.dark.show()

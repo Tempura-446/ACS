@@ -178,7 +178,7 @@ static func _restock(g: Dictionary, s: Dictionary, role: String) -> void:
 			for i in 2:
 				var k: String = all[(i + int(p.at / Data.DAY)) % all.size()]
 				if out.any(func(o: Dictionary) -> bool: return o.what == k): continue
-				out.append(_good("res", Market.price(g, k) * tastes.get(k, 1.0) * 3 * 1.05, k, Market.GOODS[k].lot * 3))
+				out.append(_good("res", Trade.price(g, s, k) * 3 * 1.05, k, Market.GOODS[k].lot * 3))
 			if g.region.sites.any(func(x: Dictionary) -> bool: return not x.known): out.append(_good("map", 5))
 			if Rng.chance(g, 0.4): out.append(_good("page", 9))
 			var book := Items.manual(g, Arts.invent(g, "heart" if Rng.chance(g, 0.4) else "form", Rng.pick(g, Data.ELS), good, ""))
@@ -195,7 +195,7 @@ static func _restock(g: Dictionary, s: Dictionary, role: String) -> void:
 				var slot: String = ["weapon", "armor", "charm"][i]
 				var it := Arms.roll(g, slot, clampi(good - int(i == 1), 1, 3))
 				out.append(_good("item", Items.value(it) * g.market.now.arms * 1.6, "", 1, it))
-			out.append(_good("res", Market.price(g, "ore") * tastes.get("ore", 1.0) * 2 * 1.05, "ore", 6))
+			out.append(_good("res", Trade.price(g, s, "ore") * 2 * 1.05, "ore", 6))
 			if Rng.chance(g, 0.25): out.append(_good("star", 16))
 		"inn":
 			var t: Dictionary = g.towns[str(s.id)]
@@ -311,7 +311,9 @@ static func buy(g: Dictionary, i: int) -> bool:
 	Roam.pay(g, cost)
 	_take(g, o)
 	if o.k not in ["pack", "cure"]: p.stock.remove_at(i)
-	if o.k == "res": Market._nudge(g, o.what, 1.05)
+	if o.k == "res":
+		Market._nudge(g, o.what, 1.05)
+		Trade.push(g, _site(g), o.what, -o.n / float(Market.GOODS[o.what].lot))
 	_mind(g, p, 1.0 + minf(4, cost * 0.12), "You spent good money here" if cost >= 12 else "")
 	g.event.said = "Ours: %s." % good_name(o)
 	return true
@@ -321,12 +323,11 @@ static func sells(g: Dictionary) -> Array:
 	var p := here(g)
 	var out := []
 	var t := Roam.trip(g)
-	var tastes := Market.tastes(_site(g))
 	for k: String in ROLES[g.event.role].buys:
 		if Market.GOODS.has(k):
 			var n: int = Market.GOODS[k].lot * 2
 			if t.loot.get(k, 0) < n: continue
-			out.append(_good("res", Market.price(g, k) * tastes.get(k, 1.0) * 2 * 0.95 * pow(0.85, p.sold.get(k, 0)), k, n))
+			out.append(_good("res", Trade.price(g, _site(g), k) * 2 * 0.95 * pow(0.85, p.sold.get(k, 0)), k, n))
 		else:
 			for f: Array in t.finds: if f[1].slot == k and not f[1].get("unique", ""): out.append(_good("item", Items.value(f[1]) * (0.62 if k == "manual" else 0.62 * g.market.now.arms), "", 1, f[1]))
 	for o: Dictionary in out: o.price = maxi(1, roundi(o.price * (2.0 - rate(p))))

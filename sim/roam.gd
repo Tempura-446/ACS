@@ -234,6 +234,7 @@ static func enter(g: Dictionary, id: int) -> void:
 	s.known = true
 	s.visits += 1
 	r.site = id
+	Trade.see(g, s)
 	var ways := Lands.exits(g, id)
 	var land := Lands.ground(g, id)
 	var door: Vector2i = ways.get(r.from, ways.values()[0])

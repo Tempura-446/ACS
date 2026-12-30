@@ -601,6 +601,7 @@ static func ask_round(g: Dictionary) -> bool:
 	Market.spend(g, "The market street", TIP)
 	g.mart.asked = today(g)
 	s.regard = minf(100, s.regard + 1)
+	Trade.hear(g)
 	return hear(g, _sure(s), keeper(s))
 
 ## Somebody says something about a price. Whether it is true shows when the day comes.

@@ -485,6 +485,13 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - `ui/mart_page.gd` is the page: Shops, Dealings, Great houses. `ui/valley.gd` draws a shop with `StallArt`, by the number of its trade.
 - **For Gemini**: a front for each of the thirteen trades in `MartLore.TRADES` in place of the four stalls, in three sizes (a counter, a house front, a house with an upper floor), seen from both sides of the lane; hanging signs; an arch at each end of the street in five grades; emblems for the four great houses (`MartLore.HOUSES`); customers who carry baskets, parcels and children; lanterns at dusk; three lamps in the dark for the night market; the red cloth and the hammer; the sound of a street, by its grade.
 
+### 2.9, roads of silver 商路, built by Claude
+
+- `sim/trade.gd` holds the stores and prices of every town (`g.trade.towns`), what we have heard (`seen`), our caravans (`lines`) and our houses in other towns (`branch`). It has its own dice. `sim/trade_lore.gd` holds the words and numbers.
+- A caravan is an ordinary trip (`g.region.trips`, aim "line") with a cargo and a purse, so the map shows it like any other. Other people's carts are walkers of kind "cart" in `g.afoot`; `house` says which great house one belongs to.
+- `ui/trade_page.gd` is the page: Prices, Caravans, Our houses.
+- **For Gemini**: a cart for our own caravans, by the way they travel, that looks full or empty; a cart in the colours of each great house; a house of ours in another town in three sizes; pictures for the eight moments on the road (`TradeLore.MOMENTS`); a sign on the map for a town that has run out of something; the sound of a cart on a road.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something
