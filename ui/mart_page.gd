@@ -191,6 +191,7 @@ func open(id: int) -> void:
 	v.add_child(_sides(s.k))
 	var at: int = g.mart.shops.find(s)
 	v.add_child(h.row([_small("Closer to the gate", "" if at > 0 else "The first in the street", func() -> void: Mart.move(g, s, -1), again), _small("Further up", "" if at < g.mart.shops.size() - 1 else "The last in the street", func() -> void: Mart.move(g, s, 1), again)], 8))
+	if Mart.help_problem(g, s) != "They get by": v.add_child(_small("Help them over the week, for %d" % Mart.HELP, Mart.help_problem(g, s), func() -> void: Mart.help(g, s), again))
 	if s.owner == "sect": v.add_child(h.btn("Somebody else should see to it", func() -> void: _hand(s.k, s)))
 	v.add_child(h.btn("Close this shop", func() -> void:
 		var w := h._modal("Close this shop?", "The plot is free again, and %s has to go." % Mart.keeper(s), true)

@@ -16046,6 +16046,17 @@ func test_shops_pay_grow_and_close() -> void:
 	s.purse = -50.0
 	for i in 3: Mart.daily(g)
 	ok(not g.mart.shops.has(s) and g.mart.shut == 1, "and an empty one the shutters")
+	# Fortune comes and goes, and one can lend a hand.
+	var poor := with_shop(g, "paper")
+	var usual := Mart.pull(g, poor)
+	poor.luck = 0.5
+	ok(is_equal_approx(Mart.pull(g, poor), usual * 0.5), "a bad week is a bad week")
+	poor.purse = -1.0
+	poor.low = 2
+	g.stock.spirit = 50
+	ok(Mart.help(g, poor) and poor.purse == Mart.HELP and poor.low == 0 and g.stock.spirit == 50 - Mart.HELP, "help over the counter")
+	ok(poor.regard > 0 and not Mart.help(g, poor), "once is enough")
+	g.mart.shops.erase(poor)
 	# Ours.
 	var d: Dictionary = g.disciples[2]
 	g.stock.spirit = 100
@@ -16323,6 +16334,11 @@ func test_the_street_in_chinese() -> void:
 			said[Mart.good_text(g, o)] = true
 			if o.k != "item": said[Mart.good_name(o)] = true
 		heard.call()
+	for v: float in [0.5, 1.3]:
+		g.mart.shops[0].luck = v
+		for x: Array in Mart.draws(g, g.mart.shops[0]): said[x[0]] = true
+	said[Mart.help_problem(g, g.mart.shops[0])] = true
+	said["Help them over the week, for 6"] = true
 	g.mart.order = 90.0
 	for x: Array in Mart.why(g): said[x[0]] = true
 	g.mart.order = 10.0

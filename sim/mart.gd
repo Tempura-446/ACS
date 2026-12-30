@@ -12,7 +12,8 @@ const SHELF := 3  ## days between two deliveries
 const LOTS := 4  ## how much one shop buys from us or sells to us in a day
 const OWN := {"spirit": 12, "wood": 20}
 const SAVED := 22.0  ## what one of ours has put by before they think of a shop
-const GROWS := [16.0, 34.0]
+const GROWS := [22.0, 46.0]
+const HELP := 6  ## stones that carry a poor shop over a bad week
 const SALE := 10
 const TIP := 2
 const MOST_DEALS := 3
@@ -117,6 +118,9 @@ static func draws(g: Dictionary, s: Dictionary) -> Array:
 	for o: Dictionary in beside(g, s):
 		if o.k in t.near: out.append(["Goes well with this next door: %s" % title(o), 1.25])
 		elif o.k in t.far: out.append(["Goes badly with this next door: %s" % title(o), 0.75])
+	# Every shop has its good weeks and its bad ones.
+	var luck: float = s.get("luck", 1.0)
+	if absf(luck - 1.0) >= 0.05: out.append(["A run of good days" if luck > 1.0 else "A run of bad days", snappedf(luck, 0.01)])
 	var same: int = g.mart.shops.filter(func(o: Dictionary) -> bool: return o.k == s.k).size() - 1
 	if same: out.append(["Others sell the same", 1.0 / (1.0 + 0.6 * same)])
 	if g.mart.fad.get("k", "") == s.k: out.append(["Everybody wants it this week", 1.6])
@@ -234,6 +238,19 @@ static func close(g: Dictionary, s: Dictionary, how: String) -> void:
 	g.mart.shut += 1
 	note(g, "%s closed: %s" % [title(s), how])
 	for d: Dictionary in g.disciples: if d.task.get("shop", -1) == s.id: d.task = {}
+
+static func help_problem(g: Dictionary, s: Dictionary) -> String:
+	if s.purse >= 2.0: return "They get by"
+	return "" if g.stock.spirit >= HELP else "Not enough spirit stones"
+
+## A little silver over the counter, and nobody speaks of it.
+static func help(g: Dictionary, s: Dictionary) -> bool:
+	if help_problem(g, s): return false
+	Market.spend(g, "The market street", HELP)
+	s.purse = maxf(0.0, s.purse) + HELP
+	s.low = 0
+	s.regard = clampf(s.regard + 12, -100, 100)
+	return true
 
 ## The master sends them away.
 static func evict(g: Dictionary, s: Dictionary) -> void:
@@ -936,6 +953,7 @@ static func _day(g: Dictionary) -> void:
 		due += rent(g, s)
 		s.purse += days[i].net
 		s.low = s.low + 1 if s.purse < 0 else 0
+		s.luck = clampf(lerpf(s.get("luck", 1.0), 1.0, 0.06) + Rng.between(g, -0.16, 0.15), 0.4, 1.45)
 		if s.owner == "sect" and s.purse > 6:
 			Market.earn(g, "Our own shops", s.purse - 6)
 			s.purse = 6.0
