@@ -169,7 +169,7 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.get("twin", 0) > 0: v *= 2.0
 	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
-	v *= 1.0 + d.get("crew", 0.0)
+	v *= 1.0 + d.get("crew", 0.0) + d.get("kit", 0.0)
 	return v * (1.0 + sum(d, "work")) * Lineage.pace(d, skill)
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:

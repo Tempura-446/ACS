@@ -61,6 +61,7 @@ var lines := LineagePage.new()
 var clans := ClanPage.new()
 var mart := MartPage.new()
 var trade := TradePage.new()
+var wares := WaresPage.new()
 var lecture := LecturePage.new()
 var anchors := AnchorPage.new()
 var oath := TenetsPage.new()
@@ -261,7 +262,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -835,6 +836,7 @@ func _default_opener(kind: String) -> Callable:
 		"clans": return clans.show
 		"mart": return mart.show
 		"trade": return trade.show
+		"wares": return wares.show
 		"cast": return cast.show
 		"mights": return might.show
 		"peers": return peers.show
@@ -1468,7 +1470,7 @@ func open_room(id: int) -> void:
 	if War.on(g):
 		if not Roam.here(g): toast("%s of the %s" % [def.name, Sects.ALL[g.raid_sect].name])
 		return
-	_open_sheet("room", Refit.name_of(r), func() -> String: return str([r.done, Works.grade(r), r.get("anchor", {}), r.get("spec", {}), r.has("remake"), g.vault.size(), r.has("up"), g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
+	_open_sheet("room", Refit.name_of(r), func() -> String: return str([r.done, Works.grade(r), r.get("anchor", {}), r.get("spec", {}), r.has("remake"), g.vault.size(), r.has("up"), r.get("ware", ""), r.get("pace", 1), wares.stamp(r), g.rooms.size(), g.rooms.has(r), g.rooms.filter(func(o: Dictionary) -> bool: return o.done).size()]), func() -> void:
 		if not g.rooms.has(r):
 			if not _go_back(): close_sheet.call_deferred()
 			return
@@ -1506,6 +1508,7 @@ func open_room(id: int) -> void:
 		if r.done and r.type == "den": body.add_child(btn("See the beasts", func() -> void: beasts.show(), true))
 		if r.done and r.type == "alchemy": body.add_child(btn("Work the furnace by hand", furnace.show, true))
 		if r.done and r.type in ["forge", "loom"]: body.add_child(btn("Work the forge by hand", func() -> void: furnace.show(true), true))
+		if r.done and r.type == "workshop": wares.part(r, body)
 		if r.type == "alchemy": body.add_child(btn("Set pill orders", func() -> void: stores.show("Pills")))
 		if r.type in ["forge", "loom"]: body.add_child(btn("Set orders", func() -> void: stores.show("Armoury")))
 		if r.type == "library": body.add_child(btn("See our arts", func() -> void: lore.show()))

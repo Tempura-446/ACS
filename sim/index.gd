@@ -40,6 +40,7 @@ const LIST := {
 	"cast": ["People you know 人物", "people", "Those with a past, and how close they are to you"],
 	"lines": ["Teacher and pupil 师承", "people", "Who teaches whom"],
 	"clans": ["Families 家族", "people", "The families, their children, and who might suit whom"],
+	"wares": ["A hundred crafts 百工", "craft", "Workshops, the people in them, our seal, and orders"],
 	"trade": ["Roads of silver 商路", "world", "What things cost in every town, our caravans, and our houses there"],
 	"mart": ["Market street 坊市", "world", "Shops, rumours, contracts, and a sale under the hammer"],
 	"oath": ["The way of the sect 道统", "rule", "What we swear to, and what it asks of us"],
@@ -110,6 +111,7 @@ static func ready(g: Dictionary, k: String) -> bool:
 		"commons": return g.goal >= 4
 		"mart": return Mart.open(g)
 		"trade": return Trade.open(g)
+		"wares": return Wares.open(g)
 		"land": return Wide.on(g) and g.goal >= 2
 		"bastion": return g.goal >= 3 and g.raids > 0
 		"teams": return g.goal >= 7
