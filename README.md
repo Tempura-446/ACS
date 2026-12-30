@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v2.6.0`)
+## Latest Release (`v2.7.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-2.6.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.6.0/Cloudroot-2.6.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.6.0/Cloudroot-2.6.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-2.7.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v2.7.0/Cloudroot-2.7.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v2.7.0/Cloudroot-2.7.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v2.7.0, families and generations 家族传承**: Children who grow up on the mountain and are brought up the way you say, old blood that grows stronger from one generation to the next, arts a family teaches its own, heirlooms, matchmaking, and houses that quarrel at your table.
 - **v2.6.0, secret realms worth going into 秘境探幽**: Six kinds of realm, three floors deep, and never the same twice. Choose blessings that combine, answer riddles, bargain with or race the other sect, and decide after every heart whether to go home or go deeper. Pasts, friendships and great powers open doors, and at the very bottom lie treasures that serve the whole sect for good.
 - **v2.5.0, a clear desk 案头清明**: Small matters wait as letters instead of stopping the day, and a trusted elder can answer them in their own way. One desk for letters, routine and chronicle, with a page that finds everything. Three small goals always within reach, and every fourth brings a stroke of fortune. Large sects run lighter.
 - **v2.4.0, sect wars 宗门大战**: Up to sixty people march under one banner in teams of their own, camp below another mountain for days, and break its gate. Scout first, cut their road, their spring and their watch, and choose the hour. The people you know stand on the wall. Afterwards make them a branch, take in their people, or walk away. And a strong enemy can do the same to you.

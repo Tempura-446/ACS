@@ -11,6 +11,11 @@ const STANDING := [
 	[400, "A house of a thousand years", 5, 7],
 ]
 
+## Families of one name are told apart by where they live.
+const SAME := ["The %s family", "The western %s family", "The eastern %s family", "The southern %s family", "The northern %s family"]
+## What two houses have words about.
+const WORDS := ["Words with %s, over a gate left open", "Words with %s, over a goat among the cabbages", "Words with %s, over who bowed first", "Words with %s, over smoke in the washing", "Words with %s, over a place at the well"]
+
 ## Old blood. plus: what the whole of it gives; more: what an ancestor's strength adds on top.
 const BLOODS := {
 	"ember": {"name": "Ember Crow", "han": "炎鸦", "el": "fire", "plus": {"attack": 0.16}, "more": {"crit": 6}, "text": "Their hands are warm in winter. Moths follow them home."},
@@ -33,20 +38,20 @@ const GRADES := [[25, "Thin"], [55, "Pure"], [85, "Like the first of them"]]  ##
 
 ## What a family can teach its own. plus: for each of nine levels.
 const ARTS := {
-	"sword": {"name": "The sword", "book": "sword manual", "han": "剑", "el": "metal", "skill": "combat", "plus": {"attack": 0.012}},
-	"shield": {"name": "Standing firm", "book": "iron shirt", "han": "体", "el": "earth", "skill": "guard", "plus": {"health": 0.014}},
-	"pill": {"name": "Pills", "book": "furnace notes", "han": "丹", "el": "fire", "skill": "alchemy", "plus": {"brew": 0.03}},
-	"forge": {"name": "The forge", "book": "hammer songs", "han": "器", "el": "fire", "skill": "craft", "plus": {"work": 0.012}},
-	"heal": {"name": "Medicine", "book": "needle book", "han": "医", "el": "wood", "skill": "heal", "plus": {"heal": 0.05}},
-	"field": {"name": "The field", "book": "planting calendar", "han": "农", "el": "wood", "skill": "farm", "plus": {"find": 0.025}},
-	"book": {"name": "Books", "book": "reading rules", "han": "文", "el": "water", "skill": "lore", "plus": {"insight": 0.02}},
-	"voice": {"name": "Speech", "book": "book of conversations", "han": "言", "el": "water", "skill": "talk", "plus": {"mood": 0.8}},
+	"sword": {"book": "sword manual", "han": "剑", "el": "metal", "skill": "combat", "plus": {"attack": 0.012}},
+	"shield": {"book": "iron shirt", "han": "体", "el": "earth", "skill": "guard", "plus": {"health": 0.014}},
+	"pill": {"book": "furnace notes", "han": "丹", "el": "fire", "skill": "alchemy", "plus": {"brew": 0.03}},
+	"forge": {"book": "hammer songs", "han": "器", "el": "fire", "skill": "craft", "plus": {"work": 0.012}},
+	"heal": {"book": "needle book", "han": "医", "el": "wood", "skill": "heal", "plus": {"heal": 0.05}},
+	"field": {"book": "planting calendar", "han": "农", "el": "wood", "skill": "farm", "plus": {"find": 0.025}},
+	"book": {"book": "reading rules", "han": "文", "el": "water", "skill": "lore", "plus": {"insight": 0.02}},
+	"voice": {"book": "book of conversations", "han": "言", "el": "water", "skill": "talk", "plus": {"mood": 0.8}},
 }
 const LEVELS := 9
 
 ## How a child spends its days. six and skill: what grows by it.
 const WAYS := {
-	"free": {"name": "Let them run", "does": "Luck and grace, and a light heart", "six": ["luck", "grace"], "skill": ["step", "gather"]},
+	"free": {"name": "Let them run wild", "does": "Luck and grace, and a light heart", "six": ["luck", "grace"], "skill": ["step", "gather"]},
 	"book": {"name": "Among the books", "does": "Wit, lore and speech", "six": ["wit", "wit"], "skill": ["lore", "talk"]},
 	"yard": {"name": "In the yard", "does": "Bone, fighting and guard", "six": ["bone", "bone"], "skill": ["combat", "guard"]},
 	"mat": {"name": "On the mat", "does": "Will, sense and the feel of Qi", "six": ["will", "sense"], "skill": ["qisense", "arts"]},
@@ -85,7 +90,7 @@ const MOMENTS := {
 	"death": {"from": 8, "title": "The old goat", "text": "The old goat has died in the night. %s has heard that people do that too, and would like to know whether you mean to.",
 		"opts": [["Tell them the truth", {"six": {"will": 1}, "trust": 12}, "They nodded, and said that you had better hurry with the immortality, then."], ["Bury the goat with full honours", {"six": {"grace": 1}, "mood": 6}, "There was a procession. The other goats behaved very well."], ["Promise that you will not", {"trust": 6, "six": {"luck": 1}}, "They made you link fingers on it."]]},
 	"song": {"from": 8, "title": "A song nobody taught them", "text": "%s has been humming the same eight notes since the new moon. The oldest people here have stopped what they were doing. They know it from their grandparents.",
-		"opts": [["Ask them to sing it at the family altar", {"blood": 6}, "The incense leaned towards them."], ["Write it down", {"skill": {"music": 3}, "six": {"wit": 1}}, "It does not sound the same from paper. They were very polite about it."], ["Hum along", {"trust": 12, "mood": 4}, "By supper everybody did."]]},
+		"opts": [["Ask them to sing it at the family altar", {"blood": 6}, "The incense leaned towards them."], ["Write the song down", {"skill": {"music": 3}, "six": {"wit": 1}}, "It does not sound the same from paper. They were very polite about it."], ["Hum along", {"trust": 12, "mood": 4}, "By supper everybody did."]]},
 	"trade": {"from": 10, "title": "Business", "text": "%s has sold the peddler a stone from the river as a dragon's egg. The peddler has come back. He would like to buy the other two.",
 		"opts": [["Make them give the money back", {"six": {"will": 1}, "virtue": 2}, "The peddler was the more disappointed of the two."], ["Take half", {"gain": {"spirit": 3}, "skill": {"talk": 2}}, "They insisted on a receipt."], ["Ask to see the other two", {"six": {"luck": 1, "wit": 1}}, "One of them was warm. It is on the shelf now, and nobody touches it."]]},
 	"night": {"from": 10, "title": "The light in the wood", "text": "%s went out in the night after a light between the trees, and was back before dawn with wet hair. They say that somebody was very glad to see them.",

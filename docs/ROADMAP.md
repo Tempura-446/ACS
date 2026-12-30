@@ -456,6 +456,14 @@ No new system, only a smoother game.
 - Every picture below is used as soon as the file is there; until then plain drawings stand in.
 - **For Gemini**: a background for each kind of realm, `realms/<theme>` at 372 x 372 (`palace`, `tomb`, `garden`, `home`, `school`, `fair`); signs for the twelve new chambers, `chambers/<kind>` at 44 x 44 (`shrine`, `riddle`, `chasm`, `odd`, `champion`, `captive`, `throne`, `blade`, `ember`, `study`, `yard`, `stall`); the six treasures, `keeps/<id>` at 64 x 64 (`tidelamp`, `lastblade`, `ashrose`, `chessboard`, `bronzebell`, `brassscale`); guardians that look as if they had stood there for a thousand years, and sworn ones that bow before they fight; quiet music for the deep floors.
 
+### 2.7, families and generations 家族传承, built by Claude
+
+- `sim/clan.gd` holds the families (`g.clans`): who belongs to which, standing, content, old blood, family arts, heirlooms, wishes, quarrels, matchmaking, and how a child is brought up. `sim/clan_lore.gd` holds every word and number of it.
+- A person carries `clan`, `blood {k, v}` and `born_as` (the generation). A child besides carries `way`, `tutor`, `did` and `grab`.
+- An heirloom is an ordinary item with `kin`. Nothing lends, melts or sells one by itself.
+- `ui/clan_page.gd` is the page: Families, Children, Matches.
+- **For Gemini**: a gate board for a family in place of the plain seal with its character (`crest` in `ui/clan_page.gd`), in five grades from a plank to carved gold; a sign for each of the fourteen bloods in `ClanLore.BLOODS`, and a faint light round somebody whose blood is as strong as the first of them; the ten things laid on the red cloth (`ClanLore.GRAB`); a picture for each of the six ways a child may spend its days (`ClanLore.WAYS`); a golden cord round an heirloom; children who look like children, at four, nine and fourteen; a wedding between two houses.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

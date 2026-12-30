@@ -15721,7 +15721,7 @@ func test_one_name_on_every_door() -> void:
 		Events.choose(g, i)
 		ok(g.event.is_empty(), "answered")
 		if i == 0:
-			ok(kid.clan != home.id and Clan.of(g, kid).second, "a branch of its own")
+			ok(kid.clan != home.id and Clan.of(g, kid).same == 1, "a branch of its own")
 			eq(Clan.of(g, kid).name, home.name, "with the same name")
 
 func test_letters_and_baskets() -> void:
@@ -15813,3 +15813,121 @@ func test_family_matters_left_too_long() -> void:
 		Events.choose(g, 0)
 		ok(g.event.is_empty(), "%s is gone" % k)
 		ok(not Tray._stands(g, {"e": e}), "%s does not lie on the desk" % k)
+
+func test_families_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	var heard := func(g: Dictionary) -> void: for l: Dictionary in g.log.slice(-14): said[l.text] = true
+	for x: Array in ClanLore.STANDING: said[x[1]] = true
+	for x: Dictionary in ClanLore.BLOODS.values(): for k: String in ["name", "text"]: said[x[k]] = true
+	for x: Dictionary in ClanLore.ARTS.values(): said[Items.stat_text(x.plus)] = true
+	for x: Dictionary in ClanLore.WAYS.values(): for k: String in ["name", "does"]: said[x[k]] = true
+	for x: Dictionary in ClanLore.WISHES.values(): for k: String in ["name", "act"]: said[x[k]] = true
+	for k: String in ClanLore.BLOODS: for v: float in [10.0, 30.0, 60.0, 90.0]:
+		said[Clan.blood_text({"blood": {"k": k, "v": v}})] = true
+		said[Items.stat_text(Clan.blood_sums({"blood": {"k": k, "v": v}}))] = true
+	said[Clan.blood_text({})] = true
+	for v: float in [5.0, 50.0, 60.0, 90.0]:
+		said[Clan.rift_text(v)] = true
+		said[Clan.content_text(v)] = true
+	var g := village(300)
+	var c := child_of(g, g.disciples[1], g.disciples[2])
+	for k: String in ClanLore.GRAB:
+		for i in 1:
+			said["At one year they reached for %s." % ClanLore.GRAB[k].name] = true
+			said["%s reached for %s. %s" % ["Anran", ClanLore.GRAB[k].name, ClanLore.GRAB[k].text]] = true
+	g.event = {"id": "clan", "k": "grab", "kid": c.id}
+	var look := func(h: Dictionary) -> void:
+		var v := Events.view(h)
+		for x: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[x] = true
+	look.call(g)
+	for k: String in ClanLore.MOMENTS: for i in 3:
+		g.event = {"id": "clan", "k": "moment", "kid": c.id, "m": k}
+		look.call(g)
+		Events.choose(g, i)
+		said[g.log[-1].text] = true
+		heard.call(g)
+	# Everything there is to decide, with every answer and both ways it can go.
+	for k: String in ["name", "head", "art", "rift", "lovers", "great", "suitor", "basket"]: for i in 4: for luck in 4:
+		var h := two_houses(310 + luck)
+		h.clans.rng += luck * 7919
+		var a: Dictionary = h.disciples[-1]
+		var b: Dictionary = h.disciples[-2]
+		var e := {"id": "clan", "k": k, "a": a.clan, "b": b.clan, "who": a.id, "other": b.id, "why": (i + luck * 4) % ClanLore.CAUSES.size()}
+		match k:
+			"name":
+				Lives.wed(h, a, b, true)
+				Lives._child(h, a, b)
+				e.kid = h.children[-1].id
+			"head": e.merge({"old": h.disciples[3].id, "able": a.id})
+			"art":
+				a.skills[ClanLore.ARTS.values()[(i * 4 + luck) % 8].skill] = 16.0
+				Clan.of(h, a).standing = 60.0
+			"great": Lives.wed(h, a, h.disciples[6], true)
+			"suitor":
+				e.sect = Sects.fresh(h).keys()[luck]
+				e.recruit = Clan._suitor(h, e)
+			"basket":
+				h.disciples[5].partner = h.disciples[6].id
+				h.disciples[6].partner = h.disciples[5].id
+				e.who = h.disciples[5].id
+		for key: String in ["a", "b", "other"]: if k in ["suitor", "basket"]: e.erase(key)
+		h.event = e
+		look.call(h)
+		Events.choose(h, i)
+		heard.call(h)
+		for f: Dictionary in Clan.alive(h):
+			said[Clan.called(f)] = true
+			for x: Array in f.log: said[x[1]] = true
+		for d: Dictionary in h.disciples: for m: Dictionary in d.get("mem", []): said[m.text] = true
+	# Days on end, with wishes, rites, things handed down and doors shut.
+	var h := two_houses(330)
+	h.sect = "Cloudroot"
+	h.disciples[1].gear = {"weapon": Items.make(h, "weapon", "sword", 2)}
+	h.disciples[1].skills.combat = 14.0
+	Person.remove(h, h.disciples[1], true)
+	for i in 60: Clan._rub(h)
+	ok(not Clan.worst(h).is_empty(), "two houses find something to quarrel about")
+	for x: String in ClanLore.SAME: said[x % "Bai"] = true
+	for x: String in ClanLore.WORDS: said[x % "the southern Lin family"] = true
+	for f: Dictionary in Clan.alive(h):
+		f.standing = 60.0
+		for k: String in ClanLore.WISHES:
+			f.wish = {"kind": k, "until": h.time + 99, "had": 0}
+			said[Clan.wish_text(f)] = true
+			said[Clan.wish_problem(h, f)] = true
+		f.wish = {}
+		if Clan.relic(h, f): said[Clan.relic_text(h, Clan.relic(h, f)[0])] = true
+		said[Clan.art_problem(h, f)] = true
+		Clan.write(h, f)
+		for n: int in [5, 9]:
+			f.art.xp = Clan._art_at(n) - 0.01
+			Clan._practise(h, f)
+		said[Clan.art_name(f)] = true
+		f.content = 90.0
+		Clan.open_art(h, f)
+		Clan.rite(h, f)
+		said[Clan.rite_problem(h, f)] = true
+		Clan.rise(h, f, 900)
+		f.wish = {"kind": "gift", "until": h.time, "had": 0}
+		Clan._wishes(h, f)
+		f.next = 0
+		Clan._wishes(h, f)
+	for i in 30: said[Clan.introduce(village(340 + i), {"id": -5, "partner": 9, "bonds": {}}, {"id": -5})] = true
+	for i in 12:
+		var x := village(340 + i)
+		var m: Dictionary = Clan.matches(x, x.disciples[1])[-1][0]
+		said[Clan.introduce(x, x.disciples[1], m)] = true
+		said[Clan.intro_problem(x, m)] = true
+	for f: Dictionary in Clan.alive(h):
+		for x: Array in f.log: said[x[1]] = true
+		for d: Dictionary in Clan.members(h, f.id): Person.remove(h, d, true)
+	heard.call(h)
+	for k: String in ["Two fifths of it for everybody, for good. The family will take it badly.", "The family's standing +4 and more content, mood +7, and old blood +3 in each who has any.", "The Bai family, generation 3", "Head of the family, generation 2", "Head of the house: Bai Heyu.\nOne person. 2 children", "Family standing 41, the next step at 110", "For each of theirs:\nHits 5% harder.\nTwo fifths of it for everybody else.", "Nothing is written down yet.\nThey have to have been a family for a while longer.", "Let them run wild\nTaught by Heyu", "In their children:\nMist Dragon 40%, Ember Crow 30%", "The Bai family and the western Lin family", "The Bai family, day 3 to day 41"]: said[k] = true
+	said[Steward.LESSONS.clans[1]] = true
+	if OS.get_environment("SAID"): for k: String in said: print(k.replace("\n", " / "), "  =>  ", Zh.of(k).replace("\n", " / "))
+	var bad := said.keys().filter(func(x: String) -> bool: return x != "" and latin.search(Zh.of(x)) != null)
+	for x: String in bad.slice(0, 40): printerr("   ", x.replace("\n", " / "), " => ", Zh.of(x).replace("\n", " / "))
+	eq(bad.size(), 0, "all of it is in Chinese, of %d" % said.size())
+	Zh.turn(false)

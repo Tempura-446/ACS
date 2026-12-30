@@ -5,7 +5,7 @@ class_name Clan
 ##
 ## g.clans: {list {id: family}, n (the last number given), rift {"a|b": 0 to 100}, next (the next matter), kid (when we were last asked
 ## about a child), met {person: when somebody was last introduced to them}, rng}
-## A family: id, name, second (another family had the name before), since, first (those it began with), head, standing, content,
+## A family: id, name, same (how many of the name there were already: they are told apart by where they live), since, first (those it began with), head, standing, content,
 ## art {bent, xp, open}, relic (number of the thing it hands down), wish, next, rite, great, log [[t, text]], end
 ## A person: clan (-1 for none), blood {k, v}. A child besides: way, did [what it has lived through], tutor (who teaches it).
 
@@ -45,7 +45,7 @@ static func at(g: Dictionary, id: int) -> Dictionary: return g.clans.list.get(id
 
 static func of(g: Dictionary, d: Dictionary) -> Dictionary: return at(g, d.get("clan", -1))
 
-static func called(c: Dictionary) -> String: return ("The younger %s family" if c.get("second", false) else "The %s family") % c.name
+static func called(c: Dictionary) -> String: return ClanLore.SAME[c.get("same", 0)] % c.name
 
 ## The same in the middle of a sentence.
 static func _the(c: Dictionary) -> String: return "the" + called(c).substr(3)
@@ -99,9 +99,14 @@ static func surname(d: Dictionary) -> String:
 	var s: String = d.name
 	return s[0] if s.length() < 5 and s.unicode_at(0) > 0x2fff else s.get_slice(" ", 0)
 
+static func _nth(g: Dictionary, name: String) -> int:
+	var had: Array = g.clans.list.values().filter(func(o: Dictionary) -> bool: return o.name == name and not o.end).map(func(o: Dictionary) -> int: return o.same)
+	for i in ClanLore.SAME.size(): if i not in had: return i
+	return ClanLore.SAME.size() - 1
+
 static func _found(g: Dictionary, name: String, first: Dictionary) -> Dictionary:
 	g.clans.n += 1
-	var c := {"id": g.clans.n, "name": name, "second": g.clans.list.values().any(func(o: Dictionary) -> bool: return o.name == name and not o.end), "since": g.time, "first": first.id, "head": first.id, "standing": 6.0,
+	var c := {"id": g.clans.n, "name": name, "same": _nth(g, name), "since": g.time, "first": first.id, "head": first.id, "standing": 6.0,
 		"content": 55.0, "art": {}, "relic": -1, "wish": {}, "next": g.time + Rng.i(g.clans, 5, 9) * Data.DAY, "rite": -99999, "great": -99999, "log": [], "end": 0}
 	g.clans.list[c.id] = c
 	first.clan = c.id
@@ -132,6 +137,7 @@ static func settle(g: Dictionary, c: Dictionary, a: Dictionary, b: Dictionary, q
 	c.name = "%s %s" % [home.name, Lives.short(c)] if " " in c.name else c.name
 	c.born_as = 1 + sides.reduce(func(n: int, d: Dictionary) -> int: return maxi(n, d.get("born_as", 1) if d.get("clan", -1) == home.id else 1), 1)
 	if not c.has("way"): c.way = "free"
+	if not c.has("did"): c.did = []
 	if quiet: return
 	rise(g, home, 6)
 	content(home, 5)
@@ -540,6 +546,7 @@ static func worst(g: Dictionary, least := 30.0) -> Array:
 
 static func _rub(g: Dictionary) -> void:
 	var all := alive(g)
+	_words(g, all.filter(func(c: Dictionary) -> bool: return not members(g, c.id).is_empty()))
 	for i in all.size(): for j in range(i + 1, all.size()):
 		var a: Dictionary = all[i]
 		var b: Dictionary = all[j]
@@ -554,6 +561,18 @@ static func _rub(g: Dictionary) -> void:
 		if grade(a) > 0 and grade(a) == grade(b): v += 1.6
 		push(g, a.id, b.id, v * (0.7 if Halls.holders(g, "arbiter") else 1.0))
 		if rift(g, a.id, b.id) >= 50 and Rng.chance(g.clans, 0.4): Person.change_bond(g, Rng.pick(g.clans, ours), Rng.pick(g.clans, theirs), -8)
+
+## Now and then two houses have words. Those who have had words before have them more easily.
+static func _words(g: Dictionary, all: Array) -> void:
+	if all.size() < 2 or not Rng.chance(g.clans, 0.22): return
+	var two := worst(g, 5.0)
+	if two.is_empty() or Rng.chance(g.clans, 0.4):
+		var i := Rng.i(g.clans, 0, all.size() - 1)
+		two = [all[i], all[(i + Rng.i(g.clans, 1, all.size() - 1)) % all.size()]]
+	push(g, two[0].id, two[1].id, Rng.between(g.clans, 7, 16))
+	var over: String = Rng.pick(g.clans, ClanLore.WORDS)
+	note(g, two[0], over % _the(two[1]))
+	note(g, two[1], over % _the(two[0]))
 
 # --- finding somebody for somebody 说媒 ---
 
@@ -859,7 +878,7 @@ static func view(g: Dictionary) -> Dictionary:
 	match e.k:
 		"name":
 			return {"title": "Two houses, one cradle", "text": "%s and %s are both standing at the cradle, with presents. The child is asleep. It has no family name yet, and everybody is being very friendly." % [called(a), _the(b)],
-				"options": [["%s, of %s" % [n, _the(a)], "%s is glad. The other family is not" % called(a), true], ["%s, of %s" % [n, _the(b)], "%s is glad. The other family is not" % called(b), true],
+				"options": [["Call the child %s %s" % [a.name, n], "%s is glad. The other family is not" % called(a), true], ["Call the child %s %s" % [b.name, n], "%s is glad. The other family is not" % called(b), true],
 					["Let the parents decide", "Either name. Nobody can blame you", true]]}
 		"grab":
 			var out := laid(g, c)
@@ -877,7 +896,7 @@ static func view(g: Dictionary) -> Dictionary:
 			var w := writer(g, a)
 			var x: Dictionary = ClanLore.ARTS[w[1]]
 			return {"title": "What the family knows 家学", "text": "%s has filled a book with small writing, and has now stopped before the first page. Is it to be a family's book, or the sect's?" % Lives.short(w[0]),
-				"options": [["Let it stay in the family", "%s: %s for all of theirs, and more with every level. The family is glad" % [art_name({"name": a.name, "art": {"bent": w[1]}}), Items.stat_text(x.plus).to_lower()], true],
+				"options": [["Let it stay in the family", "%s. %s. For all of theirs, and more with every level" % [art_name({"name": a.name, "art": {"bent": w[1]}}), Items.stat_text(x.plus)], true],
 					["Ask for it for our shelves", "Everyone's insight +8. The family will not ask you again for a long time", true], ["Tell them to wait", "They will ask again", true]]}
 		"rift":
 			return {"title": "Two families at odds", "text": "%s Now %s and %s will not sit at one table, and there is only one table." % [ClanLore.CAUSES[e.why], _the(a), _the(b)],
@@ -944,7 +963,7 @@ static func choose(g: Dictionary, i: int) -> void:
 			c.did.append(e.m)
 			_do(g, c, o[1])
 			if of(g, c): note(g, of(g, c), "%s: %s" % [Lives.short(c), ClanLore.MOMENTS[e.m].title.to_lower()])
-			Sim.say(g, "%s. %s" % [Lives.short(c), o[2]], "good")
+			Sim.say(g, "%s: %s" % [Lives.short(c), o[2]], "good")
 		"head":
 			var old := Person.any(g, e.old)
 			var able := Person.any(g, e.able)
@@ -1078,7 +1097,6 @@ static func _judge(g: Dictionary, a: Dictionary, b: Dictionary, i: int) -> void:
 static func _split(g: Dictionary, a: Dictionary) -> void:
 	var two := _branch(g, a)
 	var c := _found(g, a.name, two[0])
-	c.second = true
 	two[1].clan = c.id
 	for k: Dictionary in g.children + Person.everyone(g): if two[0].id in k.parents or two[1].id in k.parents: if k.get("clan", -1) == a.id and k.id != a.head: k.clan = c.id
 	c.standing = a.standing * 0.3
