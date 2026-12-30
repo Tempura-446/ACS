@@ -10,7 +10,7 @@ const ROOM_CAT := {
 	"infirmary": "Living", "cellar": "Living", "outer": "Living", "relay": "Living", "depot": "Craft", "great": "Living", "guest": "Living",
 	"hall": "Qi", "library": "Qi", "teach": "Qi", "alchemy": "Qi", "frost": "Qi",
 	"kiln": "Qi", "altar": "Qi", "stars": "Qi", "ancestral": "Qi",
-	"forge": "Craft", "workshop": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
+	"forge": "Craft", "workshop": "Craft", "bank": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
 	"bell": "Great works", "lamps": "Great works", "mirror": "Great works", "swordwall": "Great works", "seasons": "Great works",
 	"yard": "Defense", "tower": "Defense", "stage": "Defense", "law": "Defense", "cell": "Defense",
 }

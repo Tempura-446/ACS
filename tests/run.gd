@@ -17020,3 +17020,320 @@ func test_crafts_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- silver and paper ---
+
+## A sect with a market street, a spirit vault, and money in the chest.
+func banking(s := 41) -> Dictionary:
+	var g := street(s)
+	near(g, "bank")
+	g.stock.spirit = 400
+	g.goal = 8
+	for t: Dictionary in Trade.towns(g): t.known = true
+	return g
+
+func asking(k := "rogue", pledge := "oath", ref := "") -> Dictionary:
+	return {"id": 90, "k": k, "ref": ref, "who": "Shen Wuyi", "why": 0, "sum": 20, "days": 8, "pledge": pledge, "of": 0 if pledge == "oath" else 6, "luck": 0, "until": 999999}
+
+func test_our_notes() -> void:
+	var g := banking()
+	ok(Bank.open(g) and Bank.house(g).size() > 0, "a vault")
+	var world: int = g.rng
+	g.bank.trust = 60.0
+	var had: int = g.stock.spirit
+	for i in 12:
+		g.event = {}
+		g.bank.heat = 0.0
+		Bank._ours(g, func() -> void: Bank._notes(g))
+	eq(g.rng, world, "it throws its own dice")
+	ok(g.bank.paper > 15 and g.bank.paper <= Bank.most(g), "people leave stones with us: %.0f" % g.bank.paper)
+	ok(absf((g.stock.spirit - had) - g.bank.paper) < 8, "and every note has its stone in the chest")
+	var full := Bank.aim(g)
+	g.stock.spirit = 1
+	ok(Bank.aim(g) < full - 20 and Bank.back(g) > 0.05, "nobody trusts an empty chest")
+	var paper: float = g.bank.paper
+	ok(not Bank._redeem(g, 9) and g.stock.spirit == 0 and g.bank.paper == paper - 1, "one cannot pay what one has not got")
+	g.stock.spirit = 400
+	ok(Bank._redeem(g, 9) and g.stock.spirit == 391, "stones for paper")
+	Sim.demolish(g, Bank.house(g).id)
+	for i in 30: Bank._ours(g, func() -> void: Bank._notes(g))
+	ok(g.bank.paper < 1, "who closes the vault has to pay everybody")
+
+func test_a_note_is_worth_our_strength() -> void:
+	var g := banking()
+	var was := Bank.aim(g)
+	g.disciples[1].stage = Data.STAGES.size() - 2
+	ok(Bank.aim(g) > was + 5, "the qi of the strongest is in it")
+	eq(Bank.seems(g, asking()) % 10, 0, "without a keeper one guesses")
+	g.disciples[2].job = {"id": "keeper", "pay": 5, "until": 999999}
+	eq(Bank.seems(g, asking()), Bank.sure(g, asking()), "a keeper knows")
+
+func test_lending() -> void:
+	var g := banking()
+	g.bank.trust = 80.0
+	var town: Dictionary = Trade.towns(g)[0]
+	var sect: String = g.sects.keys()[0]
+	g.sects[sect].rel = 20
+	for o: Dictionary in [asking(), asking("town", "wood", str(town.id)), asking("shop", "ore", str(g.mart.shops[0].id) if g.mart.shops else "0"), asking("sect", "herbs", sect)]:
+		if o.k == "shop" and g.mart.shops.is_empty():
+			with_shop(g, "tea")
+			o.ref = str(g.mart.shops[0].id)
+		var v := Bank.sure(g, o)
+		ok(Bank.sure(g, o, 0) > v and Bank.sure(g, o, 2) < v, "%s: kind terms come back sooner" % o.k)
+		var had: int = g.stock.spirit
+		g.bank.asks = [o]
+		ok(Bank.lend(g, o, 1, false) and g.stock.spirit == had - 20 and o.owe == 24, "%s: lent" % o.k)
+		g.bank.paper = 0.0
+		Bank._ours(g, func() -> void: Bank._paid(g, o))
+		ok(g.stock.spirit >= had + 3 and g.bank.loans.is_empty(), "%s: and paid back" % o.k)
+		g.bank.asks = [o]
+		Bank.lend(g, o, 1, false)
+		var stock: int = g.stock.get(o.pledge, 0)
+		Bank._lost(g, o)
+		ok(g.bank.mark if o.pledge == "oath" else g.stock[o.pledge] == stock + 6, "%s: the pledge is ours" % o.k)
+		g.bank.asks = [o]
+		Bank.lend(g, o, 1, false)
+		Bank.forgive(g, o)
+		ok(g.bank.loans.is_empty(), "%s: or it is let go" % o.k)
+	var o := asking()
+	g.bank.asks = [o]
+	g.bank.paper = 0.0
+	var had: int = g.stock.spirit
+	ok(Bank.lend(g, o, 1, true) and g.stock.spirit == had and g.bank.paper == 20, "in notes it costs nothing today")
+	o.due = g.time
+	o.luck = -200
+	Bank._ours(g, func() -> void: Bank._loans(g))
+	Bank._ours(g, func() -> void: Bank._loans(g))
+	if g.bank.loans: ok(o.more == 1 and o.owe > 24, "they ask for time once")
+	g.bank.trust = 0.0
+	g.bank.paper = 300.0
+	var p := asking()
+	g.bank.asks = [p]
+	ok(Bank.lend_problem(g, p, true) != "" and not Bank.lend(g, p, 1, true), "there is an end to paper")
+
+func test_owing_a_house() -> void:
+	var g := banking()
+	var had: int = g.stock.spirit
+	ok(Bank.borrow(g, "ox", 30) and g.stock.spirit == had + 30 and not Bank.borrow(g, "ox", 10), "one debt to a house")
+	var o := Bank.debt(g, "ox")
+	ok(o.owe > 31 and o.owe < 45, "it costs something")
+	var credit: float = g.bank.credit
+	ok(Bank.repay(g, o) and g.bank.credit > credit, "who pays is trusted")
+	Bank.borrow(g, "ox", 40)
+	g.bank.veins.ox.ours = 10
+	g.stock.spirit = 0
+	g.stock.ore = 60
+	Bank.debt(g, "ox").until = g.time
+	Bank._owed(g)
+	ok(g.bank.owed.is_empty() and g.bank.veins.ox.ours < 10 and g.bank.credit < credit, "they come and take what there is")
+	for k: String in g.stock: ok(g.stock[k] >= 0, "but not more than there is: %s" % k)
+	g.mart.houses.bell = -50
+	ok(Bank.borrow_problem(g, "bell") != "", "nobody lends to an enemy")
+
+func test_shares_in_a_vein() -> void:
+	var g := banking()
+	var had: int = g.stock.spirit
+	ok(Bank.deal(g, "lamp", true) and g.bank.veins.lamp.ours == 10, "ten of them")
+	ok(Bank.deal(g, "lamp", false) and g.stock.spirit < had and g.bank.veins.lamp.ours == 0, "buying and selling on one day only costs")
+	ok(not Bank.deal(g, "lamp", false), "nothing to sell")
+	g.stock.spirit = 9999
+	for i in 9: Bank.deal(g, "lamp", true)
+	eq(g.bank.veins.lamp.ours, Bank.OF, "there is an end to it")
+	ok(Bank.seat(g, "lamp")[0] == 50 and Bank.pays(g, "lamp") > 3, "the first chair")
+	eq(Bank.war_problem(g, "lamp"), "", "may begin a price war")
+	Bank.begin_war(g, "lamp", "lamp")
+	ok(Bank.pull(g, "ore").size() == 1 and Bank.war_odds(g, "lamp") > 50 and absi(Bank.war_odds(g, "lamp") + Bank.war_odds(g, "bell") - 100) < 2, "everything they sell is cheap")
+	g.time = g.bank.war.until
+	Bank._ours(g, func() -> void: Bank._war(g))
+	ok(g.bank.war.is_empty(), "and it ends")
+	for i in 200:
+		g.time += Data.DAY
+		Bank._ours(g, func() -> void: Bank._veins(g))
+	for id: String in g.bank.veins: ok(Bank.share(g, id) > 0.5 and Bank.share(g, id) < 20, "%s keeps to reason: %.1f" % [id, Bank.share(g, id)])
+
+func test_a_hoard() -> void:
+	var g := banking()
+	g.stock.spirit = 900
+	var had := 900
+	for i in 10: ok(Bank.hoard(g, "rice"), "load by load")
+	ok(Bank.hoard_problem(g, "ore") != "", "one thing at a time")
+	for i in 10: Bank.release(g)
+	ok(g.stock.spirit < had and g.bank.hoard.is_empty(), "it brings nothing on the same day: %d" % g.stock.spirit)
+	for i in 10: Bank.hoard(g, "rice")
+	var calm := Market.aim(g, "rice")
+	g.virtue = 0
+	for i in 6: Bank._ours(g, func() -> void: Bank._hoard(g))
+	ok(Market.aim(g, "rice") > calm and g.virtue < 0, "it gets dear, and people go hungry")
+	var rice: int = g.stock.rice
+	ok(Bank.fetch(g) and g.stock.rice > rice, "a load comes home")
+	g.bank.hoard = {"res": "ore", "lots": 12, "paid": 0.0, "dear": 0.0, "by": "lamp", "since": g.time}
+	g.stock.ore = 400
+	ok(not Bank.release(g) and not Bank.hoard(g, "ore"), "that one is not ours")
+	var n := 0
+	while g.bank.hoard and n < 9:
+		ok(Bank.flood(g), "we open our stores")
+		n += 1
+	eq(n, 4, "and it breaks")
+
+func test_the_ebb() -> void:
+	var g := banking()
+	g.goal = 5
+	g.bank.heat = 90.0
+	g.bank.paper = 60.0
+	g.bank.trust = 70.0
+	Bank.borrow(g, "sail", 20)
+	Bank.deal(g, "bell", true)
+	var before := 0.0
+	for id: String in g.bank.veins: before += Bank.share(g, id)
+	var days := 0
+	while not Bank.ebbing(g) and days < 90:
+		g.time += Data.DAY
+		g.event = {}
+		Bank._ours(g, func() -> void: Bank._tide(g))
+		days += 1
+	ok(Bank.ebbing(g) and days >= 5, "it comes, after signs, in %d days" % days)
+	var after := 0.0
+	for id: String in g.bank.veins: after += Bank.share(g, id)
+	ok(after < before * 0.75, "shares fall")
+	ok(Bank.debt(g, "sail").is_empty() or Bank.debt(g, "sail").until <= g.time + 2 * Data.DAY, "debts are called in")
+	ok(Bank.back(g) > 0.18 and Bank.borrow_problem(g, "ox") != "", "everybody wants stones")
+	Bank._ours(g, func() -> void: Bank._moment(g))
+	eq(g.event.get("m", ""), "queue", "and stands at the gate")
+	Events.choose(g, 0)
+	ok(g.bank.paper < 45, "they are paid")
+	for i in 6:
+		g.time += Data.DAY
+		Bank._ours(g, func() -> void: Bank._tide(g))
+	ok(not Bank.ebbing(g) and g.bank.heat < 20, "the tide comes back")
+
+func test_an_escort_talisman() -> void:
+	var g := traders(302)
+	var at := two_towns(g, "wood")
+	for t: Array in [["", 0], ["ox", 1]]:
+		g.stock.spirit = 500
+		var l := Trade.make(g, [g.disciples[1].id], [at[0].id], 60, false, false)
+		l.cover = t[0]
+		ok(Trade.set_out(g, l), "off")
+		var trip := Region.trip(g, l.trip)
+		ok(g.stock.spirit == 440 if not t[0] else g.stock.spirit < 440, "it costs something")
+		var had: float = trip.purse
+		trip.purse *= 0.6
+		Bank.make_good(g, trip, had - trip.purse)
+		ok(trip.purse > had * 0.85 if t[0] else trip.purse < had * 0.65, "the house makes it good")
+		Bank.make_good(g, trip, 10)
+		ok(trip.purse < had, "once")
+		Region._home(g, trip)
+
+func test_moments_at_the_vault() -> void:
+	for m: String in BankLore.MOMENTS.keys() + ["war"]: for i in 3: for luck in 3:
+		var g := banking(43)
+		g.bank.rng = 991 * luck + i
+		g.bank.paper = 40.0
+		g.bank.trust = 30.0
+		g.bank.mark = true
+		g.bank.hoard = {"res": "rice", "lots": 9, "paid": 40.0, "dear": 0.0, "by": "", "since": g.time}
+		g.event = {"id": "bank", "m": m, "house": "ox"}
+		var v := Events.view(g)
+		ok(v.options.size() == 3 and not "%s" in v.text, "%s has three answers" % m)
+		ok(Tray.kind(g) != "", "it can wait")
+		Events.choose(g, i)
+		ok(g.event.is_empty() and g.stock.spirit >= 0 and g.bank.paper >= 0, "%s, answer %d" % [m, i])
+	var g := banking()
+	g.event = {"id": "bank", "m": "bowl"}
+	eq(Events.view(g).options.size(), 1, "no hoard, no bowl")
+	Events.choose(g, 0)
+	ok(g.event.is_empty(), "over")
+
+func test_the_vault_through_a_save() -> void:
+	var g := banking()
+	Bank.borrow(g, "ox", 20)
+	Bank.deal(g, "ox", true)
+	Bank.hoard(g, "wood")
+	SaveGame.store(g, "user://bank.save")
+	var b: Dictionary = SaveGame.load_game("user://bank.save")
+	Sim.upgrade(b)
+	eq([b.bank.owed.size(), b.bank.veins.ox.ours, b.bank.hoard.lots], [1, 10, 1], "all still there")
+	for i in 480 * 4:
+		if b.event: b.event = {}
+		Sim.step(b)
+	b.erase("bank")
+	Sim.upgrade(b)
+	Bank.daily(b)
+	ok(b.bank.owed.is_empty(), "an older save starts without")
+
+func test_the_vault_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for list: Array in [BankLore.TRUST, BankLore.CREDIT]: for x: Array in list: said[x[1]] = true
+	for x: Array in BankLore.TERMS: for t: String in [x[0], x[4] + "."]: said[t] = true
+	for x: Array in BankLore.PAYS: said[x[0]] = true
+	for x: Array in BankLore.SEATS: for t: String in [x[1], "From %d shares: %s" % [x[0], x[2]]]: said[t] = true
+	for x: Dictionary in BankLore.VEINS.values(): for t: String in [x.name, x.text]: said[t] = true
+	for x: Array in BankLore.LUCK: for h: Dictionary in MartLore.HOUSES.values(): said[x[0] % h.name] = true
+	for x: String in BankLore.OMENS: said[x + "."] = true
+	for x: Dictionary in BankLore.ASKS.values(): for t: String in x.why: said[Items.cap(t) + "."] = true
+	var g := banking()
+	var read := func(e: Dictionary) -> void:
+		g.event = e
+		var v := Events.view(g)
+		for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+	for m: String in BankLore.MOMENTS.keys() + ["war"]: for i in 3: for again in 3:
+		g.stock.spirit = 400
+		g.bank.paper = 40.0
+		g.bank.trust = 30.0
+		g.bank.mark = true
+		g.bank.war = {}
+		g.bank.hoard = {"res": "rice", "lots": 9, "paid": 40.0, "dear": 0.0, "by": "", "since": g.time}
+		read.call({"id": "bank", "m": m, "house": "ox"})
+		Events.choose(g, i)
+		for l: Dictionary in g.log.slice(-2): said[l.text] = true
+	for by: String in ["", "lamp"]:
+		g.bank.hoard = {"res": "ore", "lots": 12, "paid": 0.0, "dear": 0.2, "by": by, "since": g.time}
+		for x: Array in Bank.pull(g, "ore"): said[x[0]] = true
+	said[Bank.hoard_problem(g, "ore")] = true
+	for o: Dictionary in [asking(), asking("town", "wood", str(Trade.towns(g)[0].id)), asking("sect", "herbs", g.sects.keys()[0])]:
+		o.who = Trade.towns(g)[0].name if o.k == "town" else Sects.ALL[o.ref].name if o.k == "sect" else o.who
+		g.stock.spirit = 400
+		for x: Array in Bank.reasons(g, o, 2): said[x[0]] = true
+		said["Pledge: %s" % Bank.pledge_text(o)] = true
+		for how in 3:
+			g.bank.asks = [o]
+			Bank.lend(g, o, 1, false)
+			match how:
+				0: Bank._ours(g, func() -> void: Bank._paid(g, o))
+				1: Bank._lost(g, o)
+				2: Bank.forgive(g, o)
+			for l: Dictionary in g.log.slice(-2): said[l.text] = true
+	g.stock.spirit = 400
+	Bank.borrow(g, "ox", 30)
+	Bank.repay(g, Bank.debt(g, "ox"))
+	Bank.borrow(g, "ox", 30)
+	g.stock.spirit = 0
+	Bank.debt(g, "ox").until = g.time
+	Bank._owed(g)
+	g.stock.spirit = 900
+	Bank.make_good(g, {"cover": "ox", "purse": 0.0}, 12)
+	for id: String in ["ox", "bell"]: for i in 5: Bank.deal(g, id, true)
+	said[Bank.share_problem(g, "sail", false)] = true
+	g.bank.hoard = {}
+	g.bank.war = {}
+	g.bank.heat = 99.0
+	for i in 60:
+		g.time += Data.DAY
+		g.event = {}
+		for t: Array in Bank.why(g): said[t[0]] = true
+		said[Bank.heat_text(g)] = true
+		if i % 9 == 0: Bank._ours(g, func() -> void: Bank._ruin(g))
+		Bank._ours(g, func() -> void: Bank._day(g))
+		for l: Dictionary in g.log.slice(-6): said[l.text] = true
+		for x: Array in g.bank.log: said[x[1]] = true
+	Bank.make_good(g, {"cover": "ox", "purse": 0.0}, 12)
+	said["The talisman burned, but The Grey Ox carters pays nobody while the tide is out."] = true
+	said["The Nine Bells has closed its doors. Its creditors opened them again the next day, with new people behind the counter. Our shares brought 12 spirit stones."] = true
+	said["The Nine Bells came for what we owe, and carried it out of our stores: 10 wood."] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\\n", " / "), "  =>  ", zh.replace("\\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

@@ -234,6 +234,12 @@ func _open_line(l: Dictionary) -> void:
 		l.again = not l.again
 		h.main.save()
 		_open_line(l)))
+	if Bank.open(g):
+		v.add_child(h.lab("An escort talisman 护行符 from one of the houses. If robbers win, it burns, and the house makes good three quarters of what is lost.", 16, Look.MUTED))
+		v.add_child(h.flow(([""] + MartLore.HOUSES.keys()).map(func(id: String) -> Button: return h.chip("No talisman" if not id else "%s, %d%% of the load" % [MartLore.HOUSES[id].name, roundi(Bank.fee(g, id) * 100)], l.get("cover", "") == id, func() -> void:
+			l.cover = id
+			h.main.save()
+			_open_line(l)))))
 	if t.is_empty():
 		var no := Trade.problem(g, l.who, l.stops, l.purse, l.own)
 		var go := h.btn("Set out" if not no else no, func() -> void: if Trade.set_out(g, l): _done())

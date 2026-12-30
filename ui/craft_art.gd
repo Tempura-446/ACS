@@ -57,3 +57,18 @@ static func inside(ci: CanvasItem, ware: String, w: float, d: float) -> void:
 static func _tray(ci: CanvasItem, x: float, y: float, hue: Color) -> void:
 	House.disc(ci, x, y, 0, 11, Color("b08a50"))
 	House.disc(ci, x, y, 1.6, 9.4, hue)
+
+## The spirit vault 灵石庄: shelves of stones behind a counter, and a small array on the floor that keeps them quiet.
+static func vault(ci: CanvasItem, w: float, d: float) -> void:
+	House.disc(ci, w * 0.52, d * 0.56, 0.2, 21, Color("8fd8d0", 0.16))
+	House.disc(ci, w * 0.52, d * 0.56, 0.4, 14, Color("8fd8d0", 0.18))
+	for x: float in [12.0, w * 0.53]:
+		House.box(ci, x, 10, 0, w * 0.37, 9, 24, DARK)
+		for k in 2: for i in 4:
+			var at := House.p3(x + 6 + i * 7.6, 19.4, 5 + k * 11)
+			ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-2.6, 0), at + Vector2(0, -6.5), at + Vector2(2.6, 0), at + Vector2(0, 2)]), Color("7fd6e0").lightened(0.12 * ((i + k) % 3)))
+	House.box(ci, 14, d - 30, 0, w - 46, 11, 11, WOOD)
+	House.quad(ci, House.p3(20, d - 28, 11.4), House.p3(38, d - 28, 11.4), House.p3(38, d - 21, 11.4), House.p3(20, d - 21, 11.4), Color("f2dfa2"), false)
+	House.quad(ci, House.p3(24, d - 26, 11.6), House.p3(29, d - 26, 11.6), House.p3(29, d - 22.5, 11.6), House.p3(24, d - 22.5, 11.6), Color("b8392e"), false)
+	House.disc(ci, 52, d - 25, 11.4, 4.2, Color("6b5a3a"))
+	House.disc(ci, 52, d - 25, 13, 3, Color("a8ece8"))

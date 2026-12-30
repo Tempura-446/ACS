@@ -229,6 +229,7 @@ static func set_out(g: Dictionary, l: Dictionary) -> bool:
 		t.wares = Wares.pack(g, party.size())
 		t.put += Wares.worth(g, t.wares)
 	if l.purse: Market.spend(g, "Caravans", l.purse)
+	Bank.sign_on(g, l, t)
 	g.region.trips.append(t)
 	l.trip = id
 	Sim.say(g, "The caravan of %s sets out for %s." % [Lives.short(party[0]), _names(g, l.stops)], "info")
@@ -385,12 +386,14 @@ static func _robbers(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		Sim.say(g, "Robbers stopped our caravan before %s, and were sorry." % s.name, "good")
 		note(g, "Robbers before %s, beaten off" % s.name)
 		return
+	var had := worth(g, t)
 	for d: Dictionary in t.party: d.hp = maxf(5, d.hp * 0.55)
 	for k: String in t.cargo.keys(): _load(t, k, -ceili(t.cargo[k] / float(Market.GOODS[k].lot) * 0.5))
 	for k: String in t.get("wares", {}).keys(): t.wares[k] = int(t.wares[k] / 2)
 	t.purse *= 0.6
 	t.well = false
 	Sim.say(g, "Robbers stopped our caravan before %s, and took half of it." % s.name, "bad")
+	Bank.make_good(g, t, had - worth(g, t))
 	note(g, "Robbed before %s" % s.name)
 
 ## They are home: what is left on the cart goes into the stores, and the purse back to where it came from.

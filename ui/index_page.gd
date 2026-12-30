@@ -33,6 +33,7 @@ func open(k: String) -> void:
 		"mart": h.mart.show()
 		"trade": h.trade.show()
 		"wares": h.wares.show()
+		"bank": h.bank.show()
 		"oath": h.oath.show()
 		"commons": h.commons.show()
 		"draft": h.draft.enter()
