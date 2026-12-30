@@ -18310,6 +18310,22 @@ func test_the_villages_change_nothing_else() -> void:
 	Hearth.hourly(g)
 	eq(g.rng, keep, "their dice are their own")
 
+func test_a_fever_comes_at_night() -> void:
+	var g := peopled(44)
+	g.folks.homes = []
+	var o := family(g, {"kin": []})
+	young_of(g, o, 6)
+	g.raid_warned = false
+	g.guests = []
+	g.folks.next = 0
+	g.folks.did = HearthLore.LIST.keys().filter(func(k: String) -> bool: return k != "fever")
+	g.time = g.time - g.time % Data.DAY + Data.DAY + 9 * Data.HOUR
+	Hearth.hourly(g)
+	ok(g.event.is_empty(), "not in the morning")
+	g.time += 9 * Data.HOUR
+	Hearth.hourly(g)
+	eq(g.event.get("m", ""), "fever", "with the lanterns")
+
 func test_the_villages_in_chinese() -> void:
 	Zh.turn(true)
 	var latin := RegEx.create_from_string("[A-Za-z]")

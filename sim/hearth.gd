@@ -444,6 +444,11 @@ static func hourly(g: Dictionary) -> void:
 		if kid(o, name).get("at", "gone") != "": continue
 		g.event = {"id": "hearth", "m": "child_comes", "home": o.id, "kid": name, "rival": -1, "one": -1, "elder": "", "town": town(g, o).name, "new": ""}
 		return
+	if h >= 18 and g.folks.get("dusk", {}):
+		var late: Dictionary = g.folks.dusk
+		g.folks.dusk = {}
+		if not over(g, late): _tell(g, late)
+		return
 	if g.time < g.folks.next: return
 	var e := {}
 	_ours(g, func() -> void:
@@ -459,6 +464,11 @@ static func hourly(g: Dictionary) -> void:
 			if can: got = Rng.pick(g, can)
 		e.merge(got))
 	if e.is_empty(): return
+	# A child with a fever is carried to the gate after dark.
+	if e.m == "fever" and h < 18: g.folks.dusk = e
+	else: _tell(g, e)
+
+static func _tell(g: Dictionary, e: Dictionary) -> void:
 	g.folks.did.append(e.m)
 	if g.folks.did.size() > 6: g.folks.did.pop_front()
 	home(g, e.home).did.append(e.m)
