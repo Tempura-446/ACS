@@ -60,7 +60,6 @@ static func upgrade(g: Dictionary) -> void:
 		if not g.orders.has(p): g.orders[p] = 0
 	Furnace.fresh(g)
 	Depths.fresh(g)
-	Clan.fresh(g)
 	Arms.fresh(g)
 	Lore.fresh(g)
 	Court.fresh(g)
@@ -163,6 +162,7 @@ static func upgrade(g: Dictionary) -> void:
 	if g.disciples: Myself.fresh(g)
 	Cast.fresh(g)
 	Might.fresh(g)
+	Clan.fresh(g)
 	Peers.fresh(g)
 	Campaign.fresh(g)
 	Stature.fresh(g)

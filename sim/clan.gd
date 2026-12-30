@@ -391,11 +391,13 @@ static func _pass_on(g: Dictionary, c: Dictionary, d: Dictionary, left: Array, d
 	if not it.has("kin"): it.kin = {"clan": c.id, "gens": 0, "hands": [Lives.short(d)]}
 	c.relic = it.id
 	var kids: Array = left.filter(func(o: Dictionary) -> bool: return d.id in o.parents)
-	var to := _next_head(kids if kids else left)
+	# Whoever is left behind keeps it for the children.
+	var widowed: Array = left.filter(func(o: Dictionary) -> bool: return o.id == d.partner)
+	var to: Dictionary = widowed[0] if widowed else _next_head(kids if kids else left)
 	if to.is_empty():
 		Items._offer(g, it)
 		return
-	it.kin.gens += 1
+	if widowed.is_empty(): it.kin.gens += 1
 	it.kin.hands.append(Lives.short(to))
 	if it.slot != "manual" and to.gear.has(it.slot):
 		var old: Dictionary = to.gear[it.slot]

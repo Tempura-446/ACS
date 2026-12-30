@@ -15612,11 +15612,16 @@ func test_a_thing_handed_down() -> void:
 	var it := Items.make(g, "weapon", "sword", 2)
 	a.gear = {"weapon": it}
 	c.gear = {}
+	var b: Dictionary = g.disciples[2]
+	b.gear = {}
 	Person.remove(g, a, true)
 	g.event = {}
 	eq(home.relic, it.id, "the best of it goes on")
+	ok(b.gear.get("weapon", {}).get("id", -1) == it.id and it.kin.gens == 0, "first to whoever is left behind")
+	Person.remove(g, b, true)
+	g.event = {}
 	ok(c.gear.get("weapon", {}).get("id", -1) == it.id, "to the child")
-	eq(it.kin.hands.size(), 2, "two have held it")
+	eq(it.kin.hands.size(), 3, "three have held it")
 	ok(Clan.sums(g, c).get("attack", 0.0) > 0, "it is worth more in the family")
 	eq(Clan.relic(g, home)[1].id, c.id, "we know where it is")
 	ok(Clan.relic_text(g, it) != "", "and what became of it")
