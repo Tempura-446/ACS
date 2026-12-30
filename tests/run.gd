@@ -11501,7 +11501,7 @@ func test_crowded_day() -> void:
 	g.event = {}
 	Sim.step(g)
 	eq(g.due, -1, "a sect that shrank finishes it at once")
-	eq(Sim.dailies().size(), 72, "every daily rule is in the list")
+	eq(Sim.dailies().size(), 73, "every daily rule is in the list")
 	# Full health is only remembered inside one step.
 	var d: Dictionary = g.disciples[0]
 	var was := Person.max_hp(d)
@@ -15935,4 +15935,449 @@ func test_families_in_chinese() -> void:
 	var bad := said.keys().filter(func(x: String) -> bool: return x != "" and latin.search(Zh.of(x)) != null)
 	for x: String in bad.slice(0, 40): printerr("   ", x.replace("\n", " / "), " => ", Zh.of(x).replace("\n", " / "))
 	eq(bad.size(), 0, "all of it is in Chinese, of %d" % said.size())
+	Zh.turn(false)
+
+# --- the market street ---
+
+## A village with a market hall and a name people have heard.
+func street(s := 28) -> Dictionary:
+	var g := village(s)
+	g.goal = 8
+	g.fame = 60
+	near(g, "market")
+	g.mart.next = 1 << 40
+	g.mart.night = 1 << 40
+	return g
+
+func with_shop(g: Dictionary, k: String, owner := "them", who := -1, temper := "honest") -> Dictionary:
+	Mart._ours(g, func() -> void:
+		var s := Mart._make(g, k, owner, who)
+		s.temper = temper
+		s.gift = 0
+		Mart._put(g, s))
+	return g.mart.shops[-1]
+
+func test_a_street_begins() -> void:
+	var g := village(28)
+	g.goal = 8
+	ok(not Mart.open(g), "no street without a market")
+	Mart.daily(g)
+	ok(g.mart.asks.is_empty(), "and nobody asks")
+	g = street()
+	ok(Mart.open(g), "with one there is")
+	eq(Mart.crowd(g), 0, "nobody comes to an empty street")
+	Mart.daily(g)
+	Mart.daily(g)
+	eq(g.mart.asks.size(), 2, "the first two ask at once")
+	var a: Dictionary = g.mart.asks[0]
+	a.gift = 3
+	var had: int = g.stock.spirit
+	ok(Mart.admit(g, a) and g.mart.shops.has(a) and not g.mart.asks.has(a), "one is let in")
+	eq(int(g.stock.spirit), had + 3, "and leaves a present")
+	Mart.refuse(g, g.mart.asks[0])
+	ok(g.mart.asks.is_empty(), "the other is not")
+	while Mart.room_left(g): with_shop(g, "tea")
+	eq(g.mart.shops.size(), 3, "three plots at first")
+	Mart._ours(g, func() -> void: g.mart.asks.append(Mart._make(g, "inn")))
+	ok(Mart.admit_problem(g) != "" and not Mart.admit(g, g.mart.asks[0]), "then it is full")
+	g.mart.custom = 130.0
+	eq(Mart.room_left(g), 4, "a livelier street has more plots")
+	var at: Array = Mart.spots(g)
+	for i in at.size():
+		ok(World.reachable(g, at[i].x, at[i].y) and not World.room_at(g, at[i]), "a shop stands on open ground")
+		ok(at.count(at[i]) == 1, "each on its own")
+		ok(g.floors.has(Mart.door(g, g.mart.shops[i])), "with its door on the paved lane")
+	var lane: Dictionary = g.mart.lane
+	ok(at.all(func(p: Vector2i) -> bool: return Vector2(p - at[0]).length() < 14), "all in one street")
+	# A house is built into the street: whoever stood there moves along.
+	var was: Vector2i = at[1]
+	g.rooms.append({"id": 9000, "type": "herb_garden" if Data.ROOMS.has("herb_garden") else Data.ROOMS.keys()[0], "mat": "timber", "x": was.x, "y": was.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	g.edit_n += 1
+	Mart._ground(g)
+	ok(Mart.spots(g).all(func(p: Vector2i) -> bool: return not World.room_at(g, p)), "nobody keeps a shop inside a house")
+	g.rooms.pop_back()
+	# The master lays it somewhere else.
+	var there := Vector2i(-1, -1)
+	for y in range(8, g.h - 8): for x in range(8, g.w - 8): if there.x < 0 and Vector2(x - lane.at.x, y - lane.at.y).length() > 20 and World.reachable(g, x, y) and Mart.lane_problem(g, Vector2i(x, y)) == "": there = Vector2i(x, y)
+	var paths: int = g.floors.size() - lane.paved.size()
+	ok(Mart.lay(g, there), "the street can be moved")
+	ok(Mart.spots(g).all(func(p: Vector2i) -> bool: return Vector2(p - there).length() < 18), "and every shop goes along")
+	eq(g.floors.size() - g.mart.lane.paved.size(), paths, "the old paving is taken up")
+	var again := g.duplicate(true)
+	again.erase("mart")
+	Sim.upgrade(again)
+	ok(again.mart.shops.is_empty(), "an older save gets an empty street")
+
+func test_a_street_lives_by_its_neighbours() -> void:
+	var g := street()
+	var tea := with_shop(g, "tea")
+	var alone := Mart.pull(g, tea)
+	var book := with_shop(g, "book")
+	ok(Mart.pull(g, tea) > alone, "a bookshop is good for a tea house")
+	g.mart.shops.erase(book)
+	with_shop(g, "yard")
+	ok(Mart.pull(g, tea) < alone, "a timber yard is not")
+	with_shop(g, "book")
+	ok(Mart.move(g, tea, 1) and g.mart.shops.map(func(s: Dictionary) -> String: return s.k) == ["yard", "tea", "book"], "they change places")
+	ok(not Mart.move(g, g.mart.shops[0], -1), "nobody stands before the first")
+	var now := Mart.pull(g, tea)
+	with_shop(g, "tea")
+	ok(Mart.pull(g, tea) < now, "a second one takes customers away")
+	g.mart.fad = {"k": "tea", "until": g.time + 9999}
+	ok(Mart.pull(g, tea) > now * 0.9, "unless everybody wants tea")
+	g.mart.rent = 0
+	var low := Mart.pull(g, tea)
+	g.mart.rent = 2
+	ok(Mart.pull(g, tea) < low, "a high rent drives people off")
+	eq(Mart.crowd(g), Mart.why(g).reduce(func(n: int, x: Array) -> int: return n + x[1], 0), "the reasons add up")
+
+func test_shops_pay_grow_and_close() -> void:
+	var g := street()
+	var s := with_shop(g, "smith")
+	var was: float = g.market.book.get("Rents of the street", 0.0)
+	Mart.daily(g)
+	ok(absf(g.market.book["Rents of the street"] - was - (MartLore.RENT[1][1])) < 0.01, "rent comes in every day")
+	ok(g.mart.custom > 0, "people begin to come")
+	s.purse = 60.0
+	Mart.daily(g)
+	eq(s.tier, 2, "a full purse makes a larger shop")
+	ok(absf(Mart.rent(g, s) - (MartLore.RENT[1][1] * 2)) < 0.01, "that pays more")
+	g.mart.asks = []
+	s.purse = -50.0
+	for i in 3: Mart.daily(g)
+	ok(not g.mart.shops.has(s) and g.mart.shut == 1, "and an empty one the shutters")
+	# Ours.
+	var d: Dictionary = g.disciples[2]
+	g.stock.spirit = 100
+	ok(Mart.start(g, "tea", d) and g.stock.spirit == 100 - Mart.OWN.spirit, "the sect opens one itself")
+	var own: Dictionary = g.mart.shops[-1]
+	eq(own.who, d.id, "with somebody to see to it")
+	eq(Mart.rent(g, own), 0.0, "that pays no rent")
+	ok(Mart.own_problem(g) != "", "one is enough for a small street")
+	own.purse = 20.0
+	Mart.daily(g)
+	ok(g.market.book.get("Our own shops", 0.0) > 5, "but everything it earns")
+	Person.remove(g, d, true)
+	g.event = {}
+	Mart.daily(g)
+	eq(own.who, -1, "until nobody is left to see to it")
+	var e: Dictionary = g.disciples[3]
+	var his := with_shop(g, "book", "ours", e.id)
+	his.purse = 30.0
+	var purse: float = e.purse
+	Mart.daily(g)
+	ok(e.purse > purse + 10, "one of ours keeps what their shop earns")
+	var loyal: float = e.loyal
+	Mart.evict(g, his)
+	ok(e.loyal < loyal and not g.mart.shops.has(his), "and minds when it is closed")
+
+func test_buying_in_the_street() -> void:
+	var g := street()
+	for k: String in MartLore.TRADES:
+		g.mart.shops = []
+		var s := with_shop(g, k)
+		g.stock.spirit = 9999
+		for turn in 4:
+			Mart._ours(g, func() -> void: Mart._restock(g, s))
+			for o: Dictionary in s.stock.duplicate():
+				ok(Mart.good_name(o) != "" and Mart.good_text(g, o) != "" and Mart.price(g, s, o) >= 1, "%s: a name, a text and a price" % k)
+				var had: int = g.stock.spirit
+				var v := Mart.price(g, s, o)
+				ok(Mart.buy(g, s, o) and int(g.stock.spirit) == had - v, "%s: bought and paid" % k)
+				ok(not Mart.buy(g, s, o), "%s: only once" % k)
+	var s := with_shop(g, "grain")
+	g.stock.spirit = 300
+	var rice: int = g.stock.rice
+	var cost := Mart.ask(g, s, "rice")
+	for t: String in MartLore.TEMPERS:
+		s.temper = t
+		ok(Mart.ask(g, s, "rice") > Mart.bid(g, s, "rice"), "%s: they buy for less than they sell" % t)
+	s.temper = "honest"
+	ok(Mart.trade(g, s, "rice", true) and int(g.stock.rice) == rice + 20 and int(g.stock.spirit) == 300 - cost, "rice by the sack")
+	ok(Mart.trade(g, s, "rice", false) and int(g.stock.rice) == rice and g.stock.spirit < 300, "there and back costs money")
+	while Mart._count(g, s) > 0: Mart.trade(g, s, "rice", false)
+	ok(Mart.lot_problem(g, s, "rice", false) != "", "not without end")
+	g.time += Data.DAY
+	ok(Mart.lot_problem(g, s, "rice", false) == "", "and again tomorrow")
+	var pills := with_shop(g, "pill")
+	for p: String in g.pills: g.pills[p] = 0
+	g.pills.qi = 2
+	ok(Mart.sell_pill(g, pills, "qi") and g.pills.qi == 1, "they take our pills")
+	ok(not Mart.sell_pill(g, pills, "heal"), "those we have")
+	var it := Items.make(g, "weapon", "sword", 3)
+	g.vault.append(it)
+	g.mart.shops = []
+	var plain := Items.sale(g, it)
+	with_shop(g, "smith")
+	ok(Items.sale(g, it) > plain, "with a weapon shop, gear fetches more")
+
+func test_people_go_shopping() -> void:
+	var g := street()
+	for k: String in ["tea", "book", "grain"]: with_shop(g, k)
+	g.time = 480 * 9 + 20 * 13
+	var d: Dictionary = {}
+	for o: Dictionary in g.disciples: if (int(o.id) + Mart.today(g)) % 3 == 0 and not Myself.is_me(o): d = o
+	d.purse = 10.0
+	d.mission = -1
+	ok(Mart.calls(g, d), "somebody with a purse looks in")
+	Mart.go(g, d)
+	eq(d.task.kind, "browse", "they set out")
+	ok(not Mart.calls(g, d), "once a day")
+	var s := Mart.shop(g, d.task.shop)
+	var had: float = s.purse
+	Mart.visit(g, d, d.task)
+	ok(d.purse == 9.0 and s.purse > had, "and leave something there")
+	ok(d.moodlets.any(func(m: Dictionary) -> bool: return m.text == MartLore.TRADES[s.k].said), "it does them good")
+	d.erase("shopped")
+	d.purse = 0.0
+	ok(not Mart.calls(g, d), "without money nobody goes")
+	Mart._ours(g, func() -> void: Mart._comes(g))
+	eq(g.mart.folk.size(), 1, "a customer comes up the road")
+	ok(g.guests.is_empty(), "who is nobody's guest")
+	for i in 4000: Mart.step(g)
+	ok(g.mart.folk.is_empty(), "looks round and goes home")
+
+func test_rumours() -> void:
+	var g := street()
+	ok(Mart.tip_problem(g) != "", "nobody to ask")
+	var tea := with_shop(g, "tea", "them", -1, "nosy")
+	g.stock.spirit = 50
+	ok(Mart.ask_round(g) and g.mart.tips.size() == 1, "the tea house knows something")
+	ok(Mart.tip_problem(g) != "", "once a day")
+	ok(Mart._sure(tea) > 70, "a curious keeper hears a lot")
+	var t: Dictionary = g.mart.tips[0]
+	t.real = true
+	g.market.news = []
+	g.time = t.at
+	Mart._tips(g)
+	ok(g.market.news.size() == 1 and g.market.news[0].good == Market.NEWS[t.i][1], "it comes true")
+	Mart.hear(g, 50, "Somebody")
+	g.mart.tips[0].real = false
+	g.time = g.mart.tips[0].at
+	Mart._tips(g)
+	ok(g.market.news.size() == 1 and g.mart.tips.is_empty(), "or it does not")
+	# What they say is as true as they say it is.
+	var yes := 0
+	for i in 400:
+		g.mart.tips = []
+		g.market.news = []
+		Mart.hear(g, 70, "Somebody")
+		yes += int(g.mart.tips[0].real)
+	ok(absi(yes - 280) < 40, "sure to 70 percent: %d of 400" % yes)
+
+func test_great_houses() -> void:
+	var g := street()
+	g.stock.spirit = 200
+	var o := {"id": 1, "house": "ox", "k": "sell", "res": "rice", "n": 40, "price": 9, "days": 5, "until": g.time + 999}
+	g.mart.offers = [o]
+	ok(Mart.shake(g, o) and g.mart.offers.is_empty() and g.mart.deals == [o], "a hand is shaken")
+	g.stock.rice = 30
+	ok(not Mart.deliver(g, o), "not enough")
+	g.stock.rice = 60
+	ok(Mart.deliver(g, o) and int(g.stock.rice) == 20 and g.mart.houses.ox > 0 and g.mart.houses.sail < 0, "delivered: one house is glad, another is not")
+	var bad := {"id": 2, "house": "bell", "k": "sell", "res": "herbs", "n": 500, "price": 9, "days": 5, "until": g.time + 999}
+	g.mart.offers = [bad]
+	Mart.shake(g, bad)
+	g.time = bad.due
+	Mart._deals(g)
+	ok(g.mart.houses.bell <= -18 and g.mart.deals.is_empty(), "a broken word is remembered")
+	for lost: bool in [false, true]:
+		var buy := {"id": 3, "house": "lamp", "k": "buy", "res": "ore", "n": 9, "price": 10, "days": 4, "until": g.time + 999}
+		g.mart.offers = [buy]
+		var had: int = g.stock.spirit
+		Mart.shake(g, buy)
+		eq(int(g.stock.spirit), had - 10, "paid beforehand")
+		buy.lost = lost
+		var ore: int = g.stock.ore
+		g.time = buy.due
+		Mart._deals(g)
+		eq(int(g.stock.ore), ore if lost else ore + 9, "robbed" if lost else "and brought")
+	for id: String in MartLore.HOUSES: ok(MartLore.HOUSES.has(MartLore.HOUSES[id].foe) and MartLore.HOUSES[id].brings.all(func(k: String) -> bool: return MartLore.TRADES.has(k)), "%s knows its rival and its trades" % id)
+
+func test_under_the_hammer() -> void:
+	var g := street()
+	g.mart.custom = 60.0
+	g.vault = [Items.make(g, "weapon", "sword", 3)]
+	var it: Dictionary = g.vault[0]
+	ok(Mart.begin_sale(g, it) and Mart.sale_problem(g) != "", "one sale, and then not for a while")
+	eq(Events.view(g).options.size(), 3, "sell, hold out or take it back")
+	var bid: int = g.event.bid
+	var calls := 0
+	while g.event and not g.event.cold and calls < 30:
+		Events.choose(g, 1)
+		calls += 1
+	ok(g.event.cold and g.event.bid < bid * 9, "who holds out long enough stands alone")
+	bid = g.event.bid
+	var had: float = g.market.book.get("Under the hammer", 0.0)
+	Events.choose(g, 0)
+	ok(g.vault.is_empty() and g.event.is_empty(), "sold")
+	ok(absf(g.market.book["Under the hammer"] - had - (bid)) < 0.01, "for the last bid")
+	# Selling at the first bid is a little better than the pedlar, and holding out twice is better on average.
+	var first := 0.0
+	var twice := 0.0
+	for i in 300:
+		var x := Items.make(g, "weapon", "sword", 3)
+		g.vault = [x]
+		g.mart.sale_day = 0
+		Mart.begin_sale(g, x)
+		first += g.event.bid
+		for j in 2: if not g.event.cold: Events.choose(g, 1)
+		twice += g.event.bid
+		g.event = {}
+	ok(twice > first and twice < first * 1.5, "patience pays, a little: %d and %d" % [first / 300, twice / 300])
+
+func test_the_market_without_lamps() -> void:
+	var g := street()
+	g.mart.custom = 60.0
+	g.stock.spirit = 9999
+	for i in 60:
+		g.event = {"id": "mart", "k": "night"}
+		Events.choose(g, i % 3)
+		ok(g.event.is_empty(), "bought in the dark")
+	g.mart.watch = g.disciples[2].id
+	g.mart.order = 40.0
+	g.event = {"id": "mart", "k": "night"}
+	Events.choose(g, 3)
+	ok(g.mart.order > 50, "lanterns clear the street")
+	g.stock.spirit = 0
+	g.event = {"id": "mart", "k": "night"}
+	eq(Events.view(g).options.map(func(o: Array) -> bool: return o[2]), [false, false, false, true, true], "without money one can only look")
+
+func test_matters_of_the_street() -> void:
+	for k: String in MartLore.MOMENTS:
+		var m: Dictionary = MartLore.MOMENTS[k]
+		eq(m.opts.size(), 3, "%s has three answers" % k)
+		for i in 3:
+			var g := street()
+			g.stock.spirit = 500
+			var s := with_shop(g, m.get("needs", ["tea"])[0], "them", -1, m.get("temper", ["honest"])[0])
+			ok(not Mart.moment_problem(g, k, s), "%s can happen" % k)
+			g.event = {"id": "mart", "k": "moment", "m": k, "shop": s.id}
+			ok(not Events.view(g).options.any(func(o: Array) -> bool: return str(o[1]) == ""), "%s says what comes of it" % k)
+			if not Events.view(g).options[i][2]:
+				eq(Events.view(g).options[i][1], "No bed is free", "%s: only a bed may be missing" % k)
+				continue
+			Events.choose(g, i)
+			ok(g.event.is_empty() and g.log[-1].text.contains(m.title), "%s, answer %d" % [k, i])
+	var g := street()
+	var s := with_shop(g, "tea")
+	g.event = {"id": "mart", "k": "moment", "m": "fire", "shop": s.id}
+	Tray.begin(g)
+	eq(Tray.kind(g), "home", "it can wait on the desk")
+	Mart.close(g, s, "gone")
+	eq(Events.view(g).options.size(), 1, "time settles it")
+	Events.choose(g, 0)
+	ok(g.event.is_empty(), "and it is over")
+
+func test_peace_of_the_street() -> void:
+	var g := street()
+	for k: String in ["tea", "book", "pawn"]: with_shop(g, k, "them", -1, "sharp")
+	var bare := Mart.calm_at(g)
+	var d: Dictionary = g.disciples[2]
+	d.skills.combat = 15.0
+	g.mart.watch = d.id
+	ok(Mart.calm_at(g) > bare + 20, "somebody strong keeps the peace")
+	for i in 40: Mart._peace(g, 20)
+	ok(g.mart.order > bare, "after a while")
+	for v: float in [90.0, 60.0, 40.0, 10.0]: ok(Mart.order_text(v) != "", "there is a word for it")
+	Person.remove(g, d, true)
+	ok(Mart.watcher(g).is_empty(), "and nobody does once they are gone")
+
+func test_a_street_through_a_save() -> void:
+	var g := street()
+	for k: String in ["tea", "smith", "pawn"]: with_shop(g, k)
+	Mart.ask_round(g)
+	Mart._ours(g, func() -> void:
+		Mart._offer(g)
+		Mart._comes(g))
+	SaveGame.store(g, "user://street.save")
+	var b: Dictionary = SaveGame.load_game("user://street.save")
+	Sim.upgrade(b)
+	eq(b.mart.shops.map(func(s: Dictionary) -> Array: return [s.id, s.k, s.pos, s.stock.size()]), g.mart.shops.map(func(s: Dictionary) -> Array: return [s.id, s.k, s.pos, s.stock.size()]), "the shops are still there")
+	eq(b.mart.offers.size(), g.mart.offers.size(), "and the offers")
+	for i in 960: Sim.step(b)
+	ok(b.time > g.time, "and life goes on")
+
+func test_the_street_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for x: Array in MartLore.GRADES + MartLore.RENT: said[x[0]] = true
+	for x: Array in MartLore.REGARD: said[x[1]] = true
+	for x: Dictionary in MartLore.TRADES.values(): for k: String in ["name", "does", "said"]: said[x[k]] = true
+	for x: Dictionary in MartLore.TEMPERS.values() + MartLore.HOUSES.values(): for k: String in ["name", "text"]: said[x[k]] = true
+	for v: float in [90.0, 60.0, 40.0, 10.0]: said[Mart.order_text(v)] = true
+	var g := street(288)
+	g.stock.spirit = 900
+	var look := func() -> void:
+		var v := Events.view(g)
+		for x: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[x] = true
+	var heard := func() -> void:
+		for l: Dictionary in g.log.slice(-12): said[l.text] = true
+		for x: Array in g.mart.log: said[x[1]] = true
+	for k: String in MartLore.TRADES:
+		var s := with_shop(g, k, ["them", "sect", "ours", "ox"][g.mart.shops.size() % 4], g.disciples[3].id)
+		said[Mart.owner_text(g, s)] = true
+		for x: Array in Mart.draws(g, s): said[x[0]] = true
+		for o: Dictionary in s.stock:
+			said[Mart.good_text(g, o)] = true
+			if o.k != "item": said[Mart.good_name(o)] = true
+		heard.call()
+	g.mart.order = 90.0
+	for x: Array in Mart.why(g): said[x[0]] = true
+	g.mart.order = 10.0
+	g.wars = [{"a": "iron", "b": "reed"}]
+	g.raid_warned = true
+	for x: Array in Mart.why(g): said[x[0]] = true
+	g.raid_warned = false
+	for k: String in MartLore.MOMENTS: for i in 3: for again in 4:
+		var s := with_shop(g, "tea")
+		g.event = {"id": "mart", "k": "moment", "m": k, "shop": s.id}
+		look.call()
+		Events.choose(g, i)
+		g.event = {}
+		said[g.log[-1].text] = true
+		g.mart.shops.erase(s)
+	g.mart.watch = g.disciples[4].id
+	for i in 5: for again in 9:
+		g.event = {"id": "mart", "k": "night"}
+		look.call()
+		Events.choose(g, i)
+		heard.call()
+	g.mart.custom = 90.0
+	for i in 3: for again in 5:
+		var it := Items.make(g, "weapon", "sword", 3)
+		g.vault = [it]
+		g.mart.sale_day = 0
+		Mart.begin_sale(g, it)
+		look.call()
+		Events.choose(g, i)
+		if g.event: look.call()
+		g.event = {}
+		heard.call()
+	for i in Market.NEWS.size():
+		var t := {"i": i, "sure": 70, "real": i % 2 == 0, "by": "Xinghe", "at": g.time}
+		g.mart.tips = [t]
+		g.market.news = []
+		said[Mart.tip_text(g, t)] = true
+		Mart._tips(g)
+		heard.call()
+	for id: String in MartLore.HOUSES: for k: String in ["sell", "buy"]: for lost: bool in [true, false]:
+		var res: String = MartLore.HOUSES[id].res[int(lost)]
+		g.mart.deals = [{"id": 1, "house": id, "k": k, "res": res, "n": 500 if lost else 10, "price": 9, "days": 5, "due": g.time, "lost": lost}]
+		g.stock[res] = 100
+		Mart._deals(g)
+		heard.call()
+	var last: Dictionary = g.mart.shops[0]
+	last.low = 9
+	last.purse = -90.0
+	g.mart.shops[4].purse = 90.0
+	for i in 9:
+		g.mart.order = 0.0
+		Mart._day(g)
+		heard.call()
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)

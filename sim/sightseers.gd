@@ -7,10 +7,10 @@ const FIRST := 8  ## how far along the path a sect must be
 const STOPS := 5
 const STAY := 46
 const FACES := ["A family from the river villages", "Two students with a brush case", "An old couple, very slow", "A painter", "Three carters with a day to lose", "Somebody who says they are not from another sect", "A grandmother and four grandchildren", "A travelling doctor"]
-const LOVED := {"great": "\"You could lose our village in that hall.\"", "marvel": "\"I will be telling people about that until I am old.\"", "tree": "\"The tree alone was worth the stairs.\"", "wonder": "\"My mother told me about this. It is smaller. It is better.\"",
+const LOVED := {"mart": "\"I only went to look. I bought a hat.\"", "great": "\"You could lose our village in that hall.\"", "marvel": "\"I will be telling people about that until I am old.\"", "tree": "\"The tree alone was worth the stairs.\"", "wonder": "\"My mother told me about this. It is smaller. It is better.\"",
 	"court": "\"A gate with a name on it, and swept behind it.\"", "drill": "\"All of them at once, like one person!\"", "water": "\"We sat down by the water and forgot what time it was.\"", "gate": "\"Even the gate made me stand up straight.\""}
 const AGAIN := {"marvel": "\"And then there was another one.\"", "tree": "\"I put my hand on the bark. It was warm.\"", "wonder": "\"We left a coin there. One does.\"", "court": "\"One wall inside another, and everything in its place.\"", "water": "\"There were fish.\""}
-const AT := {"great": "The great hall", "gate": "The mountain gate", "drill": "The square", "water": "The bank"}
+const AT := {"mart": "The market street", "great": "The great hall", "gate": "The mountain gate", "drill": "The square", "water": "The bank"}
 
 static func fresh(g: Dictionary) -> void:
 	if not g.has("tours"): g.tours = {"rng": hash(int(g.seed) * 89 + 4421) & 0xffffffff, "next": g.time + 2 * Data.DAY, "last": {}, "n": 0, "best": 0}
@@ -25,6 +25,7 @@ static func sights(g: Dictionary) -> Array:
 	for t: Dictionary in Giants.of(g): out.append({"k": "tree", "pos": Vector2i(t.x + 1, t.y + 1), "worth": 3, "name": Giants.LIST[t.k].name})
 	for w: Dictionary in g.wonders: out.append({"k": "wonder", "pos": Vector2i(w.x, w.y + 1), "worth": 2, "name": Data.WONDERS[w.kind].name})
 	for c: Dictionary in g.get("courts", []): out.append({"k": "court", "pos": Vector2i(c.gate) + Precinct.facing(c), "worth": c.grade, "name": Precinct.title(c)})
+	if Mart.spots(g).size() >= 3: out.append({"k": "mart", "pos": Mart.door(g, g.mart.shops[0]), "worth": 1 + Mart.grade(g), "name": AT.mart})
 	var q := Commons.square(g)
 	if q and not q.yard: out.append({"k": "drill", "pos": Vector2i(q.rect.position.x + q.rect.size.x / 2, q.rect.end.y - 1), "worth": 2, "name": AT.drill})
 	for x: Dictionary in Commons.nooks(g): if x.k == "water": out.append({"k": "water", "pos": x.pos, "worth": 2, "name": AT.water})

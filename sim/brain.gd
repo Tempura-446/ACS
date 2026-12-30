@@ -212,6 +212,9 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 	if Bazaar.calls(g, d):
 		Bazaar.go(g, d)
 		return
+	if Mart.calls(g, d):
+		Mart.go(g, d)
+		if d.task: return
 	if Commons.calls(g, d):
 		Commons.go(g, d)
 		return
@@ -546,7 +549,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				if d.oath.get("kind", "") == "rest" or t.has("for_mission"): Lives.kept(g, d, "rest")
 		"browse":
 			t.left -= 1
-			if t.left <= 0: Bazaar.browse(g, d, t)
+			if t.left <= 0:
+				if t.has("shop"): Mart.visit(g, d, t)
+				else: Bazaar.browse(g, d, t)
 		"mourn":
 			t.left -= 1
 			if t.left <= 0:

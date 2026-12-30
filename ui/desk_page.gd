@@ -313,6 +313,7 @@ func _go(id: String, where: String) -> void:
 		"gate_up": h.stars.show("Gate")
 		"lines": h.lines.show()
 		"clans": h.clans.show()
+		"mart": h.mart.show()
 		"beasts": h.beasts.show()
 		"flags": h.flags.show()
 		"whispers": h.dark.show()

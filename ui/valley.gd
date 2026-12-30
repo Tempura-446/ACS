@@ -463,6 +463,12 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: StallArt.draw(ci, i))
 		f.position = Art.iso(Vector2(g.life.stalls[i].pos) + Vector2(0.5, 1.4)) + Vector2(0, 4)
 		f.show_as("stall")
+	for s: Dictionary in (Mart.shops_seen(g) if full else []):
+		var id := "shop%d" % s.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: StallArt.draw(ci, MartLore.TRADES.keys().find(s.k)))
+		f.position = Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) + Vector2(0, 4)
+		f.show_as("shop")
 	roam.things(seen)
 	roam.hands(seen, dt, moving)
 	if full:
@@ -662,9 +668,9 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = who.position + Vector2(-46 if way.x >= 0 else 46, 3)
 		f.show_as([Haul.seen(d), 1.0 if way.x >= 0 else -1.0, (Time.get_ticks_msec() / 90) % 600 if moving and d.task.get("path", []) else 0])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
-	for u: Dictionary in g.guests:
+	for u: Dictionary in g.guests + Mart.folk(g):
 		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person
-		var id := "g%d" % u.id
+		var id := ("k%d" if u.stage == "shop" or u.has("from") else "g%d") % u.id
 		seen[id] = true
 		var fresh := not figs.has(id)
 		var f := _fig(id, actors, func(ci: Figure) -> void:
@@ -1749,6 +1755,7 @@ func _draw_over() -> void:
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	for s: Dictionary in Mart.shops_seen(g): if sight > 0.5: _label(Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) + Vector2(0, 20), Mart.title(s), 15, Look.EL[MartLore.TRADES[s.k].el].lightened(0.35))
 	roam.over()
 	if Commons.home(g) and Commons.lanterns(g) > 0: LifeArt.sky(over, Art.iso(Vector2(Commons.square(g).get("rect", Rect2i(World.center(g), Vector2i.ONE)).get_center())), Time.get_ticks_msec() / 1000.0, Commons.lanterns(g))
 	if Precinct.home(g):

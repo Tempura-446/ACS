@@ -16040,3 +16040,410 @@ Words with %s, over a goat among the cabbages	和①拌嘴，为羊进了菜地
 Words with %s, over who bowed first	和①拌嘴，为谁先行礼
 Words with %s, over smoke in the washing	和①拌嘴，为灶烟熏了衣裳
 Words with %s, over a place at the well	和①拌嘴，为井边排队
+Market street 坊市	坊市
+The market street 坊市	坊市
+The market street	坊市
+Shops, rumours, contracts, and a sale under the hammer	商铺、风声、契约与拍卖
+It belongs to the sect	宗门自营
+It belongs to %s	①名下的铺子
+It belongs to one of ours	门中弟子的铺子
+A branch of %s	①的分号
+It belongs to its keeper	掌柜自己的铺子
+The road goes past our gate	大路从山门前经过
+Different things to buy	货色齐全
+People who have been here before	回头客
+Travellers who stay the night	客栈留客
+It is quiet and safe	街面太平
+Purses disappear here	街上有窃贼
+War on the roads	路上不太平
+There is fighting at the gate	山门前正在交战
+A larger shop	铺面大
+The keeper's manner	掌柜的为人
+Goes well with this next door: %s	邻铺相宜：%s
+Goes badly with this next door: %s	邻铺相冲：%s
+Others sell the same	同行分客
+Everybody wants it this week	近来时兴
+%s sees to it	%s照看
+The rent	租金
+Low rent, low prices	租金低，货价也低
+Every plot is taken	铺位已满
+I was not allowed to open a shop	掌门不许我开铺子
+%s opened: %s	%s开张，掌柜%s
+A shop has opened in the market street: %s.	坊市新开一家%s。
+It takes a market street	需先建坊市
+Not enough %s	%s不足
+No more shops of our own for now	自营铺子已够，坊市再兴旺些才能添
+The master trusted me with a shop	掌门把一间铺子交给我照看
+%s closed: %s	%s关张：%s
+sent away	被掌门辞退
+The master closed my shop	掌门关了我的铺子
+Drawn by somebody with a steady hand	落笔很稳，画符的是个老手
+No more today	今日不再交易
+there are shops in the street	坊市里有铺子
+It takes a tea house or an inn	需有茶楼或客栈
+Nobody knows more today	今日打听不到更多了
+%s will be dear in %d days	②日后①看涨
+%s will be cheap in %d days	②日后①看跌
+It was true what they said in the street. %s.	坊市的风声是真的。%s。
+%s was right	%s说中了
+Nothing came of what %s had heard.	%s听来的风声落空了。
+%s was wrong	%s说错了
+We have promised enough already	手上的契约已够多了
+Contracts	契约
+We kept our word to %s	如约向%s交货
+%s came for the goods: %d %s, for %d spirit stones.	①上门提货：②③，付灵石④块。
+%s came for the goods, and there were none. It will be talked about.	%s上门提货，货却没备齐。这事会传出去。
+We broke our word to %s	对%s失约
+The carts of %s were robbed on the way. They gave back %d spirit stones.	①的货车半路遭劫，退回灵石②块。
+The carts of %s are here: %d %s.	①的货车到了：②③。
+It takes a lane of shops first	坊市成了小集才能开拍
+The next sale is in %d days	%d日后再开拍
+There is nothing to sell now	眼下没有可拍的东西
+somebody behind a screen	屏风后的客人
+Under the hammer	拍卖
+Under the hammer 拍卖	拍卖
+They bought what they wanted at our sale	在本宗拍得心仪之物
+Sold under the hammer at %s	在%s拍出
+%s went for %d under the hammer	%s拍出%d块灵石
+No bed is free	没有空床位
+custom %+d	人气%+d
+peace of the street %+d	治安%+d
+everybody's mood %+d	全宗心情%+d
+the keeper's opinion of us %+d	掌柜交情%+d
+the shop's purse %+d	铺子本钱%+d
+a rumour, sure to %d%%	得一条风声，把握%d%%
+somebody joins us	有人入门
+a weapon for our stores	库房得一件兵器
+the shop closes	铺子关张
+The talk of the street	坊市里的见闻
+the master's word	掌门下的令
+%s lies on red cloth. %s bids %d spirit stones.	①摆在红布上。②出价③块灵石。
+%s lies on red cloth. The others have sat down again. The last bid is %d spirit stones.	①摆在红布上。其他人都坐了回去，最后的出价是②块灵石。
+Let it go for %d	%d块灵石，成交
+It is worth about %d	市价约%d块灵石
+Take it off the cloth	撤下不拍
+It stays in our stores	仍归库房
+Raise the hammer once more	再喊一次价
+%d%%: somebody bids more. Otherwise the bid falls by a third	%d%%：有人加价。否则出价跌三成
+%s. Lose %d spirit stones. %d%%: it is worth having	①。失去灵石②块。③%%：是件好东西
+Send in %s with ten lanterns	让%s提十盏灯笼进去清场
+Somebody should clear this up	该有人清一清场
+Nobody keeps the peace of the street	坊市还没有人巡街
+Go home to bed	回去睡觉
+Nothing is bought and nothing is seen	什么也没买，什么也没看见
+The market without lamps 黑市	黑市
+It is the dark of the moon. Behind the street people are standing in the dark with things under their coats. Three of them have brought a lamp. Nobody says a price twice.	今夜无月。坊市后头站着些人，都不点灯，东西掖在衣襟里。只有三个摊子前亮着灯。价钱只说一遍。
+%s went to %s for %d spirit stones.	①由②拍得，成交价③块灵石。
+%s was taken off the cloth again. Somebody coughed.	%s撤了下来。席间有人咳了一声。
+When the lanterns came there was nobody there. There were eleven coats.	灯笼照过去，一个人也没有，地上剩了十一件外衣。
+By daylight it was a brick, wrapped with great care.	天亮一看，是块砖，包得很仔细。
+We bought what was stolen from them	买了他们失窃的东西
+It had a name scratched into it, and the owner came for it before breakfast.	东西上刻着名字，早饭前失主就找上门来了。
+It had a name scratched into it, and the owner came for it before breakfast. They were from the %s.	东西上刻着名字，早饭前失主就找上门来了，是%s的人。
+Under the cloth: %s. Somebody must have gone a long way for that.	布底下是%s。采它的人一定走了很远的路。
+Under the cloth, still warm: %s, %d of them.	布底下的东西还温着：%s，共%d枚。
+Under the cloth, still warm: %s.	布底下的东西还温着：%s。
+Under the cloth	布底下
+Under the cloth lay a piece of star iron, as heavy as a child.	布底下是一块星陨铁，有一个孩子那么沉。
+Under the cloth lay two pages of a lost law.	布底下是两张失传功法的残页。
+Under the cloth lay a book, with the name of its owner cut out: %s.	布底下是一本书，书主的名字被剜掉了：《%s》。
+Under the cloth lay %s (%s).	布底下是%s（%s）。
+Our own shops	自营铺子
+Rents of the street	坊市租金
+nobody came	没有客人
+The shutters stay down in the market street: %s. Nobody had come for days.	坊市里的%s关张了，好几日没有客人上门。
+They have broken through the wall and taken the room next door: %s.	坊市里的%s打通隔墙，把隔壁也盘了下来。
+%s has grown	%s扩了铺面
+There were thieves in the market street last night: %s.	昨夜坊市遭了贼，失窃的是%s。
+%s was robbed	%s失窃
+One could leave a purse on the ground	钱袋掉在地上也没人捡
+It is peaceful	街面太平
+Purses disappear now and then	偶尔有人丢钱袋
+Nobody goes there alone after dark	天黑后没人敢独自去
+Somebody would like a plot in the market street: %s.	有人想在坊市租个铺位，开%s。
+"I only went to look. I bought a hat."	「本来只想看看，结果买了顶帽子。」
+People from outside ask for a plot in the market street. Let them in: they pay rent, and each kind of shop is good for something. Which shops stand side by side matters. Name somebody to keep the peace, ask in the tea house what will be dear, and buy it before it is.	山外的商贩会来坊市求租铺位。准了，他们就按日交租，每种铺子各有用处。邻铺有相宜的，也有相冲的。派个人巡街，再去茶楼打听什么要涨价，赶在涨价前买下。
+Shops	商铺
+Dealings	行情
+Great houses	商号
+There is no market street. Build one, and people will ask for a plot in it.	宗门还没有坊市。建成之后，自会有人来求租铺位。
+Shops pay rent, and each kind is good for something. Some go well side by side. When the street is full and lively, it grows.	商铺交租，且各有用处。有些铺子挨着开更旺。人气足了，坊市就能扩大。
+Fading	渐冷
+Growing	渐旺
+Custom %d of %d. Then there is room for %d shops.	人气①/②，满后可容③间铺子。
+Custom %d. No street in the province is longer.	人气%d。一州之内再没有更长的街。
+Yesterday %d people came. They left %d spirit stones in the shops, and %.1f of it came to us as rent.	昨日来客①人，各铺共入灵石②块，宗门收租③块。
+Why people come, and why not	客流从何而来
+Everybody is asking for this just now: %s.	近来时兴：%s。
+They would like a plot	求租铺位
+Shops, %d of %d	商铺 %d/%d
+Nobody yet. The first ones will ask within a day.	还没有商铺。一日之内就会有人来求租。
+Rent	租金
+Low rent	低租
+Usual rent	常租
+High rent	高租
+Cheap plots make cheap goods, and more people come.	租金低，货价也低，来客更多。
+What is usual between here and the river.	这一带的常价。
+More for us. The keepers put it on the price, and fewer people come.	宗门收得多，掌柜会加在货价上，来客减少。
+Peace of the street	治安
+Keeps the peace after work	收工后巡街
+Nobody keeps the peace. Choose somebody strong.	还没有人巡街。挑个身手好的。
+Heard in the street	坊市见闻
+%d a day	每日%d人
+Small shop	小铺
+Larger shop	中铺
+Large shop	大铺
+The purse is empty. They will not last long.	本钱已空，撑不了几日。
+%d customers a day. Business is good.	每日来客%d人，生意不错。
+%d customers a day. They get by.	每日来客%d人，勉强维持。
+%d customers a day. That is not enough.	每日来客%d人，入不敷出。
+There is a small red packet on the table: %d spirit stones.	桌上放着一个小红包：灵石%d块。
+Give them a plot	准其开铺
+Let them wait	让他们等等
+Goes well next to: %s	相宜：%s
+Goes badly next to: %s	相冲：%s
+Who keeps the peace?	派谁巡街？
+They walk through the street after work. A strong arm helps, and so does a quick tongue.	收工后到坊市走一圈。身手好的镇得住人，口齿伶俐的劝得住人。
+Combat %d, talk %d	武艺%d，交际%d
+Open a shop of our own	开一间自营铺子
+What is left over in the evening comes to us, and what is missing too.	盈利归宗门，亏空也由宗门担着。
+There is one already	已有一间
+Who sees to it?	交给谁照看？
+They look in every evening. Whoever talks well sells more.	每晚去铺子里看看。交际越高，生意越好。
+Talk %d	交际%d
+On the shelves	架上货物
+%s, have %d	①，库存②
+They take our pills	收购丹药
+Sell one for %d	卖一枚，%d灵石
+We have none to spare.	没有多余的丹药。
+How it goes	生意如何
+Closer to the gate	往山门挪
+The first in the street	街头第一间
+Further up	往里挪
+The last in the street	街尾最后一间
+Somebody else should see to it	换人照看
+Close this shop	关掉这间铺子
+Close this shop?	关掉这间铺子？
+The plot is free again, and %s has to go.	铺位腾出，%s得收拾东西离开。
+They may stay	留下吧
+Buy %d for %d	买%d，付%d灵石
+Sell %d for %d	卖%d，得%d灵石
+Back to the shop	回到铺子
+What will be dear	涨跌风声
+Nobody has said anything worth hearing.	暂无可用的风声。
+%s says so. Sure to %d%%.	%s说的，把握%d%%。
+Ask round in the tea house, for %d	去茶楼打听，花%d灵石
+Nobody knew anything new.	没打听到新鲜事。
+Rice, herbs, ore, hides, wood and stone change hands in the shops that deal in them. Open the shop to buy or sell.	灵米、灵草、矿石、兽皮、木材、石料，都可在对应的铺子里直接买卖。点开铺子即可。
+Standing orders and the books	常备买卖与账目
+Every %d days people come for a sale. You choose the piece, and how long to hold out for a better bid.	每%d日开拍一次。拍哪一件、喊价喊到几时，都由你定。
+Choose a piece to sell	挑一件拍卖
+What goes under the hammer?	拍哪一件？
+Usual price %d	平常能卖%d灵石
+A price that is agreed today holds, whatever happens to the market until the day comes.	今日谈定的价钱，到期不变，中间行情怎么涨跌都不管。
+What we have shaken hands on	已定的契约
+Hand the goods over now	现在交货
+What they offer	商号开价
+Nothing just now. A street with two shops or more brings them here.	眼下没有。坊市有两间铺子以上，商号才会来谈。
+The four houses	四大商号
+Does not like to see this house prosper: %s	对头：%s
+They want %s from us, and pay %d	收购%s，付灵石%d块
+They bring us %s, for %d in advance	供应%s，预付灵石%d块
+Within	期限
+At today's price	按今日行情
+If we have nothing for them on that day, they will not forget it, and our name suffers.	到期交不出货，商号会记在心里，宗门声望也会受损。
+%d%%: the carts are robbed on the way, and we see little of the money again.	%d%%：货车半路遭劫，预付的灵石只能退回少许。
+Shake hands on it	立约
+Not this time	这次不谈
+A few mats by the gate 路边摊	路边摊
+A lane of shops 小集	小集
+A market street 坊市	坊市
+A town inside the gate 大坊	大坊
+Known down to the sea 万宝坊	万宝坊
+Rice shop	粮铺
+Herb shop	药铺
+Timber yard	木石行
+Weapon shop	兵器铺
+Cloth shop	布庄
+Pill shop	丹铺
+Tea house	茶楼
+Bookshop	书肆
+Curio shop	古玩铺
+Beast seller	灵兽铺
+Talisman shop	符铺
+Pawnshop	当铺
+Buys and sells rice by the sack	整袋买卖灵米
+Buys and sells herbs, and has rare ones now and then	买卖灵草，偶有珍稀药材
+Buys and sells wood and stone	买卖木材石料
+Sells arms and ore. All gear we sell fetches more	卖兵器和矿石。宗门卖出的装备价更高
+Buys and sells hides, and has robes	买卖兽皮，也卖法袍
+Sells pills, and takes ours at a good price	卖丹药，也高价收宗门的丹药
+Everything said in the province is said here first	一州的消息，都先在这里传开
+Sells manuals and loose pages	卖功法与残页
+Sells charms and things nobody can name	卖饰物，也卖些没人认得的东西
+Travellers stay the night, and spend more	旅人在此过夜，坊市来客更多
+Sells eggs, and everything that has once been one	卖灵兽蛋，也卖妖丹
+Sells talismans and torn pages	卖符箓与残页
+Has what others had to part with. All gear we sell fetches more	卖别人当掉的东西。宗门卖出的装备价更高
+A hot bun from the rice shop	在粮铺吃了个热包子
+The herb seller looked at my tongue	药铺掌柜给我看了舌苔
+Watched them saw at the timber yard	在木石行看人锯木头
+Swung a sword I cannot pay for	试了一把买不起的剑
+A new sash from the cloth shop	在布庄买了条新腰带
+The pill seller gave me a taste	丹铺掌柜让我试了一枚丹药
+An hour in the tea house	在茶楼坐了一个时辰
+Read half a book standing up	站着看完了半本书
+Held something very old at the curio shop	在古玩铺摸了件老物件
+Sat with travellers at the inn	在客栈听旅人聊天
+Was allowed to stroke something at the beast seller's	在灵兽铺摸了一只小兽
+Learned one stroke at the talisman shop	在符铺学了一笔
+Looked at other people's things in the pawnshop	在当铺看了看别人的东西
+Honest	实诚
+Weighs twice and rounds down	称两遍，零头抹掉
+Sharp	精明
+Has a thumb on the scale, and it is a heavy thumb	称货时拇指总搭在秤盘上，还压得很重
+Open-handed	大方
+Gives away more than is good for the shop	送出去的比卖出去的还多
+Loud	嗓门大
+Can be heard in the kitchen	在膳堂都听得见他吆喝
+Of few words	寡言
+Says nothing, and has the better things under the counter	话少，好货都收在柜台底下
+All ears	爱打听
+Knows who came, with whom, and why	谁来过、跟谁来的、来做什么，全知道
+The Grey Ox carters	青牛行
+Forty carts, slow as winter, and never yet a day late.	四十辆牛车，走得比冬天还慢，却没误过一天。
+The Nine Bells	九铃商会
+One bell for each road they own. They would like a tenth.	一条商路挂一个铃，如今想挂第十个。
+Lamp and Scale	灯秤号
+They count by lamplight, and they count again.	夜里点着灯算账，算完再算一遍。
+The White Sail	白帆商号
+What the river brings, they had ordered.	河上漂来的，都是他们订的货。
+Close partners	交情深厚
+Glad of us	颇有好感
+Wary	有戒心
+They want nothing to do with us	不愿往来
+The lamp with a cracked shade	破罩灯的摊子
+Something wrapped in a child's shirt	东西用小孩的衣裳裹着
+The red lamp	红灯的摊子
+It is warm, and nobody has lit a fire	东西摸着温热，旁边并没有生火
+The lamp that gives no light	点着却不亮的灯
+Whoever sells it does not look at it	卖的人自己都不看它一眼
+The heavy thumb	秤上的拇指
+An old farmer has put a sack down in front of the great hall. According to %s it weighs nine measures. According to the kitchen, eleven.	一个老农把一袋粮食搁在大殿前。%s说是九斗，膳堂一称，十一斗。
+Break the scale in front of everybody	当众砸了那杆秤
+The pieces were gone by evening. People like to own a piece of justice.	天黑前碎片就被人捡光了，都说要留作见证。
+Have the farmer paid, quietly	私下把钱补给老农
+The farmer counted it twice, out of habit, and bowed.	老农习惯性地数了两遍，鞠了一躬。
+Say that a scale is a scale	秤说多少就是多少
+The farmer took the sack to another town, and the story with it.	老农扛着粮食去了别的镇子，这事也跟着传过去了。
+A small hand	小贼
+The peace of the street has been broken by a child of about eight with three purses up one sleeve. One of them belongs to %s, who is standing there with a broom.	坊市里逮住一个小贼，七八岁，袖子里藏着三只钱袋。其中一只是%s的，人正拿着扫帚站在旁边。
+Ask who the purses are for	问钱是给谁的
+There were four smaller ones, in a boat shed. They have eaten now.	船棚里还有四个更小的。现在都吃上饭了。
+Give the child work in the street	让孩子在坊市做事
+Nobody has stolen anything since. Somebody seems to know all the ways of doing it.	此后再没人失窃。偷东西的门道，有人全懂。
+Let the broom decide	交给扫帚处置
+It was over quickly. Nobody bought much for the rest of the day.	很快就打完了。这一天剩下的时候，没什么人买东西。
+Smoke over the street	坊市起火
+A lamp has fallen over at the shop of %s. The roofs stand close together here, and there is wind.	%s的铺子里翻了盏灯。这里屋檐挨着屋檐，还刮着风。
+Everybody to the well	全都去井边打水
+They passed two hundred buckets. The last forty were not really needed.	一共传了两百桶水。最后四十桶其实用不上了。
+They were quick, and the wind was quicker.	人来得快，风更快。
+Tear down the awnings on both sides	拆掉两边的棚子
+It stopped where it had nothing left to eat.	火烧到没东西可烧的地方，就停了。
+Pay for the damage	宗门出钱修缮
+The new shutters have been painted red. For luck, they say.	新门板漆成了红色，说是图个吉利。
+The shadow of a sign	招牌的影子
+%s has hung out a sign so large that the shop next door lies in its shade until noon. Next door they have begun to polish a bronze mirror.	%s挂了块大招牌，隔壁铺子一直到中午都晒不着太阳。隔壁已经开始磨铜镜了。
+Measure all the signs	把招牌都量一遍
+There is now a stick for it. It hangs in the great hall and is much feared.	为此专门做了把尺子，挂在大殿里，掌柜们见了都怕。
+Let them get on with it	随他们闹
+People come from two villages away to watch the mirror.	隔着两个村子的人都跑来看那面镜子。
+Give both of them a sign of the same size	送两家一样大的招牌
+Both say that the other one's is bigger.	两家都说对方的那块更大。
+A blind singer	盲眼歌者
+A blind singer has sat down outside the shop of %s. The songs are about sects that were great once. Ours is not in them yet.	一位盲眼歌者在%s的铺子外坐下，唱的都是昔日的大宗门。本宗还没有唱到。
+Tell the singer our story	把本宗的事讲给他听
+By the third evening people were humming it.	到第三天晚上，街上已经有人在哼了。
+Pay for a song about somebody else	出钱听一段别家的
+It was very sad. Everybody felt much better.	唱得很悲。听完大家心里都舒坦了。
+Ask what the road has been saying	问问路上有什么消息
+The singer laughed. It costs nothing, if one asks.	歌者笑了，说这个不收钱，只要有人问。
+On the last day	期限到了
+Somebody has come to %s with a sword that has been in their family for six generations. The time ran out this morning. It was their mother's illness.	有人把传了六代的剑当在%s那里，给母亲治病。今早期限到了，钱没有凑齐。
+Buy it, and give it back	买下来还给他
+They walked backwards all the way to the gate.	他一路倒退着走到山门口，边走边行礼。
+Ask the shop for ten more days	请掌柜宽限十日
+The shop gave eight, and called it ten.	掌柜宽限了八日，嘴上说是十日。
+Buy it, and keep it	买下来自己留着
+It is a very good sword. Nobody here has asked where it came from.	确实是把好剑。门中没有人问它的来历。
+Somebody who only reads	只看不买
+Every day for a month somebody in a patched robe has stood in the shop of %s and read. Nothing has been bought. The shelf is nearly finished.	有个穿补丁袍子的人，一个月来天天站在%s的铺子里看书。一本没买，一架书快看完了。
+Bring them a stool	给他搬张凳子
+They thanked us with something they had read between two lines.	他道了谢，说了件从字里行间看出来的事。
+Offer them a place here	请他留在宗门
+They asked how many books there were. Then they said yes.	他先问有多少书，然后就答应了。
+They said that they had one shelf left, and would think about it there.	他说还剩一架没看，看完再想。
+Ask them to buy something	请他买点东西
+They bought the thinnest one.	他挑了最薄的一本。
+One egg too few	少了一枚蛋
+One of the eggs at the shop of %s has hatched in the night, eaten the lock, and is somewhere in the street. It is said to be small. The lock was not.	%s铺子里有枚蛋夜里破了壳，啃掉门锁，不知钻到坊市哪里去了。听说个头很小。那把锁可不小。
+Lay a trail of dried fish	沿路撒鱼干
+It came at dusk, in no hurry at all, behind eleven cats.	黄昏时它慢悠悠地来了，前面走着十一只猫。
+Have everybody look for it	叫大家一起找
+Someone found it asleep in a drum. The drum was being played.	最后在一面鼓里找到了，睡得正香。那面鼓还有人在敲。
+Shut the street until it is found	找到之前先封街
+It took two days. The cats have not been the same since.	找了两天。街上的猫从此都有些不对劲。
+A cart without a lamp	夜里来的车
+The cart that stands behind the shop of %s has come over the hills at night, and pays rather well not to be asked about it. The magistrate would ask.	%s的铺子后头停着一辆车，是夜里翻山来的。车主出手大方，只求没人过问。官府若是知道了，一定会问。
+Look the other way	装作没看见
+It was gone before the birds were awake.	天没亮，车就走了。
+The magistrate's man had been sitting on the cart in front of it.	前面那辆车上，坐的就是官府的人。
+Send it back over the hills	让他原路回去
+The ox did not mind. It was the only one who did not.	一车人都不情愿，只有拉车的牛无所谓。
+Call the magistrate	报官
+A very polite letter came, with a seal as large as a plate.	官府回了封很客气的信，印章有盘子那么大。
+Lanterns	灯会
+The keepers want to hang lanterns over the whole street and stay open for three nights. %s has been chosen to ask you, because nobody can say no to that face.	掌柜们想把整条街挂满灯笼，连开三晚夜市。大家推了%s来说，因为那张脸谁见了都不忍心回绝。
+Pay for the oil	灯油由宗门出
+One could see it from the river. Boats stopped.	河上都看得见，好几条船停了下来。
+Let them pay for it themselves	让他们自己出钱
+It was a small feast, and a good one.	灯会不大，倒也热闹。
+They hung up one lantern all the same. Nobody will say whose it was.	街上还是挂出了一盏灯。问是谁挂的，都说不知道。
+What is in the jar	罐子里的东西
+A customer of %s has turned blue. It does not hurt, and it suits them, but they had asked for something else.	有位客人吃了%s卖的东西，浑身发蓝。不疼，看着还挺好看，可人家要的不是这个。
+Have our healers look at every jar	让医师逐罐查验
+Two jars were poured into the river. The fish are a fine colour now.	倒掉了两罐。如今河里的鱼颜色很漂亮。
+Pay the customer, and say nothing	赔钱了事，不声张
+They have asked whether they can have the same again next year.	那位客人问，明年能不能再来一回。
+Close the shop	封了铺子
+The shutters came down at noon. By evening somebody had drawn a blue face on them.	中午上的门板，到傍晚已经有人在上面画了张蓝脸。
+A man with a list	拿单子的人
+The magistrate has sent a man with a list. He says that a street this long owes something to the province. %s says that he said the same thing in the next valley, wearing another hat.	官府派来一个人，手里拿着单子，说这么长的街该给州里交税。%s说，这人在隔壁山谷说过一样的话，戴的是另一顶帽子。
+Pay what the list says	照单交钱
+He wrote it down very neatly.	他工工整整地记了下来。
+Ask to see the hat	要看他的帽子
+He ran. The list turned out to be a recipe for duck.	他拔腿就跑。那张单子原来是炖鸭子的方子。
+It was his only hat, and he really was the magistrate's man.	他只有这一顶帽子，也真是官府的人。
+Invite him to tea first	先请他喝茶
+He talked until evening. The list was not mentioned again.	他一直聊到傍晚，再没提过单子。
+The empty stool	空着的凳子
+%s has not opened for three days. There has been a letter from home, a short one. The other keepers have been sweeping in front of the door.	%s三天没开门了。家里来过一封信，很短。这几日都是别的掌柜替他扫门前的地。
+Send somebody to sit with them	派人去陪他坐坐
+Nothing much was said. On the fourth day the shutters went up.	两人没说几句话。第四天，铺子开门了。
+Let the rent go for now	这阵子免了租金
+They paid it back later, although nobody had asked.	后来他自己补上了，没人催过。
+Give the shop to somebody who opens it	把铺子租给别人
+They left early in the morning. Somebody had swept in front of the door.	他一早就走了。门前的地已经扫过。
+All of one mind	不约而同
+Since yesterday everything in the street costs a third more, in every shop, to the last coin. %s calls it a coincidence. All of them call it a coincidence, in the same words.	从昨日起，坊市里家家都涨价三成，一文不差。%s说是凑巧。每个掌柜都说是凑巧，连说辞都一样。
+Bring in a cart of cheap goods	运一车便宜货进来
+By noon the coincidence was over.	到了中午，就不凑巧了。
+Ask for our share	要宗门的那一份
+They had put it aside already. That was perhaps the worst of it.	他们早就备好了。想想反而更不是滋味。
+Talk to them one after the other	一个一个找来谈
+The third one gave in, and then it was a question of who had been first.	谈到第三个就松了口，接着几家开始追究是谁先出的主意。
+They have all become much better friends.	几个掌柜的交情反倒更好了。
+Choose where the street runs	选定坊市位置
+Tap where the market street should run. The shops stand on both sides of it.	点选坊市街道的位置，商铺沿街两侧排开。
+There is no room for two shops here	此处容不下两间铺子

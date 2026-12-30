@@ -347,7 +347,7 @@ static func _drop(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 ## Sells something from the stores to a passing buyer.
 ## What a passing dealer gives for a piece today.
 static func sale(g: Dictionary, it: Dictionary) -> int:
-	return maxi(1, roundi(Market.gear_price(g, it) * 0.55))
+	return maxi(1, roundi(Market.gear_price(g, it) * 0.55 * Mart.gear(g)))
 
 static func sell(g: Dictionary, it: Dictionary) -> void:
 	if not g.vault.has(it): return

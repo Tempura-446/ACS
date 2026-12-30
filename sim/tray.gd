@@ -43,6 +43,7 @@ static func kind(g: Dictionary) -> String:
 		"year": return "year"
 		"line": return "home"
 		"clan": return "matter" if Clan.heavy(e) else "home"
+		"mart": return "" if e.k == "sale" else ("matter" if Mart.heavy(e) else "home")
 		"oath": return "matter" if e.tenet != "duel" else ""
 		"peer": return "sects" if e.what in ["letter", "meet", "fallen"] else ""
 		"story": return "scroll" if e.beat == "scene" else ""
@@ -88,6 +89,7 @@ static func _stands(g: Dictionary, x: Dictionary) -> bool:
 	if not ["who", "other"].all(func(k: String) -> bool: return here.call(int(e.get(k, -1)))): return false
 	if e.id == "line" and not ["a", "b"].all(func(k: String) -> bool: return not e.has(k) or not Lineage.line(g, e[k]).is_empty()): return false
 	if e.id == "clan" and Clan._over(g, e): return false
+	if e.id == "mart" and Mart._over(g, e): return false
 	if e.id == "oath" and not g.oath.held.any(func(t: Dictionary) -> bool: return t.id == e.tenet): return false
 	return e.id != "peer" or not Peers.find(g, e.p).is_empty()
 
