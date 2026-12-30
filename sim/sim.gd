@@ -283,6 +283,7 @@ static func _step(g: Dictionary) -> void:
 	for d: Dictionary in g.disciples.duplicate():
 		if g.disciples.size() == here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
 	Relay.step(g)
+	Vigil.step(g)
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
@@ -310,6 +311,7 @@ static func _step(g: Dictionary) -> void:
 	if int(g.time) % Data.HOUR == 0:
 		if not many: Climate.hourly(g)
 		First.step(g)
+		Crisis.hourly(g)
 		Court.hourly(g)
 		if not many: Person.mingle(g)
 		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)

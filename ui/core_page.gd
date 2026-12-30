@@ -66,6 +66,7 @@ func _body() -> void:
 	b.add_child(h.lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
 	var go := h.btn("Face the tribulation", func() -> void:
 		Trib.start(g, d, _ward, _gold)
+		Vigil.attend(g, d)
 		h.close_sheet(), true)
 	go.disabled = not Trib.ready(g, d)
 	if go.disabled: go.text = "Build a thunder altar first" if Trib.altar(g).is_empty() else ("Wait until the valley is safe" if g.enemies else "Fill their Qi first")

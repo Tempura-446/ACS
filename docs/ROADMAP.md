@@ -509,6 +509,13 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
 - **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
 
+### 3.5, moments that matter, built by Claude
+
+- `sim/vigil.gd`: a breakthrough to Foundation that takes its time (`g.vigil`), with a ring of onlookers (tasks `vigil` and `witness`) and one thing the master can do. `ui/vigil_bar.gd` stands below it. `Hud._modal(..., low)` is a card for the lower part of the screen, used by the tribulation.
+- `Main.linger(seconds)` slows the world down. `Main._weigh` sees when: the last enemy, somebody fallen, somebody on the ground.
+- `sim/crisis.gd` and `sim/crisis_lore.gd` (`g.crisis`): six crises, at most four in a game, with an omen before and an echo after. Prices are in `Crisis.fx`, and depend on how large the sect is.
+- **For Gemini**: a pose for sitting at the gate of a new stage, with Qi drawn in from the ring; storm clouds over the altar that thicken from the first to the ninth strike (they have the upper third of the screen now); and a picture for each of the six crises (`CrisisLore.LIST`).
+
 ### 3.4, the first fifteen minutes, built by Claude
 
 `sim/first.gd` tells the first days and `sim/first_lore.gd` holds their words. `Main` begins it for a new game only, so a game
@@ -523,12 +530,6 @@ lying across the valley at sunrise, the half token, and a grey dog of its own (i
 - `Index.STRIP` says which pages belong together and in which order; `IndexPage.strip` draws the line below the title. A new page needs a place in one of those strips, and never a heading of its own.
 - `Steward._step_in` puts somebody at the desk from ten people on. The desk, the chips and the badges ask `Steward.left`, which leaves out what that person answers.
 - Measured with a grown sect of eighty: 18 small questions a day before, 6 after.
-
-### The three releases after it: no new systems
-
-Two reviews said the same thing: there is enough here, and it needs editing. So nothing new is built until these are done.
-
-- **3.5, moments that matter**: time slows before a great power, breakthroughs and trials happen on the mountain and not on a card, and a few real crises in every game. The difficulty is measured first.
 
 ### 3.1, stones and oaths 灵石庄, built by Claude
 

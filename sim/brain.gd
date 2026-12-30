@@ -7,6 +7,7 @@ const DOING := {
 	"study": "Studying", "train": "Training", "meditate": "Meditating", "eat": "Eating", "sleep": "Sleeping",
 	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
+	"vigil": "At the gate of Foundation", "witness": "Standing by, and hardly breathing",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "vault": "Counting stones in the vault", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",

@@ -115,6 +115,7 @@ var cast := CastPage.new()
 var might := MightPage.new()
 var peers := PeersPage.new()
 var moment := MightMoment.new()
+var vigil := VigilBar.new(self)
 var postcard := Postcard.new()
 var precinct := PrecinctPage.new()
 var draft := DraftPage.new()
@@ -269,7 +270,7 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav, moment]: root.add_child(c)
+	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav, vigil, moment]: root.add_child(c)
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_bar.add_theme_constant_override("separation", 6)
 	map_bar.hide()
@@ -667,6 +668,8 @@ func _process(dt: float) -> void:
 	_hold = maxf(0, _hold - dt)
 	if _tick > 0: return
 	_tick = 0.15
+	if g.has("done_vigil"): _broke()
+	vigil.tick()
 	_nav_counts = UiKit.nav_counts(g)
 	if draft.on and not sheet.visible and not place.visible and not modal: draft.bar()
 	if not draft.on: _meet()
@@ -709,14 +712,14 @@ func _process(dt: float) -> void:
 	elif g.event: _show_event()
 	elif g.won and not g.has("won_seen"): _show_won()
 	elif g.concord.get("crown", "") == "new": concord.crown()
-	elif g.enemies.is_empty() and not place.visible and main.tool == "":
+	elif g.enemies.is_empty() and not place.visible and main.tool == "" and not Vigil.on(g):
 		var id := Steward.lesson(g)
 		if g.battle.unseen: battle.report()
 		elif id: desk.teach(id)
 		elif g.report.get("show", false) and not sheet.visible: desk.show("Today")
 
 func _refresh_alerts() -> void:
-	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) else []
+	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) and not Vigil.on(g) and not g.trib else []
 	var sig := str(list)
 	if sig == _alert_sig: return
 	_alert_sig = sig
@@ -1314,8 +1317,9 @@ func _tab_qi(d: Dictionary) -> void:
 			body.add_child(chip("Use a Foundation pill" if not _use_pill else "Using a Foundation pill", _use_pill, func() -> void: _use_pill = not _use_pill))
 		body.add_child(lab("Failure costs 40% of their Qi, wounds them and leaves a lasting scar.", 16, Look.tone("bad")))
 		var b := btn("Attempt breakthrough", func() -> void: _break(d), true)
-		b.disabled = not Cultivation.can_break(d)
-		if b.disabled: b.text = "Fill their Qi first"
+		var no := Vigil.problem(g, d)
+		b.disabled = no != ""
+		if no: b.text = no
 		body.add_child(b)
 	elif Golden.near(d):
 		body.add_child(section("At the gate of the golden core"))
@@ -1333,6 +1337,7 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
 		var b := btn("Face the tribulation", func() -> void:
 			Trib.start(g, d, _use_pill)
+			Vigil.attend(g, d)
 			close_sheet(), true)
 		b.disabled = not Trib.ready(g, d)
 		if b.disabled: b.text = "Build a thunder altar first" if Trib.altar(g).is_empty() else ("Wait until the valley is safe" if g.enemies else "Fill their Qi first")
@@ -1373,13 +1378,32 @@ func _law_dialog(d: Dictionary) -> void:
 	law.lost(modal.get_meta("body"))
 	modal.get_meta("body").add_child(btn("Keep %s" % Data.LAWS[d.law].name, close_modal))
 
+## They sit down where everybody can see it, and the valley holds its breath (see Vigil).
 func _break(d: Dictionary) -> void:
-	var won := Cultivation.attempt(g, d, _use_pill)
+	if not Vigil.begin(g, d, _use_pill): return
+	close_sheet()
+	main.set_speed(1)
+	main.cam.zoom = Vector2(1.7, 1.7)
+	main.focus_on(Vector2(g.vigil.at))
+	main.sfx.play("gong", 0.7, -6)
+	main.save()
+
+## What came of it: first it is seen on the mountain, and then it is said.
+func _broke() -> void:
+	var x: Dictionary = g.done_vigil
+	g.erase("done_vigil")
+	var d := Person.any(g, x.who)
+	if d.is_empty(): return
+	_hold = 2.2
+	main.linger(1.4)
 	main.valley.shake = 1.0
 	main.sfx.play("thunder", 1.3)
-	main.sfx.play("good" if won else "bad")
-	_modal("The Foundation holds" if won else "The Qi scatters", ("%s opens their eyes, and the whole hall seems to breathe with them. Their health, strength and stamina have grown." if won else "%s survives, but something inside has cracked. They kept 60%% of their Qi and gained 12 insight, so the next attempt starts wiser.") % d.name, true)
-	modal.get_meta("body").add_child(btn("Continue", close_modal, true))
+	main.sfx.play("good" if x.won else "bad")
+	main.save()
+	get_tree().create_timer(2.0).timeout.connect(func() -> void:
+		if modal or not main.playing: return
+		_modal("The Foundation holds" if x.won else "The Qi scatters", ("%s opens their eyes, and the whole mountain seems to breathe with them. Their health, strength and stamina have grown." if x.won else "%s survives, but something inside has cracked. They kept 60%% of their Qi and gained 12 insight, so the next attempt starts wiser.") % d.name, true)
+		modal.get_meta("body").add_child(btn("Continue", close_modal, true)))
 
 func _tab_work(d: Dictionary) -> void:
 	halls.person(d)
@@ -2350,7 +2374,8 @@ func close_modal() -> void:
 		modal = null
 	_sync_map_bar()
 
-func _modal(head: String, text: String, closable := false) -> VBoxContainer:
+## `low`: the lower part of the screen only, so that what it is about can be seen above it.
+func _modal(head: String, text: String, closable := false, low := false) -> VBoxContainer:
 	Guard.mark("window " + head)
 	close_modal()
 	modal = Control.new()
@@ -2363,6 +2388,9 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	modal.add_child(shade)
 	var c := CenterContainer.new()
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	if low and not wide:
+		c.anchor_top = 0.34
+		shade.color.a = 0.12
 	modal.add_child(c)
 	var p := PanelContainer.new()
 	var st := Look.board(Look.LACQUER, 20)
@@ -2379,7 +2407,7 @@ func _modal(head: String, text: String, closable := false) -> VBoxContainer:
 	var page := modal
 	var fit := func() -> void:
 		if not is_instance_valid(page) or not is_instance_valid(scroll): return
-		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y - 80))
+		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y * (0.66 if low and not wide else 1.0) - (52 if low else 80)))
 	v.minimum_size_changed.connect(fit)
 	modal.resized.connect(fit)
 	fit.call_deferred()
@@ -2457,13 +2485,14 @@ func _show_event() -> void:
 			v.move_child(art, 1)
 		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
 	if g.event.id in ["relic", "oath"]: pass
-	elif g.event.get("sect", ""): face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
+	elif g.event.get("sect", "") and g.event.id != "crisis": face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
+	elif g.event.id == "crisis": face = Person.any(g, g.event.who)
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.id in ["cast", "might"] or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
-		var p := Portrait.make(face, 128)
+		var p := Portrait.make(face, 128 if g.event.id != "crisis" else 92)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p)
 		v.move_child(p, 1)
@@ -2492,18 +2521,19 @@ func _show_trib() -> void:
 	var d := Person.find(g, t.who)
 	var head := "Strike %d of 9" % mini(9, t.wave + 1)
 	if t.result: head = {"core": "A golden core" if t.get("stage", 6) == 6 else "Another realm", "withdrew": "Called back", "dead": "The ninth cloud closes"}[t.result]
-	var v := _modal(head, t.last)
-	(modal.get_child(0) as ColorRect).color = Color(0.05, 0.05, 0.16, 0.72)
+	var v := _modal(head, t.last, false, true)
+	(modal.get_child(0) as ColorRect).color = Color(0.05, 0.05, 0.16, 0.72 if wide else 0.3)
+	main.cam.position = Art.iso(d.pos) + Vector2(0, 110) if not wide else Art.iso(d.pos)
 	if t.result:
 		v.add_child(btn("Continue", func() -> void:
 			Trib.close(g)
 			close_modal(), true))
 		return
-	var p := Portrait.make(d, 104)
+	var p := Portrait.make(d, 72)
 	v.add_child(row([p, col([
 		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
 		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),
-		lab(("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper) if t.temper else "Body untempered", 16, Look.MUTED)] + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
+	] + ([lab("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper, 16, Look.MUTED)] if t.temper else []) + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
 	for s: String in Trib.STANCES:
 		var x := Trib.expected(t, s)
 		var can: bool = (s != "guard" or t.qi >= 20) and (s != "burn" or Reckon.can_burn(g, t))
@@ -2511,13 +2541,17 @@ func _show_trib() -> void:
 		var deadly: bool = x[1] >= t.hp
 		if deadly: note += ", could be fatal"
 		if s == "burn": note += ". Costs %d" % Reckon.burn_cost(t)
-		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)]), lab(Trib.STANCES[s][1] if can else "Not enough Qi left" if s == "guard" else "Not enough spirit stones", 16, Look.MUTED)], 0), func() -> void:
+		if s == "guard": note += ", 20 Qi"
+		# What the two plain ones do is said by their numbers. The valley needs the room.
+		var more: Array = [] if can and s in ["endure", "guard"] else [lab(Trib.STANCES[s][1] if can else "Not enough Qi left" if s == "guard" else "Not enough spirit stones", 16, Look.MUTED)]
+		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)])] + more, 0), func() -> void:
 			if not can: return
 			Trib.strike(g, s)
 			main.save()
 			close_modal()
 			_hold = 1.0
-			main.cam.position = Art.iso(d.pos) - Vector2(0, 90)
+			main.cam.position = Art.iso(d.pos) + (Vector2(0, 40) if not wide else -Vector2(0, 90))
+			main.linger(1.0)
 			main.valley.burst("strike", d.pos)
 			if g.trib.result == "core":
 				_hold = 2.4

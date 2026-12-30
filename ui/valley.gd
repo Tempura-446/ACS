@@ -1148,7 +1148,7 @@ func _look_behind() -> void:
 
 func speak(who: int, text: String, life := 3.6) -> void: _talk[who] = [text, 0.0, life]
 
-const POSES := {"fight": "fight", "train": "fight", "meditate": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}
+const POSES := {"fight": "fight", "train": "fight", "meditate": "sit", "vigil": "sit", "study": "sit", "eat": "sit", "rest": "sit", "mourn": "sit", "visit": "sit", "tend": "sit", "spar": "fight", "read": "stand", "write": "sit", "forage": "sit", "copy": "sit", "letters": "sit", "treat": "sit", "hunt": "stand", "trade": "stand", "record": "sit", "divine": "sit", "play": "sit", "inscribe": "sit", "chart": "sit"}
 
 ## Whoever works on something looks at it.
 func _face_work(d: Dictionary, f: Figure) -> void:

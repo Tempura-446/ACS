@@ -5,8 +5,8 @@ const STRIKES := [14, 16, 18, 24, 26, 28, 36, 40, 46]
 const STANCES := {
 	"endure": ["Endure", "Take the strike as it comes"],
 	"guard": ["Circulate Qi", "Spend 20 Qi to halve the strike"],
-	"temper": ["Embrace the lightning", "Hurts 60% more, but tempers the body: later strikes hurt 6% less and the core forms finer"],
-	"burn": ["Burn spirit stones", "Two thirds of the strike go into the stones. Every time it takes twice as many"],
+	"temper": ["Embrace the lightning", "Later strikes hurt 6% less, finer core"],
+	"burn": ["Burn spirit stones", "Every time it takes twice as many"],
 }
 
 static func altar(g: Dictionary) -> Dictionary:

@@ -32,6 +32,9 @@ var posing := false  ## a picture is being made: the view belongs to whoever pai
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
+var _linger := 0.0  ## seconds in which the world still runs slowly
+var _linger_rest := 0.0
+var _seen := [0, -1, 0]  ## enemies, fallen and people on the ground, one picture ago
 var _slow := 0.0  ## how long a fight has been stuttering
 var _walks := true  ## the view keeps to whoever leads a journey, until a finger moves it
 var _fought := false
@@ -112,7 +115,9 @@ func _open(game: Dictionary) -> void:
 	hud.draft.on = false
 	Draft.forget()
 	voice.forget()
+	_seen = [0, -1, 0]
 	Sects.wake(g)
+	if Karma.on(g): Crisis.begin(g, true)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -145,6 +150,7 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	Karma.begin(made)
 	Tray.begin(made)
 	First.begin(made)
+	Crisis.begin(made)
 	_open(made)
 	resume()
 	save()
@@ -191,7 +197,26 @@ func set_speed(s: int) -> void:
 func steps() -> float:
 	# On foot in a strange place nobody waits for the days: a step is a step, at any length of day.
 	if Roam.walking(g): return 13.0 * [0.0, 1.0, 1.6, 2.2][speed]
-	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed]
+	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed] * (0.22 if _linger > 0 else 1.0)
+
+## The world runs slowly for so many seconds: the last blow of a fight, somebody falling, a new stage.
+func linger(seconds: float) -> void:
+	waiting = false
+	_linger = maxf(_linger, seconds)
+
+## What is worth slowing down for is seen by what has changed since the last picture.
+func _weigh(dt: float) -> void:
+	_linger = maxf(0, _linger - dt)
+	var now := [g.enemies.size(), g.fallen.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).size() if g.enemies or _seen[0] > 0 else 0]
+	if _seen[1] >= 0 and playing:
+		if now[0] == 0 and _seen[0] > 0: linger(1.3)
+		elif now[1] > _seen[1]: linger(1.6)
+		elif now[2] > _seen[2] and _linger_rest <= 0:
+			# In a big fight not everybody who goes down stops the clock.
+			linger(0.6)
+			_linger_rest = 6.0
+	_linger_rest = maxf(0, _linger_rest - dt)
+	_seen = now
 
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
@@ -255,6 +280,7 @@ func _process(dt: float) -> void:
 			_save_in = 20
 			save()
 			hud.codex.look(g)
+	_weigh(dt)
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
