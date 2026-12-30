@@ -18011,3 +18011,100 @@ func test_crisis_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- a breakthrough that is watched ---
+
+func gated(k: int) -> Dictionary:
+	var g := staffed(k, 8)
+	g.next_raid = g.time + 30 * Data.DAY
+	g.next_event = g.time + 30 * Data.DAY
+	var d: Dictionary = g.disciples.filter(func(o: Dictionary) -> bool: return not Myself.is_me(o))[0]
+	d.stage = 3
+	d.law = "ember"
+	d.qi = Cultivation.need(d)
+	d.food = 90.0
+	d.rest = 90.0
+	return g
+
+func _candidate(g: Dictionary) -> Dictionary: return g.disciples.filter(func(o: Dictionary) -> bool: return Cultivation.can_break(o))[0]
+
+func test_a_breakthrough_is_watched() -> void:
+	var ends := {}
+	for k in 6:
+		var g := gated(460 + k)
+		var d := _candidate(g)
+		ok(Vigil.begin(g, d, false), "they sit down")
+		ok(not Vigil.begin(g, d, false), "once")
+		ok(not World.room_at(g, g.vigil.at), "under the open sky")
+		ok(g.vigil.eyes.size() >= 1, "and somebody comes")
+		var sat := false
+		var n := 0
+		while Vigil.on(g) and n < 400:
+			Sim.step(g)
+			g.event = {}
+			n += 1
+			if Vigil.on(g) and g.vigil.until and not sat:
+				sat = true
+				if k % 2: ok(Vigil.help(g, "lend") or Vigil.barred(g, "lend") != "", "the master can help")
+		ok(sat, "they got to their place")
+		ok(g.has("done_vigil"), "and it was decided")
+		ends[g.done_vigil.won] = true
+		eq(d.stage, 4 if g.done_vigil.won else 3, "what is told is what happened")
+		ok(not g.disciples.any(func(o: Dictionary) -> bool: return o.task.get("kind", "") in ["vigil", "witness"]), "and everybody goes back to work")
+	ok(ends.size() >= 1, "it is open")
+
+func test_help_at_the_gate() -> void:
+	var g := gated(470)
+	var d := _candidate(g)
+	Vigil.begin(g, d, false)
+	g.vigil.until = int(g.time) + 30
+	var me := Myself.of(g)
+	me.qi = Cultivation.need(me) * 0.8
+	var before := Vigil.chance(g)
+	var had: float = me.qi
+	ok(Vigil.help(g, "lend"), "Qi can be lent")
+	eq(me.qi, had * 0.5, "for half of one's own")
+	ok(Vigil.chance(g) > before or before >= 90, "and it helps")
+	ok(not Vigil.help(g, "speak"), "but only one thing")
+	g = gated(471)
+	d = _candidate(g)
+	Vigil.begin(g, d, false)
+	Cast.of(g, d).trust = 0.0
+	ok(Vigil.gain(g, "speak") < 0, "a stranger's voice does harm")
+	Cast.of(g, d).trust = 60.0
+	ok(Vigil.gain(g, "speak") >= 10, "a friend's does not")
+	for o: Dictionary in g.disciples: o.bonds.erase(d.id)
+	ok(Vigil.barred(g, "call") != "", "nobody to call")
+	var o: Dictionary = g.disciples.filter(func(x: Dictionary) -> bool: return x.id != d.id and not Myself.is_me(x))[0]
+	o.bonds[d.id] = 70.0
+	eq(Vigil.gain(g, "call"), 7, "a friend is worth more than a hall")
+
+func test_a_vigil_is_broken_off() -> void:
+	var g := gated(472)
+	var d := _candidate(g)
+	Vigil.begin(g, d, false)
+	var qi: float = d.qi
+	g.raiding = true
+	Vigil.step(g)
+	g.raiding = false
+	ok(not Vigil.on(g), "nobody sits still in a raid")
+	eq(d.qi, qi, "and nothing is lost")
+	eq(d.stage, 3, "nothing won either")
+	Vigil.begin(g, d, false)
+	SaveGame.store(g, "user://vigil.save")
+	var back := SaveGame.load_game("user://vigil.save")
+	Sim.upgrade(back)
+	ok(Vigil.on(back), "it goes on after a save")
+	for i in 300:
+		Sim.step(back)
+		back.event = {}
+	ok(back.has("done_vigil"), "to the end")
+
+func test_vigil_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said: Array = Vigil.WAITING.duplicate()
+	for k: String in VigilBar.WHAT: said.append_array(VigilBar.WHAT[k].map(func(t: String) -> String: return t.replace("%s", "Suyin")))
+	said.append_array(["Suyin at the gate of Foundation", "You can do one thing for them, once", "They are looking for a quiet place", "Somebody is at the gate already", "I was there when it happened", "Suyin held on to me when it broke", "Standing by, and hardly breathing", "Gu Suyin opened their eyes and got up. It has to wait for a quieter day."])
+	for t: String in said: ok(not latin.search(Zh.of(t)), "in Chinese: %s => %s" % [t, Zh.of(t)])
+	Zh.turn(false)

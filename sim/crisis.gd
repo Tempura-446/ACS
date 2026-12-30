@@ -60,7 +60,7 @@ static func about(g: Dictionary, k: String) -> Dictionary:
 	return out
 
 static func _calm(g: Dictionary) -> bool:
-	return not (g.event or g.trib or g.bout or g.enemies or g.raiding or g.lost or War.on(g) or Roam.here(g) or First.on(g) or g.has("vigil") and g.vigil)
+	return not (g.event or g.trib or g.bout or g.enemies or g.raiding or g.lost or War.on(g) or Roam.here(g) or First.on(g) or Vigil.on(g))
 
 static func hourly(g: Dictionary) -> void:
 	if not g.has("crisis") or not _calm(g): return
@@ -136,7 +136,7 @@ static func fx_text(g: Dictionary, e: Dictionary, x: Dictionary) -> String:
 			"loyal": out.append("everybody's loyalty %+d" % x[f])
 			"rel": out.append("%s %+d" % [Sects.ALL[e.sect].name, x[f]])
 			"power": out.append("the %s grows stronger" % Sects.ALL[e.sect].name)
-			"war": out.append("war with the %s" % Sects.ALL[e.sect].name)
+			"war": out.append("the %s declares war" % Sects.ALL[e.sect].name)
 			"own": out.append("%s's insight %+d" % [one, x[f]])
 			"own_loyal": out.append("%s's loyalty %+d" % [one, x[f]])
 			"own_calm": out.append("%s's mind is clear" % one)

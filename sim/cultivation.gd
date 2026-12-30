@@ -224,11 +224,12 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 static func can_break(d: Dictionary) -> bool:
 	return d.stage == 3 and is_full(d) and not d.downed
 
-static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
+## `more` is what somebody did for them while they sat there (see Vigil).
+static func attempt(g: Dictionary, d: Dictionary, use_pill: bool, more := 0) -> bool:
 	if not can_break(d):
 		return false
 	use_pill = use_pill and g.pills.foundation > 0
-	var c: int = odds(g, d, use_pill).chance
+	var c: int = clampi(odds(g, d, use_pill).chance + more, 5, 95)
 	if use_pill:
 		Furnace.swallow(g, d, "foundation")
 	Ling.spend(g, "incense")
