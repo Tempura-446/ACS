@@ -166,7 +166,7 @@ static func problem(g: Dictionary, who: Array, stops: Array, purse: int, own := 
 		var d := Person.find(g, id)
 		if d.is_empty() or Region.can_go(d) or Myself.is_me(d) or g.trib and g.trib.who == id: return "Someone is not fit to travel"
 	for id: int in stops: if not can_stop(g, Region.site(g, id)): return "Nobody will trade with us at %s" % Roam.name_at(g, id)
-	if purse == 0 and (not own or spare(g).is_empty()): return "Neither goods nor silver to trade with"
+	if purse == 0 and (not own or spare(g).is_empty() and Wares.spare(g).is_empty()): return "Neither goods nor silver to trade with"
 	return ""
 
 ## What our stores can do without, in lots.
@@ -226,6 +226,8 @@ static func set_out(g: Dictionary, l: Dictionary) -> bool:
 			_load(t, best, 1)
 			g.stock[best] -= int(Market.GOODS[best].lot)
 			t.put += Market.price(g, best) * 0.8
+		t.wares = Wares.pack(g, party.size())
+		t.put += Wares.worth(g, t.wares)
 	if l.purse: Market.spend(g, "Caravans", l.purse)
 	g.region.trips.append(t)
 	l.trip = id
@@ -276,6 +278,8 @@ static func stop(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var got := 0.0
 	var paid := 0.0
 	var gave := {}
+	var made := {}
+	var made_got := 0.0
 	if can_stop(g, s):
 		var tax := due(g, s)
 		var talk := tongue(t.party)
@@ -291,6 +295,11 @@ static func stop(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 				push(g, s, k, 1)
 				sold[k] = sold.get(k, 0) + 1
 				if k in want: gave[k] = gave.get(k, 0) + 1
+		if t.get("wares", {}):
+			var ours := Wares.sell_at(g, t.wares, s, (1.0 - tax) * (0.95 + talk * 0.5))
+			made = ours[0]
+			t.purse += ours[1]
+			made_got = ours[1]
 		# They leave themselves something for the road.
 		while lots(t) < room(t.ride, t.party.size()):
 			var top := 0.12
@@ -316,7 +325,7 @@ static func stop(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		if s.sect: Sects.change(g, s.sect, 1, "Honest trade at their gate")
 		_thanks(g, t, s, gave)
 	see(g, s)
-	t.book.append({"site": s.id, "sold": sold, "bought": bought, "got": got, "paid": paid})
+	t.book.append({"site": s.id, "sold": sold, "bought": bought, "got": got, "paid": paid, "wares": made, "for": made_got})
 	# On to the next one, or home.
 	t.leg += 1
 	if t.leg < l.stops.size():
@@ -359,7 +368,7 @@ static func risk(g: Dictionary, t: Dictionary, s: Dictionary) -> float:
 static func worth(g: Dictionary, t: Dictionary) -> float:
 	var v := 0.0
 	for k: String in t.cargo: v += t.cargo[k] / float(Market.GOODS[k].lot) * Market.price(g, k)
-	return v
+	return v + Wares.worth(g, t.get("wares", {}))
 
 static func foe(g: Dictionary, s: Dictionary) -> float: return 10.0 + g.time / float(Data.DAY) * 0.35 + s.danger * 0.25
 
@@ -378,6 +387,7 @@ static func _robbers(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		return
 	for d: Dictionary in t.party: d.hp = maxf(5, d.hp * 0.55)
 	for k: String in t.cargo.keys(): _load(t, k, -ceili(t.cargo[k] / float(Market.GOODS[k].lot) * 0.5))
+	for k: String in t.get("wares", {}).keys(): t.wares[k] = int(t.wares[k] / 2)
 	t.purse *= 0.6
 	t.well = false
 	Sim.say(g, "Robbers stopped our caravan before %s, and took half of it." % s.name, "bad")
@@ -400,7 +410,9 @@ static func home(g: Dictionary, t: Dictionary) -> void:
 
 ## Just before Region._home empties the cart into the stores.
 static func unload(g: Dictionary, t: Dictionary) -> void:
-	t.left = worth(g, t) * 0.8
+	var made := Wares.worth(g, t.get("wares", {}))
+	t.left = (worth(g, t) - made) * 0.8 + made
+	Wares.unload(g, t.get("wares", {}))
 	t.taking = t.purse
 	see_ours(g)
 

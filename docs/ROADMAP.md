@@ -492,6 +492,13 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - `ui/trade_page.gd` is the page: Prices, Caravans, Our houses.
 - **For Gemini**: a cart for our own caravans, by the way they travel, that looks full or empty; a cart in the colours of each great house; a house of ours in another town in three sizes; pictures for the eight moments on the road (`TradeLore.MOMENTS`); a sign on the map for a town that has run out of something; the sound of a cart on a road.
 
+### 3.0, a hundred crafts 百工, built by Claude
+
+- `sim/wares.gd` holds what lies on the shelves, the seals, orders and named pieces (`g.wares`), with its own dice. A workshop is the room `workshop` with `r.ware` (its craft) and `r.pace`. People have `d.bench` (their workshop) and `d.hand` (practice by craft). `sim/ware_lore.gd` holds the words and numbers.
+- Caravans carry wares in `t.wares`, by "craft:quality". The street sells them through its shops.
+- `ui/wares_page.gd` is the page, `ui/craft_art.gd` the plain inside of a workshop.
+- **For Gemini**: `ui/craft_art.gd` is yours now: the inside of a workshop for each of the seven crafts (`CraftArt.inside`), perhaps richer with the grade of the hall; a movement for each craft at the bench (task `make`, today borrowed in `ui/work_art.gd` from other work); pictures for the seven wares in five qualities; seals; pictures for the ten moments and the fair (`WareLore.MOMENTS`); sounds for a loom, a potter's wheel and a small hammer.
+
 ### 1.1, choices that count 取舍, built by Claude
 
 It comes before all of this and is finished first. Small matters are settled by whoever they concern. Sixteen matters that weigh something

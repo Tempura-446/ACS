@@ -59,7 +59,7 @@ static func room_origin(r: Dictionary) -> Vector2:
 	return Vector2(Data.ROOMS[r.type].h * 32 + PAD.x, PAD.y)
 
 func inside(r: Dictionary) -> Texture2D:
-	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r), "way": way if r.type == "great" else ""}
+	var s := {"type": r.type, "mat": r.mat, "done": r.done, "growth": snappedf(r.growth, 0.2), "grade": Works.grade(r), "way": way if r.type == "great" else r.get("ware", "")}
 	var made: Texture2D = null
 	if r.done and r.type == "great" and way: made = Pictures.find("buildings/great-of-%s-inside" % way, room_size(r))
 	if r.done and r.has("spec"): made = Pictures.find("buildings/spec-%s-inside" % r.spec.key, room_size(r))
@@ -71,6 +71,7 @@ func inside(r: Dictionary) -> Texture2D:
 	return paint("in/%s" % [s.values()], room_size(r), room_origin(r), 1.0, func(ci: CanvasItem) -> void:
 		House.inside(ci, s)
 		if r.type in ["cellar", "frost", "kiln"] and r.done: WarmView.inside(ci, r.type, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
+		if r.type == "workshop" and r.done: CraftArt.inside(ci, r.get("ware", ""), Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "cell" and r.done: CellView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "ancestral" and r.done: HallView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)
 		if r.type == "law" and r.done: JusticeView.inside(ci, Data.ROOMS[r.type].w * 32.0, Data.ROOMS[r.type].h * 32.0)

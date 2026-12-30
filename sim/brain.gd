@@ -12,7 +12,7 @@ const DOING := {
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
 	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
-	"mend": "Mending what was broken", "douse": "Putting out a fire",
+	"make": "At work in the workshop", "mend": "Mending what was broken", "douse": "Putting out a fire",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -292,6 +292,13 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		if slot:
 			for r: Dictionary in _open(g, Data.CRAFT[slot].room, d):
 				found.append({"kind": "forge", "prio": p.forge * 1.4, "note": "the racks are empty", "pos": _spot(g, r), "left": Data.CRAFT[slot].work, "extra": {"room": r.id, "slot": slot}})
+	var seated: bool = d.get("bench", -1) >= 0 and hour(g) >= 7 and hour(g) < 19
+	if p.forge or seated:
+		var made := Wares.task(g, d)
+		if made:
+			made.prio = 7.0 if seated else p.forge * (1.1 + minf(0.6, Wares.rounds(d, Wares.ware(g, room(g, made.extra.room))) * 0.06))
+			if seated: made.note = "that is my bench"
+			found.append(made)
 	if p.gather and not Spirits.refuses(d, "gather"):
 		var vowed := Four.vowed(g)
 		for res: String in Crowd.goods(g):
@@ -346,7 +353,7 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 	return opts
 
 ## Which attribute a kind of day slowly shapes.
-const HONES := {"train": "bone", "build": "bone", "gather": "bone", "farm": "bone", "study": "wit", "write": "wit", "copy": "wit", "watch": "sense", "alchemy": "sense", "forge": "sense", "meditate": "will"}
+const HONES := {"train": "bone", "build": "bone", "gather": "bone", "farm": "bone", "study": "wit", "write": "wit", "copy": "wit", "watch": "sense", "alchemy": "sense", "forge": "sense", "make": "sense", "meditate": "will"}
 
 static func _work(g: Dictionary, d: Dictionary) -> void:
 	var t: Dictionary = d.task
@@ -432,6 +439,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= _pace(g, d, "craft") * FengShui.power(g, r) * Goods.at_hand(g, r)
 			Person.learn(d, "craft", 0.01)
 			if t.left <= 0: _finish_craft(g, d, t)
+		"make": Wares.work(g, d, r, t)
 		"forage":
 			t.left -= speed
 			Person.learn(d, "gather", 0.004)

@@ -23,6 +23,7 @@ static func act(g: Dictionary, d: Dictionary) -> String:
 	var t: Dictionary = d.task
 	if d.downed or t.is_empty() or t.path: return ""
 	match t.kind:
+		"make": return {"tea": "pick", "wine": "brew", "paper": "write", "incense": "incense", "tools": "smith"}.get(Brain.room(g, t.room).get("ware", ""), "build")
 		"gather": return {"tree": "chop", "boulder": "mine", "crystal": "gem"}.get(Crowd.node(g, t.node).get("kind", "tree"), "chop")
 		"farm": return "reap" if Brain.room(g, t.room).get("growth", -1.0) >= 1 else "hoe"
 		"hand": return {"heal": "heal", "spar": "sword", "brush": "write", "tea": "bowl", "wine": "bowl"}.get(t.hand, "talk")

@@ -221,13 +221,15 @@ func _open_line(l: Dictionary) -> void:
 	v.add_child(h.lab("%s. %s." % [Trade._names(g, l.stops), _where(l)], 17))
 	if t:
 		v.add_child(h.lab("On the cart: %s. In the purse: %d." % [Sim.cost_text(t.cargo) if t.cargo else "nothing", roundi(t.purse)], 16, Look.GOLD))
+	if t and t.get("wares", {}): v.add_child(h.lab("Of our own make: %s" % WaresPage.packed(t.wares), 16, Look.GOLD))
 	var book: Array = t.book if t else l.book
 	if book: v.add_child(h.section("The book of this round" if t else "The book of the last round"))
 	for b: Dictionary in book:
 		v.add_child(h.lab(Roam.name_at(g, b.site), 17, Look.TEXT, true))
 		if b.sold: v.add_child(h.lab("Sold %s for %.1f" % [_lots(b.sold), b.got], 16, Look.MALACHITE))
 		if b.bought: v.add_child(h.lab("Bought %s for %.1f" % [_lots(b.bought), b.paid], 16))
-		if not b.sold and not b.bought: v.add_child(h.lab("Nothing was worth it there", 16, Look.MUTED))
+		if b.get("wares", {}): v.add_child(h.lab("Sold %s for %.1f" % [WaresPage.pieces(b.wares), b.get("for", 0.0)], 16, Look.MALACHITE))
+		if not b.sold and not b.bought and not b.get("wares", {}): v.add_child(h.lab("Nothing was worth it there", 16, Look.MUTED))
 	v.add_child(h.chip("Set out again by themselves", l.again, func() -> void:
 		l.again = not l.again
 		h.main.save()

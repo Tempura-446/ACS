@@ -16668,3 +16668,355 @@ func test_trade_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- a hundred crafts ---
+
+## A sect with one workshop for `k`, full stores, and somebody with `rounds` of practice.
+func crafting(k: String, rounds := 0.0, s := 30) -> Dictionary:
+	var g := village(s)
+	g.goal = 8
+	for res: String in g.stock: g.stock[res] = 600
+	var r := near(g, "workshop")
+	r.ware = k
+	if rounds: g.disciples[1].hand = {k: rounds}
+	return g
+
+func workshop(g: Dictionary) -> Dictionary: return Wares.shops(g)[0]
+
+func test_a_workshop_works() -> void:
+	for k: String in WareLore.LIST:
+		var g := crafting(k)
+		var d: Dictionary = g.disciples[1]
+		var r := workshop(g)
+		eq(Wares.problem(g, r), "", "%s: there is something to do" % k)
+		var before: Dictionary = g.stock.duplicate()
+		var world: int = g.rng
+		Wares._ours(g, func() -> void: Wares.finish(g, d, r, k))
+		eq(g.rng, world, "crafts throw their own dice")
+		eq(Wares.count(g, k), WareLore.LIST[k].out, "%s: as many as promised" % k)
+		for res: String in WareLore.LIST[k]["in"]: eq(before[res] - g.stock[res], WareLore.LIST[k]["in"][res], "out of our own stores")
+		ok(Wares.rounds(d, k) >= 1, "and the hand remembers it")
+		for res: String in WareLore.LIST[k]["in"]: g.stock[res] = 1
+		ok(Wares.problem(g, r) != "" and Wares.task(g, d).is_empty(), "nothing comes from nothing")
+	var g := crafting("tea")
+	g.wares.most.tea = 4
+	Wares._ours(g, func() -> void: Wares.finish(g, g.disciples[1], workshop(g), "tea"))
+	ok(Wares.problem(g, workshop(g)) != "", "enough is enough")
+	var h := crafting("wine")
+	workshop(h).erase("ware")
+	h.stock.stone = 9000
+	h.stock.wood = 9000
+	ok(Wares.ware(h, workshop(h)) in ["china", "paper"], "it begins with what there is most of")
+
+func test_people_at_the_bench() -> void:
+	var g := crafting("tools")
+	var r := workshop(g)
+	for i in [1, 2]: ok(Wares.seat(g, g.disciples[i], r), "a bench of their own")
+	ok(not Wares.seat(g, g.disciples[3], r), "and no third one")
+	ok(Wares.task(g, g.disciples[3]).is_empty() and not Wares.task(g, g.disciples[1]).is_empty(), "a bench belongs to somebody")
+	g.time = 9 * Data.DAY + 8 * Data.HOUR
+	for d: Dictionary in g.disciples:
+		d.food = 100
+		d.rest = 100
+		d.task = {}
+	var seen := false
+	for i in 480:
+		if g.event: g.event = {}
+		Sim.step(g)
+		if g.disciples.any(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "make"): seen = true
+	ok(seen, "somebody sits down to work")
+	for i in 480 * 2:
+		if g.event: g.event = {}
+		Sim.step(g)
+	ok(g.wares.made > 0, "and things get made: %d" % g.wares.made)
+	ok(Brain.describe({"downed": false, "task": {"kind": "make", "path": []}}, g) != "", "one can say what they do")
+	Sim.demolish(g, r.id)
+	eq(Wares.bench(g, g.disciples[1]), -1, "without a workshop there is no bench")
+
+func test_hands_and_teachers() -> void:
+	var g := crafting("china", 60)
+	var r := workshop(g)
+	var good: Dictionary = g.disciples[1]
+	var young: Dictionary = g.disciples[2]
+	eq([Wares.rank(good, "china"), Wares.rank(young, "china")], [3, 0], "a master and a beginner")
+	ok(Wares.aim(g, good, r, "china") > Wares.aim(g, young, r, "china") + 1.5, "one sees the difference")
+	Wares.seat(g, good, r)
+	eq(Wares.teacher(g, young, r, "china").id, good.id, "one learns from whoever sits there")
+	Wares._ours(g, func() -> void: Wares.finish(g, young, r, "china"))
+	var with: float = Wares.rounds(young, "china")
+	Wares.seat(g, good, r)
+	young.hand = {}
+	Wares._ours(g, func() -> void: Wares.finish(g, young, r, "china"))
+	ok(with > Wares.rounds(young, "china") + 0.7, "and learns faster")
+	var v := Wares.aim(g, good, r, "china")
+	r.pace = 2
+	ok(Wares.aim(g, good, r, "china") > v and Wares.work_of(g, r) > WareLore.LIST.china.work, "care takes time")
+	r.pace = 0
+	ok(Wares.aim(g, good, r, "china") < v and Wares.work_of(g, r) < WareLore.LIST.china.work, "haste does not")
+	for d: Dictionary in [good, young]:
+		var sum := 0
+		for x: int in Wares.odds(g, d, r, "china"): sum += x
+		ok(absi(sum - 100) <= 2, "chances add up")
+	var grand := {"skills": good.skills, "hand": {"china": 140.0}, "id": 999}
+	r.pace = 1
+	ok(Wares.odds(g, grand, r, "china")[4] in range(5, 45), "even a grandmaster seldom makes the best: %s" % str(Wares.odds(g, grand, r, "china")))
+
+func test_our_seal() -> void:
+	var g := crafting("silk")
+	var plain := Wares.price(g, "silk", 2)
+	for i in 40: Wares._spoken(g, "silk", 2)
+	ok(g.wares.seal.silk > 8 and Wares.price(g, "silk", 2) > plain, "good work makes a name")
+	eq(Wares.price(g, "silk", 1), WareLore.LIST.silk.base * Wares.mood_of(g, "silk"), "what has no seal is worth what it is")
+	var v: float = g.wares.seal.silk
+	g.wares.mark = 0
+	for i in 6: Wares._spoken(g, "silk", 0)
+	ok(g.wares.seal.silk < v - 5, "poor work under the seal ruins it")
+	g.wares.seal.silk = 99.0
+	Wares.seal(g, "silk", 500)
+	eq(g.wares.seal.silk, 100.0, "there is an end to fame")
+	g.wares.mode = {"up": "silk", "down": "tea", "until": g.time + 999}
+	ok(Wares.price(g, "silk", 1) > WareLore.LIST.silk.base and Wares.price(g, "tea", 1) < WareLore.LIST.tea.base, "and fashions")
+
+func test_wares_for_ourselves() -> void:
+	for k: String in WareLore.LIST:
+		var g := crafting(k)
+		g.wares.have[k] = [0, 0, 20, 0, 0]
+		g.wares.use[k] = true
+		for d: Dictionary in g.disciples:
+			d.rest = 40
+			d.food = 40
+			d.demon = 20.0
+		var d: Dictionary = g.disciples[1]
+		var was := [d.rest, d.food, d.demon, d.moods.size() if d.has("moods") else 0, Person.work_speed(d, "build"), g.fame, d.skills.lore]
+		var fame: float = g.fame
+		Wares._household(g)
+		eq(Wares.count(g, k), 20 - Wares.need(g), "%s: a little every day" % k)
+		var now := {"tea": d.rest > was[0], "china": d.food > was[1], "incense": d.demon < was[2], "tools": Person.work_speed(d, "build") > was[4], "silk": g.fame > fame}
+		if now.has(k): ok(now[k], "%s does something for us" % k)
+	var g := crafting("tools")
+	g.disciples[1].kit = 0.1
+	Wares._household(g)
+	ok(not g.disciples[1].has("kit"), "tools wear out")
+
+func test_selling_wares() -> void:
+	var g := crafting("wine")
+	g.wares.have.wine = [3, 6, 6, 2, 1]
+	var had: float = g.stock.spirit + g.market.small
+	Wares._ours(g, func() -> void: Wares._street(g))
+	ok(g.stock.spirit + g.market.small > had and Wares.count(g, "wine") < 18, "somebody stands at the gate with a basket")
+	eq(Wares.count(g, "wine", 3), 3, "but not for the best jars")
+	g.wares.sell = false
+	var n := Wares.count(g, "wine")
+	Wares._ours(g, func() -> void: Wares._street(g))
+	eq(Wares.count(g, "wine"), n, "unless we would rather keep them")
+	# What we have promised is not sold.
+	g.wares.orders = [{"id": 1, "k": "wine", "q": 2, "n": 5, "pay": 30, "site": Trade.towns(g)[0].id, "why": 0, "until": g.time + 5 * Data.DAY, "taken": true}]
+	var free := 0
+	for x: Array in Wares.spare(g): if x[1] >= 2: free += x[2]
+	ok(Wares.count(g, "wine", 2) - free >= 5, "a promise stays on the shelf")
+
+func test_a_shop_sells_our_wares() -> void:
+	var g := street(301)
+	for x: Dictionary in g.mart.shops.duplicate(): g.mart.shops.erase(x)
+	with_shop(g, "tea", "sect", -1, "honest")
+	g.wares.have.tea = [0, 0, 30, 0, 0]
+	g.wares.full = {}
+	Wares._ours(g, func() -> void: Wares._street(g))
+	var with := 30 - Wares.count(g, "tea")
+	g.mart.shops.clear()
+	g.wares.have.tea = [0, 0, 30, 0, 0]
+	g.wares.full = {}
+	Wares._ours(g, func() -> void: Wares._street(g))
+	ok(with > 30 - Wares.count(g, "tea"), "our own tea house takes our own tea")
+
+func test_orders_for_wares() -> void:
+	var g := crafting("tea", 60)
+	g.wares.have.tea = [0, 0, 1, 0, 0]
+	for s: Dictionary in Trade.towns(g): s.known = true
+	for i in 40: if g.wares.orders.is_empty(): Wares._ours(g, func() -> void: Wares._order(g))
+	ok(g.wares.orders.size() > 0, "somebody wants something")
+	var o: Dictionary = g.wares.orders[0]
+	ok(o.pay > Wares.price(g, o.k, o.q) * o.n, "and pays more than the street")
+	Wares.take_order(g, o)
+	ok(not Wares.deliver(g, o), "not without the goods")
+	g.wares.have[o.k][o.q] = o.n
+	var had: int = g.stock.spirit
+	ok(Wares.deliver(g, o) and g.stock.spirit > had and g.wares.seal[o.k] > 0, "sent off, paid, and talked about")
+	var b := {"id": 77, "k": "tea", "q": 2, "n": 9, "pay": 30, "site": Trade.towns(g)[0].id, "why": 0, "until": g.time, "taken": true}
+	g.wares.orders = [b]
+	g.wares.seal.tea = 40.0
+	g.wares.have.tea = [0, 0, 0, 0, 0]
+	Wares._ours(g, func() -> void: Wares._order(g))
+	ok(g.wares.seal.tea < 35 and not g.wares.orders.has(b), "a broken promise is remembered")
+
+func test_wares_on_a_caravan() -> void:
+	var g := traders(302)
+	var at := two_towns(g, "wood")
+	g.wares.have.china = [0, 0, 12, 0, 0]
+	for k: String in Market.GOODS: g.stock[k] = 0
+	g.stock.spirit = 0
+	var goer := [g.disciples[1].id]
+	eq(Trade.problem(g, goer, [at[0].id], 0), "", "porcelain is something to trade with")
+	var l := Trade.make(g, goer, [at[0].id, at[1].id], 0, true, false)
+	ok(Trade.set_out(g, l), "off it goes")
+	var t := Region.trip(g, l.trip)
+	var n := 0
+	for id: String in t.wares: n += t.wares[id]
+	ok(n > 0 and n <= Wares.PACK and n + Wares.count(g, "china") == 12, "on their backs: %d" % n)
+	g.trade.last = g.time
+	Trade.stop(g, t, at[0])
+	Trade.stop(g, t, at[1])
+	var left := 0
+	for id: String in t.wares: left += t.wares[id]
+	ok(left < n and g.wares.sold > 0, "sold where people like it")
+	Region._home(g, t)
+	eq(Wares.count(g, "china"), 12 - n + left, "and the rest comes home")
+	ok(l.book.any(func(b: Dictionary) -> bool: return b.wares.size() > 0), "it stands in the book")
+	var s: Dictionary = at[0]
+	var one := Wares.price_at(g, s, "china", 2)
+	Wares._fill(g, str(s.id), "china", 9)
+	ok(Wares.price_at(g, s, "china", 2) < one, "nobody needs forty bowls")
+
+func test_moments_in_the_workshop() -> void:
+	for m: String in WareLore.MOMENTS: for i in 3: for luck in 3:
+		var g := crafting("china", 25, 303)
+		g.wares.rng = 991 * luck + i
+		g.wares.have.china = [4, 4, 4, 0, 0]
+		g.wares.seal.china = 30.0
+		g.event = {"id": "ware", "m": m, "k": "china", "who": g.disciples[1].id}
+		var v := Events.view(g)
+		ok(v.options.size() == 3 and not "%s" in v.text, "%s has three answers" % m)
+		Tray.begin(g)
+		eq(Tray.kind(g), "home", "it can wait")
+		Events.choose(g, i)
+		ok(g.event.is_empty() and Wares.count(g, "china") >= 0 and g.wares.have.china.min() >= 0 and g.stock.spirit >= 0, "%s, answer %d" % [m, i])
+	var g := crafting("china", 25)
+	g.event = {"id": "ware", "m": "cup", "k": "china", "who": 99999}
+	eq(Events.view(g).options.size(), 1, "whoever it was about is gone")
+	Events.choose(g, 0)
+	ok(g.event.is_empty(), "and over")
+	g.stock.spirit = 0
+	g.event = {"id": "ware", "m": "widow", "k": "china", "who": g.disciples[1].id}
+	ok(not Events.view(g).options[0][2], "one cannot pay with nothing")
+	Events.choose(g, 0)
+	ok(not g.event.is_empty(), "so it stays open")
+
+func test_the_fair_of_crafts() -> void:
+	var won := 0
+	for i in 30:
+		var g := crafting("paper", 60, 304)
+		g.wares.rng = 7919 * i + 3
+		g.wares.have.paper = [0, 0, 0, 2, 0]
+		g.wares.fair = -99999
+		Wares._ours(g, func() -> void: Wares._moment(g))
+		eq(g.event.get("m", ""), "fair", "the fair is on")
+		eq(Events.view(g).options.size(), 3, "three ways to go about it")
+		Events.choose(g, 0)
+		eq(Wares.count(g, "paper"), 1, "the piece stays there")
+		if g.wares.seal.paper > 8: won += 1
+	ok(won > 4 and won < 27, "sometimes one wins: %d of 30" % won)
+	var g := crafting("paper")
+	g.wares.fair = -99999
+	Wares._ours(g, func() -> void: Wares._moment(g))
+	ok(g.event.get("m", "") != "fair", "nothing to show, nothing to win")
+
+func test_pieces_and_secrets() -> void:
+	var g := crafting("tools", 60)
+	var d: Dictionary = g.disciples[1]
+	g.wares.have.tools[4] = 2
+	Wares._ours(g, func() -> void: for i in 2: Wares._piece(g, d, "tools"))
+	eq(g.wares.pieces.size(), 2, "two pieces with names")
+	var id: String = g.sects.keys().filter(func(o: String) -> bool: return Wares.give_problem(g, o) == "")[0]
+	var rel: float = g.sects[id].rel
+	ok(Wares.give_piece(g, g.wares.pieces[0], id) and g.sects[id].rel > rel, "a gift")
+	var had: int = g.stock.spirit
+	Wares.sell_piece(g, g.wares.pieces[0])
+	ok(g.stock.spirit > had and g.wares.pieces.is_empty(), "and a sale")
+	var v := Wares.price(g, "tools", 2) + Wares.aim(g, d, workshop(g), "tools")
+	for i in 2: ok(Wares.find_secret(g, "tools", "Somebody"), "a secret")
+	ok(not Wares.find_secret(g, "tools", "Somebody"), "there are only two")
+	ok(Wares.price(g, "tools", 2) + Wares.aim(g, d, workshop(g), "tools") > v, "worth knowing")
+
+func test_wares_through_a_save() -> void:
+	var g := crafting("incense", 25)
+	Wares.seat(g, g.disciples[1], workshop(g))
+	g.wares.have.incense = [1, 2, 3, 0, 0]
+	SaveGame.store(g, "user://wares.save")
+	var b: Dictionary = SaveGame.load_game("user://wares.save")
+	Sim.upgrade(b)
+	eq([Wares.count(b, "incense"), Wares.rank(b.disciples[1], "incense"), Wares.at_bench(b, workshop(b)).size()], [6, 2, 1], "all still there")
+	for i in 480 * 3:
+		if b.event: b.event = {}
+		Sim.step(b)
+	b.erase("wares")
+	Sim.upgrade(b)
+	Wares.daily(b)
+	eq(Wares.total(b), 0, "an older save starts without")
+	# Caravans that were on the road before there were crafts.
+	var o := traders(305)
+	var at := two_towns(o, "wood")
+	var l := Trade.make(o, [o.disciples[1].id], [at[0].id], 30, false, false)
+	Trade.set_out(o, l)
+	var t := Region.trip(o, l.trip)
+	t.erase("wares")
+	Trade.stop(o, t, at[0])
+	Region._home(o, t)
+	eq(l.runs, 1, "come home all the same")
+
+func test_crafts_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	for k: String in WareLore.LIST:
+		var x: Dictionary = WareLore.LIST[k]
+		for t: String in [x.name, x.use + ".", x.said, "%s workshop" % x.name, "Everybody wants %s now. Nobody wants to be seen with %s." % [x.name.to_lower(), "tea"]]: said[t] = true
+		for o: Array in WareLore.SECRETS[k]:
+			said["%s has found something out that nobody else knows: %s." % ["Shen Wuyi", Wares._low(o[0])]] = true
+			for t: String in [o[0], o[3], "%s: %s" % [x.name, o[0]]]: said[t] = true
+		for a: String in Wares.FIRST: said["%s %s" % [a, Wares.LAST[k]]] = true
+	for x: Array in WareLore.QUALITY + WareLore.HANDS + WareLore.SHOW: said[x[0]] = true
+	for x: Array in WareLore.WAYS: for t: String in [x[0], x[3] + "."]: said[t] = true
+	for x: Array in WareLore.FAME: said[x[1]] = true
+	for m: Dictionary in WareLore.MOMENTS.values(): for o: Array in m.opts: for x: Dictionary in ([o[1], o[4]] if o.size() == 6 else [o[1]]): said[Wares.fx_text(x, "china")] = true
+	var g := crafting("china", 36, 306)
+	for s: Dictionary in Trade.towns(g): s.known = true
+	var d: Dictionary = g.disciples[1]
+	for m: String in WareLore.MOMENTS.keys() + ["fair"]: for i in 3: for again in 3:
+		g.stock.spirit = 300
+		g.wares.secret.china = []
+		g.wares.have.china = [3, 3, 3, 3, 0]
+		g.event = {"id": "ware", "m": m, "k": "china", "who": d.id}
+		var v := Events.view(g)
+		for t: String in [v.title, v.text] + v.options.map(func(o: Array) -> String: return o[0]) + v.options.map(func(o: Array) -> String: return o[1]): said[t] = true
+		Events.choose(g, i)
+		for l: Dictionary in g.log.slice(-4): said[l.text] = true
+	d.hand.china = 13.5
+	for i in 30: Wares.practise(g, d, "china", 3)
+	g.wares.have.china[4] = 1
+	Wares._piece(g, d, "china")
+	Wares.give_piece(g, g.wares.pieces[0], g.sects.keys().filter(func(o: String) -> bool: return Wares.give_problem(g, o) == "")[0])
+	for i in WareLore.ORDERS.size():
+		var o := {"id": 77, "k": "china", "q": 2, "n": 3, "pay": 30, "site": Trade.towns(g)[i].id, "why": i, "until": g.time + i % 2 * 999, "taken": true}
+		g.wares.orders = [o]
+		said[Wares.order_text(g, o)] = true
+		said["%d %s, %s or better, for %d spirit stones" % [o.n, Wares.ware_name(o.k).to_lower(), Wares.quality(o.q).to_lower(), o.pay]] = true
+		g.wares.have.china = [0, 0, i, 0, 0]
+		said[Wares.deliver_problem(g, o)] = true
+		if not Wares.deliver(g, o): Wares._ours(g, func() -> void: Wares._order(g))
+	g.wares.orders = []
+	for i in 9: Wares._ours(g, func() -> void: Wares._order(g))
+	g.wares.mode = {}
+	Wares._ours(g, func() -> void: Wares._day(g))
+	for l: Dictionary in g.log.slice(-20): said[l.text] = true
+	for x: Array in g.wares.log: said[x[1]] = true
+	for m: Dictionary in d.mem: said[m.text] = true
+	for res: String in g.stock:
+		g.stock[res] = 0
+		said[Wares.problem(g, workshop(g))] = true
+	said[WaresPage.pieces({"tea": 3, "china": 2})] = true
+	for k: String in WareLore.LIST: said["%s make %d pieces, worth %.1f each when they are ordinary." % [WaresPage.cost(k), 4, 1.2]] = true
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(t == "" or not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)
