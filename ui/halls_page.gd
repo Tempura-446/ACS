@@ -212,6 +212,7 @@ func market() -> void:
 		h.body.add_child(b)
 	else:
 		var no := Market.loan_problem(g)
+		if Bank.open(g): h.body.add_child(h.btn("Stones and oaths 灵石庄", func() -> void: h.bank.show("Loans")))
 		var b := h.btn("Borrow %d, repay %d in %d days" % [Market.LOAN.get, Market.LOAN.owe, Market.LOAN.days] if not no else no, func() -> void: Market.borrow(g))
 		b.disabled = no != ""
 		h.body.add_child(b)

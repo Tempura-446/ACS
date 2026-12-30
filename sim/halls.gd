@@ -11,7 +11,7 @@ const HALLS := {
 	"scripture": {"name": "Scripture Hall", "han": "经堂", "key": "library", "verbs": ["study", "write", "copy", "teach", "record", "divine", "tutor"], "desc": "Books, copies and lessons."},
 	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play", "tea", "match"], "desc": "Everyone else depends on it."},
 	"works": {"name": "Works Hall", "han": "工堂", "key": "", "verbs": ["build", "gather", "groom"], "desc": "Timber, stone and roofs."},
-	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "letters", "chart", "spy"], "desc": "Trade, letters and other people's money."},
+	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "vault", "letters", "chart", "spy"], "desc": "Trade, letters and other people's money."},
 }
 ## pay: an ordinary wage for an unskilled hand, each payday. room: what the post needs to exist.
 const JOBS := {
@@ -43,6 +43,7 @@ const JOBS := {
 	"gatherer": {"name": "Gatherer", "hall": "works", "room": "", "skill": "gather", "pay": 3, "desc": "Brings in whatever the stores lack most"},
 	"mapmaker": {"name": "Mapmaker 舆图师", "hall": "road", "room": "library", "skill": "lore", "pay": 4, "desc": "Finds places in the mist without leaving the desk, and sells maps when there are none left to find"},
 	"spy": {"name": "Spy 细作", "hall": "road", "room": "market", "skill": "step", "pay": 6, "desc": "Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen"},
+	"keeper": {"name": "Keeper of the vault 掌库", "hall": "road", "room": "bank", "skill": "qisense", "pay": 5, "desc": "Feels which note is ours and which oath is meant. Knows how likely a loan comes back"},
 	"trader": {"name": "Trader", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Buys and sells to your standing orders in Market"},
 	"envoy": {"name": "Envoy", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Writes to other sects, which slowly warm to us"},
 }
@@ -343,6 +344,7 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			var need := ["wood", "stone", "spirit"]
 			need.sort_custom(func(a: String, b: String) -> bool: return g.stock[a] / float(g.targets[a] + 1) < g.stock[b] / float(g.targets[b] + 1))
 			for res: String in need: if out.is_empty() and g.stock[res] < maxi(80, g.targets[res] * 2): out = _fetch(g, d, res)
+		"keeper": out = _room(g, d, "bank", "vault", 50)
 		"trader": out = _room(g, d, "market", "trade", 50)
 		"envoy": out = {"kind": "letters", "pos": g.post + Vector2i(1, 1), "left": 60, "extra": {}}
 		_: out = Callings.task(g, d, id)

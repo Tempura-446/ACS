@@ -8,7 +8,7 @@ const DOING := {
 	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
-	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
+	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "vault": "Counting stones in the vault", "letters": "Writing to other sects",
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
 	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
@@ -465,6 +465,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"trade":
 			t.left -= Works.force(r)
 			if t.left <= 0 and not Market.trade(g, d): Market.earn(g, "Stall rents", 0.4)
+		"vault":
+			t.left -= 1
+			Person.learn(d, "qisense", 0.006)
 		"letters":
 			t.left -= 1
 			if t.left <= 0:

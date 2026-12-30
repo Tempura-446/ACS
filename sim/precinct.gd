@@ -9,7 +9,7 @@ const KINDS := {
 		"names": ["Court of Listening Bamboo", "Court of Late Risers", "Court of Three Kettles", "Court of the Warm Wall"]},
 	"study": {"name": "Study court", "han": "学院", "types": ["hall", "library", "teach", "ancestral", "frost", "kiln", "stars", "altar"], "text": "Halls to sit in, books, and nobody who runs.",
 		"names": ["Court of Falling Ink", "Court of the Quiet Crane", "Court of One Breath", "Court of Unasked Questions"]},
-	"craft": {"name": "Craft court", "han": "工院", "types": ["alchemy", "forge", "loom", "workshop", "treasury", "depot"], "text": "Fire, metal, thread and smoke, all behind one wall.",
+	"craft": {"name": "Craft court", "han": "工院", "types": ["alchemy", "forge", "loom", "workshop", "bank", "treasury", "depot"], "text": "Fire, metal, thread and smoke, all behind one wall.",
 		"names": ["Court of a Hundred Hammers", "Court of the Ninth Furnace", "Court of Sparks", "Court of the Patient Thread"]},
 	"fields": {"name": "Farm court", "han": "田庄", "types": ["field", "garden", "den", "outer", "depot"], "text": "Terraces, herbs and beasts, with a fence between them and the pots.",
 		"names": ["Farm of Bent Backs", "Farm of the First Rain", "Farm of Frogs", "Farm of Full Baskets"]},

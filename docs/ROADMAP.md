@@ -475,7 +475,7 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 | 2.8 | the living market 坊市 | A street at home with shops, neighbours, rumours, contracts, sales and a night market |
 | 2.9 | roads of silver 商路 | Every town has its own stores, makes some things, lacks others, and sets its own price. Our own carts, with a driver, guards, a route, tolls and robbers. The great houses run carts too, and one can see them on the map. What we know of a price is as old as the last person who came from there |
 | 3.0 | a hundred crafts 百工 | Things people make: tea, wine, silk, paper, incense, tools, porcelain. Workshops with masters and apprentices, quality, and our own seal, which is worth something once it is known. Everybody in the sect and in the towns wants some of these things, by purse and by taste |
-| 3.1 | silver and paper 钱庄 | Lending and borrowing, notes, shares in a great house, insured carts, a price war, a corner on the rice market, and the day it all comes due |
+| 3.1 | stones and oaths 灵石庄 | Spirit notes with our qi in them, loans against heart oaths, shares in the spirit veins of the great houses, escort talismans, a price war, a hoard, and the ebb of the spirit tide, when it all comes due |
 | 3.2 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
 
 ### 2.8, a living market 坊市, built by Claude
@@ -498,6 +498,13 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - Caravans carry wares in `t.wares`, by "craft:quality". The street sells them through its shops.
 - `ui/wares_page.gd` is the page, `ui/craft_art.gd` the plain inside of a workshop.
 - **For Gemini**: `ui/craft_art.gd` is yours now: the inside of a workshop for each of the seven crafts (`CraftArt.inside`), perhaps richer with the grade of the hall; a movement for each craft at the bench (task `make`, today borrowed in `ui/work_art.gd` from other work); pictures for the seven wares in five qualities; seals; pictures for the ten moments and the fair (`WareLore.MOMENTS`); sounds for a loom, a potter's wheel and a small hammer.
+
+### 3.1, stones and oaths 灵石庄, built by Claude
+
+- `sim/bank.gd` holds everything (`g.bank`), with its own dice: our spirit notes (`paper`, `trust`), loans we give (`asks`, `loans`) and take (`owed`), the four veins (`veins`), a hoard, a price war, and the ebb (`heat`, `omen`, `ebb`). `sim/bank_lore.gd` holds the words and numbers.
+- The room is `bank`, its keeper the post `keeper`, who sits there with the task `vault`. `Market.pull` asks `Bank.pull` what a hoard and a price war do to prices. A caravan with a talisman has `cover`.
+- `ui/bank_page.gd` is the page, `CraftArt.vault` the plain inside of the vault.
+- **For Gemini**: the inside of the spirit vault (`CraftArt.vault`), its shelves fuller or emptier by `g.stock.spirit`; a spirit note 灵票 and an escort talisman 护行符 as pictures; a heart oath as a thin black line on a hand; pictures for the four veins (`BankLore.VEINS`) and the nine moments (`BankLore.MOMENTS`); the land when the spirit tide is out (`Bank.ebbing(g)`): lamps and stones a little duller; a movement for counting stones (task `vault`).
 
 ### 1.1, choices that count 取舍, built by Claude
 

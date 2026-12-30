@@ -166,6 +166,7 @@ static func upgrade(g: Dictionary) -> void:
 	Mart.fresh(g)
 	Trade.fresh(g)
 	Wares.fresh(g)
+	Bank.fresh(g)
 	Peers.fresh(g)
 	Campaign.fresh(g)
 	Stature.fresh(g)
@@ -231,10 +232,11 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 
 ## What is done once a day, in this order.
 static var _daily: Array[Callable] = []
-## Carts and workshops are quick to look after, and go together: a crowd's day has to be through within the hour.
+## Carts, workshops and the vault are quick to look after, and go together: a crowd's day has to be through within the hour.
 static func _goods_day(g: Dictionary) -> void:
 	Trade.daily(g)
 	Wares.daily(g)
+	Bank.daily(g)
 
 static func dailies() -> Array[Callable]:
 	if _daily.is_empty(): _daily = [Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Mart.daily, _goods_day, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Clan.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
