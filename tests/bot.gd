@@ -738,7 +738,7 @@ func _cases(g: Dictionary) -> void:
 		Justice.hear(g, c)
 		if c not in g.justice.cases: continue
 		if c.sure <= 25: Justice.judge(g, c, "clear")
-		elif c.sure >= 75 or g.time - c.at > 5 * Data.DAY: Justice.judge(g, c, {"rule": "scold", "brawl": "copy", "theft": "wall", "leak": "wall"}[c.kind])
+		elif c.sure >= 75 or g.time - c.at > 5 * Data.DAY: Justice.judge(g, c, {"rule": "scold", "brawl": "copy", "theft": "wall", "leak": "wall"}.get(c.kind, "scold"))
 
 func _charts(g: Dictionary) -> void:
 	var c: Dictionary = g.charts
