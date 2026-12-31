@@ -679,3 +679,40 @@ func test_desk_and_every_page_from_it() -> void:
 	hud.close_modal()
 	hud.close_sheet()
 	_cleanup_hud(pack)
+
+## Lists of people were drawn for a dozen. They have to stay short for a hundred.
+func test_a_large_sect_fits_on_a_page() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	g.goal = 12
+	for i in 60: g.disciples.append(Person.create(g, Vector2(30, 30)))
+	main._open(g)
+	main.playing = true
+	var h: Hud = main.hud
+	h.enter_game()
+	h.close_modal()
+	h.battle.show("Places")
+	var out: Array[Button] = []
+	_all_buttons(h.body, out)
+	ok(out.size() <= 12, "ten places and a way to the rest (%d)" % out.size())
+	var more: Array = out.filter(func(b: Button) -> bool: return b.text.begins_with("Show more"))
+	eq(more.size(), 1, "the rest can be asked for")
+	if more:
+		more[0].pressed.emit()
+		var then: Array[Button] = []
+		_all_buttons(h.body, then)
+		ok(then.size() > out.size() + 20, "and comes")
+	h.close_sheet()
+	ok(h._few.is_empty(), "the next look starts short again")
+	# Whoever cannot go stands behind those who can, with the reason.
+	var picked := []
+	var c := h.choose_from("t", picked, func(d: Dictionary) -> String: return "Ill" if d.id == g.disciples[0].id else "", func(d: Dictionary) -> int: return d.id, func(d: Dictionary) -> void: picked.append(d.id))
+	eq(c.get_child_count(), 13, "twelve names and a button")
+	(c.get_child(0) as Button).pressed.emit()
+	eq(picked, [g.disciples.map(func(d: Dictionary) -> int: return d.id).max()], "the best stands first, and answers")
+	c.free()
+	for t: String in BattlePage.TABS:
+		h.battle.show(t)
+		ok(h.body.get_child_count() > 1, "the battle page has something under " + t)
+	main.free()

@@ -56,16 +56,7 @@ func panel(into: VBoxContainer) -> bool:
 		_how = w
 		h._site_panel()))))
 	into.add_child(h.lab(Afoot.WAYS[_how][1], 16, Look.MUTED))
-	var chips := []
-	for d: Dictionary in g.disciples:
-		var no := Region.can_go(d)
-		var c := h.chip(d.name.get_slice(" ", 1) + (" %d" % Person.might(d) if not no else ", " + no.to_lower()), h._party.has(d.id), func() -> void:
-			if h._party.has(d.id): h._party.erase(d.id)
-			elif h._party.size() < Region.PARTY: h._party.append(d.id)
-			h._site_panel())
-		c.disabled = no != ""
-		chips.append(c)
-	into.add_child(h.flow(chips))
+	into.add_child(h.choose_party())
 	var party: Array = h._party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	var much := Afoot.danger(g, m, _how)
 	if much == 0: into.add_child(h.lab("No fighting is expected.", 16))

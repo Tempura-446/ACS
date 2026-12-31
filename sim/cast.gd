@@ -83,10 +83,12 @@ static func watch(g: Dictionary, d: Dictionary) -> bool:
 	i.eye = not i.eye
 	return true
 
+static func _low(s: String) -> String: return s[0].to_lower() + s.substr(1)
+
 ## The latest thing that happened to somebody, in one line.
 static func news(g: Dictionary, d: Dictionary) -> String:
 	if d.mem and g.time - d.mem[-1].t < 1.5 * Data.DAY: return d.mem[-1].text
-	if d.plan: return "Has set their heart on this: %s" % Plans.name_of(g, d).to_lower()
+	if d.plan: return "Has set their heart on this: %s" % _low(Plans.name_of(g, d))
 	return "Nothing new, and seems content with that" if d.mood >= 50 else "Nothing new, and does not look happy about it"
 
 ## People one has not got to know, and why one might: [person, reason]. Different every time somebody is chosen.

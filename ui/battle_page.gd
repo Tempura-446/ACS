@@ -11,35 +11,62 @@ var b: Dictionary:
 const RANK := ["Mortal tier", "Yellow tier", "Profound tier", "Earth tier", "Heaven tier"]
 const WHERE := {"": "Fights where needed", "gate": "Goes out to meet them", "stores": "Keeps to the stores", "eye": "Stays by the weak flag of our formation", "heart": "Sits under the great hall and holds up the great formation", "alone": "Fights alone, and hits a little harder", "back": "Does not fight"}
 
-func show() -> void:
-	h._open_sheet("battle", "Battle plan", func() -> String: return str([b.stations, b.choose, b.teams, b.known.keys(), b.books, b.book, b.ware, b.asked, b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
+const TABS := ["Preparation", "Formations", "Places"]
+var _tab := "Preparation"
+
+func show(tab := "Preparation") -> void:
+	_tab = tab
+	h._open_sheet("battle", "Battle plan", func() -> String: return str([_tab, b.stations, b.choose, b.teams, b.known.keys(), b.books, b.book, b.ware, b.asked, b.act, b.auto, b.foe.get("said", ""), g.raid_warned, g.disciples.size(), Battle.line(g).size(), b.report.get("day", 0)]), _body)
 
 func _body() -> void:
+	h.pinned.add_child(h.tabs(TABS, _tab, func(k: String) -> void:
+		_tab = k
+		h.redo()))
 	if g.raid_warned: _coming()
-	h.hint("battle", "In a formation everyone has a place of their own, and is linked to those beside them. A point beats wings, wings beat a shell, a shell beats a point. A wheel beats nobody, and nothing beats it.")
+	match _tab:
+		"Preparation": _orders()
+		"Formations": _forms()
+		"Places": _places()
+
+## Who leads, what the first team stands in, and what the master does with their own hand.
+func _orders() -> void:
 	h.body.add_child(h.section("Who gives the orders"))
 	h.body.add_child(h.flow([h.chip("The steadiest of them", b.auto, func() -> void: b.auto = true), h.chip("I will", not b.auto, func() -> void: b.auto = false)]))
 	h.body.add_child(h.lab("They fight soundly without you. They miss about half of what the enemy captain is up to." if b.auto else "Orders appear at the foot of the screen when they come.", 16, Look.MUTED))
-	if BastionPage.open(g): h.body.add_child(h.btn("Walls, gates and towers", h.bastion.show))
-	h.body.add_child(h.section("Teams"))
-	h.body.add_child(h.lab("Each formation holds only so many people. The others make teams of their own beside it." if b.teams.is_empty() else "%d teams of yours, %d people in them" % [b.teams.size(), b.teams.reduce(func(v: int, t: Dictionary) -> int: return v + t.who.size(), 0)], 16, Look.MUTED))
-	h.body.add_child(h.btn("Teams", h.teams.show))
-	if Grand.open(g): h.body.add_child(h.btn("The last formation 镇宗绝阵", h.grand.show))
-	if g.goal >= Wardens.GOAL[0]: h.body.add_child(h.btn("Guardian beasts 护山灵兽", h.grand.beasts))
 	h.body.add_child(h.section("Formation of the first team"))
-	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
-	var mine: Array = b.known.keys()
-	mine.sort_custom(func(x: String, y: String) -> bool: return Forms.LIST[x].tier > Forms.LIST[y].tier)
-	for k: String in mine: _form(k)
-	_books()
-	if Flags.open(g): h.body.add_child(h.btn("Formation flags, %d" % g.flags.size(), h.flags.show))
-	if Aegis.open(g): h.body.add_child(h.btn("The great formation", h.aegis.show))
+	var now: Control = h.lab("They choose from what the scouts say", 17, Look.TEXT, true) if b.choose == "" else h.row([h.col([_title(b.choose), _kind(b.choose)], 0), FormSketch.make(b.choose, Look.TIER[Forms.LIST[b.choose].tier])], 10)
+	h.body.add_child(h._card(now, func() -> void:
+		_tab = "Formations"
+		h.redo()
+		h._scroll_top()))
 	h.body.add_child(h.section("Your own hand, once in each raid"))
 	h.body.add_child(h.flow(Battle.ACTS.keys().map(func(k: String) -> Button: return h.chip(Battle.ACTS[k][0], b.act == k, func() -> void: b.act = k))))
 	h.body.add_child(h.lab(Battle.ACTS[b.act][1], 16, Look.MUTED))
-	h.body.add_child(h.section("Where they stand"))
-	for d: Dictionary in g.disciples: _place(d)
+	h.body.add_child(h.section("Teams"))
+	h.body.add_child(h._card(h.lab("Each formation holds only so many people. The others make teams of their own beside it." if b.teams.is_empty() else "%d teams of yours, %d people in them" % [b.teams.size(), b.teams.reduce(func(v: int, t: Dictionary) -> int: return v + t.who.size(), 0)], 16, Look.MUTED), h.teams.show))
+	if g.goal >= Wardens.GOAL[0]: h.body.add_child(h.btn("Guardian beasts 护山灵兽", h.grand.beasts))
 	if b.report: h.body.add_child(h.btn("The last battle, day %d" % b.report.day, report))
+
+## What we know, the best answer to what the scouts saw first, and the manuals.
+func _forms() -> void:
+	h.hint("battle", "In a formation everyone has a place of their own, and is linked to those beside them. A point beats wings, wings beat a shell, a shell beats a point. A wheel beats nobody, and nothing beats it.")
+	h.body.add_child(h.chip("Let them choose from what the scouts say", b.choose == "", func() -> void: b.choose = ""))
+	var said: String = b.foe.get("said", "") if g.raid_warned else ""
+	var order := {}
+	for k: String in b.known: order[k] = Forms.LIST[k].tier + (100 if k == b.choose else 0) + (20 if said and Battle.beats(k, said) else 0) - (40 if Battle.problem(g, k) else 0)
+	var mine: Array = b.known.keys()
+	mine.sort_custom(func(x: String, y: String) -> bool: return order[x] > order[y])
+	for one: Control in h.few("forms", mine, _form, 5, Callable(), "%d more we know"): h.body.add_child(one)
+	_books()
+
+## Those with a place of their own come first, then the strongest.
+func _places() -> void:
+	h.body.add_child(h.lab("Tap a place to change it. Whoever has none fights where they are needed.", 16, Look.MUTED))
+	var might := {}
+	for d: Dictionary in g.disciples: might[d.id] = Person.might(d) + (100000 if Battle.station(g, d) != "" else 0)
+	var line: Array = g.disciples.duplicate()
+	line.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return might[x.id] > might[y.id])
+	for one: Control in h.few("places", line, _place, 10): h.body.add_child(one)
 
 func _coming() -> void:
 	var foe: Dictionary = b.foe
@@ -67,9 +94,9 @@ static func people(k: String) -> String:
 	var f: Dictionary = Forms.LIST[k]
 	return "%d people" % f.need if f.need == f.squad else "%d to %d people" % [f.need, f.squad]
 
-func _form(k: String) -> void:
+func _form(k: String) -> Control:
 	var f: Dictionary = Forms.LIST[k]
-	var said: String = b.foe.get("said", "")
+	var said: String = b.foe.get("said", "") if g.raid_warned else ""
 	var why := Battle.problem(g, k)
 	var words := [_title(k), _kind(k), h.lab(f.text, 16)]
 	if why: words.append(h.lab(why, 16, Look.tone("bad")))
@@ -77,7 +104,7 @@ func _form(k: String) -> void:
 	elif Battle.beats(said, k): words.append(h.lab("What the scouts saw beats this", 16, Look.tone("bad")))
 	words.append(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
 	if b.choose == k: words.append(h.lab("The first team stands in this one", 16, Look.GOLD, true))
-	h.body.add_child(h._card(h.row([h.col(words, 0), FormSketch.make(k, Look.TIER[f.tier])], 10), func() -> void: b.choose = k))
+	return h._card(h.row([h.col(words, 0), FormSketch.make(k, Look.TIER[f.tier])], 10), func() -> void: b.choose = k)
 
 ## The manuals we hold and do not understand yet, and where to look for more.
 func _books() -> void:
@@ -104,7 +131,7 @@ func _books() -> void:
 	var more: int = b.pool.filter(func(k: String) -> bool: return not Forms.holds(g, k)).size()
 	if more: h.body.add_child(h.lab("There are %d more in this world that we have never seen." % more, 16, Look.MUTED))
 
-func _place(d: Dictionary) -> void:
+func _place(d: Dictionary) -> Control:
 	var at := Battle.station(g, d)
 	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k == at or (k != "eye" or not Flags.figures(g).is_empty()) and (k != "heart" or g.aegis.laid))
 	var note: String = WHERE[at]
@@ -113,7 +140,7 @@ func _place(d: Dictionary) -> void:
 		b.stations[d.id] = keys[(keys.find(at) + 1) % keys.size()])
 	turn.custom_minimum_size.x = 112
 	turn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	h.body.add_child(h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), turn], 10))
+	return h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), turn], 10)
 
 # --- during ---
 

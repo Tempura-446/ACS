@@ -1021,8 +1021,36 @@ func hint(key: String, text: String) -> void:
 	if not g.hints.has(key): g.hints[key] = g.time
 	if _help or g.time - g.hints[key] < 2 * Data.DAY: body.add_child(lab(text, 16, Look.MUTED))
 
+## Long lists show their first few, and the rest when asked. `make` turns an entry into something to look at, `again` draws the page anew.
+var _few := {}
+
+func few(key: String, all: Array, make: Callable, n := 8, again := Callable(), more := "Show more: %d") -> Array:
+	var most: int = n + _few.get(key, 0)
+	var out: Array = all.slice(0, most).map(make)
+	if all.size() > most: out.append(btn(more % (all.size() - most), func() -> void:
+		_few[key] = _few.get(key, 0) + 24
+		main.sfx.play("tap")
+		if again.is_valid(): again.call()
+		else: redo()))
+	return out
+
+## Draws the open page anew, where it stands.
+func redo() -> void: _rebuild(_sheet_sig.call())
+
+## Everybody who could be sent, the best first. Those who cannot go stand at the end, with the reason.
+## `no` says why somebody cannot, `n` how good they are at it.
+func choose_from(key: String, picked: Array, no: Callable, n: Callable, tap: Callable, again := Callable()) -> Control:
+	var line: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d, no.call(d), n.call(d)])
+	line.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2] if (a[1] == "") == (b[1] == "") else a[1] == "")
+	return flow(few(key, line, func(x: Array) -> Control:
+		var d: Dictionary = x[0]
+		var c := chip(Lives.short(d) + (" %d" % x[2] if x[1] == "" else ", " + x[1].to_lower()), picked.has(d.id), func() -> void: tap.call(d))
+		c.disabled = x[1] != ""
+		return c, 12, again))
+
 func close_sheet() -> void:
 	sheet.hide()
+	_few.clear()
 	_sheet_kind = ""
 	_history.clear()
 	_current_opener = Callable()
@@ -1090,12 +1118,15 @@ func show_build() -> void:
 			quick.append(btn("Everything for the land", func() -> void: _to_grounds()))
 			for qb: Button in quick: qb.add_theme_font_size_override("font_size", 15)
 			body.add_child(flow(quick))
+		# What already stands here needs no introduction. A held finger still tells all about it.
+		var have := {}
+		for r: Dictionary in g.rooms: have[r.type] = have.get(r.type, 0) + 1
 		for type: String in Data.ROOMS:
 			if not UiKit.room_matches_category(type, _build_cat): continue
 			var def: Dictionary = Data.ROOMS[type]
 			if not Goals.unlocked(g, type): continue
 			var el: String = def.el
-			var b := _card(col([row([lab(def.name, 19, Look.TEXT, true), lab(Data.EL_NAME[el] if el else "Any element", 16, Look.EL.get(el, Look.MUTED), true, false)]), lab(def.desc, 16, Look.MUTED), cost_row(Sim.room_cost(type, "timber"))], 2), func() -> void: start_place(type))
+			var b := _card(col([row([lab(def.name, 19, Look.TEXT, true), lab(Data.EL_NAME[el] if el else "Any element", 16, Look.EL.get(el, Look.MUTED), true, false)]), lab(def.desc, 16, Look.MUTED), cost_row(Sim.room_cost(type, "timber"))], 2) if not have.has(type) else row([col([lab(def.name, 19, Look.TEXT, true), lab("We have %d" % have[type], 16, Look.MUTED)], 0), cost_row(Sim.room_cost(type, "timber"))], 10), func() -> void: start_place(type))
 			body.add_child(b)
 		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t) and UiKit.room_matches_category(t, _build_cat))
 		if locked:
@@ -1155,7 +1186,7 @@ func show_people() -> void:
 		cast.strip()
 		var asks := {}
 		for a: Dictionary in Steward.left(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
-		if g.disciples.size() > 1:
+		if g.disciples.size() > 5:
 			var call: String = g.standing.call.get("kind", "")
 			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))
 			body.add_child(flow([chip("As they were", call == "", func() -> void:
@@ -1164,7 +1195,9 @@ func show_people() -> void:
 				Steward.call_all(g, k)
 				toast(Steward.CALLS[k][1], "info")
 				main.save()))))
-		body.add_child(flow([btn("The way of the sect 道统", oath.show), btn("Teachers and pupils 师承", lines.show), btn("Families 家族", clans.show)]))
+		var ways := []
+		for x: Array in [["oath", "The way of the sect 道统", oath.show], ["lines", "Teachers and pupils 师承", lines.show], ["clans", "Families 家族", clans.show]]: if Index.known(g, x[0]): ways.append(btn(x[1], x[2]))
+		if ways: body.add_child(flow(ways))
 		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
@@ -1811,13 +1844,10 @@ func _news(into: VBoxContainer) -> void:
 		if no: into.add_child(lab(no + ".", 16, Look.tone("bad")))
 		elif not g.fair.ours:
 			into.add_child(lab("Choose up to three. The competition there tests %s. They leave when it opens." % Fairs.METRIC[f.test], 16))
-			var go := []
-			for d: Dictionary in g.disciples:
-				go.append(chip("%s %d" % [Lives.short(d), Fairs.skill(d, f.test)], g.fair.party.has(d.id), func() -> void:
-					if g.fair.party.has(d.id): g.fair.party.erase(d.id)
-					elif g.fair.party.size() < Region.PARTY: g.fair.party.append(d.id)
-					_site_panel()))
-			into.add_child(flow(go))
+			into.add_child(choose_from("fair", g.fair.party, func(_d: Dictionary) -> String: return "", func(d: Dictionary) -> int: return int(Fairs.skill(d, f.test)), func(d: Dictionary) -> void:
+				if g.fair.party.has(d.id): g.fair.party.erase(d.id)
+				elif g.fair.party.size() < Region.PARTY: g.fair.party.append(d.id)
+				_site_panel(), _site_panel))
 		if not g.fair.ours:
 			var why := Fairs.host_problem(g)
 			var b := btn("Hold it here, %s" % Sim.cost_text(Fairs.HOST) if not why else "To hold it here: %s" % (why[0].to_lower() + why.substr(1)), func() -> void:
@@ -1829,12 +1859,9 @@ func _news(into: VBoxContainer) -> void:
 	if Cup.open(g) and g.cup.next:
 		into.add_child(section("Contest of Five Peaks, in %d days" % Cup.days_left(g)))
 		into.add_child(lab("Every twenty days each sect sends one champion. Three bouts to the title.%s" % (" We have won it %s." % ("once" if g.cup.titles == 1 else "%d times" % g.cup.titles) if g.cup.titles else ""), 16, Look.MUTED))
-		var chips := []
-		for d: Dictionary in g.disciples:
-			chips.append(chip("%s %d" % [Lives.short(d), Person.might(d)], g.cup.who == d.id, func() -> void:
-				g.cup.who = -1 if g.cup.who == d.id else d.id
-				_site_panel()))
-		into.add_child(flow(chips))
+		into.add_child(choose_from("cup", [g.cup.who], func(_d: Dictionary) -> String: return "", Person.might, func(d: Dictionary) -> void:
+			g.cup.who = -1 if g.cup.who == d.id else d.id
+			_site_panel(), _site_panel))
 	var ours := Region.held(g)
 	if ours:
 		into.add_child(section("Our land"))
@@ -1911,7 +1938,8 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(0, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		var line := lab("%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
+		if not Zh.on: line.text = line.text.replace(", 1 hours", ", 1 hour")
 		into.add_child(row([line, btn("Recall", func() -> void:
 			Region.recall(g, t.id)
 			_site_panel())]) if t.stage == "out" and not t.own else line)
@@ -1953,16 +1981,7 @@ func _site_panel() -> void:
 	if aims.size() > 1: into.add_child(flow(aims.map(func(a: String) -> Button: return chip(AIMS[a], _aim == a, func() -> void:
 		_aim = a
 		_site_panel()))))
-	var chips := []
-	for d: Dictionary in g.disciples:
-		var no := Region.can_go(d)
-		var c := chip(d.name.get_slice(" ", 1) + (" %d" % Person.might(d) if not no else ", " + no.to_lower()), _party.has(d.id), func() -> void:
-			if _party.has(d.id): _party.erase(d.id)
-			elif _party.size() < Region.PARTY: _party.append(d.id)
-			_site_panel())
-		c.disabled = no != ""
-		chips.append(c)
-	into.add_child(flow(chips))
+	into.add_child(choose_party())
 	var party := _party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	_travel(into, s, party)
 	if s.known and _aim != "trade":
@@ -1992,6 +2011,12 @@ func _site_panel() -> void:
 	# Some of these say a lot: why not, and what it would cost.
 	_wrap(into)
 	_pass_drag(into)
+
+func choose_party() -> Control:
+	return choose_from("party", _party, Region.can_go, Person.might, func(d: Dictionary) -> void:
+		if _party.has(d.id): _party.erase(d.id)
+		elif _party.size() < Region.PARTY: _party.append(d.id)
+		_site_panel(), _site_panel)
 
 func _sect_panel(into: VBoxContainer, id: String) -> void:
 	var st: Dictionary = g.sects[id]

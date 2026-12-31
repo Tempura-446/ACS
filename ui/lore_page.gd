@@ -44,7 +44,7 @@ func _ours() -> void:
 	var all: Array = g.shelf.map(func(id: int) -> Dictionary: return g.arts[id]).filter(func(a: Dictionary) -> bool: return a.type == _kind)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	if all.is_empty(): h.body.add_child(h.lab("An empty shelf. Ruins, shrines, cave walls, markets and other sects all have books, and people here may write their own.", 17, Look.MUTED))
-	for a: Dictionary in all: h.body.add_child(h.person.art_card(a, _known(a), func() -> void: about(a)))
+	for one: Control in h.few("shelf" + _kind, all, func(a: Dictionary) -> Control: return h.person.art_card(a, _known(a), func() -> void: about(a)), 8, Callable(), "%d more on the shelf"): h.body.add_child(one)
 	for d: Dictionary in g.disciples: if d.muse: h.body.add_child(h.lab("%s is writing something new, %d%% done." % [d.name, d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
 	h.hint("prodigy", "Prodigies from Qi Refining, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.")
 

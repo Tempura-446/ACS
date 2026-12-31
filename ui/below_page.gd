@@ -32,6 +32,7 @@ func _body() -> void:
 		return
 	if not Below.stands(g):
 		h.body.add_child(h.lab("Nobody lives at the foot of the mountain. When people like us well enough, one of them will come and ask.", 17, Look.MUTED))
+		h.body.add_child(h.btn("What people say about us", func() -> void: h.me.show(), true))
 		return
 	h.body.add_child(h.tabs(TABS, _tab, func(t: String) -> void:
 		_tab = t

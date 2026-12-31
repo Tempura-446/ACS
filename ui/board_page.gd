@@ -154,13 +154,17 @@ func _compose_body() -> void:
 		pin.disabled = poor
 		body.add_child(pin)
 		body.add_child(h.lab("Whoever likes the work and the pay will take it. Or ask one of them now:", 16, Look.MUTED))
-	for d: Dictionary in g.disciples:
-		if who >= 0 and d.id != who: continue
-		var no := Board.problem(g, d, m)
+	var them: Array = g.disciples.filter(func(d: Dictionary) -> bool: return who < 0 or d.id == who).map(func(d: Dictionary) -> Array:
+		var not_now := Board.problem(g, d, m)
+		return [d, not_now, -1 if not_now else Board.odds(g, d, m, true)])
+	them.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2])
+	for one: Control in h.few("ask", them, func(x: Array) -> Control:
+		var d: Dictionary = x[0]
+		var no: String = x[1]
 		var c := h._card(h.row([Portrait.make(d, 44), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab(no if no else Brain.describe(d, g), 16, Look.MUTED)], 0),
-			h.lab("" if no else "%d%% yes" % Board.odds(g, d, m, true), 17, Look.GOLD, true, false)], 10), func() -> void: if not no: ask_dialog(d))
+			h.lab("" if no else "%d%% yes" % x[2], 17, Look.GOLD, true, false)], 10), func() -> void: if not no: ask_dialog(d))
 		if no: c.modulate.a = 0.55
-		body.add_child(c)
+		return c): body.add_child(one)
 
 # --- to their face ---
 
