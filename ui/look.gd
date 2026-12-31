@@ -27,7 +27,7 @@ static func item(it: Dictionary) -> Color:
 	return TIER[it.tier]
 
 static func tone(t: String) -> Color:
-	return {"good": Color("8fd6a8"), "bad": Color("f08a70")}.get(t, MUTED)
+	return {"good": Color("8fd6a8"), "small": Color("8fd6a8"), "bad": Color("f08a70")}.get(t, MUTED)
 
 static func signed_color(v: float) -> Color:
 	return Color("8fd6a8") if v >= 0 else Color("f08a70")

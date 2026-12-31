@@ -164,7 +164,7 @@ static func _advance(g: Dictionary, d: Dictionary) -> void:
 	g.fx.append({"kind": "rise", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "big": d.stage in [4, 7]})
 	if d.stage in [4, 7, 8]: Might.stir(d, "break")
 	Person.feel(g, d, "A step along the Way", 8, 3)
-	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good", d.id)
+	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good" if d.stage >= 4 or d.stage == 1 or Myself.is_me(d) else "small", d.id)
 	Person.check_ambition(g, d)
 
 static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:

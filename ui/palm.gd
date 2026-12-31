@@ -21,6 +21,8 @@ var stroke := PackedVector2Array()  ## what the finger draws on the land, as see
 var picked := {}  ## what that stroke has touched: {nodes, fields}
 var notes := {}  ## number to [tone, seconds]: something has happened to them
 var known := false  ## the hand has been used before, so nobody needs to be shown
+var drawn := false  ## and has pointed at the land before
+var _seat := {}  ## the tree the finger is drawn round, while that is being shown
 var _age := 0.0
 var _tried := false
 var _all := false  ## every house has been asked once
@@ -35,6 +37,7 @@ func setup(m: Node) -> void:
 	m.valley.add_child(front)
 	m.valley.palm = self
 	known = m.config.get_value("play", "hand", false)
+	drawn = m.config.get_value("play", "land", false)
 
 func holds(id: int) -> bool: return not d.is_empty() and d.id == id
 
@@ -72,7 +75,7 @@ func tick(dt: float, touch: Dictionary, moved: float, since: int) -> void:
 		else: _carry(dt, touch.values()[0])
 	elif touch.size() == 1 and not _tried and moved < 12 and Time.get_ticks_msec() - since >= WAIT and able():
 		_tried = true
-		var who := person_at(main.canvas_at(touch.values()[0]), 36.0)
+		var who := person_at(main.canvas_at(touch.values()[0]), main.reach(36.0))
 		if who: lift(who)
 		else: _begin(main.canvas_at(touch.values()[0]))
 	elif picked:
@@ -178,7 +181,7 @@ func _begin(c: Vector2) -> void:
 	if f:
 		picked = {"res": "rice", "nodes": {}, "fields": {f.id: f}, "off": false}
 	else:
-		var n := _near(c)
+		var n := _near(c, "", main.reach(34.0))
 		if n.is_empty(): return
 		picked = {"res": Data.NODES[n.kind].res, "nodes": {n.id: n}, "fields": {}, "off": Hand.marks(g).has(n.id)}
 	stroke = PackedVector2Array([c])
@@ -193,11 +196,11 @@ func _field(tile: Vector2i) -> Dictionary:
 	return {}
 
 ## The tree or stone whose trunk or crown is under a point of the picture.
-func _near(c: Vector2, res := "") -> Dictionary:
+func _near(c: Vector2, res := "", far := 34.0) -> Dictionary:
 	var best := {}
-	var far := 34.0
+	var wide := 2 if far < 40 else 4
 	var tile := Vector2i(Art.ground_at(c + Vector2(0, 12)).floor())
-	for dy in range(-2, 3): for dx in range(-2, 3):
+	for dy in range(-wide, wide + 1): for dx in range(-wide, wide + 1):
 		var n: Dictionary = main.valley.node_at(tile + Vector2i(dx, dy))
 		if n.is_empty() or not Hand.may_mark(main.g, n) or res and Data.NODES[n.kind].res != res: continue
 		var l := Art.iso(Vector2(n.x + 0.5, n.y + 0.5)).distance_to(c + Vector2(0, 14))
@@ -223,7 +226,7 @@ func _touch_on(c: Vector2) -> void:
 		var f := _field(Vector2i(Art.ground_at(c).floor()))
 		if f: picked.fields[f.id] = f
 	else:
-		var n := _near(c, picked.res)
+		var n := _near(c, picked.res, maxf(34.0, 14.0 / main.cam.zoom.x))
 		if n: picked.nodes[n.id] = n
 	if picked.nodes.size() + picked.fields.size() > had:
 		main.sfx.play("tap", 1.3 + minf(0.6, had * 0.04), -17)
@@ -256,6 +259,10 @@ func _finish() -> void:
 		Hand.unmark(g, nodes)
 		main.sfx.play("tap", 0.8, -11)
 		return
+	if not drawn:
+		drawn = true
+		main.config.set_value("play", "land", true)
+		main.save_settings()
 	for id: int in Hand.point(g, nodes, fields, []): react[id] = [true, 0.0]
 	main.sfx.play("good", 1.3, -12)
 	Input.vibrate_handheld(14)
@@ -270,7 +277,7 @@ func tap_heap(c: Vector2) -> bool:
 	var g: Dictionary = main.g
 	if not g.has("goods") or not able(): return false
 	for h: Dictionary in g.goods.heaps:
-		if (Art.iso(Vector2(h.x + 0.5, h.y + 0.5)) - Vector2(0, 8)).distance_to(c) > 22: continue
+		if (Art.iso(Vector2(h.x + 0.5, h.y + 0.5)) - Vector2(0, 8)).distance_to(c) > main.reach(22): continue
 		for id: int in Hand.point(g, [], [], [h.id]): react[id] = [true, 0.0]
 		main.sfx.play("good", 1.3, -12)
 		return true
@@ -452,7 +459,10 @@ func _note(c: Vector2, tone: String, t: float) -> void:
 
 ## Until the hand has been used once, a finger shows how, over whoever stands nearest to the middle of the picture.
 func _show_how() -> void:
-	if known or not able() or not main._touch.is_empty() or main.hud.sheet.visible: return
+	if not able() or not main._touch.is_empty() or main.hud.sheet.visible: return
+	if known:
+		if not drawn and main.g.goal >= 2: _show_ring()
+		return
 	var mid: Vector2 = main.canvas_at(main.get_viewport().get_visible_rect().size * 0.5)
 	var o := person_at(mid, 260.0)
 	if o.is_empty() or Hand.problem(main.g, o): return
@@ -461,7 +471,32 @@ func _show_how() -> void:
 	var up := smoothstep(0.35, 0.8, t) * 26.0
 	var a := 1.0 - smoothstep(0.85, 1.0, t)
 	front.draw_arc(c, 24.0 + 5.0 * sin(t * TAU), -PI / 2, -PI / 2 + TAU * minf(1.0, t / 0.35), 32, Color(Look.GOLD, a), 3, true)
-	var tip := c + Vector2(10, 14 - up)
+	_finger(c + Vector2(10, 14 - up), a)
+
+## Later the finger rests on a tree and goes round it once, until the player has done the same.
+func _show_ring() -> void:
+	var mid: Vector2 = main.canvas_at(main.get_viewport().get_visible_rect().size * 0.5)
+	if _seat.is_empty() or not Hand.may_mark(main.g, _seat) or Art.iso(Vector2(_seat.x + 0.5, _seat.y + 0.5)).distance_to(mid) > 320.0:
+		_seat = {}
+		if Engine.get_frames_drawn() % 30: return
+		var far := 260.0
+		for n: Dictionary in main.g.nodes:
+			var l := Art.iso(Vector2(n.x + 0.5, n.y + 0.5)).distance_to(mid)
+			if l < far and Data.NODES[n.kind].res == "wood" and Hand.may_mark(main.g, n):
+				far = l
+				_seat = n
+		if _seat.is_empty(): return
+	var c := Art.iso(Vector2(_seat.x + 0.5, _seat.y + 0.5)) - Vector2(0, 14)
+	var t := fmod(Time.get_ticks_msec() / 1000.0, 3.4) / 3.4
+	var a := 1.0 - smoothstep(0.88, 1.0, t)
+	var on := smoothstep(0.2, 0.8, t)
+	var line := PackedVector2Array()
+	for i in int(on * 40) + 1: line.append(c + Vector2.from_angle(PI / 2 + i * TAU / 40) * Vector2(44, 34))
+	if line.size() > 1: front.draw_polyline(line, Color(Look.GOLD, a), 4, true)
+	else: front.draw_arc(line[0], 14, -PI / 2, -PI / 2 + TAU * t / 0.2, 24, Color(Look.GOLD, a), 3, true)
+	_finger(line[-1], a)
+
+func _finger(tip: Vector2, a: float) -> void:
 	for s in 2:
 		var c2 := Color(Look.INK if s == 0 else Color("fff0d8"), a)
 		var g2 := 1.6 if s == 0 else 0.0

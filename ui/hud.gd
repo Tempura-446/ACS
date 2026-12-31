@@ -8,10 +8,13 @@ var main: Node
 var g: Dictionary
 var wide := false
 var modal: Control
+const CALM := 8.0
+var matters := Matters.new(self)
+var _calm := 0.0  ## seconds until good news about somebody is put into words again
 var _hold := 0.0  ## seconds in which no dialog opens, so that what just happened can be seen
 var root := Control.new()
 var top := VBoxContainer.new()
-var alerts := VBoxContainer.new()
+var alerts := HBoxContainer.new()
 var nav := PanelContainer.new()
 var sheet := PanelContainer.new()
 var place := PanelContainer.new()
@@ -420,6 +423,7 @@ func enter_game() -> void:
 	_build_nav()
 	_build_map_bar()
 	_alert_sig = ""
+	matters.forget()
 	_layout()
 
 func _build_top() -> void:
@@ -674,6 +678,7 @@ func _process(dt: float) -> void:
 	if g.is_empty() or not main.playing: return
 	_tick -= dt
 	_hold = maxf(0, _hold - dt)
+	_calm = maxf(0, _calm - dt)
 	if _tick > 0: return
 	_tick = 0.15
 	if g.has("done_vigil"): _broke()
@@ -734,15 +739,7 @@ func _refresh_alerts() -> void:
 	for c in alerts.get_children():
 		alerts.remove_child(c)
 		c.queue_free()
-	alerts.add_theme_constant_override("separation", 6)
-	if list.size() > 3: list = list.slice(0, 2) + [["%d more on your desk" % (list.size() - 2), -7]]
-	for a: Array in list:
-		var b := btn(a[0], func() -> void: follow(a[0], a[1]))
-		b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		b.custom_minimum_size.y = 44
-		b.add_theme_font_size_override("font_size", 17)
-		b.add_theme_stylebox_override("normal", Look.box(Color(Look.LACQUER, 0.95), 6, 10, Look.GOLD, 1))
-		alerts.add_child(b)
+	matters.fill(alerts, list)
 	alerts.reset_size()
 	_layout()
 
@@ -809,9 +806,12 @@ func follow(text: String, to: int) -> void:
 func news(line: Dictionary) -> void:
 	var d := Person.find(g, line.who) if line.who >= 0 else {}
 	if d.is_empty():
-		toast(line.text, line.tone)
+		if line.tone != "small": toast(line.text, line.tone)
 		return
 	main.palm.notes[d.id] = [line.tone, 0.0]
+	# Small joys are only a star over their head, and so is good news that comes close behind other good news. The chronicle has it all.
+	if line.tone == "small" or line.tone == "good" and _calm > 0: return
+	if line.tone == "good": _calm = CALM
 	var said := lab(line.text, 15, Look.tone(line.tone))
 	said.max_lines_visible = 1
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -826,6 +826,16 @@ func news(line: Dictionary) -> void:
 		said.max_lines_visible = -1
 		if Person.find(g, d.id) and not sheet.visible: main.focus_on(d.pos, true))
 	_show_toast(b)
+
+## One line beside a small picture, for a while.
+func say_beside(pic: Control, text: String) -> void:
+	var said := lab(text, 16, Look.GOLD)
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.86), 6, 4))
+	p.add_child(row([pic, said], 8))
+	_ignore(p)
+	_show_toast(p)
 
 func toast(text: String, tone := "info") -> void:
 	var p := PanelContainer.new()

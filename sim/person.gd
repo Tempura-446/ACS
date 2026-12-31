@@ -245,7 +245,7 @@ static func check_ambition(g: Dictionary, d: Dictionary) -> void:
 	if ok:
 		d.ambition_done = true
 		d.insight = minf(100, d.insight + 20)
-		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "good", d.id)
+		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "small", d.id)
 
 ## How naturally two people get on, 0 to 1. Fixed for each pair.
 static func click(a: Dictionary, b: Dictionary) -> float:
@@ -278,7 +278,7 @@ static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void
 	b.bonds[a.id] = now
 	if old < 40 and now >= 40:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "friend", "%s became a true friend" % x[1].name.get_slice(" ", 1), 8, x[1].id)
-		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good", a.id)
+		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good" if a.get("mine", false) or b.get("mine", false) or Myself.is_me(a) or Myself.is_me(b) else "small", a.id)
 	elif old > -30 and now <= -30:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "rival", "%s crossed me once too often" % x[1].name.get_slice(" ", 1), -8, x[1].id)
 		Sim.say(g, "%s and %s have become rivals." % [a.name, b.name], "bad", a.id)

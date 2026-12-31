@@ -157,7 +157,7 @@ static func take(g: Dictionary, o: int, d: Dictionary) -> void:
 		Mind.remember(g, t, "taught", "%s is my student now" % Lives.short(d), 7, d.id)
 		Person.change_bond(g, d, t, 10)
 		_inherit(g, t, d)
-	Sim.say(g, "%s has taken %s as a student." % [name_of(g, o), d.name], "good", d.id)
+	Sim.say(g, "%s has taken %s as a student." % [name_of(g, o), d.name], "small", d.id)
 	if d.gen == 2 and pupils(g, o).size() == 1: Sim.say(g, "A line begins with them: the %s." % line_name(line(g, d.line)), "good", d.id)
 	if d.gen == 3 and g.lineage.lines[d.line].get("deep", 0) < 3:
 		g.lineage.lines[d.line].deep = 3

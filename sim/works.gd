@@ -131,9 +131,9 @@ static func stop(g: Dictionary, id: int) -> void:
 static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up") or r.has("remake")
 
 ## How loudly it calls for builders. A specialty room that has waited for days calls louder, so that it is not forgotten behind the next
-## new roof. Ordinary building does not: it keeps the pace it always had.
+## new roof. So does a new roof that has stood open for half a day: with few hands at home it would wait behind every chat.
 static func call_for(g: Dictionary, r: Dictionary) -> float:
-	if not r.done: return 1.6
+	if not r.done: return 1.6 * (1.0 + clampf(((g.time - r.get("since", g.time)) / float(Data.DAY) - 0.4) * 0.8, 0.0, 0.8))
 	return 1.1 if r.has("up") else 1.6 * (1.0 + clampf((g.time - r.remake.since) / Data.DAY * 0.25, 0.0, 1.0))
 
 ## One step of a builder's work. True when nothing is left to do here.

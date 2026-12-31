@@ -513,6 +513,9 @@ func _ghost_to(w: Vector2) -> void:
 		valley.ghost.y = by_way.y
 	hud.ghost_moved()
 
+## How near a finger has to come, in the picture. From far off everything is small, and a finger is as wide as ever.
+func reach(near: float) -> float: return maxf(near, 26.0 / cam.zoom.x)
+
 func _tap(screen: Vector2) -> void:
 	var w := world_at(screen)
 	var c := canvas_at(screen)
@@ -528,7 +531,7 @@ func _tap(screen: Vector2) -> void:
 	if Roam.walking(g):
 		_stroll(w, c)
 		return
-	var best := 34.0
+	var best := reach(34.0) if not World.room_at(g, Vector2i(Art.ground_at(c).floor())) else 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
 		if not valley.figs.has("d%d" % d.id): continue  # came through the gate since the last picture
@@ -553,7 +556,7 @@ func _tap(screen: Vector2) -> void:
 			return
 	if palm.tap_heap(c): return
 	for p: Dictionary in g.cell:
-		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
+		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < reach(30):
 			sfx.play("tap")
 			hud.cell.show(p.id)
 			return

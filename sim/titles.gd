@@ -55,7 +55,7 @@ static func daily(g: Dictionary) -> void:
 			d.titles.append(k)
 			if not d.get("title_kept", false): d.title = k
 			Person.feel(g, d, "They have a name for me now", 8, 3)
-			Sim.say(g, "People have begun to call %s \"%s\" %s." % [d.name, LIST[k].name, LIST[k].han], "good", d.id)
+			Sim.say(g, "People have begun to call %s \"%s\" %s." % [d.name, LIST[k].name, LIST[k].han], "small", d.id)
 			break
 
 static func wear(d: Dictionary, k: String) -> void:
