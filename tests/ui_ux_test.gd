@@ -1005,3 +1005,32 @@ func test_the_goal_shows_the_way() -> void:
 	ok(on.size() >= 1, "and an arrow to where it goes on")
 	for b: Button in on: ok(b.custom_minimum_size.x >= 44 and b.custom_minimum_size.y >= 44, "wide enough for a thumb")
 	main.free()
+
+## In the great hall one points at faces and pictures.
+func test_the_great_hall_is_pictures() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	var c := World.center(g)
+	g.rooms.append({"id": 9998, "type": "great", "mat": "timber", "x": c.x, "y": c.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
+	for i in 30: g.disciples.append(Person.create(g, Vector2(c)))
+	Person.change_bond(g, g.disciples[0], g.disciples[1], -60)
+	g.time = 10 * Data.HOUR + Data.DAY * 9
+	var page: CourtPage = main.hud.court if "court" in main.hud else CourtPage.new()
+	page.h = main.hud
+	page.show()
+	for k: String in Court.KINDS:
+		ok(Tile.picture(CourtPage.PIC[k]) != null, "a picture for %s" % k)
+		page.kind = k
+		main.hud.redo()
+		ok(main.hud.body.find_children("*", "Button", true, false).size() < 24, "%s: no wall of buttons" % k)
+	for k: String in Court.RULES: ok(Tile.picture(CourtPage.PIC[k]) != null, "a picture for %s" % k)
+	page.kind = "praise"
+	main.hud.redo()
+	ok(main.hud.body.find_children("*", "Portrait", true, false).size() >= 8 or main.hud.body.get_child_count() > 3, "faces to praise")
+	page.who = g.disciples[3].id
+	ok(Court.begin(g, "praise", page.who), "and one is called")
+	main.hud.redo()
+	main.free()

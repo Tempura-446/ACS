@@ -99,9 +99,15 @@ static func present(g: Dictionary) -> Array:
 	var area := World.room_rect(r).grow(1)
 	return g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "court" and area.has_point(Vector2i(d.pos.round())))
 
-## Is somebody still walking here, and not unreasonably late?
+## Does the audience still wait? For those it is about, and until two in three are here, but not unreasonably long. In a wide valley the
+## last one may have hours to walk, and nobody keeps sixty people standing for that.
 static func _awaited(g: Dictionary) -> bool:
-	return g.time < g.court.on.until + LATE * Data.HOUR and g.disciples.any(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "court" and not d.task.path.is_empty())
+	var on: Dictionary = g.court.on
+	if g.time >= on.until + LATE * Data.HOUR: return false
+	var coming: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "court" and not d.task.path.is_empty())
+	if coming.is_empty(): return false
+	if coming.any(func(d: Dictionary) -> bool: return d.id == on.a or d.id == on.b): return true
+	return coming.size() * 2 > present(g).filter(func(d: Dictionary) -> bool: return d.task.path.is_empty()).size()
 
 static func _close(g: Dictionary) -> void:
 	var on: Dictionary = g.court.on
