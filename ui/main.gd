@@ -111,6 +111,8 @@ func _fit() -> void:
 	hud.set_wide.call_deferred(wide)
 
 func _open(game: Dictionary) -> void:
+	SaveGame.drop()
+	_save_in = 20
 	_dome = -1
 	if game.is_empty(): return
 	g = game
@@ -165,12 +167,35 @@ func resume() -> void:
 	speed = 1
 	hud.enter_game()
 
+## Saves at once.
+func save_now() -> void:
+	SaveGame.drop()
+	_save_in = 20
+	if playing: _saved(SaveGame.store(g))
+
+## Saves. A large sect is packed over the next few pictures, so that no tap makes the game stand still.
 func save() -> void:
-	if not playing: return
-	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
+	if not Crowd.many(g): save_now()
+	elif playing:
+		SaveGame.drop()
+		_save_in = 0.0
+
+func _saved(fine: bool, raw := PackedByteArray()) -> void:
+	if not fine: hud.toast("Could not save. Is the phone's storage full?", "bad")
 	elif int(g.time / Data.DAY) != _kept and not g.lost:
-		if _kept >= 0: SaveGame.keep_day(g)
+		if _kept >= 0: SaveGame.keep_day(g, SaveGame.at(), raw)
 		_kept = int(g.time / Data.DAY)
+
+## A little of the save. The world waits meanwhile, and whatever the master touches makes it begin again.
+func _pack() -> void:
+	if Sim.halfway(): Sim.part(g, Time.get_ticks_usec() + 5000)
+	else:
+		if not SaveGame.packing(): SaveGame.begin(g)
+		var raw := SaveGame.more(Time.get_ticks_usec() + 5000)
+		if raw.is_empty(): return
+		_save_in = 20
+		_saved(SaveGame._put(raw, SaveGame.at()), raw)
+		hud.codex.look(g)
 
 ## Goes back to an earlier save. The one we leave is kept beside it, as the save before.
 func back_to(old: Dictionary) -> void:
@@ -265,24 +290,26 @@ func _process(dt: float) -> void:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
 	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty() and not hud.moment.on
-	if running:
-		_debt = minf(_debt + dt * steps(), 12)
+	if playing: _save_in -= dt
+	var packing := playing and _save_in <= 0 and Crowd.many(g)
+	if running: _debt = minf(_debt + dt * steps(), 12)
+	if packing: _pack()
+	elif running:
 		# Steps that take long are spread over the coming pictures instead of holding one up.
-		var from := Time.get_ticks_usec()
-		while _debt >= 1 and (Time.get_ticks_usec() - from < 9000):
+		# As long as we are not behind, they take no more than a third of a picture's time.
+		var until := Time.get_ticks_usec() + int(clampf(3000 + 2000 * _debt, 5000, 9000))
+		while _debt >= 1 and Time.get_ticks_usec() < until:
+			if not Sim.part(g, until): break
 			_debt -= 1
-			Sim.step(g)
 			if waiting and int(g.time) % 10 == 0 and _news():
 				waiting = false
 				speed = 1
 				_debt = 0
 				hud.toast("Something needs you", "good")
 	if playing:
-		_save_in -= dt
 		Guard.beat(g)
-		if _save_in <= 0:
-			_save_in = 20
-			save()
+		if _save_in <= 0 and not Crowd.many(g):
+			save_now()
 			hud.codex.look(g)
 	_weigh(dt)
 	if running: _watch(dt)
@@ -327,6 +354,9 @@ func world_at(screen: Vector2) -> Vector2:
 	return Art.ground_at(canvas_at(screen)) * Art.T
 
 func _input(e: InputEvent) -> void:
+	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and SaveGame.packing():
+		SaveGame.drop()
+		_save_in = 0.3
 	if posing: return
 	if e is InputEventScreenTouch:
 		if e.pressed:
@@ -655,14 +685,14 @@ func focus_on(pos: Vector2, bare := false) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			save()
+			save_now()
 			if what == NOTIFICATION_APPLICATION_PAUSED: Guard.mark("away")
 		NOTIFICATION_APPLICATION_RESUMED: Guard.mark("back")
 		NOTIFICATION_WM_CLOSE_REQUEST:
-			save()
+			save_now()
 			Guard.mark("closed")
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if not hud.back():
-				save()
+				save_now()
 				Guard.mark("closed")
 				get_tree().quit()

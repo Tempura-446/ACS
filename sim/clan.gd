@@ -93,7 +93,7 @@ static func rise(g: Dictionary, c: Dictionary, v: float) -> void:
 	if grade(c) <= was: return
 	note(g, c, ClanLore.STANDING[grade(c)][1])
 	Sim.say(g, "%s has risen: %s." % [called(c), rank_name(c).to_lower()], "good", c.head)
-	for d: Dictionary in members(g, c.id): Arts.tally(g, d)
+	Arts.tally_all(g, members(g, c.id))
 
 static func surname(d: Dictionary) -> String:
 	var s: String = d.name
@@ -338,7 +338,7 @@ static func write(g: Dictionary, c: Dictionary) -> void:
 	content(c, 8)
 	note(g, c, "%s wrote down what the family knows" % Lives.short(w[0]))
 	Sim.say(g, "%s has written down what their family knows, so that nobody has to learn it from the beginning: %s." % [w[0].name, _low(art_name(c))], "good", w[0].id)
-	for d: Dictionary in members(g, c.id): Arts.tally(g, d)
+	Arts.tally_all(g, members(g, c.id))
 
 static func _low(s: String) -> String: return s[0].to_lower() + s.substr(1)
 
@@ -351,7 +351,7 @@ static func _practise(g: Dictionary, c: Dictionary) -> void:
 	if art_level(c) == was: return
 	rise(g, c, 4)
 	Sim.say(g, "%s has reached level %d." % [art_name(c), art_level(c)], "good", c.head)
-	for d: Dictionary in Person.everyone(g) if c.art.open else members(g, c.id): Arts.tally(g, d)
+	Arts.tally_all(g, Person.everyone(g) if c.art.open else members(g, c.id))
 
 ## What was one family's belongs to everybody, two fifths as strong. It cannot be taken back.
 static func open_problem(c: Dictionary) -> String:
@@ -366,7 +366,7 @@ static func open_art(g: Dictionary, c: Dictionary) -> void:
 	rise(g, c, 12)
 	note(g, c, "The master opened their book to everybody")
 	Sim.say(g, "%s lies in the library now, open to everybody. The family has bowed, and gone home early." % art_name(c), "good", c.head)
-	for d: Dictionary in Person.everyone(g): Arts.tally(g, d)
+	Arts.tally_all(g, Person.everyone(g))
 
 # --- a thing handed down ---
 
@@ -1110,7 +1110,7 @@ static func _split(g: Dictionary, a: Dictionary) -> void:
 	note(g, c, "%s left the old house with a lamp and a pot" % Region.names(two))
 	for d: Dictionary in Person.everyone(g): if d.get("clan", -1) != a.id: Lives.loyalty(g, d, 2, "The master looks after the small names too")
 	Sim.say(g, "%s have left the old house with a lamp and a pot. Their gate is forty steps away. It is a beginning." % Region.names(two), "good", two[0].id)
-	for d: Dictionary in members(g, a.id) + members(g, c.id): Arts.tally(g, d)
+	Arts.tally_all(g, members(g, a.id) + members(g, c.id))
 
 ## Whether nobody but the master should answer it.
 static func heavy(e: Dictionary) -> bool: return e.k in ["name", "lovers", "great", "head", "suitor", "art"]

@@ -128,7 +128,7 @@ func _gate() -> void:
 		_say("%s." % closed, "bad", 17)
 		return
 	var all := Upper.able(g)
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(all)
 	_who = _who.filter(func(id: int) -> bool: return all.any(func(d: Dictionary) -> bool: return d.id == id))
 	h.body.add_child(h.section("Who goes through, %d of %d" % [_who.size(), Roam.PARTY]))
 	if Myself.here(g) and Myself.here(g).stage < Upper.STAGE: _say("The gate lets you through on somebody's arm.")

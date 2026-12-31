@@ -212,6 +212,10 @@ static func spots(g: Dictionary) -> Dictionary:
 	for s: Rect2i in g.below.fields:
 		for y in range(s.position.y, s.end.y - 1): for x in range(s.position.x, s.end.x - 1):
 			var p := Vector2i(x, y)
+			var front := int(g.floors.has(p + Vector2i(0, 2))) + int(g.floors.has(p + Vector2i(1, 2)))
+			var side := int(g.floors.has(p + Vector2i(2, 1))) + int(g.floors.has(p + Vector2i(-1, 1)))
+			var back := int(g.floors.has(p + Vector2i(0, -1)))
+			if front + side + back == 0: continue
 			var ok := true
 			for d: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
 				var q := p + d
@@ -219,10 +223,6 @@ static func spots(g: Dictionary) -> Dictionary:
 					ok = false
 					break
 			if not ok: continue
-			var front := int(g.floors.has(p + Vector2i(0, 2))) + int(g.floors.has(p + Vector2i(1, 2)))
-			var side := int(g.floors.has(p + Vector2i(2, 1))) + int(g.floors.has(p + Vector2i(-1, 1)))
-			var back := int(g.floors.has(p + Vector2i(0, -1)))
-			if front + side + back == 0: continue
 			var v := front * 3.0 + side * 1.0 + back * 0.6 - Vector2(p).distance_to(Vector2(s.get_center())) * 0.25
 			# Wall to wall if need be, but rather with a bed of leeks in between.
 			for dx: int in [-1, 2]: for dy: int in [0, 1]: if at(g, p + Vector2i(dx, dy)): v -= 0.7

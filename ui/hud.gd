@@ -705,7 +705,10 @@ func _process(dt: float) -> void:
 	_tick = 0.15
 	if g.has("done_vigil"): _broke()
 	vigil.tick()
-	_nav_counts = UiKit.nav_counts(g)
+	var left := Steward.left(g)  # asked once, for the bar below, the seals above and the desk
+	_left = left
+	_tidy.call_deferred()
+	_nav_counts = UiKit.nav_counts(g, left)
 	if draft.on and not sheet.visible and not place.visible and not modal: draft.bar()
 	if not draft.on: _meet()
 	_live = _live.filter(func(x: Array) -> bool: return is_instance_valid(x[0]) and not x[0].is_queued_for_deletion())
@@ -721,7 +724,7 @@ func _process(dt: float) -> void:
 		if sheet.visible and _sheet_sig.is_valid():
 			var s: String = _sheet_sig.call()
 			if s != _sig: _rebuild(s)
-		_refresh_alerts()
+		_refresh_alerts(left)
 		battle.refresh()
 		if top.get_child_count() > 1 and top.get_child(-1).get_meta("goal", _goal_sig()) != _goal_sig():
 			_goal_open = true
@@ -753,8 +756,12 @@ func _process(dt: float) -> void:
 		elif id: desk.teach(id)
 		elif g.report.get("show", false) and not sheet.visible: desk.show("Today")
 
-func _refresh_alerts() -> void:
-	var list := Sim.alerts(g) if place.visible == false and not Battle.on(g) and not Vigil.on(g) and not g.trib else []
+var _left: Variant = null  ## what waits for the master, while one look at everything lasts
+func _tidy() -> void: _left = null
+func left() -> Array: return _left if _left != null else Steward.left(g)
+
+func _refresh_alerts(left := Steward.left(g)) -> void:
+	var list := Sim.alerts(g, left) if place.visible == false and not Battle.on(g) and not Vigil.on(g) and not g.trib else []
 	var sig := str(list)
 	if sig == _alert_sig: return
 	_alert_sig = sig
@@ -2880,6 +2887,7 @@ func _show_lost() -> void:
 	v.add_child(btn("Found a new sect", func() -> void: _new_sect(false), true))
 
 func show_title(can_continue: bool) -> void:
+	if main.playing and main._save_in <= 0: main.save_now()
 	main.playing = false
 	can_go_on = can_continue
 	for c: Control in [top, alerts, nav, sheet, place, orders]: c.hide()

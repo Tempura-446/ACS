@@ -238,7 +238,8 @@ static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 ## The land as a walker finds it.
 static func ground(g: Dictionary) -> AStarGrid2D:
 	var out := _bare(g)
-	_weigh(g, out)
+	var heavy := _weigh(g)
+	for p: Vector2i in heavy: out.set_point_weight_scale(p, heavy[p])
 	return out
 
 static func _bare(g: Dictionary) -> AStarGrid2D:
@@ -251,27 +252,24 @@ static func _bare(g: Dictionary) -> AStarGrid2D:
 			out.set_point_solid(Vector2i(i % g.w, i / g.w))
 	return out
 
-## What makes a step easy or hard. Gives back every tile it touched.
-static func _weigh(g: Dictionary, out: AStarGrid2D) -> Dictionary:
+## What makes a step easy or hard: {tile: how hard}.
+static func _weigh(g: Dictionary) -> Dictionary:
 	var heavy := {}
-	var put := func(p: Vector2i, by: float) -> void:
-		heavy[p] = true
-		out.set_point_weight_scale(p, by)
 	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
-	for p: Vector2i in Roads.of(g).get("trail", {}): put.call(p, 1.0 / Roads.PACE.trail)
-	for p: Vector2i in g.get("floors", {}): put.call(p, 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED))
+	for p: Vector2i in Roads.of(g).get("trail", {}): heavy[p] = 1.0 / Roads.PACE.trail
+	for p: Vector2i in g.get("floors", {}): heavy[p] = 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED)
 	if g.get("high", PackedByteArray()):
-		for p: Vector2i in g.stairs: put.call(p, Slope.STEP)
-		for p: Vector2i in Slope.edges(g): put.call(p, Slope.CLIMB)
+		for p: Vector2i in g.stairs: heavy[p] = Slope.STEP
+		for p: Vector2i in Slope.edges(g): heavy[p] = Slope.CLIMB
 	for r: Dictionary in g.get("rooms", []):
 		var s := Marvels.heart(r)
-		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): put.call(Vector2i(x, y), 25)
-	for p: Vector2i in g.get("walls", {}): put.call(p, 25)
-	for p: Vector2i in Below.ground(g): put.call(p, 25)
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): heavy[Vector2i(x, y)] = 25.0
+	for p: Vector2i in g.get("walls", {}): heavy[p] = 25.0
+	for p: Vector2i in Below.ground(g): heavy[p] = 25.0
 	return heavy
 
 static var _shape := 0  ## the ground the grid was made for
-static var _heavy := {}  ## tiles that are not like plain grass
+static var _heavy := {}  ## tiles that are not like plain grass, and how hard they are
 
 static func _prepare(g: Dictionary) -> void:
 	if _for == g.get("edit_n", 0) and is_same(_land, g.terrain): return
@@ -283,9 +281,12 @@ static func _prepare(g: Dictionary) -> void:
 		_shape = shape
 		_astar = _bare(g)
 		_reach = PackedByteArray()
-	else:
-		for p: Vector2i in _heavy: _astar.set_point_weight_scale(p, 1.0)
-	_heavy = _weigh(g, _astar)
+		_heavy = {}
+	# Only where something is different from before does the grid have to be told.
+	var heavy := _weigh(g)
+	for p: Vector2i in _heavy: if not heavy.has(p): _astar.set_point_weight_scale(p, 1.0)
+	for p: Vector2i in heavy: if _heavy.get(p, 1.0) != heavy[p]: _astar.set_point_weight_scale(p, heavy[p])
+	_heavy = heavy
 	# On the mountains of others the middle can be a lake or a cliff. The road up lies south of it.
 	var from := center(g)
 	while at(g, from.x, from.y) != GRASS and from.y < g.h - 1: from.y += 1
@@ -351,7 +352,11 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	return Slope.problem(g, rect)
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:
-	return g.rooms.any(func(r: Dictionary) -> bool: return room_rect(r).has_point(p))
+	for r: Dictionary in g.rooms:
+		if p.x < r.x or p.y < r.y: continue
+		var d: Dictionary = Data.ROOMS[r.type]
+		if p.x < r.x + d.w and p.y < r.y + d.h: return true
+	return false
 
 static func room_rect(r: Dictionary) -> Rect2i:
 	var d: Dictionary = Data.ROOMS[r.type]

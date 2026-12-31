@@ -345,9 +345,11 @@ static func give_up(g: Dictionary, k: String, faded := false) -> bool:
 	return true
 
 static func settle(g: Dictionary) -> void:
-	for d: Dictionary in g.disciples:
-		_stamp(g, d)
-		Arts.tally(g, d)
+	_settle(g, g.disciples)
+
+static func _settle(g: Dictionary, some: Array) -> void:
+	for d: Dictionary in some: _stamp(g, d)
+	Arts.tally_all(g, some)
 
 # --- keeping it ---
 
@@ -397,7 +399,7 @@ static func daily(g: Dictionary) -> void:
 			if t.zeal <= 0: give_up(g, t.id, true)
 		o.was = now
 		_rules(g)
-	settle(g)
+	Sim.each(g, g.disciples, func(some: Array) -> void: _settle(g, some))
 	if room(g) and slots(g) and g.time >= o.next and g.time >= o.rest: lay(g)
 
 ## What beliefs do by themselves, once a day.
@@ -447,7 +449,7 @@ static func _best(g: Dictionary, skill: String) -> Dictionary:
 static func _challenge(g: Dictionary) -> void:
 	var o: Dictionary = g.oath
 	var them: Array = _able(g)
-	them.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(them)
 	var sect: String = Rng.pick(o, g.sects.keys())
 	var might: float = Person.might(them[0]) * Rng.between(o, 0.6, 1.25)
 	# The one who would learn most from it: young, and willing.

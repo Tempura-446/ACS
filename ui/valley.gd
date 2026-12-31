@@ -600,7 +600,7 @@ func refresh(dt: float, moving: bool) -> void:
 			if f.away and not lying: pose = "back_" + pose
 		var carry := Haul.seen(d) if not lying and not d.has("cart") else ""
 		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
-		if fresh or full or f.key == null: _worn[d.id] = Studio.look_key(d)
+		if fresh or f.key == null or not _worn.has(d.id) or (_turn + int(d.id)) % 20 == 0: _worn[d.id] = Studio.look_key(d)
 		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
 		elif walking and Travel.riding(d): f.show_as([_worn[d.id], "back_stand" if f.away else "sit", 100 + (Time.get_ticks_msec() / 90 + int(d.id)) % 10, d.gear.beast.kind])
 		elif Relay.waiting(d): f.show_as([_worn[d.id], "stand"])
@@ -1025,7 +1025,22 @@ func _forest(dt: float, force_all := false) -> void:
 
 ## Trees grow thin while someone stands behind them, as roofs do.
 func _part(dt: float) -> void:
+	if _turn % 3 == 0 or ghost: _hidden = _who_hides()
+	for i: int in _thin:
+		var f: Figure = figs.get("o_giant%d" % i)
+		if f: f.modulate.a = move_toward(f.modulate.a, _thin[i], dt * 2)
+	for id: int in _shy.keys():
+		_shy[id] = move_toward(_shy[id], float(_hidden.has(id)), dt * 4)
+		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
+		if _shy[id] <= 0: _shy.erase(id)
+
+var _hidden := {}  ## trees somebody stands behind
+var _thin := {}  ## great trees and how clearly they should be seen
+
+## Found once for everybody, a few times a second.
+func _who_hides() -> Dictionary:
 	var hide := {}
+	_thin = {}
 	for list: Array in [g.disciples, g.enemies, g.guests]:
 		for d: Dictionary in list:
 			var at := Vector2i((d.pos as Vector2).round())
@@ -1044,11 +1059,8 @@ func _part(dt: float) -> void:
 				var off := Art.iso(d.pos + Vector2(0.5, 0.5)) - f.position
 				if absf(off.x) < 165 and off.y < -34 and off.y > -300: want = minf(want, 0.35 if d.get("id", -1) == selected or g.enemies else 0.72)
 		if ghost: want = minf(want, 0.35)
-		f.modulate.a = move_toward(f.modulate.a, want, dt * 2)
-	for id: int in _shy.keys():
-		_shy[id] = move_toward(_shy[id], float(hide.has(id)), dt * 4)
-		if _trees.has(id): _trees[id].modulate.a = lerpf(1.0, 0.35, _shy[id])
-		if _shy[id] <= 0: _shy.erase(id)
+		_thin[i] = want
+	return hide
 
 func _tree(n: Dictionary) -> void:
 	var f: Figure = _trees.get(n.id)
@@ -1064,6 +1076,7 @@ func _tree(n: Dictionary) -> void:
 ## The upright parts of a building. Closed, it is a roofed house cut into columns, so people pass
 ## in front and behind correctly. When someone is inside it opens to two back walls and a low front.
 var _built := {}  ## room id to how its pieces were last put up
+var _pieces := {}  ## room id to the names of these pieces
 
 ## A great work is one figure, and grows faint when somebody stands behind it.
 func _marvel(r: Dictionary, seen: Dictionary, dt: float) -> void:
@@ -1112,12 +1125,17 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 	_veil[r.id] = veil
 	# A building is many pieces, and most of the time nothing about them changes.
 	var sig := [r.x, r.y, r.mat, Works.grade(r), Essence.element(r), r.get("spec", {}).get("key", ""), Studio.way if r.type == "great" else "", open, veil, going]
-	if not full and _built.get(r.id, []) == sig: return
+	if _built.get(r.id, []) == sig and (_turn + int(r.id)) % 40:
+		if full: for id: String in _pieces.get(r.id, []): seen[id] = true
+		return
 	_built[r.id] = sig
+	var mine := []
+	_pieces[r.id] = mine
 	var corner := Vector2(r.x, r.y)
 	var top := Art.iso(corner)
 	for i in w + h:
 		var id := "h%d_%d_%d_%d" % [r.id, i, r.x, r.y]  # one that has moved is drawn afresh
+		mine.append(id)
 		seen[id] = true
 		var f := _fig(id, actors, func(ci: Figure) -> void:
 			var tex := Studio.me.outside(r)
@@ -1137,6 +1155,7 @@ func _raise(r: Dictionary, seen: Dictionary, dt: float, full := true) -> void:
 		for front in 2:
 			if front and i == w / 2: continue
 			var id := "s%d_%d_%d" % [r.id, i, front]
+			mine.append(id)
 			seen[id] = true
 			var f := _fig(id, actors, func(ci: Figure) -> void: Art.sprite(ci, ci.key))
 			var x := i < w

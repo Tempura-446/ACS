@@ -63,8 +63,8 @@ static func _there(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		if law:
 			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
 			if h: out.append(["Hall element and law", h])
-		for o: Dictionary in g.disciples:
-			if o.id != d.id and o.task.get("room", -1) == room.id:
+		for o: Dictionary in Crowd.inside(g, room.id):
+			if o.id != d.id:
 				var b: float = d.bonds.get(o.id, 0.0)
 				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
 				if b >= 40: out.append(["Beside a friend", 12])

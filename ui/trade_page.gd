@@ -148,7 +148,7 @@ func _lines() -> void:
 	var folk: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and Region.can_go(d) == "")
 	folk.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Trade.tongue([a]) > Trade.tongue([b]) if not is_equal_approx(Trade.tongue([a]), Trade.tongue([b])) else a.id < b.id)
 	var strong := folk.duplicate()
-	strong.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(strong)
 	var show_them: Array = folk.slice(0, 6)
 	for d: Dictionary in strong.slice(0, 4) + folk.filter(func(o: Dictionary) -> bool: return _who.has(o.id)): if not show_them.has(d): show_them.append(d)
 	h.body.add_child(h.faces("trade", show_them, func(d: Dictionary) -> bool: return _who.has(d.id), func(d: Dictionary) -> void:

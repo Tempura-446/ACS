@@ -29,7 +29,7 @@ func toggle() -> void:
 func _key() -> String:
 	var all := [tab, g.standing, g.karma, g.tray.list.size(), g.tray.stop, g.tray.help, g.tray.trust]
 	match tab:
-		"Today": all += [Steward.left(g), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
+		"Today": all += [h.left(), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
 		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
 		"Pages": all = [tab, g.index.pins, g.index.fresh, g.index.known.size()]
 		"Chronicle": all = [tab, g.log_n, h._log_important]

@@ -39,7 +39,7 @@ func show() -> void:
 		"ready":
 			v.add_child(h.lab("Your sect is saved first and stays as it is. Android asks before it installs, and the first time it also asks whether Cloudroot may install apps. After that, press Install again.", 16))
 			v.add_child(h.btn("Install", func() -> void:
-				h.main.save()
+				h.main.save_now()
 				u.install(), true))
 			_notes(v)
 		"asking": pass

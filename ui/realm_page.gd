@@ -50,7 +50,7 @@ func _body() -> void:
 	h.body.add_child(h.section("Who goes, %d of %d" % [who.size(), Realm.PARTY]))
 	h.body.add_child(h.lab("Not only fighters: sharp senses hear what lies ahead and open sealed doors, wit reads, will faces the mirror, and a good talker can save a fight.", 16, Look.MUTED))
 	var all: Array = g.disciples.duplicate()
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(all)
 	for d: Dictionary in all: _one(d)
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.flow([h.chip("They choose", g.battle.choose == "", func() -> void: g.battle.choose = "")] + g.battle.known.keys().map(func(k: String) -> Button: return h.chip("%s %s" % [Battle.FORMS[k].name.get_slice(" ", 0), Battle.FORMS[k].han], g.battle.choose == k, func() -> void: g.battle.choose = k))))

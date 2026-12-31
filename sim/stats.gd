@@ -93,7 +93,7 @@ static func parts(d: Dictionary, k: String) -> Array:
 
 static func of(d: Dictionary, k: String) -> int:
 	var v: int = d.get("six", {}).get(k, 10) + practised(d, k) + Person.realm(d)
-	for t: String in d.get("traits", []): v += TRAIT.get(t, {}).get(k, 0)
+	for t: String in d.get("traits", []): if TRAIT.has(t): v += TRAIT[t].get(k, 0)
 	return clampi(v, 1, 30)
 
 ## How far from ordinary.

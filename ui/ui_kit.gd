@@ -16,12 +16,12 @@ const ROOM_CAT := {
 }
 
 ## Computes actionable badge counts per bottom-nav tab so no tab displays a phantom alert.
-static func nav_counts(g: Dictionary) -> Dictionary:
+static func nav_counts(g: Dictionary, left := Steward.left(g)) -> Dictionary:
 	var out := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0, "desk": 0}
 	if g.is_empty(): return out
 	var people_keys := {}
 	var world_keys := {}
-	for a: Dictionary in Steward.left(g):
+	for a: Dictionary in left:
 		var to: int = int(a.get("to", -99))
 		if to >= 0:
 			people_keys["d%d" % to] = true

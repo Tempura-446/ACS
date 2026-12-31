@@ -34,7 +34,7 @@ static func down(g: Dictionary, p: Vector2i) -> Vector2i:
 		for d: Vector2i in [Vector2i.DOWN, Vector2i.RIGHT, Vector2i.LEFT, Vector2i.UP]: if at(g, p + d) < h: return d
 	return Vector2i.ZERO
 
-static var _edge := []  ## [the heights, the stairs, {tile: true}, when]
+static var _edge := []  ## [the heights, the stairs, {tile: true}, when, what they looked like]
 
 ## The edges of all terraces, where there are no stairs.
 static func edges(g: Dictionary) -> Dictionary:
@@ -42,13 +42,16 @@ static func edges(g: Dictionary) -> Dictionary:
 	if h.is_empty(): return {}
 	var stairs: Dictionary = g.stairs
 	if _edge and is_same(_edge[0], h) and is_same(_edge[1], stairs) and _edge[3] == [stairs.size(), g.get("edit_n", 0)]: return _edge[2]
+	var look := [g.w, g.h, hash(h), hash(stairs), hash(g.terrain)]
 	var out := {}
-	var w: int = g.w
-	for i in h.size():
-		if h[i] == 0: continue
-		var p := Vector2i(i % w, i / w)
-		if not stairs.has(p) and down(g, p) != Vector2i.ZERO: out[p] = true
-	_edge = [h, stairs, out, [stairs.size(), g.get("edit_n", 0)]]
+	if _edge and _edge[4] == look: out = _edge[2]  # something else was built
+	else:
+		var w: int = g.w
+		for i in h.size():
+			if h[i] == 0: continue
+			var p := Vector2i(i % w, i / w)
+			if not stairs.has(p) and down(g, p) != Vector2i.ZERO: out[p] = true
+	_edge = [h, stairs, out, [stairs.size(), g.get("edit_n", 0)], look]
 	return out
 
 static func edge(g: Dictionary, p: Vector2i) -> bool: return at(g, p) > 0 and edges(g).has(p)
