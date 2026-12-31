@@ -16,6 +16,7 @@ func show(tab := "") -> void:
 	h._open_sheet("below", "The town below 山下镇", _sig, _body)
 
 func _sig() -> String:
+	if not Below.on(g): return "none"
 	if not Below.stands(g): return str([g.below.state, g.below.fields.size()])
 	var b: Dictionary = g.below
 	return str([_tab, int(g.time / Data.DAY), b.name, b.rent, b.gate, b.stance, b.need.values(), b.keeper, b.fields.size(), b.houses.map(func(x: Dictionary) -> Array: return [x.id, x.tier, x.ash, Below.built(g, x)]), int(g.stock.wood / 5), int(g.stock.stone / 5)])
@@ -26,7 +27,7 @@ func _again() -> void:
 	h._rebuild(_sig())
 
 func _body() -> void:
-	if g.below.state == 1:
+	if Below.on(g) and g.below.state == 1:
 		_waiting()
 		return
 	if not Below.stands(g):
