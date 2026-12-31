@@ -716,8 +716,10 @@ func test_a_large_sect_fits_on_a_page() -> void:
 	# Whoever cannot go stands behind those who can, with the reason.
 	var picked := []
 	var c := h.choose_from("t", picked, func(d: Dictionary) -> String: return "Ill" if d.id == g.disciples[0].id else "", func(d: Dictionary) -> int: return d.id, func(d: Dictionary) -> void: picked.append(d.id))
-	eq(c.get_child_count(), 13, "twelve names and a button")
-	(c.get_child(0) as Button).pressed.emit()
+	eq([c.get_child(0).get_child_count(), c.get_child_count()], [8, 2], "eight faces and a button")
+	var first: Array[Button] = []
+	_all_buttons(c.get_child(0).get_child(0), first)
+	first[0].pressed.emit()
 	eq(picked, [g.disciples.map(func(d: Dictionary) -> int: return d.id).max()], "the best stands first, and answers")
 	c.free()
 	for t: String in BattlePage.TABS:
@@ -913,4 +915,23 @@ func test_the_battle_plan_is_pictures() -> void:
 	hud.body.add_child(hud.battle._place(d))
 	eq(Battle.station(g, d), "", "nobody is sent anywhere by being shown")
 	hud.close_sheet()
+	_cleanup_hud(pack)
+
+## Below the map the world is faces, doors and places.
+func test_the_world_is_pictures() -> void:
+	for k: String in Nine.AFFAIRS: ok(Tile.picture(NinePage.PIC.get(k, "")) != null, "a picture for %s" % k)
+	for k: String in Afoot.KINDS: ok(Tile.picture(AfootPage.PIC.get(k, "")) != null, "a picture for %s on the road" % k)
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 30
+	var s: Dictionary = g.region.sites[0]
+	var trip := {"party": g.disciples.slice(0, 2), "stage": "back", "own": false, "at": g.time + 60}
+	var c := hud._trip(trip, s, "They are on the way home.")
+	var into := VBoxContainer.new()
+	hud.root.add_child(into)
+	into.add_child(c)
+	ok(c.get_combined_minimum_size().y <= 60, "a party takes one line (%d)" % c.get_combined_minimum_size().y)
+	hud._doors(into)
+	ok(into.get_child(-1).get_child_count() >= 5, "doors to the other pages of the world")
 	_cleanup_hud(pack)

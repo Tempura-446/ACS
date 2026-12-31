@@ -1073,11 +1073,16 @@ func redo() -> void: _rebuild(_sheet_sig.call())
 func choose_from(key: String, picked: Array, no: Callable, n: Callable, tap: Callable, again := Callable()) -> Control:
 	var line: Array = g.disciples.map(func(d: Dictionary) -> Array: return [d, no.call(d), n.call(d)])
 	line.sort_custom(func(a: Array, b: Array) -> bool: return a[2] > b[2] if (a[1] == "") == (b[1] == "") else a[1] == "")
-	return flow(few(key, line, func(x: Array) -> Control:
+	var all: Array = few(key, line, func(x: Array) -> Control:
 		var d: Dictionary = x[0]
-		var c := chip(Lives.short(d) + (" %d" % x[2] if x[1] == "" else ", " + x[1].to_lower()), picked.has(d.id), func() -> void: tap.call(d))
-		c.disabled = x[1] != ""
-		return c, 12, again))
+		var able: bool = x[1] == ""
+		var on := picked.has(d.id)
+		var under := lab("%d" % x[2] if able else x[1], 15, (Look.GOLD if on else Look.TEXT) if able else Look.tone("bad"), true)
+		under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		under.max_lines_visible = 2
+		return tile(Portrait.make(d, 58), Lives.short(d), func() -> void: if able: tap.call(d), {"call": on, "soft": not able, "under": under}), 8, again)
+	var rest: Control = all.pop_back() if all and all[-1] is Button else null
+	return col([grid(all, 4)] + ([rest] if rest else []), 6)
 
 func close_sheet() -> void:
 	sheet.hide()
@@ -1951,16 +1956,7 @@ func _aims(s: Dictionary) -> Array:
 
 ## The news of the five sects and the contest, shown when no place is chosen.
 func _news(into: VBoxContainer) -> void:
-	if Stars.grade(g) or Upper.known(g):
-		into.add_child(btn("The gate of heaven 通天门" if Upper.known(g) or not Upper.able(g).is_empty() else "Star terrace 观星台", func() -> void:
-			close_modal()
-			stars.show("Gate" if Upper.known(g) or not Upper.able(g).is_empty() else "Sky"), true))
-	if PeersPage.open(g): into.add_child(btn("Rivers and lakes 江湖", peers.show, true))
-	if Concord.open(g):
-		into.add_child(btn("The wide world 天下大势", func() -> void:
-			close_modal()
-			concord.show(), true))
-		if g.concord.next: into.add_child(lab("The assembly of all sects sits in %d days." % Concord.days(g, g.concord.next), 16, Look.MUTED))
+	if Concord.open(g) and g.concord.next: into.add_child(lab("The assembly of all sects sits in %d days." % Concord.days(g, g.concord.next), 16, Look.MUTED))
 	if g.fair.kind:
 		var f: Dictionary = Fairs.LIST[g.fair.kind]
 		into.add_child(section("%s %s, in %d days" % [f.name, f.han, Fairs.days_left(g)]))
@@ -1991,7 +1987,15 @@ func _news(into: VBoxContainer) -> void:
 	var ours := Region.held(g)
 	if ours:
 		into.add_child(section("Our land"))
-		for s: Dictionary in ours: into.add_child(lab("%s: %s a day%s" % [s.name, Sim.cost_text(Region.LAND[s.kind]) if Region.LAND[s.kind] else "insight", ". The %s is marching on it" % Sects.ALL[s.threat.sect].name if s.threat else ""], 17, Look.tone("bad") if s.threat else Look.TEXT))
+		into.add_child(grid(ours.map(func(s: Dictionary) -> Control:
+			var gives: Dictionary = Region.LAND[s.kind]
+			var what: Control = cost_row({})
+			for res: String in gives:
+				what.add_child(Icon.make(res, 18))
+				what.add_child(lab("+%d" % gives[res], 15, Look.tone("good"), true, false))
+			if gives.is_empty(): what.add_child(lab("Insight", 15, Look.tone("good"), true, false))
+			(what as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+			return tile(Tile.pic(func() -> Texture2D: return Tile.picture({"vein": "icons/spirit", "vale": "icons/herbs", "village": "icons/rice", "shrine": "tenets/incense"}[s.kind]), Vector2(56, 42)), s.name, (modal.get_meta("map") as RegionMap).chosen.emit.bind(s.id), {"under": what, "rim": Look.tone("bad") if s.threat else Look.GOLD})), 3))
 	if g.wars or g.feud: into.add_child(section("At war"))
 	if g.feud: into.add_child(lab("We are, with the %s: %s" % [Sects.ALL[g.feud.sect].name, war.standing()], 17, Look.tone("bad"), true))
 	if g.wars:
@@ -2053,6 +2057,45 @@ func _travel(into: VBoxContainer, s: Dictionary, party: Array) -> void:
 	post.disabled = why != ""
 	into.add_child(col([lab("Relay station 驿站", 17, Look.MUTED), post], 2))
 
+## A party on the road: who they are, which way they go, how far along they are. Pressed, it says so in words.
+func _trip(t: Dictionary, s: Dictionary, said: String) -> Control:
+	var who: Array = Array(t.party).slice(0, 4)
+	var faces := row(who.map(func(d: Dictionary) -> Control: return Portrait.make(d, 30)), 2)
+	faces.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	var stuck: bool = t.stage in ["kept", "lost"]
+	var ink := Look.tone("bad") if stuck else Look.GOLD
+	var sign := Icon.make("home" if t.stage == "back" else ("close" if stuck else ("pause" if t.stage in ["camp", "inside"] else "next")), 20, ink)
+	var where := lab(g.sect if t.stage == "back" else (s.name if s.known else "Lost in mist"), 16, ink, true)
+	where.max_lines_visible = 1
+	where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var hours := lab("%d hours" % maxi(1, ceili((t.at - g.time) / float(Data.HOUR))), 16, Look.MUTED, false, false)
+	var card := _card(row([faces, sign, where, hours], 6), func() -> void: toast(said))
+	if t.stage != "out" or t.own: return card
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return row([card, btn("Recall", func() -> void:
+		Region.recall(g, t.id)
+		_site_panel())], 6)
+
+## The pages that belong to the world, as doors beside each other.
+func _doors(into: VBoxContainer) -> void:
+	var all := []
+	var door := func(k: String, name: String, cb: Callable, call := false) -> void: all.append(tile(Tile.page(k, Vector2(60, 46)), name, cb, {"call": call}))
+	if Nine.on(g): door.call("nine", "The nine provinces 九州", nine.show)
+	if Concord.open(g): door.call("concord", "The wide world 天下大势", func() -> void:
+		close_modal()
+		concord.show())
+	if PeersPage.open(g): door.call("peers", "Rivers and lakes 江湖", peers.show)
+	if g.goal >= 4: door.call("roam", "Our own journey 云游" if Roam.on(g) else "Walk the world 云游", roam.show, Roam.on(g))
+	door.call("treasures", "Treasures of the world", treasure.show)
+	door.call("signs", "Signs and guardians 四象生肖", signs.show)
+	if g.goal >= Wardens.GOAL[0]: door.call("beasts_guard", "Guardian beasts 护山灵兽", grand.beasts)
+	if Stars.grade(g) or Upper.known(g):
+		var gate: bool = Upper.known(g) or not Upper.able(g).is_empty()
+		door.call("stars", "The gate of heaven 通天门" if gate else "Star terrace 观星台", func() -> void:
+			close_modal()
+			stars.show("Gate" if gate else "Sky"), gate)
+	into.add_child(grid(all, 4))
+
 func _site_panel() -> void:
 	if not modal or not modal.has_meta("info"): return
 	var into: VBoxContainer = modal.get_meta("info")
@@ -2064,23 +2107,18 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
-		var line := lab("%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))], 16, Look.GOLD)
-		if not Zh.on: line.text = line.text.replace(", 1 hours", ", 1 hour")
-		into.add_child(row([line, btn("Recall", func() -> void:
-			Region.recall(g, t.id)
-			_site_panel())]) if t.stage == "out" and not t.own else line)
+		var said: String = "%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))]
+		if not Zh.on: said = said.replace(", 1 hours", ", 1 hour")
+		into.add_child(_trip(t, s, said))
 	if afoot.panel(into):
 		_pass_drag(into)
 		return
 	if _site < 0:
 		campaign.news(into)
-		into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
-		nine.panel(into)
+		if Region.held(g).is_empty() and g.region.trips.is_empty(): into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		realm.panel(into)
-		roam.panel(into)
-		into.add_child(btn("Treasures of the world", treasure.show))
-		into.add_child(btn("Signs and guardians 四象生肖", signs.show))
-		if g.goal >= Wardens.GOAL[0]: into.add_child(btn("Guardian beasts 护山灵兽", grand.beasts))
+		nine.panel(into)
+		_doors(into)
 		afoot.list(into)
 		_news(into)
 		_pass_drag(into)
