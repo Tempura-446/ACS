@@ -55,15 +55,16 @@ func _choose() -> Button: return h.btn("Show them the land", func() -> void:
 	h.start_paint("town")
 	if s.has_area():
 		h.main.focus_on(Vector2(s.get_center()), true)
-		h.main._plan(s.position + Below.FIELD / 2), true)
+		h.main._plan(s.position + Below.FIELD / 2)
+		h.paint_note(), true)
 
 func _mark(s: Rect2i) -> void:
 	if not Below.mark(g, s): return
 	h.main.sfx.play("build")
 	h.main.valley._slow = 0
 	h.main.save()
-	h.main.focus_on(Vector2(s.get_center()))
-	h._rebuild(_sig())
+	h.close_sheet()
+	h.main.focus_on(Vector2(s.get_center()), true)
 
 # --- the town ---
 

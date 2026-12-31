@@ -470,14 +470,9 @@ func _lay() -> void:
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
 	elif tool == "town" and valley.paint_plan:
-		if Below.mark(g, Below.field_at(aim)):
-			sfx.play("build")
-			hud.cancel_place()
-			valley.paint_plan.clear()
-			valley._slow = 0
-			save()
-			return
-		hud.toast(Below.field_problem(g, Below.field_at(aim)), "bad")
+		# The outline stays until somebody says yes to it.
+		hud.paint_note()
+		return
 	elif tool == "street" and valley.paint_plan:
 		if Mart.lay(g, aim): sfx.play("build")
 		else: hud.toast("There is no room for two shops here", "bad")

@@ -473,12 +473,17 @@ static func hourly(g: Dictionary) -> void:
 		g.folks.next = g.time + int(Rng.between(g, EVERY[0], EVERY[1]) * Data.DAY)
 		# Whoever has lost everything does not wait for their turn.
 		var got := about(g, "ruin")
+		# Whoever wants to live at our feet does not wait in line behind a quarrel about a wall.
+		if got.is_empty() and not g.folks.did.has("cart"): got = about(g, "cart")
 		if got.is_empty():
 			var can := []
 			for k: String in matters():
 				if k == "ruin" or g.time - g.folks.did.get(k, -9999999) < REST * Data.DAY: continue
 				var x := about(g, k)
 				if x: can.append(x)
+			# Those who live below come up the stair as often as all the others together.
+			var near := can.filter(func(x: Dictionary) -> bool: return BelowLore.LIST.has(x.m))
+			if near and Rng.chance(g, 0.5): can = near
 			if can: got = Rng.pick(g, can)
 		e.merge(got))
 	if e.is_empty(): return

@@ -2086,6 +2086,18 @@ func start_paint(tool: String) -> void:
 		paint_note()
 		_layout()
 		return
+	if tool == "town":
+		_note = lab("", 16, Look.MUTED)
+		_found = btn("Settle them here", func() -> void:
+			var s := Below.field_at(main.aim)
+			cancel_place()
+			below._mark(s), true)
+		var stop := btn("Cancel", cancel_place)
+		for b: Button in [_found, stop]: b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		place.add_child(col([title("Land for the town", 22), _note, row([stop, _found])], 7))
+		paint_note()
+		_layout()
+		return
 	if tool.begins_with("court_"):
 		_note = lab("", 16, Look.MUTED)
 		var end := btn("Cancel", cancel_place)
@@ -2176,7 +2188,8 @@ func paint_note() -> void:
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
 	elif main.tool == "town":
 		var no := Below.field_problem(g, Below.field_at(main.aim)) if n else ""
-		_note.text = (no + "." if no else "Tap where the town should stand, outside the walls. The houses will stand along its lanes.")
+		_note.text = no + "." if no else "Tap where the town should stand, outside the walls. The houses will stand along its lanes."
+		_found.disabled = n == 0 or no != ""
 		return
 	elif main.tool == "street":
 		_note.text = "Tap where the market street should run. The shops stand on both sides of it."

@@ -18644,7 +18644,7 @@ func test_the_town_in_chinese() -> void:
 				if not " " in t or t.begins_with("res:") or t.contains("%+") or t == "%s %s": continue
 				t = t.replace("%.1f", "3.4").replace("%d", "7").replace("%%", "%").strip_edges()
 				said[t.replace("%s", fam)] = 1
-	for x: String in Index.LIST.below.slice(2) + Steward.LESSONS.foot.slice(0, 2) + ["%s at %s" % [HearthLore.WORK[o.work].name, town], "Tap where the town should stand, outside the walls. The houses will stand along its lanes.", "What they think of the town", "The town below the gate", "Build it, 26 timber, 5 herbs", "Make it larger, 54 timber, 5 spirit stones"]: said[x] = 1
+	for x: String in Index.LIST.below.slice(2) + Steward.LESSONS.foot.slice(0, 2) + ["%s at %s" % [HearthLore.WORK[o.work].name, town], "Tap where the town should stand, outside the walls. The houses will stand along its lanes.", "Settle them here", "Land for the town", "What they think of the town", "The town below the gate", "Build it, 26 timber, 5 herbs", "Make it larger, 54 timber, 5 spirit stones"]: said[x] = 1
 	for t: String in said:
 		var zh := Zh.of(t)
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
