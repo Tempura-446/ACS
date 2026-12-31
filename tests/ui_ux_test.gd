@@ -731,3 +731,64 @@ func test_pages_have_faces() -> void:
 		var t := HallsPage.job(j)
 		ok(t.paint.is_valid(), "a picture for the post of " + j)
 		t.free()
+
+func finger(main: Node, down: bool, p: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.pressed = down
+	e.position = p
+	main._input(e)
+
+## A finger that rests on somebody lifts them, carries them, and sets them down at work.
+func test_the_hand() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	for d: Dictionary in g.disciples:
+		d.task = {}
+		d.food = 95.0
+		d.rest = 95.0
+		d.loyal = 95.0
+		d.mood = 90.0
+	g.event = {}
+	main._open(g)
+	main.playing = true
+	main.hud.enter_game()
+	main.hud.close_modal()
+	var palm: Palm = main.palm
+	var d: Dictionary = g.disciples[1]
+	main.cam.zoom = Vector2.ONE
+	main.valley.refresh(0.0, false)
+	main.cam.position = main.valley.figs["d%d" % d.id].position
+	main.cam.force_update_scroll()
+	var over: Callable = func() -> Vector2: return main.get_viewport().get_canvas_transform() * (main.valley.figs["d%d" % d.id].position - Vector2(0, 28))
+	var p: Vector2 = over.call()
+	ok(palm.able(), "the hand is free")
+	finger(main, true, p)
+	palm.tick(0.02, main._touch, main._moved, main._down_at)
+	ok(palm.d.is_empty(), "a short touch lifts nobody")
+	palm.tick(0.02, main._touch, main._moved, main._down_at - 400)
+	ok(not palm.d.is_empty(), "a finger that rests does")
+	d = palm.d
+	eq(main.hud.nav.modulate.a, 0.0, "the bars make room")
+	ok(palm.known, "and nobody has to be shown again")
+	for i in 20: palm.tick(0.05, main._touch, main._moved, main._down_at)
+	ok(palm.aim.has("o"), "something lies under them")
+	g.event = {"id": "x"}
+	main.hud._hold = 0.0
+	ok(not main.hud.modal, "no letter is opened meanwhile")
+	g.event = {}
+	var tree: Dictionary = {}
+	for n: Dictionary in g.nodes:
+		if n.kind == "tree" and n.regrow <= g.time and main.valley.node_at(Vector2i(n.x, n.y)) == n and World.reachable(g, n.x, n.y): tree = n
+	palm.aim = palm.under(Art.iso(Vector2(tree.x + 0.5, tree.y + 0.5)))
+	eq(palm.aim.o.kind, "gather", "a tree under them is to be cut")
+	d.refused = 0
+	finger(main, false, p)
+	ok(palm.d.is_empty(), "the hand is empty again")
+	eq(main.hud.nav.modulate.a, 1.0, "and the bars are back")
+	ok(palm.react.has(d.id), "they bow, or shake their head")
+	eq(palm.react[d.id][0], d.has("led"), "and do as they showed")
+	main.tool = "path"
+	ok(not palm.able(), "whoever draws a road picks nobody up")
+	main.tool = ""
+	main.queue_free()

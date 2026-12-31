@@ -604,3 +604,15 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 | `art/atlas.png` | Gemini's alone. It cannot be merged. |
 | `ui/sound.gd` | Gemini's. Claude only calls `play` with a name that exists, and asks for new ones. |
 | `lang/zh.tsv` | Claude's. Gemini writes new English text in the pull request, and Claude adds both. |
+
+## The master's hand 御物, 3.8 to 4.0
+
+The rule: what stands on the mountain is worked with on the mountain. Pages are only for looking things up.
+
+- **3.8, the hand**: people are picked up and set down at work (`sim/hand.gd`, `ui/palm.gd`); pages show pictures before words (`ui/tile.gd`).
+- **3.9, living events**: quarrels, strangers and gifts are seen in the valley and answered there.
+- **4.0, battle by touch**: teams follow a line drawn with a finger, and powers are drawn as signs.
+
+**For Gemini**, whenever there is time: pictures of work for the signs over the houses, 64 by 64 in `art/pictures/things`: an axe,
+a pick, a tea set for two, crossed wooden swords, a lotus seat for meditation, a sprouting field. Until then a censer, a bowl and a
+training dummy stand in for them. Also plain clothes for townspeople and better town houses.

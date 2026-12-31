@@ -200,13 +200,14 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		Justice.go(g, d)
 		return
 
-	if Myself.is_me(d) and Myself.choose(g, d): return
+	if Myself.is_me(d) and (Hand.again(g, d) or Myself.choose(g, d)): return
 	if Golden.hidden(d):
 		d.why = "a core has to settle"
 		var hall := _seats(g, d)
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
+	if Hand.again(g, d): return
 	if Commons.invited(g, d):
 		Commons.join(g, d)
 		return

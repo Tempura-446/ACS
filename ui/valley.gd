@@ -31,6 +31,7 @@ var tempo := 1.0  ## below 1 when the world runs slowly, so that people walk eve
 var _shy := {}  ## node id to how far it has faded
 var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
 var voice: Voice
+var palm: Palm = null  ## the master's hand, and whoever it holds
 var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
 var _chunks: Array[Node2D] = []
 var _wet := Node2D.new()
@@ -240,6 +241,7 @@ func show_game(game: Dictionary) -> void:
 	_wood = {}
 	_shy = {}
 	_talk = {}
+	_nodes_key = []
 	_bridges = {}
 	_mist.size = Vector2(g.w + 36, g.h + 36) * T
 	(_mist.material as ShaderMaterial).set_shader_parameter("wide", maxf(96, g.w))
@@ -554,7 +556,7 @@ func refresh(dt: float, moving: bool) -> void:
 		seen[id] = true
 		var fresh := not figs.has(id)
 		# Nobody sees them: they only have to be where they are.
-		if not (fresh or full or d.has("cart")) and not in_sight.has_point(Art.iso(d.pos)):
+		if not (fresh or full or d.has("cart") or palm and palm.holds(d.id)) and not in_sight.has_point(Art.iso(d.pos)):
 			(figs[id] as Figure).position = Art.iso(d.pos + Vector2(0.5, 0.5))
 			continue
 		var f := _fig(id, actors, func(ci: Figure) -> void:
@@ -610,6 +612,9 @@ func refresh(dt: float, moving: bool) -> void:
 				f.show_as([_worn[d.id], pose, -3 - WorkArt.level(d, act), WorkArt.frame(act, d.id, Time.get_ticks_msec() if moving else 0), act, Look.EL.get(Elements.own(d), Color("8fd3b8"))])
 			elif carry: f.show_as([_worn[d.id], pose, -1, 0, "carry", carry, mini(3, d.loads)])
 			else: f.show_as([_worn[d.id], pose])
+		if palm:
+			if palm.holds(d.id): f.show_as([_worn[d.id], "stand"])
+			palm.pose(d, f)
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard" and not (walking and Travel.riding(d)): _beast(d, seen, dt, moving)
 	if not War.on(g): _garden(seen, dt, moving)
 	if Precinct.home(g):
@@ -1748,6 +1753,7 @@ func _draw_paper() -> void:
 
 func _draw_over() -> void:
 	if g.is_empty(): return
+	if palm: palm.draw_ground(over)
 	_draw_paper()
 	_draw_keep()
 	if g.get("flags", []) or paint_flags: _lines()
@@ -1811,6 +1817,7 @@ func _draw_over() -> void:
 		if sight > 0.5: _label(Art.iso(Vector2(t.x + 0.5, t.y + 1.4)), Giants.LIST[t.k].name, 15, Look.GOLD)
 	if sight > 0.5 and g.get("lake", {}) and not Roam.here(g): _label(Art.iso(Vector2(g.lake.x, g.lake.y - 4)), g.lake.name, 17, Color("a9d6c4"))
 	for id: int in _talk:
+		if palm and palm.d: break  # the signs over the houses come first
 		# Those who come to the market have numbers of their own, and speak below nought.
 		var key := "k%d" % -id if id < 0 else ("d%d" % id if figs.has("d%d" % id) else "g%d" % id)
 		if figs.has(key): _bubble(figs[key].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
@@ -1880,6 +1887,18 @@ func outline_at(tile: Vector2i) -> Dictionary:
 	if not show_plan or not Layout.drawn(g): return {}
 	for s: Dictionary in _outs: if Layout.rect(s).has_point(tile): return s
 	return {}
+
+var _nodes_at := {}
+var _nodes_key := []
+
+## The tree or stone on this tile, or nothing.
+func node_at(p: Vector2i) -> Dictionary:
+	var key := [g.nodes.size(), g.nodes[-1].id if g.nodes else -1, g.nodes[0].id if g.nodes else -1]
+	if key != _nodes_key:
+		_nodes_key = key
+		_nodes_at = {}
+		for n: Dictionary in g.nodes: _nodes_at[Vector2i(n.x, n.y)] = n
+	return _nodes_at.get(p, {})
 
 func _diamond(at: Vector2, size: Vector2) -> PackedVector2Array:
 	var h := Art.stands(Vector2i((at + Vector2(0.01, 0.01)).floor()))

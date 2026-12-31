@@ -397,6 +397,11 @@ func _sync_map_bar() -> void:
 		return
 	map_bar.position = Vector2(maxf(8.0, right_x - bar_sz.x), maxf(ceil_y, floor_y - bar_sz.y))
 
+## Everything but the clock and the stores makes room while the master's hand holds somebody.
+func stand_aside(yes: bool) -> void:
+	for c: Control in [nav, alerts, toasts, map_bar]:
+		c.modulate.a = 0.0 if yes else 1.0
+
 func covers(p: Vector2) -> bool:
 	if modal: return true
 	for c: Control in [nav, sheet, place, orders, map_bar]:
@@ -706,7 +711,7 @@ func _process(dt: float) -> void:
 	_dead = g.fallen.size()
 	_mood()
 	_seen_log = g.log_n
-	if modal or _hold > 0 or moment.on: return
+	if modal or _hold > 0 or moment.on or main.palm.d: return  # nobody is interrupted with somebody in their hand
 	if g.lost and Story.open(g): Story.lost(g)
 	if g.story.on and g.story.ending and not g.story.told and g.event.is_empty() and g.enemies.is_empty() and not War.on(g): story.ending()
 	elif g.lost: _show_lost()
