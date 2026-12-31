@@ -19084,3 +19084,128 @@ func test_strongest_first() -> void:
 	var names := {}
 	for d: Dictionary in g.disciples: names[d.name] = true
 	eq(names.size(), g.disciples.size(), "no two of one name")
+
+# --- 3.9: what happens is seen in the valley ---
+
+func _played(id: String, more := {}, small := true) -> Dictionary:
+	var g := staffed(71, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	g.time = 10 * Data.HOUR
+	for d: Dictionary in g.disciples: d.merge({"food": 90.0, "rest": 90.0, "task": {}}, true)
+	_asked(g, id, more)
+	if not g.event.has("who"): g.event.who = g.disciples[0].id
+	Tray.lay(g, small)
+	return g
+
+func test_scene_quarrel() -> void:
+	var g := staffed(71, 8)
+	var a: Dictionary = g.disciples[1]
+	var b: Dictionary = g.disciples[2]
+	g = _played("quarrel", {"who": a.id, "other": b.id})
+	a = Person.find(g, a.id)
+	b = Person.find(g, b.id)
+	eq(g.scenes.size(), 1, "a quarrel is a scene")
+	var s: Dictionary = g.scenes[0]
+	ok(s.kind == "pair" and s.hot, "with two in it, and loud")
+	for i in 400: if not Scenes.there(g, s): Sim.step(g)
+	ok(Scenes.there(g, s), "they walk up to each other")
+	ok(a.pos.distance_to(b.pos) < 1.5, "and stand face to face")
+	ok(not Steward.asks(g).any(func(x: Dictionary) -> bool: return x.to == -34), "the desk does not call the master for it")
+	# Somebody else goes between them.
+	var c: Dictionary = g.disciples[3]
+	ok(Scenes.under(g, c, Vector2(s.at)) == s and Scenes.under(g, a, Vector2(s.at)).is_empty(), "a third can be set down among them, not one of the two")
+	var o := Scenes.offer(g, c, s)
+	ok(o.fit >= 5 and o.fit <= 95, "with a chance to make peace")
+	ok(Scenes.send(g, c, s) != "", "they do what they can")
+	ok(g.scenes.is_empty() and g.tray.list.is_empty() and g.event.is_empty(), "and it is over")
+	ok(a.task.get("kind", "") != "row", "everybody goes back to their day")
+	# Pulled apart.
+	g = _played("quarrel", {"who": a.id, "other": b.id})
+	ok(Scenes.part(g, g.scenes[0]) and g.scenes.is_empty(), "or they are pulled apart")
+	# Left alone.
+	g = _played("quarrel", {"who": a.id, "other": b.id})
+	for i in Scenes.SOON * Data.HOUR + 40: Sim.step(g)
+	ok(not g.scenes.any(func(x: Dictionary) -> bool: return x.id == "quarrel" and x.since < 11 * Data.HOUR), "or it settles itself before the day is over")
+
+func test_scene_stranger() -> void:
+	var new := Person.create(game(72), Vector2.ZERO)
+	new.id = 7001
+	var g := _played("wanderer", {"recruit": new}, false)
+	var s: Dictionary = g.scenes[0]
+	eq(s.kind, "gate", "a stranger waits at the gate")
+	eq(Scenes.callers(g).size(), 1, "and can be seen")
+	for i in 900: if s.guests[0].path: Sim.step(g)
+	ok(s.guests[0].pos.distance_to(Vector2(s.at)) < 1.5, "they walk up to it")
+	ok(not g.guests.has(s.guests[0]), "without keeping other things from happening")
+	eq(Scenes.lead(g, s, Vector2(World.center(g))).i, 0, "led in, they stay")
+	var c := Vector2(World.center(g))
+	var out := Vector2(Scenes.threshold(g)) + (Vector2(Scenes.threshold(g)) - c).normalized() * 6
+	eq(Scenes.lead(g, s, out).i, 2, "led out, they go")
+	eq(Scenes.lead(g, s, Vector2(s.at)).way, 0, "set down where they stood, nothing changes")
+	var at: Vector2 = s.guests[0].pos
+	ok(Scenes.settle(g, s, 0), "the hand answers")
+	ok(g.disciples.any(func(d: Dictionary) -> bool: return d.id == 7001 and d.pos == at), "they are one of us, and stand where they stood")
+	ok(g.scenes.is_empty() and g.guests.is_empty(), "and are no guest any more")
+	g = _played("refugees", {}, false)
+	eq(Scenes.callers(g).size(), 3, "families come together")
+	g.stock.rice = 0
+	ok(Scenes.lead(g, g.scenes[0], c).no != "", "nobody is fed from an empty store")
+	ok(not Scenes.settle(g, g.scenes[0], 0) and g.tray.list.size() == 1, "and the question stays")
+	ok(Scenes.settle(g, g.scenes[0], 1), "they can be sent on")
+	eq(g.guests.size(), 3, "and walk away")
+	for i in 1200: Sim.step(g)
+	ok(g.guests.is_empty(), "out of the valley")
+
+func test_scene_find() -> void:
+	var g := _played("herbs")
+	var s: Dictionary = g.scenes[0]
+	eq(s.thing, "flowers", "flowers glow where they were seen")
+	var d: Dictionary = g.disciples[4]
+	var r := Hand.drop(g, d, Scenes.offer(g, d, s))
+	if not r.yes:
+		d.loyal = 100
+		for i in 40: if not r.yes: r = Hand.drop(g, d, Scenes.offer(g, d, s))
+	ok(r.yes and g.scenes.is_empty(), "whoever is set down there climbs for them")
+	ok(g.log.any(func(l: Dictionary) -> bool: return l.who == d.id), "and nobody else")
+	# Saved and loaded, the scene still belongs to its letter.
+	g = _played("herbs")
+	SaveGame.store(g, "user://scene.bin")
+	var h: Dictionary = SaveGame.load_game("user://scene.bin")
+	Sim.upgrade(h)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://scene.bin"))
+	Sim.step(h)
+	eq(h.scenes.size(), 1, "it is still there after loading")
+	ok(Scenes.settle(h, h.scenes[0], 1) and h.scenes.is_empty(), "and can be answered")
+	h.erase("scenes")
+	Sim.upgrade(h)
+	eq(h.scenes, [], "an old save has none")
+
+func test_scene_small_things_are_seen() -> void:
+	var g := staffed(73, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	g.karma.on = true
+	g.time = 10 * Data.HOUR + 1
+	g.next_event = 0
+	g.heard = -99999
+	for i in 12 * Data.DAY:
+		for k: String in ["rice", "meals"]: g.stock[k] = 200
+		g.next_raid = g.time + 99999
+		Sim.step(g)
+		if g.event: Events.choose(g, 0)
+		g.event = {}
+		g.enemies.clear()
+		if g.scenes.any(func(s: Dictionary) -> bool: return Scenes.letter(g, s.sid).get("small", false)): break
+	ok(g.scenes.any(func(s: Dictionary) -> bool: return Scenes.letter(g, s.sid).get("small", false)), "small matters are played out where they can be seen")
+	ok(g.scenes.size() <= Scenes.MOST, "not too many at once")
+
+func test_scenes_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["Let them see to it", "Send them there", "Leave them to it", "Not now", "Having words with Lin Yun" , "Time has settled it"]
+	for k: String in Scenes.SAY: said += Scenes.SAY[k]
+	for x: String in said:
+		var t := Zh.of(x).replace("Lin Yun", "")
+		ok(latin.search(t) == null, "%s has its Chinese: %s" % [x, t])
+	Zh.turn(false)

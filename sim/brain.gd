@@ -13,7 +13,7 @@ const DOING := {
 	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
 	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
-	"make": "At work in the workshop", "mend": "Mending what was broken", "douse": "Putting out a fire",
+	"make": "At work in the workshop", "mend": "Mending what was broken", "row": "Having words with %s", "douse": "Putting out a fire",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
@@ -391,6 +391,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "build", 0.006)
 			if t.left <= 0: Bastion.mended(g, t)
 		"douse": Bastion.douse(g, d)
+		"row":
+			# Nobody quarrels alone: they wait for the other, and go when the other does.
+			var o := Person.find(g, t.with)
+			if o.is_empty() or o.task.get("scene", -1) != t.scene: t.left = 0
+			elif o.task.path.is_empty(): t.left -= 1
 		"court", "penance", "lesson": t.left -= 1
 		"haul":
 			Haul.drop(g, d)

@@ -76,10 +76,15 @@ static func takes(g: Dictionary) -> bool:
 
 # --- in and out ---
 
-static func lay(g: Dictionary) -> void:
+## `small`: nobody is told that it waits, and it settles itself before the day is over.
+static func lay(g: Dictionary, small := false) -> void:
 	var e: Dictionary = g.event
 	var k := kind(g)
 	var x := {"t": g.time, "until": g.time + DAYS * Data.DAY, "e": e, "title": Events.view(g).title, "kind": k, "heavy": heavy(g)}
+	small = small or e.get("small", false)
+	if small:
+		e.small = true
+		x.merge({"small": true, "until": g.time + Scenes.SOON * Data.HOUR}, true)
 	if k == "year": x.until = g.time + maxi(2, 21 - int(Brain.hour(g))) * Data.HOUR
 	# One that has been read and laid back does not gain a day by it.
 	if e.has("due_by"): x.until = e.due_by
@@ -89,6 +94,7 @@ static func lay(g: Dictionary) -> void:
 	e.due_by = x.until
 	g.tray.list.append(x)
 	g.tray.list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.until < b.until)
+	Scenes.stage(g, e)
 	g.event = {}
 
 ## Whoever a letter is about may be gone by the time it is opened.
@@ -175,7 +181,9 @@ static func hourly(g: Dictionary) -> void:
 	var away: bool = Roam.on(g) or Myself.shut(g)
 	var by := elder(g)
 	for x: Dictionary in g.tray.list.duplicate():
-		if not x.heavy and by and g.tray.help or x.heavy and by and g.tray.trust:
+		if x.get("small", false):
+			if x.until <= g.time and open(g, x): Karma.settle(g)
+		elif not x.heavy and by and g.tray.help or x.heavy and by and g.tray.trust:
 			if g.time - x.t < SOON * Data.HOUR and x.until > g.time: continue
 			if open(g, x): answer(g, by)
 		elif x.until <= g.time and not away:

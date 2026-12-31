@@ -32,6 +32,7 @@ var _shy := {}  ## node id to how far it has faded
 var _veil := {}  ## how far each roof has faded for someone behind it, 0 to 1
 var voice: Voice
 var palm: Palm = null  ## the master's hand, and whoever it holds
+var scenes: ScenePlay = null
 var _talk := {}  ## what each person is saying: [text, age, seconds to show it]
 var _chunks: Array[Node2D] = []
 var _wet := Node2D.new()
@@ -680,7 +681,7 @@ func refresh(dt: float, moving: bool) -> void:
 		f.position = who.position + Vector2(-46 if way.x >= 0 else 46, 3)
 		f.show_as([Haul.seen(d), 1.0 if way.x >= 0 else -1.0, (Time.get_ticks_msec() / 90) % 600 if moving and d.task.get("path", []) else 0])
 	for c: Dictionary in g.children: _child(c, seen, dt, moving)
-	for u: Dictionary in g.guests + Mart.folk(g):
+	for u: Dictionary in g.guests + Mart.folk(g) + Scenes.callers(g):
 		if u.stage == "lead" and Myself.here(g): continue  # the master walks there in person
 		var id := ("k%d" if u.stage == "shop" or u.has("from") else "g%d") % u.id
 		seen[id] = true
@@ -697,6 +698,7 @@ func refresh(dt: float, moving: bool) -> void:
 		# In front of a counter they stand beside each other.
 		var apart := Vector2((u.id % 3 - 1) * 0.34, (u.id / 3 % 2) * 0.3) if u.has("home") and u.path.is_empty() else Vector2.ZERO
 		_place(f, u.pos + apart, dt, fresh, moving and not u.path.is_empty(), false)
+		if u.stage == "wait" and scenes: scenes.pose(u, f)
 		if u.get("said", ""):
 			if moving: speak(-u.id, u.said, 5.0)
 			u.said = ""
@@ -1201,6 +1203,8 @@ func _face_work(d: Dictionary, f: Figure) -> void:
 	if at == Vector2.INF: return
 	var x := Art.iso(at).x - Art.iso(d.pos).x
 	if absf(x) > 1.0: f.scale.x = signf(x)
+	# Two who quarrel lean in, one after the other.
+	if d.task.kind == "row" and d.task.path.is_empty(): f.rotation = signf(x) * 0.14 * maxf(0.0, sin(Time.get_ticks_msec() / 420.0 + (PI if d.id < d.task.get("with", -1) else 0.0)))
 
 func _pose(d: Dictionary) -> String:
 	if d.downed or d.task.is_empty() or (d.task.kind != "fight" and not d.task.path.is_empty()): return "stand"

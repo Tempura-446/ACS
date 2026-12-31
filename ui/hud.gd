@@ -2729,6 +2729,10 @@ func _show_event() -> void:
 		main.sfx.play("good", 0.7)
 		town.open()
 		return
+	var seen := Scenes.now(g)
+	if seen:
+		main.scenes.board(seen)
+		return
 	var e := Events.view(g)
 	var v := _scene(e.title, e.text)
 	main.sfx.play("good", 0.7)

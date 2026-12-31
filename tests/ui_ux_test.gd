@@ -1083,3 +1083,44 @@ func test_faces_hold_the_formation() -> void:
 	faces[0].pressed.emit()
 	eq(g.battle.stations.values().count("heart"), 1, "a tap sets one under the hall")
 	main.free()
+
+## What happens is seen in the valley, and answered there with the hand or on a board of pictures.
+func test_scenes_in_the_valley() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	main.playing = true
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	g.event = {"id": "quarrel", "who": g.disciples[0].id, "other": g.disciples[1].id}
+	Tray.lay(g, true)
+	var s: Dictionary = g.scenes[-1]
+	eq(s.kind, "pair", "two who quarrel are a scene")
+	main.scenes.open(s)
+	ok(main.hud.modal != null and main.hud.modal.has_meta("valley"), "it opens on a board under the valley")
+	eq(main.hud.modal.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.has_meta("says")).size(), Events.view(g).options.size(), "every answer is a picture")
+	Tray.lay(g)
+	main.hud.close_modal()
+	ok(not Scenes.find(g, s.sid).is_empty(), "laid back, it goes on")
+	ok(Scenes.letter(g, s.sid).get("small", false), "and is still a small matter")
+	main.scenes.open(s)
+	main.scenes.answer(0)
+	ok(Scenes.find(g, s.sid).is_empty() and g.event.is_empty() and main.hud.modal == null, "an answer ends it")
+	g.event = {"id": "refugees"}
+	Tray.lay(g)
+	s = g.scenes[-1]
+	eq(s.kind, "gate", "strangers wait at the gate")
+	for u: Dictionary in s.guests: u.path = []; u.pos = Vector2(s.at)
+	main.valley.tick(0.02) if main.valley.has_method("tick") else main._process(0.02)
+	var f: Node2D = main.valley.figs["g%d" % s.guests[0].id]
+	ok(main.scenes.lift(f.position - Vector2(0, 28)), "a finger that rests on one takes them by the sleeve")
+	ok(main.palm.busy(), "and the hand is busy")
+	main.scenes.at = Art.iso(Vector2(World.center(g)))
+	main.scenes.goal = Scenes.lead(g, s, Vector2(World.center(g)))
+	eq(main.scenes.goal.way, 1, "by the hall means in")
+	main.palm.release()
+	ok(main.scenes.held.is_empty() and Scenes.find(g, s.sid).is_empty(), "set down, they have their answer")
+	for x: Array in ScenePlay.SIGNS: ok(Tile.picture(x[1]) != null, "a picture for %s" % x[0])
+	main.free()

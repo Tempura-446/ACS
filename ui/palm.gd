@@ -8,12 +8,13 @@ const HIGH := 58.0  ## how far above the finger they float, on the screen, so th
 const EDGE := 58.0  ## near the rim of the screen the view moves along
 const PICTURE := {"build": "things/brick", "farm": "things/hoe", "cook": "things/wok", "alchemy": "things/pestle", "forge": "things/tongs", "make": "things/shuttle",
 	"study": "things/inkstone", "teach": "things/inkstone", "train": "things/dummy", "spar": "things/dummy", "meditate": "things/censer", "sleep": "things/pillow",
-	"treat": "things/needles", "tend": "things/needles", "trade": "things/abacus", "vault": "things/abacus", "chat": "things/bowl", "stand": "things/shoe"}
+	"treat": "things/needles", "tend": "things/needles", "trade": "things/abacus", "vault": "things/abacus", "chat": "things/bowl", "settle": "things/bowl", "take": "simples/orchid", "stand": "things/shoe"}
 
 var main: Node
 var front := Node2D.new()  ## the cloud and the sign, before everything else
 var d := {}  ## whom the hand holds
 var at := Vector2.ZERO  ## where their feet are, as drawn
+var row := {}  ## the scene they were lifted out of
 var places := {}  ## number of a house to what it offers them: {o, r}
 var aim := {}  ## what lies under them now: {o, spot, r}
 var react := {}  ## number to [yes, seconds]: a bow, or a shaken head
@@ -77,7 +78,9 @@ func tick(dt: float, touch: Dictionary, moved: float, since: int) -> void:
 		_tried = true
 		var who := person_at(main.canvas_at(touch.values()[0]), main.reach(36.0))
 		if who: lift(who)
-		else: _begin(main.canvas_at(touch.values()[0]))
+		elif not main.scenes.lift(main.canvas_at(touch.values()[0])): _begin(main.canvas_at(touch.values()[0]))
+	elif main.scenes.held:
+		if touch.size() == 1: main.scenes.carry(dt, touch.values()[0])
 	elif picked:
 		if not able() or touch.size() != 1: _stop()
 		else: _draw_on(dt, touch.values()[0])
@@ -91,6 +94,7 @@ func lift(who: Dictionary) -> void:
 		main.sfx.play("bad", 1.3, -14)
 		return
 	d = who
+	row = Scenes.with(main.g, d)
 	_age = 0.0
 	places = {}
 	_turn = 0
@@ -149,6 +153,8 @@ func survey() -> void:
 func under(c: Vector2) -> Dictionary:
 	var g: Dictionary = main.g
 	var tile := Vector2i(Art.ground_at(c).floor())
+	var s := Scenes.under(g, d, Art.ground_at(c))
+	if s: return {"o": Scenes.offer(g, d, s), "spot": main.scenes._over(s)}
 	var room := {}
 	for x: Dictionary in places.values():
 		if World.room_rect(x.r).has_point(tile): room = x
@@ -171,7 +177,7 @@ func under(c: Vector2) -> Dictionary:
 
 # --- pointing at the land ---
 
-func busy() -> bool: return not d.is_empty() or not picked.is_empty()
+func busy() -> bool: return not d.is_empty() or not picked.is_empty() or not main.scenes.held.is_empty()
 
 ## A finger that rests on a tree, a stone or ripe rice begins to draw. What is alike and lies under the stroke, or inside a ring, is marked.
 func _begin(c: Vector2) -> void:
@@ -320,6 +326,9 @@ func _draw_stroke() -> void:
 
 ## The finger is lifted, and whoever was held is set down.
 func release() -> void:
+	if main.scenes.held:
+		main.scenes.release()
+		return
 	if picked:
 		_finish()
 		return
@@ -329,6 +338,8 @@ func release() -> void:
 	let_go()
 	if goal.is_empty(): return
 	var r := Hand.drop(main.g, who, goal.o)
+	# Carried far enough away, one of two who quarrel has nobody left to quarrel with.
+	if row and r.yes and who.pos.distance_to(Vector2(row.at)) > 3.0 and Scenes.part(main.g, row): react[who.id] = [false, 0.0]
 	if goal.o.kind != "stand" or not r.yes: react[who.id] = [r.yes, 0.0]
 	if r.line: main.valley.speak(who.id, r.line, 2.4)
 	main.sfx.play("good" if r.yes and goal.o.kind != "stand" else ("tap" if r.yes else "bad"), 1.2, -11)
@@ -360,6 +371,12 @@ func draw_ground(ci: CanvasItem) -> void:
 	_draw_marks(ci)
 	if d.is_empty(): return
 	var beat := 0.5 + 0.5 * sin(_age * 4.0)
+	for s: Dictionary in main.g.scenes:
+		if s.who.has(d.id) or s.kind == "one" or s.id == "rain" or s.kind == "pair" and not Scenes.there(main.g, s): continue
+		var about := PackedVector2Array()
+		for i in 33: about.append(Art.iso(Scenes.spot(main.g, s) + Vector2(0.5, 0.5)) + Vector2.from_angle(i * TAU / 32) * Vector2(1, 0.5) * (40 + 4 * beat))
+		ci.draw_colored_polygon(about.slice(0, 32), Color(Look.GOLD, 0.12 + 0.08 * beat))
+		ci.draw_polyline(about, Look.GOLD, 2.5, true)
 	for x: Dictionary in places.values():
 		if x.o.no: continue
 		var here: bool = aim.get("r", {}).get("id", -1) == x.r.id
