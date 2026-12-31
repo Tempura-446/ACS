@@ -10,7 +10,7 @@ const PAGE := {-2: "world", -3: "stores", -4: "board", -5: "outer", -6: "me", -7
 	-29: "life", -30: "life", -31: "stars", -32: "stars", -33: "handbook", -34: "log", -40: "beasts_guard"}
 
 var h: Hud
-var known := {}  ## what has been said already
+var known := {}  ## what has been said: INF while it is still there, else when it went
 var begun := false
 
 func _init(hud: Hud) -> void: h = hud
@@ -48,12 +48,16 @@ func fill(box: Container, list: Array) -> void:
 	if all.size() > shown.size():
 		var left: int = all.slice(shown.size()).reduce(func(n: int, x: Array) -> int: return n + x[1].size(), 0)
 		box.add_child(_chip(h.lab("+%d" % left, 18, Look.GOLD, true, false), 1, func() -> void: h.desk.show()))
+	var there := {}
 	for x: Array in all:
 		for a: Array in x[1]:
 			var id: String = x[0] + "/" + _plain(a[0])
-			if known.has(id): continue
-			known[id] = true
-			if begun and shown.has(x): h.say_beside(picture(x[0], 32), a[0])
+			there[id] = true
+			# What comes and goes within a day is the same matter. After that it is news again: another payday, another winter.
+			var said: bool = known.has(id) and h.g.time - known[id] < Data.DAY
+			known[id] = INF
+			if begun and not said and shown.has(x): h.say_beside(picture(x[0], 32), a[0])
+	for id: String in known: if not there.has(id) and known[id] == INF: known[id] = float(h.g.time)
 	begun = true
 
 ## "7 hours" and "6 hours" are the same matter.

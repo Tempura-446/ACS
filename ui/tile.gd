@@ -54,6 +54,10 @@ static func room(type: String, mat := "timber", px := Vector2(96, 84), dark := f
 		var r := {"type": type, "mat": mat, "done": true, "growth": 0.6, "grade": grade}
 		return Studio.me.inside(r) if type in Data.OPEN_AIR else Studio.me.outside(r), px, dark)
 
+## A place in the land, by the sign it has on the map.
+static func place(s: Dictionary, px := Vector2(72, 52)) -> Tile:
+	return pic(func() -> Texture2D: return RegionArt._sign({"demonic": false, "sect": "", "sort": s.get("sort", ""), "kind": s.kind}), px)
+
 ## What stands for a page, or for a heading over several.
 static func page(k: String, px := Vector2(96, 72)) -> Control:
 	var p: String = PAGE.get(k, "icon/log")

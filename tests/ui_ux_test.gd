@@ -982,6 +982,17 @@ func test_matters_and_news() -> void:
 	hud.matters.fill(row, list)
 	eq(row.get_child_count(), Matters.MOST, "never more than a hand full")
 	ok(row.get_combined_minimum_size().x < 300 and row.get_combined_minimum_size().y < 60, "in one line (%s)" % row.get_combined_minimum_size())
+	hud.matters.fill(row, [])
+	var id := "build/Not enough wood"
+	eq(hud.matters.known[id], float(g.time), "what is settled is remembered with its hour")
+	hud.matters.fill(row, list)
+	eq(hud.matters.known[id], INF, "back at once, it is the same matter")
+	hud.matters.fill(row, [])
+	g.time += Data.DAY * 2
+	var said := func() -> int: return hud.root.find_children("*", "Label", true, false).filter(func(l: Label) -> bool: return l.text == "Not enough wood").size()
+	var before: int = said.call()
+	hud.matters.fill(row, list.slice(4, 5))
+	ok(said.call() > before, "days later it is said again")
 	eq(Look.tone("small"), Look.tone("good"), "a small joy is a joy")
 	g.disciples[1].name = "Lin Yue"
 	Sim.say(g, "small", "small", g.disciples[1].id)
@@ -1033,4 +1044,42 @@ func test_the_great_hall_is_pictures() -> void:
 	page.who = g.disciples[3].id
 	ok(Court.begin(g, "praise", page.who), "and one is called")
 	main.hud.redo()
+	main.free()
+
+## Whom to choose is a row of faces, never a wall of names, however large the sect.
+func test_faces_to_choose_from() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	for i in 60: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var picked := []
+	var row: Control = hud.faces("t", g.disciples, func(d: Dictionary) -> bool: return picked.has(d.id), func(d: Dictionary) -> void: picked.append(d.id), func(d: Dictionary) -> String: return "Strength %d" % Person.might(d))
+	hud.root.add_child(row)
+	eq(row.get_child(0).get_child_count(), 8, "eight faces")
+	eq(row.get_child_count(), 2, "and a way to the others")
+	var b: Button = row.get_child(0).get_child(2).find_children("*", "Button", true, false)[0]
+	b.pressed.emit()
+	eq(picked, [g.disciples[2].id], "a tap chooses whom it shows")
+	eq(hud.faces("u", g.disciples, func(_d: Dictionary) -> bool: return false, func(_d: Dictionary) -> void: pass, Callable(), 8, true).get_child_count(), 1, "or only the best are shown")
+	for k: String in Peak.LEANS: ok(Tile.picture(PeakPage.PIC[k]) != null, "a picture for %s" % k)
+	for j: String in Outer.JOBS: ok(Tile.picture(OuterPage.PIC[j]) != null, "a picture for %s" % j)
+	_cleanup_hud(pack)
+
+## Under the great formation sit whoever we point at.
+func test_faces_hold_the_formation() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	var c := World.center(g)
+	g.rooms.append({"id": 9998, "type": "great", "mat": "timber", "x": c.x, "y": c.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
+	for i in 30: g.disciples.append(Person.create(g, Vector2(c)))
+	for k: String in ["spirit", "stone"]: g.stock[k] = 300
+	ok(Aegis.lay(g), "the heart is laid")
+	main.hud.aegis.show()
+	var faces: Array = main.hud.body.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return g.disciples.any(func(d: Dictionary) -> bool: return b.get_meta("says", "") == Lives.short(d)))
+	eq(faces.size(), 8, "eight to choose from")
+	faces[0].pressed.emit()
+	eq(g.battle.stations.values().count("heart"), 1, "a tap sets one under the hall")
 	main.free()

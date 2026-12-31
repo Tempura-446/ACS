@@ -79,7 +79,7 @@ func _choose() -> void:
 	h.body.move_child(b, at)  # above the faces, or one would have to look for it
 
 func _several(key: String, all: Array, make: Callable, n: int, across: int) -> void:
-	var some: Array = h.few(key, all, make, n)
+	var some: Array = h.few(key, all, make, n, Callable(), "Show more: %d" if key == "praise" else "%d more quarrels")
 	var rest: Control = some.pop_back() if some and some[-1] is Button else null
 	if some: h.body.add_child(h.grid(some, across))
 	if rest: h.body.add_child(rest)

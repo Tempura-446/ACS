@@ -66,10 +66,9 @@ func _prices() -> void:
 		h.body.add_child(h.section("In want"))
 		for x: Array in short.slice(0, 4): h.body.add_child(h._card(h.row([Icon.make(x[1], 26), h.col([h.lab("%s has run out of %s" % [_name(x[0]), good_name(x[1]).to_lower()], 17, Look.CINNABAR, true), h.lab("Whoever brings some is not forgotten there", 16, Look.MUTED)], 0)], 10), func() -> void: town(x[0])))
 	h.body.add_child(h.section("What things cost"))
-	h.body.add_child(h.flow(Market.GOODS.keys().map(func(k: String) -> Button: return h.chip(good_name(k), _good == k, func() -> void:
+	h.body.add_child(h.grid(Market.GOODS.keys().map(func(k: String) -> Control: return h.tile(Icon.make(k, 38), good_name(k), func() -> void:
 		_good = k
-		h.main.sfx.play("tap")
-		h._rebuild(_sig())))))
+		h._rebuild(_sig()), {"call": _good == k})), 6))
 	h.body.add_child(h.lab("For every %d. In the whole land: %.1f." % [Market.GOODS[_good].lot, Market.price(g, _good)], 16, Look.MUTED))
 	var all := Trade.known(g)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Trade.guess(g, a, _good) < Trade.guess(g, b, _good))
@@ -152,11 +151,11 @@ func _lines() -> void:
 	strong.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
 	var show_them: Array = folk.slice(0, 6)
 	for d: Dictionary in strong.slice(0, 4) + folk.filter(func(o: Dictionary) -> bool: return _who.has(o.id)): if not show_them.has(d): show_them.append(d)
-	h.body.add_child(h.flow(show_them.map(func(d: Dictionary) -> Button: return h.chip("%s, strength %d" % [Lives.short(d), Person.might(d)], _who.has(d.id), func() -> void:
+	h.body.add_child(h.faces("trade", show_them, func(d: Dictionary) -> bool: return _who.has(d.id), func(d: Dictionary) -> void:
 		if _who.has(d.id): _who.erase(d.id)
 		elif _who.size() < Region.PARTY: _who.append(d.id)
-		h.main.sfx.play("tap")
-		h._rebuild(_sig())))))
+		h._rebuild(_sig()),
+		func(d: Dictionary) -> String: return "Strength %d" % Person.might(d), 16))
 	h.body.add_child(h.lab("Where to, in this order", 16, Look.GOLD))
 	var places: Array = Trade._near(g).filter(func(s: Dictionary) -> bool: return Trade.can_stop(g, s))
 	var at := Region.HOME
