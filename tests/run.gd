@@ -18902,3 +18902,35 @@ func test_an_open_roof_calls() -> void:
 	ok(is_equal_approx(Works.call_for(g, {"done": false}), 1.6), "and an old save is no trouble")
 	while Person.folk(g).size() < 18: g.disciples.append(Person.create(g, Vector2(World.center(g))))
 	ok(is_equal_approx(Works.call_for(g, r), 1.6), "a large sect needs no such call")
+
+## Beginners leave the raiders to those who can deal with them.
+func test_beginners_stay_back() -> void:
+	var g := game(4)
+	while g.disciples.size() < 12: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	for d: Dictionary in g.disciples:
+		d.stage = 0
+		d.traits.erase("timid")
+		d.hp = Person.max_hp(d)
+		Person.set_focus(d, "balanced")
+	var folk: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d))
+	var new_: Dictionary = folk[-1]
+	ok(Combat.wants_to_fight(g, new_), "while all are beginners, beginners fight")
+	for i in Combat.ENOUGH:
+		folk[i].stage = 3
+		folk[i].hp = Person.max_hp(folk[i])
+	g.time += 40
+	ok(not Combat.wants_to_fight(g, new_), "they stay back once there are others")
+	ok(Combat.wants_to_fight(g, folk[0]), "and the others stand")
+	eq(Battle.line(g).size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.stage > 1 or Myself.is_me(d)).size(), "so nobody counts them for the enemy")
+	g.battle.stations[new_.id] = "gate"
+	ok(Combat.wants_to_fight(g, new_), "a place in the plan is an order")
+	g.battle.stations.clear()
+	Person.set_focus(new_, "guard")
+	ok(Combat.wants_to_fight(g, new_), "and so is the watch")
+	Person.set_focus(new_, "balanced")
+	g.band = {"kind": "thief", "seen": true}
+	ok(Combat.wants_to_fight(g, new_), "thieves are everybody's business")
+	g.band = {}
+	folk[0].downed = true
+	g.time += 40
+	ok(Combat.wants_to_fight(g, new_), "and when the strong fall, all come")

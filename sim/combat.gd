@@ -80,12 +80,31 @@ static func alarm(g: Dictionary) -> bool:
 			return true
 	return false
 
+## While this many who know what they are doing stand in the line, beginners keep out of it.
+const ENOUGH := 6
+static var _firm := 0  ## how many of those there are, counted once in a while
+static var _firm_of := {}
+static var _firm_at := -1
+
+## Somebody who has hardly begun to cultivate leaves raiders to the others, once there are enough others. Whoever was told to guard, was
+## given a place or belongs to a team stands there all the same. Thieves are chased by everybody.
+static func too_green(g: Dictionary, d: Dictionary) -> bool:
+	if d.stage > 1 or d.prio.guard >= 3 or Myself.is_me(d) or War.on(g) or g.band.get("kind", "") == "thief": return false
+	if Battle.station(g, d) or Teams.of(g, d.id): return false
+	if not is_same(_firm_of, g) or _firm_at != int(g.time) / 20:
+		_firm_of = g
+		_firm_at = int(g.time) / 20
+		_firm = 0
+		for o: Dictionary in g.disciples: if o.stage > 1 and not o.downed and o.prio.guard > 0 and o.hp > Person.max_hp(o) * 0.4: _firm += 1
+	return _firm >= ENOUGH
+
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
 	if Golden.hidden(d) or Aegis.holds(g, d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	# Whoever was carried out of the last one steps back sooner in this one.
 	var wary: float = 0.08 * d.scare.get("fight", 0.0)
 	if War.on(g): return d.hp >= Person.max_hp(d) * (lerpf(0.28, 0.1, Mind.temper(d).brave) + wary)
+	if too_green(g, d): return false
 	# Brave people fight on when the timid have already fallen back.
 	if d.prio.guard <= 0 or d.hp < Person.max_hp(d) * (lerpf(0.34, 0.12, Mind.temper(d).brave) + wary): return false
 	return not d.traits.has("timid") or d.prio.guard >= 3
