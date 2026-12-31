@@ -18428,6 +18428,7 @@ func test_a_town_is_founded() -> void:
 	ok(World.place_problem(g, "dorm", x.x, x.y) != "", "nobody builds on top of them")
 	eq(Hearth.where(g, o), g.below.name, "that is where they are from now")
 	var was := Vector2i(x.x, x.y)
+	ok(not Sim._paintable(g, "gravel", was) and not Sim._paintable(g, "lantern", was) and Sim._paintable(g, "wall", was), "nobody paves a kitchen")
 	Below.give_way(g, [was])
 	ok(Vector2i(x.x, x.y) != was and Below.at(g, Vector2i(x.x, x.y)).get("id", -1) == x.id, "whoever is in the way of a wall moves over")
 	# Whoever is not shown a place finds one.
@@ -18649,3 +18650,23 @@ func test_the_town_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+func test_what_was_said_at_the_gate_holds() -> void:
+	var g := below(62, 6)
+	g.raids = 4
+	g.raid_kind = "beast"
+	g.next_raid = g.time + 5 * Data.HOUR
+	g.raid_warned = true
+	Below.hourly(g)
+	eq(g.event.get("m", ""), "below_raid", "they ask")
+	Events.choose(g, 2)
+	var how := ""
+	for i in 12 * Data.HOUR:
+		if g.event: Events.choose(g, 0)
+		Sim.step(g)
+		if g.below.raid.get("begun", false):
+			how = g.below.raid.how
+			break
+	eq(how, "shut", "and the answer stands when they come")
+	ok(g.enemies.any(func(e: Dictionary) -> bool: return e.aim == "town"), "some of them go for the houses")
+	ok(g.enemies.size() < 3 or g.enemies.any(func(e: Dictionary) -> bool: return e.aim != "town"), "and some for us")

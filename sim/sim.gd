@@ -495,6 +495,7 @@ static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
+	if tool != "wall" and not Below.at(g, p).is_empty(): return false  # for a wall they move over, see Below.give_way
 	if tool == "wall": return not g.walls.has(p)
 	if Data.DECOR.has(tool): return not g.walls.has(p)
 	return g.floors.get(p, "") != tool and not g.walls.has(p)

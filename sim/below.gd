@@ -617,6 +617,7 @@ static func landing(g: Dictionary, what: String) -> Vector2i:
 ## Two in three of them have come for what stands nearest.
 static func aims(g: Dictionary) -> void:
 	if g.band.get("kind", "") == "thief" or not threatened(g): return
+	if g.event.get("m", "") == "below_raid": g.event = {}
 	var r: Dictionary = g.below.raid
 	if r.get("at", -1) != g.next_raid or r.get("how", "") == "":
 		g.below.raid = {"at": g.next_raid, "how": g.below.stance if g.below.stance != "ask" else "in", "begun": true, "lost": 0, "dead": 0}

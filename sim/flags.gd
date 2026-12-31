@@ -45,7 +45,7 @@ static func problem(g: Dictionary, p: Vector2i) -> String:
 	if not open(g): return "Not learned yet"
 	if War.on(g): return "Not here"
 	if g.flags.size() >= limit(g): return "We can hold %d flags at once" % limit(g)
-	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not World.wonder_at(g, p).is_empty() or g.post == p or g.walls.has(p) or not Sim.decor_at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return "Nothing can stand here"
+	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not Below.at(g, p).is_empty() or not World.wonder_at(g, p).is_empty() or g.post == p or g.walls.has(p) or not Sim.decor_at(g, p).is_empty() or not Aegis.at(g, p).is_empty(): return "Nothing can stand here"
 	for f: Dictionary in g.flags: if where(f).distance_to(Vector2(p)) < APART: return "Too close to another flag"
 	return ""
 
