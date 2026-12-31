@@ -58,9 +58,11 @@ func _body() -> void:
 	h.body.add_child(h.reasons(Aegis.reasons(g)))
 	h.body.add_child(h.section("Who holds it up"))
 	h.body.add_child(h.lab("They sit under the great hall instead of fighting, and pour their own Qi into it.", 16, Look.MUTED))
-	h.body.add_child(h.flow(g.disciples.map(func(d: Dictionary) -> Button:
-		var on: bool = g.battle.stations.get(d.id, "") == "heart"
-		return h.chip("%s, %d%% an hour" % [Lives.short(d), roundi(Aegis.pour(d) * 100)], on, func() -> void: g.battle.stations[d.id] = "" if on else "heart"))))
+	# Whoever sits there already, then those who pour the most.
+	var them: Array = g.disciples.duplicate()
+	var holds := func(d: Dictionary) -> bool: return g.battle.stations.get(d.id, "") == "heart"
+	them.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Aegis.pour(a) + int(holds.call(a)) * 99 > Aegis.pour(b) + int(holds.call(b)) * 99)
+	h.body.add_child(h.faces("aegis", them, holds, func(d: Dictionary) -> void: g.battle.stations[d.id] = "" if holds.call(d) else "heart", func(d: Dictionary) -> String: return "%d%% an hour" % roundi(Aegis.pour(d) * 100)))
 	var who: Array = g.sects.keys().filter(func(id: String) -> bool: return Aegis.known(g, id) > 0)
 	if who.is_empty(): return
 	h.body.add_child(h.section("Who has seen it"))

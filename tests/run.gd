@@ -18934,3 +18934,41 @@ func test_beginners_stay_back() -> void:
 	folk[0].downed = true
 	g.time += 40
 	ok(Combat.wants_to_fight(g, new_), "and when the strong fall, all come")
+
+## An audience does not wait half the day for whoever has the longest way.
+func test_court_begins_in_time() -> void:
+	var g := game(5)
+	while g.disciples.size() < 9: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var spot := Sim.suggest(g, "great", "timber")
+	g.rooms.append({"id": 9998, "type": "great", "mat": "timber", "x": spot.x, "y": spot.y, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
+	var on := {"kind": "talk", "a": -1, "b": -1, "rule": "", "until": g.time}
+	g.court.on = on
+	var there := Vector2(World.room_rect(Court.hall(g)).get_center())
+	for d: Dictionary in g.disciples:
+		d.pos = there
+		d.task = {"kind": "court", "path": [], "room": 9998, "left": 99, "pos": Vector2i(there)}
+	ok(not Court._awaited(g), "with everybody there it begins")
+	var far := func(n: int) -> void:
+		for i in n:
+			g.disciples[i].pos = Vector2(1, 1)
+			g.disciples[i].task.path = [Vector2i(2, 2)]
+	far.call(2)
+	ok(not Court._awaited(g), "nobody waits for the last two of nine")
+	on.a = g.disciples[1].id
+	ok(Court._awaited(g), "but for whoever it is about")
+	on.a = -1
+	far.call(5)
+	ok(Court._awaited(g), "and for the greater part")
+	g.time += Court.LATE * Data.HOUR
+	ok(not Court._awaited(g), "though not for ever")
+	# A talk is for whoever set out to hear it, also for those the hall did not wait for.
+	g.time -= Court.LATE * Data.HOUR
+	for d: Dictionary in g.disciples:
+		d.pos = there
+		d.heard = 0
+		d.task = {"kind": "court", "path": [], "room": 9998, "left": 99, "pos": Vector2i(there)}
+	far.call(2)
+	g.disciples[8].task = {}
+	Court._close(g)
+	ok(g.disciples[0].heard > g.time and g.disciples[7].heard > g.time, "those on the path have the talk as well")
+	ok(g.disciples[8].heard <= g.time, "whoever was not coming does not")

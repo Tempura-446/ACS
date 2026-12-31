@@ -102,9 +102,10 @@ func part(r: Dictionary, into: Control) -> void:
 	into.add_child(h.section("Who has a bench here, %d of %d" % [Wares.at_bench(g, r).size(), Works.seats(r)]))
 	var folk := Person.everyone(g).filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and (d.get("bench", -1) < 0 or d.bench == r.id) and d.job.is_empty() or d.get("bench", -1) == r.id)
 	folk.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Wares.aim(g, a, r, k) + int(a.get("bench", -1) == r.id) * 9 > Wares.aim(g, b, r, k) + int(b.get("bench", -1) == r.id) * 9)
-	into.add_child(h.flow(folk.slice(0, 7).map(func(d: Dictionary) -> Button: return h.chip("%s: %s" % [Lives.short(d), Wares.rank_name(d, k)], d.get("bench", -1) == r.id, func() -> void:
+	into.add_child(h.faces("bench", folk, func(d: Dictionary) -> bool: return d.get("bench", -1) == r.id, func(d: Dictionary) -> void:
 		h.main.sfx.play("tap" if Wares.seat(g, d, r) else "click")
-		h.main.save()))))
+		h.main.save(),
+		func(d: Dictionary) -> String: return Wares.rank_name(d, k), 8, true))
 	var best: Dictionary = folk[0] if folk else {}
 	if best:
 		into.add_child(h.lab("What %s would make" % Lives.short(best), 17, Look.TEXT, true))

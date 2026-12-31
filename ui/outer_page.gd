@@ -37,14 +37,17 @@ func _body() -> void:
 	var them: Array = g.disciples.duplicate()
 	them.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return Outer.gift(a) > Outer.gift(c))
 	h.body.add_child(h.lab("Somebody with a good way with people gets more done with the same hands. It costs them nothing but patience.", 16, Look.MUTED))
-	var picks: Array = them.slice(0, 5)
+	var picks: Array = them.slice(0, 7)
 	var now := Outer.head(g)
 	if now and not picks.has(now): picks.append(now)
-	h.body.add_child(h.flow([h.chip("Nobody", now.is_empty(), func() -> void: o.head = -1)] + picks.map(func(d: Dictionary) -> Button: return h.chip("%s, +%d%%" % [Lives.short(d), Outer.gift(d)], o.head == d.id, func() -> void: o.head = d.id))))
+	# Tapping whoever has the task takes it from them again.
+	h.body.add_child(h.faces("outer", picks, func(d: Dictionary) -> bool: return o.head == d.id, func(d: Dictionary) -> void: o.head = -1 if o.head == d.id else d.id, func(d: Dictionary) -> String: return "+%d%%" % Outer.gift(d)))
 	h.body.add_child(h.section("How they feel: %s" % _mood().to_lower()))
 	h.body.add_child(h.bar(func() -> float: return g.outer.mood / 100.0, Look.MALACHITE, 10))
 	h.body.add_child(h.reasons(Outer.reasons(g)))
 	h.body.add_child(h.lab("The better they feel, the more they get done: %d%% today." % roundi(Outer.pace(g) * 100), 16, Look.MUTED))
+
+const PIC := {"farm": "things/hoe", "wood": "stuff/ironwood", "stone": "things/brick", "herbs": "simples/orchid", "cook": "things/wok", "care": "things/broom"}
 
 func _job(j: String) -> Control:
 	var o: Dictionary = g.outer
@@ -62,4 +65,6 @@ func _job(j: String) -> Control:
 	var count := h.lab(str(o.jobs[j]), 20, Look.TEXT, true, false)
 	count.custom_minimum_size.x = 26
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return h.row([h.col([h.lab("%s %s" % [it.name, it.han], 18, Look.TEXT, true), h.lab(note, 15, Look.MUTED)], 0), less, count, more], 6)
+	var pic: Control = Tile.pic(func() -> Texture2D: return Tile.picture(PIC[j]), Vector2(46, 46))
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return h.row([pic, h.col([h.lab("%s %s" % [it.name, it.han], 18, Look.TEXT, true), h.lab(note, 15, Look.MUTED)], 0), less, count, more], 6)

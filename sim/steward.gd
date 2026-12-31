@@ -134,7 +134,7 @@ static func asks(g: Dictionary) -> Array:
 		if Golden.near(d) and not d.prep.shut and d.prep.gifts.is_empty() and d.prep.still < 1 and d.qi >= Cultivation.need(d) * 0.3: add.call("prep%d" % d.id, "%s can prepare for a golden core" % d.name, -13)
 		if Flesh.ripe(d):
 			var part := Flesh.fancy(g, d)
-			add.call("bath%d" % d.id, "%s is ready for a medicine bath" % d.name, d.id, [["Temper: %s" % Flesh.PARTS[part][0].to_lower(), "bath"]] if part else [])
+			if part: add.call("bath%d" % d.id, "%s is ready for a medicine bath" % d.name, d.id, [["Temper: %s" % Flesh.PARTS[part][0].to_lower(), "bath"]])
 	if g.refine and g.refine.offer: add.call("rune", "The %s wants a rune" % g.refine.thing.name, -12)
 	for d: Dictionary in g.disciples: if Fabao.of(d) and Fabao.of(d).fab.offer: add.call("etch%d" % Fabao.of(d).id, "%s wants a rune" % Fabao.of(d).name, -12)
 	for l: Dictionary in Lineage.peaks(g):

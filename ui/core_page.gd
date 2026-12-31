@@ -25,7 +25,7 @@ func _body() -> void:
 		b.add_child(h.lab("Nobody here stands at the gate. It opens in late Foundation.", 17, Look.MUTED))
 		return
 	var others: Array = g.disciples.filter(func(o: Dictionary) -> bool: return Golden.near(o))
-	if others.size() > 1: b.add_child(h.flow(others.map(func(o: Dictionary) -> Button: return h.chip(Lives.short(o), o.id == _who, func() -> void: _who = o.id))))
+	if others.size() > 1: b.add_child(h.faces("core", others, func(o: Dictionary) -> bool: return o.id == _who, func(o: Dictionary) -> void: _who = o.id, Callable(), 4))
 	h.hint("core", "The grade stays for life: it decides how fast they gather Qi from then on, and how strong they are. Most of it is won before the first strike.")
 	var gold: bool = _gold and g.pills.gold > 0
 	var f := Golden.forecast(g, d, gold)

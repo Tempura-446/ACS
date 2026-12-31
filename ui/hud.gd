@@ -1116,6 +1116,20 @@ func choose_from(key: String, picked: Array, no: Callable, n: Callable, tap: Cal
 	var rest: Control = all.pop_back() if all and all[-1] is Button else null
 	return col([grid(all, 4)] + ([rest] if rest else []), 6)
 
+## People to point at, four across. `on` says whom we have chosen, `under` what stands below the name ("" for nothing).
+## With `most` nobody else is offered; without it a button brings the rest.
+func faces(key: String, them: Array, on: Callable, tap: Callable, under := Callable(), n := 8, most := false) -> Control:
+	var some: Array = few(key, them.slice(0, n) if most else them, func(d: Dictionary) -> Control:
+		var how := {"call": on.call(d)}
+		var text: String = under.call(d) if under.is_valid() else ""
+		if text:
+			var l := lab(text, 15, Look.GOLD if how.call else Look.MUTED, true)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			how.under = l
+		return tile(Portrait.make(d, 54), Lives.short(d), tap.bind(d), how), n)
+	var rest: Control = some.pop_back() if some and some[-1] is Button else null
+	return col([grid(some, 4)] + ([rest] if rest else []), 6)
+
 func close_sheet() -> void:
 	sheet.hide()
 	_few.clear()

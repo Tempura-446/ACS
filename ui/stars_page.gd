@@ -60,11 +60,11 @@ func _sky() -> void:
 	if x.is_empty() and s.list: x = s.list[0]
 	if x: _one(x)
 	h.body.add_child(h.section("Who keeps the terrace"))
-	var all := Stars.readers(g).slice(0, 5)
+	var all := Stars.readers(g).slice(0, 4)
 	var d := Stars.reader(g)
 	if d.is_empty(): _say("Nobody here can read the sky yet.")
 	else:
-		h.body.add_child(h.flow(all.map(func(o: Dictionary) -> Button: return h.chip(Lives.short(o), o.id == d.id, func() -> void: g.stars.who = o.id))))
+		h.body.add_child(h.faces("stars", all, func(o: Dictionary) -> bool: return o.id == d.id, func(o: Dictionary) -> void: g.stars.who = o.id))
 		_say("Makes out one sign a night with a chance of %d%%, and half as often under clouds. Sharp senses and a feeling for Qi help." % Stars.read_odds(g))
 	var ahead := Stars.ahead(g)
 	if ahead:
