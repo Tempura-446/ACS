@@ -35,7 +35,7 @@ const ACTS := {
 	"bell": ["The mountain bell", "They stop for two breaths, and lose their orders."],
 	"spring": ["Breath of spring", "Everyone still standing recovers a third of their health."],
 }
-const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "heart": "Formation", "alone": "Alone", "back": "Stay back"}
+const STATIONS := {"": "At will", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "heart": "Formation", "alone": "Alone", "back": "Stay back"}
 const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane", "veil": "crane", "crane": "crane", "ink": "tortoise", "silk": "crane", "night": "sword", "scale": "tortoise", "maw": "sword"}
 const SKILL := [0.2, 0.6, 0.9]  ## how often a sect prepares for what it has seen, by difficulty
 
@@ -136,6 +136,7 @@ static func forecast(g: Dictionary) -> String:
 
 static func begin(g: Dictionary) -> void:
 	g.battle.drawn = {}
+	Baton.clear(g)
 	Grand.begin(g)
 	g.battle.figs = Zhen.fresh()
 	var b: Dictionary = g.battle
@@ -173,6 +174,7 @@ static func tick(g: Dictionary) -> void:
 	var ours: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.task.get("kind", "") == "fight")
 	var foe: Dictionary = b.foe
 	var head := chief(g)
+	Baton.tick(g)
 	Zhen.tick(g)
 	b.now = {"us": _first(g, "us"), "them": _first(g, "them")}
 	if b.now.us and b.now.us != "grand": b.held = b.now.us
@@ -192,6 +194,7 @@ static func tick(g: Dictionary) -> void:
 		Four.lead(g, ours)
 		Wardens.lead(g, ours)
 		Grand.lead(g, ours)
+		Might.lead(g)
 		Spells.lead(g, ours)
 	if foe and head: _command(g, foe, head, ours)
 	# Nobody left who will fight them: the field is theirs, and so are the stores.
@@ -372,7 +375,7 @@ static func ours(g: Dictionary, d: Dictionary, e: Dictionary) -> float:
 	if them == "grand": v *= Grand.THEIRS[g.hard]
 	elif them: v *= 1.0 - (Forms.gift(them, "miss") + Forms.gift(them, "share") * 0.25) * [0.5, 0.8, 1.0][g.hard]
 	if b.order == "captain" and e.get("captain", false): v *= 1.3
-	return v * (0.6 if screened(g, e) else 1.0)
+	return v * (0.6 if screened(g, e) else 1.0) * Siege.ours(g, d, e)
 
 ## A blow of theirs. Whoever struck it is not always known: then it is as good as their main line makes it.
 static func theirs(g: Dictionary, d: Dictionary, e := {}) -> float:
@@ -397,6 +400,10 @@ static func evens(g: Dictionary, d: Dictionary) -> bool:
 
 static func order(g: Dictionary, k: String, ward := -1) -> void:
 	g.battle.auto = false
+	# A word to everybody takes back what single teams were told.
+	if Baton.told(g):
+		Baton.clear(g)
+		g.battle.order = ""
 	_say(g, k, ward)
 
 static func _say(g: Dictionary, k: String, ward := -1) -> void:
@@ -438,8 +445,9 @@ static func worth(g: Dictionary, k: String) -> float:
 	var said: String = g.battle.foe.get("said", "")
 	return 1.0 + g.battle.known[k] * 0.003 + (0.5 if beats(k, said) else (-0.5 if beats(said, k) else 0.0)) + (0.1 if FORMS[k].way == "wheel" else 0.0) + 0.14 * FORMS[k].tier
 
-## The master's own hand, once in a raid.
-static func act(g: Dictionary) -> bool:
+## The master's own hand, once in a raid. Where a sign was drawn (`path`, in tiles) it works there: a cut takes whoever stands on it, the
+## bell holds those inside the ring for longer, and spring does most along its way.
+static func act(g: Dictionary, path := []) -> bool:
 	var b: Dictionary = g.battle
 	if b.used or not on(g): return false
 	b.used = true
@@ -448,17 +456,23 @@ static func act(g: Dictionary) -> bool:
 	_mark(g, "The master: %s" % ACTS[b.act][0].to_lower())
 	match b.act:
 		"sword":
+			var hit: Array = Baton.cut(g.enemies, path) if path else g.enemies.filter(func(e: Dictionary) -> bool: return e.pos.distance_to(at) < 3.5)
+			if path: at = _middle(hit) if hit else path[path.size() / 2]
 			g.fx.append({"pos": at, "kind": "art", "text": ACTS.sword[0], "el": "metal", "power": "sweep"})
-			for e: Dictionary in g.enemies.duplicate(): if e.pos.distance_to(at) < 3.5: Combat._hit_enemy(g, e, e.max_hp * 0.34 / PACE, {})
+			for e: Dictionary in hit: Combat._hit_enemy(g, e, e.max_hp * 0.34 / PACE, {})
 		"bell":
+			var caught: Array = Baton.inside(g.enemies, path) if path else []
+			if caught: at = _middle(caught)
 			g.fx.append({"pos": at, "kind": "art", "text": ACTS.bell[0], "el": "earth", "power": "roar"})
+			for e: Dictionary in caught: e.cool = maxi(0, e.cool) + 35
 			for e: Dictionary in g.enemies: e.cool = maxi(0, e.cool) + 45
 			b.foe.order = ""
 			b.foe.next = g.time + 120
 		"spring":
+			var near: Array = Baton.along(g.disciples, path) if path else []
 			for d: Dictionary in g.disciples:
 				if d.downed: continue
-				d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * 0.33)
+				d.hp = minf(Person.max_hp(d), d.hp + Person.max_hp(d) * (0.33 if not path else (0.45 if d in near else 0.25)))
 				g.fx.append({"pos": d.pos, "kind": "art", "text": "+", "el": "wood", "power": "mend"})
 	Sim.say(g, "From the peak: %s." % ACTS[b.act][0].to_lower(), "good")
 	return true
@@ -466,6 +480,8 @@ static func act(g: Dictionary) -> bool:
 ## Where our people should be when nothing is in reach, or null when they are free to go.
 static func post(g: Dictionary, d: Dictionary) -> Variant:
 	if not on(g): return null
+	var own: Variant = Baton.place(g, d.id)
+	if own != null: return own
 	var b: Dictionary = g.battle
 	var c: Vector2 = g.away.stand if War.on(g) else Vector2(World.center(g))
 	if b.order == "protect":
@@ -473,6 +489,8 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 		if w and w.id != d.id: return w.pos
 	if b.order == "back":
 		if War.on(g): return g.away.camp
+		var court: Variant = Bastion.refuge(g)
+		if court != null: return court
 		var t: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "tower" and r.done)
 		return Vector2(t[0].x, t[0].y + 2) if t else c
 	if b.order == "charge" or station(g, d) == "alone": return null
@@ -490,7 +508,7 @@ static func post(g: Dictionary, d: Dictionary) -> Variant:
 
 ## How far from their place they will go for an enemy.
 static func reach(g: Dictionary, d: Dictionary) -> float:
-	return 2.0 if g.battle.order == "back" else (7.0 if station(g, d) == "gate" else 4.5)
+	return 2.0 if g.battle.order == "back" or Baton.place(g, d.id) != null else (7.0 if station(g, d) == "gate" else 4.5)
 
 ## How much an order makes this enemy worth going for, in tiles.
 static func pull(g: Dictionary, d: Dictionary, e: Dictionary) -> float:
@@ -563,9 +581,10 @@ static func over(g: Dictionary, won: bool) -> void:
 		lines.append(["The %s will remember our %s" % [Sects.ALL[g.raid_sect].name, FORMS[held].name], "info"])
 	if held: b.known[held] = minf(100, b.known.get(held, 0.0) + 5)
 	b.report = {"won": won, "day": int(g.time / Data.DAY) + 1, "who": Sects.ALL[g.raid_sect].name if human and g.raid_sect else "Beasts", "best": best.slice(0, 4), "marks": b.marks.slice(-6), "lines": lines,
-		"down": g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).map(func(d: Dictionary) -> String: return Lives.short(d)), "dead": g.band.get("dead", 0)}
+		"down": g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).map(func(d: Dictionary) -> String: return Lives.short(d)), "dead": g.band.get("dead", 0), "where": Bastion.account(g, won)}
 	b.unseen = human
 	b.start = 0
+	Baton.clear(g)
 	b.now = {}
 	b.figs = Zhen.fresh()
 	b.foe = {}

@@ -431,7 +431,7 @@ static func _outbreak(g: Dictionary, d: Dictionary, i: int) -> void:
 	d.fell.known = true
 	_forget(g)
 	var others: Array = Person.folk(g).filter(func(o: Dictionary) -> bool: return o.id != d.id and not o.downed)
-	others.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(others)
 	match i:
 		0:
 			if Rng.chance(g, fight_odds(g, d) / 100.0):

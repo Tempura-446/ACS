@@ -25,7 +25,7 @@ func _body() -> void:
 		b.add_child(h.lab("Nobody here stands at the gate. It opens in late Foundation.", 17, Look.MUTED))
 		return
 	var others: Array = g.disciples.filter(func(o: Dictionary) -> bool: return Golden.near(o))
-	if others.size() > 1: b.add_child(h.flow(others.map(func(o: Dictionary) -> Button: return h.chip(Lives.short(o), o.id == _who, func() -> void: _who = o.id))))
+	if others.size() > 1: b.add_child(h.faces("core", others, func(o: Dictionary) -> bool: return o.id == _who, func(o: Dictionary) -> void: _who = o.id, Callable(), 4))
 	h.hint("core", "The grade stays for life: it decides how fast they gather Qi from then on, and how strong they are. Most of it is won before the first strike.")
 	var gold: bool = _gold and g.pills.gold > 0
 	var f := Golden.forecast(g, d, gold)
@@ -62,9 +62,11 @@ func _body() -> void:
 	if why:
 		b.add_child(h.lab("These soften every strike:", 16, Look.MUTED))
 		b.add_child(h.reasons(why, true))
+	if Reckon.open(g): h.dao.offer(b, func() -> void: h._rebuild(""))
 	b.add_child(h.lab("Nine strikes. They can die. You can call them back between strikes. Go in at full health.", 16, Look.tone("bad")))
 	var go := h.btn("Face the tribulation", func() -> void:
 		Trib.start(g, d, _ward, _gold)
+		Vigil.attend(g, d)
 		h.close_sheet(), true)
 	go.disabled = not Trib.ready(g, d)
 	if go.disabled: go.text = "Build a thunder altar first" if Trib.altar(g).is_empty() else ("Wait until the valley is safe" if g.enemies else "Fill their Qi first")

@@ -9,7 +9,7 @@ const KINDS := {
 		"names": ["Court of Listening Bamboo", "Court of Late Risers", "Court of Three Kettles", "Court of the Warm Wall"]},
 	"study": {"name": "Study court", "han": "学院", "types": ["hall", "library", "teach", "ancestral", "frost", "kiln", "stars", "altar"], "text": "Halls to sit in, books, and nobody who runs.",
 		"names": ["Court of Falling Ink", "Court of the Quiet Crane", "Court of One Breath", "Court of Unasked Questions"]},
-	"craft": {"name": "Craft court", "han": "工院", "types": ["alchemy", "forge", "loom", "treasury", "depot"], "text": "Fire, metal, thread and smoke, all behind one wall.",
+	"craft": {"name": "Craft court", "han": "工院", "types": ["alchemy", "forge", "loom", "workshop", "bank", "treasury", "depot"], "text": "Fire, metal, thread and smoke, all behind one wall.",
 		"names": ["Court of a Hundred Hammers", "Court of the Ninth Furnace", "Court of Sparks", "Court of the Patient Thread"]},
 	"fields": {"name": "Farm court", "han": "田庄", "types": ["field", "garden", "den", "outer", "depot"], "text": "Terraces, herbs and beasts, with a fence between them and the pots.",
 		"names": ["Farm of Bent Backs", "Farm of the First Rain", "Farm of Frogs", "Farm of Full Baskets"]},
@@ -89,7 +89,7 @@ static func opening(g: Dictionary, c: Dictionary, p: Vector2i) -> bool:
 ## What is still missing of the wall, and what of it could stand at all.
 static func gaps(g: Dictionary, c: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for p: Vector2i in ring(rect(c)): if not opening(g, c, p) and Sim._paintable(g, "wall", p): out.append(p)
+	for p: Vector2i in ring(rect(c)): if not g.walls.has(p) and not opening(g, c, p) and Sim._paintable(g, "wall", p): out.append(p)
 	return out
 
 static var _shut := {}  ## court to [the court, changes made to the land, walls, floors, closed]
@@ -119,6 +119,7 @@ static func problem(g: Dictionary, s: Rect2i, but := -1) -> String:
 	for c: Dictionary in g.courts:
 		# Two courts may share a wall.
 		if c.id != but and s.intersects(inner(c)): return "This would cut into another court"
+	if Below.in_way(g, s): return "The town stands here already"
 	var within := s.grow(-1)
 	for r: Dictionary in g.rooms:
 		var b := World.room_rect(r)
@@ -222,8 +223,7 @@ static func plot(g: Dictionary) -> Array:
 	var out := []
 	for c: Dictionary in g.courts:
 		if not c.get("clear", true): continue
-		var s := inner(c)
-		for n: Dictionary in g.nodes: if n.kind in WILD and s.has_point(Vector2i(n.x, n.y)): out.append(n)
+		for n: Dictionary in Crowd.within(g, inner(c)): if n.kind in WILD: out.append(n)
 	_plots = [g.nodes, key, out]
 	return out
 
@@ -367,6 +367,7 @@ static func site(g: Dictionary, sizes := [Vector2i(18, 14), Vector2i(15, 12), Ve
 	ley.resize(w * (g.h + 1))
 	var taken := {}
 	for r: Dictionary in g.rooms: _mark(taken, World.room_rect(r).grow(1), 99)
+	if Below.here(g): for f: Rect2i in g.below.fields: _mark(taken, f, 99)
 	for c: Dictionary in g.courts: _mark(taken, rect(c), 99)
 	_mark(taken, Roads.gate_rect(g), 99)
 	for o: Dictionary in g.decor + g.wonders: taken[Vector2i(o.x, o.y)] = 99

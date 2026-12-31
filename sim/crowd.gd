@@ -15,6 +15,8 @@ static var _step := -1
 static var _chosen := 0
 static var _map := {}  ## square and goods to the trees and stones in it
 static var _by := {}  ## number to tree or stone
+static var _grow := {}  ## square to the places of its trees and stones in the list
+static var _gives := {}  ## goods to every tree and stone that gives them, also along with something else
 static var _of: Array = []
 static var _key := []
 
@@ -33,7 +35,7 @@ static func turn(g: Dictionary) -> bool:
 static func look(g: Dictionary) -> void:
 	_rooms = {}
 	_nodes = {}
-	_with = {"tend": {}, "nurse": {}, "treat": {}}
+	_with = {"tend": {}, "nurse": {}, "treat": {}, "bear": {}}
 	for d: Dictionary in g.disciples:
 		var t: Dictionary = d.task
 		if t.is_empty(): continue
@@ -46,6 +48,9 @@ static func look(g: Dictionary) -> void:
 	_on = true
 
 static func done() -> void: _on = false
+
+## Whether somebody is making up their mind right now.
+static func thinking() -> bool: return _on
 
 ## Everybody whose task is in a room.
 static func inside(g: Dictionary, id: int) -> Array:
@@ -100,14 +105,33 @@ static func _chart(g: Dictionary) -> void:
 	_key = key
 	_map = {}
 	_by = {}
+	_gives = {}
+	_grow = {}
 	for i in g.nodes.size():
 		var n: Dictionary = g.nodes[i]
 		_by[n.id] = n
 		var res: String = Data.NODES[n.kind].res
 		if not _map.has(res): _map[res] = {}
 		var c := Vector2i(n.x / CELL, n.y / CELL)
+		if not _grow.has(c): _grow[c] = PackedInt32Array()
+		_grow[c].append(i)
 		if not _map[res].has(c): _map[res][c] = []
 		_map[res][c].append([i, n])
+
+## Every tree and stone that gives something, also along with something else, in the order of the valley's list.
+static func sources(g: Dictionary, res: String) -> Array:
+	_chart(g)
+	if not _gives.has(res): _gives[res] = g.nodes.filter(func(n: Dictionary) -> bool: return Data.NODES[n.kind].res == res or Data.NODES[n.kind].has(res))
+	return _gives[res]
+
+## All trees and stones in a piece of land, in the order of the valley's list.
+static func within(g: Dictionary, s: Rect2i) -> Array:
+	_chart(g)
+	var at := PackedInt32Array()
+	for y in range(s.position.y / CELL, (s.end.y - 1) / CELL + 1): for x in range(s.position.x / CELL, (s.end.x - 1) / CELL + 1):
+		for i: int in _grow.get(Vector2i(x, y), PackedInt32Array()): if s.has_point(Vector2i(g.nodes[i].x, g.nodes[i].y)): at.append(i)
+	at.sort()
+	return Array(at).map(func(i: int) -> Dictionary: return g.nodes[i])
 
 ## The tree or stone with a number, or nothing.
 static func node(g: Dictionary, id: int) -> Dictionary:

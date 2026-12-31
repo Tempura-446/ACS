@@ -46,6 +46,7 @@ func show(d: Dictionary) -> void:
 	h.body.add_child(web)
 	Kin.daily(g)
 	if Kin.tree(g, d.id).reduce(func(n: int, r: Array) -> int: return n + r.size(), 0) > 1: h.body.add_child(h.btn("Family tree", func() -> void: tree(d.id)))
+	h.clans.part(d)
 	h.lines.part(d)
 	h.life.part(d)
 	h.body.add_child(h.section("You"))
@@ -57,7 +58,7 @@ func show(d: Dictionary) -> void:
 		var some: Array = ties.filter(func(t: Dictionary) -> bool: return t.kind in x[1])
 		if some.is_empty(): continue
 		h.body.add_child(h.section(x[0]))
-		for t: Dictionary in some: h.body.add_child(card(d, t))
+		for one: Control in h.few("ties" + x[0], some, func(t: Dictionary) -> Control: return card(d, t), 5): h.body.add_child(one)
 	if ties.is_empty(): h.body.add_child(h.lab("Nobody yet. People grow close by working, eating and training side by side.", 16, Look.MUTED))
 
 func card(d: Dictionary, t: Dictionary) -> Control:
@@ -107,7 +108,9 @@ func story(d: Dictionary) -> void:
 func annals() -> void:
 	h.close_modal()
 	h._open_sheet("annals", "Annals of the %s" % g.sect, func() -> String: return str(g.chapters), func() -> void:
-		if g.annals.is_empty(): h.body.add_child(h.lab("Nobody is writing them yet. Open a seat for a chronicler under Missions, Posts. It needs a library.", 17, Look.MUTED))
+		if g.annals.is_empty():
+			h.body.add_child(h.lab("Nobody is writing them yet. Open a seat for a chronicler under Missions, Posts. It needs a library.", 17, Look.MUTED))
+			h.body.add_child(h.btn("Posts", func() -> void: h.board.show("Posts"), true))
 		else: h.body.add_child(h.lab("Study goes %d%% faster in a sect that knows its own past." % roundi((Callings.learned(g) - 1) * 100), 16, Look.MUTED))
 		var all_: Array = g.annals.duplicate()
 		all_.reverse()

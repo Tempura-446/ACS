@@ -157,7 +157,7 @@ static func take(g: Dictionary, o: int, d: Dictionary) -> void:
 		Mind.remember(g, t, "taught", "%s is my student now" % Lives.short(d), 7, d.id)
 		Person.change_bond(g, d, t, 10)
 		_inherit(g, t, d)
-	Sim.say(g, "%s has taken %s as a student." % [name_of(g, o), d.name], "good", d.id)
+	Sim.say(g, "%s has taken %s as a student." % [name_of(g, o), d.name], "small", d.id)
 	if d.gen == 2 and pupils(g, o).size() == 1: Sim.say(g, "A line begins with them: the %s." % line_name(line(g, d.line)), "good", d.id)
 	if d.gen == 3 and g.lineage.lines[d.line].get("deep", 0) < 3:
 		g.lineage.lines[d.line].deep = 3
@@ -302,8 +302,10 @@ static func head(g: Dictionary, l: Dictionary) -> Dictionary:
 
 ## Lines with people in them, the largest first.
 static func alive(g: Dictionary) -> Array:
-	var out: Array = g.lineage.lines.values().filter(func(l: Dictionary) -> bool: return not members(g, l.id).is_empty())
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return members(g, a.id).size() > members(g, b.id).size())
+	var n := {}
+	for d: Dictionary in Person.everyone(g): n[int(d.line)] = n.get(int(d.line), 0) + 1
+	var out: Array = g.lineage.lines.values().filter(func(l: Dictionary) -> bool: return n.has(int(l.id)))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return n[int(a.id)] > n[int(b.id)])
 	return out
 
 static func peaks(g: Dictionary) -> Array: return alive(g).filter(func(l: Dictionary) -> bool: return not l.peak.is_empty())
@@ -325,14 +327,15 @@ static func _proud(g: Dictionary) -> Array: return alive(g).filter(func(l: Dicti
 
 static func _rub(g: Dictionary) -> void:
 	var all := _proud(g)
+	var heads := all.map(func(l: Dictionary) -> Dictionary: return head(g, l))
 	for i in all.size(): for j in range(i + 1, all.size()):
 		var a: Dictionary = all[i]
 		var b: Dictionary = all[j]
 		var v := 0.7
 		if MANNERS[a.manner].against == b.manner or MANNERS[b.manner].against == a.manner: v += 2.0
 		if a.peak and b.peak: v += 1.2
-		var x := head(g, a)
-		var y := head(g, b)
+		var x: Dictionary = heads[i]
+		var y: Dictionary = heads[j]
 		if x and y: v -= clampf(x.bonds.get(y.id, 0.0) / 25.0, -2.0, 2.0)
 		push(g, a.id, b.id, v)
 
@@ -466,7 +469,7 @@ static func daily(g: Dictionary) -> void:
 		if l.peak and members(g, l.id).is_empty():
 			l.peak = {}
 			Sim.say(g, "The banner of the %s was carried down and folded. Nobody of theirs is left." % line_name(l), "bad")
-	if g.event or g.enemies or g.guests or g.raid_warned or Saga._busy(g): return
+	if g.event or g.enemies or g.guests.any(func(u: Dictionary) -> bool: return u.stage != "tour") or g.raid_warned or Saga._busy(g): return
 	if peaks(g).size() >= 2 and g.time >= g.lineage.cup:
 		g.event = {"id": "line", "k": "contest"}
 		return
@@ -504,7 +507,7 @@ static func fitting(g: Dictionary, d: Dictionary) -> Dictionary:
 ## Three of a line at most stand for it.
 static func champions(g: Dictionary, l: Dictionary) -> Array:
 	var out: Array = members(g, l.id).filter(func(d: Dictionary) -> bool: return g.disciples.has(d) and not d.downed)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(out)
 	return out.slice(0, 3)
 
 static func view(g: Dictionary) -> Dictionary:

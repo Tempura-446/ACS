@@ -360,12 +360,18 @@ What others do, and what we take from it:
 - **Claude**: attackers come up the ways. Outer and inner walls, gates that hold or fall, towers with a field of view, a last court to fall back to. Damage and fire stay where they happen and spread to neighbours.
 - **Gemini**: gates open, shut and broken; scorched ground; scaffolding for repairs.
 - **Done when**: the same people hold a good layout against an attack that breaks a scattered sect, and the report shows where it was decided.
+- **What it became**: `sim/bastion.gd` holds the line (gates, what lies within), breaches, the view of towers, fire, mending, the outer wall and the account; `ui/bastion_page.gd` is the page, `ui/bastion_map.gd` the small map. Measured on eight valleys with the same 24 people on day 60: an open sect won three raids of eight, one behind brick six, one behind bluestone all eight.
+- **For Gemini**: `ui/bastion_art.gd` is plain on purpose: `leaf` (one step of a shut gate, splintering), `rubble` (fallen wall or gate, with scaffolding while somebody mends it), `fire` on a house, `splash` of a bucket. `RoadArt.broken_gate` and `House.ruin` are in use now. The three grades of wall still look the same: `Art.sprite(ci, "wall%d")` could take a grade. Scorched ground is open.
+- **Not in it**: other sects' own mountains keep their old rules.
 
 ### 1.8, feng shui of the whole mountain 风水大局
 
 - **Claude**: Qi flows down from the peaks, along water and ways, and gathers or is lost. Gates, ponds, trees and walls lead it. The five elements of the courts feed one another or not. The great formation follows the ground plan.
 - **Gemini**: the flow of Qi as a layer one wants to look at, and what a blessed court looks like.
 - **Done when**: a player can say why a place is good after looking at the layer once.
+- **What it became**: `sim/qi_flow.gd` works out how much Qi arrives at every step (springs, tolls, courses, shelter), the ties between courts and what the lie of the pillars adds; `ui/qi_page.gd` is the page. It is reckoned anew when something is built.
+- **For Gemini**: `ui/qi_art.gd`: `draw` is called once a frame while the sight is on, on the ground and behind the houses. Springs, currents in three strengths, running lights and doors without Qi are plain first versions. A blessed court has no look of its own yet.
+- **Not in it**: other sects' mountains.
 
 ### 1.9, a lived-in mountain 人间烟火
 
@@ -374,14 +380,181 @@ What others do, and what we take from it:
   for the wounded, tea together, a teacher correcting a stance. Cranes and tigers to ride for the highest ranks.
 - **Gemini**: the great works, gardens by season, squares full of people.
 - **Done when**: watching the sect for five minutes without touching it is a pleasure.
+- **What it became**: `sim/commons.gd` finds the widest open floor and the pleasant places, and holds morning practice, feasts, sitting and the litter; `sim/marvels.gd` the five great works, one of each, in three stages;
+  `sim/sightseers.gd` the visitors, their walk and what they tell. `ui/commons_page.gd` shows it all with reasons. Stalls stand along a way when there is one. On other sects' mountains and in towns people practise and stroll.
+  Measured on three late saves: 16 to 25 people come to the square of a sect of 60 to 90, and a step takes about as long as before.
+- **For Gemini**, all plain first versions: `ui/marvel_art.gd` (pictures under `buildings/` take its place: `bell`, `lamps`, `swordwall` with `-g2`, `-g3` for the stages, `mirror-inside`, `seasons-inside` with `-inside-g2`, `-inside-g3`; the drawn garden
+  shows which bed is in season, a picture would need `Studio.season`), and `ui/life_art.gd`: `draw` ("fist", "cheer"), `pole` and `sky` (lanterns), `scaffold`, `litter`, `master` (what skill adds to common work, 1 to 3). Riders are put together in `Valley._mounted`.
 
 ### 2.0, the immortal mountain 仙山
 
 - **Claude**: a sect grows visibly from three huts to an immortal city in five forms, and each form asks something of the ground plan. A new first hour that teaches planning by doing. Balance over long games, speed with everything built, a picture of the whole mountain one can keep.
 - **Gemini**: one pass over everything for a single style; the mountain from far away, in cloud and at night.
 - **Done when**: two players' mountains look nothing alike, both look planned, and a hundred people walk them smoothly on the phone.
+- **What it became**: `sim/stature.gd` holds the five forms: how many people each wants and which things of the ground plan it looks at. `ui/stature_page.gd` shows them, `Valley._pennants` and
+  `Valley._draw_aloft` put them on the mountain, `ui/postcard.gd` takes the picture. A plan's place now follows the huts that stand (`Layout.seat`). Building kept the game for almost a second on a
+  large map; the crossings, the ground's picture and the grid people walk on are now kept as long as the ground is the same.
+- **For Gemini**: done in pull request 97. It covers `ui/stature_art.gd` (pennants, clouds, cranes, floating rocks), pictures `art/pictures/stature/1` to `5` at 396 by 150, the frame and the seal in `Postcard._mount`.
+- **Not in it**: how the mountain looks at night from far away.
 
 No new systems in 2.0.
+
+### 2.1, people one remembers 人物, built by Claude
+
+- **What it is**: a handful of people in a crowd of a hundred whom the player knows. `sim/origins.gd` holds the words: sixteen plain beginnings, fourteen pasts
+  with their endings, twenty-four habits, five ways to spend an hour. `sim/cast.gd` holds the rules: closeness 0 to 100, chapters at 20, 45 and 75, one every two and
+  a half days at most, never the same past twice in a house, and the book of lives. The chapters stand in `sim/tales.gd` as `past_KEY1` to `past_KEY3` and say what
+  every answer does like any other tale. `ui/cast_page.gd` shows it all. On the map `Valley._mark` puts a small red seal over whoever is close.
+- **For Gemini**: a picture for each past, `art/pictures/pasts/KEY` at 388 by 236, shown with its chapters as soon as it is there (`ash`, `groom`, `thief`, `guard`, `healer`,
+  `prince`, `twin`, `dice`, `name`, `opera`, `ferry`, `page`, `wolf`, `star`; the texts say what is in them). The seal `Valley._mark` is plain. Two people at tea, at a
+  chessboard, over wine or at a writing table have no scene of their own yet: `WorkArt` uses the bowl and the brush.
+- **Next**: power one can feel 神通.
+
+### 2.2, power one can feel 神通, built by Claude
+
+- Great powers 大神通 in `sim/might.gd`: fourteen, each held by one person of the house at a time, waking from Foundation on and gathering for four to seven days. The captains of later raids gather theirs in eight breaths, and can be held, hurt or answered.
+- Spells take one of two turns (`Spells.TURNS`), and the element of one clings to an enemy for the next (`Spells.meet`).
+- The page is `ui/might_page.gd`, the full-screen moment `ui/might_moment.gd`.
+
+**For Gemini.** Everything one sees is a plain first version:
+
+- `ui/might_art.gd`: `burst(k)` for each of the fourteen (`u` runs from 0 to 1, how long is in `LONG`), `gather`, `clash`, `burning`, `turning`, `soldier`, and `scar(k)` for what stays on the ground.
+- `ui/might_moment.gd`, `_draw`: the brush stroke and the writing across the screen. It holds the world still for 1.5 seconds; please keep it that short, and keep the tap that skips it.
+- Whoever stands as tall as the sky is their own figure at four times the size, so its pixels show. A larger drawing for `Valley._giants` would help.
+- A sound for each power. Now it is the gong and thunder, lower.
+- `StatureArt._crane` paints each picture of a crane's wing beat once and keeps it, because five cranes drawn feather by feather took about 8 ms of every picture. Please draw it through that, or something like it, if the crane changes.
+
+### 2.3, grudges and friends 江湖恩怨, built by Claude
+
+- `sim/peers.gd`: whoever leads a raid or a war against us is a person of another house, with a temper, an opinion of us and often one of ours they measure themselves by. They grow by the day, shut themselves away after a defeat, and come back for a duel, with a letter, a warning, or one bag. When a captain falls, the player decides what becomes of them.
+- Whoever takes the high seat of a house brings their opinion of us along (`Peers.tilt`). The ranking of all under heaven is written down every ten days. `ui/peers_page.gd` is the page.
+- Figures on the map are painted at twice the size (`Studio.figure`, `Studio.foe`), as Gemini proposed in pull request 104.
+- **For Gemini**: a picture of a duel at the ford for `Hud._show_bout` when `g.bout` has `peer`; a face for each temper (`Peers.face` says who, `p.temper` how); something on the map that shows which attacker is the captain; the page of the ranking as a scroll on a tavern wall.
+
+### 2.4, sect wars 宗门大战, built by Claude
+
+- `sim/campaign.gd`: the army (`g.host`): teams with a leader and a task, the road, days in camp, scouting, the three posts, rice, terms, and what comes of them later. The same file runs an enemy that camps below our gate.
+- `sim/siege.gd`: a storm on their mountain. The wall and the gate are real, teams follow a path of their own (`Siege.road`), the gate keeps its damage between storms.
+- `ui/campaign_page.gd` is the page. The small march of 2.0 stays as it is.
+- The launcher icon is new, asked for by the owner: `tools/icon.py` makes all three files out of `story/chapter-5.png`.
+- **For Gemini**: `ui/camp_art.gd` (tent, banner, weapon rack) and `ui/camp_map.gd` (the plan of the siege) are simple drawings, please make them your own; a picture for each of the letters and scenes (the lamp over the gate, the call from the wall, rain in the tents, the village, the enemy on the road, the branch, the packed bag); an army on the map as a column with banners instead of one walker; a gate that shows cracks; music for the camp and for the storm.
+
+### 2.5, a clear desk 案头清明, built by Claude
+
+No new system, only a smoother game.
+
+- `sim/tray.gd`: questions that can wait lie on the desk as letters (`g.tray`). `KINDS` are what the player may let through, `answer` is an elder deciding in character, `judge` teaches them. Only what arises by itself goes there, never what the player began.
+- `sim/deeds.gd`: three small goals at a time (`g.deeds`), a gift for each and one of three boons for every fourth.
+- `sim/index.gd` and `ui/index_page.gd`: every page in one list, with search, shortcuts, and the pace at which pages turn up. **A new page goes into `Index.LIST`, `Index.ready` and `IndexPage.open`**; a test looks after it.
+- `ui/desk_page.gd` is the last button of the bar: Today, Letters, Pages, Routine, Chronicle.
+- **For Gemini**: one pass over all menus, so that buttons, headings and icons match on every page. The search glass (`find` in `ui/icon.gd`) and the desk are simple stand-ins: the desk button still borrows the chronicle's icon. Wanted besides: an icon for every heading in `Index.GROUPS`, a sealed letter for the letters tab (light and weighty), a small picture for each of the ten boons in `Deeds.BOONS`, and a soft sound for a letter being laid down.
+
+### 2.6, secret realms 秘境探幽, built by Claude
+
+- `sim/depths.gd` is what is new about a realm: floors, blessings, curses, riddles, doors, friends, treasures. `sim/depth_lore.gd` holds every word and number of it. `sim/realm.gd` stays the frame: the map, steps, air, fights, the way out.
+- `ui/realm_map.gd` draws the map and the signs, darker with every floor. `ui/realm_page.gd` is the page.
+- Every picture below is used as soon as the file is there; until then plain drawings stand in.
+- **For Gemini**: a background for each kind of realm, `realms/<theme>` at 372 x 372 (`palace`, `tomb`, `garden`, `home`, `school`, `fair`); signs for the twelve new chambers, `chambers/<kind>` at 44 x 44 (`shrine`, `riddle`, `chasm`, `odd`, `champion`, `captive`, `throne`, `blade`, `ember`, `study`, `yard`, `stall`); the six treasures, `keeps/<id>` at 64 x 64 (`tidelamp`, `lastblade`, `ashrose`, `chessboard`, `bronzebell`, `brassscale`); guardians that look as if they had stood there for a thousand years, and sworn ones that bow before they fight; quiet music for the deep floors.
+
+### 2.7, families and generations 家族传承, built by Claude
+
+- `sim/clan.gd` holds the families (`g.clans`): who belongs to which, standing, content, old blood, family arts, heirlooms, wishes, quarrels, matchmaking, and how a child is brought up. `sim/clan_lore.gd` holds every word and number of it.
+- A person carries `clan`, `blood {k, v}` and `born_as` (the generation). A child besides carries `way`, `tutor`, `did` and `grab`.
+- An heirloom is an ordinary item with `kin`. Nothing lends, melts or sells one by itself.
+- `ui/clan_page.gd` is the page: Families, Children, Matches.
+- **For Gemini**: a gate board for a family in place of the plain seal with its character (`crest` in `ui/clan_page.gd`), in five grades from a plank to carved gold; a sign for each of the fourteen bloods in `ClanLore.BLOODS`, and a faint light round somebody whose blood is as strong as the first of them; the ten things laid on the red cloth (`ClanLore.GRAB`); a picture for each of the six ways a child may spend its days (`ClanLore.WAYS`); a golden cord round an heirloom; children who look like children, at four, nine and fourteen; a wedding between two houses.
+
+## From 2.8 on: a world that trades 万商
+
+The owner wants more than a cultivation game: a world to live in, where trade is a whole second way to be great. The rule
+for all of these versions: **nothing comes from nowhere.** What is sold was made by somebody, carried by somebody and paid
+for by somebody, and the player can walk up to every one of them. A sect that never trades must still be able to win.
+
+| Version | Name | What it adds |
+| --- | --- | --- |
+| 2.8 | the living market 坊市 | A street at home with shops, neighbours, rumours, contracts, sales and a night market |
+| 2.9 | roads of silver 商路 | Every town has its own stores, makes some things, lacks others, and sets its own price. Our own carts, with a driver, guards, a route, tolls and robbers. The great houses run carts too, and one can see them on the map. What we know of a price is as old as the last person who came from there |
+| 3.0 | a hundred crafts 百工 | Things people make: tea, wine, silk, paper, incense, tools, porcelain. Workshops with masters and apprentices, quality, and our own seal, which is worth something once it is known. Everybody in the sect and in the towns wants some of these things, by purse and by taste |
+| 3.1 | stones and oaths 灵石庄 | Spirit notes with our qi in them, loans against heart oaths, shares in the spirit veins of the great houses, escort talismans, a price war, a hoard, and the ebb of the spirit tide, when it all comes due |
+| 3.2 | wealth into the Dao 以财入道 | Spirit goods, heart oaths that come due, stones burnt for heaven, red dust, and trade as a Way |
+| 3.3 | a lighter hand | Fewer screens, fewer taps, and only what a sect needs |
+| 3.4 | the first fifteen minutes | Three founders, a broken gate, a stranger at dusk |
+| 3.5 | moments that matter | Slow time, drama on the mountain, real crises |
+| 3.6 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
+| 3.7 | the town below the mountain 山下镇 | Families ask to live below the gate. You give them land and lanes, they build. A well, a clinic, a school, a watch and a temple decide who comes and who stays. Rent, goods, hands and children come of it, and raiders reach the town first | houses, needs and people of the town |
+
+### 2.8, a living market 坊市, built by Claude
+
+- `sim/mart.gd` holds the street (`g.mart`): shops, neighbours, rent, peace, customers, rumours, contracts, the hammer, the night market. It has its own dice. `sim/mart_lore.gd` holds every word and number.
+- `g.mart.lane` is where the street runs: two rows of shops with a paved lane between them. The master may lay it anywhere.
+- `ui/mart_page.gd` is the page: Shops, Dealings, Great houses. `ui/valley.gd` draws a shop with `StallArt`, by the number of its trade.
+- **For Gemini**: a front for each of the thirteen trades in `MartLore.TRADES` in place of the four stalls, in three sizes (a counter, a house front, a house with an upper floor), seen from both sides of the lane; hanging signs; an arch at each end of the street in five grades; emblems for the four great houses (`MartLore.HOUSES`); customers who carry baskets, parcels and children; lanterns at dusk; three lamps in the dark for the night market; the red cloth and the hammer; the sound of a street, by its grade.
+
+### 2.9, roads of silver 商路, built by Claude
+
+- `sim/trade.gd` holds the stores and prices of every town (`g.trade.towns`), what we have heard (`seen`), our caravans (`lines`) and our houses in other towns (`branch`). It has its own dice. `sim/trade_lore.gd` holds the words and numbers.
+- A caravan is an ordinary trip (`g.region.trips`, aim "line") with a cargo and a purse, so the map shows it like any other. Other people's carts are walkers of kind "cart" in `g.afoot`; `house` says which great house one belongs to.
+- `ui/trade_page.gd` is the page: Prices, Caravans, Our houses.
+- **For Gemini**: a cart for our own caravans, by the way they travel, that looks full or empty; a cart in the colours of each great house; a house of ours in another town in three sizes; pictures for the eight moments on the road (`TradeLore.MOMENTS`); a sign on the map for a town that has run out of something; the sound of a cart on a road.
+
+### 3.0, a hundred crafts 百工, built by Claude
+
+- `sim/wares.gd` holds what lies on the shelves, the seals, orders and named pieces (`g.wares`), with its own dice. A workshop is the room `workshop` with `r.ware` (its craft) and `r.pace`. People have `d.bench` (their workshop) and `d.hand` (practice by craft). `sim/ware_lore.gd` holds the words and numbers.
+- Caravans carry wares in `t.wares`, by "craft:quality". The street sells them through its shops.
+- `ui/wares_page.gd` is the page, `ui/craft_art.gd` the plain inside of a workshop.
+- **For Gemini**: `ui/craft_art.gd` is yours now: the inside of a workshop for each of the seven crafts (`CraftArt.inside`), perhaps richer with the grade of the hall; a movement for each craft at the bench (task `make`, today borrowed in `ui/work_art.gd` from other work); pictures for the seven wares in five qualities; seals; pictures for the ten moments and the fair (`WareLore.MOMENTS`); sounds for a loom, a potter's wheel and a small hammer.
+
+### 3.2, wealth into the Dao 以财入道, built by Claude
+
+- `sim/ling.gd`: spirit goods 灵品, made in a workshop whose `ling` switch is on, used up by breakthroughs, tribulations, the furnace, the forge and the talisman table, or handed round once a day. `sim/reckon.gd`: what heaven weighs (`Reckon.weighed`), heart oaths that come due, stones burnt in a tribulation, the breath of the vault, beasts and Qi storms on the road, red dust and the Way of trade. Words and numbers in `sim/dao_lore.gd`, everything saved in `g.dao`.
+- There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
+- **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
+
+### 3.7, the town below the mountain 山下镇, built by Claude
+
+- `sim/below.gd` holds the town (`g.below`): its land (`fields`, 15 by 9 steps each, three at most), houses of two by two steps with the door on a lane, five needs, rent and standing orders. Its families are those of `Hearth`, with `below` set and a gladness of their own; `Hearth.where` says where somebody lives. It uses the dice of `Hearth`. `sim/below_lore.gd` holds the words, prices and nine matters, which come in the turn of the village matters, so nothing interrupts more often than before.
+- Whoever asks what stands on a tile must ask `Below.ground` too, as `World._weigh`, `World.place_problem`, `Roads._ground` and `Mart._full` do.
+- In a raid `Below.landing` puts the enemies on the far side of the town and `Below.aims` sends two in three at the houses (aim `town`). While `Below.holding`, `Bastion` lets our people leave the walls.
+- The people in the lanes are only seen, never kept (`Below.strollers`).
+- `ui/below_page.gd` is the page: Town, Houses, Decisions. `ui/below_draw.gd` draws the houses.
+- **For Gemini**: everything in `ui/below_draw.gd` can be painted better. A picture `art/pictures/town/<kind>.png` (352 x 344, the middle of the ground at 176, 232) takes the place of a drawing: `hut0` to `hut2`, `house0` to `house2`, `court0` to `court2`, `great0` to `great2`, `ash`, `frame` (a house being built), `well`, `clinic`, `school`, `watch`, `temple`. Also: plain clothes for the people of the town, who look like disciples now (`Studio.outsider`); a burning roof while raiders are at a house; the town on lantern nights; a sound for the town (hens, a mallet, children reciting) and for the night watch.
+
+### 3.6, everybody has a life 众生, built by Claude
+
+- `sim/hearth.gd` holds the families (`g.folks`): a head who is a person like any other, their kin, a purse, what they think of us and what they remember. It has its own dice, and `Main` begins it, so a game made in a test is as quiet as before. `sim/hearth_lore.gd` holds every word and price of the fourteen matters.
+- `Mart._comes` asks `Hearth.comer` who walks up the road. Six in ten customers are somebody we can know. A tap on one opens their family.
+- `Hearth.change` says how a town grows, `Hearth.size` how much more it trades for it (`Trade` asks), `Hearth._found` puts a new village on the map.
+- `ui/hearth_page.gd` is the page: Families, Towns.
+- **For Gemini**: clothes for townspeople, so that a ferryman and a weaver do not look like disciples (`Studio.outsider`; `Hearth.shows` could name the trade), older faces for heads over fifty and a child's figure for those who are brought along; a village on the map in three sizes, from four roofs to a small town (`Hearth.grown`); and pictures for "a new village" and "the little one can hear the stones".
+
+### 3.5, moments that matter, built by Claude
+
+- `sim/vigil.gd`: a breakthrough to Foundation that takes its time (`g.vigil`), with a ring of onlookers (tasks `vigil` and `witness`) and one thing the master can do. `ui/vigil_bar.gd` stands below it. `Hud._modal(..., low)` is a card for the lower part of the screen, used by the tribulation.
+- `Main.linger(seconds)` slows the world down. `Main._weigh` sees when: the last enemy, somebody fallen, somebody on the ground.
+- `sim/crisis.gd` and `sim/crisis_lore.gd` (`g.crisis`): six crises, at most four in a game, with an omen before and an echo after. Prices are in `Crisis.fx`, and depend on how large the sect is.
+- **For Gemini**: a pose for sitting at the gate of a new stage, with Qi drawn in from the ring; storm clouds over the altar that thicken from the first to the ninth strike (they have the upper third of the screen now); and a picture for each of the six crises (`CrisisLore.LIST`).
+
+### 3.4, the first fifteen minutes, built by Claude
+
+`sim/first.gd` tells the first days and `sim/first_lore.gd` holds their words. `Main` begins it for a new game only, so a game
+made in a test is as quiet as before. Seven scenes, each at its hour; which ones come, and what they cost, follows from the
+answers. The three founders keep their past (`Cast`), and the fight with the grey dogs does not count as an attack.
+
+For Gemini, when there is time (the cards show faces until then): the broken gate with the name cut off, the shadow of a sword
+lying across the valley at sunrise, the half token, and a grey dog of its own (it is drawn as an ash wolf now).
+
+### 3.3, a lighter hand, built by Claude
+
+- `Index.STRIP` says which pages belong together and in which order; `IndexPage.strip` draws the line below the title. A new page needs a place in one of those strips, and never a heading of its own.
+- `Steward._step_in` puts somebody at the desk from ten people on. The desk, the chips and the badges ask `Steward.left`, which leaves out what that person answers.
+- Measured with a grown sect of eighty: 18 small questions a day before, 6 after.
+
+### 3.1, stones and oaths 灵石庄, built by Claude
+
+- `sim/bank.gd` holds everything (`g.bank`), with its own dice: our spirit notes (`paper`, `trust`), loans we give (`asks`, `loans`) and take (`owed`), the four veins (`veins`), a hoard, a price war, and the ebb (`heat`, `omen`, `ebb`). `sim/bank_lore.gd` holds the words and numbers.
+- The room is `bank`, its keeper the post `keeper`, who sits there with the task `vault`. `Market.pull` asks `Bank.pull` what a hoard and a price war do to prices. A caravan with a talisman has `cover`.
+- `ui/bank_page.gd` is the page, `CraftArt.vault` the plain inside of the vault.
+- **For Gemini**: the inside of the spirit vault (`CraftArt.vault`), its shelves fuller or emptier by `g.stock.spirit`; a spirit note 灵票 and an escort talisman 护行符 as pictures; a heart oath as a thin black line on a hand; pictures for the four veins (`BankLore.VEINS`) and the nine moments (`BankLore.MOMENTS`); the land when the spirit tide is out (`Bank.ebbing(g)`): lamps and stones a little duller; a movement for counting stones (task `vault`).
 
 ### 1.1, choices that count 取舍, built by Claude
 
@@ -431,3 +604,15 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 | `art/atlas.png` | Gemini's alone. It cannot be merged. |
 | `ui/sound.gd` | Gemini's. Claude only calls `play` with a name that exists, and asks for new ones. |
 | `lang/zh.tsv` | Claude's. Gemini writes new English text in the pull request, and Claude adds both. |
+
+## The master's hand 御物, 3.8 to 4.0
+
+The rule: what stands on the mountain is worked with on the mountain. Pages are only for looking things up.
+
+- **3.8, the hand**: people are picked up and set down at work (`sim/hand.gd`, `ui/palm.gd`); pages show pictures before words (`ui/tile.gd`).
+- **3.9, living events**: quarrels, strangers and gifts are seen in the valley and answered there (built: `sim/scenes.gd`, `ui/scene_play.gd`).
+- **4.0, battle by touch**: teams follow a line drawn with a finger, and powers are drawn as signs. Iron, lightning and the bell are worked by hand (built: `sim/baton.gd`, `ui/baton_play.gd`, `ui/hands_play.gd`).
+
+**For Gemini**, whenever there is time: pictures of work for the signs over the houses, 64 by 64 in `art/pictures/things`: an axe,
+a pick, a tea set for two, crossed wooden swords, a lotus seat for meditation, a sprouting field. Until then a censer, a bowl and a
+training dummy stand in for them. Also plain clothes for townspeople and better town houses.

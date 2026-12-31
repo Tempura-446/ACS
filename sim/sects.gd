@@ -141,6 +141,7 @@ static func fall(g: Dictionary, id: String, by := "", head := {}) -> void:
 	var kind: Array = Rng.pick(g, TEMPERS)
 	var chief: String = head.get("name", "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)])
 	st.now = {"name": name, "side": kind[0], "base": kind[1], "start": kind[1], "el": Rng.pick(g, Data.ELS), "leader": chief, "look": head.get("look", Rng.i(g, 0, 9999)), "fighter": name + " sword", "desc": kind[2], "form": Rng.pick(g, ["sword", "crane", "tortoise"])}
+	Peers.scattered(g, id, by)
 	for k: String in ["chief", "folk", "built"]: st.erase(k)
 	if g.has("treasures"): Relics.spoils(g, id, by)
 	if War.foe(g) == id: g.feud = {}
@@ -177,7 +178,7 @@ static func daily(g: Dictionary) -> void:
 	_fate(g)
 	for id: String in g.sects:
 		var st: Dictionary = g.sects[id]
-		st.rel = move_toward(st.rel, ALL[id].base + Demonic.tilt(g, id) + Tenets.tilt(g, id) - st.grudge * 0.5, 0.4)
+		st.rel = move_toward(st.rel, ALL[id].base + Peers.tilt(g, id) + Demonic.tilt(g, id) + Tenets.tilt(g, id) - st.grudge * 0.5, 0.4)
 		st.grudge = maxf(0, st.grudge - 0.35)
 		# Blades cost money: a rich sect grows, a poor one stands still.
 		st.power += Rng.between(g, 0.3, 1.3) * [0.8, 1.0, 1.25][g.hard] * (0.5 + st.wealth / 100.0) * clampf(1.75 - st.power / 200.0, 0.1, 1.0)

@@ -212,7 +212,8 @@ func go(part: String) -> void:
 
 func early() -> void:
 	main.g.standing.teach = false
-	await press("Show me")
+	main.hud._to(Goals.next(main.g).get("to", ""))
+	await wait(4)
 	await shot("03b-show")
 	main.hud.cancel_place()
 	await wait(8)
@@ -977,7 +978,8 @@ func desk() -> void:
 	g.goal = 4
 	await wait(12)
 	await shot("C3-lesson")
-	await press("Show me")
+	main.hud._to(Goals.next(main.g).get("to", ""))
+	await wait(4)
 	await wait(12)
 	await shot("C4-shown")
 	await shut()
@@ -1684,6 +1686,10 @@ func realms() -> void:
 		Realm.arrive(g, g.region.trips[-1])
 		await wait(24)
 		await shot("U4-gate-" + el)
+		# The first blessing, then the first door.
+		Realm.act(g, "boon_" + g.realm.pick[0])
+		main.hud.realm.inside()
+		await wait(12)
 		var r: Dictionary = g.realm
 		if el != "wood": r.rival.state = "gone"
 		var way: Array = Realm.ways(g)

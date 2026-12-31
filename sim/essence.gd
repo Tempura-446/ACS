@@ -226,7 +226,7 @@ static func settle(g: Dictionary) -> void:
 	var gives := sums(g)
 	g.anchors.awake = up
 	g.anchors.ring = n
-	if gives != sums(g): for d: Dictionary in Person.everyone(g): Arts.tally(g, d)
+	if gives != sums(g): Arts.tally_all(g, Person.everyone(g))
 	if n > was: Sim.say(g, "Wood feeds fire, fire makes earth, earth bears metal, metal carries water, water raises wood. The circle of five is closed 五行归元.", "good")
 	elif n < was: Sim.say(g, "The circle of five has weakened." if n >= 0 else "The circle of five is broken.", "bad")
 

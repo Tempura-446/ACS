@@ -14,9 +14,14 @@ static func other_side(d: Dictionary) -> String: return d.traits[mini(1, d.trait
 static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var name := ""
 	# Given names are what the player sees, so they are kept apart while there are enough to go round.
+	var names := {}
+	var given := {}
+	for o: Dictionary in everyone(g):
+		names[o.name] = true
+		given[o.name.get_slice(" ", 1)] = true
 	for _i in 60:
 		name = "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)]
-		if not everyone(g).any(func(o: Dictionary) -> bool: return o.name == name or (_i < 40 and o.name.get_slice(" ", 1) == name.get_slice(" ", 1))) and not g.fallen.has(name):
+		if not names.has(name) and not (_i < 40 and given.has(name.get_slice(" ", 1))) and not g.fallen.has(name):
 			break
 	var traits := []
 	while traits.size() < 2:
@@ -38,7 +43,7 @@ static func create(g: Dictionary, at: Vector2) -> Dictionary:
 		"skills": {"labor": Rng.between(g, 0, 4), "alchemy": Rng.between(g, 0, 4), "combat": Rng.between(g, 0, 4), "craft": Rng.between(g, 0, 4)}, "arms": {},
 		"focus": "balanced", "prio": {}, "bonds": {}, "task": {}, "downed": false, "cool": 0, "despair": 0,
 		"kills": 0, "brewed": 0, "core": "", "pill_day": -1,
-		"mem": [], "wish": {}, "last": [], "why": "",
+		"mem": [], "wish": {}, "last": [], "why": "", "since": g.time,
 	}
 	_own_face(g, d)
 	d.merge(Lives.fresh(g))
@@ -102,8 +107,10 @@ static func everyone(g: Dictionary) -> Array:
 ## Someone at home or on the road, or {}.
 static func any(g: Dictionary, id: int) -> Dictionary:
 	if id < 0: return {}
-	for d: Dictionary in everyone(g):
-		if d.id == id: return d
+	var d := find(g, id)
+	if d: return d
+	for o: Dictionary in everyone(g):
+		if o.id == id: return o
 	return {}
 
 ## What gear, arts and path add, kept up to date by Arts.tally.
@@ -113,6 +120,13 @@ static func sum(d: Dictionary, key: String) -> float:
 ## One number for how much of a match someone is in a fight.
 static func might(d: Dictionary) -> float:
 	return attack(d) + max_hp(d) / 12.0
+
+## The strongest first. Everybody is weighed once, not once for each time two of them are compared.
+static func strongest(list: Array) -> Array:
+	var force := {}
+	for d: Dictionary in list: force[d.id] = might(d)
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return force[a.id] > force[b.id])
+	return list
 
 static func realm(d: Dictionary) -> int:
 	return Data.STAGES[d.stage].realm
@@ -166,9 +180,10 @@ static func work_speed(d: Dictionary, skill: String) -> float:
 	if d.mood < 25: v *= 0.7
 	v *= d.get("yoke", 1.0)
 	if d.get("spur", 0) > 0: v *= 1.2
+	if d.get("twin", 0) > 0: v *= 2.0
 	v *= Climate.work(d) * (1.0 + Court.by_rule(d, "work") / 100.0)
 	if d.task.has("for_job"): v *= 1.0 + d.job.get("boost", 0.0)
-	v *= 1.0 + d.get("crew", 0.0)
+	v *= 1.0 + d.get("crew", 0.0) + d.get("kit", 0.0)
 	return v * (1.0 + sum(d, "work")) * Lineage.pace(d, skill)
 
 static func learn(d: Dictionary, skill: String, xp: float) -> void:
@@ -184,7 +199,9 @@ static func friends(d: Dictionary) -> int:
 	return n
 
 static func rivals(d: Dictionary) -> int:
-	return d.bonds.values().filter(func(v: float) -> bool: return v <= -30).size()
+	var n := 0
+	for id: int in d.bonds: if d.bonds[id] <= -30: n += 1
+	return n
 
 ## What the mood is drifting towards, itemised.
 static func mood_reasons(d: Dictionary) -> Array:
@@ -244,7 +261,7 @@ static func check_ambition(g: Dictionary, d: Dictionary) -> void:
 	if ok:
 		d.ambition_done = true
 		d.insight = minf(100, d.insight + 20)
-		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "good", d.id)
+		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "small", d.id)
 
 ## How naturally two people get on, 0 to 1. Fixed for each pair.
 static func click(a: Dictionary, b: Dictionary) -> float:
@@ -277,7 +294,7 @@ static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void
 	b.bonds[a.id] = now
 	if old < 40 and now >= 40:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "friend", "%s became a true friend" % x[1].name.get_slice(" ", 1), 8, x[1].id)
-		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good", a.id)
+		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good" if a.get("mine", false) or b.get("mine", false) or Myself.is_me(a) or Myself.is_me(b) else "small", a.id)
 	elif old > -30 and now <= -30:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "rival", "%s crossed me once too often" % x[1].name.get_slice(" ", 1), -8, x[1].id)
 		Sim.say(g, "%s and %s have become rivals." % [a.name, b.name], "bad", a.id)
@@ -301,6 +318,8 @@ static func remove(g: Dictionary, d: Dictionary, died: bool) -> void:
 		if not Heir.succeed(g, "fell" if died else "aside"): g.lost = true
 		return
 	Kin.gone(g, d, died)
+	Clan.gone(g, d, died)
+	Cast.gone(g, d, died)
 	Lineage.gone(g, d, died)
 	g.disciples.erase(d)
 	Peak.here(g).erase(d)

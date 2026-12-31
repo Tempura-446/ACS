@@ -78,6 +78,7 @@ static func pull(g: Dictionary, k: String) -> Array:
 		if Sects.at_war(g, id): out.append(["The %s is too busy fighting to trade" % name, 1.25])
 		elif g.sects[id].wealth > 90: out.append(["The %s is selling hard" % name, 0.88])
 		elif g.sects[id].wealth < 20: out.append(["The %s has little left to sell" % name, 1.15])
+	out.append_array(Bank.pull(g, k))
 	if Endless.mod(g, k, 1.0) != 1.0: out.append([Endless.AGES[g.age.id].name, Endless.mod(g, k, 1.0)])
 	for n: Dictionary in g.market.news: if n.good == k: out.append([n.text, n.mult])
 	if Hardship.mod(g, "price", 1.0) != 1.0 and Hardship.LIST[g.want.id].good == k: out.append([Hardship.LIST[g.want.id].name, Hardship.mod(g, "price", 1.0)])
@@ -155,7 +156,7 @@ static func shop(g: Dictionary, d: Dictionary) -> void:
 	if g.rules.shop:
 		for it: Dictionary in g.vault:
 			var cost := gear_price(g, it)
-			if not it.get("unique", "") and Items.better(d, it) and d.purse >= cost:
+			if not it.get("unique", "") and not it.has("kin") and Items.better(d, it) and d.purse >= cost:
 				g.vault.erase(it)
 				d.purse -= cost
 				earn(g, "Sold to disciples", cost)
@@ -191,13 +192,12 @@ static func cargo(g: Dictionary, s: Dictionary, n: int) -> Dictionary:
 	var left := {}
 	for k: String in GOODS: left[k] = g.stock[k] - maxi(maxi(g.market.deal[k].sell, Steward.kept(g, k)), g.disciples.size() * 4 if k == "rice" else (15 if GOODS[k].lot == 10 else GOODS[k].lot))
 	var out := {}
-	var t := tastes(s)
 	for i in n * 4:
 		var best := ""
 		var top := 0.0
 		for k: String in GOODS:
 			# Each further lot of the same thing sells for less.
-			var v: float = price(g, k) * t.get(k, 1.0) * pow(0.88, out.get(k, 0) / float(GOODS[k].lot))
+			var v: float = Trade.price(g, s, k) * pow(0.88, out.get(k, 0) / float(GOODS[k].lot))
 			if left[k] >= GOODS[k].lot and v > top:
 				top = v
 				best = k
@@ -208,9 +208,8 @@ static func cargo(g: Dictionary, s: Dictionary, n: int) -> Dictionary:
 
 static func worth(g: Dictionary, s: Dictionary, cart: Dictionary, party: Array) -> float:
 	var v := 0.0
-	var t := tastes(s)
 	for k: String in cart:
-		for i in int(cart[k] / GOODS[k].lot): v += price(g, k) * t.get(k, 1.0) * pow(0.88, i)
+		for i in int(cart[k] / GOODS[k].lot): v += Trade.price(g, s, k) * pow(0.88, i)
 	var tongue := 0.0
 	for d: Dictionary in party: tongue = maxf(tongue, 0.05 * Halls.grade(d, "road") + (0.08 if d.hall == "road" else 0.0) + Mind.temper(d).social * 0.1 + 0.008 * Stats.edge(d, "grace") + 0.006 * d.skills.talk)
 	return v * (0.95 + tongue)
@@ -218,7 +217,10 @@ static func worth(g: Dictionary, s: Dictionary, cart: Dictionary, party: Array) 
 ## A party reaches the place it was sent to trade with.
 static func sell_cargo(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 	var v := worth(g, s, t.cargo, t.party) * Nine.trade(g, s, t.cargo)
-	for k: String in t.cargo: _nudge(g, k, pow(0.97, t.cargo[k] / GOODS[k].lot))
+	for k: String in t.cargo:
+		_nudge(g, k, pow(0.97, t.cargo[k] / GOODS[k].lot))
+		Trade.push(g, s, k, t.cargo[k] / float(GOODS[k].lot))
+	Trade.see(g, s)
 	t.taking = v
 	t.cargo = {}
 	g.market.carts = g.market.get("carts", 0) + 1
@@ -285,7 +287,7 @@ static func order_ready(g: Dictionary, o: Dictionary) -> bool:
 ## The plainest piece that will do.
 static func _piece(g: Dictionary, o: Dictionary) -> Dictionary:
 	var best := {}
-	for it: Dictionary in g.vault: if Arms.family(it.slot) == o.what and it.tier >= o.n and not it.get("unique", "") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
+	for it: Dictionary in g.vault: if Arms.family(it.slot) == o.what and it.tier >= o.n and not it.get("unique", "") and not it.has("kin") and not Essence.is_one(it) and (best.is_empty() or Items.rank(it) < Items.rank(best)): best = it
 	return best
 
 static func accept(g: Dictionary, o: Dictionary) -> void:

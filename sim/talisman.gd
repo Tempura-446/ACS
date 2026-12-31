@@ -172,6 +172,8 @@ static func draw(g: Dictionary, k: String, strokes: Array, pauses := [], by_hear
 		g.fu.today = 0
 	g.fu.today += 1
 	var r := score(k, strokes, pauses)
+	r.paper = Ling.spend(g, "paper")
+	r.score = mini(100, r.score + r.paper)
 	r.grade = grade(r.score, by_heart)
 	r.fresh = ""
 	if r.grade >= 0:
@@ -185,9 +187,9 @@ static func draw(g: Dictionary, k: String, strokes: Array, pauses := [], by_hear
 
 ## A charm writer at a post now and then manages a proper one.
 static func scribble(g: Dictionary, skill: float) -> void:
-	if not open(g) or not Rng.chance(g, 0.1 + skill * 0.015): return
+	if not open(g) or not Rng.chance(g, 0.1 + skill * 0.015 + Ling.power(g, "paper") * 0.02): return
 	var k: String = Rng.pick(g, known(g))
-	if count(g, k) < 4: g.fu.have[k][int(Rng.chance(g, skill * 0.04))] += 1
+	if count(g, k) < 4: g.fu.have[k][int(Rng.chance(g, skill * 0.04 + Ling.spend(g, "paper") * 0.02))] += 1
 
 # --- using them ---
 

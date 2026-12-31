@@ -179,7 +179,7 @@ static func settle(g: Dictionary) -> void:
 	var whole := have.size() == 12
 	if whole == z.whole: return
 	z.whole = whole
-	for d: Dictionary in Person.everyone(g): Arts.tally(g, d)
+	Arts.tally_all(g, Person.everyone(g))
 	if whole:
 		g.fame += 25
 		for d: Dictionary in g.disciples: Person.feel(g, d, "The twelve jades woke", 14, 8)

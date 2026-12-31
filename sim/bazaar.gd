@@ -51,9 +51,13 @@ static func spot(g: Dictionary, taken: Array) -> Vector2i:
 		for y in area.size.y: for x in area.size.x: roofs[area.position + Vector2i(x, y)] = true
 	for x: Dictionary in g.decor + g.wonders + Giants.of(g): full[Vector2i(x.x, x.y)] = true
 	# Best with nothing tall in front of it, so that it can be seen.
-	for wide: int in [4, 0]: for far in 22: for y in range(-far, far + 1): for x in range(-far, far + 1):
+	# Along a way if there is one, with its back to the grass and its buyers on the stones.
+	var way := {}
+	for p: Vector2i in g.floors: if absi(p.x - c.x) < 16 and absi(p.y - c.y) < 16: way[p] = true
+	for lane: bool in ([true, false] if way else [false]): for wide: int in [4, 0]: for far in (14 if lane else 22): for y in range(-far, far + 1): for x in range(-far, far + 1):
 		if maxi(absi(x), absi(y)) != far: continue
 		var p := c + Vector2i(x, y)
+		if lane and (way.has(p) or not way.has(p + Vector2i(0, 1)) and not way.has(p + Vector2i(0, 2))): continue
 		if taken.any(func(o: Vector2i) -> bool: return maxi(absi(o.x - p.x), absi(o.y - p.y)) < 3): continue
 		if [Vector2i.ZERO, Vector2i(0, 1), Vector2i(0, 2)].all(func(o: Vector2i) -> bool: return not full.has(p + o) and not roofs.has(p + o) and World.reachable(g, p.x + o.x, p.y + o.y)) and range(wide).all(func(i: int) -> bool: return range(wide).all(func(j: int) -> bool: return not roofs.has(p + Vector2i(i, j)))): return p
 	return World.center(g)
@@ -95,7 +99,7 @@ static func begin(g: Dictionary) -> void:
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.goods.size() > b.goods.size())
 	all = all.slice(0, 3 if l.ban else STALLS - 1)
 	if not l.ban and Rng.chance(l, 0.35 + minf(0.4, g.fame * 0.004)): all.append(_stranger(g))
-	var taken := []
+	var taken := Mart.spots(g)
 	for x: Dictionary in all:
 		x.pos = spot(g, taken)
 		taken.append(x.pos)
@@ -109,7 +113,7 @@ static func _wares(g: Dictionary, d: Dictionary) -> Array:
 	var l: Dictionary = g.life
 	var out := []
 	for it: Dictionary in d.bag:
-		if out.size() >= 3 or it.loan or it.get("hidden", false) or it.get("unique", "") or it.slot not in Arms.WORN or Items.better(d, it): continue
+		if out.size() >= 3 or it.loan or it.has("kin") or it.get("hidden", false) or it.get("unique", "") or it.slot not in Arms.WORN or Items.better(d, it): continue
 		out.append({"kind": "gear", "it": it, "ask": maxi(1, roundi(Items.value(it) * Rng.between(l, 0.6, 1.2)))})
 	var bad := crook(d)
 	if d.skills.alchemy >= 4 and Halls.has_room(g, "alchemy") and Rng.chance(l, 0.75):

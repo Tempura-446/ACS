@@ -15,7 +15,7 @@ func standing() -> String:
 
 ## What the World page says about war, below everything else known about a sect.
 func panel(into: VBoxContainer, id: String) -> void:
-	if War.bowed(g, id): into.add_child(h.lab("They bow to us, and pay 3 spirit stones every four days while we are clearly stronger.", 17, Look.tone("good"), true))
+	if War.bowed(g, id) and not g.sects[id].has("branch"): into.add_child(h.lab("They bow to us, and pay %d spirit stones every four days while we are clearly stronger." % Campaign.due(g.sects[id]), 17, Look.tone("good"), true))
 	var held := War.captives(g, id)
 	if held:
 		into.add_child(h.lab("%s held here, for %d days more. Then they are sent home, and will not have enjoyed it." % [Region.names(held.party), maxi(1, ceili((held.at - g.time) / float(Data.DAY)))], 17, Look.tone("bad"), true))
@@ -35,7 +35,7 @@ func panel(into: VBoxContainer, id: String) -> void:
 		b.disabled = g.stock.spirit < fee or War.marching(g)
 		into.add_child(b)
 	var no := War.barred(g, id)
-	var go := h.btn("March on their mountain" if not no else no, func() -> void: show(id))
+	var go := h.btn("March with a small party" if not no else no, func() -> void: show(id))
 	go.disabled = no != ""
 	into.add_child(go)
 
@@ -65,7 +65,7 @@ func _body() -> void:
 	if friends: h.body.add_child(h.lab("With us: two fighters each from the %s." % " and the ".join(friends.map(func(o: String) -> String: return Sects.ALL[o].name)), 16, Look.tone("good")))
 	h.body.add_child(h.section("Who goes, %d of %d" % [who.size(), War.PARTY]))
 	var all: Array = g.disciples.duplicate()
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(all)
 	for d: Dictionary in all: _one(d, el)
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.flow([h.chip("They choose", g.battle.choose == "", func() -> void: g.battle.choose = "")] + g.battle.known.keys().map(func(k: String) -> Button: return h.chip("%s %s" % [Battle.FORMS[k].name.get_slice(" ", 0), Battle.FORMS[k].han], g.battle.choose == k, func() -> void: g.battle.choose = k))))

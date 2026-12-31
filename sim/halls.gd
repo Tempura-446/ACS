@@ -6,12 +6,12 @@ const TERM := 10  ## days a signature lasts
 const SHIFT := 6.0  ## hours of work a day
 const HALLS := {
 	"cauldron": {"name": "Medicine Hall", "han": "丹堂", "key": "alchemy", "verbs": ["alchemy", "forage", "tend", "treat"], "desc": "Pills, herbs and the sick."},
-	"anvil": {"name": "Forging Hall", "han": "器堂", "key": "forge", "verbs": ["forge", "inscribe"], "desc": "Blades, mail and robes."},
+	"anvil": {"name": "Forging Hall", "han": "器堂", "key": "forge", "verbs": ["forge", "make", "inscribe"], "desc": "Blades, mail and robes."},
 	"blade": {"name": "Battle Hall", "han": "武堂", "key": "yard", "verbs": ["train", "watch", "hunt", "spar", "settle", "probe", "array"], "desc": "The gate, the night and the hunt."},
 	"scripture": {"name": "Scripture Hall", "han": "经堂", "key": "library", "verbs": ["study", "write", "copy", "teach", "record", "divine", "tutor"], "desc": "Books, copies and lessons."},
 	"hearth": {"name": "Hearth Hall", "han": "膳堂", "key": "kitchen", "verbs": ["cook", "farm", "tell", "play", "tea", "match"], "desc": "Everyone else depends on it."},
 	"works": {"name": "Works Hall", "han": "工堂", "key": "", "verbs": ["build", "gather", "groom"], "desc": "Timber, stone and roofs."},
-	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "letters", "chart", "spy"], "desc": "Trade, letters and other people's money."},
+	"road": {"name": "Road Hall", "han": "商堂", "key": "market", "verbs": ["trade", "vault", "letters", "chart", "spy"], "desc": "Trade, letters and other people's money."},
 }
 ## pay: an ordinary wage for an unskilled hand, each payday. room: what the post needs to exist.
 const JOBS := {
@@ -20,6 +20,7 @@ const JOBS := {
 	"healer": {"name": "Healer", "hall": "cauldron", "room": "infirmary", "skill": "heal", "pay": 4, "desc": "Sits with the wounded until they mend"},
 	"smith": {"name": "Smith", "hall": "anvil", "room": "forge", "skill": "craft", "pay": 5, "desc": "Makes weapons, and digs ore between orders"},
 	"armourer": {"name": "Armourer", "hall": "anvil", "room": "loom", "skill": "craft", "pay": 5, "desc": "Makes robes and mail"},
+	"artisan": {"name": "Artisan 工匠", "hall": "anvil", "room": "workshop", "skill": "craft", "pay": 4, "desc": "Works in a workshop, whatever is made there, and gets better at it"},
 	"charmwright": {"name": "Charm writer 符师", "hall": "anvil", "room": "library", "skill": "arts", "pay": 5, "desc": "Draws paper charms. In a raid each fighter burns one, and it takes the first blows"},
 	"guard": {"name": "Gate guard", "hall": "blade", "room": "yard", "skill": "combat", "pay": 4, "desc": "Walks the walls by day and drills between rounds"},
 	"nightwatch": {"name": "Night watch", "hall": "blade", "room": "yard", "skill": "combat", "pay": 5, "night": true, "desc": "Sleeps by day. Thieves hate them"},
@@ -42,6 +43,7 @@ const JOBS := {
 	"gatherer": {"name": "Gatherer", "hall": "works", "room": "", "skill": "gather", "pay": 3, "desc": "Brings in whatever the stores lack most"},
 	"mapmaker": {"name": "Mapmaker 舆图师", "hall": "road", "room": "library", "skill": "lore", "pay": 4, "desc": "Finds places in the mist without leaving the desk, and sells maps when there are none left to find"},
 	"spy": {"name": "Spy 细作", "hall": "road", "room": "market", "skill": "step", "pay": 6, "desc": "Learns when raiders will come, turns signposts round and sells secrets. Now and then they are seen"},
+	"keeper": {"name": "Keeper of the vault 司库", "hall": "road", "room": "bank", "skill": "qisense", "pay": 5, "desc": "Feels which note is ours and which oath is meant. Knows how likely a loan comes back"},
 	"trader": {"name": "Trader", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Buys and sells to your standing orders in Market"},
 	"envoy": {"name": "Envoy", "hall": "road", "room": "market", "skill": "talk", "pay": 4, "desc": "Writes to other sects, which slowly warm to us"},
 }
@@ -316,6 +318,9 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			if Items.wanted(g, slot): out = _room(g, d, Data.CRAFT[slot].room, "forge", Data.CRAFT[slot].work, {"slot": slot})
 			if out.is_empty() and id == "smith" and g.stock.ore < 40: out = _fetch(g, d, "ore")
 			if out.is_empty() and id == "armourer" and g.stock.hide < 20: out = _hunt(g, d)
+		"artisan":
+			out = Wares.task(g, d)
+			if out.is_empty() and g.stock.wood < 60: out = _fetch(g, d, "wood")
 		"guard", "nightwatch":
 			if id == "guard" and int(turn(d).today) % 3 == 2: out = _room(g, d, "yard", "train", 50)
 			if out.is_empty(): out = Board.task(g, d, {"id": d.id * 7, "kind": "watch", "what": "", "order": false})
@@ -339,6 +344,7 @@ static func task(g: Dictionary, d: Dictionary) -> Dictionary:
 			var need := ["wood", "stone", "spirit"]
 			need.sort_custom(func(a: String, b: String) -> bool: return g.stock[a] / float(g.targets[a] + 1) < g.stock[b] / float(g.targets[b] + 1))
 			for res: String in need: if out.is_empty() and g.stock[res] < maxi(80, g.targets[res] * 2): out = _fetch(g, d, res)
+		"keeper": out = _room(g, d, "bank", "vault", 50)
 		"trader": out = _room(g, d, "market", "trade", 50)
 		"envoy": out = {"kind": "letters", "pos": g.post + Vector2i(1, 1), "left": 60, "extra": {}}
 		_: out = Callings.task(g, d, id)

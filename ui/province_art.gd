@@ -109,11 +109,12 @@ static func draw(ci: CanvasItem, zoom: float) -> void:
 	if _wash_tex:
 		ci.draw_texture_rect(_wash_tex, Rect2(Vector2.ZERO, RegionMap.SIZE), false)
 
-	# Hand-inked double-line cartographic frontier: parchment halo + cinnabar ink border.
+	# Hand-inked double-line cartographic frontier: warm parchment halo + cinnabar-umber ink border + subtle bronze junction studs.
 	if _edge_segs.size() >= 2:
 		var border_alpha := clampf(0.92 - maxf(0.0, zoom - 2.6) * 0.15, 0.42, 0.92)
-		ci.draw_multiline(_edge_segs, Color("f6ebd0", 0.34 * border_alpha), 3.6, true)
-		ci.draw_multiline(_edge_segs, Color("7e2017", 0.72 * border_alpha), 1.65, true)
+		ci.draw_multiline(_edge_segs, Color("f6ebd0", 0.42 * border_alpha), 4.0, true)
+		ci.draw_multiline(_edge_segs, Color("7c2218", 0.78 * border_alpha), 1.75, true)
+		ci.draw_multiline(_edge_segs, Color("d4a44c", 0.32 * border_alpha), 0.75, true)
 
 	# Imperial vermilion province cartouches, fading gently as the player zooms in close.
 	var fade := clampf((3.6 - zoom) / 1.1, 0.0, 1.0)
@@ -128,32 +129,38 @@ static func draw(ci: CanvasItem, zoom: float) -> void:
 		var at: Vector2 = land.heart + Vector2(0.0, -52.0)
 		var han: String = land.han
 		var tw := font.get_string_size(han, HORIZONTAL_ALIGNMENT_LEFT, -1, han_px).x
-		var pad_x := 11.0
+		var pad_x := 12.0
 		var box_w := tw + pad_x * 2.0
-		var box_h := 34.0
+		var box_h := 35.0
 		var rect := Rect2(at.x - box_w * 0.5, at.y - box_h * 0.5, box_w, box_h)
 
-		# Subtle parchment drop halo + warm rice-paper stamp backing.
-		ci.draw_rect(rect.grow(2.0), Color("1e120e", 0.16 * fade))
-		ci.draw_rect(rect, Color("f5ebd2", 0.78 * fade))
-		# Outer & inner vermilion imperial seal frame.
-		var seal_col := Color("8b1f16", 0.88 * fade)
-		var seal_in := Color("b03425", 0.48 * fade)
-		ci.draw_rect(rect, seal_col, false, 2.0)
-		ci.draw_rect(rect.grow(-3.2), seal_in, false, 0.9)
-		# Tiny corner seal studs.
-		for cx: float in [rect.position.x + 2.2, rect.end.x - 2.2]:
-			for cy: float in [rect.position.y + 2.2, rect.end.y - 2.2]:
-				ci.draw_circle(Vector2(cx, cy), 1.3, seal_col)
+		# Subtle lacquer drop halo + warm aged-silk stamp backing.
+		ci.draw_rect(rect.grow(2.2), Color("1e120e", 0.20 * fade))
+		ci.draw_rect(rect, Color("f5ebd2", 0.84 * fade))
+		# Outer & inner vermilion imperial seal frame with delicate corner fretwork (回纹角).
+		var seal_col := Color("8b1f16", 0.92 * fade)
+		var seal_in := Color("b83c28", 0.54 * fade)
+		var gold_in := Color("c99944", 0.58 * fade)
+		ci.draw_rect(rect, seal_col, false, 2.1)
+		ci.draw_rect(rect.grow(-3.4), seal_in, false, 0.95)
+		for corner: Array in [
+			[rect.position + Vector2(1.5, 1.5), Vector2(1, 1)],
+			[Vector2(rect.end.x - 1.5, rect.position.y + 1.5), Vector2(-1, 1)],
+			[Vector2(rect.position.x + 1.5, rect.end.y - 1.5), Vector2(1, -1)],
+			[rect.end - Vector2(1.5, 1.5), Vector2(-1, -1)],
+		]:
+			var cp: Vector2 = corner[0]
+			var cs: Vector2 = corner[1]
+			ci.draw_polyline(PackedVector2Array([cp + Vector2(cs.x * 5.5, 0), cp, cp + Vector2(0, cs.y * 5.5)]), gold_in, 1.2)
 		# Songti serif Han province title centered inside cartouche.
 		var base_y := rect.position.y + box_h * 0.5 + han_px * 0.34
-		ci.draw_string_outline(font, Vector2(at.x - tw * 0.5, base_y), han, HORIZONTAL_ALIGNMENT_LEFT, -1, han_px, 3, Color("fbf4e1", 0.72 * fade))
-		ci.draw_string(font, Vector2(at.x - tw * 0.5, base_y), han, HORIZONTAL_ALIGNMENT_LEFT, -1, han_px, Color("7c1810", 0.94 * fade))
+		ci.draw_string_outline(font, Vector2(at.x - tw * 0.5, base_y), han, HORIZONTAL_ALIGNMENT_LEFT, -1, han_px, 3, Color("fbf4e1", 0.78 * fade))
+		ci.draw_string(font, Vector2(at.x - tw * 0.5, base_y), han, HORIZONTAL_ALIGNMENT_LEFT, -1, han_px, Color("7c1810", 0.96 * fade))
 
 		# Refined English province tag tucked below the seal when playing in English.
 		if not Zh.on:
 			var en: String = (land.name as String).replace(" Province", "")
 			var ew := sub_font.get_string_size(en, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px).x
 			var ey := rect.end.y + 13.5
-			ci.draw_string_outline(sub_font, Vector2(at.x - ew * 0.5, ey), en, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, 4, Color("f6edd6", 0.82 * fade))
-			ci.draw_string(sub_font, Vector2(at.x - ew * 0.5, ey), en, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, Color("4a241b", 0.92 * fade))
+			ci.draw_string_outline(sub_font, Vector2(at.x - ew * 0.5, ey), en, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, 4, Color("f6edd6", 0.88 * fade))
+			ci.draw_string(sub_font, Vector2(at.x - ew * 0.5, ey), en, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_px, Color("421e16", 0.94 * fade))

@@ -5,7 +5,8 @@ const STRIKES := [14, 16, 18, 24, 26, 28, 36, 40, 46]
 const STANCES := {
 	"endure": ["Endure", "Take the strike as it comes"],
 	"guard": ["Circulate Qi", "Spend 20 Qi to halve the strike"],
-	"temper": ["Embrace the lightning", "Hurts 60% more, but tempers the body: later strikes hurt 6% less and the core forms finer"],
+	"temper": ["Embrace the lightning", "Later strikes hurt 6% less, finer core"],
+	"burn": ["Burn spirit stones", "Every time it takes twice as many"],
 }
 
 static func altar(g: Dictionary) -> Dictionary:
@@ -38,6 +39,7 @@ static func wards(g: Dictionary, d: Dictionary, pill: bool) -> Array:
 	if d.stage > 6 and Golden.number(d.core) in [1, 2, 3]: out.append(["A core of the %s" % Data.CORES[d.core][0], 12 - Golden.number(d.core) * 3])
 	if Zodiac.perilous(g, d): out.append(["Their own year 本命年", -10])
 	if d.demon >= 30: out.append(["Inner demon", -int(d.demon * 0.15)])
+	out.append_array(Reckon.wards(g, d))
 	return out
 
 static func start(g: Dictionary, d: Dictionary, pill: bool, gold := false) -> void:
@@ -49,6 +51,7 @@ static func start(g: Dictionary, d: Dictionary, pill: bool, gold := false) -> vo
 	var base := Golden.points(g, d, gold) if d.stage == 6 else 0
 	if pill: Furnace.swallow(g, d, "thunder")
 	if gold: Furnace.swallow(g, d, "gold")
+	Reckon.begun(g)
 	ward = mini(ward, 85)
 	d.erase("clear_sky")
 	d.task = {}
@@ -60,19 +63,23 @@ static func expected(t: Dictionary, stance: String) -> Array:
 	var v: float = STRIKES[t.wave] * (1.0 - t.ward / 100.0) * (1.0 - 0.06 * t.temper) * (1.0 + 0.12 * (t.get("stage", 6) - 6))
 	if stance == "guard": v *= 0.5
 	if stance == "temper": v *= 1.6
+	if stance == "burn": v *= 0.35
 	return [roundi(v * 0.85), roundi(v * 1.15)]
 
-static func strike(g: Dictionary, stance: String) -> void:
+## `caught` is how well the master's hand met the bolt, from 0 to 1.
+static func strike(g: Dictionary, stance: String, caught := 0.0) -> void:
 	var t: Dictionary = g.trib
-	if t.is_empty() or t.result or (stance == "guard" and t.qi < 20): return
+	if t.is_empty() or t.result or (stance == "guard" and t.qi < 20) or (stance == "burn" and not Reckon.can_burn(g, t)): return
 	var e := expected(t, stance)
-	var dmg := Rng.i(g, e[0], e[1])
+	var dmg := roundi(Rng.i(g, e[0], e[1]) * (1.0 - Baton.CATCH * clampf(caught, 0, 1)))
 	if stance == "guard": t.qi -= 20
+	if stance == "burn": Reckon.burn(g, t)
 	t.hp -= dmg
 	t.wave += 1
 	if stance == "temper" and t.hp > 0: t.temper += 1
 	t.last = "Strike %d lands for %d." % [t.wave, dmg]
 	var d := Person.find(g, t.who)
+	if t.wave >= 9 or t.hp <= 0: d.erase("robe")
 	if t.hp <= 0 and Relics.saves(g, d):
 		t.hp = 1
 		t.result = "withdrew"

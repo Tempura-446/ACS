@@ -154,6 +154,7 @@ static func _moves(v: Dictionary, mid: Vector2i) -> Array:
 	ground.mark(Rect2i(v.get("post", Vector2i(-9, -9)), Vector2i.ONE))
 	ground.mark(Roads.gate_rect(v))
 	for t: Dictionary in Giants.of(v): ground.mark(Giants.roots(t))
+	if Below.here(v): for f: Rect2i in v.below.fields: ground.mark(f)
 	for p: Vector2i in Slope.edges(v): ground.mark(Rect2i(p, Vector2i.ONE))
 	for c: Dictionary in v.courts: ground.mark(Precinct.rect(c).grow(1))
 	var fixed: Array = v.rooms.filter(func(r: Dictionary) -> bool: return r.id < 0 or stays(v, r, kept))

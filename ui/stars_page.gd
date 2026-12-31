@@ -60,11 +60,11 @@ func _sky() -> void:
 	if x.is_empty() and s.list: x = s.list[0]
 	if x: _one(x)
 	h.body.add_child(h.section("Who keeps the terrace"))
-	var all := Stars.readers(g).slice(0, 5)
+	var all := Stars.readers(g).slice(0, 4)
 	var d := Stars.reader(g)
 	if d.is_empty(): _say("Nobody here can read the sky yet.")
 	else:
-		h.body.add_child(h.flow(all.map(func(o: Dictionary) -> Button: return h.chip(Lives.short(o), o.id == d.id, func() -> void: g.stars.who = o.id))))
+		h.body.add_child(h.faces("stars", all, func(o: Dictionary) -> bool: return o.id == d.id, func(o: Dictionary) -> void: g.stars.who = o.id))
 		_say("Makes out one sign a night with a chance of %d%%, and half as often under clouds. Sharp senses and a feeling for Qi help." % Stars.read_odds(g))
 	var ahead := Stars.ahead(g)
 	if ahead:
@@ -128,7 +128,7 @@ func _gate() -> void:
 		_say("%s." % closed, "bad", 17)
 		return
 	var all := Upper.able(g)
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(all)
 	_who = _who.filter(func(id: int) -> bool: return all.any(func(d: Dictionary) -> bool: return d.id == id))
 	h.body.add_child(h.section("Who goes through, %d of %d" % [_who.size(), Roam.PARTY]))
 	if Myself.here(g) and Myself.here(g).stage < Upper.STAGE: _say("The gate lets you through on somebody's arm.")

@@ -73,15 +73,20 @@ static func might(party: Array) -> float:
 	return v
 
 ## Chance in percent that a party handles whatever the place throws at it.
-static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey") -> int:
+## `own` is what `bearing` says of the party, for whoever asks about many places at once.
+static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey", own := []) -> int:
 	if aim == "steal" and s.sect: return Lore.steal_odds(g, party, s.sect)
+	if own.is_empty(): own = bearing(g, party)
+	return clampi(own[0] + Elements.odds(party, Elements.site(s, aim)) + roundi(50 + (own[1] / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+
+## What a party brings along wherever it goes: [how well it sees and hides, its might].
+static func bearing(g: Dictionary, party: Array) -> Array:
 	var more := 0
 	if party.any(func(d: Dictionary) -> bool: return Relics.has(d, "shadow")): more += 15
 	if party.any(func(d: Dictionary) -> bool: return d.traits.has("farsight")): more += 12
 	if party.any(func(d: Dictionary) -> bool: return Spells.hidden(g, d)): more += 12
 	if party: more += roundi(party.reduce(func(v: float, d: Dictionary) -> float: return v + Stats.edge(d, "sense"), 0.0) / party.size() * 0.6)
-	more += Elements.odds(party, Elements.site(s, aim))
-	return clampi(more + roundi(50 + (might(party) / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+	return [more, might(party)]
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
@@ -155,6 +160,7 @@ static func names(party: Array) -> String:
 static func recall(g: Dictionary, id: int) -> void:
 	var t := trip(g, id)
 	if t.is_empty() or t.stage != "out" or t.own: return
+	if t.aim == "line": return Trade._turn_home(g, t)
 	t.stage = "back"
 	t.at = g.time + (g.time - t.start)
 	t.start = g.time
@@ -163,7 +169,7 @@ static func hourly(g: Dictionary) -> void:
 	Afoot.wade(g)
 	for t: Dictionary in g.region.trips.duplicate():
 		# Behind the gate of a secret realm the hours of the valley do not pass.
-		if not g.region.trips.has(t) or t.stage in ["inside", "kept"]: continue
+		if not g.region.trips.has(t) or t.stage in ["inside", "kept", "siege"]: continue
 		if t.stage == "roam":
 			for d: Dictionary in t.party:
 				d.hp = minf(Person.max_hp(d), d.hp + 0.4)
@@ -194,6 +200,7 @@ static func hourly(g: Dictionary) -> void:
 			if t.aim == "war": War.arrive(g, t)
 			elif t.aim == "realm": Realm.arrive(g, t)
 			elif t.aim == "meet": Afoot.meet(g, t)
+			elif t.aim == "line": Trade.stop(g, t, s)
 			else: _arrive(g, t, s)
 			return
 
@@ -206,6 +213,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		s.known = true
 		Sim.say(g, "%s found %s." % [names(t.party), s.name], "good")
 	Nine.came(g, s)
+	Trade.see(g, s)
 	var chance := odds(g, t.party, s, t.aim)
 	t.stage = "back"
 	t.start = g.time
@@ -320,6 +328,7 @@ static func _lost(g: Dictionary, t: Dictionary) -> void:
 
 static func _home(g: Dictionary, t: Dictionary) -> void:
 	g.region.trips.erase(t)
+	if t.aim == "line": Trade.unload(g, t)
 	g.region.done += 1
 	var at := Guests.edge(g)
 	var s := site(g, t.site)
@@ -351,7 +360,9 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		g.star += t.star
 		rare.append("star iron")
 	if t.get("flame", ""): Furnace.catch_flame(g, t.flame)
-	if t.get("egg", ""): Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
+	if t.get("egg", ""):
+		var egg := Beasts.egg(g, t.egg, "Under %s's coat" % Lives.short(t.party[0]))
+		if t.get("old", false): egg.old = true
 	if t.well: Charts.hook(g, "trip")
 	if t.well and t.aim == "journey" and s.kind == "village": Renown.thank(g, t.party[0], s.name, 0.2)
 	var once := []
@@ -375,7 +386,8 @@ static func _home(g: Dictionary, t: Dictionary) -> void:
 		if d.is_empty(): d = t.party[0]
 		Items.decide(g, d, f[1], t.own)
 	Roam.home(g, t)
-	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout"]: Admission.bring(g, t.party, t.own)
+	if t.aim == "line": Trade.home(g, t)
+	if t.aim not in ["fair", "trade", "war", "realm", "seek", "meet", "steal", "scout", "line"]: Admission.bring(g, t.party, t.own)
 	for d: Dictionary in t.party.duplicate():
 		if t.aim == "rescue" or t.well or t.aim == "journey": Board.did(g, d, t.aim, s.id)
 
@@ -396,17 +408,24 @@ static func dream(g: Dictionary, d: Dictionary) -> Dictionary:
 	if Person.folk(g).size() < 4 or away >= 1 + (Person.folk(g).size() + away) / 3: return {}
 	var t := Mind.temper(d)
 	var with := {}
+	var most := 0.0
+	var kept := Mind.kept(g, d)
 	for o: Dictionary in Person.folk(g):
 		if o.id == d.id or can_go(o) or o.mission >= 0 or o.job or o.stage < 1 or not Mind._free(o): continue
-		var f := Mind.feeling(g, d, o) + (30 if o.id in [d.partner, d.master, d.student] else 0)
-		if f > 45 and (with.is_empty() or f > Mind.feeling(g, d, with)): with = o
+		var v: float = d.bonds.get(o.id, 0.0) + kept.get(o.id, 0.0)
+		var f := v + (30 if o.id in [d.partner, d.master, d.student] else 0)
+		if f > 45 and (with.is_empty() or f > most):
+			with = o
+			most = v
 	var party := [d]
 	if with and Person.folk(g).size() >= 5: party.append(with)
 	var best := {}
 	var top := 0.0
+	var ids: Array = party.map(func(x: Dictionary) -> int: return x.id)
+	var own := bearing(g, party)
 	for s: Dictionary in g.region.sites:
-		if s.kind == "seat" or problem(g, party.map(func(x: Dictionary) -> int: return x.id), s): continue
-		var risk := odds(g, party, s) if s.known else 45 + int(t.curious * 25)
+		if s.kind == "seat" or problem(g, ids, s): continue
+		var risk := odds(g, party, s, "journey", own) if s.known else 45 + int(t.curious * 25)
 		if risk < 58 - t.brave * 40: continue
 		var v: float = risk * 0.5 + (25 if not s.known else 0) * t.curious + {"rift": 22, "ruin": 16, "lair": 14 * t.brave, "shrine": 12, "vein": 12, "vale": 8, "village": 6}[s.kind] - hours(s) * 0.7 + Rng.between(g, 0, 18)
 		if v > top:

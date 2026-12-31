@@ -64,6 +64,7 @@ static func score(g: Dictionary, r: Dictionary) -> Dictionary:
 	why.append_array(Precinct.why(g, r))
 	why.append_array(Giants.why(g, r))
 	why.append_array(Streets.why(g, r))
+	why.append_array(QiFlow.why(g, r))
 	var total := 0
 	for w: Array in why:
 		total += w[1]
@@ -79,6 +80,18 @@ static func _has(g: Dictionary, r: Dictionary, y0: int, y1: int, kind: int) -> b
 			if g.terrain[j * g.w + i] == kind:
 				return true
 	return false
+
+static var _lucks := {}  ## room to [the room, step, changes made to the land, score]
+
+## What the place is worth to somebody who is looking for one. A crowd looks all day long, so there the answer holds for two
+## hours or until something is built. A page always gets the true sum from `score`.
+static func sensed(g: Dictionary, r: Dictionary) -> int:
+	if not Crowd.many(g) or not Crowd.thinking(): return score(g, r).score
+	var was: Array = _lucks.get(r.id, [])
+	if was and is_same(was[0], r) and g.time >= was[1] and g.time - was[1] < 2 * Data.HOUR and was[2] == g.edit_n: return was[3]
+	var v: int = score(g, r).score
+	_lucks[r.id] = [r, g.time, g.edit_n, v]
+	return v
 
 static var _powers := {}  ## room to [the room, step, changes made to the land, power]
 

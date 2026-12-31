@@ -19,23 +19,26 @@ func _found() -> void:
 	h.hint("second", "A daughter house on land we hold. It has its own head, sends its yield home, and takes people off our beds. Left alone too long, it becomes somebody else.")
 	h.body.add_child(h.cost_row(Peak.COST))
 	var sites := Peak.sites(g)
+	sites.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _far(a) < _far(b))
 	if sites:
 		if not sites.any(func(s: Dictionary) -> bool: return s.id == draft.site): draft.site = sites[0].id
 		h.body.add_child(h.section("Where"))
-		h.body.add_child(h.flow(sites.map(func(s: Dictionary) -> Button: return h.chip(s.name, draft.site == s.id, func() -> void: draft.site = s.id))))
+		var some: Array = h.few("sites", sites, func(s: Dictionary) -> Control: return h.tile(Tile.place(s), s.name, func() -> void: draft.site = s.id, {"call": draft.site == s.id}), 6, Callable(), "%d more places")
+		var rest: Control = some.pop_back() if some[-1] is Button else null
+		h.body.add_child(h.grid(some))
+		if rest: h.body.add_child(rest)
 	h.body.add_child(h.section("What it lives by"))
 	_leans(draft)
 	h.body.add_child(h.section("Who goes: a head, and one to four others"))
 	draft.who = draft.who.filter(func(id: int) -> bool: return Person.find(g, id) and Peak.may_go(Person.find(g, id)))
-	var chips := []
-	for d: Dictionary in g.disciples:
-		if not Peak.may_go(d): continue
-		var at: int = draft.who.find(d.id)
-		chips.append(h.chip(Lives.short(d) + (", head" if at == 0 else ""), at >= 0, func() -> void:
-			if at >= 0: draft.who.erase(d.id)
-			elif draft.who.is_empty() and d.rank < 2: h.toast("The first one leads, and must be a core disciple or elder", "bad")
-			elif draft.who.size() < 5: draft.who.append(d.id)))
-	h.body.add_child(h.flow(chips))
+	# Whoever could lead stands in front.
+	var free: Array = g.disciples.filter(Peak.may_go)
+	free.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank > b.rank if a.rank != b.rank else Person.might(a) > Person.might(b))
+	h.body.add_child(h.faces("peak", free, func(d: Dictionary) -> bool: return draft.who.has(d.id), func(d: Dictionary) -> void:
+		if draft.who.has(d.id): draft.who.erase(d.id)
+		elif draft.who.is_empty() and d.rank < 2: h.toast("The first one leads, and must be a core disciple or elder", "bad")
+		elif draft.who.size() < 5: draft.who.append(d.id),
+		func(d: Dictionary) -> String: return "Head" if draft.who.find(d.id) == 0 else "Strength %d" % Person.might(d)))
 	h.hint("free", "People at a post or on a mission are not free to go.")
 	var no := Peak.problem(g)
 	if not no and draft.who.size() < 2: no = "Choose at least two people"
@@ -50,8 +53,12 @@ func _found() -> void:
 	b.disabled = no != ""
 	h.body.add_child(b)
 
+const PIC := {"field": "things/hoe", "vein": "things/brick", "books": "things/inkstone", "watch": "things/gong"}
+
+func _far(s: Dictionary) -> float: return Region.HOME.distance_to(Vector2(s.x, s.y))
+
 func _leans(dict: Dictionary) -> void:
-	h.body.add_child(h.flow(Peak.LEANS.keys().map(func(k: String) -> Button: return h.chip(Peak.LEANS[k][0], dict.lean == k, func() -> void: dict.lean = k))))
+	h.body.add_child(h.grid(Peak.LEANS.keys().map(func(k: String) -> Control: return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture(PIC[k]), Vector2(70, 50)), Peak.LEANS[k][0], func() -> void: dict.lean = k, {"call": dict.lean == k})), 4))
 	h.body.add_child(h.lab(Peak.LEANS[dict.lean][1], 16))
 
 func _house() -> void:

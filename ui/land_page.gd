@@ -9,7 +9,7 @@ var g: Dictionary:
 
 func show() -> void:
 	h.close_modal()
-	h._open_sheet("land", "The lay of the land 山门舆图", func() -> String: return str([g.rooms.size(), g.edit_n, g.w]), _body)
+	h._open_sheet("land", "Lay of the land 山门舆图", func() -> String: return str([g.rooms.size(), g.edit_n, g.w]), _body)
 
 func go(p: Vector2) -> void:
 	h.close_sheet()

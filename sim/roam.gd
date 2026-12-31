@@ -234,6 +234,7 @@ static func enter(g: Dictionary, id: int) -> void:
 	s.known = true
 	s.visits += 1
 	r.site = id
+	Trade.see(g, s)
 	var ways := Lands.exits(g, id)
 	var land := Lands.ground(g, id)
 	var door: Vector2i = ways.get(r.from, ways.values()[0])
@@ -1106,6 +1107,7 @@ static func lean(g: Dictionary, v: Dictionary, d: Dictionary) -> int:
 		if "%" in said: s += temper.brave * 1.4 - 0.7
 		if said.to_lower().contains("lose"): s -= 0.7 - temper.social * 0.6
 		if "gain" in said.to_lower() or "+" in said: s += 0.6
+		s += Tray.taught(d, said)
 		if s > top:
 			top = s
 			best = i

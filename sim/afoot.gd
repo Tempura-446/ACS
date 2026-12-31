@@ -64,7 +64,7 @@ static func _the(id: String) -> String: return "the %s" % Sects.ALL[id].name
 
 static func name_of(g: Dictionary, m: Dictionary) -> String:
 	match m.kind:
-		"cart": return "Caravan of the %s" % Sects.ALL[m.sect].name if m.sect else "Cart from %s" % Roam.name_at(g, m.home)
+		"cart": return "Caravan of the %s" % Sects.ALL[m.sect].name if m.sect else "Cart of %s" % MartLore.HOUSES[m.house].name if m.get("house", "") else "Cart from %s" % Roam.name_at(g, m.home)
 		"envoy": return "Envoy of the %s" % Sects.ALL[m.sect].name
 		"army": return "War band of the %s" % Sects.ALL[m.sect].name
 		"tide": return "Beast tide 兽潮"
@@ -119,12 +119,13 @@ static func _carts(g: Dictionary) -> void:
 	var towns := _towns(g)
 	if towns.size() < 2: return
 	for i in 2:
-		if _kinds(g, "cart").size() >= 4 or not Rng.chance(g, 0.6): continue
-		var a: Dictionary = Rng.pick(g, towns)
-		var b: Dictionary = Rng.pick(g, towns.filter(func(s: Dictionary) -> bool: return s.id != a.id))
-		var makes: Array = Market.tastes(a).keys().filter(func(k: String) -> bool: return Market.tastes(a)[k] < 1)
-		var k: String = makes[0] if makes else Rng.pick(g, Market.GOODS.keys())
-		add(g, "cart", a.id, b.id, {"goods": {k: Market.GOODS[k].lot * Rng.i(g, 2, 3)}, "might": 10.0 + g.time / float(Data.DAY) * 0.3})
+		if _kinds(g, "cart").size() >= 6 or not Rng.chance(g, 0.6): continue
+		# From where a thing is cheap to where it is dear, and most of them for one of the great houses.
+		var x := Trade.errand(g, towns)
+		if x.is_empty(): continue
+		var n := Rng.i(g, 2, 4)
+		add(g, "cart", x[0].id, x[1].id, {"goods": {x[2]: Market.GOODS[x[2]].lot * n}, "might": 10.0 + g.time / float(Data.DAY) * 0.3, "house": Rng.pick(g, MartLore.HOUSES.keys()) if Rng.chance(g, 0.7) else ""})
+		Trade.push(g, x[0], x[2], -n)
 
 static func _envoys(g: Dictionary) -> void:
 	if _kinds(g, "envoy").size() >= 2 or not Rng.chance(g, 0.3): return
@@ -232,7 +233,7 @@ static func wade(g: Dictionary) -> void:
 static func trip_ends(g: Dictionary, t: Dictionary) -> Array:
 	if t.has("meet"): return [Region.HOME, Vector2(t.meet.x, t.meet.y)]
 	if t.stage == "roam": return [Lands.spot(g, t.site if Roam.here(g) else g.roam.from), Lands.spot(g, t.site)]
-	return [Region.HOME, Lands.spot(g, t.site)]
+	return [Lands.spot(g, t.get("from", -1)), Lands.spot(g, t.site)]
 
 static func trip_pos(g: Dictionary, t: Dictionary) -> Vector2:
 	var e := trip_ends(g, t)
@@ -264,7 +265,10 @@ static func _arrive(g: Dictionary, m: Dictionary) -> void:
 			if m.to < 0:
 				for res: String in m.goods: g.stock[res] += m.goods[res]
 				Sim.say(g, "A caravan from the %s brings %s." % [Sects.ALL[m.sect].name, Sim.cost_text(m.goods)], "good")
-			else: for k: String in m.goods: Market._nudge(g, k, 0.98)
+			else:
+				for k: String in m.goods:
+					Market._nudge(g, k, 0.98)
+					Trade.push(g, s, k, m.goods[k] / float(Market.GOODS[k].lot))
 		"envoy":
 			if m.to < 0:
 				Sects.change(g, m.sect, 3, "Their envoy drank our tea")

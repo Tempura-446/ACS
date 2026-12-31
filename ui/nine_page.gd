@@ -9,17 +9,19 @@ var g: Dictionary:
 ## The short list on the world map, when no place is chosen.
 func panel(into: VBoxContainer) -> void:
 	if not Nine.on(g): return
-	into.add_child(h.btn("The nine provinces 九州", show))
 	var now: Array = g.region.nine.affairs
 	if now.is_empty(): return
 	into.add_child(h.section("Affairs of the provinces 州中大事"))
-	for a: Dictionary in now: into.add_child(_affair(a))
+	into.add_child(h.grid(now.map(_affair), 3))
 
 func _affair(a: Dictionary) -> Control:
 	var s := Region.site(g, a.site)
 	var def: Dictionary = Nine.AFFAIRS[a.id]
-	return h._card(h.col([h.lab("%s %s" % [def.name, def.han], 18, Look.GOLD, true),
-		h.lab("%s, %s. %d days left, %d hours away." % [s.name, Nine.LANDS[Nine.of(s)].name, _days(a), Region.hours(s)], 16, Look.MUTED)], 0), func() -> void: go(a.site))
+	var days := h.lab("%d days left" % _days(a), 15, Look.tone("bad") if _days(a) < 2 else Look.MUTED, true)
+	days.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture(PIC[a.id]), Vector2(80, 62)), def.name if not Zh.on else def.han, func() -> void: go(a.site), {"lines": 3, "under": days, "rim": Look.EL.water if s.known else Look.LINE})
+
+const PIC := {"flood": "things/umbrella", "plague": "things/needles", "bandits": "items/saber-plain", "beast": "guards/tiger", "mine": "icons/ore", "treasure": "items/pagoda", "wedding": "items/lantern", "heretic": "story/foe-demon", "drought": "things/can", "scholar": "things/inkstone", "refugees": "items/bundle", "grave": "relics/lastgate", "duel": "items/sword-plain", "market": "items/satchel"}
 
 func _days(a: Dictionary) -> int: return maxi(0, ceili((a.until - g.time) / float(Data.DAY)))
 

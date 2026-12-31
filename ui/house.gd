@@ -234,21 +234,43 @@ static func outside(ci: CanvasItem, type: String, mat: String, el: String, w: fl
 		ci.draw_line(lp + Vector2(0, 4.5), lp + Vector2(0, 7.2), Color("d9ae58"), 1.0)
 
 static func _tower(ci: CanvasItem, w: float, d: float, col: Color) -> void:
-	box(ci, 2, 2, 0, w - 4, d - 4, 6, Color("9b9484"))
-	box(ci, 11, 11, 6, w - 22, d - 22, 44, Color("a9a596"))
-	for k in range(12, 50, 7):
-		ci.draw_line(p3(11, d - 11, k), p3(w - 11, d - 11, k), Color("7c7869"), 0.9)
-		ci.draw_line(p3(w - 11, d - 11, k), p3(w - 11, 11, k), Color("5a564b"), 0.9)
-	var face := func(a: float, z: float) -> Vector2: return p3(11 + a, d - 11, z)
-	quad(ci, face.call(14, 6), face.call(28, 6), face.call(28, 28), face.call(14, 28), Color("4a1c12"))
-	roof(ci, 11, 11, w - 22, d - 22, 48, 12, col, 9)
-	box(ci, 19, 19, 56, w - 38, d - 38, 20, POST)
-	quad(ci, p3(22, d - 19, 60), p3(w - 22, d - 19, 60), p3(w - 22, d - 19, 72), p3(22, d - 19, 72), Color("c9fff0"))
-	quad(ci, p3(w - 19, d - 22, 60), p3(w - 19, 22, 60), p3(w - 19, 22, 72), p3(w - 19, d - 22, 72), Color("7fd9d0"))
-	roof(ci, 19, 19, w - 38, d - 38, 76, 24, col, 8)
-	ci.draw_circle(p3(w / 2, d / 2, 108), 6, O)
-	ci.draw_circle(p3(w / 2, d / 2, 108), 4.6, Color("6fe0d6"))
-	ci.draw_circle(p3(w / 2, d / 2, 108) + Vector2(-1.4, -1.6), 1.7, Color.WHITE)
+	# Stepped granite foundation plinth
+	box(ci, 1, 1, 0, w - 2, d - 2, 4, Color("868072"))
+	box(ci, 4, 4, 4, w - 8, d - 8, 3.5, Color("a39d8e"))
+	# Tapered dressed-stone tower shaft with coursed masonry & corner quoins
+	box(ci, 10, 10, 7.5, w - 20, d - 20, 41.5, Color("ada99a"))
+	for k in range(13, 48, 7):
+		ci.draw_line(p3(10, d - 10, k), p3(w - 10, d - 10, k), Color("7a7668"), 0.9)
+		ci.draw_line(p3(w - 10, d - 10, k), p3(w - 10, 10, k), Color("585449"), 0.9)
+	# Stone door steps & crimson double tower gate with brass knockers
+	box(ci, w * 0.5 - 10, d - 10, 4, 20, 5, 3.5, Color("9a9486"))
+	var face := func(a: float, z: float) -> Vector2: return p3(10 + a, d - 10, z)
+	quad(ci, face.call(14, 7.5), face.call(30, 7.5), face.call(30, 30), face.call(14, 30), Color("461b12"))
+	quad(ci, face.call(15.5, 8.5), face.call(21.4, 8.5), face.call(21.4, 28.5), face.call(15.5, 28.5), Color("962e20"))
+	quad(ci, face.call(22.6, 8.5), face.call(28.5, 8.5), face.call(28.5, 28.5), face.call(22.6, 28.5), Color("962e20"))
+	ci.draw_circle(face.call(20.0, 18.0), 1.1, Color("f0c45c"))
+	ci.draw_circle(face.call(24.0, 18.0), 1.1, Color("f0c45c"))
+	# Narrow recessed spirit-arrow slit on east face
+	quad(ci, p3(w - 10, d - 28, 22), p3(w - 10, d - 36, 22), p3(w - 10, d - 36, 36), p3(w - 10, d - 28, 36), Color("2b2624"))
+	quad(ci, p3(w - 10, d - 30, 24), p3(w - 10, d - 34, 24), p3(w - 10, d - 34, 34), p3(w - 10, d - 30, 34), Color("6ac6be"), false)
+	# First sweeping flying-eave roof
+	roof(ci, 10, 10, w - 20, d - 20, 49, 12, col, 9)
+	# Upper timber ward-lantern belfry with carved lacquer corner pillars & luminous jade lattice
+	box(ci, 18, 18, 57, w - 36, d - 36, 20, POST)
+	quad(ci, p3(21, d - 18, 60), p3(w - 21, d - 18, 60), p3(w - 21, d - 18, 73), p3(21, d - 18, 73), Color("b8fff0"))
+	quad(ci, p3(w - 18, d - 21, 60), p3(w - 18, 21, 60), p3(w - 18, 21, 73), p3(w - 18, d - 21, 73), Color("6ecbc4"))
+	# Gilded diamond lattice bars across lantern panes
+	ci.draw_line(p3(w * 0.5, d - 18, 60), p3(w * 0.5, d - 18, 73), Color("d9aa4e"), 1.2)
+	ci.draw_line(p3(21, d - 18, 66.5), p3(w - 21, d - 18, 66.5), Color("d9aa4e"), 1.2)
+	ci.draw_line(p3(w - 18, d * 0.5, 60), p3(w - 18, d * 0.5, 73), Color("a67c32"), 1.2)
+	ci.draw_line(p3(w - 18, 21, 66.5), p3(w - 18, d - 21, 66.5), Color("a67c32"), 1.2)
+	# Upper pagoda roof & gilded cradle holding a faceted elemental spirit crystal
+	roof(ci, 18, 18, w - 36, d - 36, 77, 23, col, 8)
+	var cp := p3(w * 0.5, d * 0.5, 108)
+	Art.poly(ci, [cp + Vector2(-4.5, 5.5), cp + Vector2(4.5, 5.5), cp + Vector2(3.0, 2.0), cp + Vector2(-3.0, 2.0)], Color("d9aa4e"), O, 0.9)
+	Art.poly(ci, [cp + Vector2(0, -8.0), cp + Vector2(5.2, -1.0), cp + Vector2(0, 4.5), cp + Vector2(-5.2, -1.0)], Color("68e0d8"), O, 1.3)
+	Art.poly(ci, [cp + Vector2(0, -7.2), cp + Vector2(-4.4, -1.0), cp + Vector2(0, 3.6)], Color("c4fff8"))
+	ci.draw_circle(cp + Vector2(-1.3, -2.6), 1.3, Color.WHITE)
 
 static func pagoda(ci: CanvasItem) -> void:
 	box(ci, -17, -17, 0, 34, 34, 5, Color("9b9484"))
@@ -581,101 +603,384 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 				var b := Beds.place(r.type, n, i)
 				bed(ci, b, Color("3a6a9c") if i % 3 == 0 else Color("b04a38"))
 		"kitchen":
-			box(ci, w - 42, 6, 0, 36, 22, 16, Color("a89f8c"))
-			disc(ci, w - 24, 17, 17, 10, Color("2a2623"))
-			disc(ci, w - 24, 17, 18, 7.5, Color("f1e8cd"))
-			quad(ci, p3(w - 31, 28, 2), p3(w - 17, 28, 2), p3(w - 17, 28, 10), p3(w - 31, 28, 10), Color("f58f2e"))
-			box(ci, 8, 8, 0, 34, 16, 13, wood)
-			for k in 3: disc(ci, 15 + k * 10, 16, 14, 3.6, [Color("d8583a"), Color("77a84a"), Color("efe3c0")][k])
+			# Kitchen (厨房, 3x2: w=96, d=64) — cutaway-clear earthen double hearth, bamboo steamer, cedar prep counter & ceramic water vat.
+			# Back-left: warm cedar prep counter (厨案) with chopping block, cleaver & glazed spice bowls
+			box(ci, 11, 11, 0, 33, 15, 11.5, wood)
+			quad(ci, p3(12.2, 12.0, 11.7), p3(42.8, 12.0, 11.7), p3(42.8, 24.8, 11.7), p3(12.2, 24.8, 11.7), wood.lightened(0.18), false)
+			box(ci, 14, 14, 11.6, 11, 9, 2.2, Color("d4b078"))
+			quad(ci, p3(17, 16, 14.0), p3(22, 16, 14.0), p3(22, 19.5, 14.0), p3(17, 19.5, 14.0), Color("d6dde4"), false)
+			for k in 3:
+				disc(ci, 29 + k * 4.5, 18.0, 12.2, 2.2, [Color("c8482e"), Color("4b8278"), Color("efe4c6")][k])
+			# Back-right: classic white-plaster & brick earthen double hearth (双灶) with sunken iron wok, ladle & tiered bamboo steamer
+			box(ci, 50, 11, 0, 36, 18, 14, Color("d4cab4"))
+			quad(ci, p3(50, 29, 0), p3(86, 29, 0), p3(86, 29, 3.8), p3(50, 29, 3.8), Color("96543d"), false)
+			quad(ci, p3(86, 29, 0), p3(86, 11, 0), p3(86, 11, 3.8), p3(86, 29, 3.8), Color("703c2b"), false)
+			# Glowing arched firebox + stacked firewood beside stove
+			quad(ci, p3(59, 29.1, 1.5), p3(75, 29.1, 1.5), p3(75, 29.1, 9.5), p3(59, 29.1, 9.5), Color("36180f"))
+			quad(ci, p3(61, 29.2, 2.0), p3(73, 29.2, 2.0), p3(73, 29.2, 8.2), p3(61, 29.2, 8.2), Color("f28226"), false)
+			quad(ci, p3(63.5, 29.3, 2.4), p3(70.5, 29.3, 2.4), p3(70.5, 29.3, 6.2), p3(63.5, 29.3, 6.2), Color("ffe488"), false)
+			# Left sunken cast-iron wok with simmering soup & wooden ladle
+			disc(ci, 60.5, 20, 14.4, 7.6, Color("292624"))
+			disc(ci, 60.5, 20, 15.0, 5.8, Color("efe3c0"))
+			rod(ci, Vector3(58, 20, 15.2), Vector3(63.5, 16.5, 20.5), Color("a87442"), 1.5)
+			# Right wok crowned with 2-tier bamboo steamer basket (蒸笼)
+			disc(ci, 76.5, 20, 14.4, 6.8, Color("292624"))
+			disc(ci, 76.5, 20, 15.2, 6.0, Color("bfa064"))
+			disc(ci, 76.5, 20, 18.0, 6.0, Color("d4b67a"))
+			disc(ci, 76.5, 20, 20.4, 5.0, Color("e8cfa0"))
+			# Front-left: glazed ceramic water vat (水缸) with floating gourd dipper
+			disc(ci, 18, 41, 0, 7.2, Color("3c5e5c"))
+			disc(ci, 18, 41, 4.5, 7.5, Color("4b7674"))
+			disc(ci, 18, 41, 9.0, 6.6, Color("3d6462"))
+			disc(ci, 18, 41, 9.4, 5.2, Color("569db8"))
+			disc(ci, 17, 40.5, 9.8, 2.0, Color("d9aa56"))
+			# Front-right: low serving table with stacked porcelain bowls
+			box(ci, 61, 38, 0, 22, 12, 8.5, wood.lightened(0.08))
+			for bx: float in [66.5, 72.0, 77.5]:
+				disc(ci, bx, 44.0, 9.0, 2.4, Color("3c76b0"))
+				disc(ci, bx, 44.0, 9.6, 1.8, Color("f6f0de"))
 		"hall":
-			for q: Array in [[38.0, 2.4], [28.0, 1.6], [15.0, 2.0]]: ring(ci, w / 2, d / 2, 0, q[0], Color("f0c45c"), q[1])
-			for k in 8: ci.draw_line(p3(w / 2 + cos(k * TAU / 8) * 28, d / 2 + sin(k * TAU / 8) * 28), p3(w / 2 + cos(k * TAU / 8) * 38, d / 2 + sin(k * TAU / 8) * 38), Color("f0c45c"), 1.6)
-			for q: Vector2 in [Vector2(22, 48), Vector2(74, 48)]:
-				disc(ci, q.x, q.y, 0, 10, O)
-				disc(ci, q.x, q.y, 3, 9, Color("c2452f"))
-				disc(ci, q.x, q.y, 4, 5, Color("e0774a"))
-			box(ci, w / 2 - 16, 6, 0, 32, 10, 12, wood)
-			box(ci, w / 2 - 4, 8, 12, 8, 6, 6, Color("b99142"))
+			# Meditation Hall (静室, 3x3: w=96, d=96) — Daoist Bagua & Taiji inlay, incense altar, lotus futons & spirit braziers.
+			var cx := w * 0.5
+			var cy := d * 0.5 + 5.0
+			# Inlaid jade-slate & gilded Bagua spirit meditation array
+			disc(ci, cx, cy, 0.3, 35.0, Color("3b5e5a", 0.32))
+			for q: Array in [[35.0, 2.4], [26.0, 1.5], [13.5, 1.8]]:
+				ring(ci, cx, cy, 0.5, q[0], Color("e6bd5c"), q[1])
+			for k in 8:
+				var a := k * TAU / 8.0
+				ci.draw_line(p3(cx + cos(a) * 26.0, cy + sin(a) * 26.0, 0.5), p3(cx + cos(a) * 35.0, cy + sin(a) * 35.0, 0.5), Color("e6bd5c"), 1.5)
+			disc(ci, cx, cy, 0.55, 8.0, Color("efe6cc"))
+			disc(ci, cx + 2.2, cy + 1.2, 0.6, 5.2, Color("2e3a44"))
+			disc(ci, cx - 2.6, cy - 1.4, 0.65, 1.6, Color("2e3a44"))
+			disc(ci, cx + 2.6, cy + 1.4, 0.65, 1.6, Color("efe6cc"))
+			# Back corners: twin celadon-bronze spirit braziers
+			for bx: float in [15.5, w - 15.5]:
+				box(ci, bx - 4, 15, 0, 8, 8, 6.5, Color("5a3622"))
+				disc(ci, bx, 19, 7.2, 3.6, Color("9a7638"))
+				disc(ci, bx, 19, 8.4, 2.2, Color("f0a03e"))
+			# Back center: carved rosewood Daoist incense altar (香案) with low landscape screen, bronze censer & twin candlesticks
+			box(ci, cx - 19, 13, 0, 38, 11, 11.5, Color("5e2c1c"))
+			quad(ci, p3(cx - 17, 24.1, 3.0), p3(cx + 17, 24.1, 3.0), p3(cx + 17, 24.1, 8.5), p3(cx - 17, 24.1, 8.5), Color("461e12"), false)
+			ci.draw_line(p3(cx - 16, 24.2, 8.4), p3(cx + 16, 24.2, 8.4), Color("e3b85c"), 1.1)
+			# Three-legged bronze incense censer (香炉) & flanking brass candlesticks
+			disc(ci, cx, 18.5, 12.2, 4.6, Color("b88b3c"))
+			disc(ci, cx, 18.5, 15.2, 3.6, Color("dfc068"))
+			disc(ci, cx, 18.5, 15.6, 2.2, Color("d84828"))
+			for sx: float in [-12.0, 12.0]:
+				rod(ci, Vector3(cx + sx, 18.5, 11.6), Vector3(cx + sx, 18.5, 17.0), Color("d9aa4e"), 1.8)
+				ci.draw_circle(p3(cx + sx, 18.5, 18.4), 1.6, Color("ffe282"))
+			# Twin raised lotus silk meditation futons (蒲团)
+			for q: Vector2 in [Vector2(25, 56), Vector2(71, 56)]:
+				box(ci, q.x - 10, q.y - 10, 0, 20, 20, 2.2, Color("5c3620"))
+				disc(ci, q.x, q.y, 2.4, 8.8, O)
+				disc(ci, q.x, q.y, 3.8, 8.0, Color("b63828"))
+				ring(ci, q.x, q.y, 4.3, 6.2, Color("e6bd5c"), 1.2)
+				disc(ci, q.x, q.y, 4.6, 4.2, Color("df6d44"))
 		"alchemy":
-			disc(ci, w / 2, d / 2, 0, 26, Color(0.1, 0.03, 0.02, 0.35))
-			for a: float in [0.6, 2.2, 3.8]: rod(ci, Vector3(w / 2 + cos(a) * 13, d / 2 + sin(a) * 13, 0), Vector3(w / 2 + cos(a) * 11, d / 2 + sin(a) * 11, 12), Color("8a6a30"), 4)
-			var m := p3(w / 2, d / 2, 19)
-			Art.oval(ci, m, Vector2(21, 15), O)
-			Art.oval(ci, m, Vector2(19.6, 13.6), Color("9c7a3a"))
-			Art.oval(ci, m + Vector2(-5, -1), Vector2(10, 9), Color("cda257"))
-			Art.oval(ci, m + Vector2(0, -9), Vector2(16, 6.6), O)
-			Art.oval(ci, m + Vector2(0, -9), Vector2(14, 5.2), Color("f2882c"))
-			Art.oval(ci, m + Vector2(0, -9), Vector2(8, 2.8), Color("ffe58c"))
-			box(ci, 7, 7, 0, 26, 12, 26, wood)
-			for k in 6: ci.draw_circle(p3(11 + (k % 3) * 8, 19, 7 + k / 3 * 11), 2.4, [Color("77a84a"), Color("d8583a"), Color("e8d9a8")][k % 3])
+			# Alchemy Room (丹房, 3x3: w=96, d=96) — apothecary herb cabinet, grinding bench & gilded-bronze Daoist pill furnace.
+			# Back-left: tiered rosewood apothecary cabinet (百子药柜) with brass drawer pulls & ceramic pill gourds
+			box(ci, 11, 13, 0, 27, 11, 19, Color("5e311e"))
+			for r_i in 3:
+				for c_i in 4:
+					var dx := 12.8 + c_i * 6.0
+					var dz := 2.4 + r_i * 5.2
+					quad(ci, p3(dx, 24.1, dz), p3(dx + 4.8, 24.1, dz), p3(dx + 4.8, 24.1, dz + 4.0), p3(dx, 24.1, dz + 4.0), Color("864a2c"), false)
+					ci.draw_circle(p3(dx + 2.4, 24.2, dz + 2.0), 0.7, Color("e6be5c"))
+			for gx: float in [16.0, 23.0, 31.0]:
+				disc(ci, gx, 18.0, 19.6, 2.4, [Color("4f8a7c"), Color("c8482e"), Color("d9aa52")][int(gx) % 3])
+				disc(ci, gx, 18.0, 21.8, 1.5, Color("f0dca2"))
+			# Back-right: cedar herb-grinding bench with stone mortar & folded medicine packets
+			box(ci, 58, 14, 0, 26, 13, 10.5, wood)
+			quad(ci, p3(59.2, 15.0, 10.7), p3(82.8, 15.0, 10.7), p3(82.8, 25.8, 10.7), p3(59.2, 25.8, 10.7), wood.lightened(0.16), false)
+			disc(ci, 65.5, 20.5, 11.2, 3.6, Color("848882"))
+			disc(ci, 65.5, 20.5, 13.0, 2.4, Color("5a9464"))
+			rod(ci, Vector3(65.5, 20.5, 13.0), Vector3(68.0, 19.0, 17.5), Color("aca89c"), 1.5)
+			quad(ci, p3(73, 18, 10.9), p3(80, 18, 10.9), p3(80, 23.5, 10.9), p3(73, 23.5, 10.9), Color("f2e8cc"), false)
+			# Center: octagonal stone ember pit & monumental gilded-bronze Pill Furnace (八卦丹炉)
+			var cx := w * 0.5
+			var cy := d * 0.5 + 8.0
+			disc(ci, cx, cy, 0.4, 24.0, Color("66635c"))
+			disc(ci, cx, cy, 1.4, 19.0, Color("2e1612"))
+			disc(ci, cx, cy, 1.8, 14.0, Color("df6222"))
+			disc(ci, cx, cy, 2.2, 8.5, Color("ffd96a"))
+			for a: float in [0.55, 2.2, 3.9]:
+				rod(ci, Vector3(cx + cos(a) * 13.5, cy + sin(a) * 13.5, 1.5), Vector3(cx + cos(a) * 10.5, cy + sin(a) * 10.5, 13.5), Color("8a682c"), 4.2)
+			var m := p3(cx, cy, 20.5)
+			Art.oval(ci, m, Vector2(21.5, 15.2), O)
+			Art.oval(ci, m, Vector2(19.8, 13.6), Color("8f6c30"))
+			Art.oval(ci, m + Vector2(-4.5, -1.2), Vector2(10.5, 8.8), Color("cfa252"))
+			# Twin arched bronze ear handles & relief waist band
+			for s_ear: float in [-1.0, 1.0]:
+				ci.draw_arc(m + Vector2(s_ear * 18.0, -5.0), 4.6, PI * 0.7, TAU * 1.15, 12, Color("d8ad54"), 2.4)
+			ci.draw_arc(m + Vector2(0, 1.5), 14.5, 0.25, PI - 0.25, 14, Color("e8c468"), 1.6)
+			# Vented golden lotus lid with glowing spirit-fire crown
+			Art.oval(ci, m + Vector2(0, -9.2), Vector2(16.2, 6.8), O)
+			Art.oval(ci, m + Vector2(0, -9.2), Vector2(14.4, 5.4), Color("e68028"))
+			Art.oval(ci, m + Vector2(0, -9.4), Vector2(9.2, 3.4), Color("ffe68a"))
+			Art.oval(ci, m + Vector2(0, -10.0), Vector2(4.2, 1.8), Color("9ef5e8"))
 		"library":
-			for x: float in [7, w - 37]:
-				box(ci, x, 6, 0, 30, 11, 36, wood)
-				for k in 12: box(ci, x + 3 + (k % 4) * 6.4, 16.4, 4 + k / 4 * 11, 4.6, 0.8, 8, [Color("e9dcb4"), Color("3f6f94"), Color("a8452f"), Color("d3b064")][(k * 5 + int(x)) % 4], false)
-			box(ci, w / 2 - 20, d / 2, 0, 40, 18, 12, wood.lightened(0.1))
-			box(ci, w / 2 - 9, d / 2 + 4, 12, 18, 9, 1.4, Color("f3ead0"), false)
-			ci.draw_circle(p3(w / 2 + 14, d / 2 + 7, 17), 3, Color("ffcf6a"))
+			# Scripture Pavilion (藏经阁, 3x3: w=96, d=96) — twin carved scripture racks, scholar carpet, reading desk & oil lamp.
+			quad(ci, p3(18, 34, 0.3), p3(w - 18, 34, 0.3), p3(w - 18, d - 16, 0.3), p3(18, d - 16, 0.3), Color("28405c"), false)
+			quad(ci, p3(21, 37, 0.4), p3(w - 21, 37, 0.4), p3(w - 21, d - 19, 0.4), p3(21, d - 19, 0.4), Color("365475"), false)
+			# Back-left & back-right: carved multi-tier rosewood scripture racks (经架), cutaway-clear height z <= 22
+			for rx: float in [11.0, w - 39.0]:
+				box(ci, rx, 13, 0, 28, 10, 22, Color("5a2e1c"))
+				box(ci, rx - 0.8, 12.2, 22, 29.6, 11.6, 2.0, Color("7c4026"))
+				for k in 12:
+					var col_i: Color = [Color("efe2bc"), Color("3a6a92"), Color("b23e2a"), Color("d9b25c")][(k * 5 + int(rx)) % 4]
+					box(ci, rx + 2.4 + (k % 4) * 6.0, 22.4, 2.6 + (k / 4) * 6.4, 4.4, 0.9, 5.0, col_i, false)
+			# Back drum stool behind reading desk
+			disc(ci, w * 0.5, 39, 0, 5.2, Color("5a2e1c"))
+			disc(ci, w * 0.5, 39, 6.2, 5.0, Color("7c4228"))
+			disc(ci, w * 0.5, 39, 6.7, 3.4, Color("c49244"))
+			# Center: grand scholar's reading desk (书案) with jade silk runner, open scroll, inkstone & brass oil lamp
+			box(ci, w * 0.5 - 22, d * 0.5, 0, 44, 18, 11.5, wood.lightened(0.08))
+			quad(ci, p3(w * 0.5 - 20, d * 0.5 + 1.5, 11.7), p3(w * 0.5 + 20, d * 0.5 + 1.5, 11.7), p3(w * 0.5 + 20, d * 0.5 + 16.5, 11.7), p3(w * 0.5 - 20, d * 0.5 + 16.5, 11.7), Color("3c6c64"), false)
+			# Unfurled parchment scripture scroll with tiny ink columns
+			quad(ci, p3(w * 0.5 - 11, d * 0.5 + 4, 12.0), p3(w * 0.5 + 9, d * 0.5 + 4, 12.0), p3(w * 0.5 + 9, d * 0.5 + 14, 12.0), p3(w * 0.5 - 11, d * 0.5 + 14, 12.0), Color("f5ecd2"), false)
+			for lx: float in [-7.0, -3.0, 1.0, 5.0]:
+				ci.draw_line(p3(w * 0.5 + lx, d * 0.5 + 5.5, 12.2), p3(w * 0.5 + lx, d * 0.5 + 12.5, 12.2), Color("3a2b20"), 0.9)
+			# Slate inkstone & glowing gilded oil lamp
+			box(ci, w * 0.5 - 18, d * 0.5 + 6, 11.8, 5, 6, 1.2, Color("2e3238"), false)
+			disc(ci, w * 0.5 + 15, d * 0.5 + 8, 12.2, 3.4, Color("c89a44"))
+			ci.draw_circle(p3(w * 0.5 + 15, d * 0.5 + 8, 16.5), 2.8, Color("ffd46e"))
+			ci.draw_circle(p3(w * 0.5 + 15, d * 0.5 + 8, 17.0), 1.4, Color("fff8dc"))
+			# Front drum stool
+			disc(ci, w * 0.5, d * 0.5 + 25, 0, 5.2, Color("5a2e1c"))
+			disc(ci, w * 0.5, d * 0.5 + 25, 6.2, 5.0, Color("7c4228"))
+			disc(ci, w * 0.5, d * 0.5 + 25, 6.7, 3.4, Color("c49244"))
 		"yard":
-			ring(ci, w / 2, d / 2 + 8, 0, 30, Color("d9c99a"), 2.4)
-			for x: float in [26, w - 26]:
-				rod(ci, Vector3(x, 24, 0), Vector3(x, 24, 34), wood, 5)
-				rod(ci, Vector3(x - 11, 24, 24), Vector3(x + 11, 24, 24), wood, 3.6)
-				ci.draw_circle(p3(x, 24, 38), 6, O)
-				ci.draw_circle(p3(x, 24, 38), 5, Color("d9bd7c"))
-			box(ci, w / 2 - 18, 6, 0, 36, 6, 10, wood)
-			for k in 5: rod(ci, Vector3(w / 2 - 14 + k * 7, 9, 8), Vector3(w / 2 - 12 + k * 7, 7, 34), Color("dfe6e8") if k % 2 else Color("9c3426"), 1.6)
+			# Training Yard (演武场, 4x3: w=128, d=96, open-air) — granite ring, weapons rack, wooden sparring dummies, stone locks & gong.
+			var cx := w * 0.5
+			var cy := d * 0.5 + 8.0
+			disc(ci, cx, cy, 0.3, 33.5, Color("c4b488", 0.55))
+			ring(ci, cx, cy, 0.5, 33.0, Color("8c8678"), 3.2)
+			ring(ci, cx, cy, 0.6, 29.5, Color("e6d4a2"), 1.6)
+			ring(ci, cx, cy, 0.65, 11.0, Color("b89858"), 1.2)
+			# Back center: lacquered classical weapons rack (兵器架) with swords, tasseled spears & halberd
+			box(ci, cx - 22, 8, 0, 44, 7, 5, Color("5c2d1d"))
+			for px: float in [cx - 20, cx + 20]:
+				rod(ci, Vector3(px, 11.5, 5), Vector3(px, 11.5, 25), Color("7a2c1e"), 2.4)
+			rod(ci, Vector3(cx - 22, 11.5, 22), Vector3(cx + 22, 11.5, 22), Color("7a2c1e"), 2.0)
+			for k in 6:
+				var wx := cx - 16.0 + k * 6.4
+				rod(ci, Vector3(wx, 11.5, 5), Vector3(wx, 10.5, 34), Color("dce4ea") if k % 2 == 0 else Color("a83226"), 1.7)
+				if k % 2 == 1:
+					ci.draw_circle(p3(wx, 10.5, 30.5), 1.8, Color("e64830"))
+			# Flanking wooden sparring dummies (木人桩) with stone base collars, bound straw torsos & staggered arms
+			for x: float in [18.0, w - 18.0]:
+				box(ci, x - 5, 31, 0, 10, 10, 4, Color("8e8a7c"))
+				rod(ci, Vector3(x, 36, 4), Vector3(x, 36, 33), Color("8c5a30"), 5.6)
+				rod(ci, Vector3(x, 36, 13), Vector3(x, 36, 26), Color("c9aa64"), 5.2)
+				rod(ci, Vector3(x - 11, 36, 24), Vector3(x + 11, 36, 24), wood, 3.2)
+				rod(ci, Vector3(x - 6, 36, 17), Vector3(x + 9, 39, 19), wood, 2.6)
+				ci.draw_circle(p3(x, 36, 37), 5.6, O)
+				ci.draw_circle(p3(x, 36, 37), 4.5, Color("dec07c"))
+			# Front-left: granite body-tempering stone-locks (石锁)
+			for sx: float in [18.0, 30.0]:
+				box(ci, sx - 3.5, d - 22, 0, 7, 5, 5.5, Color("8f8d84"))
+				ci.draw_arc(p3(sx, d - 19.5, 6.2), 2.8, PI, TAU, 10, Color("66645c"), 1.6)
+			# Front-right: crimson-framed bronze training gong (演武铜锣)
+			for gx: float in [w - 30.0, w - 14.0]:
+				rod(ci, Vector3(gx, d - 20, 0), Vector3(gx, d - 20, 22), Color("7a2c1e"), 2.4)
+			rod(ci, Vector3(w - 32, d - 20, 21), Vector3(w - 12, d - 20, 21), Color("7a2c1e"), 2.2)
+			ci.draw_circle(p3(w - 22, d - 20, 12), 5.6, O)
+			ci.draw_circle(p3(w - 22, d - 20, 12), 4.6, Color("dfb24c"))
+			ci.draw_circle(p3(w - 22, d - 20, 12), 2.2, Color("f6dc84"))
 		"infirmary":
-			for x: float in [12, w - 36]:
-				bed(ci, Rect2(x, 12, 24, 44), Color("538c72"), Color("e8f2e8"), wood)
-			box(ci, w / 2 - 9, 5, 0, 18, 10, 28, wood)
-			for k in 6: ci.draw_circle(p3(w / 2 - 5 + (k % 3) * 5, 15, 8 + k / 3 * 11), 2, [Color("77a84a"), Color("d8583a"), Color("e8d9a8")][k % 3])
+			# Healing House (医馆, 3x2: w=96, d=64) — carved Ming healer beds, bedside reed mats, medicine chest & decoction brazier.
+			for rx: float in [10.0, w - 36.0]:
+				quad(ci, p3(rx, 13, 0.3), p3(rx + 26, 13, 0.3), p3(rx + 26, 52, 0.3), p3(rx, 52, 0.3), Color("baa474", 0.55), false)
+			for x: float in [12.0, w - 34.0]:
+				bed(ci, Rect2(x, 14, 22, 37), Color("4f8a70"), Color("ecf5ec"), wood)
+			# Center-back: carved apothecary medicine cabinet (药柜) with drawer grid & herb jars
+			box(ci, w * 0.5 - 9, 12, 0, 18, 10, 17, Color("5e321e"))
+			for k in 9:
+				var dx := w * 0.5 - 7.5 + (k % 3) * 5.2
+				var dz := 2.4 + (k / 3) * 4.8
+				quad(ci, p3(dx, 22.1, dz), p3(dx + 4.2, 22.1, dz), p3(dx + 4.2, 22.1, dz + 3.6), p3(dx, 22.1, dz + 3.6), Color("884c2e"), false)
+				ci.draw_circle(p3(dx + 2.1, 22.2, dz + 1.8), 0.65, Color("e6bd56"))
+			for jx: float in [-4.5, 4.5]:
+				disc(ci, w * 0.5 + jx, 17.0, 17.6, 2.2, Color("4f8a78") if jx < 0 else Color("dfd4b2"))
+			# Center-mid: warm terracotta herb-brewing brazier (煎药炉)
+			disc(ci, w * 0.5, 39, 0, 5.4, Color("7d6452"))
+			disc(ci, w * 0.5, 39, 4.5, 5.0, Color("9a7a62"))
+			disc(ci, w * 0.5, 39, 5.0, 3.4, Color("eb7b2c"))
+			disc(ci, w * 0.5, 39, 7.6, 3.8, Color("4c342a"))
+			disc(ci, w * 0.5, 39, 9.6, 2.6, Color("68483a"))
 		"forge":
-			box(ci, w - 40, 7, 0, 32, 26, 20, Color("7a6a60"))
-			quad(ci, p3(w - 34, 33, 3), p3(w - 16, 33, 3), p3(w - 16, 33, 14), p3(w - 34, 33, 14), Color("ff9a30"))
-			quad(ci, p3(w - 30, 33, 4), p3(w - 20, 33, 4), p3(w - 20, 33, 10), p3(w - 30, 33, 10), Color("ffe58c"), false)
-			box(ci, w / 2 - 11, d / 2 + 4, 0, 16, 14, 8, wood.darkened(0.2))
-			box(ci, w / 2 - 15, d / 2 + 6, 8, 26, 10, 6, Color("5d6472"))
-			box(ci, 8, d - 34, 0, 16, 16, 11, Color("6a4a30"))
-			disc(ci, 16, d - 26, 11, 7, Color("4f94d4"))
-			box(ci, 7, 6, 0, 34, 6, 12, wood)
-			for k in 4: rod(ci, Vector3(12 + k * 8, 9, 10), Vector3(14 + k * 8, 7, 34), Color("dfe6e8"), 2)
+			# Forge (铁匠铺, 3x3: w=96, d=96) — stone smelter, box-bellows, cooling weapon rack, horned anvil, quench barrel & coal bin.
+			# Back-left: timber cooling rack holding forged steel blades
+			box(ci, 11, 12, 0, 26, 7, 10, wood)
+			for k in 4:
+				rod(ci, Vector3(14.5 + k * 6.2, 15.5, 9), Vector3(15.5 + k * 6.2, 14.0, 27), Color("dce4ea"), 2.0)
+			# Back-mid: wooden smith's box-bellows (风箱) linked to smelter
+			box(ci, 40, 15, 0, 11, 13, 10, Color("7c4c2a"))
+			rod(ci, Vector3(45.5, 28, 5.5), Vector3(45.5, 33, 5.5), Color("b88854"), 2.0)
+			# Back-right: sculpted dark-stone & red-brick blacksmith smelter (锻造炉)
+			box(ci, 52, 12, 0, 33, 21, 19, Color("6e645c"))
+			box(ci, 57, 13, 19, 22, 14, 7, Color("5a524c"))
+			quad(ci, p3(58, 33.1, 2.5), p3(79, 33.1, 2.5), p3(79, 33.1, 14.0), p3(58, 33.1, 14.0), Color("30140e"))
+			quad(ci, p3(60, 33.2, 3.0), p3(77, 33.2, 3.0), p3(77, 33.2, 12.2), p3(60, 33.2, 12.2), Color("f57d24"), false)
+			quad(ci, p3(63.5, 33.3, 3.6), p3(73.5, 33.3, 3.6), p3(73.5, 33.3, 9.2), p3(63.5, 33.3, 9.2), Color("ffe88a"), false)
+			# Center: iron-banded oak stump & horned black-iron anvil with red-hot blade blank & hammer
+			disc(ci, w * 0.5, d * 0.5 + 8, 0, 9.2, Color("5a3820"))
+			disc(ci, w * 0.5, d * 0.5 + 8, 4.0, 9.0, Color("3c3f46"))
+			disc(ci, w * 0.5, d * 0.5 + 8, 8.2, 8.8, Color("8a5d38"))
+			box(ci, w * 0.5 - 11, d * 0.5 + 3.5, 8.5, 22, 9, 6.2, Color("4c5360"))
+			Art.poly(ci, [p3(w * 0.5 - 11, d * 0.5 + 4, 14.5), p3(w * 0.5 - 18, d * 0.5 + 8, 13.8), p3(w * 0.5 - 11, d * 0.5 + 12, 14.5)], Color("636c7c"), O, 0.9)
+			ci.draw_line(p3(w * 0.5 - 8, d * 0.5 + 8, 15.0), p3(w * 0.5 + 6, d * 0.5 + 8, 15.0), Color("ff9e38"), 2.4)
+			ci.draw_line(p3(w * 0.5 - 5, d * 0.5 + 8, 15.2), p3(w * 0.5 + 4, d * 0.5 + 8, 15.2), Color("fff0a8"), 1.1)
+			# Front-left: iron-hooped quench water barrel (淬火桶)
+			disc(ci, 19, d - 24, 0, 7.6, Color("5a381e"))
+			disc(ci, 19, d - 24, 5.2, 7.8, Color("3a3d45"))
+			disc(ci, 19, d - 24, 10.2, 7.4, Color("72492a"))
+			disc(ci, 19, d - 24, 10.6, 5.8, Color("498fc2"))
+			ci.draw_circle(p3(17.5, d - 25, 10.9), 1.6, Color("c4efff"))
+			# Front-right: dark timber charcoal bin heaped with coal chunks
+			box(ci, w - 30, d - 28, 0, 18, 15, 7.5, Color("4a3222"))
+			for ck in 7:
+				disc(ci, w - 25 + (ck % 3) * 4.5, d - 24 + (ck / 3) * 3.8, 8.0 + (ck % 2) * 1.4, 2.5, Color("24262c") if ck % 2 == 0 else Color("3a3e48"))
 		"loom":
-			box(ci, 10, 10, 0, 34, 18, 9, wood)
-			for x: float in [11, 42]: rod(ci, Vector3(x, 12, 9), Vector3(x, 12, 34), wood.lightened(0.1), 3)
-			quad(ci, p3(13, 12, 12), p3(40, 12, 12), p3(40, 12, 32), p3(13, 12, 32), Color("3f6f94"))
-			for k in 4: ci.draw_line(p3(16 + k * 7, 12, 12), p3(16 + k * 7, 12, 32), Color("d9a94e"), 1)
-			rod(ci, Vector3(w - 22, 14, 0), Vector3(w - 22, 14, 30), wood, 3)
-			rod(ci, Vector3(w - 36, 14, 26), Vector3(w - 8, 14, 26), wood, 3)
-			quad(ci, p3(w - 33, 14, 6), p3(w - 11, 14, 6), p3(w - 13, 14, 25), p3(w - 31, 14, 25), Color("a2452f"))
-			for k in 3: box(ci, w - 38 + k * 11, d - 20, 0, 9, 10, 6, [Color("a9764a"), Color("c9b58c"), Color("7a5a3c")][k])
+			# Armour Room (织造坊, 3x2: w=96, d=64) — wooden silk-weaving loom, lacquered armour stand & dyed silk bolts.
+			# Back-left: timber silk-weaving frame loom (织布机) with taut gilded azure brocade
+			box(ci, 11, 14, 0, 32, 16, 8.5, wood)
+			for x: float in [12.5, 41.5]:
+				rod(ci, Vector3(x, 16, 8.5), Vector3(x, 16, 27), wood.lightened(0.1), 2.8)
+			rod(ci, Vector3(11.5, 16, 26), Vector3(42.5, 16, 26), wood.lightened(0.12), 2.4)
+			quad(ci, p3(14.5, 16.5, 10), p3(39.5, 16.5, 10), p3(39.5, 16.5, 25), p3(14.5, 16.5, 25), Color("2f5d84"))
+			for k in 5:
+				ci.draw_line(p3(17.0 + k * 5.0, 16.6, 10), p3(17.0 + k * 5.0, 16.6, 25), Color("e3b85c"), 1.0)
+			# Weaver's bench tucked in front of loom
+			box(ci, 17, 36, 0, 20, 8, 6.2, wood.darkened(0.08))
+			# Back-right: lacquered armour & Daoist battle-robe stand (衣甲架)
+			box(ci, w - 28, 16, 0, 12, 8, 3.0, Color("5a2d1e"))
+			rod(ci, Vector3(w - 22, 20, 3), Vector3(w - 22, 20, 27), Color("7a2c1e"), 2.8)
+			rod(ci, Vector3(w - 34, 20, 24), Vector3(w - 10, 20, 24), Color("7a2c1e"), 2.8)
+			quad(ci, p3(w - 31, 20.2, 7), p3(w - 13, 20.2, 7), p3(w - 15, 20.2, 23.5), p3(w - 29, 20.2, 23.5), Color("a63428"))
+			quad(ci, p3(w - 28, 20.3, 14), p3(w - 16, 20.3, 14), p3(w - 16, 20.3, 21), p3(w - 28, 20.3, 21), Color("d9aa4e"), false)
+			# Front-right: neatly rolled dyed silk cloth bolts on cedar rack
+			box(ci, w - 42, d - 23, 0, 30, 12, 3.0, wood.darkened(0.1))
+			for k in 3:
+				var col_b: Color = [Color("3a6e92"), Color("4f8c6c"), Color("d9a64c")][k]
+				rod(ci, Vector3(w - 39 + k * 10, d - 21, 5.2), Vector3(w - 39 + k * 10, d - 13, 5.2), col_b, 4.4)
+				ci.draw_circle(p3(w - 39 + k * 10, d - 13, 5.2), 2.0, col_b.lightened(0.28))
 		"treasury":
-			for q: Array in [[8, 8, "a8452f"], [w - 28, 10, "3f6f94"]]:
-				box(ci, q[0], q[1], 0, 20, 14, 10, Color(q[2]))
-				box(ci, q[0], q[1], 10, 20, 14, 4, Color(q[2]).lightened(0.15))
-				ci.draw_circle(p3(q[0] + 10, q[1] + 14, 9), 2, Color("f2c355"))
-			for k in 7: ci.draw_circle(p3(w / 2 - 8 + (k * 5) % 17, d / 2 + 6 + (k * 7) % 11, 2), 2.6, Color("7fd8d2") if k % 2 else Color("f2c355"))
+			# Treasury (藏宝阁, 2x2: w=64, d=64) — crimson vault carpet, bronze-bound lacquer chests, gold sycee ingots & spirit-stone cluster.
+			quad(ci, p3(12, 14, 0.3), p3(w - 12, 14, 0.3), p3(w - 12, d - 12, 0.3), p3(12, d - 12, 0.3), Color("7d241e"), false)
+			quad(ci, p3(14, 16, 0.4), p3(w - 14, 16, 0.4), p3(w - 14, d - 14, 0.4), p3(14, d - 14, 0.4), Color("a03226"), false)
+			# Twin bronze-bound lacquer treasure chests (宝匣)
+			for q: Array in [[11.0, 13.0, "a63626"], [w - 29.0, 13.0, "2e5d84"]]:
+				var cx_b: float = q[0]
+				var cy_b: float = q[1]
+				var cc := Color(q[2])
+				box(ci, cx_b, cy_b, 0, 18, 12, 9.0, cc)
+				box(ci, cx_b, cy_b, 9.0, 18, 12, 3.6, cc.lightened(0.16))
+				# Gilded corner straps & brass lockplate
+				for sx: float in [cx_b + 3.0, cx_b + 15.0]:
+					ci.draw_line(p3(sx, cy_b + 12.1, 0.5), p3(sx, cy_b + 12.1, 12.4), Color("e3b85c"), 1.3)
+				ci.draw_circle(p3(cx_b + 9.0, cy_b + 12.2, 8.8), 2.1, Color("f6d068"))
+			# Front-left: stacked pyramid of golden sycee ingots (金元宝)
+			for gp: Vector3 in [Vector3(19, 39, 1.5), Vector3(25, 39, 1.5), Vector3(22, 43, 1.5), Vector3(22, 40.5, 4.5)]:
+				disc(ci, gp.x, gp.y, gp.z, 3.1, Color("d49e38"))
+				disc(ci, gp.x, gp.y, gp.z + 1.2, 2.2, Color("ffe284"))
+			# Front-right: gleaming cluster of faceted cyan spirit stones (灵石)
+			for sp: Array in [[39.0, 41.0, 8.0], [44.5, 42.5, 6.5], [42.0, 38.0, 10.5]]:
+				var base := p3(sp[0], sp[1], 0.8)
+				var h_s: float = sp[2]
+				Art.poly(ci, [base + Vector2(-3.2, 0), base + Vector2(-2.2, -h_s * 0.7), base + Vector2(0, -h_s), base + Vector2(2.4, -h_s * 0.65), base + Vector2(3.2, 0)], Color("5ad2cc"), O, 0.9)
+				Art.poly(ci, [base + Vector2(-2.2, -h_s * 0.7), base + Vector2(0, -h_s), base + Vector2(0.4, -0.5), base + Vector2(-2.6, -0.5)], Color("bafaf4"))
 		"depot":
-			# Plain, for Gemini to paint over: sacks, logs and crates under one roof.
-			for q: Array in [[8, 8, "8a5a33"], [32, 10, "9a7b4a"], [w - 30, 8, "7a4f2c"]]:
-				box(ci, q[0], q[1], 0, 20, 14, 10, Color(q[2]))
-				box(ci, q[0] + 3, q[1] + 2, 10, 14, 10, 7, Color(q[2]).lightened(0.15))
-			for k in 4: disc(ci, 14 + k * 9, d - 18, 1, 5, Color("d9c27a").darkened(0.06 * (k % 2)))
-			for k in 3: rod(ci, Vector3(w - 34, d - 22 + k * 5, 3), Vector3(w - 10, d - 22 + k * 5, 3), Color("8a5a33").lightened(0.08 * k), 4.0)
+			# Storehouse & Larder (货仓, 3x2: w=96, d=64). Every piece respects cutaway wall clearance (z <= y, z <= x, x <= w-12, y <= d-12).
+			# Low cedar dunnage pallets under back cargo zone & front-left grain zone (center aisle left open to doorway).
+			box(ci, 13, 14, 0, 36, 15, 1.6, Color("6c4628"))
+			box(ci, 14, 37, 0, 24, 15, 1.4, Color("7d5532"))
+			# Back-left: banded timber supply crates with diagonal cross-bracing & stacked bronze-bound chest.
+			box(ci, 14, 15, 1.6, 17, 12, 10.4, Color("8d5d36"))
+			ci.draw_line(p3(15.2, 27.1, 2.4), p3(29.8, 27.1, 11.2), Color("623e22"), 1.2)
+			ci.draw_line(p3(29.8, 27.1, 2.4), p3(15.2, 27.1, 11.2), Color("623e22"), 1.2)
+			box(ci, 17.0, 17.0, 12.0, 11.5, 8.5, 4.2, Color("a67644"))
+			ci.draw_circle(p3(22.7, 25.6, 13.9), 1.3, Color("e6bd56"))
+			box(ci, 33, 15.5, 1.6, 15, 12, 9.4, Color("7a4e2c"))
+			ci.draw_line(p3(34.2, 27.6, 6.2), p3(46.8, 27.6, 6.2), Color("4f321c"), 1.3)
+			# Wooden hooped grain barrel (米缸) with pale rice brim & bamboo scoop beside crates.
+			for bz: float in [0.0, 2.5, 5.0, 7.5, 9.8]:
+				disc(ci, 54.5, 20.5, bz, 5.2, Color("6e4424") if bz in [2.5, 7.5] else Color("8c5c34"))
+			disc(ci, 54.5, 20.5, 10.4, 4.2, Color("ebe0bc"))
+			rod(ci, Vector3(53.0, 20.0, 10.5), Vector3(57.2, 18.8, 13.8), Color("c89d58"), 1.4)
+			# Back-right: Larder provision table (膳食案) with glazed crocks, bamboo steamer, and quartermaster ledger.
+			box(ci, 62, 16, 0, 22, 12, 9.5, wood)
+			quad(ci, p3(63.2, 17.0, 9.7), p3(82.8, 17.0, 9.7), p3(82.8, 26.8, 9.7), p3(63.2, 26.8, 9.7), wood.lightened(0.16), false)
+			# Two glazed ceramic provision crocks (陶坛) tied with crimson cloth caps
+			for jx: float in [66.5, 72.5]:
+				disc(ci, jx, 20.0, 10.0, 2.8, Color("3c6b66"))
+				disc(ci, jx, 20.0, 12.2, 2.5, Color("4c847c"))
+				disc(ci, jx, 20.0, 13.6, 2.1, Color("b43c2c"))
+			# Tiered bamboo steamer basket (蒸笼) for warm rations
+			disc(ci, 79.0, 20.5, 10.0, 3.2, Color("bfa064"))
+			disc(ci, 79.0, 20.5, 12.2, 3.2, Color("d4b87c"))
+			disc(ci, 79.0, 20.5, 13.8, 2.6, Color("e6cfa0"))
+			# Open ledger scroll & ink dot on front corner of table
+			quad(ci, p3(65.0, 23.0, 9.8), p3(72.0, 23.0, 9.8), p3(72.0, 26.5, 9.8), p3(65.0, 26.5, 9.8), Color("f2ead2"), false)
+			ci.draw_circle(p3(74.8, 24.8, 9.9), 1.1, Color("262220"))
+			# Center aisle woven runner & brass balance scale pad leading to doorway
+			quad(ci, p3(42, 33, 0.4), p3(54, 33, 0.4), p3(54, 52, 0.4), p3(42, 52, 0.4), Color("9e8558", 0.72), false)
+			box(ci, 44.5, 35.0, 0.5, 7.0, 6.0, 2.2, Color("5a442e"))
+			disc(ci, 48.0, 38.0, 2.9, 2.0, Color("d8ab54"))
+			# Front-left: stacked plump tied burlap grain sacks (米袋)
+			for q: Array in [[18.5, 42.5, 1.8], [26.5, 42.0, 1.8], [33.5, 43.0, 1.8], [22.0, 47.2, 1.8], [30.0, 47.5, 1.8], [25.5, 44.5, 5.4]]:
+				var sx: float = q[0]
+				var sy: float = q[1]
+				var sz: float = q[2]
+				var sack_col := Color("d9c27a").darkened(0.05) if sz < 3.0 else Color("d9c27a").lightened(0.08)
+				disc(ci, sx, sy, sz, 4.4, O)
+				disc(ci, sx, sy, sz + 0.6, 3.8, sack_col)
+				disc(ci, sx, sy, sz + 2.6, 1.7, Color("b43c2c"))
+			# Front-right: neatly stacked sawn cedar logs (cut rings on camera-facing +x end) & dressed granite blocks (y_max = 51.5 <= d - 12)
+			for k in 3:
+				rod(ci, Vector3(62.5, 35.5 + k * 4.0, 2.6), Vector3(82.5, 35.5 + k * 4.0, 2.6), Color("8a5a33").lightened(0.08 * k), 4.2)
+				ci.draw_circle(p3(82.5, 35.5 + k * 4.0, 2.6), 1.9, Color("dfc08e"))
+			for ly: float in [37.5, 41.5]:
+				rod(ci, Vector3(63.5, ly, 5.8), Vector3(81.5, ly, 5.8), Color("9a683d"), 4.0)
+				ci.draw_circle(p3(81.5, ly, 5.8), 1.8, Color("e6cb9c"))
+			box(ci, 63.0, 46.5, 0.0, 9.0, 5.0, 4.8, Color("9a9890"))
+			box(ci, 73.5, 46.5, 0.0, 9.0, 5.0, 4.8, Color("8c8b84"))
 		"den":
-			quad(ci, p3(2, 2), p3(w - 2, 2), p3(w - 2, d - 2), p3(2, d - 2), Color("6f8a3c"), false)
-			for k in 26: ci.draw_line(p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)), p3(8 + (k * 37) % int(w - 16), 8 + (k * 23) % int(d - 16)) - Vector2(0, 4), Color("9ab552"), 1.4)
-			box(ci, 8, 8, 0, 34, 24, 14, Color("9a6b3a"))
-			quad(ci, p3(18, 32, 0), p3(31, 32, 0), p3(31, 32, 11), p3(18, 32, 11), Color("20120a"))
-			quad(ci, p3(4, 6, 14), p3(46, 6, 14), p3(46, 36, 22), p3(4, 36, 22), Color("4a7f52"))
-			box(ci, w - 44, 14, 0, 30, 10, 6, wood)
-			quad(ci, p3(w - 42, 16, 6.4), p3(w - 16, 16, 6.4), p3(w - 16, 22, 6.4), p3(w - 42, 22, 6.4), Color("5f9fbe"), false)
+			# Beast Garden (灵兽园, 4x3: w=128, d=96) — lush meadow with wildflowers, shingled timber shelter, stone water trough, hay bale & fence.
+			quad(ci, p3(2, 2), p3(w - 2, 2), p3(w - 2, d - 2), p3(2, d - 2), Color("67843a"), false)
+			disc(ci, w * 0.56, d * 0.58, 0.2, 26.0, Color("7b9a44", 0.55))
+			for k in 28:
+				var gx := 8.0 + (k * 37) % int(w - 16)
+				var gy := 8.0 + (k * 23) % int(d - 16)
+				var gp := p3(gx, gy)
+				ci.draw_line(gp, gp - Vector2(0, 4.2), Color("9ab854"), 1.3)
+				if k % 5 == 0:
+					ci.draw_circle(gp - Vector2(0, 4.5), 1.3, Color("f6e6a2") if k % 10 == 0 else Color("f2b0be"))
+			# Back-left: cozy shingled timber beast shelter with warm straw bedding inside
+			box(ci, 9, 9, 0, 36, 24, 15, Color("8f6034"))
+			quad(ci, p3(18, 33.1, 0), p3(35, 33.1, 0), p3(35, 33.1, 11.5), p3(18, 33.1, 11.5), Color("24140c"))
+			quad(ci, p3(20, 33.0, 0.2), p3(33, 33.0, 0.2), p3(33, 33.0, 3.0), p3(20, 33.0, 3.0), Color("d9b864"), false)
+			roof(ci, 8, 8, 38, 26, 16.2, 11.0, Color("467c52"), 2.8)
+			# Back-right: dressed stone watering trough with shimmering water & tied golden hay bale beside it
+			box(ci, w - 45, 14, 0, 30, 11, 6.8, Color("8f8a7c"))
+			quad(ci, p3(w - 42.5, 16, 7.0), p3(w - 17.5, 16, 7.0), p3(w - 17.5, 23, 7.0), p3(w - 42.5, 23, 7.0), Color("4f96b8"), false)
+			ci.draw_line(p3(w - 39, 18.5, 7.1), p3(w - 28, 18.5, 7.1), Color("bfefff", 0.72), 1.2)
+			box(ci, w - 34, 31, 0, 15, 10, 7.5, Color("d4b158"))
+			ci.draw_line(p3(w - 29, 41.1, 0.5), p3(w - 29, 41.1, 7.5), Color("7a4e26"), 1.2)
+			ci.draw_line(p3(w - 24, 41.1, 0.5), p3(w - 24, 41.1, 7.5), Color("7a4e26"), 1.2)
+			# Split-rail cedar enclosure with gilded-cap gateposts
 			for k in range(0, int(w) + 1, 16):
-				if absf(k - w / 2) > 14: rod(ci, Vector3(k, d - 2, 0), Vector3(k, d - 2, 14), wood, 2.6)
-			for k in range(0, int(d) + 1, 16): rod(ci, Vector3(w - 2, k, 0), Vector3(w - 2, k, 14), wood, 2.6)
-			for z: float in [6, 11]:
-				rod(ci, Vector3(0, d - 2, z), Vector3(w / 2 - 16, d - 2, z), wood.lightened(0.1), 1.8)
-				rod(ci, Vector3(w / 2 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.1), 1.8)
-				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.1), 1.8)
+				if absf(k - w * 0.5) > 14:
+					rod(ci, Vector3(k, d - 2, 0), Vector3(k, d - 2, 14), wood, 2.6)
+					if absf(absf(k - w * 0.5) - 16.0) < 3.0:
+						ci.draw_circle(p3(k, d - 2, 15.2), 1.9, Color("e6bd5c"))
+			for k in range(0, int(d) + 1, 16):
+				rod(ci, Vector3(w - 2, k, 0), Vector3(w - 2, k, 14), wood, 2.6)
+			for z: float in [6.0, 11.0]:
+				rod(ci, Vector3(0, d - 2, z), Vector3(w * 0.5 - 16, d - 2, z), wood.lightened(0.12), 1.8)
+				rod(ci, Vector3(w * 0.5 + 16, d - 2, z), Vector3(w, d - 2, z), wood.lightened(0.12), 1.8)
+				rod(ci, Vector3(w - 2, 0, z), Vector3(w - 2, d, z), wood.lightened(0.12), 1.8)
 		"relay":
 			# Raised stone-plinth cedar landing terrace for spirit cranes and mountain rocs.
 			box(ci, 2, 2, 0, w - 4, d - 4, 4.5, Color("8a8576"))
@@ -785,26 +1090,68 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 			ci.draw_line(p3(4, d - 5, 39), p3(w - 4, d - 5, 39), O, 1.2)
 			for k in 5: ci.draw_circle(p3(18 + k * (w - 36) / 4, d - 5, 34), 3.6, Color("d0432c"))
 		"stage":
-			box(ci, 14, 14, 0, w - 28, d - 28, 8, Color("8f6238"))
-			quad(ci, p3(18, 18, 8.4), p3(w - 18, 18, 8.4), p3(w - 18, d - 18, 8.4), p3(18, d - 18, 8.4), Color("a8322a"))
-			ring(ci, w / 2, d / 2, 8.6, 28, Color("f0c45c"), 2.4)
-			ring(ci, w / 2, d / 2, 8.6, 10, Color("f0c45c"), 1.8)
-			for q: Vector2 in [Vector2(14, 14), Vector2(w - 14, 14), Vector2(14, d - 14), Vector2(w - 14, d - 14)]: rod(ci, Vector3(q.x, q.y, 0), Vector3(q.x, q.y, 30), Color("7d2620"), 3.6)
+			# Contest Stage (比武擂台, 4x4: w=128, d=128) — stepped cedar Lei Tai, crimson silk ring, gilded Taiji, five-element swallowtail banners & gong.
+			# Five-element banners along north edge drawn first (back-to-front order)
 			for k in 5:
 				var c: Color = [Color("66758c"), Color("2f6592"), Color("a2452f"), Color("b8893c"), Color("4a7f52")][k]
-				var x := 24.0 + k * (w - 48) / 4
-				rod(ci, Vector3(x, 6, 0), Vector3(x, 6, 44), wood, 2)
-				quad(ci, p3(x, 6, 22), p3(x + 11, 6, 22), p3(x + 11, 6, 43), p3(x, 6, 43), c)
-			disc(ci, 7, d - 12, 10, 7, Color("e9dcb4"))
+				var bx := 22.0 + k * (w - 44.0) / 4.0
+				rod(ci, Vector3(bx, 6, 0), Vector3(bx, 6, 44), Color("6e3b22"), 2.2)
+				ci.draw_circle(p3(bx, 6, 45.2), 1.8, Color("e6bd5c"))
+				var ft := p3(bx, 6, 42.5)
+				Art.poly(ci, [ft, ft + Vector2(12, 1.5), ft + Vector2(9.5, 9.5), ft + Vector2(12, 17.5), ft + Vector2(0, 16.5)], c, Color("e3b85c"), 1.0)
+			# Back corner pillars behind dais
+			for q: Vector2 in [Vector2(14, 14), Vector2(w - 14, 14)]:
+				rod(ci, Vector3(q.x, q.y, 0), Vector3(q.x, q.y, 32), Color("7d2620"), 3.8)
+				ci.draw_circle(p3(q.x, q.y, 33.4), 2.5, Color("f0c45c"))
+			# Stepped stone-and-cedar Lei Tai platform + south entry steps
+			box(ci, 10, 10, 0, w - 20, d - 20, 3.5, Color("8a8576"))
+			box(ci, 14, 14, 3.5, w - 28, d - 28, 6.0, Color("8c5b34"))
+			box(ci, w * 0.5 - 12, d - 10, 0, 24, 6, 4.0, Color("9a9486"))
+			quad(ci, p3(18, 18, 9.7), p3(w - 18, 18, 9.7), p3(w - 18, d - 18, 9.7), p3(18, d - 18, 9.7), Color("a22e26"))
+			quad(ci, p3(21, 21, 9.8), p3(w - 21, 21, 9.8), p3(w - 21, d - 21, 9.8), p3(21, d - 21, 9.8), Color("b8382e"), false)
+			# Gilded martial compass & Yin-Yang center emblem
+			ring(ci, w * 0.5, d * 0.5, 9.9, 30.0, Color("f0c45c"), 2.4)
+			ring(ci, w * 0.5, d * 0.5, 9.95, 25.5, Color("d99e3e"), 1.0)
+			ring(ci, w * 0.5, d * 0.5, 10.0, 10.5, Color("f0c45c"), 1.8)
+			disc(ci, w * 0.5, d * 0.5, 10.0, 6.0, Color("f2e6c8"))
+			disc(ci, w * 0.5 + 1.6, d * 0.5 + 1.0, 10.05, 3.8, Color("2d3844"))
+			# Front corner pillars & framed bronze challenge gong
+			for q: Vector2 in [Vector2(14, d - 14), Vector2(w - 14, d - 14)]:
+				rod(ci, Vector3(q.x, q.y, 3.5), Vector3(q.x, q.y, 32), Color("7d2620"), 3.8)
+				ci.draw_circle(p3(q.x, q.y, 33.4), 2.5, Color("f0c45c"))
+			rod(ci, Vector3(22, d - 5, 0), Vector3(22, d - 5, 22), Color("6e2c1e"), 2.2)
+			rod(ci, Vector3(34, d - 5, 0), Vector3(34, d - 5, 22), Color("6e2c1e"), 2.2)
+			rod(ci, Vector3(20, d - 5, 21), Vector3(36, d - 5, 21), Color("6e2c1e"), 2.0)
+			ci.draw_circle(p3(28, d - 5, 12.5), 5.6, O)
+			ci.draw_circle(p3(28, d - 5, 12.5), 4.6, Color("e3b54e"))
+			ci.draw_circle(p3(28, d - 5, 12.5), 2.0, Color("fff0a8"))
 		"altar":
-			for k in 3: box(ci, 12 + k * 13, 12 + k * 13, k * 4, w - 24 - k * 26, d - 24 - k * 26, 4, Color("9aa0a0").lightened(k * 0.07))
-			disc(ci, w / 2, d / 2, 12.5, 20, Color("22405e"))
-			ring(ci, w / 2, d / 2, 12.5, 20, Color("f0c45c"), 2)
-			disc(ci, w / 2, d / 2, 12.5, 8, Color("d0432c"))
-			for q: Vector2 in [Vector2(9, 9), Vector2(w - 9, 9), Vector2(9, d - 9), Vector2(w - 9, d - 9)]:
-				box(ci, q.x - 5, q.y - 5, 0, 10, 10, 34, Color("a98a4c"))
-				ci.draw_circle(p3(q.x, q.y, 40), 5.4, O)
-				ci.draw_circle(p3(q.x, q.y, 40), 4.2, Color("8ff0ea"))
+			# Sect Heaven Altar (祭天坛) — back obelisks, 3-tiered white-marble dais with sapphire Bagua disc, front obelisks.
+			for q: Vector2 in [Vector2(9, 9), Vector2(w - 9, 9)]:
+				box(ci, q.x - 5.5, q.y - 5.5, 0, 11, 11, 5, Color("8a8578"))
+				box(ci, q.x - 4.2, q.y - 4.2, 5, 8.4, 8.4, 29, Color("b08e4a"))
+				ci.draw_circle(p3(q.x, q.y, 40), 5.6, O)
+				ci.draw_circle(p3(q.x, q.y, 40), 4.4, Color("7cece4"))
+				ci.draw_circle(p3(q.x, q.y, 40) + Vector2(-1.2, -1.2), 1.5, Color.WHITE)
+			for k in 3:
+				var col_m := Color("b4b6b2").lightened(k * 0.08)
+				box(ci, 12 + k * 13, 12 + k * 13, k * 4.2, w - 24 - k * 26, d - 24 - k * 26, 4.2, col_m)
+			var cx := w * 0.5
+			var cy := d * 0.5
+			disc(ci, cx, cy, 12.8, 22.0, Color("1f3c5c"))
+			ring(ci, cx, cy, 12.9, 22.0, Color("f0c45c"), 2.2)
+			ring(ci, cx, cy, 12.95, 14.5, Color("7fd8d2"), 1.2)
+			for k in 8:
+				var a := k * TAU / 8.0
+				ci.draw_line(p3(cx + cos(a) * 14.5, cy + sin(a) * 14.5, 12.95), p3(cx + cos(a) * 21.5, cy + sin(a) * 21.5, 12.95), Color("f0c45c"), 1.3)
+			disc(ci, cx, cy, 13.0, 7.6, Color("c83b28"))
+			disc(ci, cx, cy, 13.1, 3.6, Color("f6d470"))
+			for q: Vector2 in [Vector2(9, d - 9), Vector2(w - 9, d - 9)]:
+				box(ci, q.x - 5.5, q.y - 5.5, 0, 11, 11, 5, Color("8a8578"))
+				box(ci, q.x - 4.2, q.y - 4.2, 5, 8.4, 8.4, 29, Color("b08e4a"))
+				ci.draw_circle(p3(q.x, q.y, 40), 5.6, O)
+				ci.draw_circle(p3(q.x, q.y, 40), 4.4, Color("7cece4"))
+				ci.draw_circle(p3(q.x, q.y, 40) + Vector2(-1.2, -1.2), 1.5, Color.WHITE)
 		"guest":
 			# Guest Court (迎客院, 4x3): woven tea carpet, cutaway-clear 3-panel screen, twin guest couches, tea brazier & tea table
 			quad(ci, p3(36, 48, 0.4), p3(w - 36, 48, 0.4), p3(w - 36, d - 14, 0.4), p3(36, d - 14, 0.4), Color("7d3228"), false)
@@ -842,19 +1189,30 @@ static func inside(ci: CanvasItem, r: Dictionary) -> void:
 
 static func _plot(ci: CanvasItem, r: Dictionary, w: float, d: float) -> void:
 	var field: bool = r.type == "field"
-	quad(ci, p3(0, 0), p3(w, 0), p3(w, d), p3(0, d), (BODY[r.mat] as Color).darkened(0.4))
-	quad(ci, p3(5, 5), p3(w - 5, 5), p3(w - 5, d - 5), p3(5, d - 5), Color("4f7580") if field else Color("5d3f26"), false)
+	# Raised stone or cedar terrace curb around the plot
+	box(ci, 0, 0, 0, w, d, 2.4, Color("8a8272") if field else Color("784d2c"))
+	quad(ci, p3(4.5, 4.5, 2.5), p3(w - 4.5, 4.5, 2.5), p3(w - 4.5, d - 4.5, 2.5), p3(4.5, d - 4.5, 2.5), Color("467582") if field else Color("563a24"), false)
+	if field:
+		# Subtle sunlit water reflection across flooded rice terrace
+		quad(ci, p3(8, 8, 2.55), p3(w * 0.65, 8, 2.55), p3(w * 0.45, d - 8, 2.55), p3(8, d - 8, 2.55), Color("74b2bc", 0.35), false)
 	for y in range(12, int(d - 4), 13):
-		if field: ci.draw_line(p3(6, y + 6), p3(w - 6, y + 6), Color("8c7a45"), 2.2)
-		else: ci.draw_line(p3(6, y + 5), p3(w - 6, y + 5), Color("40291a"), 2)
+		if field:
+			ci.draw_line(p3(6, y + 6, 2.6), p3(w - 6, y + 6, 2.6), Color("94804a"), 2.4)
+			ci.draw_line(p3(6, y + 5, 2.7), p3(w - 6, y + 5, 2.7), Color("c4b278", 0.65), 1.0)
+		else:
+			quad(ci, p3(6, y - 4, 2.6), p3(w - 6, y - 4, 2.6), p3(w - 6, y + 4.5, 2.6), p3(6, y + 4.5, 2.6), Color("432b1a"), false)
 		if r.growth < 0: continue
-		var tall: float = 4 + r.growth * 13
-		var c := Color("5e9a3c").lerp(Color("e0b74a") if field else Color("4fa39a"), r.growth * r.growth)
+		var tall: float = 4.2 + r.growth * 13.5
+		var c := Color("579a3c").lerp(Color("e6bb48") if field else Color("49a896"), r.growth * r.growth)
 		for x in range(11, int(w - 5), 10):
-			var b := p3(x, y)
-			for k: float in [-3, 0, 3]:
-				ci.draw_line(b, b + Vector2(k, -tall + absf(k)), c.darkened(0.3 if k > 0 else 0.0), 1.7)
-			if not field and r.growth > 0.7: ci.draw_circle(b + Vector2(0, -tall), 2.4, Color("bfeaff"))
+			var b := p3(x, y, 2.6)
+			for k: float in [-3.2, 0.0, 3.2]:
+				ci.draw_line(b, b + Vector2(k, -tall + absf(k) * 0.8), c.darkened(0.28 if k > 0 else 0.0), 1.7)
+			if field and r.growth > 0.75:
+				ci.draw_circle(b + Vector2(1.5, -tall + 1.0), 1.5, Color("f6dc7a"))
+			elif not field and r.growth > 0.65:
+				ci.draw_circle(b + Vector2(0, -tall), 2.5, Color("9ce8ff"))
+				ci.draw_circle(b + Vector2(0, -tall), 1.1, Color("fff0a2"))
 
 ## Collapsed, scorched ruin in place of a fallen building (1.1.0), ready to wire in place of exterior/inside.
 static func ruin(ci: CanvasItem, w: float, d: float) -> void:

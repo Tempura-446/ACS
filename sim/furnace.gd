@@ -486,6 +486,7 @@ static func _finish(g: Dictionary, said: String) -> void:
 	match w.kind:
 		"pill":
 			var n: int = mini(4, w.grade + 1) + (1 if w.power >= 3 else 0)
+			w.grade = Ling.bottled(g, w.grade) if w.grade < 4 else 4
 			store(g, w.what, n, w.grade)
 			d.brewed += 1
 			Board.did(g, d, "brew", w.what)
@@ -537,12 +538,14 @@ static func _piece(g: Dictionary, d: Dictionary) -> Dictionary:
 	var w: Dictionary = g.work
 	var tier := clampi(floori(reach(g, d, w.get("star", 0)) + (w.grade - 1) * 0.35 + Rng.between(g, 0.1, 0.8)), 0, 4)
 	if w.get("core", ""): tier = maxi(1, tier)
+	var iron := Ling.spend(g, "tools")
+	if iron and Rng.chance(g, iron / 100.0): tier = mini(4, tier + 1)
 	var it := Items.make(g, w.what, w.shape, tier, d.name, w.grade, w.get("core", ""))
 	if w.get("core", ""): it.core = w.core
 	return Arms.finish(g, it, d, w.get("stuff", ""))
 
 static func can_melt(it: Dictionary) -> bool:
-	return it.slot in ["weapon"] + Arms.BODY and not it.get("unique", "") and not it.get("famed", "")
+	return it.slot in ["weapon"] + Arms.BODY and not it.get("unique", "") and not it.get("famed", "") and not it.has("kin")
 
 static func melts_to(it: Dictionary) -> Dictionary:
 	return {"ore" if it.slot == "weapon" else "hide": 1 + it.tier * 2, "star": maxi(0, it.tier - 1)}

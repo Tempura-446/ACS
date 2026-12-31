@@ -8,7 +8,7 @@ var g: Dictionary:
 var said := {}  ## person id to the last thing they answered
 
 func sig(d: Dictionary) -> Array:
-	return [int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.lesser, d.layers.values().map(func(v: float) -> int: return int(v)), d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
+	return [h.cast.sig(d), int(d.loyal), d.title, d.titles.size(), d.notes, d.rank, d.path, d.oath, d.mission, d.gear.size(), d.bag.size(), g.vault.size(), g.shelf.size(), d.heart, d.lesser, d.layers.values().map(func(v: float) -> int: return int(v)), d.forms.keys(), d.partner, d.student, d.master, d.feud, d.hall, d.job.get("id", ""), d.job.get("wage", 0), d.job.get("ask", 0), d.job.get("owed", 0), said.get(d.id, "")]
 
 # --- talking ---
 
@@ -24,6 +24,7 @@ func talk(d: Dictionary) -> void:
 		b.disabled = not Lives.can_say(g, d, w)
 		say.append(b)
 	body.add_child(h.flow(say))
+	h.cast.company(d)
 	h.self_.hands(d)
 	body.add_child(h.section(Lives.loyal_text(d)))
 	body.add_child(h.row([h.lab("Loyalty", 16, Look.MUTED, false, false), h.bar(func() -> float: return d.loyal / 100.0, Look.GOLD, 10), h.live(h.lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(d.loyal)))]))
@@ -65,6 +66,7 @@ func item_card(it: Dictionary, note: String, cb: Callable, d := {}) -> Control:
 
 ## A button to the story of a thing there is only one of.
 func tale_button(v: VBoxContainer, it: Dictionary) -> void:
+	if it.has("kin"): v.add_child(h.lab(Clan.relic_text(g, it) + ".", 16, Look.GOLD))
 	if not it.get("unique", ""): return
 	v.add_child(h.btn("Its story", func() -> void: h.treasure.open(it.unique)))
 	var who := Person.any(g, Relics.entry(g, it.unique).get("spirit", {}).get("who", -1)) if it.myth else {}
@@ -84,13 +86,8 @@ func _more(d: Dictionary, a: Dictionary) -> Array:
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
-	body.add_child(h.section("Wears"))
+	body.add_child(doll(d))
 	h.arms.hand(d)
-	for slot: String in Data.SLOTS:
-		if d.gear.has(slot):
-			var it: Dictionary = d.gear[slot]
-			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it), d))
-		else: body.add_child(h.lab("%s: none" % Data.SLOTS[slot], 16, Look.MUTED))
 	h.arms.sets(d)
 	if d.bag:
 		body.add_child(h.section("Keeps"))
@@ -101,7 +98,7 @@ func gear(d: Dictionary) -> void:
 	if spare:
 		body.add_child(h.section("Give from the stores"))
 		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
-		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it), d))
+		body.add_child(h.grid(spare.slice(0, 8).map(func(it: Dictionary) -> Control: return item_tile(it, give_dialog.bind(d, it), Items.better(d, it))), 4))
 	h.lore.hearts(d)
 	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
 	for id: int in d.forms:
@@ -111,14 +108,54 @@ func gear(d: Dictionary) -> void:
 	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))
 	if want:
 		body.add_child(h.section("On our shelves for them"))
-		for id: int in want: body.add_child(art_card(g.arts[id], "Teach it", func() -> void:
+		want.sort_custom(func(a: int, b: int) -> bool: return Items.rank_for(d, g.arts[a]) > Items.rank_for(d, g.arts[b]))
+		for one: Control in h.few("want", want, func(id: int) -> Control: return art_card(g.arts[id], "Teach it", func() -> void:
 			Arts.learn(g, d, id)
-			h.main.sfx.play("good"), d))
+			h.main.sfx.play("good"), d), 4, Callable(), "%d more on the shelf"): body.add_child(one)
 	if d.muse: body.add_child(h.lab("They are writing a new %s, %d%% done." % ["heart method" if d.muse.type == "heart" else "form", d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
 	for a: Dictionary in Arts.secrets(g, d):
 		body.add_child(h._card(h.col([h.lab("An art they have not shown anyone", 18, Look.TIER[a.tier], true), h.lab("Ask them to share it, %d%% likely" % Arts.share_odds(d), 16, Look.MUTED)], 0), func() -> void:
 			said[d.id] = "Copy it carefully, then. It bites." if Arts.ask_share(g, d, a.id) else "It is not finished. It may never be finished."
 			h._tab = "Talk"))
+
+## Whoever it is stands in the middle, and what they wear lies round them. An empty place asks what there is for it.
+func doll(d: Dictionary) -> Control:
+	var sides := [h.col([], 6), h.col([], 6)]
+	var slots: Array = Data.SLOTS.keys()
+	for i: int in slots.size():
+		var slot: String = slots[i]
+		var it: Dictionary = d.gear.get(slot, {})
+		var spare: bool = it.is_empty() and g.vault.any(func(x: Dictionary) -> bool: return x.slot == slot)
+		var empty := ItemArt.make(null, 58, Look.GOLD if spare else Look.LINE, Look.MUTED)
+		var pic: Control = ItemArt.of(g, it, 58) if it else empty
+		var one := h.tile(pic, it.name if it else Data.SLOTS[slot], own_dialog.bind(d, it) if it else _fill.bind(d, slot), {"soft": it.is_empty(), "rim": Look.item(it) if it else Look.LINE, "call": spare})
+		one.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		one.custom_minimum_size.x = 104
+		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		(sides[0 if i < 4 else 1] as Control).add_child(one)
+	var face := Portrait.make(d, 150)
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var mid := h.col([face], 8)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return h.row([sides[0], mid, sides[1]], 6)
+
+## What the stores have for one empty place.
+func _fill(d: Dictionary, slot: String) -> void:
+	var some: Array = g.vault.filter(func(x: Dictionary) -> bool: return x.slot == slot)
+	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
+	if some.is_empty():
+		h.toast("Nothing in the stores for that.", "info")
+		return
+	var v := h._modal(Data.SLOTS[slot], "", true)
+	v.add_child(h.grid(some.slice(0, 12).map(func(it: Dictionary) -> Control: return item_tile(it, give_dialog.bind(d, it), Items.better(d, it))), 3))
+
+## A thing by its picture and name. A green arrow means it is better than what they have.
+func item_tile(it: Dictionary, cb: Callable, better := false) -> Control:
+	var how := {"rim": Look.item(it)}
+	if better: how.sign = "up"
+	return h.tile(ItemArt.of(g, it, 62), it.name, cb, how)
 
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})

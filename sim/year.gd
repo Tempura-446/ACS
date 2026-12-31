@@ -134,6 +134,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	var v := view(g)
 	if i < 0 or i >= v.options.size() or not v.options[i][2]: return
 	var what: String = g.event.what
+	Commons.celebrate(g, what)
 	var s: Dictionary = g.stock
 	g.event = {}
 	var all: Array = g.disciples.duplicate()

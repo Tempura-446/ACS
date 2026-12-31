@@ -29,7 +29,12 @@ func list(into: VBoxContainer) -> void:
 	var rank := func(m: Dictionary) -> int: return 0 if m.kind in ["raid", "threat"] else (1 if Afoot.trouble(g, m) else (2 if m.to < 0 else (3 if m.kind == "tide" else 4)))
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return [rank.call(a), a.id] < [rank.call(b), b.id])
 	into.add_child(h.section("On the roads 行路"))
-	for m: Dictionary in all: into.add_child(h._card(h.col([h.lab(Afoot.name_of(g, m), 17, ink(m), true), h.lab(Afoot.line(g, m), 15, Look.MUTED)], 0), choose.bind(m.id)))
+	var few: Array = h.few("roads", all, func(m: Dictionary) -> Control: return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture(PIC.get(m.kind, "things/shoe")), Vector2(70, 48)), Afoot.name_of(g, m), choose.bind(m.id), {"lines": 3, "rim": ink(m)}), 9, h._site_panel)
+	var rest: Control = few.pop_back() if few and few[-1] is Button else null
+	into.add_child(h.grid(few, 3))
+	if rest: into.add_child(rest)
+
+const PIC := {"cart": "items/satchel", "envoy": "tenets/letters", "army": "banners/field", "tide": "guards/tiger", "raid": "banners/sword", "threat": "banners/sword"}
 
 ## True when somebody on the road is chosen, and the panel is about them.
 func panel(into: VBoxContainer) -> bool:
@@ -56,16 +61,7 @@ func panel(into: VBoxContainer) -> bool:
 		_how = w
 		h._site_panel()))))
 	into.add_child(h.lab(Afoot.WAYS[_how][1], 16, Look.MUTED))
-	var chips := []
-	for d: Dictionary in g.disciples:
-		var no := Region.can_go(d)
-		var c := h.chip(d.name.get_slice(" ", 1) + (" %d" % Person.might(d) if not no else ", " + no.to_lower()), h._party.has(d.id), func() -> void:
-			if h._party.has(d.id): h._party.erase(d.id)
-			elif h._party.size() < Region.PARTY: h._party.append(d.id)
-			h._site_panel())
-		c.disabled = no != ""
-		chips.append(c)
-	into.add_child(h.flow(chips))
+	into.add_child(h.choose_party())
 	var party: Array = h._party.map(func(id: int) -> Dictionary: return Person.find(g, id))
 	var much := Afoot.danger(g, m, _how)
 	if much == 0: into.add_child(h.lab("No fighting is expected.", 16))

@@ -163,6 +163,12 @@ func orders() -> void:
 
 # --- on a disciple's sheet ---
 
+## A post by the house it is done in, or by its tool where there is none.
+static func job(j: String, px := Vector2(96, 64)) -> Tile:
+	const TOOL := {"builder": "things/brick", "gatherer": "items/bundle", "musician": "items/flute-plain", "scribe": "things/inkstone", "chronicler": "things/inkstone", "diviner": "items/compass", "tutor": "banners/book", "charmwright": "items/talisman-flame",
+		"hunter": "items/bow-plain", "nightwatch": "items/lantern", "arbiter": "items/scale", "teamaster": "things/bowl", "matchmaker": "tenets/kin", "storyteller": "items/fan-plain", "spy": "items/hood-plain", "envoy": "tenets/letters", "guard": "items/spear-plain"}
+	return Tile.pic(func() -> Texture2D: return Tile.picture(TOOL[j]), px) if TOOL.has(j) else Tile.room(Halls.JOBS[j].room, "timber", px)
+
 func person(d: Dictionary) -> void:
 	if not Halls.open(g): return
 	h.body.add_child(h.section("Post"))
@@ -174,10 +180,14 @@ func person(d: Dictionary) -> void:
 		var fit := open_jobs().filter(func(j: String) -> bool: return Halls.problem(g, d, j) == "")
 		fit.sort_custom(func(a: String, b: String) -> bool: return Halls.odds(g, d, a, true) > Halls.odds(g, d, b, true))
 		var chips := []
-		for j: String in fit.slice(0, 5): chips.append(h.btn("%s, %d%%" % [Halls.JOBS[j].name, Halls.odds(g, d, j, true)], func() -> void: offer_dialog(d, j)))
+		for j: String in fit.slice(0, 6):
+			var odds := Halls.odds(g, d, j, true)
+			var likely := h.lab("%d%%" % odds, 16, Look.tone("good") if odds >= 50 else Look.MUTED, true, false)
+			likely.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			chips.append(h.tile(job(j), Halls.JOBS[j].name, offer_dialog.bind(d, j), {"under": likely}))
 		if chips:
 			h.body.add_child(h.lab("Offer one:", 16, Look.MUTED))
-			h.body.add_child(h.flow(chips))
+			h.body.add_child(h.grid(chips, 3))
 		return
 	var def: Dictionary = Halls.JOBS[d.job.id]
 	h.body.add_child(h.lab("%s, paid %d each payday%s. Bound for %d days." % [def.name, d.job.wage, ", owed %d" % d.job.owed if d.job.owed else "", Halls.days_left(g, d)], 17))
@@ -193,6 +203,7 @@ func person(d: Dictionary) -> void:
 
 func market() -> void:
 	var m: Dictionary = g.market
+	if Mart.open(g): h.body.add_child(h.btn("Market street 坊市", h.mart.show, true))
 	if m.news:
 		for n: Dictionary in m.news: h.body.add_child(h.lab(n.text + ".", 17, Look.GOLD))
 	h.body.add_child(h.section("Prices today"))
@@ -211,6 +222,7 @@ func market() -> void:
 		h.body.add_child(b)
 	else:
 		var no := Market.loan_problem(g)
+		if Bank.open(g): h.body.add_child(h.btn("Stones and oaths 灵石庄", func() -> void: h.bank.show("Loans")))
 		var b := h.btn("Borrow %d, repay %d in %d days" % [Market.LOAN.get, Market.LOAN.owe, Market.LOAN.days] if not no else no, func() -> void: Market.borrow(g))
 		b.disabled = no != ""
 		h.body.add_child(b)

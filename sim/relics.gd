@@ -392,7 +392,7 @@ static func next_stop(e: Dictionary) -> int:
 
 ## The trail that leads through a place, or "".
 static func here(g: Dictionary, site: int) -> String:
-	for id: String in g.treasures.list: if next_stop(g.treasures.list[id]) == site: return id
+	for id: String in g.treasures.list: if g.treasures.list[id].at == "rumour" and next_stop(g.treasures.list[id]) == site: return id
 	return ""
 
 static func clue(g: Dictionary, id: String) -> String:

@@ -56,6 +56,7 @@ func _body() -> void:
 	if loose:
 		var tiles := 0
 		for r: Dictionary in loose: tiles += Roads.path_for(g, r).size()
+		if loose.any(func(r: Dictionary) -> bool: return Roads.path_for(g, r).is_empty()): h.body.add_child(h.lab("Some lie more than %d steps from any way. Pave the main way first, or lead a path closer by hand." % Roads.FAR, 16, Look.tone("bad")))
 		if tiles: _work("Join them up", "A gravel path from each door to the nearest way.", tiles, "gravel", func() -> bool:
 			var some := false
 			for r: Dictionary in loose: some = Roads.join(g, r) or some
@@ -68,6 +69,7 @@ func _body() -> void:
 	if not worn: h.body.add_child(h.lab("No trails yet. Where many walk the same way every day, the grass gives way.", 16, Look.MUTED))
 	else: _work("Pave the trails", "%d steps of trail. This is where your people really walk." % worn, worn, "gravel", func() -> bool: return Roads.pave_trails(g))
 	h.body.add_child(h.btn("Draw ways by hand", func() -> void: h.start_paint("gravel")))
+	if BastionPage.open(g): h.body.add_child(h.btn("Defence", h.bastion.show))
 
 ## A sect that grew wall to wall is set out along streets, on the drawing first.
 func _streets() -> void:

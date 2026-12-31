@@ -86,7 +86,7 @@ static func small(g: Dictionary) -> bool:
 	if e.id == "concord": return e.what not in ["meet", "doom"] and not e.has("vein")
 	if not Tales.LIST.has(e.id) or Roam.here(g): return false
 	var t: Dictionary = Tales.LIST[e.id]
-	return not t.has("ask") and t.at not in ["matter", "due", "roam"] and not t.options.any(_heavy)
+	return not t.has("ask") and t.at not in ["matter", "due", "roam", "past"] and not t.options.any(_heavy)
 
 static func _heavy(o: Dictionary) -> bool:
 	return HEAVY.any(func(k: String) -> bool: return k != "then" and o.has(k)) or _heavy(o.win) or _heavy(o.fail) if o.has("chance") else HEAVY.any(func(k: String) -> bool: return k != "then" and o.has(k))
@@ -111,7 +111,7 @@ static func yoke(g: Dictionary, k: String, v: float, days: float) -> void:
 	g.karma.yokes.append({"k": k, "v": v, "until": g.time + int(days * Data.DAY)})
 
 static func mod(g: Dictionary, k: String) -> float:
-	var v := 1.0
+	var v := Deeds.mod(g, k)
 	for y: Dictionary in g.karma.yokes: if y.k == k and y.until > g.time: v *= y.v
 	return clampf(v, 0.3, 2.5)
 

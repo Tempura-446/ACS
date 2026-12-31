@@ -42,6 +42,8 @@ const ROOMS := {
 	"infirmary": {"name": "Healing house", "w": 3, "h": 2, "el": "wood", "units": 12, "extra": {"herbs": 4}, "cap": 2, "unlock": 6, "desc": "The struck down recover three times as fast, wherever they lie."},
 	"forge": {"name": "Forge", "w": 3, "h": 3, "el": "fire", "units": 18, "extra": {"ore": 2}, "cap": 1, "unlock": 7, "desc": "Turns ore into weapons. Set orders in Stores."},
 	"loom": {"name": "Armour room", "w": 3, "h": 2, "el": "earth", "units": 14, "extra": {}, "cap": 1, "unlock": 7, "desc": "Turns hides and thread into robes, mail and cloaks."},
+	"bank": {"name": "Spirit vault", "w": 3, "h": 3, "el": "metal", "units": 20, "extra": {"ore": 4}, "cap": 1, "unlock": 6, "desc": "People leave spirit stones with us and carry home a note with our qi in it. We lend against heart oaths, and hope that not everybody comes back on one day."},
+	"workshop": {"name": "Workshop", "w": 3, "h": 3, "el": "earth", "units": 16, "extra": {}, "cap": 2, "unlock": 5, "desc": "Tea, wine, silk, paper, incense, ironware or porcelain: one craft to a workshop. Hands get better at it, and our seal gets known."},
 	"outer": {"name": "Outer court", "w": 4, "h": 3, "el": "earth", "units": 18, "extra": {"rice": 10}, "cap": 0, "unlock": 8, "desc": "Straw mats for eight hands, who farm, haul, cook and sweep so that disciples need not. They eat our rice and want to be paid."},
 	"treasury": {"name": "Treasury", "w": 2, "h": 2, "el": "metal", "units": 18, "extra": {"spirit": 4}, "cap": 0, "unlock": 8, "desc": "Thick walls. Thieves and raiders carry off a third as much."},
 	"depot": {"name": "Storehouse", "w": 3, "h": 2, "el": "wood", "units": 10, "extra": {}, "cap": 0, "unlock": 3, "desc": "Things are set down here instead of being carried home, and there is a larder, so that nobody crosses the mountain for a meal. Workshops close to it have their material at hand, and two ox carts can stand beside it."},
@@ -56,11 +58,16 @@ const ROOMS := {
 	"law": {"name": "Discipline hall", "w": 3, "h": 3, "el": "metal", "units": 18, "extra": {"ore": 2}, "cap": 2, "unlock": 8, "desc": "Whoever is accused of something is heard here. The arbiter looks into it, and you judge. Rules are kept better where it stands."},
 	"guest": {"name": "Guest court", "w": 4, "h": 3, "el": "wood", "units": 18, "extra": {"spirit": 3}, "cap": 0, "unlock": 9, "desc": "Clean sheets for envoys and hostages of other sects. Now and then somebody here draws a map of our store room."},
 	"stars": {"name": "Star terrace", "w": 3, "h": 3, "el": "water", "units": 24, "extra": {"spirit": 12}, "cap": 0, "unlock": 17, "desc": "Somebody watches the sky here at night, reads what is on its way, and can try to change it. In time a gate opens above it."},
+	"bell": {"name": "Dawn Bell Tower", "w": 3, "h": 3, "el": "metal", "units": 44, "extra": {"spirit": 10, "ore": 14}, "cap": 0, "unlock": 12, "desc": "A great work in three stages. When it sounds at dawn the whole mountain gets up, and morning practice on the square is worth more."},
+	"lamps": {"name": "Pagoda of Ten Thousand Lamps", "w": 3, "h": 3, "el": "fire", "units": 50, "extra": {"spirit": 16}, "cap": 0, "unlock": 14, "desc": "A great work in three stages. One lamp for everybody who ever lived here, lit every evening. People go to bed lighter."},
+	"mirror": {"name": "Moon-Catching Pool", "w": 5, "h": 4, "el": "water", "units": 46, "extra": {"spirit": 14}, "cap": 0, "unlock": 13, "desc": "A great work in three stages. Still water that holds the moon. Whoever sits beside it gathers Qi without trying."},
+	"swordwall": {"name": "Sword Wall", "w": 5, "h": 3, "el": "earth", "units": 48, "extra": {"spirit": 12, "ore": 10}, "cap": 0, "unlock": 15, "desc": "A great work in three stages. A cliff of our own with one stroke in it from every master. Whoever stands before it learns something."},
+	"seasons": {"name": "Garden of Four Seasons", "w": 6, "h": 5, "el": "wood", "units": 46, "extra": {"spirit": 10, "herbs": 20}, "cap": 0, "unlock": 13, "desc": "A great work in three stages. Something is always in flower here, and some of it can be brewed."},
 	"altar": {"name": "Thunder altar", "w": 4, "h": 4, "el": "metal", "units": 30, "extra": {"spirit": 12}, "cap": 0, "unlock": 10, "desc": "Where a disciple faces the heavenly tribulation. A better score softens the lightning."},
 }
 
 const SEATS := ["hall", "frost", "kiln"]  ## where people sit and gather Qi
-const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay"]  ## rooms without walls or a roof
+const OPEN_AIR := ["field", "garden", "yard", "altar", "den", "stage", "market", "stars", "relay", "mirror", "seasons"]  ## rooms without walls or a roof
 
 static func a_room(type: String) -> String:
 	var n: String = ROOMS[type].name.to_lower()

@@ -84,7 +84,7 @@ func _draw() -> void:
 		var ptex := Studio.me.picture(d, "stand")
 		var x: float = mid + [-6, 38, -62, 74, -96, 118][i] + sin(t * 0.25 + i * 2.1) * 10
 		var y: float = [186, 180, 188, 190, 184, 186][i]
-		draw_texture(ptex, Vector2(x - 48, y - 72))
+		Studio.figure(self, ptex, Vector2(x - 48, y - 72))
 
 	# Dim foreground yard/buildings at night BEFORE drawing warm glowing eave lanterns & beacons.
 	if dark > 0.0:

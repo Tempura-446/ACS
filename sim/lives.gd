@@ -32,6 +32,7 @@ static func age(g: Dictionary, d: Dictionary) -> int:
 static func loyalty(g: Dictionary, d: Dictionary, v: float, note: String) -> void:
 	if d.get("me", false): return
 	if v > 0 and (note.contains("master") or note.contains("Raised")): d.heard = g.time
+	if v > 0 and note.contains("master"): Cast.warm(g, d, minf(v, 5) * 0.6)
 	d.loyal = clampf(d.loyal + v, 0, 100)
 	if note:
 		d.notes.push_front([note, roundi(v)])
@@ -117,7 +118,7 @@ static func promote(g: Dictionary, d: Dictionary) -> void:
 	loyalty(g, d, 10, "Raised to %s" % Data.RANKS[d.rank].to_lower())
 	Person.feel(g, d, "Raised to %s" % Data.RANKS[d.rank].to_lower(), 14, 5)
 	kept(g, d, "rank")
-	Sim.say(g, "%s is now %s of the sect." % [d.name, "an elder" if d.rank == 3 else "an " + Data.RANKS[d.rank].to_lower() if d.rank == 1 else "a " + Data.RANKS[d.rank].to_lower()], "good", d.id)
+	Sim.say(g, "%s is now %s of the sect." % [d.name, "an elder" if d.rank == 3 else "an " + Data.RANKS[d.rank].to_lower() if d.rank == 1 else "a " + Data.RANKS[d.rank].to_lower()], "good" if d.rank >= 3 else "small", d.id)
 	for o: Dictionary in g.disciples:
 		if o.id != d.id and o.traits.has("proud") and o.rank < d.rank and o.stage >= d.stage: Mind.remember(g, o, "slight", "%s was raised above me" % short(d), -5, d.id)
 
@@ -175,9 +176,17 @@ static func hourly(g: Dictionary, d: Dictionary) -> void:
 	for k: String in ["partner", "master", "student", "feud"]:
 		if d[k] >= 0 and Person.any(g, d[k]).is_empty(): d[k] = -1
 
-static func daily(g: Dictionary) -> void:
-	for d: Dictionary in g.disciples.duplicate():
-		if not g.disciples.has(d) or Myself.is_me(d): continue
+const AT_ONCE := 6  ## how many lives of a crowd are looked at in one go
+
+## A crowd is looked at in several goes: true as long as somebody is left.
+static func daily(g: Dictionary) -> bool:
+	var ids: Array = g.get("lives_due", [])
+	if ids.is_empty(): ids = g.disciples.map(func(d: Dictionary) -> int: return d.id)
+	var now: Array = ids.slice(0, AT_ONCE) if Crowd.many(g) else ids
+	g.lives_due = ids.slice(now.size())
+	for id: int in now:
+		var d := Person.find(g, id)
+		if d.is_empty() or Myself.is_me(d): continue
 		d.loyal = move_toward(d.loyal, clampf(8 + d.mood * 0.5 + d.rank * 5 - (12 if d.path == "crooked" else 0) - neglect(g, d), 5, 85), 1.4)
 		if not d.has("heard"): d.heard = g.time
 		if neglect(g, d) >= 8 and d.notes.all(func(n: Array) -> bool: return n[0] != "The master has forgotten me"): loyalty(g, d, -3, "The master has forgotten me")
@@ -191,7 +200,9 @@ static func daily(g: Dictionary) -> void:
 		_feud(g, d)
 		if _years(g, d): continue
 		_leave(g, d)
+	if g.lives_due: return true
 	_children(g)
+	return false
 
 # --- love ---
 
@@ -204,7 +215,7 @@ static func _drawn(g: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	if age(g, a) < 20 or age(g, b) < 20 or absi(age(g, a) - age(g, b)) > 15: return false
 	if a.master == b.id or b.master == a.id or Souls.bars(g, a, b): return false
 	for x: Dictionary in [a, b]: if Myself.is_me(x) or x.get("spouse", false) or Master.heart(g, x.id).get("state", "met") != "met": return false
-	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents))
+	return not (a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents) or g.has("clans") and (a.parents or b.parents) and Clan.related(g, a, b))
 
 static func _love(g: Dictionary, d: Dictionary) -> void:
 	if g.event: return
@@ -245,13 +256,14 @@ static func wed(g: Dictionary, a: Dictionary, b: Dictionary, blessed: bool) -> v
 		Person.feel(g, x[0], "Newly married", 16, 8)
 		loyalty(g, x[0], 9 if blessed else -4, "The master blessed us" if blessed else "We married without a blessing")
 	Person.change_bond(g, a, b, 20)
+	Clan.wedded(g, a, b)
 	Sim.say(g, "%s and %s are married%s." % [a.name, b.name, "" if blessed else ", at night, by the shrine"], "good", a.id)
 
 static func _children(g: Dictionary) -> void:
 	for a: Dictionary in g.disciples:
 		var b := Person.find(g, a.partner)
 		if b.is_empty() or b.id < a.id or age(g, a) > 60 or g.children.any(func(c: Dictionary) -> bool: return a.id in c.parents): continue
-		if g.time - a.get("wed", 0) < 5 * Data.DAY or g.children.size() >= 3 or not Rng.chance(g, 0.12): continue
+		if g.time - a.get("wed", 0) < 5 * Data.DAY or g.children.size() >= Clan.room(g) or not Rng.chance(g, 0.12): continue
 		_child(g, a, b)
 		break
 	for c: Dictionary in g.children.duplicate():
@@ -265,6 +277,7 @@ static func _children(g: Dictionary) -> void:
 		c.hp = Person.max_hp(c)
 		g.disciples.append(c)
 		Sim.say(g, "%s is grown, and asks for a disciple's robe." % c.name, "good", c.id)
+		Clan.grown(g, c)
 		for id: int in c.parents:
 			var p := Person.find(g, id)
 			if p:
@@ -274,6 +287,7 @@ static func _children(g: Dictionary) -> void:
 static func _child(g: Dictionary, a: Dictionary, b: Dictionary) -> void:
 	var c := born(g, a, b)
 	c.parents = [a.id, b.id]
+	Clan.settle(g, c, a, b)
 	for p: Dictionary in [a, b]:
 		Mind.remember(g, p, "child", "%s was born on this mountain" % short(c), 10)
 		Person.feel(g, p, "A child in the house", 14, 8)
@@ -299,6 +313,7 @@ static func born(g: Dictionary, a: Dictionary, b: Dictionary) -> Dictionary:
 	for k: String in Stats.SKILLS: c.flair[k] = maxi(c.flair[k], maxi(a.flair[k], b.get("flair", a.flair)[k]) - 1)
 	var gifted: bool = a.traits.has("prodigy") or b.get("traits", []).has("prodigy")
 	if not c.traits.has("prodigy") and Rng.chance(g, 0.06 * realms + (0.2 if gifted else 0.0)): c.traits.append("prodigy")
+	Clan.inherit(g, c, a, b)
 	g.children.append(c)
 	Souls.enter(g, c)
 	return c

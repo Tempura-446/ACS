@@ -13,7 +13,7 @@ const LIST := {
 	"five": {"name": "Hall of Five Elements", "han": "五行殿", "type": "hall", "el": "", "qi": 32, "text": "Five doors and no windows. Whatever law you bring, one of the doors is yours."},
 	"herbs": {"name": "Hundred-Year Garden", "han": "百年药圃", "type": "garden", "el": "wood", "force": 0.35, "text": "A spring planted here is a hundred springs old by autumn."},
 	"terrace": {"name": "Spirit Spring Terrace", "han": "灵泉稻田", "type": "field", "el": "water", "force": 0.35, "text": "The water comes up by itself, and leaves when the rice has had enough."},
-	"broth": {"name": "Kitchen of the Old Stove", "han": "灵灶膳房", "type": "kitchen", "el": "fire", "force": 0.35, "text": "The stove god lives in it, and has opinions about salt."},
+	"broth": {"name": "Kitchen of the Old Stove", "han": "灵灶膳堂", "type": "kitchen", "el": "fire", "force": 0.35, "text": "The stove god lives in it, and has opinions about salt."},
 	"spring": {"name": "House of Returning Spring", "han": "回春堂", "type": "infirmary", "el": "wood", "best": 0.5, "text": "The beds have buds on them. Patients are asked not to pick any."},
 	"earthfire": {"name": "Earthfire Pill Hall", "han": "地火丹房", "type": "alchemy", "el": "fire", "force": 0.35, "text": "The fire comes from far below and has never once been in a hurry."},
 	"star": {"name": "Star Fire Forge", "han": "天火器坊", "type": "forge", "el": "fire", "force": 0.35, "text": "At night the chimney is hard to tell from the sky."},
@@ -157,7 +157,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> void:
 	g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": Elements.HAN[LIST[r.spec.key].el] if LIST[r.spec.key].el else "五行", "kind": "up"})
 	g.fame += 2 + 2 * r.spec.tier
 	Essence.settle(g)
-	for d: Dictionary in Person.everyone(g): Arts.tally(g, d)
+	Arts.tally_all(g, Person.everyone(g))
 
 ## When a room is taken down: its anchor, what waited for the work, and one of the things built into it.
 static func undo(g: Dictionary, r: Dictionary) -> void:

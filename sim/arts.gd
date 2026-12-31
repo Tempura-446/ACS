@@ -155,7 +155,15 @@ static func deepen(g: Dictionary, d: Dictionary, id: int, by: float) -> void:
 	d.forms[id] = maxf(d.forms[id], minf(100 - g.arts[id].get("gap", 0), d.forms[id] + by))
 
 ## Adds up everything that makes someone more than their body: gear, beast, arts and path.
-static func tally(g: Dictionary, d: Dictionary) -> void:
+## The same for several people. What the whole sect has in common is added up once for all of them.
+static func tally_all(g: Dictionary, some: Array) -> void:
+	var common := _common(g)
+	for d: Dictionary in some: tally(g, d, common)
+
+static func _common(g: Dictionary) -> Array: return [Essence.sums(g), Tenets.sums(g)]
+
+static func tally(g: Dictionary, d: Dictionary, common := []) -> void:
+	if common.is_empty(): common = _common(g)
 	var sum := {}
 	var add := func(st: Dictionary) -> void:
 		for k: String in st: if Data.STAT.has(k) or Laws.DEEDS.has(k): sum[k] = sum.get(k, 0.0) + st[k]
@@ -169,8 +177,10 @@ static func tally(g: Dictionary, d: Dictionary) -> void:
 	add.call(Golden.sums(d))
 	add.call(Zodiac.sums(g, d))
 	add.call(Lineage.sums(d))
-	add.call(Essence.sums(g))
-	add.call(Tenets.sums(g))
+	add.call(Cast.sums(d))
+	add.call(Clan.sums(g, d))
+	add.call(common[0])
+	add.call(common[1])
 	add.call(Concord.sums(g, d))
 	if Heir.GIFTS.has(g.me.get("gift", "none")): add.call(Heir.GIFTS[g.me.gift][1])
 	d.sum = sum

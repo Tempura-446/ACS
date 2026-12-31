@@ -2,7 +2,7 @@ class_name UiKit
 ## Pure UX helpers and lightweight shared UI widgets for navigation badges,
 ## room/paint categorization, Wu Xing material synergy, ghost nudging, and disciple cycling.
 
-const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds"]
+const BUILD_CATS := ["All", "Living", "Qi", "Craft", "Defense", "Grounds", "Great works"]
 const PAINT_CATS := ["Floors", "Walls", "Decor", "Slopes"]
 
 const ROOM_CAT := {
@@ -10,17 +10,18 @@ const ROOM_CAT := {
 	"infirmary": "Living", "cellar": "Living", "outer": "Living", "relay": "Living", "depot": "Craft", "great": "Living", "guest": "Living",
 	"hall": "Qi", "library": "Qi", "teach": "Qi", "alchemy": "Qi", "frost": "Qi",
 	"kiln": "Qi", "altar": "Qi", "stars": "Qi", "ancestral": "Qi",
-	"forge": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
+	"forge": "Craft", "workshop": "Craft", "bank": "Craft", "loom": "Craft", "treasury": "Craft", "market": "Craft", "den": "Craft",
+	"bell": "Great works", "lamps": "Great works", "mirror": "Great works", "swordwall": "Great works", "seasons": "Great works",
 	"yard": "Defense", "tower": "Defense", "stage": "Defense", "law": "Defense", "cell": "Defense",
 }
 
 ## Computes actionable badge counts per bottom-nav tab so no tab displays a phantom alert.
-static func nav_counts(g: Dictionary) -> Dictionary:
-	var out := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0}
+static func nav_counts(g: Dictionary, left := Steward.left(g)) -> Dictionary:
+	var out := {"people": 0, "board": 0, "world": 0, "stores": 0, "build": 0, "desk": 0}
 	if g.is_empty(): return out
 	var people_keys := {}
 	var world_keys := {}
-	for a: Dictionary in Steward.asks(g):
+	for a: Dictionary in left:
 		var to: int = int(a.get("to", -99))
 		if to >= 0:
 			people_keys["d%d" % to] = true
@@ -50,6 +51,7 @@ static func nav_counts(g: Dictionary) -> Dictionary:
 	for t: Dictionary in g.get("region", {}).get("trips", []):
 		if str(t.get("stage", "")) == "lost":
 			world_keys["trip%d" % int(t.get("id", 0))] = true
+	out.desk = g.tray.list.filter(func(x: Dictionary) -> bool: return not x.has("small")).size() + g.deeds.luck.size() if g.has("tray") and g.has("deeds") else 0
 	out.people = people_keys.size()
 	out.world = world_keys.size()
 	return out

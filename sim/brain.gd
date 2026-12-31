@@ -7,16 +7,19 @@ const DOING := {
 	"study": "Studying", "train": "Training", "meditate": "Meditating", "eat": "Eating", "sleep": "Sleeping",
 	"fight": "Fighting", "rest": "Resting", "wander": "Strolling", "flee": "Falling back",
 	"chat": "Talking with %s", "spar": "Sparring with %s", "teach": "Teaching %s", "tend": "Tending %s", "visit": "Taking the air", "mourn": "Burning incense",
+	"vigil": "At the gate of Foundation", "witness": "Standing by, and hardly breathing",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
-	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "letters": "Writing to other sects",
-	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
+	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "vault": "Counting stones in the vault", "letters": "Writing to other sects",
+	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence", "muster": "Called by the bell",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
+	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
+	"make": "At work in the workshop", "mend": "Mending what was broken", "row": "Having words with %s", "douse": "Putting out a fire",
 }
 
 static func describe(d: Dictionary, g := {}) -> String:
 	if d.downed: return "Down, recovering"
 	if d.task.is_empty(): return "Thinking"
-	var doing: String = Myself.HANDS[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
+	var doing: String = (Origins.TIME if Origins.TIME.has(d.task.hand) else Myself.HANDS)[d.task.hand].doing if d.task.kind == "hand" else (DOING[d.task.kind] if DOING.has(d.task.kind) else Callings.KINDS[d.task.kind].doing)
 	if d.task.kind == "teach" and d.task.get("lead", true) == false: doing = "Learning from %s"
 	if "%s" in doing: doing = doing % _whom(g, d.task.with)
 	if d.task.kind == "visit": doing = "Visiting %s" % World.called(d.task.wonder).to_lower()
@@ -80,7 +83,7 @@ static func walk(g: Dictionary, d: Dictionary) -> bool:
 		path = d.task.path
 		if path.is_empty(): return true
 	var to := Vector2(path[0])
-	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
+	d.pos = d.pos.move_toward(to, pace(d) * (2.2 if Travel.aloft(d) else stride(path.size()) * (1.5 if Travel.riding(d) else Commons.RUN if d.task.kind in ["drill", "feast"] else 1.0) * World.pace(g, d.pos)) * Goods.drag(g, d) * Flags.drag(g, d.pos, false))
 	if d.pos.distance_to(to) < 0.01:
 		if not Travel.aloft(d): Roads.tread(g, path[0])
 		if d.task.has("hop") and path.size() == 1: return false
@@ -103,12 +106,14 @@ static func step(g: Dictionary, d: Dictionary) -> void:
 		return
 	if alarm and Combat.falls_back(g, d): return
 	if d.task.get("kind", "") in ["fight", "flee", "uphold"]: d.task = {}
+	if g.has("keep") and g.keep.fires: Bastion.calls(g, d)
 	if d.task.is_empty(): _decide(g, d)
 	elif d.task.kind not in ["eat", "sleep"] and int(g.time) % 40 == 0 and (d.food < 15 or d.rest < 16 + minf(20, _way_to(g, d, ["dorm", "long"]) * 0.22)):
 		d.task = {}
 		_decide(g, d)
 	if d.task.is_empty(): return  # waiting for a turn to think
 	if walk(g, d): _work(g, d)
+	else: Commons.drawn(g, d)
 	Halls.clock(g, d)
 
 ## Makes up someone's mind, if there is time for it in this step.
@@ -143,7 +148,9 @@ static func _body(g: Dictionary, d: Dictionary, n := 1.0) -> void:
 		d.downed = false
 	# Someone always brings food to the wounded.
 	if d.downed and d.food < 20: _eat(g, d)
-	d.mood = move_toward(d.mood, Person.mood_target(d), 0.06 * n)
+	# In a crowd, what somebody feels like is added up twice an hour. Between those times the mood goes on towards it.
+	if n == 1.0 or not d.has("aim") or (int(g.time) + int(d.id)) % 12 == 0: d.aim = Person.mood_target(d)
+	d.mood = move_toward(d.mood, d.aim, 0.06 * n)
 
 static func _eat(g: Dictionary, d: Dictionary, trek := false, cold := false) -> bool:
 	if g.stock.meals >= 1:
@@ -193,15 +200,25 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		Justice.go(g, d)
 		return
 
-	if Myself.is_me(d) and Myself.choose(g, d): return
+	if Myself.is_me(d) and (Hand.again(g, d) or Myself.choose(g, d)): return
 	if Golden.hidden(d):
 		d.why = "a core has to settle"
 		var hall := _seats(g, d)
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
+	if Hand.again(g, d): return
+	if Commons.invited(g, d):
+		Commons.join(g, d)
+		return
 	if Bazaar.calls(g, d):
 		Bazaar.go(g, d)
+		return
+	if Mart.calls(g, d):
+		Mart.go(g, d)
+		if d.task: return
+	if Commons.calls(g, d):
+		Commons.go(g, d)
 		return
 	if Contest.calls(g, d):
 		Contest.go(g, d)
@@ -253,6 +270,8 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	var found := []
 	var p: Dictionary = d.prio
 	if p.build:
+		var broken := Bastion.job(g, d)
+		if broken: found.append({"kind": "mend", "prio": p.build * 1.8, "note": "the wall stands open" if broken.has("tile") else "it was damaged", "pos": broken.pos, "left": 40, "extra": broken})
 		for r: Dictionary in g.rooms:
 			if Works.wanted(r) and builders(g, r.id) < 3:
 				found.append({"kind": "build", "prio": p.build * Works.call_for(g, r), "note": "it is not finished", "pos": _spot(g, r), "left": 60, "extra": {"room": r.id}})
@@ -269,12 +288,19 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		var pill := Sim.next_order(g)
 		if pill:
 			for r: Dictionary in _open(g, "alchemy", d):
-				found.append({"kind": "alchemy", "prio": p.alchemy * 1.4, "pos": _spot(g, r), "left": Data.PILLS[pill].work, "extra": {"room": r.id, "pill": pill}})
+				found.append({"kind": "alchemy", "prio": p.alchemy * (1.4 if g.pills[pill] else 2.0), "pos": _spot(g, r), "left": Data.PILLS[pill].work, "extra": {"room": r.id, "pill": pill}})
 	if p.forge:
 		var slot := Items.next_craft(g)
 		if slot:
 			for r: Dictionary in _open(g, Data.CRAFT[slot].room, d):
 				found.append({"kind": "forge", "prio": p.forge * 1.4, "note": "the racks are empty", "pos": _spot(g, r), "left": Data.CRAFT[slot].work, "extra": {"room": r.id, "slot": slot}})
+	var seated: bool = d.get("bench", -1) >= 0 and hour(g) >= 7 and hour(g) < 19
+	if p.forge or seated:
+		var made := Wares.task(g, d)
+		if made:
+			made.prio = 7.0 if seated else p.forge * (1.1 + minf(0.6, Wares.rounds(d, Wares.ware(g, room(g, made.extra.room))) * 0.06))
+			if seated: made.note = "that is my bench"
+			found.append(made)
 	if p.gather and not Spirits.refuses(d, "gather"):
 		var vowed := Four.vowed(g)
 		for res: String in Crowd.goods(g):
@@ -289,6 +315,9 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if heap:
 		heap.prio *= maxf(1, maxi(p.gather, p.farm)) * (1.5 if hungry and Goods.find(g, heap.extra.heap).res.has("rice") else 1.0) * 0.6
 		found.append(heap)
+	if (p.gather or p.farm) and not Spirits.refuses(d, "gather"):
+		var asked := Hand.errand(g, d)
+		if asked: found.append(asked)
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
@@ -316,8 +345,11 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 		if o.kind == "meditate":
 			var hall := {}
 			var best := -1.0
-			for r: Dictionary in _seats(g, d):
-				var q := Cultivation.qi_rate(g, d, r) * (1.0 - clampf((_near(d, r) - 24) / 120.0, 0, 0.6))  # a hall on another peak is a long walk
+			var halls := _seats(g, d)
+			var rates := Cultivation.qi_rates(g, d, halls)
+			for i in halls.size():
+				var r: Dictionary = halls[i]
+				var q: float = rates[i] * (1.0 - clampf((_near(d, r) - 24) / 120.0, 0, 0.6))  # a hall on another peak is a long walk
 				if q > best:
 					best = q
 					hall = r
@@ -326,7 +358,7 @@ static func _practice(g: Dictionary, d: Dictionary, asked := false) -> Array:
 	return opts
 
 ## Which attribute a kind of day slowly shapes.
-const HONES := {"train": "bone", "build": "bone", "gather": "bone", "farm": "bone", "study": "wit", "write": "wit", "copy": "wit", "watch": "sense", "alchemy": "sense", "forge": "sense", "meditate": "will"}
+const HONES := {"train": "bone", "build": "bone", "gather": "bone", "farm": "bone", "study": "wit", "write": "wit", "copy": "wit", "watch": "sense", "alchemy": "sense", "forge": "sense", "make": "sense", "meditate": "will"}
 
 static func _work(g: Dictionary, d: Dictionary) -> void:
 	var t: Dictionary = d.task
@@ -341,10 +373,11 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		if t.left <= 0 and d.task == t: d.task = {}
 		return
 	var hand := "mine" if t.kind == "gather" and Crowd.node(g, t.node).get("kind", "tree") != "tree" else "gather"
-	var speed := _swift(g, d, {"build": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand)) if t.kind in BY_PACE else 1.0
+	var speed := _swift(g, d, {"build": "build", "mend": "build", "farm": "farm", "cook": "cook"}.get(t.kind, hand)) if t.kind in BY_PACE else 1.0
 	if HONES.has(t.kind): Stats.grow(d, HONES[t.kind], 0.0012)
 	match t.kind:
 		"hand":
+			if Origins.TIME.has(t.hand) and not Cast.sit(g, d, t): return
 			t.left -= 1
 			if t.left <= 0:
 				var o := Person.find(g, t.with)
@@ -353,7 +386,17 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			Person.learn(d, "build", 0.006)
 			if Works.work(g, r, speed): t.left = 0
 			t.left -= 1
-		"court", "penance", "lesson": t.left -= 1
+		"mend":
+			t.left -= speed
+			Person.learn(d, "build", 0.006)
+			if t.left <= 0: Bastion.mended(g, t)
+		"douse": Bastion.douse(g, d)
+		"row":
+			# Nobody quarrels alone: they wait for the other, and go when the other does.
+			var o := Person.find(g, t.with)
+			if o.is_empty() or o.task.get("scene", -1) != t.scene: t.left = 0
+			elif o.task.path.is_empty(): t.left -= 1
+		"court", "penance", "lesson", "muster": t.left -= 1
 		"haul":
 			Haul.drop(g, d)
 			t.left = 0
@@ -406,6 +449,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			t.left -= _pace(g, d, "craft") * FengShui.power(g, r) * Goods.at_hand(g, r)
 			Person.learn(d, "craft", 0.01)
 			if t.left <= 0: _finish_craft(g, d, t)
+		"make": Wares.work(g, d, r, t)
 		"forage":
 			t.left -= speed
 			Person.learn(d, "gather", 0.004)
@@ -431,6 +475,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"trade":
 			t.left -= Works.force(r)
 			if t.left <= 0 and not Market.trade(g, d): Market.earn(g, "Stall rents", 0.4)
+		"vault":
+			t.left -= 1
+			Person.learn(d, "qisense", 0.006)
 		"letters":
 			t.left -= 1
 			if t.left <= 0:
@@ -443,6 +490,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			elif d.pos.distance_to(o.pos) < 3.5:
 				o.hp = minf(Person.max_hp(o), o.hp + 0.2 * (1 + d.skills.heal * 0.08))
 				Person.learn(d, "heal", 0.02)
+				# A master's light reaches whoever lies near.
+				if d.skills.heal >= 12:
+					for x: Dictionary in g.disciples: if x.id != o.id and x.hp < Person.max_hp(x) and x.pos.distance_to(o.pos) < 3.5: x.hp = minf(Person.max_hp(x), x.hp + 0.004 * d.skills.heal)
 			if t.left <= 0 and t.get("own", false): Debts.cared(g, d, o, t.was)
 		"watch":
 			t.left -= 1
@@ -520,7 +570,9 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 				if d.oath.get("kind", "") == "rest" or t.has("for_mission"): Lives.kept(g, d, "rest")
 		"browse":
 			t.left -= 1
-			if t.left <= 0: Bazaar.browse(g, d, t)
+			if t.left <= 0:
+				if t.has("shop"): Mart.visit(g, d, t)
+				else: Bazaar.browse(g, d, t)
 		"mourn":
 			t.left -= 1
 			if t.left <= 0:
@@ -533,7 +585,8 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 		"sleep":
 			_sleep(g, d, t, r, 1.0)
 		_:
-			if Callings.KINDS.has(t.kind): Callings.work(g, d, t)
+			if Commons.work(g, d, t): pass
+			elif Callings.KINDS.has(t.kind): Callings.work(g, d, t)
 			else: t.left -= 1
 	if t.left <= 0 and d.task == t:
 		if t.kind in ["meditate", "alchemy", "train", "study"]: Mind.fulfil(g, d, t.kind)
@@ -582,7 +635,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 	if slow or Rng.chance(g, (pill_chance(d, pill) + (12 if Four.has(g, "bird") else 0) + int(Wardens.gift(g, "pills"))) / 100.0):
 		# A practised hand sometimes gets two from one furnace.
 		var two := slow or Rng.chance(g, d.skills.alchemy * 0.02 + (0.2 if d.path == "cauldron" else 0.0))
-		Furnace.store(g, pill, 2 if two else 1, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2))
+		Furnace.store(g, pill, 2 if two else 1, Ling.bottled(g, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2)))
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
 		Sim.say(g, "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)
@@ -596,7 +649,7 @@ static func pill_chance(d: Dictionary, pill: String) -> int:
 
 ## How fast somebody works, with what fate adds to it.
 ## The work that goes faster in quick hands and is counted at every step.
-const BY_PACE := ["build", "farm", "cook", "gather", "forage", "hunt"]
+const BY_PACE := ["build", "mend", "farm", "cook", "gather", "forage", "hunt"]
 static var _swiftness := {}  ## number to [step, skill, pace]
 
 ## How fast someone works. In a crowd it is worked out anew every eighth step.

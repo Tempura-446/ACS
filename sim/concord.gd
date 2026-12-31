@@ -558,10 +558,10 @@ static func daily(g: Dictionary) -> void:
 		Sim.say(g, "The assembly of all sects 万宗大会 sits in %d days." % NOTICE, "info")
 	Throne.daily(g)
 	Envoys.daily(g)
-	settle(g)
+	Sim.each(g, g.disciples, func(some: Array) -> void: Arts.tally_all(g, some))
 
 static func settle(g: Dictionary) -> void:
-	for d: Dictionary in g.disciples: Arts.tally(g, d)
+	Arts.tally_all(g, g.disciples)
 
 static func sells(g: Dictionary) -> float:
 	return (1.1 if g.has("concord") and g.concord.roads > g.time else 1.0) * Throne.sells(g)

@@ -43,7 +43,8 @@ static func depots(g: Dictionary) -> Array: return g.rooms.filter(func(r: Dictio
 
 # --- How far it is ---
 
-static var _reach := []  ## [the rooms, what it was made from, twentieths of a step for every tile]
+static var _plain := []  ## [the land, what a step on it costs before anything is built, where nobody can stand]
+static var _reach := []  ## [the rooms, what it was made from, twentieths of a step for every tile, the stores, what each step costs]
 
 ## Steps from every tile to the nearest store, the way people really walk (World.path): straight through houses, over a wall only when
 ## there is no gate. A step on a way counts for less, as it takes less time.
@@ -55,16 +56,27 @@ static func reach(g: Dictionary) -> PackedInt32Array:
 	# Twentieths of a step. A tile nobody can stand on costs 0.
 	World.reachable(g, 0, 0)
 	var w: int = g.w
-	var cost := PackedInt32Array()
-	cost.resize(World._reach.size())
-	for i in cost.size(): cost[i] = 20 * World._reach[i]
+	var land := hash(World._reach)
+	if _plain.is_empty() or _plain[0] != land:
+		var bare := PackedInt32Array()
+		bare.resize(World._reach.size())
+		var shut := PackedInt32Array()
+		for i in bare.size():
+			bare[i] = 20 * World._reach[i]
+			if World._reach[i] != 1: shut.append(i)
+		_plain = [land, bare, shut]
+	var cost: PackedInt32Array = _plain[1].duplicate()
 	for p: Vector2i in Roads.of(g).get("trail", {}): cost[p.y * w + p.x] = 15
 	for p: Vector2i in g.floors: cost[p.y * w + p.x] = int(20.0 / Roads.pace(g, p))
 	if g.get("high", PackedByteArray()):
 		for p: Vector2i in g.stairs: cost[p.y * w + p.x] = int(20 * Slope.STEP)
 		for p: Vector2i in Slope.edges(g): cost[p.y * w + p.x] = int(20 * Slope.CLIMB)
 	for p: Vector2i in g.walls: cost[p.y * w + p.x] = 500
-	for i in cost.size(): if World._reach[i] != 1: cost[i] = 0
+	for i: int in _plain[2]: cost[i] = 0
+	if _reach and _reach[3] == at and _reach[4] == cost:  # whatever was built does not stand in anybody's way
+		_reach[0] = g.rooms
+		_reach[1] = key
+		return _reach[2]
 	var last := int(MOST * 20)
 	var far := PackedInt32Array()
 	far.resize(cost.size())
@@ -84,7 +96,7 @@ static func reach(g: Dictionary) -> PackedInt32Array:
 				if n >= far[j]: continue
 				far[j] = n
 				rows[n].append(j)
-	_reach = [g.rooms, key, far]
+	_reach = [g.rooms, key, far, at, cost]
 	return far
 
 static func steps(g: Dictionary, p: Vector2i) -> float:

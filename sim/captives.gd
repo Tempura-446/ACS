@@ -31,13 +31,22 @@ static func take(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
 	if not Rng.chance(g, 0.55 if e.get("captain", false) else 0.3): return
 	g.band.taken = g.band.get("taken", 0) + 1
 	var sect: String = "" if g.band.get("kind", "") == "thief" else g.raid_sect
+	var head: bool = e.get("captain", false)
+	hold(g, e.name if head and e.get("name", "Captain") != "Captain" else "", sect, clampi(int(Combat.pressure(g) / 12.0) + int(head), 0 if not sect else 1, 5), head, {}, by)
+
+## Puts somebody in the cell. more: {peer, look} when it is somebody we have met before.
+static func hold(g: Dictionary, name: String, sect: String, stage: int, head: bool, more := {}, by := {}) -> void:
 	var d := Admission.applicant(g)
-	Admission.season(d, clampi(int(Combat.pressure(g) / 12.0) + (1 if e.get("captain", false) else 0), 0 if not sect else 1, 5))
-	if e.get("captain", false) and e.get("name", "Captain") != "Captain": d.name = e.name
+	if more.has("look"):
+		d.look = more.look
+		d.roots[Sects.ALL[sect].el if sect else "metal"] = 72
+	Admission.season(d, stage)
+	if name: d.name = name
 	var home := cells(g)
 	d.pos = Vector2(home[0].x, home[0].y) + Vector2(0.4 + g.cell.size() % 3 * 0.6, 1) if home else Vector2(World.center(g)) + Vector2(2, -1)
-	var p := {"id": d.id, "person": d, "pos": d.pos, "sect": sect, "captain": e.get("captain", false), "since": g.time, "will": Rng.between(g, 55, 95) + (10 if e.get("captain", false) else 0), "trust": 0.0,
+	var p := {"id": d.id, "person": d, "pos": d.pos, "sect": sect, "captain": head, "since": g.time, "will": Rng.between(g, 55, 95) + (10 if head else 0), "trust": 0.0,
 		"acted": -Data.DAY, "told": [], "searched": false, "kept": false, "said": ""}
+	if more.has("peer"): p.peer = more.peer
 	g.cell.append(p)
 	g.held.n += 1
 	Sim.say(g, "%s was taken alive%s." % [d.name, " by %s" % by.name if by else ""], "good")
@@ -151,6 +160,7 @@ static func win(g: Dictionary, p: Dictionary) -> bool:
 	var d: Dictionary = p.person
 	d.loyal = 45.0
 	Renown.mark(d, "cell")
+	Peers.freed(g, p, "won")
 	Admission.join(g, d)
 	Mind.remember(g, d, "saved", "They fed me when they could have done anything else", 9)
 	if p.sect: Sects.change(g, p.sect, -5, "%s stayed with us" % d.name)
@@ -164,6 +174,7 @@ static func hand_back(g: Dictionary, p: Dictionary, how: String) -> bool:
 	if problem(g, p, how): return false
 	g.cell.erase(p)
 	g.held.back += 1
+	Peers.freed(g, p, how)
 	var n: String = p.person.name
 	match how:
 		"sell":
@@ -182,6 +193,7 @@ static func hand_back(g: Dictionary, p: Dictionary, how: String) -> bool:
 static func let_go(g: Dictionary, p: Dictionary) -> void:
 	if not p in g.cell: return
 	g.cell.erase(p)
+	Peers.freed(g, p, "go")
 	if not p.searched: g.virtue = minf(100, g.virtue + 2)
 	Sim.say(g, "%s was shown the pass, and did not look back." % p.person.name, "info")
 
@@ -201,13 +213,15 @@ static func search(g: Dictionary, by: Dictionary, id: int) -> void:
 	p.person.six.wit = maxi(1, p.person.six.wit - 5)
 	g.held.searched += 1
 	g.virtue = maxf(-100, g.virtue - 12)
-	by.demon = minf(100, by.demon + 18)
+	var light: bool = Spells.turn(by, "soul") == 0
+	by.demon = minf(100, by.demon + (9 if light else 18))
 	Mind.remember(g, by, "danger", "I went through somebody's mother's kitchen, looking for a map", -8)
 	for d: Dictionary in g.disciples:
 		if d.id == by.id or d.path == "crooked" or Mind.temper(d).social < 0.45: continue
 		Lives.loyalty(g, d, -4, "We searched a soul")
-	if Rng.chance(g, 0.25):
+	if not light and Rng.chance(g, 0.25):
 		g.cell.erase(p)
+		Peers.freed(g, p, "dead")
 		g.virtue = maxf(-100, g.virtue - 6)
 		if p.sect: Sects.change(g, p.sect, -18, "%s died in our cell" % p.person.name)
 		Sim.say(g, "%s did not wake up." % p.person.name, "bad")

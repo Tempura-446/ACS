@@ -235,29 +235,64 @@ static func _add_node(g: Dictionary, kind: String, x: int, y: int) -> void:
 	g.next_id += 1
 
 ## Walkability depends only on terrain (rooms are open pavilions), so one grid serves the whole game.
+## The land as a walker finds it.
+static func ground(g: Dictionary) -> AStarGrid2D:
+	var out := _bare(g)
+	var heavy := _weigh(g)
+	for p: Vector2i in heavy: out.set_point_weight_scale(p, heavy[p])
+	return out
+
+static func _bare(g: Dictionary) -> AStarGrid2D:
+	var out := AStarGrid2D.new()
+	out.region = Rect2i(0, 0, g.w, g.h)
+	out.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
+	out.update()
+	for i: int in g.terrain.size():
+		if g.terrain[i] != GRASS:
+			out.set_point_solid(Vector2i(i % g.w, i / g.w))
+	return out
+
+## What makes a step easy or hard: {tile: how hard}.
+static func _weigh(g: Dictionary) -> Dictionary:
+	var heavy := {}
+	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
+	for p: Vector2i in Roads.of(g).get("trail", {}): heavy[p] = 1.0 / Roads.PACE.trail
+	for p: Vector2i in g.get("floors", {}): heavy[p] = 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED)
+	if g.get("high", PackedByteArray()):
+		for p: Vector2i in g.stairs: heavy[p] = Slope.STEP
+		for p: Vector2i in Slope.edges(g): heavy[p] = Slope.CLIMB
+	for r: Dictionary in g.get("rooms", []):
+		var s := Marvels.heart(r)
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): heavy[Vector2i(x, y)] = 25.0
+	for p: Vector2i in g.get("walls", {}): heavy[p] = 25.0
+	for p: Vector2i in Below.ground(g): heavy[p] = 25.0
+	return heavy
+
+static var _shape := 0  ## the ground the grid was made for
+static var _heavy := {}  ## tiles that are not like plain grass, and how hard they are
+
 static func _prepare(g: Dictionary) -> void:
 	if _for == g.get("edit_n", 0) and is_same(_land, g.terrain): return
 	_for = g.get("edit_n", 0)
 	_land = g.terrain
-	_astar = AStarGrid2D.new()
-	_astar.region = Rect2i(0, 0, g.w, g.h)
-	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	_astar.update()
-	_reach = PackedByteArray()
-	_reach.resize(g.w * g.h)
-	for i: int in g.terrain.size():
-		if g.terrain[i] != GRASS:
-			_astar.set_point_solid(Vector2i(i % g.w, i / g.w))
-	# Walls are costly rather than solid: people use the gate, but nobody can ever be sealed in.
-	for p: Vector2i in Roads.of(g).get("trail", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.trail)
-	for p: Vector2i in g.get("floors", {}): _astar.set_point_weight_scale(p, 1.0 / Roads.PACE.get(g.floors[p], Roads.PAVED))
-	if g.get("high", PackedByteArray()):
-		for p: Vector2i in g.stairs: _astar.set_point_weight_scale(p, Slope.STEP)
-		for p: Vector2i in Slope.edges(g): _astar.set_point_weight_scale(p, Slope.CLIMB)
-	for p: Vector2i in g.get("walls", {}): _astar.set_point_weight_scale(p, 25)
+	# As long as the ground itself is the same, only what stands on it is weighed anew.
+	var shape := hash([g.w, g.h, g.terrain])
+	if _astar == null or shape != _shape:
+		_shape = shape
+		_astar = _bare(g)
+		_reach = PackedByteArray()
+		_heavy = {}
+	# Only where something is different from before does the grid have to be told.
+	var heavy := _weigh(g)
+	for p: Vector2i in _heavy: if not heavy.has(p): _astar.set_point_weight_scale(p, 1.0)
+	for p: Vector2i in heavy: if _heavy.get(p, 1.0) != heavy[p]: _astar.set_point_weight_scale(p, heavy[p])
+	_heavy = heavy
 	# On the mountains of others the middle can be a lake or a cliff. The road up lies south of it.
 	var from := center(g)
 	while at(g, from.x, from.y) != GRASS and from.y < g.h - 1: from.y += 1
+	if _reach and _reach[from.y * g.w + from.x] == 1: return
+	_reach = PackedByteArray()
+	_reach.resize(g.w * g.h)
 	var queue: Array[Vector2i] = [from]
 	_reach[from.y * g.w + from.x] = 1
 	var k := 0
@@ -279,6 +314,7 @@ static func path(g: Dictionary, a: Vector2, b: Vector2i) -> Array:
 	var from := Vector2i(a.round())
 	if not reachable(g, from.x, from.y):
 		from = center(g)
+	b = b.clamp(Vector2i.ZERO, Vector2i(g.w - 1, g.h - 1))
 	var p := _astar.get_id_path(from, b)
 	return Array(p.slice(1))
 
@@ -309,12 +345,18 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
+	var them := Below.in_way(g, rect)
+	if them: return them
 	var tree := Giants.in_way(g, rect)
 	if tree: return tree
 	return Slope.problem(g, rect)
 
 static func room_at(g: Dictionary, p: Vector2i) -> bool:
-	return g.rooms.any(func(r: Dictionary) -> bool: return room_rect(r).has_point(p))
+	for r: Dictionary in g.rooms:
+		if p.x < r.x or p.y < r.y: continue
+		var d: Dictionary = Data.ROOMS[r.type]
+		if p.x < r.x + d.w and p.y < r.y + d.h: return true
+	return false
 
 static func room_rect(r: Dictionary) -> Rect2i:
 	var d: Dictionary = Data.ROOMS[r.type]

@@ -189,6 +189,8 @@ func facts() -> Dictionary:
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
 		out.roads.append({"from": ends[0], "to": ends[1], "at": 1.0 - u if t.stage == "back" else u, "walk": t.stage == "roam", "ride": t.get("ride", "foot"), "n": maxi(1, t.get("party", []).size()),
 			"left": (ends[1].x < ends[0].x) != (t.stage == "back"), "robe": t.get("party", []).slice(0, 3).map(func(d: Dictionary) -> Color: return Painter.robe(d))})
+		# The master alone on the road leads nobody whose colours could be shown.
+		if out.roads[-1].robe.is_empty(): out.roads[-1].erase("robe")
 	for m: Dictionary in Afoot.all_seen(g):
 		var a := Lands.spot(g, m.from)
 		var b := Lands.spot(g, m.to)

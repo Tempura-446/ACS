@@ -37,6 +37,7 @@ static func pass_on(g: Dictionary, id: String) -> void:
 	var next: Dictionary = folk[3 if Rng.chance(d, 0.55) else 0]
 	st.chief = {"leader": next.name, "look": next.look}
 	folk[folk.find(next)] = _person(d, next.role)
+	Peers.seated(g, id, next.name)
 	st.power = maxf(20, st.power * end[1])
 	st.rel = lerpf(st.rel, Sects.ALL[id].base, 0.35)
 	st.grudge *= 0.5

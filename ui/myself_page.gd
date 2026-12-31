@@ -50,7 +50,7 @@ func orders(d: Dictionary) -> void:
 		var them := Roam.deputies(g, [d.id]).slice(0, 4)
 		if not them.any(func(o: Dictionary) -> bool: return o.id == _seal): _seal = them[0].id
 		body.add_child(h.lab("Who keeps the seal", 16, Look.MUTED))
-		body.add_child(h.flow(them.map(func(o: Dictionary) -> Control: return h.chip(o.name, o.id == _seal, func() -> void: _seal = o.id))))
+		body.add_child(h.faces("seal", them, func(o: Dictionary) -> bool: return o.id == _seal, func(o: Dictionary) -> void: _seal = o.id))
 	var b := h.btn("Close the doors" if no == "" else no, func() -> void: Myself.close_doors(g, _days, _seal), true)
 	b.disabled = no != ""
 	body.add_child(b)

@@ -16,10 +16,11 @@ const LONG := [0.0, 0.0, 1.0, 1.6]  ## days of work, against building it the fir
 
 ## One word for what a kind of room gives: work done, seats, people housed and so on.
 const GIVES := {
-	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"],
+	"dorm": ["force", "bed", "skin"], "long": ["force", "bed", "skin"], "field": ["force"], "kitchen": ["force", "seat"], "garden": ["force"], "alchemy": ["force"], "forge": ["force"], "loom": ["force"], "workshop": ["force", "seat"], "bank": ["force"],
 	"hall": ["qi", "seat", "skin"], "frost": ["qi", "seat"], "kiln": ["qi", "seat"], "yard": ["force", "seat"], "library": ["force", "seat", "skin"], "tower": ["force"],
 	"market": ["force", "seat"], "ancestral": ["peace", "seat", "skin"], "infirmary": ["mend", "seat", "skin"], "outer": ["hands"], "treasury": ["guard"], "den": ["beasts"], "relay": ["perch"], "depot": ["carts"],
 	"cell": ["prisoner"], "stage": ["bout"], "altar": ["ward"], "great": ["court"], "teach": ["lecture"], "law": ["force", "seat"], "guest": ["guest"], "stars": ["stars"],
+	"bell": ["marvel"], "lamps": ["marvel"], "mirror": ["marvel"], "swordwall": ["marvel"], "seasons": ["marvel"],
 }
 
 static func grade(r: Dictionary) -> int: return r.get("grade", 1)
@@ -82,6 +83,7 @@ static func gains(type: String, n: int) -> Array:
 				out.append("Everyone may have %d more pupils" % n)
 				out.append("Room for %d peaks" % mini(Lineage.MOST, n + 1))
 			"guest": out.append("Rooms for %d guests of other sects" % (n + 1))
+			"marvel": out.append(Marvels.gain(type, n))
 			"ward": out.append("Softens the lightning by %d points more" % WARD[n])
 	out.append("Takes %d%% more to wreck" % roundi((FIRM[n] - 1) * 100))
 	return out
@@ -129,21 +131,26 @@ static func stop(g: Dictionary, id: int) -> void:
 static func wanted(r: Dictionary) -> bool: return not r.done or r.has("up") or r.has("remake")
 
 ## How loudly it calls for builders. A specialty room that has waited for days calls louder, so that it is not forgotten behind the next
-## new roof. Ordinary building does not: it keeps the pace it always had.
+## new roof. So does a new roof that has stood open for half a day: with few hands it would wait behind every chat.
+## In a large sect somebody always comes by, and people may sit and gather Qi.
 static func call_for(g: Dictionary, r: Dictionary) -> float:
-	if not r.done: return 1.6
+	if not r.done:
+		var few := clampf((18.0 - Person.folk(g).size()) / 10.0, 0.0, 1.0)
+		return 1.6 * (1.0 + few * clampf(((g.time - r.get("since", g.time)) / float(Data.DAY) - 0.4) * 0.8, 0.0, 0.8))
 	return 1.1 if r.has("up") else 1.6 * (1.0 + clampf((g.time - r.remake.since) / Data.DAY * 0.25, 0.0, 1.0))
 
 ## One step of a builder's work. True when nothing is left to do here.
 static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
-	var units: float = Data.ROOMS[r.type].units
+	var units: float = Data.ROOMS[r.type].units * (Marvels.SLOW if Marvels.is_one(r.type) else 1.0)
 	if not r.done:
 		r.progress += speed / (units * 10.0)
 		if r.progress >= 1:
 			r.progress = 1.0
 			r.done = true
 			r.erase("moved")
-			Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
+			r.erase("ruin")
+			if Marvels.is_one(r.type): Marvels.raised(g, r)
+			else: Sim.say(g, "The %s is finished." % Data.ROOMS[r.type].name.to_lower(), "good")
 	elif r.has("up"):
 		r.up += speed / (units * 10.0 * LONG[grade(r) + 1])
 		if r.up >= 1:
@@ -151,7 +158,8 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> bool:
 			r.grade = grade(r) + 1
 			r.erase("power")
 			Sim.say(g, "The %s now stands at %s." % [Data.ROOMS[r.type].name.to_lower(), title(r)], "good")
-			g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
+			if Marvels.is_one(r.type): Marvels.raised(g, r)
+			else: g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": HAN[r.grade], "kind": "up"})
 	elif r.has("remake"): Refit.work(g, r, speed)
 	return not wanted(r)
 

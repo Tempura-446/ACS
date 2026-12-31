@@ -41,8 +41,10 @@ func _prepare() -> void:
 	h.body.add_child(h.section("Who walks with you, %d of %d" % [_who.size(), Roam.PARTY]))
 	h.body.add_child(h.lab("Strength is not everything: sharp senses find what is hidden, good talkers get better prices, and healers save days.", 16, Look.MUTED))
 	var all: Array = g.disciples.duplicate()
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
-	for d: Dictionary in all: _one(d)
+	var might := {}
+	for d: Dictionary in all: might[d.id] = Person.might(d) - (100000 if Region.can_go(d) else 0)
+	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return might[a.id] > might[b.id])
+	for one: Control in h.few("roam", all, _one): h.body.add_child(one)
 	var ways: Array = Lands.roads(g, -1).filter(func(id: int) -> bool: return id >= 0)
 	if not ways.has(_to): _to = ways[0]
 	h.body.add_child(h.section("The first road"))
@@ -79,7 +81,7 @@ func _step(icon: String, text: String, note: String, by: Callable) -> Control:
 	for b: Button in [less, more]: b.custom_minimum_size.x = 48
 	return h.row([Icon.make(icon, 24), h.lab(text, 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED, false, false), less, more], 6)
 
-func _one(d: Dictionary) -> void:
+func _one(d: Dictionary) -> Control:
 	var no := Region.can_go(d)
 	var on: bool = _who.has(d.id)
 	var best: String = ["sense", "wit", "will", "bone", "grace"].reduce(func(a: String, b: String) -> String: return a if Stats.of(d, a) >= Stats.of(d, b) else b)
@@ -89,7 +91,7 @@ func _one(d: Dictionary) -> void:
 	c.custom_minimum_size.x = 96
 	c.size_flags_horizontal = Control.SIZE_SHRINK_END
 	c.disabled = no != ""
-	h.body.add_child(h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(no if no else "Strength %d, %s %d" % [Person.might(d), Stats.SIX[best].name.to_lower(), Stats.of(d, best)], 15, Look.MUTED)], 0), c], 8))
+	return h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(no if no else "Strength %d, %s %d" % [Person.might(d), Stats.SIX[best].name.to_lower(), Stats.of(d, best)], 15, Look.MUTED)], 0), c], 8)
 
 # --- on the road ---
 

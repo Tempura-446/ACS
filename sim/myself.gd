@@ -143,6 +143,7 @@ static func lend(g: Dictionary, k: String, d: Dictionary) -> bool:
 	return true
 
 static func done(g: Dictionary, m: Dictionary, k: String, d: Dictionary) -> void:
+	if Origins.TIME.has(k): return Cast.done(g, m, k, d)
 	var n := Lives.short(d)
 	match k:
 		"guide":

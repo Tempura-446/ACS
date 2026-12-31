@@ -13,6 +13,10 @@ var _save_in := 20.0
 var valley := Valley.new()
 var hud := Hud.new()
 var cam := Camera2D.new()
+var palm := Palm.new()
+var scenes := ScenePlay.new()
+var baton := BatonPlay.new()
+var hands := HandsPlay.new()
 var sfx := Sound.new()
 var voice := Voice.new()
 var updater := Updater.new()
@@ -28,9 +32,13 @@ var casting := {}  ## {id, k}: someone is about to cast a spell, and the next ta
 var waiting := false  ## the days run fast until something comes up
 var _wait_for := {}
 var court_rect := Rect2i()  ## the court a finger is drawing
+var posing := false  ## a picture is being made: the view belongs to whoever paints it
 var tool := ""  ## what a finger lays down in free building; "" when not painting
 var mirror := false
 var plain := "auto"  ## simple effects: "on", "off", or whenever the phone cannot keep up
+var _linger := 0.0  ## seconds in which the world still runs slowly
+var _linger_rest := 0.0
+var _seen := [0, -1, 0]  ## enemies, fallen and people on the ground, one picture ago
 var _slow := 0.0  ## how long a fight has been stuttering
 var _walks := true  ## the view keeps to whoever leads a journey, until a finger moves it
 var _fought := false
@@ -69,12 +77,22 @@ func _ready() -> void:
 	hud.main = self
 	valley.paper = hud.draft
 	add_child(hud)
+	palm.setup(self)
+	scenes.setup(self)
+	baton.setup(self)
+	hands.h = hud
+	valley.scenes = scenes
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
 		cam.position = p
 		_follow = 0.0
 		sfx.play("bad")
 		hud.toast("Attackers have entered the valley", "bad"))
+	valley.moment.connect(func(x: Dictionary) -> void:
+		if posing or not playing: return
+		hud.moment.begin(x, {} if x.foe else Person.any(g, x.who))
+		sfx.play("might_" + x.k, 1.0, -3)
+		sfx.play("thunder", 0.6, -11))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	valley.burst_at.connect(func(k: String) -> void:
 		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0], "dawn": ["gong", 1.7, -9.0]}[k]
@@ -100,13 +118,18 @@ func _fit() -> void:
 	hud.set_wide.call_deferred(wide)
 
 func _open(game: Dictionary) -> void:
+	SaveGame.drop()
+	_save_in = 20
 	_dome = -1
 	if game.is_empty(): return
 	g = game
 	hud.draft.on = false
 	Draft.forget()
 	voice.forget()
+	_seen = [0, -1, 0]
 	Sects.wake(g)
+	if Karma.on(g): Crisis.begin(g, true)
+	Hearth.begin(g)
 	hud.g = g
 	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
 	_look()
@@ -137,6 +160,10 @@ func begin(sect: String, hard := 1, place := -1, how := {}) -> void:
 	var made := Sim.new_game(how.seed if how.get("seed", -1) >= 0 else randi() % 1000000, sect, Heaven.hardness(how, hard))
 	Heaven.begin(made, how)
 	Karma.begin(made)
+	Tray.begin(made)
+	First.begin(made)
+	Crisis.begin(made)
+	Hearth.begin(made)
 	_open(made)
 	resume()
 	save()
@@ -147,12 +174,35 @@ func resume() -> void:
 	speed = 1
 	hud.enter_game()
 
+## Saves at once.
+func save_now() -> void:
+	SaveGame.drop()
+	_save_in = 20
+	if playing: _saved(SaveGame.store(g))
+
+## Saves. A large sect is packed over the next few pictures, so that no tap makes the game stand still.
 func save() -> void:
-	if not playing: return
-	if not SaveGame.store(g): hud.toast("Could not save. Is the phone's storage full?", "bad")
+	if not Crowd.many(g): save_now()
+	elif playing:
+		SaveGame.drop()
+		_save_in = 0.0
+
+func _saved(fine: bool, raw := PackedByteArray()) -> void:
+	if not fine: hud.toast("Could not save. Is the phone's storage full?", "bad")
 	elif int(g.time / Data.DAY) != _kept and not g.lost:
-		if _kept >= 0: SaveGame.keep_day(g)
+		if _kept >= 0: SaveGame.keep_day(g, SaveGame.at(), raw)
 		_kept = int(g.time / Data.DAY)
+
+## A little of the save. The world waits meanwhile, and whatever the master touches makes it begin again.
+func _pack() -> void:
+	if Sim.halfway(): Sim.part(g, Time.get_ticks_usec() + 5000)
+	else:
+		if not SaveGame.packing(): SaveGame.begin(g)
+		var raw := SaveGame.more(Time.get_ticks_usec() + 5000)
+		if raw.is_empty(): return
+		_save_in = 20
+		_saved(SaveGame._put(raw, SaveGame.at()), raw)
+		hud.codex.look(g)
 
 ## Goes back to an earlier save. The one we leave is kept beside it, as the save before.
 func back_to(old: Dictionary) -> void:
@@ -167,12 +217,12 @@ func wait() -> void:
 	if g.enemies or War.on(g): return
 	waiting = true
 	speed = maxi(1, speed)
-	_wait_for = {"keys": Steward.asks(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
+	_wait_for = {"keys": Steward.left(g).map(func(a: Dictionary) -> String: return a.key), "warned": g.raid_warned, "until": g.time + 3 * Data.DAY, "folk": Person.everyone(g).size()}
 
 func _news() -> bool:
 	if g.event or g.trib or g.bout or g.enemies or g.guests or g.lost or War.on(g) or g.time >= _wait_for.until: return true
 	if g.raid_warned and not _wait_for.warned or Person.everyone(g).size() < _wait_for.folk: return true
-	return Steward.asks(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
+	return Steward.left(g).any(func(a: Dictionary) -> bool: return not a.key in _wait_for.keys)
 
 func set_speed(s: int) -> void:
 	waiting = false
@@ -183,7 +233,26 @@ func set_speed(s: int) -> void:
 func steps() -> float:
 	# On foot in a strange place nobody waits for the days: a step is a step, at any length of day.
 	if Roam.walking(g): return 13.0 * [0.0, 1.0, 1.6, 2.2][speed]
-	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed]
+	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed] * (0.22 if _linger > 0 or baton.slow() else 1.0)
+
+## The world runs slowly for so many seconds: the last blow of a fight, somebody falling, a new stage.
+func linger(seconds: float) -> void:
+	waiting = false
+	_linger = maxf(_linger, seconds)
+
+## What is worth slowing down for is seen by what has changed since the last picture.
+func _weigh(dt: float) -> void:
+	_linger = maxf(0, _linger - dt)
+	var now := [g.enemies.size(), g.fallen.size(), g.disciples.filter(func(d: Dictionary) -> bool: return d.downed).size() if g.enemies or _seen[0] > 0 else 0]
+	if _seen[1] >= 0 and playing:
+		if now[0] == 0 and _seen[0] > 0: linger(1.3)
+		elif now[1] > _seen[1]: linger(1.6)
+		elif now[2] > _seen[2] and _linger_rest <= 0:
+			# In a big fight not everybody who goes down stops the clock.
+			linger(0.6)
+			_linger_rest = 6.0
+	_linger_rest = maxf(0, _linger_rest - dt)
+	_seen = now
 
 func save_settings() -> void:
 	config.set_value("sound", "music", sfx.music)
@@ -227,30 +296,38 @@ func _process(dt: float) -> void:
 		if _away:
 			speed = 1
 			sfx.play("gong", 0.8, -4)
-	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty()
-	if running:
-		_debt = minf(_debt + dt * steps(), 12)
+	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty() and not hud.moment.on
+	if playing: _save_in -= dt
+	var packing := playing and _save_in <= 0 and Crowd.many(g)
+	if running: _debt = minf(_debt + dt * steps(), 12)
+	if packing: _pack()
+	elif running:
 		# Steps that take long are spread over the coming pictures instead of holding one up.
-		var from := Time.get_ticks_usec()
-		while _debt >= 1 and (Time.get_ticks_usec() - from < 9000):
+		# As long as we are not behind, they take no more than a third of a picture's time.
+		var until := Time.get_ticks_usec() + int(clampf(3000 + 2000 * _debt, 5000, 9000))
+		while _debt >= 1 and Time.get_ticks_usec() < until:
+			if not Sim.part(g, until): break
 			_debt -= 1
-			Sim.step(g)
 			if waiting and int(g.time) % 10 == 0 and _news():
 				waiting = false
 				speed = 1
 				_debt = 0
 				hud.toast("Something needs you", "good")
 	if playing:
-		_save_in -= dt
 		Guard.beat(g)
-		if _save_in <= 0:
-			_save_in = 20
-			save()
+		if _save_in <= 0 and not Crowd.many(g):
+			save_now()
 			hud.codex.look(g)
+	_weigh(dt)
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
+	palm.tick(dt, _touch, _moved, _down_at)
+	scenes.tick(dt, running)
+	baton.tick(dt)
+	hands.tick(dt)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
-	valley.refresh(dt, running)
+	valley.refresh(0.0 if hud.moment.on else dt, running)
+	if posing: return
 	sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt, playing)
 	if playing: _dome_sound()
 	if not _touch.is_empty() or g.enemies.is_empty(): _follow = -1.0
@@ -287,6 +364,10 @@ func world_at(screen: Vector2) -> Vector2:
 	return Art.ground_at(canvas_at(screen)) * Art.T
 
 func _input(e: InputEvent) -> void:
+	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and SaveGame.packing():
+		SaveGame.drop()
+		_save_in = 0.3
+	if posing: return
 	if e is InputEventScreenTouch:
 		if e.pressed:
 			if not playing or hud.covers(e.position): return
@@ -295,6 +376,8 @@ func _input(e: InputEvent) -> void:
 			if _touch.size() == 1:
 				_moved = 0
 				_down_at = Time.get_ticks_msec()
+				palm.down()
+				baton.down(e.position)
 				var t := world_at(e.position) / Art.T
 				_drag_ghost = not valley.ghost.is_empty() and Rect2(World.room_rect(valley.ghost)).grow(0.8).has_point(t)
 				_painting = tool != ""
@@ -303,10 +386,17 @@ func _input(e: InputEvent) -> void:
 					_plan(_paint_from)
 			else:
 				_moved = 99
+				baton.cancel()
 				_painting = false
 				valley.paint_plan.clear()
 		elif _touch.has(e.index):
 			_touch.erase(e.index)
+			if baton.busy():
+				baton.release()
+				return
+			if palm.busy():
+				palm.release()
+				return
 			if tool:
 				if _touch.is_empty(): _lay()
 				return
@@ -315,6 +405,7 @@ func _input(e: InputEvent) -> void:
 		var old := _touch.duplicate()
 		_touch[e.index] = e.position
 		_moved += e.relative.length()
+		if palm.busy() or _touch.size() == 1 and baton.move(e.position): return
 		if _touch.size() >= 2:
 			var k: Array = _touch.keys()
 			var was: float = old[k[0]].distance_to(old[k[1]])
@@ -402,6 +493,17 @@ func _plan(to: Vector2i) -> void:
 		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
 		valley.paint_ok = Roads.gate_problem(g, to) == ""
 		return
+	if tool == "town":
+		var s := Below.field_at(to)
+		valley.paint_ok = Below.field_problem(g, s) == ""
+		valley.paint_plan.clear()
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): valley.paint_plan.append(Vector2i(x, y))
+		return
+	if tool == "street":
+		var at := Mart._site(g, maxi(2, g.mart.shops.size()), to, 2)
+		valley.paint_ok = not at.is_empty()
+		valley.paint_plan.assign(Mart.plots_at(g, at[0], at[1], Mart._full(g)) + Mart.lane_of(at[0], at[1]) if at else [to])
+		return
 	if tool.begins_with("court_"):
 		var s := Rect2i(_paint_from, Vector2i.ZERO).expand(to)
 		show_court(Rect2i(s.position, s.size + Vector2i.ONE))
@@ -420,6 +522,13 @@ func _lay() -> void:
 		if no: hud.toast(no, "bad")
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif tool == "town" and valley.paint_plan:
+		# The outline stays until somebody says yes to it.
+		hud.paint_note()
+		return
+	elif tool == "street" and valley.paint_plan:
+		if Mart.lay(g, aim): sfx.play("build")
+		else: hud.toast("There is no room for two shops here", "bad")
 	elif tool.begins_with("court_") or tool.begins_with("shift_") or tool.begins_with("kept_"):
 		# The outline stays until somebody says yes to it.
 		hud.paint_note()
@@ -449,6 +558,9 @@ func _ghost_to(w: Vector2) -> void:
 		valley.ghost.y = by_way.y
 	hud.ghost_moved()
 
+## How near a finger has to come, in the picture. From far off everything is small, and a finger is as wide as ever.
+func reach(near: float) -> float: return maxf(near, 26.0 / cam.zoom.x)
+
 func _tap(screen: Vector2) -> void:
 	var w := world_at(screen)
 	var c := canvas_at(screen)
@@ -464,7 +576,8 @@ func _tap(screen: Vector2) -> void:
 	if Roam.walking(g):
 		_stroll(w, c)
 		return
-	var best := 34.0
+	if scenes.tap(screen, c): return
+	var best := reach(34.0) if not World.room_at(g, Vector2i(Art.ground_at(c).floor())) else 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:
 		if not valley.figs.has("d%d" % d.id): continue  # came through the gate since the last picture
@@ -476,8 +589,20 @@ func _tap(screen: Vector2) -> void:
 		sfx.play("tap")
 		hud.open_disciple(who)
 		return
+	for u: Dictionary in Mart.folk(g):
+		if u.has("home") and valley.figs.has("k%d" % u.id) and (valley.figs["k%d" % u.id].position - Vector2(0, 28)).distance_to(c) < 26 and Hearth.home(g, u.home):
+			sfx.play("tap")
+			hud.hearth.open(u.home)
+			return
+	if Below.here(g):
+		for id: String in valley.figs:
+			if not id.begins_with("k9") or not valley.figs[id].has_meta("home") or (valley.figs[id].position - Vector2(0, 28)).distance_to(c) >= 26: continue
+			sfx.play("tap")
+			hud.hearth.open(valley.figs[id].get_meta("home"))
+			return
+	if palm.tap_heap(c): return
 	for p: Dictionary in g.cell:
-		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
+		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < reach(30):
 			sfx.play("tap")
 			hud.cell.show(p.id)
 			return
@@ -501,6 +626,14 @@ func _tap(screen: Vector2) -> void:
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
+	if Below.here(g):
+		for up: float in [0.0, 24.0, 44.0]:
+			var x := Below.at(g, Vector2i(Art.ground_at(c + Vector2(0, up)).floor()))
+			if x.is_empty(): continue
+			sfx.play("tap")
+			if x.k == "home": hud.hearth.open(x.home)
+			else: hud.below.show("Town")
+			return
 	if Precinct.home(g):
 		for up: float in [0.0, 24.0, 44.0]:
 			var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())
@@ -509,6 +642,12 @@ func _tap(screen: Vector2) -> void:
 					sfx.play("tap")
 					hud.precinct.open(o.id)
 					return
+	for s: Dictionary in Mart.shops_seen(g):
+		if Rect2(Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) - Vector2(34, 72), Vector2(68, 84)).has_point(c):
+			sfx.play("tap")
+			hud.mart.show()
+			hud.mart.open(s.id)
+			return
 	for o: Dictionary in g.wonders:
 		if absi(o.x - spot.x) <= 1 and absi(o.y - spot.y) <= 1:
 			sfx.play("tap")
@@ -562,14 +701,14 @@ func focus_on(pos: Vector2, bare := false) -> void:
 func _notification(what: int) -> void:
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			save()
+			save_now()
 			if what == NOTIFICATION_APPLICATION_PAUSED: Guard.mark("away")
 		NOTIFICATION_APPLICATION_RESUMED: Guard.mark("back")
 		NOTIFICATION_WM_CLOSE_REQUEST:
-			save()
+			save_now()
 			Guard.mark("closed")
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			if not hud.back():
-				save()
+				save_now()
 				Guard.mark("closed")
 				get_tree().quit()

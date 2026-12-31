@@ -14,22 +14,7 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 		out.append(["%s root %d" % [Data.EL_NAME[el], d.roots[el]], int(d.roots[el] * 0.7)])
 		if season(g)[1] == el:
 			out.append(["%s favours %s" % [season(g)[0], Data.EL_NAME[el]], 15])
-	if room.is_empty():
-		out.append(["Meditating outdoors", -40])
-	else:
-		var s: int = FengShui.score(g, room).score
-		if s: out.append(["Hall feng shui", s])
-		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
-		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
-		if law:
-			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
-			if h: out.append(["Hall element and law", h])
-		for o: Dictionary in g.disciples:
-			if o.id != d.id and o.task.get("room", -1) == room.id:
-				var b: float = d.bonds.get(o.id, 0.0)
-				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
-				if b >= 40: out.append(["Beside a friend", 12])
-				elif b <= -30: out.append(["Beside a rival", -12])
+	out.append_array(_there(g, d, room))
 	var deep: int = roundi(Lore.hearts(g, d).get("qi", 0.0))
 	if deep: out.append(["%s, layer %d" % [g.arts[d.heart].name, Lore.layer(d, d.heart)] if d.heart >= 0 else "Heart method", deep])
 	var worn: int = roundi(Person.sum(d, "qi")) - deep - (Data.PATHS[d.path].get("qi", 0) if d.path else 0)
@@ -60,8 +45,37 @@ static func qi_reasons(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 	if teacher and teacher.stage > d.stage: out.append(["%s's teaching" % Lives.short(teacher), 12])
 	if room.is_empty() and Sim.weather(g) == "rain": out.append(["Sitting in the rain", -10])
 	out.append_array(Climate.qi(g, d, room))
+	out.append_array(_own_last(g, d))
+	return out
+
+## What the place itself gives or takes.
+static func _there(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
+	var out := []
+	var law: String = d.law
+	if room.is_empty():
+		out.append(["Meditating outdoors", -40])
+	else:
+		var s: int = FengShui.sensed(g, room)
+		if s: out.append(["Hall feng shui", s])
+		if Works.QI[Works.grade(room)]: out.append(["%s hall" % Works.NAMES[Works.grade(room)], Works.QI[Works.grade(room)]])
+		if Refit.qi(room): out.append([Refit.name_of(room), Refit.qi(room)])
+		if Reckon.vault_qi(g, room): out.append(["The vault breathes close by", Reckon.vault_qi(g, room)])
+		if law:
+			var h := 30 if Refit.many(room) else FengShui.harmony(Essence.element(room), Data.LAWS[law].el)
+			if h: out.append(["Hall element and law", h])
+		for o: Dictionary in Crowd.inside(g, room.id):
+			if o.id != d.id:
+				var b: float = d.bonds.get(o.id, 0.0)
+				if o.task.get("kind", "") == "meditate" and Person.sum(o, "share"): out.append(["%s's law" % Lives.short(o), roundi(Person.sum(o, "share"))])
+				if b >= 40: out.append(["Beside a friend", 12])
+				elif b <= -30: out.append(["Beside a rival", -12])
+	return out
+
+static func _own_last(g: Dictionary, d: Dictionary) -> Array:
+	var out := []
 	if Fate.sum(g, "qi"): out.append(["Our fate", int(Fate.sum(g, "qi"))])
 	if Heaven.qi(g): out.append(["The will of heaven", Heaven.qi(g)])
+	out.append_array(Reckon.qi(d))
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])
@@ -80,6 +94,21 @@ static func qi_rate(g: Dictionary, d: Dictionary, room: Dictionary) -> float:
 		s += r[1]
 	if Demonic.hidden(d): s += Demonic.qi(d)  # nobody can say where it comes from
 	return BASE * maxf(0.2, 1.0 + s / 100.0)
+
+## The same for several rooms: only what the place gives is asked again for each of them.
+static func qi_rates(g: Dictionary, d: Dictionary, rooms: Array) -> Array:
+	if rooms.is_empty(): return []
+	var here := func(r: Dictionary) -> float:
+		var s := 0.0
+		for x: Array in _there(g, d, r) + Climate.qi(g, d, r): s += x[1]
+		return s
+	var first: float = here.call(rooms[0])
+	var rest := -first
+	for x: Array in qi_reasons(g, d, rooms[0]): rest += x[1]
+	if Demonic.hidden(d): rest += Demonic.qi(d)
+	var out := []
+	for i in rooms.size(): out.append(BASE * maxf(0.2, 1.0 + (rest + (first if i == 0 else here.call(rooms[i]))) / 100.0))
+	return out
 
 ## How far inside a stage: 0, 1 or 2 thirds of the Qi it takes, 3 when full.
 static func step(d: Dictionary) -> int:
@@ -133,8 +162,9 @@ static func _advance(g: Dictionary, d: Dictionary) -> void:
 	d.qi = 0.0
 	d.hp = Person.max_hp(d)
 	g.fx.append({"kind": "rise", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "big": d.stage in [4, 7]})
+	if d.stage in [4, 7, 8]: Might.stir(d, "break")
 	Person.feel(g, d, "A step along the Way", 8, 3)
-	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good", d.id)
+	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good" if d.stage >= 4 or d.stage == 1 or Myself.is_me(d) else "small", d.id)
 	Person.check_ambition(g, d)
 
 static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:
@@ -183,6 +213,8 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 	if Souls.ward(g): why.append(["The ancestors stand behind them", Souls.ward(g)])
 	if Fate.sum(g, "break"): why.append(["Our fate", int(Fate.sum(g, "break"))])
 	if d.partner >= 0: why.append(["Someone keeps watch at the door", 3])
+	why.append_array(Reckon.weighed(g, d))
+	if Reckon.incense(g): why.append(["Soul calming incense", Reckon.incense(g)])
 	why.append(["Will %d" % Stats.of(d, "will"), roundi(Stats.edge(d, "will") * 0.8)])
 	why = why.filter(func(w: Array) -> bool: return w[1] != 0)
 	var t := 0
@@ -192,13 +224,15 @@ static func odds(g: Dictionary, d: Dictionary, use_pill: bool) -> Dictionary:
 static func can_break(d: Dictionary) -> bool:
 	return d.stage == 3 and is_full(d) and not d.downed
 
-static func attempt(g: Dictionary, d: Dictionary, use_pill: bool) -> bool:
+## `more` is what somebody did for them while they sat there (see Vigil).
+static func attempt(g: Dictionary, d: Dictionary, use_pill: bool, more := 0) -> bool:
 	if not can_break(d):
 		return false
 	use_pill = use_pill and g.pills.foundation > 0
-	var c: int = odds(g, d, use_pill).chance
+	var c: int = clampi(odds(g, d, use_pill).chance + more, 5, 95)
 	if use_pill:
 		Furnace.swallow(g, d, "foundation")
+	Ling.spend(g, "incense")
 	d.task = {}
 	if Rng.chance(g, c / 100.0):
 		d.insight *= 0.5

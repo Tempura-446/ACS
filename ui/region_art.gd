@@ -258,6 +258,7 @@ static func label(ci: CanvasItem, p: Dictionary, room: Vector2) -> void:
 	ci.draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14, {"good": GOOD, "bad": BAD, "gold": Look.GOLD}.get(p.tone, Look.TEXT))
 
 const PAINTED_SEATS := ["seat-iron", "seat-reed", "seat-cinder", "seat-moss", "seat-kite", "seat-demonic"]
+const PAINTED_SORTS := ["city", "ferry", "abbey", "spring", "pass", "hermit", "isle", "field", "gate", "lodge"]
 
 ## The drawn sign of a place. Each sect has a unique fortress; a finished picture always comes first.
 static func _sign(p: Dictionary) -> Texture2D:
@@ -267,6 +268,8 @@ static func _sign(p: Dictionary) -> Texture2D:
 	if p.sort:
 		var own := Pictures.find("sites/" + p.sort, Vector2i(44, 44))
 		if own: return own
+		if p.sort in PAINTED_SORTS and not p.sect:
+			names.append(p.sort)
 	names.append(p.kind)
 	for name: String in names:
 		var made := Pictures.find("sites/" + name, Vector2i(44, 44))
@@ -279,6 +282,11 @@ static func _sign(p: Dictionary) -> Texture2D:
 	return Studio.me.paint_smooth("site3x/" + key, Vector2i(132, 132), Vector2(66, 90), 3.0, func(ci: CanvasItem) -> void: _paint_site(ci, key))
 
 # --- seasonal shan-shui scroll ---
+
+## True when a map point lies out in the Eastern Brine Sea (东南溟海) beyond the coast.
+static func _is_sea(p: Vector2) -> bool:
+	var coast := 622.0 + sin(p.y * 0.022) * 26.0 + cos(p.y * 0.055) * 10.0 + maxf(0.0, 680.0 - p.y) * 1.15
+	return p.y > 575.0 and p.x > coast
 
 static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts: Array) -> void:
 	var pal: Dictionary = SEASONS[season]
@@ -297,6 +305,55 @@ static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts:
 	# Delicate silk-scroll weft lines.
 	for y in range(6, int(SIZE.y), 12):
 		ci.draw_line(Vector2(0, y), Vector2(SIZE.x, y), Color(0.32, 0.25, 0.16, 0.042), 0.7)
+
+	# 2b. Eastern Brine Sea (溟州东海) in the southeast corner with turquoise shoals & classical cartographic wave-scales (海水江崖纹).
+	var sea_poly := PackedVector2Array()
+	var shoal_poly := PackedVector2Array()
+	for iy in range(565, int(SIZE.y) + 12, 12):
+		var fy := float(iy)
+		var cx := clampf(622.0 + sin(fy * 0.022) * 26.0 + cos(fy * 0.055) * 10.0 + maxf(0.0, 680.0 - fy) * 1.15, 550.0, SIZE.x + 8.0)
+		shoal_poly.append(Vector2(cx - 10.0, fy))
+		sea_poly.append(Vector2(cx + 4.0, fy))
+	shoal_poly.append(Vector2(SIZE.x + 8.0, SIZE.y + 8.0))
+	shoal_poly.append(Vector2(SIZE.x + 8.0, 565.0))
+	sea_poly.append(Vector2(SIZE.x + 8.0, SIZE.y + 8.0))
+	sea_poly.append(Vector2(SIZE.x + 8.0, 565.0))
+	ci.draw_colored_polygon(shoal_poly, Color(pal.river_bank, 0.62))
+	ci.draw_colored_polygon(sea_poly, Color(pal.river_mid, 0.80))
+	# Deeper ocean tone along far SE shelf
+	var deep_poly := PackedVector2Array()
+	for iy in range(615, int(SIZE.y) + 12, 14):
+		var fy := float(iy)
+		var cx := clampf(656.0 + sin(fy * 0.022) * 22.0 + maxf(0.0, 710.0 - fy) * 1.15, 610.0, SIZE.x + 8.0)
+		deep_poly.append(Vector2(cx, fy))
+	deep_poly.append(Vector2(SIZE.x + 8.0, SIZE.y + 8.0))
+	deep_poly.append(Vector2(SIZE.x + 8.0, 615.0))
+	ci.draw_colored_polygon(deep_poly, Color(pal.river_deep, 0.64))
+	# Traditional Chinese cartographic wave-scale arcs across the Brine Sea
+	for wy in range(618, int(SIZE.y) - 14, 18):
+		var row_shift := 12.0 if ((wy / 18) % 2 == 1) else 0.0
+		for wx in range(620, int(SIZE.x) - 12, 24):
+			var wp := Vector2(float(wx) + row_shift, float(wy))
+			if not _is_sea(wp): continue
+			ci.draw_arc(wp, 10.5, PI + 0.35, TAU - 0.35, 10, Color(pal.river_hi, 0.38), 1.0, true)
+			ci.draw_arc(wp + Vector2(0, 3.2), 6.5, PI + 0.4, TAU - 0.4, 8, Color("eef8f6", 0.30), 0.8, true)
+	# Painted emerald rocky sea-islets cradling coastal island places in Brine Province
+	for isl: Array in [[734.0, 644.0, 26.0, 12.0], [738.0, 804.0, 28.0, 13.0], [664.0, 794.0, 24.0, 11.0]]:
+		Art.oval(ci, Vector2(isl[0], isl[1]), Vector2(isl[2], isl[3]), Color(pal.river_bank, 0.86))
+		Art.oval(ci, Vector2(isl[0], isl[1] - 1.5), Vector2(isl[2] * 0.78, isl[3] * 0.72), (pal.peak_lit as Color).lerp(Color("c4b484"), 0.4))
+
+	# 2c. Marsh Province (泽州) — shimmering reed-fringed lakes across the eastern wetlands.
+	var marsh_lakes := [
+		Vector2(610, 336), Vector2(704, 378), Vector2(648, 422), Vector2(726, 424),
+		Vector2(616, 476), Vector2(702, 502), Vector2(562, 396), Vector2(666, 304)
+	]
+	for ml: Vector2 in marsh_lakes:
+		var rx_l := rng.randf_range(18.0, 29.0)
+		var ry_l := rx_l * rng.randf_range(0.42, 0.56)
+		Art.oval(ci, ml, Vector2(rx_l + 4.5, ry_l + 3.0), Color(pal.river_bank, 0.62))
+		Art.oval(ci, ml, Vector2(rx_l, ry_l), Color(pal.river_mid, 0.82))
+		Art.oval(ci, ml + Vector2(-rx_l * 0.14, -ry_l * 0.12), Vector2(rx_l * 0.58, ry_l * 0.48), Color(pal.river_hi, 0.54))
+		ci.draw_line(ml + Vector2(-rx_l * 0.35, 1.0), ml + Vector2(rx_l * 0.25, 1.0), Color(0.95, 0.99, 0.98, 0.42), 0.8)
 
 	# 3. Winding Shan-Shui river from northern peaks to southern misty estuary lake.
 	var river := PackedVector2Array()
@@ -339,60 +396,134 @@ static func _paint_land(ci: CanvasItem, seed_val: int, season: String, site_pts:
 				var p1 := Lands.trail(a, b, float(s + 1) / 12.0)
 				ci.draw_line(p0, p1, Color(0.36, 0.25, 0.14, 0.24), 1.35, true)
 
-	# 5. Layered Shan-Shui peaks, foothills, seasonal trees, and soft cloud ribbons.
+	# 5. Province-characterized Shan-Shui peaks, crags, mesas, seasonal groves & mist ribbons.
 	var taken := func(p: Vector2, r: float) -> bool:
 		if p.distance_to(Region.HOME) < r: return true
 		return site_pts.any(func(sp: Vector2) -> bool: return sp.distance_to(p) < r)
 
 	var marks := []
-	for _i in 1700:
+	for _i in 1750:
 		var p := Vector2(rng.randf_range(14, SIZE.x - 14), rng.randf_range(20, SIZE.y - 14))
+		if _is_sea(p): continue
 		if taken.call(p, 26.5) or Array(river).any(func(q: Vector2) -> bool: return q.distance_to(p) < 16.5): continue
+		var in_marsh_lake := false
+		for ml: Vector2 in marsh_lakes:
+			if p.distance_to(ml) < 22.0:
+				in_marsh_lake = true
+				break
+		if in_marsh_lake: continue
+		var prov := Nine.at(p)
 		var edge_bias := maxf(absf(p.x - SIZE.x * 0.5) / (SIZE.x * 0.5), absf(p.y - SIZE.y * 0.5) / (SIZE.y * 0.5))
-		var is_peak := rng.randf() < (0.19 + 0.45 * edge_bias)
-		marks.append([p, is_peak, rng.randf_range(0.85, 1.35)])
+		var peak_chance := 0.19 + 0.45 * edge_bias
+		if prov in ["night", "crag", "frost"]: peak_chance += 0.18
+		elif prov in ["marsh", "rouge"]: peak_chance *= 0.55
+		var is_peak := rng.randf() < peak_chance
+		marks.append([p, is_peak, rng.randf_range(0.85, 1.35), prov])
 	marks.sort_custom(func(a: Array, b: Array) -> bool: return a[0].y < b[0].y)
 	var tree_cols: Array = pal.trees
 	var snow_amt: float = float(pal.snow)
 	for m: Array in marks:
 		var p: Vector2 = m[0]
 		var k: float = m[2]
+		var prov: String = m[3]
 		if m[1]:
 			var ink := Color("27332f", 0.85)
 			var lit_col: Color = (pal.peak_lit as Color).lerp(Color("a89c6d"), 0.28)
 			var shade_col: Color = (pal.peak_shade as Color).lerp(pal.peak_lit as Color, rng.randf() * 0.25)
-			Art.poly(ci, [p + Vector2(-15, 0) * k, p + Vector2(-6, -15) * k, p + Vector2(0, -23) * k, p + Vector2(7, -13) * k, p + Vector2(16, 0) * k], lit_col, ink, 0.9)
-			Art.poly(ci, [p + Vector2(0, -23) * k, p + Vector2(7, -13) * k, p + Vector2(16, 0) * k, p + Vector2(2, 0) * k], shade_col)
-			Art.poly(ci, [p + Vector2(-4, -15) * k, p + Vector2(0, -23) * k, p + Vector2(4, -15) * k, p + Vector2(0, -12) * k], Color(pal.peak_cap, 0.82 if snow_amt > 0.5 else 0.72))
-			ci.draw_line(p + Vector2(-6, -15) * k, p + Vector2(0, -23) * k, Color("f4f6f2" if snow_amt > 0.5 else "e6dec4", 0.72), 1.0, true)
-			if rng.randf() < 0.34:
-				Art.oval(ci, p + Vector2(rng.randf_range(-4, 4), 1.0) * k, Vector2(16, 4.2) * k, Color(0.95, 0.94, 0.90, 0.55))
+			var cap_col: Color = pal.peak_cap
+			var icy := snow_amt > 0.5 or prov == "frost"
+			match prov:
+				"frost":
+					lit_col = Color("a2b4ba")
+					shade_col = Color("466272")
+					cap_col = Color("edf4f6")
+				"night":
+					lit_col = Color("4e5274")
+					shade_col = Color("242640")
+					cap_col = Color("7b82a8")
+					ink = Color("181928", 0.9)
+				"crag":
+					lit_col = Color("b5925e")
+					shade_col = Color("6e5232")
+					cap_col = Color("d8c296")
+				"iron":
+					lit_col = Color("7c828c")
+					shade_col = Color("3c424d")
+					cap_col = Color("a69884")
+				"flame":
+					lit_col = Color("b56042")
+					shade_col = Color("5a2720")
+					cap_col = Color("d97a48")
+				"rouge":
+					lit_col = lit_col.lerp(Color("b6828a"), 0.26)
+					shade_col = shade_col.lerp(Color("5c3c4c"), 0.25)
+			if prov == "crag":
+				# Stratified flat-topped Danxia pillar mesas (岩州石柱)
+				Art.poly(ci, [p + Vector2(-13, 0) * k, p + Vector2(-10, -18) * k, p + Vector2(-4, -21) * k, p + Vector2(6, -21) * k, p + Vector2(11, -17) * k, p + Vector2(14, 0) * k], lit_col, ink, 0.9)
+				Art.poly(ci, [p + Vector2(3, -21) * k, p + Vector2(11, -17) * k, p + Vector2(14, 0) * k, p + Vector2(3, 0) * k], shade_col)
+				ci.draw_line(p + Vector2(-10, -11) * k, p + Vector2(11, -11) * k, Color(shade_col, 0.55), 0.9)
+				ci.draw_line(p + Vector2(-9, -6) * k, p + Vector2(12, -6) * k, Color(shade_col, 0.45), 0.8)
+			elif prov == "night":
+				# Steep needle-like ink crags (夜州峻岭)
+				Art.poly(ci, [p + Vector2(-11, 0) * k, p + Vector2(-5, -20) * k, p + Vector2(0, -31) * k, p + Vector2(5, -18) * k, p + Vector2(12, 0) * k], lit_col, ink, 0.9)
+				Art.poly(ci, [p + Vector2(0, -31) * k, p + Vector2(5, -18) * k, p + Vector2(12, 0) * k, p + Vector2(1, 0) * k], shade_col)
+				ci.draw_line(p + Vector2(-5, -20) * k, p + Vector2(0, -31) * k, Color("c4cbe0", 0.55), 0.9, true)
+			else:
+				Art.poly(ci, [p + Vector2(-15, 0) * k, p + Vector2(-6, -15) * k, p + Vector2(0, -23) * k, p + Vector2(7, -13) * k, p + Vector2(16, 0) * k], lit_col, ink, 0.9)
+				Art.poly(ci, [p + Vector2(0, -23) * k, p + Vector2(7, -13) * k, p + Vector2(16, 0) * k, p + Vector2(2, 0) * k], shade_col)
+				Art.poly(ci, [p + Vector2(-4, -15) * k, p + Vector2(0, -23) * k, p + Vector2(4, -15) * k, p + Vector2(0, -12) * k], Color(cap_col, 0.86 if icy else 0.72))
+				ci.draw_line(p + Vector2(-6, -15) * k, p + Vector2(0, -23) * k, Color("f6f8f5" if icy else "e6dec4", 0.74), 1.0, true)
+			var mist_chance := 0.52 if prov in ["cloud", "marsh", "night"] else 0.30
+			if rng.randf() < mist_chance:
+				var mcol := Color(0.95, 0.84, 0.76, 0.42) if prov == "flame" else Color(0.95, 0.94, 0.90, 0.55)
+				Art.oval(ci, p + Vector2(rng.randf_range(-4, 4), 1.0) * k, Vector2(16, 4.2) * k, mcol)
 		else:
 			Art.oval(ci, p + Vector2(0.8, 0.5), Vector2(5.2, 2.2) * k, Color(0.15, 0.18, 0.12, 0.22))
 			var tcol: Color = tree_cols[absi(int(p.x * 3 + p.y)) % tree_cols.size()]
-			Art.poly(ci, [p + Vector2(-4.5, 0) * k, p + Vector2(0, -11.5) * k, p + Vector2(4.5, 0) * k], tcol, Color("1d2b1e", 0.72), 0.7)
-			if snow_amt > 0.5:
-				Art.poly(ci, [p + Vector2(-2.2, -6.5) * k, p + Vector2(0, -11.5) * k, p + Vector2(2.2, -6.5) * k], Color("eef4f5", 0.85))
+			if prov == "rouge" and snow_amt < 0.5:
+				tcol = [Color("d9869b"), Color("c45e78"), Color("5c8c56")][absi(int(p.x + p.y * 2)) % 3]
+			elif prov == "frost":
+				tcol = Color("365654")
+			elif prov == "flame":
+				tcol = [Color("8c4428"), Color("a86634"), Color("4a4838")][absi(int(p.x * 2 + p.y)) % 3]
+			elif prov == "night":
+				tcol = Color("2b364a")
+			if prov == "rouge" and snow_amt < 0.5:
+				# Rounded mulberry & peach-blossom canopy in Rouge Province
+				ci.draw_line(p, p + Vector2(0, -5.0) * k, Color("5a3828"), 1.2)
+				Art.oval(ci, p + Vector2(0, -7.2) * k, Vector2(4.6, 3.8) * k, tcol)
+				Art.oval(ci, p + Vector2(-1.4, -8.4) * k, Vector2(2.4, 2.0) * k, tcol.lightened(0.22))
+			else:
+				Art.poly(ci, [p + Vector2(-4.5, 0) * k, p + Vector2(0, -11.5) * k, p + Vector2(4.5, 0) * k], tcol, Color("1d2b1e", 0.72), 0.7)
+				if snow_amt > 0.5 or prov == "frost":
+					Art.poly(ci, [p + Vector2(-2.2, -6.5) * k, p + Vector2(0, -11.5) * k, p + Vector2(2.2, -6.5) * k], Color("eef4f5", 0.85))
 
 	# 6. Drifting translucent scroll cloud-sea corners.
 	for c_pt: Array in [[24, 24, 46, 16], [SIZE.x - 28, 30, 48, 16], [30, SIZE.y - 26, 44, 15], [SIZE.x - 32, SIZE.y - 24, 52, 18]]:
 		Art.oval(ci, Vector2(c_pt[0], c_pt[1]), Vector2(c_pt[2], c_pt[3]), Color(0.95, 0.94, 0.89, 0.42))
 		Art.oval(ci, Vector2(c_pt[0] + 8, c_pt[1] - 4), Vector2(c_pt[2] * 0.6, c_pt[3] * 0.65), Color(0.98, 0.97, 0.94, 0.35))
 
-	# 7. Antique lacquer & gold double scroll frame with fret corners + geometric compass seal.
+	# 7. Antique lacquer & gold brocade scroll frame with 回纹角饰 fret corners + Geomancer's Compass Rose (罗盘).
 	ci.draw_rect(Rect2(Vector2(2, 2), SIZE - Vector2(4, 4)), Color("3a2219"), false, 4.0)
 	ci.draw_rect(Rect2(Vector2(6, 6), SIZE - Vector2(12, 12)), Color("b88b43"), false, 1.4)
 	ci.draw_rect(Rect2(Vector2(9, 9), SIZE - Vector2(18, 18)), Color("5c3926", 0.65), false, 0.8)
 	for corner: Vector2 in [Vector2(10, 10), Vector2(SIZE.x - 10, 10), Vector2(10, SIZE.y - 10), Vector2(SIZE.x - 10, SIZE.y - 10)]:
 		var sx := 1.0 if corner.x < 100.0 else -1.0
 		var sy := 1.0 if corner.y < 100.0 else -1.0
-		ci.draw_polyline(PackedVector2Array([corner + Vector2(sx * 14, 0), corner, corner + Vector2(0, sy * 14)]), Color("d8aa54"), 1.6)
-	var seal := Vector2(SIZE.x - 24, 24)
-	ci.draw_circle(seal, 8.5, Color("a63124", 0.88))
-	ci.draw_arc(seal, 8.5, 0, TAU, 24, Color("e6bd64"), 1.1, true)
-	Art.poly(ci, [seal + Vector2(0, -6.4), seal + Vector2(1.9, -1.2), seal + Vector2(0, 0.9), seal + Vector2(-1.9, -1.2)], Color("f7e4b2"))
-	Art.poly(ci, [seal + Vector2(0, 6.4), seal + Vector2(1.7, 1.2), seal + Vector2(0, -0.9), seal + Vector2(-1.7, 1.2)], Color("5a1c14"))
-	ci.draw_line(seal + Vector2(-5.5, 0), seal + Vector2(5.5, 0), Color("f2d28b"), 0.9, true)
+		ci.draw_polyline(PackedVector2Array([corner + Vector2(sx * 16, 0), corner, corner + Vector2(0, sy * 16)]), Color("d8aa54"), 1.7)
+		ci.draw_polyline(PackedVector2Array([corner + Vector2(sx * 9, sy * 4.5), corner + Vector2(sx * 4.5, sy * 4.5), corner + Vector2(sx * 4.5, sy * 9)]), Color("b88b43"), 1.1)
+	var seal := Vector2(SIZE.x - 28, 28)
+	ci.draw_circle(seal, 12.5, Color("2e1914", 0.85))
+	ci.draw_circle(seal, 10.6, Color("9e2c20", 0.92))
+	ci.draw_arc(seal, 12.5, 0, TAU, 28, Color("e6bd64"), 1.2, true)
+	ci.draw_arc(seal, 8.2, 0, TAU, 24, Color("f0cf78", 0.6), 0.8, true)
+	for ci_a in 8:
+		var ang := ci_a * TAU / 8.0
+		ci.draw_line(seal + Vector2.from_angle(ang) * 8.2, seal + Vector2.from_angle(ang) * 11.8, Color("f0cf78", 0.8), 0.9, true)
+	Art.poly(ci, [seal + Vector2(0, -7.8), seal + Vector2(2.2, -1.2), seal + Vector2(0, 1.0), seal + Vector2(-2.2, -1.2)], Color("fff0b8"))
+	Art.poly(ci, [seal + Vector2(0, 7.8), seal + Vector2(2.0, 1.2), seal + Vector2(0, -1.0), seal + Vector2(-2.0, 1.2)], Color("4a1812"))
+	ci.draw_line(seal + Vector2(-6.6, 0), seal + Vector2(6.6, 0), Color("f2d28b"), 0.95, true)
+	ci.draw_circle(seal, 1.4, Color("e8bf5c"))
 
 # --- 8 seasonal biome ground patches (72 x 56 logical, centered at 0, 0) ---
 
@@ -576,6 +707,82 @@ static func _paint_site(ci: CanvasItem, kind: String) -> void:
 				var fx: float = flag_xs[i]
 				ci.draw_line(Vector2(fx, 1.5), Vector2(fx, -10.5), o, 1.4)
 				ci.draw_rect(Rect2(fx, -10.5, 4.2, 3.0), flag_cols[i])
+		"city":
+			# Walled provincial city (州城): crenelated stone city wall, arched gate & tiled watchtower
+			Art.poly(ci, [Vector2(-16, 4), Vector2(-16, -4), Vector2(16, -4), Vector2(16, 4)], Color("9b9484"), o, 1.0)
+			for cx_i in range(-12, 13, 6):
+				ci.draw_rect(Rect2(float(cx_i) - 1.4, -6.4, 2.8, 2.4), Color("b4ad9c"))
+			Art.poly(ci, [Vector2(-3.5, 4), Vector2(-3.5, -1.5), Vector2(0, -3.2), Vector2(3.5, -1.5), Vector2(3.5, 4)], Color("2e1812"))
+			pavilion.call(Vector2(0, -4.5), 0.88, Color("3c6472"))
+			ci.draw_circle(Vector2(-10, 0), 1.3, Color("ff7847"))
+			ci.draw_circle(Vector2(10, 0), 1.3, Color("ff7847"))
+		"ferry":
+			# Water ferry (渡口): shimmering turquoise water, arched wooden pier & moored sampan boat
+			Art.oval(ci, Vector2(0, 2.5), Vector2(17.0, 5.8), Color("3c8294", 0.82))
+			Art.oval(ci, Vector2(0, 1.8), Vector2(11.5, 3.0), Color("8fd6d6", 0.58))
+			Art.poly(ci, [Vector2(-14, 1), Vector2(-8, -5), Vector2(6, -5), Vector2(11, 1), Vector2(7, 2), Vector2(4, -2), Vector2(-6, -2), Vector2(-10, 2)], Color("8f5c34"), o, 0.9)
+			Art.poly(ci, [Vector2(-3, 2.5), Vector2(9, 2.5), Vector2(13, -0.5), Vector2(-6, -0.5)], Color("a87444"), o, 0.9)
+			Art.poly(ci, [Vector2(0, -0.5), Vector2(3, -10), Vector2(7, -0.5)], Color("f0e6cc"), o, 0.8)
+		"gate":
+			# Ancient Far Gate (远行古门): twin carved stone spirit pillars framing a luminous jade portal arch
+			Art.oval(ci, Vector2(0, -8.5), Vector2(8.5, 11.0), Color("70dfd8", 0.35))
+			Art.oval(ci, Vector2(0, -8.5), Vector2(5.2, 8.2), Color("cbfaf4", 0.55))
+			for gx: float in [-9.0, 9.0]:
+				Art.poly(ci, [Vector2(gx - 2.6, 4), Vector2(gx - 2.0, -18), Vector2(gx + 2.0, -18), Vector2(gx + 2.6, 4)], Color("9b9688"), o, 1.0)
+				ci.draw_circle(Vector2(gx, -19.5), 2.2, Look.GOLD)
+			Art.poly(ci, [Vector2(-14, -18), Vector2(-10, -22), Vector2(10, -22), Vector2(14, -18), Vector2(11, -15.5), Vector2(-11, -15.5)], Color("3c6e68"), o, 1.0)
+			ci.draw_circle(Vector2(0, -18.5), 2.0, Color("9ef5ee"))
+		"spring":
+			# Spirit Spring (灵泉): stepped white-stone basin holding luminous turquoise water & rising mist
+			Art.oval(ci, Vector2(0, 1.5), Vector2(16.0, 6.4), Color("b8b2a0"))
+			Art.oval(ci, Vector2(0, 0.6), Vector2(13.0, 4.8), Color("449eb0"))
+			Art.oval(ci, Vector2(-1.5, 0.0), Vector2(8.2, 2.8), Color("a8f2ee"))
+			for i in 3:
+				var sx := -5.0 + i * 5.0
+				Art.oval(ci, Vector2(sx, -7.0 - (i % 2) * 3.5), Vector2(4.2, 2.4), Color(0.94, 0.98, 0.96, 0.72))
+				Art.oval(ci, Vector2(sx + 1.5, -13.0 - (i % 2) * 2.5), Vector2(3.2, 1.8), Color(0.95, 0.99, 0.97, 0.55))
+		"pass":
+			# High Mountain Pass (雄关): twin steep rocky crags guarding a fortified timber-and-stone pass gate
+			Art.poly(ci, [Vector2(-18, 4), Vector2(-12, -21), Vector2(-4, -12), Vector2(-3, 4)], Color("736e62"), o, 1.0)
+			Art.poly(ci, [Vector2(18, 4), Vector2(12, -21), Vector2(4, -12), Vector2(3, 4)], Color("5a564c"), o, 1.0)
+			Art.poly(ci, [Vector2(-9, -6), Vector2(-9, -12), Vector2(9, -12), Vector2(9, -6)], Color("9b9484"), o, 0.9)
+			Art.poly(ci, [Vector2(-11, -13), Vector2(-7, -17), Vector2(7, -17), Vector2(11, -13)], Color("4a6470"), o, 0.9)
+			Art.poly(ci, [Vector2(-3, 4), Vector2(-3, -5), Vector2(3, -5), Vector2(3, 4)], Color("2e1b14"))
+		"abbey":
+			# Old Abbey (古观): stone terrace crowned by a slender 3-tier ochre-and-jade mountain pagoda
+			Art.poly(ci, [Vector2(-14, 4), Vector2(-11, 0), Vector2(11, 0), Vector2(14, 4)], Color("a8a290"), o, 0.9)
+			pavilion.call(Vector2(0, 0), 0.95, Color("4c7a6e"), Color("e8dec2"), Color("6e2c20"))
+			pavilion.call(Vector2(0, -10), 0.68, Color("3c685e"), Color("efe6cc"), Color("6e2c20"))
+			pavilion.call(Vector2(0, -18), 0.45, Color("5a8c7e"), Color("f4ecd6"), Color("6e2c20"))
+			ci.draw_circle(Vector2(0, -25.5), 1.6, Look.GOLD)
+		"hermit":
+			# Hermit's Hut (隐士茅庐): warm thatched timber cottage nestled beside a gnarled jade pine
+			Art.poly(ci, [Vector2(-16, 3), Vector2(-11, -15), Vector2(-6, 3)], Color("2f6642"), o, 0.85)
+			Art.poly(ci, [Vector2(-3, 3), Vector2(-3, -6), Vector2(12, -6), Vector2(12, 3)], Color("dfd2b2"), o, 0.9)
+			Art.poly(ci, [Vector2(2, 3), Vector2(2, -3.5), Vector2(6.5, -3.5), Vector2(6.5, 3)], Color("6b3a22"))
+			Art.poly(ci, [Vector2(-7, -6), Vector2(4.5, -14.5), Vector2(16, -6)], Color("c49c54"), o, 1.0)
+			ci.draw_line(Vector2(0, -11), Vector2(9, -11), Color("8c682e"), 1.0)
+		"isle":
+			# Spirit Island (灵岛): emerald islet encircled by turquoise waves & blooming peach/spirit tree
+			Art.oval(ci, Vector2(0, 2.5), Vector2(17.5, 6.0), Color("3c8294", 0.78))
+			Art.oval(ci, Vector2(0, 1.0), Vector2(13.0, 4.4), Color("5c8e58"))
+			ci.draw_line(Vector2(0, 0), Vector2(0, -11), Color("5a3822"), 2.2)
+			Art.oval(ci, Vector2(0, -13), Vector2(9.5, 6.0), Color("3e7a4c"))
+			for bp: Vector2 in [Vector2(-5, -13), Vector2(2, -16), Vector2(5, -11), Vector2(-1, -10)]:
+				ci.draw_circle(bp, 2.1, Color("f4b0c2"))
+		"field":
+			# Old Battlefield (古战场): crossed weathered blades planted in earthen mound with tattered crimson pennant
+			Art.oval(ci, Vector2(0, 2.0), Vector2(14.0, 4.5), Color("8a765a", 0.85))
+			for bd: Array in [[-9, -13, -7], [-2, -18, -1], [6, -15, 8], [11, -10, 9]]:
+				ci.draw_line(Vector2(bd[0], 2), Vector2(bd[2], bd[1]), Color("cfd8e0"), 1.8, true)
+				ci.draw_line(Vector2(bd[2] - 2.2, bd[1] + 4.5), Vector2(bd[2] + 2.2, bd[1] + 4.5), Color("7a6c54"), 1.2)
+			ci.draw_line(Vector2(1, 2), Vector2(1, -22), o, 1.6)
+			Art.poly(ci, [Vector2(1, -21), Vector2(11, -18), Vector2(8, -14), Vector2(11, -11), Vector2(1, -12)], Color("9e2c22"), o, 0.8)
+		"lodge":
+			# Minor Sect Lodge (小宗门): neat single-eave mountain hall with fluttering blue-gold pennant
+			pavilion.call(Vector2(-1, 2), 0.96, Color("5a6e7c"), Color("e8dec6"), Color("7a2c1e"))
+			ci.draw_line(Vector2(11, 3), Vector2(11, -17), o, 1.5)
+			Art.poly(ci, [Vector2(11, -17), Vector2(18, -14.5), Vector2(11, -11.5)], Color("d9aa48"), o, 0.8)
 		"seat", _:
 			pavilion.call(Vector2(0, 2), 1.08, Color("3c626e"))
 			pavilion.call(Vector2(0, -10.5), 0.68, Color("4d7a84"))
