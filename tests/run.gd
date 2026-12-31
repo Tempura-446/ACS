@@ -19005,3 +19005,82 @@ func test_step_in_parts() -> void:
 	g.event = {"id": "talk", "mine": true}
 	while not Sim.part(g, 0): pass
 	eq(g.event.get("id", ""), "talk", "and is not laid in the tray")
+
+## A save that is packed piece by piece is the same file, and nobody can be caught halfway into it.
+func test_save_in_pieces() -> void:
+	var g := game(5)
+	for i in 30: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var p := "user://pieces.save"
+	SaveGame.begin(g)
+	var raw := PackedByteArray()
+	var n := 0
+	while raw.is_empty():
+		raw = SaveGame.more(0)
+		n += 1
+	ok(n > 30, "in many pieces (%d)" % n)
+	ok(raw == var_to_bytes(g), "the same bytes")
+	ok(not SaveGame.packing(), "and done")
+	ok(SaveGame._put(raw, p) and SaveGame._read(p).disciples.size() == g.disciples.size(), "it can be read")
+	SaveGame.begin(g)
+	for i in 12: SaveGame.more(0)
+	g.disciples.pop_back()
+	Sim.say(g, "Somebody left while the save was being packed.")
+	raw = PackedByteArray()
+	while raw.is_empty(): raw = SaveGame.more(0)
+	ok(raw == var_to_bytes(g), "what changes meanwhile makes it begin again")
+	SaveGame.begin(g)
+	SaveGame.more(0)
+	SaveGame.drop()
+	ok(not SaveGame.packing(), "given up")
+	DirAccess.remove_absolute(p)
+
+## After something is built only what is different is worked out again. It has to come to the same as starting from nothing.
+func test_land_worked_over() -> void:
+	var g := game(8)
+	for t: String in ["dorm", "warehouse" if Data.ROOMS.has("warehouse") else "kitchen", "yard"]: put(g, t)
+	var c := World.center(g)
+	var look := func() -> Array:
+		var f := QiFlow.field(g)
+		var ways := []
+		for i in 24:
+			var to := c + Vector2i((i * 7) % 31 - 15, (i * 11) % 27 - 13)
+			ways.append(World.path(g, Vector2(c), to))
+			ways.append(Roads._line(g, c, to))
+		return [f.box, f.qi, f.from, f.springs, f.house, Goods.reach(g).duplicate(), Precinct.plot(g).map(func(n: Dictionary) -> int: return n.id), Slope.edges(g).duplicate(), ways]
+	var forget := func() -> void:
+		QiFlow._kept = []
+		QiFlow._land = []
+		QiFlow._way = []
+		Goods._reach = []
+		Goods._plain = []
+		Precinct._plots = []
+		Slope._edge = []
+		Roads._for = []
+		Roads._grid = null
+		World._astar = null
+		World._for = -1
+		Crowd._of = []
+	for k in 7:
+		match k:
+			1: for i in 9: g.floors[c + Vector2i(4 + i, 6)] = "path"
+			2: for i in 7: g.walls[c + Vector2i(3 + i, 9)] = true
+			3: g.rooms[0].x += 1
+			4: for i in 7: g.walls.erase(c + Vector2i(3 + i, 9))
+			5: for i in 4: g.floors.erase(c + Vector2i(4 + i, 6))
+			6: g.nodes.remove_at(10)
+		g.edit_n += 1
+		var one: Array = look.call()
+		forget.call()
+		var two: Array = look.call()
+		ok(one == two, "the same after change %d" % k)
+
+## The strongest come first, and people keep apart by name.
+func test_strongest_first() -> void:
+	var g := game(9)
+	for i in 30: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	var all: Array = Person.strongest(g.disciples.duplicate())
+	for i in all.size() - 1: if Person.might(all[i]) < Person.might(all[i + 1]): ok(false, "in order")
+	eq(all.size(), g.disciples.size(), "everybody is in it")
+	var names := {}
+	for d: Dictionary in g.disciples: names[d.name] = true
+	eq(names.size(), g.disciples.size(), "no two of one name")

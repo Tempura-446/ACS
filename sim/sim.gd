@@ -301,6 +301,8 @@ static func each(g: Dictionary, list: Array, what: Callable) -> void:
 	for i in range(0, all.size(), 16):
 		_turn.units.insert(_turn.u + i / 16, func(_g: Dictionary) -> void: what.call(all.slice(i, i + 16)))
 
+static func halfway() -> bool: return not _turn.is_empty()
+
 ## Brings a step that has been begun to its end, before the game is put away.
 static func through(g: Dictionary) -> void: if _turn and is_same(_turn.g, g): part(g, -1)
 
@@ -594,12 +596,13 @@ static func next_order(g: Dictionary) -> String:
 	return ""
 
 ## Things only the player can decide, for the alert chips: [text, where to look]. See Steward.asks.
-static func alerts(g: Dictionary) -> Array:
+## `left` is what Steward.left says, if whoever asks knows it already.
+static func alerts(g: Dictionary, left := Steward.left(g)) -> Array:
 	var road := []
 	if Roam.on(g) and not War.on(g): road.append(["%s, %d hours" % ["On the road home" if g.roam.next < 0 else "On the road to %s" % Roam.name_at(g, g.roam.next), Roam.hours_left(g)], -17])
 	var read := Steward.unread(g).size()
 	if Karma.toll(g) and Karma.left(g) == 1: road.append([Karma.standing(g), -7])
-	return road + Steward.left(g).map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
+	return road + left.map(func(a: Dictionary) -> Array: return [a.text, a.to]) + ([["Something new to read about" if read == 1 else "%d new things to read about" % read, -33]] if read else [])
 
 ## A job that has work waiting but that no disciple's priorities allow.
 static func unstaffed(g: Dictionary) -> String:
