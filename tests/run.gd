@@ -18807,3 +18807,46 @@ func test_hand_in_chinese() -> void:
 	ok(said.size() > 30, "%d things are said" % said.size())
 	for t: String in said: ok(not latin.search(Zh.of(t)), "in Chinese: %s => %s" % [t, Zh.of(t)])
 	Zh.turn(false)
+
+func test_hand_points_at_the_land() -> void:
+	var g := rich()
+	for d: Dictionary in g.disciples:
+		hand_ready(g)
+		d.prio.gather = 2
+	var c := World.center(g)
+	var trees: Array = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "tree" and Hand.may_mark(g, n) and World.reachable(g, n.x, n.y))
+	trees.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.y).distance_to(c) > Vector2(b.x, b.y).distance_to(c))
+	var ids: Array = trees.filter(func(n: Dictionary) -> bool: return Vector2(n.x, n.y).distance_to(c) < 30).slice(0, 4).map(func(n: Dictionary) -> int: return n.id)
+	eq(ids.size(), 4, "four trees that nobody would choose first")
+	var gone := Hand.point(g, ids, [], [])
+	ok(gone.size() >= 1, "somebody goes at once")
+	ok(ids.has(Person.find(g, gone[0]).task.node), "to one of them")
+	var taken: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("node", -1) >= 0).map(func(d: Dictionary) -> int: return d.task.node)
+	eq(taken.size(), taken.reduce(func(a: Dictionary, x: int) -> Dictionary: return a.merged({x: 1}), {}).size(), "each to another")
+	for i in Data.DAY * 2:
+		if g.event: Events.choose(g, 0)
+		Sim.step(g)
+		if Hand.marks(g).is_empty(): break
+	ok(Hand.marks(g).is_empty(), "all are cut in two days, %d left" % Hand.marks(g).size())
+	Hand.point(g, trees.slice(-2).map(func(n: Dictionary) -> int: return n.id), [], [])
+	Hand.unmark(g, Hand.marks(g).keys())
+	eq(Hand.marks(g).size(), 0, "and a sign can be taken away")
+	var f := put(g, "field")
+	hand_ready(g)
+	for d: Dictionary in g.disciples: for k: String in ["load", "loads", "led"]: d.erase(k)
+	f.growth = 0.5
+	Hand.point(g, [], [f.id], [])
+	ok(not f.has("wish"), "green rice is not marked")
+	f.growth = 1.0
+	var reaper := Hand.point(g, [], [f.id], [])
+	ok(f.has("wish") and reaper.size() == 1 and Person.find(g, reaper[0]).task.kind == "farm", "ripe rice is, and somebody comes")
+	f.growth = -1.0
+	Hand.errand(g, g.disciples[0])
+	ok(not f.has("wish"), "the sign goes when it is done")
+	Goods.fresh(g)
+	g.goods.heaps.append({"id": 77, "x": c.x + 3, "y": c.y + 3, "res": {"wood": 5}, "since": g.time})
+	hand_ready(g)
+	var porter := Hand.point(g, [], [], [77])
+	eq(Person.find(g, porter[0]).task.get("heap", -1) if porter else -1, 77, "goods that are tapped are fetched")
+	var kept: Dictionary = bytes_to_var(var_to_bytes(g))
+	ok(kept.goods.heaps[-1].has("wish"), "and the save remembers")

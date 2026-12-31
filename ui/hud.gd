@@ -711,7 +711,7 @@ func _process(dt: float) -> void:
 	_dead = g.fallen.size()
 	_mood()
 	_seen_log = g.log_n
-	if modal or _hold > 0 or moment.on or main.palm.d: return  # nobody is interrupted with somebody in their hand
+	if modal or _hold > 0 or moment.on or main.palm.busy(): return  # nobody is interrupted with somebody in their hand
 	if g.lost and Story.open(g): Story.lost(g)
 	if g.story.on and g.story.ending and not g.story.told and g.event.is_empty() and g.enemies.is_empty() and not War.on(g): story.ending()
 	elif g.lost: _show_lost()

@@ -349,7 +349,7 @@ func _input(e: InputEvent) -> void:
 				valley.paint_plan.clear()
 		elif _touch.has(e.index):
 			_touch.erase(e.index)
-			if palm.d:
+			if palm.busy():
 				palm.release()
 				return
 			if tool:
@@ -360,7 +360,7 @@ func _input(e: InputEvent) -> void:
 		var old := _touch.duplicate()
 		_touch[e.index] = e.position
 		_moved += e.relative.length()
-		if palm.d: return
+		if palm.busy(): return
 		if _touch.size() >= 2:
 			var k: Array = _touch.keys()
 			var was: float = old[k[0]].distance_to(old[k[1]])
@@ -551,6 +551,7 @@ func _tap(screen: Vector2) -> void:
 			sfx.play("tap")
 			hud.hearth.open(valley.figs[id].get_meta("home"))
 			return
+	if palm.tap_heap(c): return
 	for p: Dictionary in g.cell:
 		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
 			sfx.play("tap")

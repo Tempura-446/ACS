@@ -17,6 +17,8 @@ var at := Vector2.ZERO  ## where their feet are, as drawn
 var places := {}  ## number of a house to what it offers them: {o, r}
 var aim := {}  ## what lies under them now: {o, spot, r}
 var react := {}  ## number to [yes, seconds]: a bow, or a shaken head
+var stroke := PackedVector2Array()  ## what the finger draws on the land, as seen
+var picked := {}  ## what that stroke has touched: {nodes, fields}
 var known := false  ## the hand has been used before, so nobody needs to be shown
 var _age := 0.0
 var _tried := false
@@ -68,6 +70,10 @@ func tick(dt: float, touch: Dictionary, moved: float, since: int) -> void:
 		_tried = true
 		var who := person_at(main.canvas_at(touch.values()[0]), 36.0)
 		if who: lift(who)
+		else: _begin(main.canvas_at(touch.values()[0]))
+	elif picked:
+		if not able() or touch.size() != 1: _stop()
+		else: _draw_on(dt, touch.values()[0])
 	front.queue_redraw()
 
 func lift(who: Dictionary) -> void:
@@ -100,13 +106,15 @@ func let_go() -> void:
 	aim = {}
 	main.hud.stand_aside(false)
 
-func _carry(dt: float, finger: Vector2) -> void:
-	var cam: Camera2D = main.cam
+## Near the rim of the screen the view moves along.
+func _slide(dt: float, finger: Vector2) -> void:
 	var view: Vector2 = main.get_viewport().get_visible_rect().size
-	var low: float = view.y
-	var way := Vector2(float(finger.x > view.x - EDGE) - float(finger.x < EDGE), float(finger.y > low - EDGE) - float(finger.y < EDGE * 2.2))
-	if way and _age > 0.35: cam.position += way * 420.0 * dt / cam.zoom.x
-	at = at.lerp(main.canvas_at(finger) - Vector2(0, HIGH) / cam.zoom.x, 1.0 - exp(-dt * 22.0))
+	var way := Vector2(float(finger.x > view.x - EDGE) - float(finger.x < EDGE), float(finger.y > view.y - EDGE) - float(finger.y < EDGE * 2.2))
+	if way and _age > 0.35: main.cam.position += way * 420.0 * dt / main.cam.zoom.x
+
+func _carry(dt: float, finger: Vector2) -> void:
+	_slide(dt, finger)
+	at = at.lerp(main.canvas_at(finger) - Vector2(0, HIGH) / main.cam.zoom.x, 1.0 - exp(-dt * 22.0))
 	for i in 1 if _all else 6: survey()
 	var was: Array = [aim.get("r", {}).get("id", -1), aim.get("o", {}).get("kind", ""), aim.get("o", {}).get("who", -1)]
 	aim = under(at)
@@ -154,8 +162,156 @@ func under(c: Vector2) -> Dictionary:
 	var stand := Hand.at_ground(g, tile)
 	return {"o": stand, "spot": Art.iso(Vector2(tile) + Vector2(0.5, 0.5))} if stand else {}
 
+# --- pointing at the land ---
+
+func busy() -> bool: return not d.is_empty() or not picked.is_empty()
+
+## A finger that rests on a tree, a stone or ripe rice begins to draw. What is alike and lies under the stroke, or inside a ring, is marked.
+func _begin(c: Vector2) -> void:
+	var g: Dictionary = main.g
+	var tile := Vector2i(Art.ground_at(c).floor())
+	var f := _field(tile)
+	if f:
+		picked = {"res": "rice", "nodes": {}, "fields": {f.id: f}, "off": false}
+	else:
+		var n := _near(c)
+		if n.is_empty(): return
+		picked = {"res": Data.NODES[n.kind].res, "nodes": {n.id: n}, "fields": {}, "off": Hand.marks(g).has(n.id)}
+	stroke = PackedVector2Array([c])
+	_age = 0.0
+	main.hud.close_sheet()
+	main.hud.stand_aside(true)
+	main.sfx.play("tap", 1.5, -12)
+	Input.vibrate_handheld(14)
+
+func _field(tile: Vector2i) -> Dictionary:
+	for r: Dictionary in main.g.rooms: if r.type in ["field", "garden"] and r.done and r.growth >= 1 and World.room_rect(r).has_point(tile): return r
+	return {}
+
+## The tree or stone whose trunk or crown is under a point of the picture.
+func _near(c: Vector2, res := "") -> Dictionary:
+	var best := {}
+	var far := 34.0
+	var tile := Vector2i(Art.ground_at(c + Vector2(0, 12)).floor())
+	for dy in range(-2, 3): for dx in range(-2, 3):
+		var n: Dictionary = main.valley.node_at(tile + Vector2i(dx, dy))
+		if n.is_empty() or not Hand.may_mark(main.g, n) or res and Data.NODES[n.kind].res != res: continue
+		var l := Art.iso(Vector2(n.x + 0.5, n.y + 0.5)).distance_to(c + Vector2(0, 14))
+		if l < far:
+			far = l
+			best = n
+	return best
+
+func _draw_on(dt: float, finger: Vector2) -> void:
+	_age += dt
+	_slide(dt, finger)
+	var c: Vector2 = main.canvas_at(finger)
+	if c.distance_to(stroke[-1]) < 6.0: return
+	# A quick finger skips over trees: the way between is looked at too.
+	var steps := ceili(c.distance_to(stroke[-1]) / 24.0)
+	var from := stroke[-1]
+	for i in steps: _touch_on(from.lerp(c, (i + 1.0) / steps))
+	stroke.append(c)
+
+func _touch_on(c: Vector2) -> void:
+	var had: int = picked.nodes.size() + picked.fields.size()
+	if picked.res == "rice":
+		var f := _field(Vector2i(Art.ground_at(c).floor()))
+		if f: picked.fields[f.id] = f
+	else:
+		var n := _near(c, picked.res)
+		if n: picked.nodes[n.id] = n
+	if picked.nodes.size() + picked.fields.size() > had:
+		main.sfx.play("tap", 1.3 + minf(0.6, had * 0.04), -17)
+		Input.vibrate_handheld(6)
+
+## Whether the stroke comes back to where it began, so that it means everything inside.
+func _ring() -> bool:
+	if stroke.size() < 8: return false
+	var long := 0.0
+	for i in range(1, stroke.size()): long += stroke[i].distance_to(stroke[i - 1])
+	return long > 150.0 and stroke[0].distance_to(stroke[-1]) < long * 0.22
+
+func _finish() -> void:
+	var g: Dictionary = main.g
+	if _ring():
+		var box := Rect2(stroke[0], Vector2.ZERO)
+		for p in stroke: box = box.expand(p)
+		if picked.res == "rice":
+			for r: Dictionary in g.rooms:
+				if r.type in ["field", "garden"] and r.done and r.growth >= 1 and Geometry2D.is_point_in_polygon(Art.iso(Vector2(World.room_rect(r).get_center())), stroke): picked.fields[r.id] = r
+		else: for n: Dictionary in g.nodes:
+			if Data.NODES[n.kind].res != picked.res or not Hand.may_mark(g, n): continue
+			var at_n := Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) - Vector2(0, 14)
+			if box.has_point(at_n) and Geometry2D.is_point_in_polygon(at_n, stroke): picked.nodes[n.id] = n
+	var nodes: Array = picked.nodes.keys()
+	var fields: Array = picked.fields.keys()
+	var off: bool = picked.off
+	_stop()
+	if off:
+		Hand.unmark(g, nodes)
+		main.sfx.play("tap", 0.8, -11)
+		return
+	for id: int in Hand.point(g, nodes, fields, []): react[id] = [true, 0.0]
+	main.sfx.play("good", 1.3, -12)
+	Input.vibrate_handheld(14)
+
+func _stop() -> void:
+	picked = {}
+	stroke = PackedVector2Array()
+	main.hud.stand_aside(false)
+
+## Goods that lie waiting under a tapped point. Whoever is free fetches them.
+func tap_heap(c: Vector2) -> bool:
+	var g: Dictionary = main.g
+	if not g.has("goods") or not able(): return false
+	for h: Dictionary in g.goods.heaps:
+		if (Art.iso(Vector2(h.x + 0.5, h.y + 0.5)) - Vector2(0, 8)).distance_to(c) > 22: continue
+		for id: int in Hand.point(g, [], [], [h.id]): react[id] = [true, 0.0]
+		main.sfx.play("good", 1.3, -12)
+		return true
+	return false
+
+## A small sign over everything that was pointed at, until it is done.
+func _draw_marks(ci: CanvasItem) -> void:
+	var g: Dictionary = main.g
+	if War.on(g) or Roam.here(g): return
+	for id: int in Hand.marks(g):
+		var n := Crowd.node(g, id)
+		if n and n.regrow <= g.time and not picked.get("nodes", {}).has(id): _pin(ci, Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) - Vector2(0, 30), "icons/" + Data.NODES[n.kind].res, Look.GOLD)
+	for r: Dictionary in g.rooms: if r.has("wish") and r.growth >= 1: _pin(ci, Art.iso(Vector2(World.room_rect(r).get_center())) - Vector2(0, 18), "things/hoe", Look.GOLD)
+	if g.has("goods"): for h: Dictionary in g.goods.heaps: if h.has("wish"): _pin(ci, Art.iso(Vector2(h.x + 0.5, h.y + 0.5)) - Vector2(0, 34), "icons/" + h.res.keys()[0] if h.res else "things/shoe", Look.GOLD)
+
+func _pin(ci: CanvasItem, c: Vector2, what: String, tint: Color) -> void:
+	ci.draw_circle(c, 12, tint)
+	ci.draw_circle(c, 10.5, Look.LACQUER.darkened(0.4))
+	var tex := _image(what)
+	if tex: ci.draw_texture_rect(tex, Rect2(c - Vector2(8.5, 8.5), Vector2(17, 17)), false)
+
+func _image(what: String) -> Texture2D:
+	if not _tex.has(what): _tex[what] = Tile.picture(what)
+	return _tex[what]
+
+func _draw_stroke() -> void:
+	var tint := Look.CINNABAR.lightened(0.15) if picked.off else Look.GOLD
+	if stroke.size() > 1:
+		if _ring():
+			var hull := Geometry2D.convex_hull(stroke)
+			if hull.size() > 3: front.draw_colored_polygon(hull.slice(0, -1), Color(tint, 0.13))
+		front.draw_polyline(stroke, Color(Look.INK, 0.5), 9.0 / main.cam.zoom.x, true)
+		front.draw_polyline(stroke, tint, 5.0 / main.cam.zoom.x, true)
+	for n: Dictionary in picked.nodes.values(): _pin(front, Art.iso(Vector2(n.x + 0.5, n.y + 0.5)) - Vector2(0, 30), "icons/" + Data.NODES[n.kind].res, tint)
+	for r: Dictionary in picked.fields.values():
+		var p: PackedVector2Array = main.valley._diamond(Vector2(r.x, r.y), Vector2(World.room_rect(r).size))
+		front.draw_colored_polygon(p.slice(0, 4), Color(tint, 0.25))
+		front.draw_polyline(p, tint, 3, true)
+		_pin(front, Art.iso(Vector2(World.room_rect(r).get_center())) - Vector2(0, 18), "things/hoe", tint)
+
 ## The finger is lifted, and whoever was held is set down.
 func release() -> void:
+	if picked:
+		_finish()
+		return
 	if d.is_empty(): return
 	var who := d
 	var goal := aim
@@ -190,6 +346,7 @@ func _tint(o: Dictionary) -> Color:
 
 ## Lies on the ground, under people and roofs' signs: the places, and the way from where they stood.
 func draw_ground(ci: CanvasItem) -> void:
+	_draw_marks(ci)
 	if d.is_empty(): return
 	var beat := 0.5 + 0.5 * sin(_age * 4.0)
 	for x: Dictionary in places.values():
@@ -217,6 +374,9 @@ func draw_ground(ci: CanvasItem) -> void:
 
 func _draw_front() -> void:
 	if main.g.is_empty(): return
+	if picked:
+		_draw_stroke()
+		return
 	if d.is_empty():
 		_show_how()
 		return
@@ -240,8 +400,7 @@ func _sign(c: Vector2, o: Dictionary, k: float, near: bool) -> void:
 	var font := preload("res://fonts/alegreya-sans-latin-700-normal.woff2") as Font
 	var tint := _tint(o)
 	var want: String = "icons/" + o.res if o.has("res") else PICTURE.get(o.kind, "things/shoe")
-	if not _tex.has(want): _tex[want] = Tile.picture(want)
-	var tex: Texture2D = _tex[want]
+	var tex := _image(want)
 	var num := "" if o.no or o.fit < 0 else str(o.fit)
 	var face: bool = near and not o.no and o.kind not in ["stand", "sleep"] and not Myself.is_me(d)
 	var wide := 30.0 + (font.get_string_size(num, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 6 if num else 0.0) + (27.0 if face or o.no else 0.0)

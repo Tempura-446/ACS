@@ -788,6 +788,22 @@ func test_the_hand() -> void:
 	eq(main.hud.nav.modulate.a, 1.0, "and the bars are back")
 	ok(palm.react.has(d.id), "they bow, or shake their head")
 	eq(palm.react[d.id][0], d.has("led"), "and do as they showed")
+	# A stroke over the land.
+	var by := Art.iso(Vector2(tree.x + 0.5, tree.y + 0.5)) - Vector2(0, 14)
+	palm._begin(by)
+	ok(palm.picked.get("nodes", {}).has(tree.id), "a finger that rests on a tree begins to draw")
+	for i in 25: palm.stroke.append(by + Vector2(0, -170) + Vector2.from_angle(PI / 2 + i * TAU / 24) * 170)
+	ok(palm._ring(), "a ring is a ring")
+	palm._finish()
+	ok(Hand.marks(g).size() > 1, "and means every tree in it (%d)" % Hand.marks(g).size())
+	ok(palm.picked.is_empty(), "then the finger is free")
+	main.valley.over.queue_redraw()
+	var many: int = Hand.marks(g).size()
+	var one: Dictionary = Crowd.node(g, Hand.marks(g).keys()[0])
+	palm._begin(Art.iso(Vector2(one.x + 0.5, one.y + 0.5)) - Vector2(0, 14))
+	ok(palm.picked.off, "a stroke that begins on a sign takes signs away")
+	palm._finish()
+	ok(Hand.marks(g).size() < many, "and does")
 	main.tool = "path"
 	ok(not palm.able(), "whoever draws a road picks nobody up")
 	main.tool = ""

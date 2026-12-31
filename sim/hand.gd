@@ -213,3 +213,75 @@ static func _task(g: Dictionary, d: Dictionary, l: Dictionary) -> Dictionary:
 			out.left = Data.CRAFT[out.extra.slot].work
 		"make": out.left = Wares.work_of(g, r)
 	return out
+
+# --- pointing at the land 指点 ---
+# A tree that was circled, ripe rice that was swiped over and goods that were tapped come before other chores.
+
+## Whether the hand may point at this: a tree or stone that is ready, a ripe field or a heap of goods.
+static func may_mark(g: Dictionary, n: Dictionary) -> bool:
+	return n.regrow <= g.time and not (n.kind == "tree" and Four.vowed(g))
+
+static func marks(g: Dictionary) -> Dictionary: return g.get("marks", {})
+
+## Marks trees and stones, fields and heaps, by number. Returns whoever goes there at once.
+static func point(g: Dictionary, nodes: Array, fields: Array, heaps: Array) -> Array:
+	if not g.has("marks"): g.marks = {}
+	for id: int in nodes:
+		var n := Crowd.node(g, id)
+		if n and may_mark(g, n): g.marks[id] = g.time
+	for r: Dictionary in g.rooms: if fields.has(r.id) and r.done and r.growth >= 1: r.wish = true
+	if g.has("goods"): for h: Dictionary in g.goods.heaps: if heaps.has(h.id): h.wish = true
+	var many := clampi(ceili((nodes.size() + fields.size() * 2 + heaps.size()) / 3.0), 1, 6)
+	var near: Array = g.disciples.filter(func(d: Dictionary) -> bool: return _idler(g, d))
+	var at := Vector2.ZERO
+	var first: Dictionary = Crowd.node(g, nodes[0]) if nodes else {}
+	if first: at = Vector2(first.x, first.y)
+	elif fields: at = Vector2(Brain.room(g, fields[0]).x, Brain.room(g, fields[0]).y)
+	elif heaps and Goods.find(g, heaps[0]): at = Vector2(Goods.find(g, heaps[0]).x, Goods.find(g, heaps[0]).y)
+	near.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.pos.distance_squared_to(at) < b.pos.distance_squared_to(at))
+	var out := []
+	for d: Dictionary in near:
+		if out.size() >= many: break
+		var t := errand(g, d)
+		if t.is_empty(): continue
+		d.why = "the master pointed at it"
+		Brain._start(g, d, t.kind, t.pos, t.left, t.extra)
+		out.append(d.id)
+	return out
+
+static func unmark(g: Dictionary, nodes: Array) -> void:
+	for id: int in nodes: marks(g).erase(id)
+
+## Whoever can be called away without leaving anything unfinished.
+static func _idler(g: Dictionary, d: Dictionary) -> bool:
+	return problem(g, d) == "" and not Myself.is_me(d) and not d.has("led") and not d.has("load") and d.food >= 30 and d.rest >= 25 and not Spirits.refuses(d, "gather") \
+		and d.task.get("kind", "wander") in ["wander", "linger", "visit", "gather", "port", "meditate"] and not d.task.has("for_job") and not d.task.has("for_mission")
+
+## The nearest thing the master pointed at that nobody has taken on, in the shape of Brain's chores.
+static func errand(g: Dictionary, d: Dictionary) -> Dictionary:
+	var best := {}
+	var far := pow(Wide.FAR, 2)
+	for id: int in marks(g).keys():
+		var n := Crowd.node(g, id)
+		if n.is_empty() or not may_mark(g, n):
+			g.marks.erase(id)
+			continue
+		var l: float = d.pos.distance_squared_to(Vector2(n.x, n.y))
+		if l < far and not Crowd.claimed(g, id, d.id):
+			far = l
+			best = {"kind": "gather", "pos": Vector2i(n.x, n.y), "left": Data.NODES[n.kind].work, "extra": {"res": Data.NODES[n.kind].res, "node": id}}
+	for r: Dictionary in g.rooms:
+		if not r.has("wish"): continue
+		if r.growth < 1: r.erase("wish")
+		elif d.pos.distance_squared_to(Vector2(r.x, r.y)) < far and Brain._occupied(g, r.id) - int(_in(d, r)) < Works.seats(r):
+			far = d.pos.distance_squared_to(Vector2(r.x, r.y))
+			best = {"kind": "farm", "pos": Brain._spot(g, r), "left": 40, "extra": {"room": r.id}}
+	if g.has("goods") and not d.has("load"): for h: Dictionary in g.goods.heaps:
+		if not h.has("wish") or d.pos.distance_squared_to(Vector2(h.x, h.y)) >= far: continue
+		if g.disciples.any(func(o: Dictionary) -> bool: return o.id != d.id and o.task.get("heap", -1) == h.id): continue
+		far = d.pos.distance_squared_to(Vector2(h.x, h.y))
+		best = {"kind": "port", "pos": Vector2i(h.x, h.y), "left": 5, "extra": {"heap": h.id}}
+	if best:
+		best.prio = 7.0
+		best.note = "the master pointed at it"
+	return best

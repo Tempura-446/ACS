@@ -315,6 +315,9 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if heap:
 		heap.prio *= maxf(1, maxi(p.gather, p.farm)) * (1.5 if hungry and Goods.find(g, heap.extra.heap).res.has("rice") else 1.0) * 0.6
 		found.append(heap)
+	if (p.gather or p.farm) and not Spirits.refuses(d, "gather"):
+		var asked := Hand.errand(g, d)
+		if asked: found.append(asked)
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5
