@@ -56,16 +56,19 @@ func _shops() -> void:
 		h.body.add_child(h.bar(func() -> float: return (g.mart.custom - MartLore.GRADES[at][1]) / float(next[1] - MartLore.GRADES[at][1]), Look.GOLD, 10))
 		h.body.add_child(h.lab("Custom %d of %d. Then there is room for %d shops." % [m.custom, next[1], next[2]], 16, Look.MUTED))
 	else: h.body.add_child(h.lab("Custom %d. No street in the province is longer." % m.custom, 16, Look.MUTED))
-	if m.last: h.body.add_child(h.lab("Yesterday %d people came. They left %d spirit stones in the shops, and %.1f of it came to us as rent." % [m.last.n, roundi(m.last.took), m.last.rent], 16))
 	h.body.add_child(h._card(h.lab("Why people come, and why not", 17, Look.TEXT, true), _why))
-	if m.fad: h.body.add_child(h.lab("Everybody is asking for this just now: %s." % MartLore.TRADES[m.fad.k].name, 16, Look.GOLD))
+	if m.fad: h.body.add_child(h.brief(seal(m.fad.k, 30), "Everybody is asking for this just now: %s." % MartLore.TRADES[m.fad.k].name))
 	if m.asks:
 		h.body.add_child(h.section("They would like a plot"))
-		for a: Dictionary in m.asks: h.body.add_child(h._card(_line(a, "%s. %s." % [MartLore.TRADES[a.k].does, Mart.owner_text(g, a)]), func() -> void: _ask(a)))
+		h.body.add_child(h.grid(m.asks.map(func(a: Dictionary) -> Control: return h.tile(Portrait.make(a.person, 64), Mart.title(a), _ask.bind(a), {"call": true})), 3))
 	h.body.add_child(h.section("Shops, %d of %d" % [m.shops.size(), Mart.plots(g)]))
-	if m.shops.is_empty(): h.body.add_child(h.lab("Nobody yet. The first ones will ask within a day.", 16, Look.MUTED))
-	for s: Dictionary in m.shops: h.body.add_child(h._card(_line(s, _state(s)), func() -> void: open(s.id)))
-	h.body.add_child(_open_own())
+	var street: Array = m.shops.map(func(s: Dictionary) -> Control: return h.tile(seal(s.k, 58, s.low == 0, s.tier >= 3), Mart.title(s), open.bind(s.id), {"rim": _tone(s), "under": _customers(s)}))
+	var no := Mart.own_problem(g)
+	for x: int in range(m.shops.size(), Mart.plots(g)):
+		street.append(h.tile(_empty(), "Free plot", func() -> void:
+			if no: h.toast(no + ".", "bad")
+			else: _own(), {"soft": true}))
+	h.body.add_child(h.grid(street, 3))
 	h.body.add_child(h.section("Rent"))
 	h.body.add_child(h.flow(range(3).map(func(i: int) -> Button: return h.chip(MartLore.RENT[i][0], m.rent == i, func() -> void:
 		m.rent = i
@@ -81,16 +84,31 @@ func _shops() -> void:
 	h.body.add_child(h._card(h.row([Portrait.make(w, 48), h.col([h.lab(w.name, 17, Look.TEXT, true), h.lab("Keeps the peace after work", 16, Look.MUTED)], 0)], 10) if w else h.lab("Nobody keeps the peace. Choose somebody strong.", 17, Look.GOLD), _watch))
 	if m.log:
 		h.body.add_child(h.section("Heard in the street"))
-		for x: Array in m.log.slice(0, 8): h.body.add_child(h.row([h.lab("Day %d" % (int(x[0] / Data.DAY) + 1), 16, Look.GOLD, true, false), h.lab(x[1], 16)], 10))
+		for one: Control in h.few("mart_log", m.log.slice(0, 8), func(x: Array) -> Control: return h.row([h.lab("Day %d" % (int(x[0] / Data.DAY) + 1), 16, Look.GOLD, true, false), h.lab(x[1], 16)], 10), 2): h.body.add_child(one)
+
+func _empty() -> Control:
+	var out := CenterContainer.new()
+	out.custom_minimum_size = Vector2(58, 58)
+	out.add_child(Icon.make("build", 32, Look.MUTED))
+	return out
+
+## Whether a shop can live: green, gold or red round its sign, and how many came.
+func _tone(s: Dictionary) -> Color:
+	var net: float = Mart.day_of(g, s).net
+	return Look.tone("bad") if s.low or net < -0.1 else (Look.tone("good") if net > 0.3 else Look.GOLD)
+
+func _customers(s: Dictionary) -> Control:
+	var out := h.row([Portrait.make(s.person, 26), h.lab("%d a day" % roundi(Mart.day_of(g, s).n), 15, _tone(s), true, false)], 4)
+	out.alignment = BoxContainer.ALIGNMENT_CENTER
+	return out
 
 func _why() -> void:
 	var v := h._modal("Why people come, and why not", "", true)
 	v.add_child(h.reasons(Mart.why(g)))
 	v.add_child(_pair("Together", "%d a day" % Mart.crowd(g)))
+	var last: Dictionary = g.mart.last
+	if last: v.add_child(h.lab("Yesterday %d people came. They left %d spirit stones in the shops, and %.1f of it came to us as rent." % [last.n, roundi(last.took), last.rent], 16))
 	v.add_child(h.btn("Close", h.close_modal, true))
-
-func _line(s: Dictionary, text: String) -> Control:
-	return h.row([seal(s.k, 52, s.low == 0, s.tier >= 3), h.col([h.row([h.lab(Mart.title(s), 18, Look.TEXT, true), h.lab(["Small shop", "Larger shop", "Large shop"][s.tier - 1], 16, Look.MUTED, true, false)]), h.lab(text, 16, Look.MUTED)], 2)], 12)
 
 func _state(s: Dictionary) -> String:
 	var d := Mart.day_of(g, s)
@@ -120,7 +138,7 @@ func _watch() -> void:
 	var v := h._modal("Who keeps the peace?", "They walk through the street after work. A strong arm helps, and so does a quick tongue.", true)
 	var all: Array = Person.folk(g).filter(func(d: Dictionary) -> bool: return g.disciples.has(d) and not Myself.is_me(d))
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.skills.combat + a.skills.talk * 0.5 > b.skills.combat + b.skills.talk * 0.5)
-	for d: Dictionary in all.slice(0, 8): v.add_child(h._card(_who(d, "Combat %d, talk %d" % [d.skills.combat, d.skills.talk]), func() -> void: _name_watch(d.id)))
+	v.add_child(h.grid(all.slice(0, 8).map(func(d: Dictionary) -> Control: return h.tile(Portrait.make(d, 58), Lives.short(d), func() -> void: _name_watch(d.id), {"call": d.id == g.mart.watch, "under": _score("Combat %d" % d.skills.combat)})), 4))
 	if g.mart.watch >= 0: v.add_child(h.btn("Nobody", func() -> void: _name_watch(-1)))
 	v.add_child(h.btn("Close", h.close_modal))
 
@@ -130,36 +148,40 @@ func _name_watch(id: int) -> void:
 	h.main.sfx.play("good")
 	h.main.save()
 
-func _who(d: Dictionary, text: String) -> Control: return h.row([Portrait.make(d, 48), h.col([h.lab(d.name, 17, Look.TEXT, true), h.lab(text, 16, Look.MUTED)], 0)], 10)
+func _score(text: String) -> Label:
+	var l := h.lab(text, 14, Look.GOLD, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
 
 # --- a shop of our own ---
-
-func _open_own() -> Button:
-	var no := Mart.own_problem(g)
-	var b := h.btn("Open a shop of our own", _own)
-	if no: b.text = Zh.of(no)
-	b.disabled = no != ""
-	return b
 
 func _own() -> void:
 	var v := h._modal("Open a shop of our own", "What is left over in the evening comes to us, and what is missing too.", true)
 	v.add_child(h.cost_row(Mart.OWN))
-	for k: String in MartLore.TRADES:
+	v.add_child(h.grid(MartLore.TRADES.keys().map(func(k: String) -> Control:
 		var there: bool = g.mart.shops.any(func(s: Dictionary) -> bool: return s.k == k)
-		v.add_child(h._card(h.row([seal(k, 44, not there), h.col([h.lab(MartLore.TRADES[k].name, 17, Look.TEXT, true), h.lab(MartLore.TRADES[k].does + ("" if not there else ".\nThere is one already"), 16, Look.MUTED)], 0)], 10), func() -> void: _hand(k, {})))
+		return h.tile(seal(k, 52, not there), MartLore.TRADES[k].name, _plan.bind(k), {"soft": there})), 4))
 	v.add_child(h.btn("Close", h.close_modal))
+
+## What one kind of shop is good for, before anybody is named for it.
+func _plan(k: String) -> void:
+	var there: bool = g.mart.shops.any(func(s: Dictionary) -> bool: return s.k == k)
+	var v := h._modal(MartLore.TRADES[k].name, MartLore.TRADES[k].does + ".", true)
+	if there: v.add_child(h.lab("There is one already", 16, Look.tone("bad")))
+	v.add_child(_sides(k))
+	v.add_child(h.btn("Who sees to it?", func() -> void: _hand(k, {}), true))
+	v.add_child(h.btn("Another kind", _own))
 
 ## Who sees to it: a new shop of kind `k`, or `s` that has lost its keeper.
 func _hand(k: String, s: Dictionary) -> void:
 	var v := h._modal("Who sees to it?", "They look in every evening. Whoever talks well sells more.", true)
-	for d: Dictionary in Mart.hands(g).slice(0, 8):
-		v.add_child(h._card(_who(d, "Talk %d" % d.skills.talk), func() -> void:
-			if s: Mart.hand_over(g, s, d)
-			else: Mart.start(g, k, d)
-			h.close_modal()
-			h.main.sfx.play("good")
-			h.main.save()
-			h._rebuild(_sig())))
+	v.add_child(h.grid(Mart.hands(g).slice(0, 8).map(func(d: Dictionary) -> Control: return h.tile(Portrait.make(d, 58), Lives.short(d), func() -> void:
+		if s: Mart.hand_over(g, s, d)
+		else: Mart.start(g, k, d)
+		h.close_modal()
+		h.main.sfx.play("good")
+		h.main.save()
+		h._rebuild(_sig()), {"under": _score("Talk %d" % d.skills.talk)})), 4))
 	v.add_child(h.btn("Close", h.close_modal))
 
 # --- one shop ---
@@ -173,7 +195,7 @@ func open(id: int) -> void:
 	v.add_child(h.lab(MartLore.TRADES[s.k].does + ".", 16))
 	if s.stock:
 		v.add_child(h.section("On the shelves"))
-		for o: Dictionary in s.stock: v.add_child(h._card(_ware(s, o), func() -> void: _buy(s, o)))
+		v.add_child(h.grid(s.stock.map(func(o: Dictionary) -> Control: return h.tile(_icon(o, 52), Mart.good_name(o), _buy.bind(s, o), {"under": _cost(Mart.price(g, s, o)), "rim": Look.TIER[o.item.tier] if o.k == "item" else Look.LINE})), 3))
 	for res: String in MartLore.TRADES[s.k].res:
 		v.add_child(h.section("%s, have %d" % [Data.RES_NAME[res], int(g.stock[res])]))
 		v.add_child(h.row([_deal(s, res, true, again), _deal(s, res, false, again)], 8))
@@ -217,9 +239,10 @@ func _icon(o: Dictionary, px: int) -> Control:
 		"pill": return ItemArt.pill(o.what, Data.PILLS[o.what].tier)
 	return Icon.make({"simple": "herbs", "core": "ore", "star": "ore", "egg": "meals"}.get(o.k, "spirit"), int(px * 0.6))
 
-func _ware(s: Dictionary, o: Dictionary) -> Control:
-	var tier: Color = Look.TIER[o.item.tier] if o.k == "item" else Look.TEXT
-	return h.row([_icon(o, 52), h.col([h.lab(Mart.good_name(o), 17, tier, true), h.lab(Items.cap(Items.tier_text(o.item)) if o.k == "item" else "", 16, Look.MUTED)] if o.k == "item" else [h.lab(Mart.good_name(o), 17, tier, true)], 0), h.lab("%d stones" % Mart.price(g, s, o), 17, Look.GOLD, true, false)], 10)
+func _cost(n: int) -> Control:
+	var out := h.row([Icon.make("spirit", 18), h.lab(str(n), 16, Look.GOLD, true, false)], 4)
+	out.alignment = BoxContainer.ALIGNMENT_CENTER
+	return out
 
 func _buy(s: Dictionary, o: Dictionary) -> void:
 	var v := h._modal(Mart.good_name(o), Mart.good_text(g, o) + ".", true)
@@ -248,7 +271,10 @@ func _dealings() -> void:
 		if not Mart.ask_round(g): h.toast("Nobody knew anything new.", "info")
 		h._rebuild(_sig())))
 	h.body.add_child(h.section("Prices today"))
-	for k: String in Market.GOODS: h.body.add_child(h.row([Icon.make(k, 24), h.lab("%s, %d for %.1f" % [Data.RES_NAME[k], Market.GOODS[k].lot, Market.price(g, k)], 16), h.halls._trend(k)], 8))
+	h.body.add_child(h.grid(Market.GOODS.keys().map(func(k: String) -> Control:
+		var under := h.row([h.lab("%d for %.1f" % [Market.GOODS[k].lot, Market.price(g, k)], 15, Look.GOLD, true, false), h.halls._trend(k)], 4)
+		under.alignment = BoxContainer.ALIGNMENT_CENTER
+		return h.tile(Icon.make(k, 34), Data.RES_NAME[k], func() -> void: h.stores.show("Market"), {"under": under})), 3))
 	h.body.add_child(h.lab("Rice, herbs, ore, hides, wood and stone change hands in the shops that deal in them. Open the shop to buy or sell.", 16, Look.MUTED))
 	h.body.add_child(h.btn("Standing orders and the books", func() -> void: h.stores.show("Market")))
 	h.body.add_child(h.section("Under the hammer 拍卖"))

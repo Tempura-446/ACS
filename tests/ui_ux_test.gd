@@ -935,3 +935,27 @@ func test_the_world_is_pictures() -> void:
 	hud._doors(into)
 	ok(into.get_child(-1).get_child_count() >= 5, "doors to the other pages of the world")
 	_cleanup_hud(pack)
+
+## The street is a row of signs: the shops, the plots still free, the faces of those who ask.
+func test_the_market_street_is_pictures() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	Mart.fresh(g)
+	var m: Dictionary = g.mart
+	m.shops = [Mart._make(g, "inn"), Mart._make(g, "tea")]
+	m.asks = [Mart._make(g, "grain")]
+	hud._open_sheet("mart", "Market street", func() -> String: return "", func() -> void: hud.mart._shops())
+	var all: Array[Button] = []
+	_all_buttons(hud.body, all)
+	var said := all.map(func(b: Button) -> String: return b.get_meta("says", ""))
+	eq(said.filter(func(t: String) -> bool: return t in ["Inn", "Tea house", "Rice shop"]).size(), 3, "two shops and one who asks")
+	eq(said.count("Free plot"), Mart.plots(g) - 2, "the plots still free")
+	hud.mart._own()
+	all.clear()
+	_all_buttons(hud.modal, all)
+	ok(all.filter(func(b: Button) -> bool: return b.has_meta("says")).size() == MartLore.TRADES.size(), "every kind of shop has a sign")
+	hud.mart._plan("smith")
+	ok(hud.modal != null, "what it is good for, before anybody is named")
+	hud.close_modal()
+	_cleanup_hud(pack)
