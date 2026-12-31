@@ -112,6 +112,8 @@ static func _awaited(g: Dictionary) -> bool:
 static func _close(g: Dictionary) -> void:
 	var on: Dictionary = g.court.on
 	var here := present(g)
+	# Whoever is still on the path is not left out of a talk: the doors stand open, and the others tell them the rest.
+	var all: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "court")
 	g.court.on = {}
 	for d: Dictionary in g.disciples: if d.task.get("kind", "") == "court": d.task = {}
 	if not grade(g) or g.enemies or here.is_empty():
@@ -120,10 +122,10 @@ static func _close(g: Dictionary) -> void:
 	var ok := true
 	match on.kind:
 		"talk":
-			for d: Dictionary in here:
+			for d: Dictionary in all:
 				d.heard = g.time + Data.DAY
 				d.insight = minf(100, d.insight + 1 + grade(g))
-			Sim.say(g, "You speak of the Dao until the incense has burnt down. %d people listen, and carry it with them for a day." % here.size(), "good")
+			Sim.say(g, "You speak of the Dao until the incense has burnt down. %d people listen, and carry it with them for a day." % all.size(), "good")
 		"praise": ok = _praise(g, on, here)
 		"settle": ok = _settle(g, on, here)
 		"rule":

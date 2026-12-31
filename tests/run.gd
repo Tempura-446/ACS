@@ -18961,3 +18961,14 @@ func test_court_begins_in_time() -> void:
 	ok(Court._awaited(g), "and for the greater part")
 	g.time += Court.LATE * Data.HOUR
 	ok(not Court._awaited(g), "though not for ever")
+	# A talk is for whoever set out to hear it, also for those the hall did not wait for.
+	g.time -= Court.LATE * Data.HOUR
+	for d: Dictionary in g.disciples:
+		d.pos = there
+		d.heard = 0
+		d.task = {"kind": "court", "path": [], "room": 9998, "left": 99, "pos": Vector2i(there)}
+	far.call(2)
+	g.disciples[8].task = {}
+	Court._close(g)
+	ok(g.disciples[0].heard > g.time and g.disciples[7].heard > g.time, "those on the path have the talk as well")
+	ok(g.disciples[8].heard <= g.time, "whoever was not coming does not")
