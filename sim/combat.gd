@@ -589,10 +589,17 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 	if e.get("astray", 0) > g.time and dist > 1.4:
 		_go(g, e)
 		return
-	if e.aim in ["stores", "rooms", "away", "flag"]:
+	if e.aim in ["stores", "rooms", "away", "flag", "town"]:
 		# Someone blocking the way has to be dealt with, except by a thief already running.
 		if dist > 1.4 or e.aim == "away" or foe.task.get("kind", "") != "fight":
-			if not e.has("goal"): e.goal = _mark(g, e)
+			if not e.has("goal"):
+				var next: Variant = Below.mark_for(g, e) if e.aim == "town" else _mark(g, e)
+				if next == null:
+					# They have had enough of the town, or there is nothing left of it.
+					e.aim = e.get("plain", "people")
+					e.path = []
+					return
+				e.goal = next
 			to = e.goal
 			dist = e.pos.distance_to(Vector2(to))
 			if dist <= 1.2:
@@ -689,6 +696,7 @@ static func _mark(g: Dictionary, e: Dictionary) -> Vector2i:
 static func _reached(g: Dictionary, e: Dictionary) -> void:
 	if e.cool > 0: return
 	match e.aim:
+		"town": Below.sacks(g, e)
 		"away":
 			g.enemies.erase(e)
 			g.band.fled = true
@@ -853,6 +861,8 @@ static func _spawn(g: Dictionary, what: String) -> void:
 	var outside := Bastion.landing(g, what in ["rival", "siege"])
 	if outside != Vector2i.ZERO: at = outside
 	if what == "siege" and Campaign.tents(g) and g.raid_sect == Campaign.now(g).foe: at = Campaign.now(g).field
+	var low := Below.landing(g, what) if not (what == "siege" and Campaign.tents(g)) else Vector2i.ZERO
+	if low != Vector2i.ZERO: at = low
 	if at == Vector2i.ZERO: at = World.center(g)
 	var human: bool = what != "beast"
 	var kind: String = "Thief" if what == "thief" else (Sects.ALL[g.raid_sect].fighter if human else (g.raid_beast if g.raid_beast else Rng.pick(g, Elements.BEASTS.keys())))
@@ -882,6 +892,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 		Relics.arm(g)
 		Battle.captain(g)
 		Might.arm(g)
+	if low != Vector2i.ZERO: Below.aims(g)
 	if what != "thief" and Relics.home(g, "wind"):
 		for e: Dictionary in g.enemies: e.hp *= 0.75
 		Sim.say(g, "The wind on the pass turned round and looked at them. They arrive bent double.", "good")

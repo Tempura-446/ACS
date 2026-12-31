@@ -284,7 +284,7 @@ static var _post := {}
 
 ## Where someone waits for them behind the line, or null when there is nothing to wait behind.
 static func waits(g: Dictionary, d: Dictionary, foe: Dictionary) -> Variant:
-	if not home(g) or g.walls.is_empty(): return null
+	if not home(g) or g.walls.is_empty() or Below.holding(g): return null
 	# Only an order of yours sends them out through a gate that still stands.
 	if g.battle.get("order", "free") in ["charge", "back"] and not (g.battle.get("order", "") == "charge" and g.battle.get("auto", false)) or Battle.station(g, d) in ["alone", "stores"]: return null
 	if not holds(g):
@@ -297,7 +297,7 @@ static func waits(g: Dictionary, d: Dictionary, foe: Dictionary) -> Variant:
 
 ## Where a formation of ours takes its stand: three steps inside what is being stormed, or has just given way. Null when there is no line.
 static func rally(g: Dictionary) -> Variant:
-	if not home(g) or g.walls.is_empty() or g.enemies.is_empty() or g.battle.order == "back" or g.battle.order == "charge" and not g.battle.auto: return null
+	if not home(g) or g.walls.is_empty() or g.enemies.is_empty() or Below.holding(g) or g.battle.order == "back" or g.battle.order == "charge" and not g.battle.auto: return null
 	if holds(g):
 		if g.enemies.any(func(e: Dictionary) -> bool: return inside(g, e.pos)): return null
 		_behind(g)
@@ -636,6 +636,7 @@ static func enclose(g: Dictionary) -> bool:
 	Sim.pay(g, ring_cost(g, new.size()))
 	open(g, line)
 	for n: Dictionary in g.nodes.duplicate(): if Vector2i(n.x, n.y) in new: Sim._clear_node(g, n)
+	Below.give_way(g, new)
 	for p: Vector2i in new: g.walls[p] = true
 	for p: Vector2i in line: g.keep.ring[p] = true
 	g.edit_n += 1

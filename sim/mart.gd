@@ -94,6 +94,7 @@ static func why(g: Dictionary) -> Array:
 	if calm: out.append(["It is quiet and safe" if calm > 0 else "Purses disappear here", calm])
 	var towns := Hearth.custom(g)
 	if towns: out.append(["The towns round us do well" if towns > 0 else "The towns round us are poor", towns])
+	if Below.customers(g): out.append(["The town below the gate", Below.customers(g)])
 	if g.wars: out.append(["War on the roads", -4])
 	if g.enemies or g.raid_warned: out.append(["There is fighting at the gate", -12])
 	return out
@@ -292,6 +293,7 @@ static func _full(g: Dictionary) -> Dictionary:
 		for y in area.size.y: for x in area.size.x: out[area.position + Vector2i(x, y)] = true
 	for x: Dictionary in g.nodes + g.decor + g.wonders + Giants.of(g): out[Vector2i(x.x, x.y)] = true
 	for p: Vector2i in g.walls: out[p] = true
+	for p: Vector2i in Below.ground(g): out[p] = true
 	if Roads.of(g).get("gate", {}):
 		var gate := Roads.gate_rect(g)
 		for y in gate.size.y: for x in gate.size.x: out[gate.position + Vector2i(x, y)] = true

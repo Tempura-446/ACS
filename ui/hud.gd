@@ -62,6 +62,7 @@ var clans := ClanPage.new()
 var mart := MartPage.new()
 var trade := TradePage.new()
 var hearth := HearthPage.new()
+var below := BelowPage.new()
 var wares := WaresPage.new()
 var bank := BankPage.new()
 var dao := DaoPage.new()
@@ -266,7 +267,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -843,6 +844,7 @@ func _default_opener(kind: String) -> Callable:
 		"mart": return mart.show
 		"trade": return trade.show
 		"hearth": return hearth.show
+		"below": return below.show
 		"wares": return wares.show
 		"bank": return bank.show
 		"cast": return cast.show
@@ -2172,6 +2174,10 @@ func paint_note() -> void:
 		_note.text = "Drag from corner to corner, around what stands or on open ground." if not n else (no + "." if no else "%d by %d steps: %s" % [s.x, s.y, Sim.cost_text(Precinct.cost(g, main.court_rect))])
 		return
 	elif main.tool == "gate": hint = "Tap where the gate should stand, three steps wide."
+	elif main.tool == "town":
+		var no := Below.field_problem(g, Below.field_at(main.aim)) if n else ""
+		_note.text = (no + "." if no else "Tap where the town should stand, outside the walls. The houses will stand along its lanes.")
+		return
 	elif main.tool == "street":
 		_note.text = "Tap where the market street should run. The shops stand on both sides of it."
 		return
@@ -2504,8 +2510,10 @@ func _show_event() -> void:
 		var o: Array = e.options[i]
 		var card := _card(col([lab(o[0], 19, Look.TEXT if o[2] else Look.MUTED, true), lab(o[1], 16, Look.MUTED)] + ([] if o[2] else [lab(o[3] if o.size() > 3 else "You do not have enough", 16, Look.tone("bad"))]), 0), func() -> void:
 			if not o[2]: return
+			var cart: bool = g.event.get("m", "") == "cart"
 			Events.choose(g, i)
-			close_modal())
+			close_modal()
+			if cart and g.below.state == 1: below.show())
 		if not o[2]: card.modulate.a = 0.6
 		v.add_child(card)
 	# What need not be answered this minute can go back on the desk, or to whoever keeps it.

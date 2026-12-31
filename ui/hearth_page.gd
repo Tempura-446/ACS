@@ -61,6 +61,9 @@ func open(id: int) -> void:
 	if o.is_empty(): return
 	var v := h._modal("The %s family" % o.fam, "", true)
 	v.add_child(h.row([Portrait.make(o.who, 72), h.col([h.lab(o.who.name, 18, Look.TEXT, true), h.lab(Hearth.work_text(g, o), 16), h.lab("%d years old" % Lives.age(g, o.who), 16, Look.MUTED), h.lab(Hearth.lives_text(o) + ".", 16, Look.GOLD), h.lab(Hearth.regard_text(o.regard) + ".", 16, _tone(o))], 1)], 12))
+	if Below.lives(o) and Below.stands(g):
+		var x := Below.house_of(g, o)
+		if x: v.add_child(h.flow([h.lab("Burnt down" if x.ash else BelowLore.HOUSES[x.tier], 16, Look.CINNABAR if x.ash else Look.GOLD, true, false), h.lab(Below.glad_text(o.glad) + ".", 16, Look.TEXT, true, false)]))
 	if o.wish: v.add_child(h.lab("Looks for this in our street: %s" % MartLore.TRADES[o.wish.k].name, 16, Look.GOLD if Mart.has(g, [o.wish.k]) else Look.CINNABAR))
 	if o.kin:
 		v.add_child(h.section("The house"))
@@ -69,6 +72,9 @@ func open(id: int) -> void:
 	if why:
 		v.add_child(h.section("How it goes with them"))
 		for x: Array in why: v.add_child(h.lab(x[0], 16, Look.MALACHITE if x[1] > 0 else Look.CINNABAR))
+	if Below.lives(o) and Below.stands(g):
+		v.add_child(h.section("What they think of the town"))
+		for x: Array in Below.feels(g, o): v.add_child(h.lab(x[0], 16, Look.MALACHITE if x[1] > 0 else Look.CINNABAR))
 	if o.mem:
 		v.add_child(h.section("What they remember"))
 		for m: Array in o.mem: v.add_child(h.row([h.lab("Day %d" % (int(m[0] / Data.DAY) + 1), 16, Look.GOLD, true, false), h.lab(m[1], 16, Look.TEXT if m[2] >= 0 else Look.CINNABAR)], 10))

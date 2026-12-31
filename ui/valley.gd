@@ -357,6 +357,7 @@ func _regrow() -> void:
 	for o: Dictionary in g.decor + g.wonders: _busy[Vector2i(o.x, o.y)] = true
 	_under = {}
 	for n: Dictionary in g.nodes: if n.kind == "tree": for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]: _under[Vector2i(n.x, n.y) + d] = true
+	for p: Vector2i in Below.ground(g): _busy[p] = true
 	for t: Dictionary in Giants.of(g): for y in range(t.y - 1, t.y + 2): for x in range(t.x - 1, t.x + 2): _busy[Vector2i(x, y)] = true
 	for p: Vector2i in _bridges: _busy[p] = true
 	for r: Dictionary in g.rooms:
@@ -469,6 +470,12 @@ func refresh(dt: float, moving: bool) -> void:
 		var f := _fig(id, actors, func(ci: Figure) -> void: StallArt.draw(ci, MartLore.TRADES.keys().find(s.k)))
 		f.position = Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) + Vector2(0, 4)
 		f.show_as("shop")
+	for x: Dictionary in (g.below.houses if full and Below.here(g) else []):
+		var id := "town%d" % x.id
+		seen[id] = true
+		var f := _fig(id, actors, func(ci: Figure) -> void: BelowDraw.draw(ci, ci.key))
+		f.position = Art.iso(Vector2(x.x + 1, x.y + 1))
+		f.show_as(BelowDraw.kind(x, g.time))
 	roam.things(seen)
 	roam.hands(seen, dt, moving)
 	if full:
@@ -691,6 +698,7 @@ func refresh(dt: float, moving: bool) -> void:
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
 		else: f.show_as("back_" + pose if f.away and pose != "fight" else pose)
+	_townsfolk(seen, dt, moving)
 	if Commons.home(g): _feast(seen)
 	_pennants(seen)
 	if not War.on(g):
@@ -1199,6 +1207,24 @@ func _asleep(d: Dictionary, f: Figure, seen: Dictionary) -> void:
 	mat.position = foot
 	mat.show_as([0])
 
+## Those who live below the gate, on their way from one door to another.
+func _townsfolk(seen: Dictionary, dt: float, moving: bool) -> void:
+	for u: Dictionary in Below.strollers(g):
+		var id := "k%d" % u.id
+		seen[id] = true
+		var fresh := not figs.has(id)
+		var f := _fig(id, actors, func(ci: Figure) -> void:
+			Art.sprite(ci, "shadow")
+			Studio.figure(ci, Studio.me.picture(Studio.outsider(ci.key[1]), ci.key[0]), Vector2(-48, -72)))
+		var turn: int = f.get_meta("turn", -1)
+		_place(f, u.pos, dt, fresh or turn != u.turn, moving and u.moving, false)
+		var pose := "walk%d" % (int(f.bob) % 2) if u.moving else "stand"
+		f.show_as(["back_" + pose if f.away else pose, u.person])
+		f.set_meta("home", u.home)
+		if turn == u.turn: continue
+		f.set_meta("turn", u.turn)
+		if moving and turn >= 0 and (u.turn + u.id) % 3 == 0: speak(-u.id, Below.says(g, u.turn * 31 + u.id), 5.0)
+
 func _place(f: Figure, pos: Vector2, dt: float, snap: bool, walking: bool, lying: bool) -> void:
 	var to := Art.iso(pos + Vector2(0.5, 0.5))
 	var step := to - f.position
@@ -1472,6 +1498,8 @@ func _draw_glow() -> void:
 		glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(x.x + 0.5, x.y + 0.5)) - Vector2(38, 70), Vector2(76, 84)), false, Color(Look.EL[x.el].lightened(0.2), 0.8))
 	var k := night()
 	if k > 0.05:
+		for x: Dictionary in (g.below.houses if Below.here(g) else []):
+			if Below.built(g, x): glow.draw_texture_rect(_glow_tex, Rect2(Art.iso(Vector2(x.x + 0.8, x.y + 2)) - Vector2(66, 56), Vector2(132, 88)), false, Color(1.0, 0.78, 0.42, k * (0.62 + 0.1 * x.tier)))
 		for r: Dictionary in g.rooms:
 			if not r.done or r.type in ["field", "garden"]: continue
 			var size := Vector2(World.room_rect(r).size)
@@ -1764,6 +1792,14 @@ func _draw_over() -> void:
 		for u: Dictionary in Mart.folk(g):
 			var o := Hearth.home(g, u.home) if u.has("home") else {}
 			if o and o.seen and figs.has("k%d" % u.id): _label(figs["k%d" % u.id].position + Vector2(0, 18), o.who.name, 14, Look.MALACHITE.lightened(0.3) if o.regard >= 25 else (Look.CINNABAR.lightened(0.3) if o.regard < -10 else Color("c9b89a")))
+	if Below.here(g) and g.below.fields:
+		_label(Art.iso(Vector2((g.below.fields[0] as Rect2i).get_center()) + Vector2(0.5, -8.5)), g.below.name, 18, Look.GOLD)
+		if get_viewport().get_canvas_transform().get_scale().x > 1.1:
+			for x: Dictionary in g.below.houses:
+				if x.ash or g.time < x.until: continue
+				var o := Below.family(g, x) if x.k == "home" else {}
+				if x.k != "home": _label(Art.iso(Vector2(x.x + 1, x.y + 2.2)) + Vector2(0, 16), BelowLore.NEEDS[x.k].name, 14, Look.GOLD)
+				elif o and o.seen: _label(Art.iso(Vector2(x.x + 1, x.y + 2.2)) + Vector2(0, 16), "The %s family" % o.fam, 14, Look.MUTED)
 	for s: Dictionary in Mart.shops_seen(g): if sight > 0.5: _label(Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) + Vector2(0, 20), Mart.title(s), 15, Look.EL[MartLore.TRADES[s.k].el].lightened(0.35))
 	roam.over()
 	if Commons.home(g) and Commons.lanterns(g) > 0: LifeArt.sky(over, Art.iso(Vector2(Commons.square(g).get("rect", Rect2i(World.center(g), Vector2i.ONE)).get_center())), Time.get_ticks_msec() / 1000.0, Commons.lanterns(g))
