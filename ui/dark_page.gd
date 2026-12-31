@@ -99,14 +99,13 @@ func _way() -> void:
 		h.body.add_child(h.section("We walk the demonic way"))
 		h.body.add_child(h.lab("Those who follow it sink more slowly together, and stop at %d. The upright sects will come for us again and again. The crooked ones think better of us." % int(Demonic.CAP), 16, Look.MUTED))
 		if _heard: h.body.add_child(h.lab("“%s”" % _heard, 18, Look.GOLD))
-		for d: Dictionary in g.disciples:
-			if Demonic.on(d) or d.stage < 1: continue
+		for one: Control in h.few("dark", g.disciples.filter(func(d: Dictionary) -> bool: return not Demonic.on(d) and d.stage >= 1), func(d: Dictionary) -> Control:
 			var no := Demonic.teach_problem(g, d)
 			var c := h._card(h.row([Portrait.make(d, 48), h.col([h.lab("Show %s the book" % Lives.short(d), 17, Look.TEXT, true), h.lab(no if no else "%d%% to open it. Refusing costs 4 loyalty" % Demonic.teach_odds(d), 16, Look.MUTED)], 0)], 10), func() -> void:
 				var said := Demonic.show_way(g, d)
 				if said: _heard = said)
 			if no: c.modulate.a = 0.55
-			h.body.add_child(c)
+			return c): h.body.add_child(one)
 		var stop := Demonic.recant_problem(g)
 		var b := h.btn(stop if stop else "Turn back, for %s" % Sim.cost_text(Demonic.RECANT), func() -> void: h._confirm("Turn back?", "Upright sects +18, virtue +12. The Drowned Bell will take it badly, and everyone who walks the demonic way will have to be judged.", "Turn back", func() -> void: Demonic.recant(g), "Go on"))
 		b.disabled = stop != ""

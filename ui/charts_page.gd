@@ -45,7 +45,7 @@ func _body() -> void:
 		b.disabled = c.offers.size() >= 3 or not Charts._left(g, "scraps")
 		h.body.add_child(b)
 	h.body.add_child(h.section("Charts we hold"))
-	for x: Dictionary in c.known: _known(x)
+	for one: Control in h.few("charts", c.known, _known, 4, Callable(), "%d more in the drawer"): h.body.add_child(one)
 	h.body.add_child(h.section("Where more are found"))
 	var left: Array = c.pool.filter(func(k: String) -> bool: return Charts.of(g, k).is_empty())
 	var by := []
@@ -90,7 +90,7 @@ func _ware() -> void:
 	h.body.add_child(b)
 	h.body.add_child(h.lab("They move on in %d days." % maxi(1, ceili((w.until - g.time) / float(Data.DAY))), 16, Look.MUTED))
 
-func _known(c: Dictionary) -> void:
+func _known(c: Dictionary) -> Control:
 	var lines := _head(c)
 	var no := Charts.lay_problem(g, c)
 	if g.charts.now == c.kind and g.aegis.laid: lines.append(h.lab("It lies under our great hall.", 17, Look.GOLD, true))
@@ -102,7 +102,7 @@ func _known(c: Dictionary) -> void:
 		b.disabled = no != ""
 		lines.append(b)
 		if no: lines.append(h.lab(no + ".", 16, Look.MUTED))
-	h.body.add_child(h.col(lines, 2))
+	return h.col(lines, 2)
 
 func _lay(c: Dictionary) -> void:
 	var go := func() -> void:

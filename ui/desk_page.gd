@@ -90,7 +90,9 @@ func _today() -> void:
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.sign_text(g) + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
-	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), h.btn("Wait for news", _wait)]))
+	var wait := h.btn("Wait for news", _wait)
+	# Before the first raid nobody needs a plan for one.
+	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), wait]) if g.raid_warned or g.raids > 0 or g.goal >= 3 else wait)
 	if g.index.pins: h.body.add_child(h.index.shortcuts())
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
@@ -101,24 +103,7 @@ func _today() -> void:
 	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
 		if Steward.settle_simple(g): h.main.sfx.play("good")
 		h.main.save(), true))
-	for a: Dictionary in list:
-		if a.to == -7: continue
-		if a.acts.is_empty():
-			# Nothing to decide from here: the line itself leads there.
-			var of := Person.find(g, a.to) if a.to >= 0 else {}
-			var line := h.lab(a.text, 18, Look.TEXT, true)
-			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			h.body.add_child(h._card(h.row([Portrait.make(of, 44), line], 10) if of else line, func() -> void: h.follow(a.text, a.to)))
-			continue
-		var buttons := []
-		for x: Array in a.acts:
-			buttons.append(h.btn(x[0], func() -> void:
-				if Steward.settle(g, a, x[1]): h.main.sfx.play("good")
-				h.main.save(), buttons.is_empty()))
-		buttons.append(h.btn("Look", func() -> void: h.follow(a.text, a.to)))
-		var words := h.lab(a.text, 18, Look.TEXT, true)
-		var who := Person.find(g, a.to) if a.to >= 0 else {}
-		h.body.add_child(h.col([h.row([Portrait.make(who, 48), words], 10) if who else words, h.flow(buttons)], 6))
+	for one: Control in h.few("desk", list.filter(func(a: Dictionary) -> bool: return a.to != -7), _wants, 6, Callable(), "%d more are waiting"): h.body.add_child(one)
 	_deeds()
 	_quest()
 	_story()
@@ -140,6 +125,24 @@ func _today() -> void:
 	if Steward.unread(g):
 		h.body.add_child(h.section("Worth reading"))
 		_reading()
+
+## One thing that waits, with what can be said to it from here.
+func _wants(a: Dictionary) -> Control:
+	if a.acts.is_empty():
+		# Nothing to decide from here: the line itself leads there.
+		var of := Person.find(g, a.to) if a.to >= 0 else {}
+		var line := h.lab(a.text, 18, Look.TEXT, true)
+		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		return h._card(h.row([Portrait.make(of, 44), line], 10) if of else line, func() -> void: h.follow(a.text, a.to))
+	var buttons := []
+	for x: Array in a.acts:
+		buttons.append(h.btn(x[0], func() -> void:
+			if Steward.settle(g, a, x[1]): h.main.sfx.play("good")
+			h.main.save(), buttons.is_empty()))
+	buttons.append(h.btn("Look", func() -> void: h.follow(a.text, a.to)))
+	var words := h.lab(a.text, 18, Look.TEXT, true)
+	var who := Person.find(g, a.to) if a.to >= 0 else {}
+	return h.col([h.row([Portrait.make(who, 48), words], 10) if who else words, h.flow(buttons)], 6)
 
 ## A stroke of fortune: one of three.
 func _luck() -> void:
@@ -172,7 +175,7 @@ func _coming(el: String) -> void:
 	var well: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Elements.standing(d, el) > 0.01)
 	var ill: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and Elements.standing(d, el) < -0.01)
 	for x: Array in [[well, "Well matched: %s", "good"], [ill, "Badly matched: %s", "bad"]]:
-		if x[0]: h.body.add_child(h.lab(x[1] % ", ".join(x[0].map(func(d: Dictionary) -> String: return Lives.short(d))), 16, Look.tone(x[2])))
+		if x[0]: h.body.add_child(h.lab(x[1] % ", ".join(x[0].slice(0, 6).map(func(d: Dictionary) -> String: return Lives.short(d)) + (["%d more" % (x[0].size() - 6)] if x[0].size() > 6 else [])), 16, Look.tone(x[2])))
 	var aid: Array = g.vault.filter(func(it: Dictionary) -> bool: return it.slot in ["weapon"] + Arms.BODY and Items.element(it) == Elements.answer(el))
 	aid.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	for it: Dictionary in aid.slice(0, 2): h.body.add_child(h.btn("%s in the stores would help" % it.name, func() -> void: h.stores._item(it)))

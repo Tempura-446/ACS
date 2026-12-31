@@ -132,10 +132,9 @@ func _jar(j: Dictionary) -> void:
 func _teach(j: Dictionary) -> void:
 	var t := Souls.find(g, j.id)
 	var v := h._modal("Who listens to %s?" % t.name, "Every day they learn a little of what this soul was best at, and gain 2 insight.", true)
-	for d: Dictionary in g.disciples:
-		if d.id != j.teach: v.add_child(h._card(h.row([Portrait.make(d, 48), h.lab(d.name, 18, Look.TEXT, true)], 10), func() -> void:
-			j.teach = d.id
-			h.close_modal()))
+	for one: Control in h.few("teach", g.disciples.filter(func(d: Dictionary) -> bool: return d.id != j.teach), func(d: Dictionary) -> Control: return h._card(h.row([Portrait.make(d, 48), h.lab(d.name, 18, Look.TEXT, true)], 10), func() -> void:
+		j.teach = d.id
+		h.close_modal()), 12, _teach.bind(j)): v.add_child(one)
 	v.add_child(h.btn("Nobody", func() -> void:
 		j.teach = -1
 		h.close_modal()))

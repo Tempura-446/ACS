@@ -88,11 +88,13 @@ func gear(d: Dictionary) -> void:
 	var body := h.body
 	body.add_child(h.section("Wears"))
 	h.arms.hand(d)
+	var bare := []
 	for slot: String in Data.SLOTS:
 		if d.gear.has(slot):
 			var it: Dictionary = d.gear[slot]
 			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it), d))
-		else: body.add_child(h.lab("%s: none" % Data.SLOTS[slot], 16, Look.MUTED))
+		else: bare.append(Data.SLOTS[slot].to_lower())
+	if bare: body.add_child(h.lab("Nothing yet for: %s." % ", ".join(bare), 16, Look.MUTED))
 	h.arms.sets(d)
 	if d.bag:
 		body.add_child(h.section("Keeps"))
@@ -113,9 +115,10 @@ func gear(d: Dictionary) -> void:
 	var want: Array = g.shelf.filter(func(id: int) -> bool: return Arts.wants(g, d, id))
 	if want:
 		body.add_child(h.section("On our shelves for them"))
-		for id: int in want: body.add_child(art_card(g.arts[id], "Teach it", func() -> void:
+		want.sort_custom(func(a: int, b: int) -> bool: return Items.rank_for(d, g.arts[a]) > Items.rank_for(d, g.arts[b]))
+		for one: Control in h.few("want", want, func(id: int) -> Control: return art_card(g.arts[id], "Teach it", func() -> void:
 			Arts.learn(g, d, id)
-			h.main.sfx.play("good"), d))
+			h.main.sfx.play("good"), d), 4, Callable(), "%d more on the shelf"): body.add_child(one)
 	if d.muse: body.add_child(h.lab("They are writing a new %s, %d%% done." % ["heart method" if d.muse.type == "heart" else "form", d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
 	for a: Dictionary in Arts.secrets(g, d):
 		body.add_child(h._card(h.col([h.lab("An art they have not shown anyone", 18, Look.TIER[a.tier], true), h.lab("Ask them to share it, %d%% likely" % Arts.share_odds(d), 16, Look.MUTED)], 0), func() -> void:

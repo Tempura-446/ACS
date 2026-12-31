@@ -27,15 +27,15 @@ func _found() -> void:
 	_leans(draft)
 	h.body.add_child(h.section("Who goes: a head, and one to four others"))
 	draft.who = draft.who.filter(func(id: int) -> bool: return Person.find(g, id) and Peak.may_go(Person.find(g, id)))
-	var chips := []
-	for d: Dictionary in g.disciples:
-		if not Peak.may_go(d): continue
+	# Whoever could lead stands in front.
+	var free: Array = g.disciples.filter(Peak.may_go)
+	free.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.rank > b.rank if a.rank != b.rank else Person.might(a) > Person.might(b))
+	h.body.add_child(h.flow(h.few("peak", free, func(d: Dictionary) -> Control:
 		var at: int = draft.who.find(d.id)
-		chips.append(h.chip(Lives.short(d) + (", head" if at == 0 else ""), at >= 0, func() -> void:
+		return h.chip(Lives.short(d) + (", head" if at == 0 else ""), at >= 0, func() -> void:
 			if at >= 0: draft.who.erase(d.id)
 			elif draft.who.is_empty() and d.rank < 2: h.toast("The first one leads, and must be a core disciple or elder", "bad")
-			elif draft.who.size() < 5: draft.who.append(d.id)))
-	h.body.add_child(h.flow(chips))
+			elif draft.who.size() < 5: draft.who.append(d.id)), 12)))
 	h.hint("free", "People at a post or on a mission are not free to go.")
 	var no := Peak.problem(g)
 	if not no and draft.who.size() < 2: no = "Choose at least two people"

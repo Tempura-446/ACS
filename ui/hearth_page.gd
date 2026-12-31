@@ -21,6 +21,7 @@ func _sig() -> String:
 func _body() -> void:
 	if not Hearth.open(g):
 		h.body.add_child(h.lab("Nobody has come up our road yet. Open a market street, and people from the villages will come to buy.", 17, Look.MUTED))
+		h.body.add_child(h.btn("Market street", func() -> void: h.mart.show(), true))
 		return
 	h.body.add_child(h.tabs(["Families", "Towns"], _tab, func(k: String) -> void:
 		_tab = k
