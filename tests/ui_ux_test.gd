@@ -817,3 +817,34 @@ func test_the_hand() -> void:
 	ok(not palm.able(), "whoever draws a road picks nobody up")
 	main.tool = ""
 	main.queue_free()
+
+## On the desk one chooses between pictures, and is asked before it counts.
+func test_the_desk_is_pictures() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	g.goal = 3
+	main._open(g)
+	main.hud.enter_game()
+	main.hud.close_modal()
+	g.event = {}
+	var hud: Hud = main.hud
+	for s in 5:
+		g.time = s * Data.SEASON_DAYS * Data.DAY + 10
+		hud.desk.show("Today")
+		ok(ResourceLoader.exists("res://art/pictures/trees/%s.png" % ["cherry", "pine", "wisteria", "maple", "pine-snow"][s]), "a tree for every season")
+	for k: String in Deeds.LIST.keys() + Deeds.BOONS.keys() + Quest.KINDS.keys():
+		ok(DeskPage.PIC.has(k) and Tile.picture(DeskPage.PIC.get(k, "")) != null, "a picture for %s" % k)
+	g.quest.now = {}
+	g.quest.offers = [{"kind": "trips", "n": 3, "gift": "stones"}, {"kind": "brew", "n": 6, "gift": "herbs"}, {"kind": "rise", "n": 4, "gift": "wisdom"}]
+	var asked := [0]
+	hud.desk._offer("trips", "See the world", "Bring 3 parties home", "Swear it", func() -> void: asked[0] += 1)
+	ok(hud.modal != null and asked[0] == 0, "nothing is sworn by a touch")
+	hud.close_modal()
+	g.deeds.luck = [["grow", "stones", "past"]]
+	hud.desk.show("Today")
+	eq(g.deeds.luck.size(), 1, "nor any fortune taken")
+	var line: Control = hud.brief(Icon.make("log", 24), "A long line about something that happened a while ago and matters little now.", "good", "It was settled.")
+	hud.body.add_child(line)
+	ok(line.get_combined_minimum_size().y <= 56, "news takes one line (%d)" % line.get_combined_minimum_size().y)
+	main.queue_free()

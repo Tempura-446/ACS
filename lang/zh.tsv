@@ -15140,7 +15140,6 @@ A stroke of fortune 机缘	机缘
 Take one of them. The other two were never there.	三选其一，其余两样就此错过。
 Within reach 近功	近功
 Small things that are nearly done. Each brings a gift, and every fourth a stroke of fortune.	眼看就要做成的小事。每完成一件得一份奖励，每四件得一次机缘。
-%d done so far. %d more until the next stroke of fortune.	已完成%d件，再完成%d件可得机缘。
 What may stop the day	哪些事可以打断时日
 What is switched off waits as a letter for up to two days. Attacks, storms, visitors with a sword and whatever you began yourself always come at once.	关闭的事项会变成信件，最多搁置两日。来敌、天劫、上门比剑以及由你发起的事，始终立即呈上。
 Stops the day	立即呈上
@@ -18317,7 +18316,6 @@ What people say about us	外人眼中的本门
 Preparation	备战
 Places	站位
 Nothing yet for: %s.	尚缺：%s。
-%d more are waiting	另有%d件待决
 %d more	另有%d人
 Nothing in the stores for that.	库中没有合用的。
 A favour	帮个忙
@@ -18354,3 +18352,5 @@ They have no time now	此刻抽不开身
 They have shut the door	正在闭关
 They have to fight	正要迎敌
 We gave our word to leave the trees alone	有约在先，不伐树木
+%d more until the next stroke of fortune.	再完成%d件，可得机缘。
+Swear it	立下宏愿

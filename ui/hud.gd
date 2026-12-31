@@ -1237,6 +1237,20 @@ static func short_name(s: String) -> String:
 	var cut := s.rfind(" ")
 	return s.left(cut) if cut > 0 and s.unicode_at(cut + 1) >= 0x3000 else s
 
+## One line beside a small picture. Pressed, it says the rest.
+func brief(pic: Control, text: String, tone := "info", more := "") -> Control:
+	var said := lab(text, 16, Look.tone(tone) if tone != "info" else Look.TEXT)
+	said.max_lines_visible = 1
+	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var rest := lab(more, 15, Look.MUTED)
+	rest.visible = false
+	var words := col([said, rest], 0)
+	words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return _card(row([pic, words], 8), func() -> void:
+		said.max_lines_visible = -1 if said.max_lines_visible == 1 else 1
+		rest.visible = more != "" and said.max_lines_visible < 0)
+
 ## A picture with a name under it. how: under (a Control), rim (Color), count (int), sign (what they do), call (true: wants something), soft.
 func tile(pic: Control, name: String, cb: Callable, how := {}) -> Control:
 	var p := PanelContainer.new()
