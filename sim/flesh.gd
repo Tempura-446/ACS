@@ -27,10 +27,13 @@ static func fresh(d: Dictionary) -> void:
 	if not d.has("flesh"): d.flesh = {"on": false, "xp": 0.0, "full": 0, "ranks": {"skin": 0, "sinew": 0, "bone": 0, "blood": 0, "organs": 0, "marrow": 0}}
 
 static func ranks(d: Dictionary) -> int:
-	return d.flesh.ranks.values().reduce(func(a: int, b: int) -> int: return a + b, 0) if d.has("flesh") else 0
+	var n := 0
+	if d.has("flesh"): for k: Variant in d.flesh.ranks: n += int(d.flesh.ranks[k])
+	return n
 
 static func place(d: Dictionary) -> int:
 	var n := ranks(d)
+	if n < REALMS[1][0]: return 0
 	var at := 0
 	for i in REALMS.size(): if n >= REALMS[i][0]: at = i
 	return at

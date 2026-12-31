@@ -472,7 +472,10 @@ static func daily(g: Dictionary) -> void:
 	fresh(g)
 	_mend_all(g)
 	var yard := Halls.has_room(g, "yard")
-	for d: Dictionary in Person.everyone(g):
+	Sim.each(g, Person.everyone(g), func(some: Array) -> void: _drill(g, some, yard))
+
+static func _drill(g: Dictionary, some: Array, yard: bool) -> void:
+	for d: Dictionary in some:
 		if not d.has("arms"): d.arms = {}
 		practise(d, 0.35 if yard else 0.2)
 		for slot: String in ["weapon"] + BODY:

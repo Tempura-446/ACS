@@ -89,7 +89,7 @@ static func opening(g: Dictionary, c: Dictionary, p: Vector2i) -> bool:
 ## What is still missing of the wall, and what of it could stand at all.
 static func gaps(g: Dictionary, c: Dictionary) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
-	for p: Vector2i in ring(rect(c)): if not opening(g, c, p) and Sim._paintable(g, "wall", p): out.append(p)
+	for p: Vector2i in ring(rect(c)): if not g.walls.has(p) and not opening(g, c, p) and Sim._paintable(g, "wall", p): out.append(p)
 	return out
 
 static var _shut := {}  ## court to [the court, changes made to the land, walls, floors, closed]
@@ -223,8 +223,7 @@ static func plot(g: Dictionary) -> Array:
 	var out := []
 	for c: Dictionary in g.courts:
 		if not c.get("clear", true): continue
-		var s := inner(c)
-		for n: Dictionary in g.nodes: if n.kind in WILD and s.has_point(Vector2i(n.x, n.y)): out.append(n)
+		for n: Dictionary in Crowd.within(g, inner(c)): if n.kind in WILD: out.append(n)
 	_plots = [g.nodes, key, out]
 	return out
 

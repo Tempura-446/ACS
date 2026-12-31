@@ -51,6 +51,7 @@ static func unpack(data: PackedByteArray) -> Dictionary:
 const KEYS := ["v", "rng", "time", "terrain", "vein", "disciples", "rooms", "stock", "goal", "trib", "event", "floors", "walls", "decor", "log_n"]
 
 static func store(g: Dictionary, path := at()) -> bool:
+	Sim.through(g)
 	var tmp := path + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null: return false

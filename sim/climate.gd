@@ -99,7 +99,9 @@ static func at(g: Dictionary, d: Dictionary) -> float:
 	var r: Dictionary = {}
 	var p := Vector2i(d.pos.round())
 	for o: Dictionary in g.rooms:
-		if o.done and World.room_rect(o).has_point(p):
+		if p.x < o.x or p.y < o.y or not o.done: continue
+		var kind: Dictionary = Data.ROOMS[o.type]
+		if p.x < o.x + kind.w and p.y < o.y + kind.h:
 			r = o
 			break
 	if r: return air(g, r)
@@ -160,7 +162,7 @@ static func hourly(g: Dictionary) -> void:
 	if War.on(g): return
 	for r: Dictionary in g.rooms: r.air = reading(g, r).at
 	var out := outside(g)
-	for d: Dictionary in g.disciples.duplicate(): if g.disciples.has(d): _feel(g, d, out)
+	Sim.each(g, g.disciples, func(some: Array) -> void: for d: Dictionary in some: if Person.find(g, d.id): _feel(g, d, out))
 
 static func _feel(g: Dictionary, d: Dictionary, out: float) -> void:
 	var here := at(g, d)

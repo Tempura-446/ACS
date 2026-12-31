@@ -14,9 +14,14 @@ static func other_side(d: Dictionary) -> String: return d.traits[mini(1, d.trait
 static func create(g: Dictionary, at: Vector2) -> Dictionary:
 	var name := ""
 	# Given names are what the player sees, so they are kept apart while there are enough to go round.
+	var names := {}
+	var given := {}
+	for o: Dictionary in everyone(g):
+		names[o.name] = true
+		given[o.name.get_slice(" ", 1)] = true
 	for _i in 60:
 		name = "%s %s" % [Rng.pick(g, Data.NAME_A), Rng.pick(g, Data.NAME_B)]
-		if not everyone(g).any(func(o: Dictionary) -> bool: return o.name == name or (_i < 40 and o.name.get_slice(" ", 1) == name.get_slice(" ", 1))) and not g.fallen.has(name):
+		if not names.has(name) and not (_i < 40 and given.has(name.get_slice(" ", 1))) and not g.fallen.has(name):
 			break
 	var traits := []
 	while traits.size() < 2:
@@ -102,8 +107,10 @@ static func everyone(g: Dictionary) -> Array:
 ## Someone at home or on the road, or {}.
 static func any(g: Dictionary, id: int) -> Dictionary:
 	if id < 0: return {}
-	for d: Dictionary in everyone(g):
-		if d.id == id: return d
+	var d := find(g, id)
+	if d: return d
+	for o: Dictionary in everyone(g):
+		if o.id == id: return o
 	return {}
 
 ## What gear, arts and path add, kept up to date by Arts.tally.
@@ -113,6 +120,13 @@ static func sum(d: Dictionary, key: String) -> float:
 ## One number for how much of a match someone is in a fight.
 static func might(d: Dictionary) -> float:
 	return attack(d) + max_hp(d) / 12.0
+
+## The strongest first. Everybody is weighed once, not once for each time two of them are compared.
+static func strongest(list: Array) -> Array:
+	var force := {}
+	for d: Dictionary in list: force[d.id] = might(d)
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return force[a.id] > force[b.id])
+	return list
 
 static func realm(d: Dictionary) -> int:
 	return Data.STAGES[d.stage].realm
@@ -185,7 +199,9 @@ static func friends(d: Dictionary) -> int:
 	return n
 
 static func rivals(d: Dictionary) -> int:
-	return d.bonds.values().filter(func(v: float) -> bool: return v <= -30).size()
+	var n := 0
+	for id: int in d.bonds: if d.bonds[id] <= -30: n += 1
+	return n
 
 ## What the mood is drifting towards, itemised.
 static func mood_reasons(d: Dictionary) -> Array:

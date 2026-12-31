@@ -302,8 +302,10 @@ static func head(g: Dictionary, l: Dictionary) -> Dictionary:
 
 ## Lines with people in them, the largest first.
 static func alive(g: Dictionary) -> Array:
-	var out: Array = g.lineage.lines.values().filter(func(l: Dictionary) -> bool: return not members(g, l.id).is_empty())
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return members(g, a.id).size() > members(g, b.id).size())
+	var n := {}
+	for d: Dictionary in Person.everyone(g): n[int(d.line)] = n.get(int(d.line), 0) + 1
+	var out: Array = g.lineage.lines.values().filter(func(l: Dictionary) -> bool: return n.has(int(l.id)))
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return n[int(a.id)] > n[int(b.id)])
 	return out
 
 static func peaks(g: Dictionary) -> Array: return alive(g).filter(func(l: Dictionary) -> bool: return not l.peak.is_empty())
@@ -325,14 +327,15 @@ static func _proud(g: Dictionary) -> Array: return alive(g).filter(func(l: Dicti
 
 static func _rub(g: Dictionary) -> void:
 	var all := _proud(g)
+	var heads := all.map(func(l: Dictionary) -> Dictionary: return head(g, l))
 	for i in all.size(): for j in range(i + 1, all.size()):
 		var a: Dictionary = all[i]
 		var b: Dictionary = all[j]
 		var v := 0.7
 		if MANNERS[a.manner].against == b.manner or MANNERS[b.manner].against == a.manner: v += 2.0
 		if a.peak and b.peak: v += 1.2
-		var x := head(g, a)
-		var y := head(g, b)
+		var x: Dictionary = heads[i]
+		var y: Dictionary = heads[j]
 		if x and y: v -= clampf(x.bonds.get(y.id, 0.0) / 25.0, -2.0, 2.0)
 		push(g, a.id, b.id, v)
 
@@ -504,7 +507,7 @@ static func fitting(g: Dictionary, d: Dictionary) -> Dictionary:
 ## Three of a line at most stand for it.
 static func champions(g: Dictionary, l: Dictionary) -> Array:
 	var out: Array = members(g, l.id).filter(func(d: Dictionary) -> bool: return g.disciples.has(d) and not d.downed)
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(out)
 	return out.slice(0, 3)
 
 static func view(g: Dictionary) -> Dictionary:

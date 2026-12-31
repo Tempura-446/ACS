@@ -285,9 +285,11 @@ static func hourly(g: Dictionary) -> void:
 		_matter(g))
 
 ## Those of ours who can stand up and hold a sword, the strongest first.
+static func fit(d: Dictionary) -> bool: return not d.downed and d.hp > Person.max_hp(d) * 0.5 and not Golden.hidden(d)
+
 static func able(g: Dictionary) -> Array:
-	var out: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not d.downed and d.hp > Person.max_hp(d) * 0.5 and not Golden.hidden(d))
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	var out: Array = g.disciples.filter(fit)
+	Person.strongest(out)
 	return out
 
 ## What somebody could come to us with today, or "".
@@ -296,11 +298,11 @@ static func wants(g: Dictionary, p: Dictionary) -> String:
 	var d := eye(g, p)
 	if p.eye >= 0 and d.is_empty(): return "grave"
 	if p.state == "home" and p.sect == g.raid_sect and g.raid_kind != "beast" and (p.owe or p.feel >= FRIEND) and g.next_raid - g.time < 3.5 * Data.DAY and not g.foretold: return "warn"
-	if p.blood and able(g): return "avenge"
+	if p.blood and g.disciples.any(fit): return "avenge"
 	if p.state == "road": return "refuge" if p.feel > FOE else ""
 	if p.seat: return ""
 	if d and p.feel >= 70 and not p.sworn: return "swear"
-	if d and d in able(g) and (p.feel <= FOE or p.lost > 0 and p.temper in ["proud", "wild", "honest"]): return "challenge"
+	if d and fit(d) and Person.find(g, d.id) and (p.feel <= FOE or p.lost > 0 and p.temper in ["proud", "wild", "honest"]): return "challenge"
 	if d and p.feel >= 12: return "letter"
 	return ""
 

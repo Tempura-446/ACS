@@ -65,7 +65,7 @@ func _body() -> void:
 	if friends: h.body.add_child(h.lab("With us: two fighters each from the %s." % " and the ".join(friends.map(func(o: String) -> String: return Sects.ALL[o].name)), 16, Look.tone("good")))
 	h.body.add_child(h.section("Who goes, %d of %d" % [who.size(), War.PARTY]))
 	var all: Array = g.disciples.duplicate()
-	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(all)
 	for d: Dictionary in all: _one(d, el)
 	h.body.add_child(h.section("Formation"))
 	h.body.add_child(h.flow([h.chip("They choose", g.battle.choose == "", func() -> void: g.battle.choose = "")] + g.battle.known.keys().map(func(k: String) -> Button: return h.chip("%s %s" % [Battle.FORMS[k].name.get_slice(" ", 0), Battle.FORMS[k].han], g.battle.choose == k, func() -> void: g.battle.choose = k))))

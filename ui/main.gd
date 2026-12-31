@@ -268,10 +268,11 @@ func _process(dt: float) -> void:
 	if running:
 		_debt = minf(_debt + dt * steps(), 12)
 		# Steps that take long are spread over the coming pictures instead of holding one up.
-		var from := Time.get_ticks_usec()
-		while _debt >= 1 and (Time.get_ticks_usec() - from < 9000):
+		# As long as we are not behind, a step takes no more than a third of a picture's time.
+		var until := Time.get_ticks_usec() + (5000 if _debt < 2 else 9000)
+		while _debt >= 1 and Time.get_ticks_usec() < until:
+			if not Sim.part(g, until): break
 			_debt -= 1
-			Sim.step(g)
 			if waiting and int(g.time) % 10 == 0 and _news():
 				waiting = false
 				speed = 1

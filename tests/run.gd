@@ -18972,3 +18972,36 @@ func test_court_begins_in_time() -> void:
 	Court._close(g)
 	ok(g.disciples[0].heard > g.time and g.disciples[7].heard > g.time, "those on the path have the talk as well")
 	ok(g.disciples[8].heard <= g.time, "whoever was not coming does not")
+
+## A step in many small parts is the same step.
+func test_step_in_parts() -> void:
+	for many: bool in [false, true]:
+		var ends := []
+		for sliced: bool in [false, true]:
+			var g := game(11)
+			if many: for i in 40: g.disciples.append(Person.create(g, Vector2(World.center(g)) + Vector2(i % 8, i / 8)))
+			g.time = Data.DAY - 90
+			for i in 220:
+				if sliced:
+					var n := 0
+					while not Sim.part(g, 0): n += 1
+					if many and i == 5: ok(n > 40, "put down after every one of them (%d)" % n)
+				else: Sim.step(g)
+				if g.event: Events.choose(g, 0)
+			ends.append([g.time, g.seed, hash(var_to_str(g))])
+		eq(ends[1], ends[0], "%s: the same world in the end" % ("a crowd" if many else "a few"))
+	var g := game(3)
+	var now: int = g.time
+	ok(not Sim.part(g, 0), "begun")
+	Sim.through(g)
+	eq(g.time, now + 1, "brought to its end")
+	ok(Sim._turn.is_empty(), "with nothing left over")
+	Sim.part(g, 0)
+	var other := game(4)
+	Sim.step(other)
+	ok(Sim._turn.is_empty(), "another game does not take up the step of this one")
+	# What the master begins between two parts stays in their hand.
+	Sim.part(g, 0)
+	g.event = {"id": "talk", "mine": true}
+	while not Sim.part(g, 0): pass
+	eq(g.event.get("id", ""), "talk", "and is not laid in the tray")

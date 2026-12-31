@@ -69,7 +69,7 @@ static func problem(g: Dictionary, t: Dictionary) -> String:
 ## The strongest who are in no team yet, until it is full.
 static func fill(g: Dictionary, t: Dictionary) -> void:
 	var left := Battle.line(g).filter(func(d: Dictionary) -> bool: return of(g, d.id).is_empty() and Battle.station(g, d) in ["", "gate"])
-	left.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Person.might(a) > Person.might(b))
+	Person.strongest(left)
 	for d: Dictionary in left: if not put(g, t, d.id): return
 
 ## The teams they would make by themselves, written down so that the master can change them.

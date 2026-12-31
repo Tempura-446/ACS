@@ -20,6 +20,9 @@ static var _kept := []  ## the last two lands looked at: the one that stands and
 
 static func home(g: Dictionary) -> bool: return not War.on(g) and not Roam.here(g)
 
+static var _land := []  ## [the ground, what a step on it costs before anything is built, its springs]
+static var _way := []  ## [what the last field was made from, its qi, where that came from]
+
 static func _key(g: Dictionary) -> Array: return [g.seed, g.edit_n, g.rooms.size(), g.walls.size(), g.floors.size(), int(g.time) / (8 * Data.HOUR)]
 
 ## {box, qi: how much arrives at each step of the box, from: the step it came from, springs}
@@ -39,17 +42,23 @@ static func field(g: Dictionary) -> Dictionary:
 	f.from.resize(n)
 	f.from.fill(-1)
 	# What each step costs; 0 lets nothing through.
-	var toll := PackedInt32Array()
-	toll.resize(n)
-	for y in box.size.y: for x in w:
-		var p := box.position + Vector2i(x, y)
-		var i := p.y * int(g.w) + p.x
-		if g.terrain[i] != World.GRASS: continue
-		var t := OPEN
-		if g.vein[i] > 0.4: t = VEIN
-		if t > BANK and (g.terrain[i - 1] == World.WATER or g.terrain[i + 1] == World.WATER or g.terrain[i - g.w] == World.WATER or g.terrain[i + g.w] == World.WATER): t = BANK
-		toll[y * w + x] = t
-		if g.vein[i] > 0.5 and (g.terrain[i - 1] == World.ROCK or g.terrain[i + 1] == World.ROCK or g.terrain[i - g.w] == World.ROCK): f.springs.append(p)
+	var land := [box, g.w, hash(g.terrain), hash(g.vein)]
+	if _land.is_empty() or _land[0] != land:
+		var bare := PackedInt32Array()
+		var from: Array[Vector2i] = []
+		bare.resize(n)
+		for y in box.size.y: for x in w:
+			var p := box.position + Vector2i(x, y)
+			var i := p.y * int(g.w) + p.x
+			if g.terrain[i] != World.GRASS: continue
+			var t := OPEN
+			if g.vein[i] > 0.4: t = VEIN
+			if t > BANK and (g.terrain[i - 1] == World.WATER or g.terrain[i + 1] == World.WATER or g.terrain[i - g.w] == World.WATER or g.terrain[i + g.w] == World.WATER): t = BANK
+			bare[y * w + x] = t
+			if g.vein[i] > 0.5 and (g.terrain[i - 1] == World.ROCK or g.terrain[i + 1] == World.ROCK or g.terrain[i - g.w] == World.ROCK): from.append(p)
+		_land = [land, bare, from]
+	var toll: PackedInt32Array = _land[1].duplicate()
+	f.springs.append_array(_land[2])
 	for p: Vector2i in g.floors: if box.has_point(p) and toll[_at(box, p)]: toll[_at(box, p)] = mini(toll[_at(box, p)], WAY)
 	for p: Vector2i in g.walls: if box.has_point(p): toll[_at(box, p)] = 0
 	for r: Dictionary in g.rooms:
@@ -67,6 +76,11 @@ static func field(g: Dictionary) -> Dictionary:
 				best = g.vein[y * g.w + x]
 				at = Vector2i(x, y)
 		f.springs.append(at)
+	var way := [box, g.w, f.springs, toll, hash(g.get("high", PackedByteArray()))]
+	if _way and _way[0] == way:  # nothing stands in the way of the qi that did not before
+		f.qi = _way[1]
+		f.from = _way[2]
+		return f
 	# Outward from the springs, the fullest step first: one heap of steps for every amount.
 	var heaps: Array[PackedInt32Array] = []
 	heaps.resize(FULL + 1)
@@ -95,6 +109,7 @@ static func field(g: Dictionary) -> Dictionary:
 				f.qi[j] = left
 				f.from[j] = i
 				heaps[left].append(j)
+	_way = [way, f.qi, f.from]
 	return f
 
 static func _at(box: Rect2i, p: Vector2i) -> int: return (p.y - box.position.y) * box.size.x + p.x - box.position.x

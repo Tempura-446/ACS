@@ -157,7 +157,7 @@ static func work(g: Dictionary, r: Dictionary, speed: float) -> void:
 	g.fx.append({"pos": Vector2(World.room_rect(r).get_center()), "text": Elements.HAN[LIST[r.spec.key].el] if LIST[r.spec.key].el else "五行", "kind": "up"})
 	g.fame += 2 + 2 * r.spec.tier
 	Essence.settle(g)
-	for d: Dictionary in Person.everyone(g): Arts.tally(g, d)
+	Arts.tally_all(g, Person.everyone(g))
 
 ## When a room is taken down: its anchor, what waited for the work, and one of the things built into it.
 static func undo(g: Dictionary, r: Dictionary) -> void:

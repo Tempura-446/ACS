@@ -261,121 +261,139 @@ static func _dues(g: Dictionary, n: int) -> void:
 	if at >= dailies().size(): g.due = -1
 
 ## Advances 0.1 seconds of game time. Time stands still for story choices and tribulations.
-static func step(g: Dictionary) -> void:
+static func step(g: Dictionary) -> void: part(g, -1)
+
+## The step that has been begun and is not through yet: whose it is, who has had their turn, and what is still to be done.
+static var _turn := {}
+
+## The same as `step`, but puts the work down once the clock (in usec) has passed `until`, and takes it up again where it was the next
+## time. In a sect of two hundred a step would otherwise hold up the picture. True once the step is through.
+static func part(g: Dictionary, until: int) -> bool:
+	var fresh: bool = _turn.is_empty() or not is_same(_turn.g, g)
+	if fresh:
+		_turn = {"g": g, "asked": not g.event.is_empty(), "had": true, "folk": [], "here": 0, "at": 0, "units": [], "u": 0, "crowd": false}
+	else:
+		# Between two parts the master may have acted: sent somebody away, or begun something themselves.
+		_turn.here = -1
+		if g.event and not _turn.had: _turn.asked = true
 	if g.enemies or Crowd.many(g): Person.fighting()
-	var asked: bool = not g.event.is_empty()
-	_step(g)
+	if fresh and not _begin(g): return _end(g)
+	var t := _turn
+	while t.at < t.folk.size():
+		var d: Dictionary = t.folk[t.at]
+		t.at += 1
+		if g.disciples.size() == t.here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
+		if until >= 0 and Time.get_ticks_usec() >= until: return _put_down(g)
+	while t.u < t.units.size():
+		var unit: Callable = t.units[t.u]
+		t.u += 1
+		unit.call(g)
+		if until >= 0 and t.u < t.units.size() and Time.get_ticks_usec() >= until: return _put_down(g)
+	return _end(g)
+
+## Something to be done for everybody in a list, by handfuls. In a crowd each handful is a piece of work of its own that can wait for the
+## next picture; it all still happens before anything else does. Whoever calls this must not need it done yet when the call returns.
+static func each(g: Dictionary, list: Array, what: Callable) -> void:
+	var all := list.duplicate()  # somebody may leave before it is their turn
+	if not _turn or not _turn.crowd or not is_same(_turn.g, g):
+		what.call(all)
+		return
+	for i in range(0, all.size(), 16):
+		_turn.units.insert(_turn.u + i / 16, func(_g: Dictionary) -> void: what.call(all.slice(i, i + 16)))
+
+## Brings a step that has been begun to its end, before the game is put away.
+static func through(g: Dictionary) -> void: if _turn and is_same(_turn.g, g): part(g, -1)
+
+static func _put_down(g: Dictionary) -> bool:
+	_turn.had = not g.event.is_empty()
+	Person.rested()
+	return false
+
+static func _end(g: Dictionary) -> bool:
+	var asked: bool = _turn.asked
+	_turn = {}
 	if g.event and Karma.small(g): Karma.settle(g)
 	# A question that came up by itself is laid in the tray, if it can wait. What the master began is never taken from their hand.
 	if g.event and not asked and Tray.takes(g): Tray.lay(g)
 	Person.rested()
+	return true
 
-static func _step(g: Dictionary) -> void:
+## False when time stands still, or when it goes by somewhere else.
+static func _begin(g: Dictionary) -> bool:
 	if g.lost:
 		Story.lost(g)
-		return
+		return false
 	# While the master walks the world, whoever holds the seal answers what anybody could answer.
 	if g.event and (Myself.shut(g) or Roam.on(g) and not Roam.here(g)) and Roam.ordinary(g): Roam.decide(g)
-	if g.event or g.trib or g.bout: return
+	if g.event or g.trib or g.bout: return false
 	if War.on(g):
 		War.step(g)
-		return
+		return false
 	g.time += 1
-	var here: int = g.disciples.size()
-	for d: Dictionary in g.disciples.duplicate():
-		if g.disciples.size() == here or g.disciples.has(d): Brain.step(g, d)  # somebody may have left since the step began
-	Relay.step(g)
-	Vigil.step(g)
+	_turn.here = g.disciples.size()
+	_turn.folk = g.disciples.duplicate()
+	_turn.units = _always().duplicate()
+	return true
+
+static var _all: Array[Callable] = []
+static var _hour: Array[Callable] = []
+
+## What is done in every step once everybody has had their turn, and what comes on top of it on the hour.
+static func _always() -> Array[Callable]:
+	if _all.is_empty(): _all = [Relay.step, Vigil.step, _growth, Combat.step, Bastion.step, Guests.step, Mart.step, _scouts, _rest]
+	return _all
+
+static func _hours() -> Array[Callable]:
+	if _hour.is_empty(): _hour = [
+		_few_climate, First.step, Crisis.hourly, Hearth.hourly, Below.hourly, Court.hourly, _few_mingle, _few_hourly, Region.hourly, War.hourly,
+		Campaign.hourly, Realm.hourly, Relics.hourly, Dawn.hourly, Zodiac.hourly, Four.hourly, Heaven.hourly, Lecture.hourly, Essence.hourly, Tenets.hourly,
+		Concord.hourly, Lore.hourly, Flags.hourly, Aegis.hourly, Demonic.hourly, Husk.hourly, Golden.hourly, Fabao.hourly, _few_spells, Faith.hourly,
+		Quest.hourly, Story.hourly, Year.hourly, Outer.hourly, Afoot.hourly, Myself.hourly, Layout.hourly, Precinct.hourly, Draft.hourly, Bastion.hourly,
+		Goods.hourly, Bazaar.hourly, Mart.hourly, Contest.hourly, Commons.hourly, Sightseers.hourly, Stature.hourly, Stars.hourly, Upper.hourly,
+		Karma.hourly, Tray.hourly, Index.hourly, Deeds.hourly, Deeds._guest, Cast.hourly, Might.hourly, Peers.hourly, Board.meet, _day, _few_steward,
+		Goals.step]
+	return _hour
+
+## Looks at the clock and lays out the rest of the step. A crowd's hourly business is spread over the hour.
+static func _rest(g: Dictionary) -> void:
+	var out: Array = _turn.units
+	_turn.crowd = Crowd.many(g)
+	if _turn.crowd:
+		for d: Dictionary in g.disciples: if (int(g.time) + int(d.id)) % Data.HOUR == 0: out.append(_hourly.bind(d))
+		for i in 4: out.append(_dues.bind(1))
+		match int(g.time) % Data.HOUR:
+			4: out.append(Climate.hourly)
+			8: out.append(Person.mingle)
+			12: out.append(Spells.hourly)
+			16: out.append(Steward.hourly)
+	elif g.get("due", -1) >= 0: out.append(_dues.bind(999))
+	if int(g.time) % Data.HOUR == 0: out.append_array(_hours())
+	out.append(Events.step)
+
+static func _few_climate(g: Dictionary) -> void: if not _turn.crowd: Climate.hourly(g)
+static func _few_mingle(g: Dictionary) -> void: if not _turn.crowd: Person.mingle(g)
+static func _few_spells(g: Dictionary) -> void: if not _turn.crowd: Spells.hourly(g)
+static func _few_steward(g: Dictionary) -> void: if not _turn.crowd: Steward.hourly(g)
+static func _few_hourly(g: Dictionary) -> void: if not _turn.crowd: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
+
+static func _day(g: Dictionary) -> void:
+	if int(g.time) % Data.DAY: return
+	_dues(g, 999)  # whatever a very long night left over
+	g.due = 0
+	if not _turn.crowd: _dues(g, 999)
+
+static func _growth(g: Dictionary) -> void:
 	for r: Dictionary in g.rooms:
 		if r.done and r.growth >= 0 and r.growth < 1:
 			var pace := Hardship.mod(g, r.type, 1.0) * Climate.growth(Climate.air(g, r)) * (1.4 if weather(g) == "rain" else 1.0)
 			if not r.has("power") or int(g.time) % 100 == 0: r.power = FengShui.power(g, r)
 			r.growth = minf(1, r.growth + pace * Karma.mod(g, "grow") * r.power / (2.2 * Data.DAY) * g.treasures.get("rain", 1.0))
-	Combat.step(g)
-	Bastion.step(g)
-	Guests.step(g)
-	Mart.step(g)
+
+static func _scouts(g: Dictionary) -> void:
 	if not g.raid_warned and not g.enemies and g.next_raid - g.time < Data.DAY:
 		g.raid_warned = true
 		Combat.scout(g)
 		say(g, "Scouts report %s a day away: about %d." % ["the " + Sects.ALL[g.raid_sect].name + (" in siege order" if g.raid_kind == "siege" else "") if g.raid_kind != "beast" else {"Ash wolf": "ash wolves", "Stone boar": "stone boars", "Mist lynx": "mist lynxes"}.get(g.raid_beast, "beasts"), Combat.size(g)] + (" " + Elements.text(Elements.raid(g)) if Elements.raid(g) else "") + (" " + Combat.sign_text(g) if g.plan else ""), "bad")
-	# A crowd's hourly business is spread over the hour.
-	var many := Crowd.many(g)
-	if many:
-		for d: Dictionary in g.disciples.duplicate(): if (int(g.time) + int(d.id)) % Data.HOUR == 0: _hourly(g, d)
-		_dues(g, 4)
-		match int(g.time) % Data.HOUR:
-			4: Climate.hourly(g)
-			8: Person.mingle(g)
-			12: Spells.hourly(g)
-			16: Steward.hourly(g)
-	elif g.get("due", -1) >= 0: _dues(g, 999)
-	if int(g.time) % Data.HOUR == 0:
-		if not many: Climate.hourly(g)
-		First.step(g)
-		Crisis.hourly(g)
-		Hearth.hourly(g)
-		Below.hourly(g)
-		Court.hourly(g)
-		if not many: Person.mingle(g)
-		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
-		Region.hourly(g)
-		War.hourly(g)
-		Campaign.hourly(g)
-		Realm.hourly(g)
-		Relics.hourly(g)
-		Dawn.hourly(g)
-		Zodiac.hourly(g)
-		Four.hourly(g)
-		Heaven.hourly(g)
-		Lecture.hourly(g)
-		Essence.hourly(g)
-		Tenets.hourly(g)
-		Concord.hourly(g)
-		Lore.hourly(g)
-		Flags.hourly(g)
-		Aegis.hourly(g)
-		Demonic.hourly(g)
-		Husk.hourly(g)
-		Golden.hourly(g)
-		Fabao.hourly(g)
-		if not many: Spells.hourly(g)
-		Faith.hourly(g)
-		Quest.hourly(g)
-		Story.hourly(g)
-		Year.hourly(g)
-		Outer.hourly(g)
-		Afoot.hourly(g)
-		Myself.hourly(g)
-		Layout.hourly(g)
-		Precinct.hourly(g)
-		Draft.hourly(g)
-		Bastion.hourly(g)
-		Goods.hourly(g)
-		Bazaar.hourly(g)
-		Mart.hourly(g)
-		Contest.hourly(g)
-		Commons.hourly(g)
-		Sightseers.hourly(g)
-		Stature.hourly(g)
-		Stars.hourly(g)
-		Upper.hourly(g)
-		Karma.hourly(g)
-		Tray.hourly(g)
-		Index.hourly(g)
-		Deeds.hourly(g)
-		Deeds._guest(g)
-		Cast.hourly(g)
-		Might.hourly(g)
-		Peers.hourly(g)
-		Board.meet(g)
-		if int(g.time) % Data.DAY == 0:
-			_dues(g, 999)  # whatever a very long night left over
-			g.due = 0
-			if not many: _dues(g, 999)
-		if not many: Steward.hourly(g)
-		Goals.step(g)
-	Events.step(g)
 
 static func _hourly(g: Dictionary, d: Dictionary) -> void:
 	d.moodlets = d.moodlets.filter(func(m: Dictionary) -> bool: return m.until > g.time)

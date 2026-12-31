@@ -59,28 +59,50 @@ static func root(g: Dictionary) -> Vector2i:
 
 static var _grid: AStarGrid2D
 static var _for := []
+static var _bare := []  ## the land the grid was made for
+static var _laid := {}  ## tiles on which something stands or lies
 
 ## The ground as somebody sees it who lays a path: round buildings, along what is paved already, and not through walls.
 static func _ground(g: Dictionary) -> AStarGrid2D:
 	var key := [g.get("edit_n", 0), g.rooms.size(), g.floors.size(), g.walls.size(), g.has("drawn"), hash(g.terrain), g.rooms.reduce(func(n: int, r: Dictionary) -> int: return n * 31 + r.x * 7 + r.y, 0)]
 	if key == _for: return _grid
 	_for = key
-	_grid = AStarGrid2D.new()
-	_grid.region = Rect2i(0, 0, g.w, g.h)
-	_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
-	_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
-	_grid.update()
-	for i: int in g.terrain.size(): if g.terrain[i] != World.GRASS: _grid.set_point_solid(Vector2i(i % g.w, i / g.w))
-	for r: Dictionary in g.rooms: _grid.fill_solid_region(World.room_rect(r))
-	for p: Vector2i in g.walls: _grid.set_point_solid(p)
-	for p: Vector2i in Below.ground(g): _grid.set_point_solid(p)
-	for p: Vector2i in g.floors: if _grid.is_in_boundsv(p): _grid.set_point_weight_scale(p, 0.35)
-	for o: Dictionary in g.decor: _grid.set_point_solid(Vector2i(o.x, o.y))
-	for o: Dictionary in g.get("wonders", []): _grid.set_point_solid(Vector2i(o.x, o.y))
+	var land := [g.w, g.h, hash(g.terrain)]
+	if _grid == null or _bare != land:
+		_bare = land
+		_grid = AStarGrid2D.new()
+		_grid.region = Rect2i(0, 0, g.w, g.h)
+		_grid.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+		_grid.default_compute_heuristic = AStarGrid2D.HEURISTIC_MANHATTAN
+		_grid.update()
+		for i: int in g.terrain.size(): if g.terrain[i] != World.GRASS: _grid.set_point_solid(Vector2i(i % g.w, i / g.w))
+	else:  # the land is the same: only what was laid on it is taken off again
+		for p: Vector2i in _laid:
+			_grid.set_point_solid(p, World.at(g, p.x, p.y) != World.GRASS)
+			_grid.set_point_weight_scale(p, 1.0)
+	_laid = {}
+	for r: Dictionary in g.rooms: _fill(World.room_rect(r))
+	for p: Vector2i in g.walls: _block(p)
+	for p: Vector2i in Below.ground(g): _block(p)
+	for p: Vector2i in g.floors: _ease(p, 0.35)
+	for o: Dictionary in g.decor: _block(Vector2i(o.x, o.y))
+	for o: Dictionary in g.get("wonders", []): _block(Vector2i(o.x, o.y))
 	# Nobody paves the roots of a great tree: the way leads round it.
-	for o: Dictionary in Giants.of(g): _grid.fill_solid_region(Giants.roots(o).intersection(_grid.region))
-	for p: Vector2i in Slope.edges(g): _grid.set_point_weight_scale(p, Slope.CLIMB)
+	for o: Dictionary in Giants.of(g): _fill(Giants.roots(o))
+	for p: Vector2i in Slope.edges(g): _ease(p, Slope.CLIMB)
 	return _grid
+
+static func _block(p: Vector2i) -> void:
+	if not _grid.is_in_boundsv(p): return
+	_laid[p] = true
+	_grid.set_point_solid(p)
+
+static func _ease(p: Vector2i, by: float) -> void:
+	if not _grid.is_in_boundsv(p): return
+	_laid[p] = true
+	_grid.set_point_weight_scale(p, by)
+
+static func _fill(s: Rect2i) -> void: for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): _block(Vector2i(x, y))
 
 static func _line(g: Dictionary, a: Vector2i, b: Vector2i) -> Array:
 	var grid := _ground(g)
