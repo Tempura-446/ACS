@@ -19347,3 +19347,32 @@ func test_baton_in_chinese() -> void:
 		"The bell calls once a day, or nobody comes any more", "The bell calls. 12 drop what they are doing and come.", "The bell called, and everyone was there", "the bell calls", Brain.DOING.muster]:
 		ok(latin.search(Zh.of(x)) == null, "%s has its Chinese: %s" % [x, Zh.of(x)])
 	Zh.turn(false)
+
+## A scene of the story and a sudden revelation keep a word of their own under "scene": they must not be taken for one in the valley.
+func test_scene_and_story_side_by_side() -> void:
+	var g := staffed(73, 8)
+	g.tray = Tray.fresh()
+	Tray.begin(g)
+	var two := Person.folk(g).slice(0, 2)
+	g.event = {"id": "quarrel", "who": two[0].id, "other": two[1].id}
+	Tray.lay(g, true)
+	eq(g.scenes.size(), 1, "the quarrel is in the yard")
+	g.tray.list.push_front({"e": {"id": "story", "beat": "scene", "scene": "mask", "who": two[0].id, "bad": false}, "until": g.time + Data.DAY})
+	var sid: int = g.scenes[0].sid
+	ok(not Scenes.letter(g, sid).is_empty(), "the quarrel's own letter is found behind the story")
+	Scenes.sweep(g)
+	eq(g.scenes.size(), 1, "and it goes on")
+	g.event = {"id": "dawn", "who": two[0].id, "scene": "Snow falls upward."}
+	Scenes.sweep(g)
+	ok(Scenes.now(g).is_empty(), "a revelation is no scene in the valley")
+	eq(g.scenes.size(), 1, "and disturbs none")
+	# A game saved by 3.9.0 or 4.0.0 has the number under the old name.
+	var e: Dictionary = Scenes.letter(g, sid).e
+	e.erase("staged")
+	e.scene = sid
+	Sim.upgrade(g)
+	ok(not Scenes.letter(g, sid).is_empty(), "a game saved before this keeps its quarrel")
+	eq(g.event.scene, "Snow falls upward.", "and the revelation its words")
+	g.scenes.clear()
+	Scenes.stage(g, g.event)
+	eq(g.scenes.size(), 0, "a revelation has a page of its own")
