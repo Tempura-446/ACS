@@ -44,9 +44,48 @@ func _ours() -> void:
 	var all: Array = g.shelf.map(func(id: int) -> Dictionary: return g.arts[id]).filter(func(a: Dictionary) -> bool: return a.type == _kind)
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
 	if all.is_empty(): h.body.add_child(h.lab("An empty shelf. Ruins, shrines, cave walls, markets and other sects all have books, and people here may write their own.", 17, Look.MUTED))
-	for one: Control in h.few("shelf" + _kind, all, func(a: Dictionary) -> Control: return h.person.art_card(a, _known(a), func() -> void: about(a)), 8, Callable(), "%d more on the shelf"): h.body.add_child(one)
+	_shelf_of("shelf" + _kind, all, func(a: Dictionary) -> Control: return _book(a, about.bind(a), true))
 	for d: Dictionary in g.disciples: if d.muse: h.body.add_child(h.lab("%s is writing something new, %d%% done." % [d.name, d.muse.have / Arts.MUSE * 100], 17, Look.GOLD))
 	h.hint("prodigy", "Prodigies from Qi Refining, and anyone at Foundation, can write new arts when their insight passes 30. The deeper the insight, the higher the tier.")
+
+## A shelf of books, three beside each other, and the rest behind a button.
+func _shelf_of(key: String, all: Array, make: Callable) -> void:
+	var few: Array = h.few(key, all, make, 12, Callable(), "%d more on the shelf")
+	var more: Array = few.slice(-1) if few and few[-1] is Button else []
+	h.body.add_child(h.grid(few.slice(0, few.size() - more.size()), 3))
+	for b: Control in more: h.body.add_child(b)
+
+## A book as it stands on the shelf, with the faces of those who know it.
+func _book(a: Dictionary, cb: Callable, faces := false, ours := false) -> Control:
+	var how := {"rim": Look.TIER[a.tier]}
+	if a.get("gap", 0):
+		var torn := h.lab("Damaged copy", 15, Look.tone("bad"), true, false)
+		torn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		how.under = torn
+	elif ours:
+		var both := h.lab("Ours too", 15, Look.tone("good"), true, false)
+		both.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		how.under = both
+	elif faces:
+		var who: Array = Person.everyone(g).filter(func(d: Dictionary) -> bool: return a.id in [d.heart, d.lesser] or d.forms.has(a.id))
+		if who:
+			var line := h.row(who.slice(0, 3).map(func(d: Dictionary) -> Control: return Portrait.make(d, 26)), 2)
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			if who.size() > 3: line.add_child(h.lab("+%d" % (who.size() - 3), 15, Look.MUTED, true, false))
+			how.under = line
+	return h.tile(ItemArt.art(a, 64), a.name, cb, how)
+
+func _dim(pic: Control, on: bool) -> Control:
+	if not on: pic.modulate = Color(0.25, 0.25, 0.3)
+	return pic
+
+func _read(name: String, pic: Control, lines: Array) -> void:
+	h.main.sfx.play("tap")
+	var v := h._scene(name, "")
+	h.modal.set_meta("closable", true)
+	h._stand(pic)
+	for l: Control in lines: v.add_child(l)
+	v.add_child(h.btn("Close", h.close_modal))
 
 func _found(book: String) -> Dictionary:
 	var out := {}
@@ -60,43 +99,53 @@ func _methods() -> void:
 	h.body.add_child(h.lab("Each method has nine layers, a condition to begin and a price. The lesser one gives less than half of itself.", 16, Look.MUTED))
 	for el: String in Data.ELS:
 		h.body.add_child(h.section(Data.EL_NAME[el]))
+		var all := []
 		for k: String in Canon.HEARTS:
 			var b: Array = Canon.HEARTS[k]
 			if b[2] != el: continue
 			var on: bool = seen.has(k)
-			var pic := ItemArt.make(ItemArt.picture("heart-" + el), 48, Look.TIER[b[3]] if on else Look.LINE, Look.EL[el])
-			if not on: pic.modulate = Color(0.25, 0.25, 0.3)
-			var lines := [h.row([h.lab(b[0], 18, Look.TIER[b[3]] if on else Look.MUTED, true)] + ([] if Zh.on else [h.lab(b[1], 17, Look.TIER[b[3]] if on else Look.MUTED, true, false)]))]
-			if on: lines.append(h.lab(b[7], 16, Look.TEXT))
-			else: lines.append(h.lab("Not found yet", 16, Look.MUTED))
-			var more := [Items.stat_text(b[4])]
-			if on and b[6]: more.append(Canon.price(k))
-			if b[5]: more.append(Canon.asks(k))
-			if on: h.body.add_child(h.row([pic, h.col(lines + [h.lab(". ".join(more) + ".", 16, Look.MUTED)], 0)], 10))
-			else: h.body.add_child(h.row([pic, h.col(lines, 0)], 10))
+			var pic := func(px: float) -> Control: return _dim(ItemArt.make(ItemArt.picture("heart-" + el), px, Look.TIER[b[3]] if on else Look.LINE, Look.EL[el]), on)
+			all.append(h.tile(pic.call(56.0), b[0], func() -> void:
+				var lines := [h.lab(b[7] if on else "Not found yet", 17, Look.TEXT if on else Look.MUTED)]
+				# What an unknown book does is not told before it is found.
+				if on: lines.append(h.lab(Items.stat_text(b[4]) + ".", 16, Look.tone("good")))
+				if on and b[6]: lines.append(h.lab("Its price: %s." % Canon.price(k), 16, Look.tone("bad")))
+				if on and b[5]: lines.append(h.lab(Canon.asks(k) + ".", 16, Look.MUTED))
+				_read(b[0] + ("" if Zh.on else " " + b[1]), pic.call(120.0), lines), {"soft": not on, "rim": Look.TIER[b[3]] if on else Look.LINE}))
+		h.body.add_child(h.grid(all, 3))
 	h.body.add_child(h.section("Written for each other"))
+	var pairs := []
 	for t: String in Canon.TWINS:
 		var two := t.split("+")
 		var on: bool = seen.has(two[0]) and seen.has(two[1])
 		var half: bool = seen.has(two[0]) or seen.has(two[1])
-		h.body.add_child(h.col([h.lab(Canon.TWINS[t][0] + ("" if Zh.on else " " + Canon.TWINS[t][1]), 18, Look.GOLD if on else Look.MUTED, true),
-			h.lab("The two are %s and %s. %s." % [Canon.HEARTS[two[0]][0], Canon.HEARTS[two[1]][0], Items.stat_text(Canon.TWINS[t][2])] if on else ("Somebody has written in the margin of %s: there was another book." % Canon.HEARTS[two[0] if seen.has(two[0]) else two[1]][0] if half else "Nobody here has heard of it."), 16, Look.MUTED)], 0))
+		var pics := func(px: float) -> Control:
+			var line := h.row(Array(two).map(func(k: String) -> Control: return _dim(ItemArt.make(ItemArt.picture("heart-" + Canon.HEARTS[k][2]), px, Look.TIER[Canon.HEARTS[k][3]] if seen.has(k) else Look.LINE, Look.EL[Canon.HEARTS[k][2]]), seen.has(k))), 2)
+			line.alignment = BoxContainer.ALIGNMENT_CENTER
+			return line
+		pairs.append(h.tile(pics.call(44.0), Canon.TWINS[t][0], func() -> void:
+			_read(Canon.TWINS[t][0] + ("" if Zh.on else " " + Canon.TWINS[t][1]), pics.call(96.0), [h.lab("The two are %s and %s. %s." % [Canon.HEARTS[two[0]][0], Canon.HEARTS[two[1]][0], Items.stat_text(Canon.TWINS[t][2])] if on else ("Somebody has written in the margin of %s: there was another book." % Canon.HEARTS[two[0] if seen.has(two[0]) else two[1]][0] if half else "Nobody here has heard of it."), 17)]), {"soft": not on}))
+	h.body.add_child(h.grid(pairs, 3))
+
+const SCHOOL := {"sword": "sword-plain", "saber": "saber-plain", "palm": "gauntlets-plain", "finger": "needle", "spear": "spear-plain", "step": "shoes-plain", "body": "plate-plain", "sound": "zither-plain", "soul": "beads", "array": "compass"}
 
 func _schools() -> void:
 	var seen := _found("form")
 	h.body.add_child(h.lab("Named forms found: %d of %d" % [seen.size(), Canon.FORMS.size()], 18, Look.GOLD, true))
 	h.body.add_child(h.lab("With the right weapon in the hand an art is a fifth stronger, with the wrong one weaker. Whoever perfects an art also grasps what its school is truly about 真意.", 16, Look.MUTED))
+	var all := []
 	for k: String in Canon.SCHOOLS:
 		var s: Dictionary = Canon.SCHOOLS[k]
-		h.body.add_child(h.section("%s %s" % [s.name, s.han]))
-		var for_: Array = s.weapons.map(func(w: String) -> String: return ArmsPage.title(Data.GEAR.weapon[w].name) if w else "Empty hands")
-		h.body.add_child(h.lab("For: %s." % ", ".join(for_) if for_ else "For any weapon.", 16, Look.TEXT))
-		h.body.add_child(h.lab("Practice: %s. Perfected: %s." % [Items.stat_text(_big(s.gives)), s.deep[0].to_lower() + s.deep.substr(1)], 16, Look.MUTED))
-		var forms := []
-		for f: String in Canon.FORMS:
-			var b: Array = Canon.FORMS[f]
-			if b[2] == k: forms.append(h.lab(b[0] if seen.has(f) else "？", 16, Look.TIER[b[5]] if seen.has(f) else Look.MUTED, true, false))
-		h.body.add_child(h.flow(forms))
+		var its: Array = Canon.FORMS.keys().filter(func(f: String) -> bool: return Canon.FORMS[f][2] == k)
+		var have: int = its.filter(func(f: String) -> bool: return seen.has(f)).size()
+		var how := h.lab("%d of %d" % [have, its.size()], 15, Look.GOLD, true, false)
+		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var pic := func(px: Vector2) -> Control: return Tile.pic(func() -> Texture2D: return Tile.picture("items/" + SCHOOL[k]), px)
+		all.append(h.tile(pic.call(Vector2(80, 62)), s.name, func() -> void:
+			var for_: Array = s.weapons.map(func(w: String) -> String: return ArmsPage.title(Data.GEAR.weapon[w].name) if w else "Empty hands")
+			_read("%s %s" % [s.name, s.han], pic.call(Vector2(140, 120)), [h.lab("For: %s." % ", ".join(for_) if for_ else "For any weapon.", 17), h.lab("Practice: %s. Perfected: %s." % [Items.stat_text(_big(s.gives)), s.deep[0].to_lower() + s.deep.substr(1)], 16, Look.MUTED),
+				h.flow(its.map(func(f: String) -> Label: return h.lab(Canon.FORMS[f][0] if seen.has(f) else "？", 16, Look.TIER[Canon.FORMS[f][5]] if seen.has(f) else Look.MUTED, true, false)))]), {"soft": have == 0, "under": h.col([how, h.bar(func() -> float: return have / maxf(1.0, its.size()), Look.GOLD, 5)], 2)}))
+	h.body.add_child(h.grid(all, 3))
 
 ## What a perfected form of the second tier leaves behind.
 func _big(st: Dictionary) -> Dictionary:
@@ -110,11 +159,13 @@ func _sects() -> void:
 		var st: Dictionary = g.sects[sect]
 		h.body.add_child(h.section(Sects.ALL[sect].name))
 		h.body.add_child(h.lab("%s, relations %+d" % [Sects.stance(st), int(st.rel)], 16, Look.signed_color(st.rel)))
+		var books := []
 		for id: int in Lore.theirs(g, sect):
 			var a: Dictionary = g.arts[id]
 			if a.get("from", "") != sect: continue
 			var c := Lore.copy_of(g, id)
-			h.body.add_child(h.person.art_card(a, "Ours too" if c and not c.get("gap", 0) else (Lore.gap_text(c) if c else ""), func() -> void: _deal(sect, a)))
+			books.append(_book(a, _deal.bind(sect, a), false, not c.is_empty() and not c.get("gap", 0)))
+		h.body.add_child(h.grid(books, 3))
 		if Lore.worth_stealing(g, sect): h.body.add_child(h.btn("Send somebody by night", func() -> void: _by_night(sect)))
 
 func _by_night(sect: String) -> void:
@@ -185,14 +236,14 @@ func _desk() -> void:
 	var torn: Array = g.shelf.filter(func(id: int) -> bool: return g.arts[id].get("gap", 0) > 0)
 	h.body.add_child(h.section("Books with holes in them"))
 	if torn.is_empty(): h.body.add_child(h.lab("None.", 16, Look.MUTED))
-	for id: int in torn: h.body.add_child(h.person.art_card(g.arts[id], "Mend it", func() -> void: _mend(g.arts[id])))
+	else: h.body.add_child(h.grid(torn.map(func(id: int) -> Control: return _book(g.arts[id], _mend.bind(g.arts[id]))), 3))
 	h.body.add_child(h.section("Two arts into one"))
 	var able: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Person.realm(d) >= Lore.SECOND and d.forms.values().filter(func(m: float) -> bool: return m >= Lore.DEEP).size() >= 2)
 	if able.is_empty(): h.body.add_child(h.lab("Nobody here knows two forms well enough yet.", 16, Look.MUTED))
-	for d: Dictionary in able: h.body.add_child(h._card(h.row([Portrait.make(d, 44), h.lab(Lives.short(d), 18, Look.TEXT, true)], 10), func() -> void:
+	h.body.add_child(h.grid(able.map(func(d: Dictionary) -> Control: return h.tile(Portrait.make(d, 64), Lives.short(d), func() -> void:
 		_two = []
 		_name = ""
-		_join(d)))
+		_join(d))), 4))
 
 func _mend(a: Dictionary) -> void:
 	var v := h._modal(a.name, "Who shall sit down with it? It takes %d days. If it goes wrong there may be more holes than before, or a book that says something else." % (2 + a.tier), true)
