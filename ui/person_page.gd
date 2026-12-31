@@ -86,15 +86,8 @@ func _more(d: Dictionary, a: Dictionary) -> Array:
 
 func gear(d: Dictionary) -> void:
 	var body := h.body
-	body.add_child(h.section("Wears"))
+	body.add_child(doll(d))
 	h.arms.hand(d)
-	var bare := []
-	for slot: String in Data.SLOTS:
-		if d.gear.has(slot):
-			var it: Dictionary = d.gear[slot]
-			body.add_child(item_card(it, "Lent" if it.loan else "Theirs", func() -> void: own_dialog(d, it), d))
-		else: bare.append(Data.SLOTS[slot].to_lower())
-	if bare: body.add_child(h.lab("Nothing yet for: %s." % ", ".join(bare), 16, Look.MUTED))
 	h.arms.sets(d)
 	if d.bag:
 		body.add_child(h.section("Keeps"))
@@ -105,7 +98,7 @@ func gear(d: Dictionary) -> void:
 	if spare:
 		body.add_child(h.section("Give from the stores"))
 		spare.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
-		for it: Dictionary in spare.slice(0, 6): body.add_child(item_card(it, "Better" if Items.better(d, it) else "", func() -> void: give_dialog(d, it), d))
+		body.add_child(h.grid(spare.slice(0, 8).map(func(it: Dictionary) -> Control: return item_tile(it, give_dialog.bind(d, it), Items.better(d, it))), 4))
 	h.lore.hearts(d)
 	body.add_child(h.section("Forms 功法, %d of %d" % [d.forms.size(), Arts.room_for(d)]))
 	for id: int in d.forms:
@@ -124,6 +117,45 @@ func gear(d: Dictionary) -> void:
 		body.add_child(h._card(h.col([h.lab("An art they have not shown anyone", 18, Look.TIER[a.tier], true), h.lab("Ask them to share it, %d%% likely" % Arts.share_odds(d), 16, Look.MUTED)], 0), func() -> void:
 			said[d.id] = "Copy it carefully, then. It bites." if Arts.ask_share(g, d, a.id) else "It is not finished. It may never be finished."
 			h._tab = "Talk"))
+
+## Whoever it is stands in the middle, and what they wear lies round them. An empty place asks what there is for it.
+func doll(d: Dictionary) -> Control:
+	var sides := [h.col([], 6), h.col([], 6)]
+	var slots: Array = Data.SLOTS.keys()
+	for i: int in slots.size():
+		var slot: String = slots[i]
+		var it: Dictionary = d.gear.get(slot, {})
+		var spare: bool = it.is_empty() and g.vault.any(func(x: Dictionary) -> bool: return x.slot == slot)
+		var empty := ItemArt.make(null, 58, Look.GOLD if spare else Look.LINE, Look.MUTED)
+		var pic: Control = ItemArt.of(g, it, 58) if it else empty
+		var one := h.tile(pic, it.name if it else Data.SLOTS[slot], own_dialog.bind(d, it) if it else _fill.bind(d, slot), {"soft": it.is_empty(), "rim": Look.item(it) if it else Look.LINE, "call": spare})
+		one.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		one.custom_minimum_size.x = 104
+		one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		(sides[0 if i < 4 else 1] as Control).add_child(one)
+	var face := Portrait.make(d, 150)
+	face.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	face.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var mid := h.col([face], 8)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return h.row([sides[0], mid, sides[1]], 6)
+
+## What the stores have for one empty place.
+func _fill(d: Dictionary, slot: String) -> void:
+	var some: Array = g.vault.filter(func(x: Dictionary) -> bool: return x.slot == slot)
+	some.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank_for(d, a) > Items.rank_for(d, b))
+	if some.is_empty():
+		h.toast("Nothing in the stores for that.", "info")
+		return
+	var v := h._modal(Data.SLOTS[slot], "", true)
+	v.add_child(h.grid(some.slice(0, 12).map(func(it: Dictionary) -> Control: return item_tile(it, give_dialog.bind(d, it), Items.better(d, it))), 3))
+
+## A thing by its picture and name. A green arrow means it is better than what they have.
+func item_tile(it: Dictionary, cb: Callable, better := false) -> Control:
+	var how := {"rim": Look.item(it)}
+	if better: how.sign = "up"
+	return h.tile(ItemArt.of(g, it, 62), it.name, cb, how)
 
 func give_dialog(d: Dictionary, it: Dictionary) -> void:
 	var now: Dictionary = d.gear.get(it.slot, {})

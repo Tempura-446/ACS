@@ -35,7 +35,7 @@ const ACTS := {
 	"bell": ["The mountain bell", "They stop for two breaths, and lose their orders."],
 	"spring": ["Breath of spring", "Everyone still standing recovers a third of their health."],
 }
-const STATIONS := {"": "Free", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "heart": "Formation", "alone": "Alone", "back": "Stay back"}
+const STATIONS := {"": "At will", "gate": "Gate", "stores": "Stores", "eye": "Weak flag", "heart": "Formation", "alone": "Alone", "back": "Stay back"}
 const HABIT := {"iron": "sword", "reed": "crane", "cinder": "sword", "moss": "tortoise", "kite": "crane", "veil": "crane", "crane": "crane", "ink": "tortoise", "silk": "crane", "night": "sword", "scale": "tortoise", "maw": "sword"}
 const SKILL := [0.2, 0.6, 0.9]  ## how often a sect prepares for what it has seen, by difficulty
 

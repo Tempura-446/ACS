@@ -24,24 +24,59 @@ func show(at := "") -> void:
 		if g.board.is_empty(): h.body.add_child(h.lab("The board is bare. Papers you write go up here, and disciples pin their own, paid from their own purses.", 17, Look.MUTED))
 		var mine: Array = g.board.duplicate()
 		mine.sort_custom(func(a: Dictionary, b2: Dictionary) -> bool: return int(a.official) > int(b2.official))
-		for m: Dictionary in mine: h.body.add_child(_paper(m))
+		h.body.add_child(h.grid(h.few("papers", mine, _paper, 12), 2))
 		h.body.add_child(h.section("House rules"))
 		for r: Array in [["roam", "Free roads", "Disciples may leave on journeys of their own"], ["elders", "Elders' seal", "Core disciples and elders may post missions paid from the stores"], ["borrow", "Open armoury", "Those without gear may borrow what is in the stores"], ["shop", "Sect shop", "Disciples may buy gear from the stores with their wages"]]:
 			h.body.add_child(h.row([h.col([h.lab(r[1], 17, Look.TEXT, true), h.lab(r[2], 16, Look.MUTED)], 0), h.chip("On" if g.rules[r[0]] else "Off", g.rules[r[0]], func() -> void: g.rules[r[0]] = not g.rules[r[0]])])))
 
+## A paper on the board: who asks, what for, and what they pay. Whoever took it has put their face on it.
 func _paper(m: Dictionary) -> Control:
 	var d := Person.any(g, m.taken)
-	var state := "Open, %d days left" % maxi(1, ceili((m.until - g.time) / float(Data.DAY)))
-	if d: state = "%s is on it" % Lives.short(d)
-	var c := h.col([h.lab(Board.text(g, m), 18, Look.TEXT, true),
-		h.row([h.lab("%s pays %s" % [Board.poster(g, m), Board.pay_text(m).to_lower()] if m.pay or m.item else "%s asks a favour" % Board.poster(g, m), 16, Look.GOLD if m.official else Look.MUTED), h.lab(state, 16, Look.tone("good") if d else Look.MUTED, false, false)])], 2)
-	if m.kind == "gather" and m.official: c.add_child(h.lab(_gain(m), 16, Look.MUTED))
-	if d and m.n > 1: c.add_child(h.bar(func() -> float: return m.have / float(m.n), Look.GOLD, 6))
-	if not m.official: return _frame(c)
-	c.add_child(h.row([h.btn("Take it down", func() -> void: Board.remove(g, m))]))
-	return _frame(c)
+	var by := Person.any(g, m.by) if m.by != Board.BOSS else Master.face(g)
+	var arrow := Icon.make("next", 18, Look.GOLD)
+	var top := h.row(([Portrait.make(by, 46)] if by else []) + [arrow, aim(m)], 4)
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	var pay := h.row([], 4)
+	pay.alignment = BoxContainer.ALIGNMENT_CENTER
+	if m.pay:
+		pay.add_child(Icon.make("spirit", 20))
+		pay.add_child(h.lab(str(m.pay), 17, Look.GOLD, true, false))
+	if m.item: pay.add_child(ItemArt.of(g, m.item, 30))
+	if not m.pay and not m.item: pay.add_child(h.lab("A favour", 16, Look.MUTED, false, false))
+	if d:
+		pay.add_child(Icon.make("next", 14, Look.MUTED))
+		pay.add_child(Portrait.make(d, 28))
+	else: pay.add_child(h.lab("%d days" % maxi(1, ceili((m.until - g.time) / float(Data.DAY))), 15, Look.MUTED, false, false))
+	var under := h.col([pay], 4)
+	if d and m.n > 1: under.add_child(h.bar(func() -> float: return m.have / float(m.n), Look.GOLD, 6))
+	return h.tile(top, Board.text(g, m), _read.bind(m), {"under": under, "rim": Look.GOLD if m.official else Look.LINE})
 
-## Who ends up with what: the finds are the sect's, the reward is theirs.
+## What a paper asks for, as a picture.
+func aim(m: Dictionary, px := 54.0) -> Control:
+	match Board.KINDS[m.kind].ask:
+		"res": return ItemArt.make(Pictures.find("icons/" + m.what, Vector2i(24, 24)), px, Look.LINE)
+		"pill": return ItemArt.pill(m.what, Data.PILLS[m.what].tier, px)
+		"slot": return ItemArt.make(ItemArt.picture("sword-plain" if m.what == "weapon" else "robe-plain"), px, Look.LINE)
+		"person":
+			var who := Person.any(g, m.what)
+			if who and m.what != m.by: return Portrait.make(who, px * 0.86)
+	var k: String = {"watch": "things/gong", "train": "things/dummy", "study": "things/inkstone", "meditate": "things/censer", "rest": "things/pillow", "journey": "items/map", "hold": "banners/field", "rescue": "items/rope", "company": "things/bowl", "teach": "things/inkstone", "spar": "things/dummy", "peace": "things/bowl"}.get(m.kind, "items/page")
+	return ItemArt.make(Tile.picture(k), px, Look.LINE)
+
+func _read(m: Dictionary) -> void:
+	var d := Person.any(g, m.taken)
+	var v := h._modal(Board.text(g, m), "%s pays %s" % [Board.poster(g, m), Board.pay_text(m).to_lower()] if m.pay or m.item else "%s asks a favour" % Board.poster(g, m), true)
+	v.add_child(aim(m, 104))
+	v.add_child(h.lab("%s is on it" % Lives.short(d) if d else "Open, %d days left" % maxi(1, ceili((m.until - g.time) / float(Data.DAY))), 17, Look.tone("good") if d else Look.MUTED))
+	if m.kind == "gather" and m.official: v.add_child(h.lab(_gain(m), 16, Look.MUTED))
+	if m.official: v.add_child(h.btn("Take it down", func() -> void:
+		Board.remove(g, m)
+		h.close_modal()))
+	if d: v.add_child(h.btn("Go to %s" % Lives.short(d), func() -> void:
+		h.close_modal()
+		h.open_disciple(d.id)))
+	v.add_child(h.btn("Close", h.close_modal))
+
 func _gain(m: Dictionary) -> String:
 	return "Everything they find goes into our stores: +%d %s." % [m.n, Data.RES_NAME[m.what].to_lower()]
 

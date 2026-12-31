@@ -13,6 +13,7 @@ var _save_in := 20.0
 var valley := Valley.new()
 var hud := Hud.new()
 var cam := Camera2D.new()
+var palm := Palm.new()
 var sfx := Sound.new()
 var voice := Voice.new()
 var updater := Updater.new()
@@ -73,6 +74,7 @@ func _ready() -> void:
 	hud.main = self
 	valley.paper = hud.draft
 	add_child(hud)
+	palm.setup(self)
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
 		cam.position = p
@@ -285,6 +287,7 @@ func _process(dt: float) -> void:
 	_weigh(dt)
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
+	palm.tick(dt, _touch, _moved, _down_at)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(0.0 if hud.moment.on else dt, running)
 	if posing: return
@@ -333,6 +336,7 @@ func _input(e: InputEvent) -> void:
 			if _touch.size() == 1:
 				_moved = 0
 				_down_at = Time.get_ticks_msec()
+				palm.down()
 				var t := world_at(e.position) / Art.T
 				_drag_ghost = not valley.ghost.is_empty() and Rect2(World.room_rect(valley.ghost)).grow(0.8).has_point(t)
 				_painting = tool != ""
@@ -345,6 +349,9 @@ func _input(e: InputEvent) -> void:
 				valley.paint_plan.clear()
 		elif _touch.has(e.index):
 			_touch.erase(e.index)
+			if palm.busy():
+				palm.release()
+				return
 			if tool:
 				if _touch.is_empty(): _lay()
 				return
@@ -353,6 +360,7 @@ func _input(e: InputEvent) -> void:
 		var old := _touch.duplicate()
 		_touch[e.index] = e.position
 		_moved += e.relative.length()
+		if palm.busy(): return
 		if _touch.size() >= 2:
 			var k: Array = _touch.keys()
 			var was: float = old[k[0]].distance_to(old[k[1]])
@@ -543,6 +551,7 @@ func _tap(screen: Vector2) -> void:
 			sfx.play("tap")
 			hud.hearth.open(valley.figs[id].get_meta("home"))
 			return
+	if palm.tap_heap(c): return
 	for p: Dictionary in g.cell:
 		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
 			sfx.play("tap")

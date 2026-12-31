@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v3.7.1`)
+## Latest Release (`v3.8.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-3.7.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v3.7.1/Cloudroot-3.7.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v3.7.1/Cloudroot-3.7.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-3.8.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v3.8.0/Cloudroot-3.8.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v3.8.0/Cloudroot-3.8.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v3.8.0, the master's hand 御物**: Rest a finger on a disciple and a cloud lifts them. Houses light up with how well they would do there. Set them down on a forge, a tree or a friend, and they bow and begin, or shake their head.
 - **v3.7.1, short lists for a large sect 人多页不乱**: Every page was opened and measured with eighty people in the sect. The battle plan fits on a few screens, lists begin with the best person for the task, and empty pages say where to begin.
 - **v3.7.0, the town below the mountain 山下镇**: Families settle at your feet, build their own houses along the lanes, pay rent, lend a hand and send you their children. Raiders reach them first, and you say who stands where on that day.
 - **v3.6.0, everybody has a life 众生**: Your customers are real families with a home, a trade, good years and bad ones, who remember how you treated them. Towns grow or empty by how they are fed, and new villages settle on your road.

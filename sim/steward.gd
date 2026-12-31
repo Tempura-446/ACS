@@ -326,7 +326,7 @@ static func _aided(g: Dictionary) -> void:
 	var list := _theirs(g, asks(g))
 	for x: Array in list:
 		var how: String = x[0].acts.filter(func(y: Array) -> bool: return y[1] == x[1])[0][0]
-		if settle(g, x[0], x[1]): g.standing.did.append({"t": g.time, "text": x[0].text, "how": how})
+		if settle(g, x[0], x[1]): g.standing.did.append({"t": g.time, "text": x[0].text, "to": x[0].to, "how": how})
 	while g.standing.did.size() > 30: g.standing.did.remove_at(0)
 
 ## What somebody at the desk answers of `list`: [[ask, act], ...]. Nobody becomes an elder without a word from the master.

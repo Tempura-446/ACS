@@ -200,13 +200,14 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		Justice.go(g, d)
 		return
 
-	if Myself.is_me(d) and Myself.choose(g, d): return
+	if Myself.is_me(d) and (Hand.again(g, d) or Myself.choose(g, d)): return
 	if Golden.hidden(d):
 		d.why = "a core has to settle"
 		var hall := _seats(g, d)
 		_start(g, d, "meditate", _spot(g, hall[0]) if hall else c + Vector2i(d.id % 5 - 2, 3), 80, {"room": hall[0].id if hall else -1})
 		return
 
+	if Hand.again(g, d): return
 	if Commons.invited(g, d):
 		Commons.join(g, d)
 		return
@@ -314,6 +315,9 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 	if heap:
 		heap.prio *= maxf(1, maxi(p.gather, p.farm)) * (1.5 if hungry and Goods.find(g, heap.extra.heap).res.has("rice") else 1.0) * 0.6
 		found.append(heap)
+	if (p.gather or p.farm) and not Spirits.refuses(d, "gather"):
+		var asked := Hand.errand(g, d)
+		if asked: found.append(asked)
 	for f: Dictionary in found:
 		Mind.weigh(g, d, f)
 		var s: float = f.score * 100.0 - minf(40, d.pos.distance_to(Vector2(f.pos))) * 1.5

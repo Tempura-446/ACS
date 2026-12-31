@@ -521,6 +521,14 @@ func test_the_library_page() -> void:
 	eq(d.heart, ids[0] if ids else -1, "and is followed")
 	hud.lore.about(g.arts[g.shelf[0]])
 	ok(hud.modal.visible, "a book opens")
+	for k: String in Canon.SCHOOLS: ok(Tile.picture("items/" + LorePage.SCHOOL.get(k, "")) != null, "a picture for the school %s" % k)
+	hud.lore._read("A book", ItemArt.art(g.arts[g.shelf[0]], 120), [hud.lab("Words")])
+	ok(hud.modal != null, "a book can be opened")
+	hud.close_modal()
+	var long: Array = range(20).map(func(_i: int) -> Dictionary: return g.arts[g.shelf[0]])
+	var was: int = hud.body.get_child_count()
+	hud.lore._shelf_of("test", long, func(a: Dictionary) -> Control: return hud.lore._book(a, func() -> void: pass))
+	eq(hud.body.get_child_count(), was + 2, "a long shelf is one wall of books and a button for the rest")
 	hud.close_modal()
 	hud.open_disciple(d.id)
 	hud._tab = "Gear"
@@ -695,7 +703,7 @@ func test_a_large_sect_fits_on_a_page() -> void:
 	h.battle.show("Places")
 	var out: Array[Button] = []
 	_all_buttons(h.body, out)
-	ok(out.size() <= 12, "ten places and a way to the rest (%d)" % out.size())
+	eq(out.size(), 17, "sixteen faces and a way to the rest")
 	var more: Array = out.filter(func(b: Button) -> bool: return b.text.begins_with("Show more"))
 	eq(more.size(), 1, "the rest can be asked for")
 	if more:
@@ -708,11 +716,246 @@ func test_a_large_sect_fits_on_a_page() -> void:
 	# Whoever cannot go stands behind those who can, with the reason.
 	var picked := []
 	var c := h.choose_from("t", picked, func(d: Dictionary) -> String: return "Ill" if d.id == g.disciples[0].id else "", func(d: Dictionary) -> int: return d.id, func(d: Dictionary) -> void: picked.append(d.id))
-	eq(c.get_child_count(), 13, "twelve names and a button")
-	(c.get_child(0) as Button).pressed.emit()
+	eq([c.get_child(0).get_child_count(), c.get_child_count()], [8, 2], "eight faces and a button")
+	var first: Array[Button] = []
+	_all_buttons(c.get_child(0).get_child(0), first)
+	first[0].pressed.emit()
 	eq(picked, [g.disciples.map(func(d: Dictionary) -> int: return d.id).max()], "the best stands first, and answers")
 	c.free()
 	for t: String in BattlePage.TABS:
 		h.battle.show(t)
 		ok(h.body.get_child_count() > 1, "the battle page has something under " + t)
 	main.free()
+
+## This is not a game made of text: every page has a face, and every picture named for one is there.
+func test_pages_have_faces() -> void:
+	for k: String in Index.LIST.keys() + Index.GROUPS.keys():
+		ok(Tile.PAGE.has(k), "a face for " + k)
+	for p: String in Tile.PAGE.values() + Tile.WORK.values():
+		if p.begins_with("icon/"): ok(p.get_slice("/", 1) in Icon.KINDS, p)
+		elif p.begins_with("room/"): ok(Data.ROOMS.has(p.get_slice("/", 1)), p)
+		elif "/" in p: ok(Tile.picture(p) != null, p)
+		else: ok(p in Icon.KINDS, p)
+	for k: String in Brain.DOING: ok(Tile.WORK.has(k) or Callings.KINDS.has(k), "a sign for " + k)
+	for j: String in Halls.JOBS:
+		var t := HallsPage.job(j)
+		ok(t.paint.is_valid(), "a picture for the post of " + j)
+		t.free()
+
+func finger(main: Node, down: bool, p: Vector2) -> void:
+	var e := InputEventScreenTouch.new()
+	e.pressed = down
+	e.position = p
+	main._input(e)
+
+## A finger that rests on somebody lifts them, carries them, and sets them down at work.
+func test_the_hand() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	for d: Dictionary in g.disciples:
+		d.task = {}
+		d.food = 95.0
+		d.rest = 95.0
+		d.loyal = 95.0
+		d.mood = 90.0
+	g.event = {}
+	main._open(g)
+	main.playing = true
+	main.hud.enter_game()
+	main.hud.close_modal()
+	var palm: Palm = main.palm
+	var d: Dictionary = g.disciples[1]
+	main.cam.zoom = Vector2.ONE
+	main.valley.refresh(0.0, false)
+	main.cam.position = main.valley.figs["d%d" % d.id].position
+	main.cam.force_update_scroll()
+	var over: Callable = func() -> Vector2: return main.get_viewport().get_canvas_transform() * (main.valley.figs["d%d" % d.id].position - Vector2(0, 28))
+	var p: Vector2 = over.call()
+	ok(palm.able(), "the hand is free")
+	finger(main, true, p)
+	palm.tick(0.02, main._touch, main._moved, main._down_at)
+	ok(palm.d.is_empty(), "a short touch lifts nobody")
+	palm.tick(0.02, main._touch, main._moved, main._down_at - 400)
+	ok(not palm.d.is_empty(), "a finger that rests does")
+	d = palm.d
+	eq(main.hud.nav.modulate.a, 0.0, "the bars make room")
+	ok(palm.known, "and nobody has to be shown again")
+	for i in 20: palm.tick(0.05, main._touch, main._moved, main._down_at)
+	ok(palm.aim.has("o"), "something lies under them")
+	g.event = {"id": "x"}
+	main.hud._hold = 0.0
+	ok(not main.hud.modal, "no letter is opened meanwhile")
+	g.event = {}
+	var tree: Dictionary = {}
+	for n: Dictionary in g.nodes:
+		if n.kind == "tree" and n.regrow <= g.time and main.valley.node_at(Vector2i(n.x, n.y)) == n and World.reachable(g, n.x, n.y): tree = n
+	palm.aim = palm.under(Art.iso(Vector2(tree.x + 0.5, tree.y + 0.5)))
+	eq(palm.aim.o.kind, "gather", "a tree under them is to be cut")
+	d.refused = 0
+	finger(main, false, p)
+	ok(palm.d.is_empty(), "the hand is empty again")
+	eq(main.hud.nav.modulate.a, 1.0, "and the bars are back")
+	ok(palm.react.has(d.id), "they bow, or shake their head")
+	eq(palm.react[d.id][0], d.has("led"), "and do as they showed")
+	# A stroke over the land.
+	var by := Art.iso(Vector2(tree.x + 0.5, tree.y + 0.5)) - Vector2(0, 14)
+	palm._begin(by)
+	ok(palm.picked.get("nodes", {}).has(tree.id), "a finger that rests on a tree begins to draw")
+	for i in 25: palm.stroke.append(by + Vector2(0, -170) + Vector2.from_angle(PI / 2 + i * TAU / 24) * 170)
+	ok(palm._ring(), "a ring is a ring")
+	palm._finish()
+	ok(Hand.marks(g).size() > 1, "and means every tree in it (%d)" % Hand.marks(g).size())
+	ok(palm.picked.is_empty(), "then the finger is free")
+	main.valley.over.queue_redraw()
+	var many: int = Hand.marks(g).size()
+	var one: Dictionary = Crowd.node(g, Hand.marks(g).keys()[0])
+	palm._begin(Art.iso(Vector2(one.x + 0.5, one.y + 0.5)) - Vector2(0, 14))
+	ok(palm.picked.off, "a stroke that begins on a sign takes signs away")
+	palm._finish()
+	ok(Hand.marks(g).size() < many, "and does")
+	for x: Node in main.hud.toasts.get_children():
+		main.hud.toasts.remove_child(x)
+		x.queue_free()
+	main.hud.news({"text": "Something good has come to them after a very long time of waiting, and everybody has heard about it by now.", "tone": "good", "who": d.id})
+	ok(palm.notes.has(d.id), "news is seen over the head of whoever it is about")
+	var strip: Control = main.hud.toasts.get_child(0)
+	ok(strip.get_combined_minimum_size().y <= 52, "and takes one line (%d)" % strip.get_combined_minimum_size().y)
+	main.hud.news({"text": "Rain", "tone": "bad", "who": -1})
+	eq(main.hud.toasts.get_child_count(), 2, "news about nobody is plain")
+	main.tool = "path"
+	ok(not palm.able(), "whoever draws a road picks nobody up")
+	main.tool = ""
+	main.free()
+
+## On the desk one chooses between pictures, and is asked before it counts.
+func test_the_desk_is_pictures() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	g.goal = 3
+	main._open(g)
+	main.hud.enter_game()
+	main.hud.close_modal()
+	g.event = {}
+	var hud: Hud = main.hud
+	for s in 5:
+		g.time = s * Data.SEASON_DAYS * Data.DAY + 10
+		hud.desk.show("Today")
+		ok(ResourceLoader.exists("res://art/pictures/trees/%s.png" % ["cherry", "pine", "wisteria", "maple", "pine-snow"][s]), "a tree for every season")
+	for k: String in Deeds.LIST.keys() + Deeds.BOONS.keys() + Quest.KINDS.keys():
+		ok(DeskPage.PIC.has(k) and Tile.picture(DeskPage.PIC.get(k, "")) != null, "a picture for %s" % k)
+	g.quest.now = {}
+	g.quest.offers = [{"kind": "trips", "n": 3, "gift": "stones"}, {"kind": "brew", "n": 6, "gift": "herbs"}, {"kind": "rise", "n": 4, "gift": "wisdom"}]
+	var asked := [0]
+	hud.desk._offer("trips", "See the world", "Bring 3 parties home", "Swear it", func() -> void: asked[0] += 1)
+	ok(hud.modal != null and asked[0] == 0, "nothing is sworn by a touch")
+	hud.close_modal()
+	g.deeds.luck = [["grow", "stones", "past"]]
+	hud.desk.show("Today")
+	eq(g.deeds.luck.size(), 1, "nor any fortune taken")
+	var line: Control = hud.brief(Icon.make("log", 24), "A long line about something that happened a while ago and matters little now.", "good", "It was settled.")
+	hud.body.add_child(line)
+	ok(line.get_combined_minimum_size().y <= 56, "news takes one line (%d)" % line.get_combined_minimum_size().y)
+	main.free()
+
+## Charts are drawings: a touch opens one, and only the button inside takes or lays it.
+func test_charts_are_drawn() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	main.hud.close_modal()
+	g.event = {}
+	var hud: Hud = main.hud
+	for k: String in Charts.KINDS:
+		if k != "plain": g.charts.known.append(Charts.copy(g, k))
+	g.charts.offers = [{"id": 5, "way": "trip", "picks": [Charts.copy(g, "mist"), Charts.copy(g, "stars"), Charts.copy(g, "void")]}]
+	hud.charts.show()
+	var most := 0.0
+	for c: Dictionary in g.charts.known:
+		var t: Control = hud.charts._tile(c, func() -> void: pass)
+		hud.body.add_child(t)
+		most = maxf(most, t.get_combined_minimum_size().x)
+	ok(most <= 128, "three stand side by side on a phone (%d)" % most)
+	hud.charts._open(g.charts.known[-1], [])
+	ok(hud.modal != null and g.charts.offers.size() == 1, "a touch only looks")
+	hud.close_modal()
+	for k: String in Charts.WAYS:
+		ok(Tile.picture(ChartsPage.WAY.get(k, "")) != null, "a picture for %s" % k)
+		hud.charts._way(k)
+		ok(hud.modal != null, "and something to read about it")
+		hud.close_modal()
+	main.free()
+
+## The plan for a fight is made with plates and faces.
+func test_the_battle_plan_is_pictures() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var b: Dictionary = g.battle
+	hud.battle.show("Formations")
+	var k: String = b.known.keys()[0]
+	b.choose = ""
+	hud.battle._look(k)
+	ok(hud.modal != null and b.choose == "", "a formation is looked at before it is chosen")
+	hud.close_modal()
+	for x: String in Forms.LIST:
+		if not b.known.has(x) and b.books.size() < 2: b.books[x] = 1.0
+	var held: Array = b.books.keys()
+	if held.size() > 1:
+		b.book = held[0]
+		hud.battle._look(held[1])
+		eq(b.book, held[0], "a manual too")
+		hud.close_modal()
+	hud.battle.show("Formations")
+	hud.battle.show("Places")
+	var d: Dictionary = g.disciples[0]
+	hud.body.add_child(hud.battle._place(d))
+	eq(Battle.station(g, d), "", "nobody is sent anywhere by being shown")
+	hud.close_sheet()
+	_cleanup_hud(pack)
+
+## Below the map the world is faces, doors and places.
+func test_the_world_is_pictures() -> void:
+	for k: String in Nine.AFFAIRS: ok(Tile.picture(NinePage.PIC.get(k, "")) != null, "a picture for %s" % k)
+	for k: String in Afoot.KINDS: ok(Tile.picture(AfootPage.PIC.get(k, "")) != null, "a picture for %s on the road" % k)
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 30
+	var s: Dictionary = g.region.sites[0]
+	var trip := {"party": g.disciples.slice(0, 2), "stage": "back", "own": false, "at": g.time + 60}
+	var c := hud._trip(trip, s, "They are on the way home.")
+	var into := VBoxContainer.new()
+	hud.root.add_child(into)
+	into.add_child(c)
+	ok(c.get_combined_minimum_size().y <= 60, "a party takes one line (%d)" % c.get_combined_minimum_size().y)
+	hud._doors(into)
+	ok(into.get_child(-1).get_child_count() >= 5, "doors to the other pages of the world")
+	_cleanup_hud(pack)
+
+## The street is a row of signs: the shops, the plots still free, the faces of those who ask.
+func test_the_market_street_is_pictures() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	Mart.fresh(g)
+	var m: Dictionary = g.mart
+	m.shops = [Mart._make(g, "inn"), Mart._make(g, "tea")]
+	m.asks = [Mart._make(g, "grain")]
+	hud._open_sheet("mart", "Market street", func() -> String: return "", func() -> void: hud.mart._shops())
+	var all: Array[Button] = []
+	_all_buttons(hud.body, all)
+	var said := all.map(func(b: Button) -> String: return b.get_meta("says", ""))
+	eq(said.filter(func(t: String) -> bool: return t in ["Inn", "Tea house", "Rice shop"]).size(), 3, "two shops and one who asks")
+	eq(said.count("Free plot"), Mart.plots(g) - 2, "the plots still free")
+	hud.mart._own()
+	all.clear()
+	_all_buttons(hud.modal, all)
+	ok(all.filter(func(b: Button) -> bool: return b.has_meta("says")).size() == MartLore.TRADES.size(), "every kind of shop has a sign")
+	hud.mart._plan("smith")
+	ok(hud.modal != null, "what it is good for, before anybody is named")
+	hud.close_modal()
+	_cleanup_hud(pack)

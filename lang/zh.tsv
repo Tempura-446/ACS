@@ -10516,7 +10516,7 @@ Hurt or ill	有伤有病
 No post	无职司
 Nobody.	无人。
 Show more: %d	再显示%d人
-The lay of the land 山门舆图	山门地图
+Lay of the land 山门舆图	山门地图
 The lay of the land	山门地图
 Touch a place to go there. The land beyond the old valley is ours too: a hall on another peak has strong veins under it, and a long way home.	点按即可前往。旧山谷之外的土地同样属于宗门：可建在其他山峰上，地下灵脉更盛，但回家的路也更远。
 %d buildings, %d people	%d座建筑，%d人
@@ -13164,7 +13164,6 @@ Formation manuals	阵谱
 No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.	目前没有可研读的阵谱。山门前、路途中、秘境里、敌将身上，以及交好的宗门处，都可能得到。
 Being read, %d%%	正在读，%d%%
 Waiting, %d%%	待研读，%d%%
-Tap a manual to have it read first. A formation master reads much faster than the rest of us.	点选一本阵谱，优先研读。阵师的研读速度快得多。
 The seller of old books has	旧书商人现有
 Ask the %s: %d spirit stones	向%s借：%d块灵石
 There are %d more in this world that we have never seen.	世间还有%d种阵法尚未见过。
@@ -15140,7 +15139,6 @@ A stroke of fortune 机缘	机缘
 Take one of them. The other two were never there.	三选其一，其余两样就此错过。
 Within reach 近功	近功
 Small things that are nearly done. Each brings a gift, and every fourth a stroke of fortune.	眼看就要做成的小事。每完成一件得一份奖励，每四件得一次机缘。
-%d done so far. %d more until the next stroke of fortune.	已完成%d件，再完成%d件可得机缘。
 What may stop the day	哪些事可以打断时日
 What is switched off waits as a letter for up to two days. Attacks, storms, visitors with a sword and whatever you began yourself always come at once.	关闭的事项会变成信件，最多搁置两日。来敌、天劫、上门比剑以及由你发起的事，始终立即呈上。
 Stops the day	立即呈上
@@ -18311,11 +18309,61 @@ They have understood, and will not ask again. You can still change your mind on 
 %d more in the drawer	匣中还有%d张
 %d more we know	另有%d种
 We have %d	已有%d处
-Tap a place to change it. Whoever has none fights where they are needed.	点按可改站位。未指定者随机应变。
 They choose from what the scouts say	由他们按探报自行决定
 What people say about us	外人眼中的本门
 Preparation	备战
 Places	站位
 Nothing yet for: %s.	尚缺：%s。
-%d more are waiting	另有%d件待决
 %d more	另有%d人
+Nothing in the stores for that.	库中没有合用的。
+A favour	帮个忙
+Reach your next goals to learn these.	达成后面的目标，便能学会建造。
+At once.	这就去。
+Gladly.	乐意之至。
+Cook a meal	下厨
+Work the forge	炼器
+Work the field	下地
+Mind the stall	看摊
+Sit and talk	闲谈
+Enough hands are at it	人手已经够了
+Every bed is taken	床位都满了
+Heal the hurt	疗伤
+I was asleep	我正睡着呢
+I was doing it anyway	本来就在忙这个
+It has to grow back first	还没长回来
+It is still growing	还没熟
+It will not take long	费不了多少工夫
+Keep the vault	守库
+Make goods	做活
+Set down here	放在这里
+Sleep	睡觉
+There are not enough herbs	灵草不够
+There is no rice	没米下锅
+There is no room for one more	位子满了
+There is not enough to work with	材料不够
+There is nothing to do here	这里没事可做
+They are full of Qi	灵气已满
+They are on their way	人在途中
+They are serving their penance	正在受罚
+They are wide awake	还不困
+They have no time now	此刻抽不开身
+They have shut the door	正在闭关
+They have to fight	正要迎敌
+We gave our word to leave the trees alone	有约在先，不伐树木
+%d more until the next stroke of fortune.	再完成%d件，可得机缘。
+Swear it	立下宏愿
+In place	已布下
+Keep this one	留下这张
+Tap somebody to give them a place. Whoever has none fights where they are needed.	点选弟子，指派守位。未指派者随战局应变。
+Chosen	已选定
+Beats them	克敌
+Loses to them	受制
+Being read	研读中
+Waiting	待读
+The first team takes this one	头队用此阵
+Have it read first	先读这本
+A formation master reads much faster than the rest of us.	阵法师研读远快于旁人。
+Free plot	空铺位
+Another kind	换一样
+%d for %.1f	%d件%.1f
+At will	自行应战

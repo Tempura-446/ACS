@@ -18676,3 +18676,177 @@ func test_what_was_said_at_the_gate_holds() -> void:
 	eq(how, "shut", "and the answer stands when they come")
 	ok(g.enemies.any(func(e: Dictionary) -> bool: return e.aim == "town"), "some of them go for the houses")
 	ok(g.enemies.size() < 3 or g.enemies.any(func(e: Dictionary) -> bool: return e.aim != "town"), "and some for us")
+
+# --- the master's hand 御物 ---
+
+func hand_ready(g: Dictionary) -> Dictionary:
+	for d: Dictionary in g.disciples:
+		d.task = {}
+		d.food = 95.0
+		d.rest = 95.0
+		d.loyal = 90.0
+		d.mood = 80.0
+	g.time = 9 * Data.HOUR
+	return g.disciples[1]
+
+func test_hand_places() -> void:
+	var g := rich()
+	var d := hand_ready(g)
+	for t: String in Hand.ROOMS:
+		var r := put(g, t)
+		var o := Hand.at_room(g, d, r)
+		ok(o.has("kind") and Hand.NAMES.has(o.kind), "%s means something" % t)
+		eq(Board.KINDS.has(o.like), true, "%s is like a paper on the board" % t)
+		ok(o.no == "" or o.no is String, "%s says why not" % t)
+	var yard: Dictionary = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "yard")[0]
+	d.skills.combat = 1.0
+	var low: int = Hand.at_room(g, d, yard).fit
+	d.skills.combat = 14.0
+	ok(Hand.at_room(g, d, yard).fit > low + 20, "a better hand gets a better number")
+	yard.done = false
+	yard.progress = 0.2
+	eq(Hand.at_room(g, d, yard).kind, "build", "an unfinished house wants builders")
+	var field: Dictionary = g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "field")[0]
+	field.growth = 0.4
+	eq(Hand.at_room(g, d, field).no, "It is still growing", "green rice is left alone")
+	field.growth = 1.0
+	eq(Hand.at_room(g, d, field).no, "", "ripe rice is not")
+	g.stock.rice = 0
+	eq(Hand.at_room(g, d, g.rooms.filter(func(r: Dictionary) -> bool: return r.type == "kitchen")[0]).no, "There is no rice", "nothing to cook")
+	eq(Hand.at_room(g, d, {"id": 1, "type": "tower", "done": true, "x": 0, "y": 0}), {}, "a tower needs nobody")
+
+func test_hand_works_on() -> void:
+	var g := rich()
+	var d := hand_ready(g)
+	var tree: Dictionary = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "tree" and n.regrow <= g.time and World.reachable(g, n.x, n.y))[0]
+	var said := {}
+	for i in 40:
+		said = Hand.drop(g, d, Hand.at_node(g, d, tree))
+		if said.yes: break
+		d.refused = 0
+	ok(said.yes, "somebody loyal goes to the tree")
+	eq([d.task.kind, d.task.node], ["gather", tree.id], "and takes the axe")
+	ok(d.pos.distance_to(Vector2(tree.x, tree.y)) < 2, "standing beside it")
+	var kinds := {}
+	var fell := 0
+	for i in 5 * Data.HOUR:
+		var was: int = d.task.get("node", -1)
+		Sim.step(g)
+		if g.event: Events.choose(g, 0)
+		kinds[d.task.get("kind", "")] = true
+		if was >= 0 and d.task.get("node", -1) != was: fell += 1
+	ok(fell >= 2, "one tree after another (%d)" % fell)
+	ok(d.has("led"), "for half a day")
+	ok(not kinds.has("meditate") and not kinds.has("chat"), "and nothing else in between")
+	d.led.until = g.time
+	d.task = {}
+	ok(not Hand.again(g, d) and not d.has("led"), "then they are free again")
+
+func test_hand_can_be_refused() -> void:
+	var g := rich()
+	var d := hand_ready(g)
+	var r := put(g, "yard")
+	var o := Hand.at_room(g, d, r)
+	var willing := Hand.odds(g, d, o)
+	ok(willing >= 75, "an ordinary wish is mostly granted: %d" % willing)
+	d.loyal = 5.0
+	d.mood = 20.0
+	d.refused = 2
+	var sour := Hand.odds(g, d, o)
+	ok(sour < willing - 35, "but not by somebody who has had enough: %d" % sour)
+	var at: Vector2 = d.pos
+	var no := {}
+	for i in 60:
+		no = Hand.drop(g, d, o)
+		if not no.yes: break
+		d.erase("led")
+		d.pos = at
+		d.task = {}
+	ok(not no.yes and no.line != "", "they say why")
+	ok(d.pos == at and not d.has("led"), "and stay where they were")
+	ok(d.refused >= 3, "asking again is harder")
+	var me := Myself.here(g)
+	if me: eq(Hand.odds(g, me, Hand.at_room(g, me, r)), 100, "nobody refuses themselves")
+	d.downed = true
+	ok(Hand.problem(g, d) != "", "the fallen are not picked up")
+	d.downed = false
+	Combat._spawn(g, "beast")
+	ok(Hand.problem(g, d) != "", "nor anybody in a fight")
+
+func test_hand_brings_people_together() -> void:
+	var g := rich()
+	var d := hand_ready(g)
+	var o: Dictionary = g.disciples[2]
+	o.stage = d.stage
+	eq(Hand.at_person(g, d, d), {}, "not with themselves")
+	eq(Hand.at_person(g, d, o).kind, "chat", "two people talk")
+	o.hp = Person.max_hp(o) * 0.4
+	eq(Hand.at_person(g, d, o).kind, "treat", "the hurt are cared for")
+	o.hp = Person.max_hp(o)
+	d.stage = o.stage + 3
+	eq(Hand.at_person(g, d, o).kind, "teach", "juniors are taught")
+	d.stage = o.stage
+	Person.change_bond(g, d, o, -80)
+	if Lives.age(g, d) >= 16 and Lives.age(g, o) >= 16: eq(Hand.at_person(g, d, o).kind, "spar", "rivals cross swords")
+	for i in 40:
+		d.refused = 0
+		if Hand.drop(g, d, Hand.at_person(g, d, o)).yes: break
+	eq(d.task.get("with", -1), o.id, "and they turn to each other")
+	var c := World.center(g)
+	Hand.drop(g, d, Hand.at_ground(g, c))
+	eq(d.pos, Vector2(c), "on bare ground they are only set down")
+
+func test_hand_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said: Array = Hand.NAMES.values()
+	var file := FileAccess.get_file_as_string("res://sim/hand.gd")
+	for m in RegEx.create_from_string('(?:return|no = |line": )"([A-Z][^"]+)"').search_all(file): said.append(m.get_string(1))
+	for m in RegEx.create_from_string('\\["([A-Z][^"]+)", -?[0-9]+\\]').search_all(file): said.append(m.get_string(1))
+	said.append_array(["Yes, master.", "At once.", "Gladly.", "Nobody is hurt", "Enough hands are at it", "They have no time now"])
+	ok(said.size() > 30, "%d things are said" % said.size())
+	for t: String in said: ok(not latin.search(Zh.of(t)), "in Chinese: %s => %s" % [t, Zh.of(t)])
+	Zh.turn(false)
+
+func test_hand_points_at_the_land() -> void:
+	var g := rich()
+	for d: Dictionary in g.disciples:
+		hand_ready(g)
+		d.prio.gather = 2
+	var c := World.center(g)
+	var trees: Array = g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "tree" and Hand.may_mark(g, n) and World.reachable(g, n.x, n.y))
+	trees.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Vector2(a.x, a.y).distance_to(c) > Vector2(b.x, b.y).distance_to(c))
+	var ids: Array = trees.filter(func(n: Dictionary) -> bool: return Vector2(n.x, n.y).distance_to(c) < 30).slice(0, 4).map(func(n: Dictionary) -> int: return n.id)
+	eq(ids.size(), 4, "four trees that nobody would choose first")
+	var gone := Hand.point(g, ids, [], [])
+	ok(gone.size() >= 1, "somebody goes at once")
+	ok(ids.has(Person.find(g, gone[0]).task.node), "to one of them")
+	var taken: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.task.get("node", -1) >= 0).map(func(d: Dictionary) -> int: return d.task.node)
+	eq(taken.size(), taken.reduce(func(a: Dictionary, x: int) -> Dictionary: return a.merged({x: 1}), {}).size(), "each to another")
+	for i in Data.DAY * 2:
+		if g.event: Events.choose(g, 0)
+		Sim.step(g)
+		if Hand.marks(g).is_empty(): break
+	ok(Hand.marks(g).is_empty(), "all are cut in two days, %d left" % Hand.marks(g).size())
+	Hand.point(g, trees.slice(-2).map(func(n: Dictionary) -> int: return n.id), [], [])
+	Hand.unmark(g, Hand.marks(g).keys())
+	eq(Hand.marks(g).size(), 0, "and a sign can be taken away")
+	var f := put(g, "field")
+	hand_ready(g)
+	for d: Dictionary in g.disciples: for k: String in ["load", "loads", "led"]: d.erase(k)
+	f.growth = 0.5
+	Hand.point(g, [], [f.id], [])
+	ok(not f.has("wish"), "green rice is not marked")
+	f.growth = 1.0
+	var reaper := Hand.point(g, [], [f.id], [])
+	ok(f.has("wish") and reaper.size() == 1 and Person.find(g, reaper[0]).task.kind == "farm", "ripe rice is, and somebody comes")
+	f.growth = -1.0
+	Hand.errand(g, g.disciples[0])
+	ok(not f.has("wish"), "the sign goes when it is done")
+	Goods.fresh(g)
+	g.goods.heaps.append({"id": 77, "x": c.x + 3, "y": c.y + 3, "res": {"wood": 5}, "since": g.time})
+	hand_ready(g)
+	var porter := Hand.point(g, [], [], [77])
+	eq(Person.find(g, porter[0]).task.get("heap", -1) if porter else -1, 77, "goods that are tapped are fetched")
+	var kept: Dictionary = bytes_to_var(var_to_bytes(g))
+	ok(kept.goods.heaps[-1].has("wish"), "and the save remembers")
