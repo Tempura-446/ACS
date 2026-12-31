@@ -89,6 +89,7 @@ func _coming() -> void:
 	else: lines.append(h.lab("Beasts. They have no captain and no plan.", 19, Look.tone("bad"), true))
 	lines.append(h.lab(Battle.forecast(g) + ".", 17, Look.TEXT, true))
 	h.body.add_child(h.col(lines, 2))
+	if Baton.ring_problem(g) == "": h.body.add_child(h.btn("Ring the bell and call everyone", h.main.hands.bell, true))
 
 func _title(k: String) -> Control:
 	var f: Dictionary = Forms.LIST[k]
@@ -229,7 +230,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -252,8 +253,7 @@ func _slim(out: Array) -> Array:
 	for c: Control in out: if c is Label and (c.text.begins_with("It draws") or c.text.begins_with("Their captain:")): line = c
 	for c: Control in out: if c != line: c.queue_free()
 	var last := [_toggle()]
-	if not b.used: last.append(h.btn(Battle.ACTS[b.act][0], func() -> void:
-		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if not b.used: last.append(h.btn("Put the brush down" if h.main.baton.signing else "Draw a sign", h.main.baton.arm, true))
 	if War.on(g): last.append(_leave())
 	elif b.used: last.append(h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto))
 	for c: Control in last:
@@ -323,8 +323,7 @@ func _bar() -> Array:
 		grid.add_child(c)
 	out.append(grid)
 	var last := [_toggle(), h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
-	if not b.used: last.push_front(h.btn(Battle.ACTS[b.act][0], func() -> void:
-		if Battle.act(g): h.main.sfx.play("gong", 1.2, -6), true))
+	if not b.used: last.push_front(h.btn("Put the brush down" if h.main.baton.signing else "Draw a sign", h.main.baton.arm, true))
 	if War.on(g): last.append(_leave())
 	for c: Control in last:
 		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL

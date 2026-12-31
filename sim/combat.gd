@@ -201,6 +201,8 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	var suits := {}  ## element to how much better we stand against it
 	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
 	var two: bool = Siege.on(g) and g.away.duel
+	var sent := Baton.mark(g, d.id)
+	if sent and not (two and Siege.barred(g, d.id, sent.id)): return sent
 	for e: Dictionary in g.enemies:
 		if two and Siege.barred(g, d.id, e.id): continue
 		var el: String = e.get("el", "")
@@ -230,7 +232,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			d.task.path = []
 			return
 		d.task.foe = foe.id
-		d.task.post = null if seat != null else Battle.post(g, d)
+		d.task.post = null if seat != null or Baton.mark(g, d.id) else Battle.post(g, d)
 	var post: Variant = d.task.post
 	var best: float = d.pos.distance_to(foe.pos)
 	# In a formation everyone fights from their own place.
@@ -318,7 +320,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		# Meet attackers near home rather than chasing them across the valley.
 		var to := Vector2i(foe.pos.round())
 		if d.task.path.is_empty() or int(g.time) % 10 == d.id % 10:
-			d.task.path = World.path(g, d.pos, to) if War.on(g) or foe.pos.distance_to(Vector2(World.center(g))) < 13 or Battle.on(g) and g.battle.order in ["charge", "captain"] else World.path(g, d.pos, World.center(g))
+			d.task.path = World.path(g, d.pos, to) if War.on(g) or foe.pos.distance_to(Vector2(World.center(g))) < 13 or Battle.on(g) and (g.battle.order in ["charge", "captain"] or Baton.mark(g, d.id)) else World.path(g, d.pos, World.center(g))
 		Brain.walk(g, d)
 	d.cool -= 1
 

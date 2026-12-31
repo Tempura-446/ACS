@@ -611,7 +611,7 @@ The rule: what stands on the mountain is worked with on the mountain. Pages are 
 
 - **3.8, the hand**: people are picked up and set down at work (`sim/hand.gd`, `ui/palm.gd`); pages show pictures before words (`ui/tile.gd`).
 - **3.9, living events**: quarrels, strangers and gifts are seen in the valley and answered there (built: `sim/scenes.gd`, `ui/scene_play.gd`).
-- **4.0, battle by touch**: teams follow a line drawn with a finger, and powers are drawn as signs.
+- **4.0, battle by touch**: teams follow a line drawn with a finger, and powers are drawn as signs. Iron, lightning and the bell are worked by hand (built: `sim/baton.gd`, `ui/baton_play.gd`, `ui/hands_play.gd`).
 
 **For Gemini**, whenever there is time: pictures of work for the signs over the houses, 64 by 64 in `art/pictures/things`: an axe,
 a pick, a tea set for two, crossed wooden swords, a lotus seat for meditation, a sprouting field. Until then a censer, a bowl and a

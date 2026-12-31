@@ -122,11 +122,11 @@ func about(v: VBoxContainer, it: Dictionary, again: Callable) -> void:
 		v.add_child(h.lab("The anvil can temper it, write on it and mend it. Build %s first." % Data.a_room("forge" if it.slot == "weapon" else "loom"), 16, Look.MUTED))
 		return
 	if it.get("forged", 0) < Arms.TEMPER[it.tier]:
-		v.add_child(_work("Temper it 淬炼, %d of %d, %d%%" % [it.get("forged", 0), Arms.TEMPER[it.tier], Arms.temper_odds(g, it)], Arms.temper_problem(g, it), Arms.temper_cost(it), func() -> void:
-			var r := Arms.temper(g, it)
+		v.add_child(_work("Temper it 淬炼, %d of %d, %d%%" % [it.get("forged", 0), Arms.TEMPER[it.tier], Arms.temper_odds(g, it)], Arms.temper_problem(g, it), Arms.temper_cost(it), func() -> void: h.main.hands.iron(ItemArt.texture(g, it), func(skill: float) -> void:
+			var r := Arms.temper(g, it, skill)
 			_word = "It took. The note is higher now." if r > 0 else ("The fire took a step back out of it." if r < 0 else "Nothing. The steel is still thinking about it.")
 			h.main.sfx.play("anvil" if r > 0 else "tap")
-			again.call()))
+			again.call())))
 		if it.get("forged", 0) >= 5: v.add_child(h.lab("From here on, a failure costs a step.", 16, Look.MUTED))
 	if Arms.room_for(it.tier): v.add_child(_work("Write on it 铭文, %d of %d" % [it.get("words", []).size(), Arms.room_for(it.tier)], Arms.write_problem(g, it), Arms.write_cost(it), func() -> void:
 		if Arms.draft(g, it): h.main.sfx.play("good")

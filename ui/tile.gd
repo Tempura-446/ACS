@@ -12,7 +12,7 @@ const WORK := {
 	"train": "things/dummy", "drill": "things/dummy", "spar": "things/dummy", "arena": "things/dummy", "fight": "things/dummy", "watch": "things/gong", "vigil": "things/censer",
 	"meditate": "qi", "uphold": "qi", "array": "qi", "sleep": "things/pillow", "rest": "things/pillow", "linger": "things/pillow",
 	"treat": "things/needles", "tend": "things/needles", "bear": "things/needles", "mourn": "things/censer", "witness": "things/censer", "divine": "things/censer",
-	"trade": "things/abacus", "stall": "things/abacus", "vault": "things/abacus", "douse": "things/can", "penance": "things/broom", "thaw": "things/umbrella", "shade": "things/umbrella",
+	"trade": "things/abacus", "stall": "things/abacus", "vault": "things/abacus", "douse": "things/can", "penance": "things/broom", "muster": "things/gong", "thaw": "things/umbrella", "shade": "things/umbrella",
 	"wander": "things/shoe", "visit": "things/shoe", "browse": "things/shoe", "depart": "things/shoe", "hunt": "things/shoe", "flee": "things/shoe",
 	"chat": "people", "tell": "people", "settle": "people", "match": "people", "court": "people",
 }

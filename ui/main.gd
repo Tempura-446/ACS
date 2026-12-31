@@ -15,6 +15,8 @@ var hud := Hud.new()
 var cam := Camera2D.new()
 var palm := Palm.new()
 var scenes := ScenePlay.new()
+var baton := BatonPlay.new()
+var hands := HandsPlay.new()
 var sfx := Sound.new()
 var voice := Voice.new()
 var updater := Updater.new()
@@ -77,6 +79,8 @@ func _ready() -> void:
 	add_child(hud)
 	palm.setup(self)
 	scenes.setup(self)
+	baton.setup(self)
+	hands.h = hud
 	valley.scenes = scenes
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
@@ -229,7 +233,7 @@ func set_speed(s: int) -> void:
 func steps() -> float:
 	# On foot in a strange place nobody waits for the days: a step is a step, at any length of day.
 	if Roam.walking(g): return 13.0 * [0.0, 1.0, 1.6, 2.2][speed]
-	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed] * (0.22 if _linger > 0 else 1.0)
+	return RUSH if waiting else PACES[pace][1] * SPEEDS[speed] * (0.22 if _linger > 0 or baton.slow() else 1.0)
 
 ## The world runs slowly for so many seconds: the last blow of a fight, somebody falling, a new stage.
 func linger(seconds: float) -> void:
@@ -319,6 +323,8 @@ func _process(dt: float) -> void:
 	voice.tick(g, dt, running)
 	palm.tick(dt, _touch, _moved, _down_at)
 	scenes.tick(dt, running)
+	baton.tick(dt)
+	hands.tick(dt)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(0.0 if hud.moment.on else dt, running)
 	if posing: return
@@ -371,6 +377,7 @@ func _input(e: InputEvent) -> void:
 				_moved = 0
 				_down_at = Time.get_ticks_msec()
 				palm.down()
+				baton.down(e.position)
 				var t := world_at(e.position) / Art.T
 				_drag_ghost = not valley.ghost.is_empty() and Rect2(World.room_rect(valley.ghost)).grow(0.8).has_point(t)
 				_painting = tool != ""
@@ -379,10 +386,14 @@ func _input(e: InputEvent) -> void:
 					_plan(_paint_from)
 			else:
 				_moved = 99
+				baton.cancel()
 				_painting = false
 				valley.paint_plan.clear()
 		elif _touch.has(e.index):
 			_touch.erase(e.index)
+			if baton.busy():
+				baton.release()
+				return
 			if palm.busy():
 				palm.release()
 				return
@@ -394,7 +405,7 @@ func _input(e: InputEvent) -> void:
 		var old := _touch.duplicate()
 		_touch[e.index] = e.position
 		_moved += e.relative.length()
-		if palm.busy(): return
+		if palm.busy() or _touch.size() == 1 and baton.move(e.position): return
 		if _touch.size() >= 2:
 			var k: Array = _touch.keys()
 			var was: float = old[k[0]].distance_to(old[k[1]])

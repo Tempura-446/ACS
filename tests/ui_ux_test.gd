@@ -1124,3 +1124,72 @@ func test_scenes_in_the_valley() -> void:
 	ok(main.scenes.held.is_empty() and Scenes.find(g, s.sid).is_empty(), "set down, they have their answer")
 	for x: Array in ScenePlay.SIGNS: ok(Tile.picture(x[1]) != null, "a picture for %s" % x[0])
 	main.free()
+
+## A battle by touch, and the big moments by hand.
+func test_the_baton() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	main.playing = true
+	var c := Vector2(World.center(g))
+	while g.disciples.size() < 8: g.disciples.append(Person.create(g, c))
+	for d: Dictionary in g.disciples: d.merge({"hp": 9999.0, "food": 90.0, "rest": 90.0, "pos": c + Vector2(d.id % 3, d.id % 2)}, true); d.prio.guard = 3
+	g.raid_kind = "rival"; g.raid_sect = "iron"; g.raids = 4; g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.prepare(g); Battle.begin(g); Combat._spawn(g, "rival")
+	g.raiding = true
+	for i in 40: Sim.step(g)
+	g.event = {}
+	main.hud.close_modal()
+	main._process(0.02)
+	main.cam.position = Art.iso(c)
+	main.cam.force_update_scroll()
+	var baton: BatonPlay = main.baton
+	ok(baton.on(), "the baton is at hand")
+	var d: Dictionary = g.disciples.filter(func(x: Dictionary) -> bool: return Baton.fights(g, x))[0]
+	var seen := func(id: String) -> Vector2: return main.get_viewport().get_canvas_transform() * (main.valley.figs[id].position - Vector2(0, 28))
+	baton.down(seen.call("d%d" % d.id))
+	ok(not baton.who.is_empty(), "a finger on one of ours")
+	var e: Dictionary = g.enemies[0]
+	ok(baton.move(seen.call("e%d" % e.id)) or baton.from.distance_to(baton.now) <= 10, "a pull is not a look around")
+	baton.mode = "pull"
+	ok(baton.slow(), "the world waits for a hand")
+	var foe := baton.enemy_at(baton.now)
+	baton.release()
+	ok(foe.is_empty() or Baton.told(g)[0].foe == foe.id, "the team goes for whom it was pulled onto")
+	ok(not baton.busy(), "and the hand is free")
+	baton.arm()
+	baton.down(Vector2(100, 100))
+	for i in 30: baton.move(Vector2(100 + i * 8, 100 + i))
+	eq(baton.mode, "sign", "a sign is drawn")
+	baton.release()
+	ok(g.battle.used and g.battle.act == "sword", "a straight one is the sword")
+	g.enemies.clear()
+	g.raiding = false
+	# Iron and lightning.
+	var got := []
+	main.hands.iron(Tile.picture("items/bell"), func(s: float) -> void: got.append(s))
+	for b: float in main.hands.beats.duplicate():
+		main.hands.t = b
+		main.hands.tap()
+	main.hands.tick(1.0)
+	eq(got, [1.0], "five true blows")
+	ok(main.hud.modal == null, "and the anvil is left")
+	main.hands.bolt(3, func() -> Vector2: return Vector2(200, 200), func(s: float) -> void: got.append(s))
+	main.hands.tick(5.0)
+	eq(got[-1], 0.0, "whoever does nothing catches nothing")
+	g.rooms.append({"id": 9998, "type": "bell", "mat": "timber", "x": int(c.x), "y": int(c.y) + 4, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
+	for x: Dictionary in g.disciples: x.task = {}
+	main.hands.bell()
+	main.hands._hold = true
+	main.hands.pulled = 0.2
+	main.hands._swing()
+	ok(not g.has("rung"), "a short pull is no stroke")
+	main.hands._hold = true
+	main.hands.pulled = 0.9
+	main.hands._swing()
+	eq(g.get("rung", -1), g.time, "a long one is")
+	main.hands.tick(2.0)
+	ok(main.hud.modal == null, "and then the bell is left alone")
+	main.free()
