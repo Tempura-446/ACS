@@ -78,7 +78,7 @@ func _team() -> void:
 func _person(t: Dictionary, d: Dictionary, inside: bool) -> void:
 	var other := Teams.of(g, d.id)
 	var note := "Strength %d" % roundi(Person.might(d))
-	if not Combat.wants_to_fight(g, d): note = "Will not fight now"
+	if not Combat.wants_to_fight(g, d): note = "Still a beginner, stays back" if Combat.too_green(g, d) else "Will not fight now"
 	elif Battle.station(g, d) not in ["", "gate"]: note = BattlePage.WHERE[Battle.station(g, d)]
 	elif other and not inside: note = Teams.title(other)
 	var turn := h.btn("Take out" if inside else "Put in", func() -> void:

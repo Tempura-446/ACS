@@ -987,3 +987,21 @@ func test_matters_and_news() -> void:
 	Sim.say(g, "small", "small", g.disciples[1].id)
 	ok(Steward.news(g, -1).all(func(l: Dictionary) -> bool: return l.tone != "small"), "and no matter for the morning report")
 	_cleanup_hud(pack)
+
+## The long way to the next realm is a face and a bar that fills.
+func test_the_goal_shows_the_way() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	g.goal = 9
+	main._open(g)
+	main.hud.enter_game()
+	main.hud._goal_open = true
+	main.hud._build_top()
+	var strip: Control = main.hud.top.get_child(-1)
+	var bars := strip.find_children("*", "ProgressBar", true, false)
+	eq(bars.size(), 1, "one bar")
+	var on: Array = strip.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.tooltip_text == "Show me")
+	ok(on.size() >= 1, "and an arrow to where it goes on")
+	for b: Button in on: ok(b.custom_minimum_size.x >= 44 and b.custom_minimum_size.y >= 44, "wide enough for a thumb")
+	main.free()

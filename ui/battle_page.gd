@@ -191,7 +191,7 @@ func _place(d: Dictionary) -> Control:
 	var at := Battle.station(g, d)
 	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k == at or (k != "eye" or not Flags.figures(g).is_empty()) and (k != "heart" or g.aegis.laid))
 	var note: String = WHERE[at]
-	if at != "back" and not Combat.wants_to_fight(g, d): note = "Will not fight now"
+	if at != "back" and not Combat.wants_to_fight(g, d): note = "Still a beginner, stays back" if Combat.too_green(g, d) else "Will not fight now"
 	var c := Look.tone("bad") if note == "Will not fight now" else (Look.GOLD if at else Look.MUTED)
 	return h.tile(Portrait.make(d, 64), Lives.short(d), func() -> void:
 		h.main.sfx.play("tap")

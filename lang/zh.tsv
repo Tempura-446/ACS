@@ -5462,7 +5462,6 @@ Everything is ready. Someone will light the furnace when they are free.	材料�
 They are here.	敌人已到。
 The next attack is about %d hours away. See who will fight.	下一次来犯约在%d小时后。看看谁能出战。
 %s can try now. Their page shows the odds.	%s可以尝试突破，成功率见弟子面板。
-%s is closest: %s.	%s最接近：%s。
 Say what to keep on the racks, or work the forge yourself.	设定库房中常备之物，或亲手锻造。
 %d of 3 missions finished.	任务已完成%d/3。
 %d of 3 parties have come home.	已归来%d/3队。
@@ -18367,3 +18366,7 @@ Free plot	空铺位
 Another kind	换一样
 %d for %.1f	%d件%.1f
 At will	自行应战
+%s is %d%% of the way there.	%s已走完%d%%的路。
+%s is %d%% of the way there. The Cultivate focus would make it quicker.	%s已走完%d%%的路，选「修炼」可加快进境。
+%s is %d%% of the way there. Order a Foundation pill for the day they try.	%s已走完%d%%的路，不妨先炼一枚筑基丹备用。
+Still a beginner, stays back	修为尚浅，暂不上阵
