@@ -406,9 +406,9 @@ func covers(p: Vector2) -> bool:
 	if modal: return true
 	for c: Control in [nav, sheet, place, orders, map_bar]:
 		if c.visible and c.get_global_rect().has_point(p): return true
-	for box: Control in [top, alerts]:
+	for box: Control in [top, alerts, toasts]:
 		for c: Control in box.get_children():
-			if c.visible and c.get_global_rect().has_point(p): return true
+			if c.visible and c.mouse_filter != Control.MOUSE_FILTER_IGNORE and c.get_global_rect().has_point(p): return true
 	return false
 
 func enter_game() -> void:
@@ -705,7 +705,7 @@ func _process(dt: float) -> void:
 			for t: String in _tabs_open(): if not t in _tabs_shown and not g.hints.has("nav_" + t): g.hints["nav_" + t] = -1
 			_build_nav()
 	for line: Dictionary in g.log:
-		if line.n > _seen_log and line.tone != "info": toast(line.text, line.tone)
+		if line.n > _seen_log and line.tone != "info": news(line)
 		if line.n > _seen_log and line.text.contains(" are married"): _feel("wedding")
 	if _dead >= 0 and g.fallen.size() > _dead: _feel("death")
 	_dead = g.fallen.size()
@@ -805,15 +805,40 @@ func follow(text: String, to: int) -> void:
 	elif text.begins_with("Not enough"): show_build()
 	else: stores.show("Goods")
 
+## News about somebody: a sign over their head, and one short line beside their face. A tap goes to them.
+func news(line: Dictionary) -> void:
+	var d := Person.find(g, line.who) if line.who >= 0 else {}
+	if d.is_empty():
+		toast(line.text, line.tone)
+		return
+	main.palm.notes[d.id] = [line.tone, 0.0]
+	var said := lab(line.text, 15, Look.tone(line.tone))
+	said.max_lines_visible = 1
+	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	said.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var b := PanelContainer.new()
+	b.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.82), 6, 4))
+	b.add_child(row([Portrait.make(d, 32), said], 8))
+	_ignore(b)
+	b.mouse_filter = Control.MOUSE_FILTER_STOP
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if not (e is InputEventMouseButton and e.pressed): return
+		said.max_lines_visible = -1
+		if Person.find(g, d.id) and not sheet.visible: main.focus_on(d.pos, true))
+	_show_toast(b)
+
 func toast(text: String, tone := "info") -> void:
-	if toasts.get_child_count() >= 2:
-		var old := toasts.get_child(0)
-		toasts.remove_child(old)
-		old.queue_free()
 	var p := PanelContainer.new()
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.88), 6, 9))
 	p.add_child(lab(text, 17, Look.tone(tone) if tone != "info" else Look.TEXT))
+	_show_toast(p)
+
+func _show_toast(p: Control) -> void:
+	if toasts.get_child_count() >= 2:
+		var old := toasts.get_child(0)
+		toasts.remove_child(old)
+		old.queue_free()
 	toasts.add_child(p)
 	var tw := p.create_tween()
 	tw.tween_interval(4.5)

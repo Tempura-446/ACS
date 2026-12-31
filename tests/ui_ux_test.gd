@@ -804,6 +804,15 @@ func test_the_hand() -> void:
 	ok(palm.picked.off, "a stroke that begins on a sign takes signs away")
 	palm._finish()
 	ok(Hand.marks(g).size() < many, "and does")
+	for x: Node in main.hud.toasts.get_children():
+		main.hud.toasts.remove_child(x)
+		x.queue_free()
+	main.hud.news({"text": "Something good has come to them after a very long time of waiting, and everybody has heard about it by now.", "tone": "good", "who": d.id})
+	ok(palm.notes.has(d.id), "news is seen over the head of whoever it is about")
+	var strip: Control = main.hud.toasts.get_child(0)
+	ok(strip.get_combined_minimum_size().y <= 52, "and takes one line (%d)" % strip.get_combined_minimum_size().y)
+	main.hud.news({"text": "Rain", "tone": "bad", "who": -1})
+	eq(main.hud.toasts.get_child_count(), 2, "news about nobody is plain")
 	main.tool = "path"
 	ok(not palm.able(), "whoever draws a road picks nobody up")
 	main.tool = ""

@@ -19,6 +19,7 @@ var aim := {}  ## what lies under them now: {o, spot, r}
 var react := {}  ## number to [yes, seconds]: a bow, or a shaken head
 var stroke := PackedVector2Array()  ## what the finger draws on the land, as seen
 var picked := {}  ## what that stroke has touched: {nodes, fields}
+var notes := {}  ## number to [tone, seconds]: something has happened to them
 var known := false  ## the hand has been used before, so nobody needs to be shown
 var _age := 0.0
 var _tried := false
@@ -62,6 +63,9 @@ func tick(dt: float, touch: Dictionary, moved: float, since: int) -> void:
 	for id: int in react.keys():
 		react[id][1] += dt
 		if react[id][1] > 1.1: react.erase(id)
+	for id: int in notes.keys():
+		notes[id][1] += dt
+		if notes[id][1] > 6.0: notes.erase(id)
 	if d:
 		_age += dt
 		if not able() or not main.g.disciples.has(d) or touch.size() != 1: let_go()
@@ -378,6 +382,7 @@ func _draw_front() -> void:
 		_draw_stroke()
 		return
 	if d.is_empty():
+		for id: int in notes: if main.valley.figs.has("d%d" % id): _note(main.valley.figs["d%d" % id].position - Vector2(0, 88), notes[id][0], notes[id][1])
 		_show_how()
 		return
 	var z: float = maxf(main.cam.zoom.x, 0.35)
@@ -431,6 +436,19 @@ func _face(c: Vector2, odds: int) -> void:
 	if odds >= 70: front.draw_arc(c + Vector2(0, 0.5), 5.5, 0.35, PI - 0.35, 10, Look.INK, 2, true)
 	elif odds >= 40: front.draw_line(c + Vector2(-4.5, 4.5), c + Vector2(4.5, 4.5), Look.INK, 2, true)
 	else: front.draw_arc(c + Vector2(0, 8.5), 5.5, PI + 0.45, TAU - 0.45, 10, Look.INK, 2, true)
+
+## A gold star for good news over somebody's head, a red mark for bad.
+func _note(c: Vector2, tone: String, t: float) -> void:
+	var a := clampf(minf(t * 5.0, (6.0 - t) * 2.0), 0.0, 1.0)
+	c.y -= absf(sin(t * 4.0)) * 6.0 * maxf(0.0, 1.0 - t * 0.6)
+	front.draw_circle(c, 12, Color(Look.INK, 0.85 * a))
+	if tone == "bad":
+		front.draw_line(c + Vector2(0, -7), c + Vector2(0, 2), Color(Look.CINNABAR.lightened(0.2), a), 4, true)
+		front.draw_circle(c + Vector2(0, 7), 2.4, Color(Look.CINNABAR.lightened(0.2), a))
+		return
+	var star := PackedVector2Array()
+	for i in 10: star.append(c + Vector2.from_angle(-PI / 2 + i * PI / 5) * (9.0 if i % 2 == 0 else 4.0))
+	front.draw_colored_polygon(star, Color(Look.GOLD, a))
 
 ## Until the hand has been used once, a finger shows how, over whoever stands nearest to the middle of the picture.
 func _show_how() -> void:
