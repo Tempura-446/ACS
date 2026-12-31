@@ -19189,13 +19189,15 @@ func test_scene_small_things_are_seen() -> void:
 	g.time = 10 * Data.HOUR + 1
 	g.next_event = 0
 	g.heard = -99999
-	for i in 40 * Data.DAY:
+	for i in 12 * Data.DAY:
+		for k: String in ["rice", "meals"]: g.stock[k] = 200
+		g.next_raid = g.time + 99999
 		Sim.step(g)
 		if g.event: Events.choose(g, 0)
 		g.event = {}
 		g.enemies.clear()
-		if g.scenes.any(func(s: Dictionary) -> bool: return s.id in Karma.LIGHT): break
-	ok(g.scenes.any(func(s: Dictionary) -> bool: return s.id in Karma.LIGHT), "small matters are played out where they can be seen")
+		if g.scenes.any(func(s: Dictionary) -> bool: return Scenes.letter(g, s.sid).get("small", false)): break
+	ok(g.scenes.any(func(s: Dictionary) -> bool: return Scenes.letter(g, s.sid).get("small", false)), "small matters are played out where they can be seen")
 	ok(g.scenes.size() <= Scenes.MOST, "not too many at once")
 
 func test_scenes_in_chinese() -> void:
