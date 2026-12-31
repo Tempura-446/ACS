@@ -168,7 +168,9 @@ func _chips(names: Array, at: int, set_: Callable) -> Control: return h.flow(ran
 func _orders() -> void:
 	var b: Dictionary = g.below
 	h.body.add_child(h.section("When raiders come"))
-	h.body.add_child(_chips(BelowLore.STANCE.values(), BelowLore.STANCE.keys().find(b.stance), func(i: int) -> void: b.stance = BelowLore.STANCE.keys()[i]))
+	h.body.add_child(_chips(BelowLore.STANCE.values(), BelowLore.STANCE.keys().find(b.stance), func(i: int) -> void:
+		b.stance = BelowLore.STANCE.keys()[i]
+		b.last = ""))
 	h.body.add_child(h.lab({"ask": "They will come up and ask. If nobody answers, they come in.", "in": "Everybody is safe, and has to be fed. Their houses stand empty.", "hold": "We leave our walls behind and fight below. Few houses burn, if we win.", "shut": "Our walls hold. People die in front of them, and nobody down there will forget it."}[b.stance], 16, Look.MUTED))
 	h.body.add_child(h.section("Rent"))
 	h.body.add_child(_chips(BelowLore.RENT.map(func(x: Array) -> String: return x[0]), b.rent, func(i: int) -> void: b.rent = i))

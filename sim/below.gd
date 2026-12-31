@@ -350,7 +350,7 @@ static func feels(g: Dictionary, o: Dictionary) -> Array:
 	var x := house_of(g, o)
 	if x and x.ash: out.append(["Their house has burnt down", -22])
 	elif x and x.tier >= 2: out.append(["They are proud of their house", 5])
-	if g.time - g.below.scorn < SCORN * Data.DAY: out.append(["We shut the gate on them", -16])
+	if g.time - g.below.scorn < SCORN * Data.DAY: out.append(["We shut the gate on them", -6 - 12 * mini(3, g.below.get("shuts", 1))])
 	return out
 
 const HAS := {"well": "The well is close by", "clinic": "There is a clinic", "school": "There is a school", "watch": "Somebody keeps watch at night", "temple": "There is a temple"}
@@ -702,6 +702,7 @@ static func _after(g: Dictionary) -> void:
 			_cheer(g, 10 if lost == 0 else 4)
 			Sim.say(g, ("Not one house in %s has burnt. Tonight nobody down there will let us pay for anything." if lost == 0 else "%s still stands, though not all of it.") % b.name, "good")
 		"shut":
+			b.shuts = b.get("shuts", 0) + 1
 			b.scorn = g.time
 			for o: Dictionary in all:
 				Hearth.like(o, -26 if lost else -10)
@@ -709,6 +710,7 @@ static func _after(g: Dictionary) -> void:
 			g.virtue = clampf(g.virtue - (6 if lost else 2), -100, 100)
 			g.fame = maxf(0, g.fame - (4 if lost else 1))
 			Sim.say(g, "When the gate was opened again, the people of %s were standing in front of it. They did not come in." % b.name, "bad")
+	if r.get("how", "in") != "shut": b.shuts = 0
 	if dead: Sim.say(g, "%d people of %s are dead. Their names are being carved into a stone beside the well." % [dead, b.name], "bad")
 	if lost >= 2: b.ruin = g.time + int(1.5 * Data.DAY)
 
@@ -719,7 +721,7 @@ static func about(g: Dictionary, k: String, out: Dictionary) -> Dictionary:
 	if not on(g) or not Roads.home(g): return {}
 	var b: Dictionary = g.below
 	if k == "cart":
-		if b.state != 0 or g.goal < 8 or not Roads.of(g).get("gate", {}) or g.wars: return {}
+		if b.state != 0 or g.goal < 8: return {}
 		var may: Array = g.folks.homes.filter(func(o: Dictionary) -> bool: return Hearth.town(g, o).known and (o.regard >= 6 and o.seen > 0 or Renown.grade(g) >= 1 and o.regard >= 0))
 		if may.is_empty() or not suggest(g).has_area(): return {}
 		var o := Hearth._pick(g, may)
@@ -784,6 +786,11 @@ static func does(g: Dictionary, e: Dictionary, o: Dictionary, x: Dictionary) -> 
 	if x.has("b_raid"):
 		if not b.raid: b.raid = {"at": g.next_raid, "how": "", "begun": false, "lost": 0, "dead": 0}
 		decide(g, x.b_raid)
+		# Twice the same answer is an order. Nobody comes up a third time to hear it again.
+		if b.get("last", "") == x.b_raid:
+			b.stance = x.b_raid
+			Sim.say(g, "They have understood, and will not ask again. You can still change your mind on the page of the town.", "info")
+		b.last = x.b_raid
 	if x.has("b_glad"): _cheer(g, x.b_glad)
 	if x.has("b_head"): b.head = {"home": e.home if x.b_head == "kind" else e.rival, "k": x.b_head}
 	if x.has("b_free"): b.free = g.time + x.b_free * Data.DAY

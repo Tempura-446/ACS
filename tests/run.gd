@@ -18557,6 +18557,12 @@ func test_the_master_is_asked_what_to_do() -> void:
 	ok(g.stock.rice < rice, "they have to eat")
 	Below.hourly(g)
 	ok(g.event.is_empty(), "nobody asks twice")
+	# Whoever says the same thing twice is not asked again.
+	g.below.raid = {}
+	g.next_raid += 1
+	Below.hourly(g)
+	Events.choose(g, 0)
+	eq(g.below.stance, "in", "twice is an order")
 	# A standing order spares the question.
 	var h := below(57, 6)
 	h.below.stance = "hold"
