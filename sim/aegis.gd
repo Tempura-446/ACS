@@ -56,7 +56,7 @@ static func problem(g: Dictionary, p: Vector2i) -> String:
 	if g.enemies: return "Not while we are under attack"
 	if g.aegis.pillars.size() >= limit(g): return "The hall can feed %d pillars" % limit(g)
 	if Vector2(p).distance_to(heart(g)) > far(g): return "Too far from the great hall"
-	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not World.wonder_at(g, p).is_empty() or g.post == p or g.walls.has(p) or not Sim.decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty(): return "Nothing can stand here"
+	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not Below.at(g, p).is_empty() or not World.wonder_at(g, p).is_empty() or g.post == p or g.walls.has(p) or not Sim.decor_at(g, p).is_empty() or not Flags.at(g, p).is_empty(): return "Nothing can stand here"
 	for x: Dictionary in g.aegis.pillars: if where(x).distance_to(Vector2(p)) < APART: return "Too close to another pillar"
 	return ""
 

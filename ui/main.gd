@@ -440,6 +440,12 @@ func _plan(to: Vector2i) -> void:
 		valley.paint_plan.assign([to + Vector2i.LEFT, to, to + Vector2i.RIGHT])
 		valley.paint_ok = Roads.gate_problem(g, to) == ""
 		return
+	if tool == "town":
+		var s := Below.field_at(to)
+		valley.paint_ok = Below.field_problem(g, s) == ""
+		valley.paint_plan.clear()
+		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): valley.paint_plan.append(Vector2i(x, y))
+		return
 	if tool == "street":
 		var at := Mart._site(g, maxi(2, g.mart.shops.size()), to, 2)
 		valley.paint_ok = not at.is_empty()
@@ -463,6 +469,10 @@ func _lay() -> void:
 		if no: hud.toast(no, "bad")
 		elif Roads.move_gate(g, aim) if g.ways.gate else Roads.raise(g, aim): sfx.play("build")
 		else: hud.toast("Costs %s" % Sim.cost_text(Roads.gate_cost(g)), "bad")
+	elif tool == "town" and valley.paint_plan:
+		# The outline stays until somebody says yes to it.
+		hud.paint_note()
+		return
 	elif tool == "street" and valley.paint_plan:
 		if Mart.lay(g, aim): sfx.play("build")
 		else: hud.toast("There is no room for two shops here", "bad")
@@ -527,6 +537,12 @@ func _tap(screen: Vector2) -> void:
 			sfx.play("tap")
 			hud.hearth.open(u.home)
 			return
+	if Below.here(g):
+		for id: String in valley.figs:
+			if not id.begins_with("k9") or not valley.figs[id].has_meta("home") or (valley.figs[id].position - Vector2(0, 28)).distance_to(c) >= 26: continue
+			sfx.play("tap")
+			hud.hearth.open(valley.figs[id].get_meta("home"))
+			return
 	for p: Dictionary in g.cell:
 		if not War.on(g) and valley.figs.has("p%d" % p.id) and (valley.figs["p%d" % p.id].position - Vector2(0, 28)).distance_to(c) < 30:
 			sfx.play("tap")
@@ -552,6 +568,14 @@ func _tap(screen: Vector2) -> void:
 				sfx.play("tap")
 				hud.open_room(r.id)
 				return
+	if Below.here(g):
+		for up: float in [0.0, 24.0, 44.0]:
+			var x := Below.at(g, Vector2i(Art.ground_at(c + Vector2(0, up)).floor()))
+			if x.is_empty(): continue
+			sfx.play("tap")
+			if x.k == "home": hud.hearth.open(x.home)
+			else: hud.below.show("Town")
+			return
 	if Precinct.home(g):
 		for up: float in [0.0, 24.0, 44.0]:
 			var tile := Vector2i(Art.ground_at(c + Vector2(0, up)).floor())

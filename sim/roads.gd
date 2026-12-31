@@ -73,6 +73,7 @@ static func _ground(g: Dictionary) -> AStarGrid2D:
 	for i: int in g.terrain.size(): if g.terrain[i] != World.GRASS: _grid.set_point_solid(Vector2i(i % g.w, i / g.w))
 	for r: Dictionary in g.rooms: _grid.fill_solid_region(World.room_rect(r))
 	for p: Vector2i in g.walls: _grid.set_point_solid(p)
+	for p: Vector2i in Below.ground(g): _grid.set_point_solid(p)
 	for p: Vector2i in g.floors: if _grid.is_in_boundsv(p): _grid.set_point_weight_scale(p, 0.35)
 	for o: Dictionary in g.decor: _grid.set_point_solid(Vector2i(o.x, o.y))
 	for o: Dictionary in g.get("wonders", []): _grid.set_point_solid(Vector2i(o.x, o.y))

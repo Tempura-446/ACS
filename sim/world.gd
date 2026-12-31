@@ -267,6 +267,7 @@ static func _weigh(g: Dictionary, out: AStarGrid2D) -> Dictionary:
 		var s := Marvels.heart(r)
 		for y in range(s.position.y, s.end.y): for x in range(s.position.x, s.end.x): put.call(Vector2i(x, y), 25)
 	for p: Vector2i in g.get("walls", {}): put.call(p, 25)
+	for p: Vector2i in Below.ground(g): put.call(p, 25)
 	return heavy
 
 static var _shape := 0  ## the ground the grid was made for
@@ -343,6 +344,8 @@ static func place_problem(g: Dictionary, type: String, x: int, y: int, but := -1
 	if rect.has_point(g.get("post", Vector2i(-9, -9))): return "The mission board stands here"
 	for w: Dictionary in g.get("wonders", []):
 		if rect.has_point(Vector2i(w.x, w.y)): return "%s stands here" % Data.WONDERS[w.kind].name
+	var them := Below.in_way(g, rect)
+	if them: return them
 	var tree := Giants.in_way(g, rect)
 	if tree: return tree
 	return Slope.problem(g, rect)

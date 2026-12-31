@@ -44,7 +44,7 @@ static func kind(g: Dictionary) -> String:
 		"line": return "home"
 		"clan": return "matter" if Clan.heavy(e) else "home"
 		"trade", "ware": return "home"
-		"hearth": return "matter" if Hearth.heavy(e) else "home"
+		"hearth": return "" if e.m == "below_raid" else "matter" if Hearth.heavy(e) else "home"
 		"bank": return "matter" if e.m == "queue" else "home"
 		"dao": return "matter" if e.m == "breaker" else "home"
 		"mart": return "" if e.k == "sale" else ("matter" if Mart.heavy(e) else "home")

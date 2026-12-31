@@ -18318,7 +18318,7 @@ func test_a_fever_comes_at_night() -> void:
 	g.raid_warned = false
 	g.guests = []
 	g.folks.next = 0
-	for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = g.time
+	for k: String in Hearth.matters(): if k != "fever": g.folks.did[k] = g.time
 	g.time = g.time - g.time % Data.DAY + Data.DAY + 9 * Data.HOUR
 	Hearth.hourly(g)
 	ok(g.event.is_empty(), "not in the morning")
@@ -18329,7 +18329,7 @@ func test_a_fever_comes_at_night() -> void:
 	g.event = {}
 	young_of(g, family(g, {"kin": []}), 6)
 	for days: int in [10, Hearth.REST]:
-		for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = 1 << 40
+		for k: String in Hearth.matters(): if k != "fever": g.folks.did[k] = 1 << 40
 		g.folks.next = 0
 		g.time = g.folks.did.fever - g.folks.did.fever % Data.DAY + days * Data.DAY + 19 * Data.HOUR
 		Hearth.hourly(g)
@@ -18380,3 +18380,299 @@ func test_the_villages_in_chinese() -> void:
 		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
 		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
 	Zh.turn(false)
+
+# --- 3.7: the town below the mountain ---
+
+## A sect with a street and a gate, and `n` families who live below it.
+func below(s := 51, n := 0) -> Dictionary:
+	var g := peopled(s)
+	g.goal = 12
+	Sim.pay(g, {"wood": -400, "stone": -400, "spirit": -200, "herbs": -100, "rice": -300})
+	ok(Roads.raise(g), "a gate")
+	if n:
+		var o := family(g, {"seen": 2, "regard": 20.0})
+		g.below.state = 1
+		g.below.first = o.id
+		var at := Below.suggest(g)
+		ok(at.has_area(), "somewhere to live")
+		ok(Below.mark(g, at), "shown to them")
+		Hearth._ours(g, func() -> void:
+			for i in n - 1: Below.settle(g, Hearth._add(g, Hearth._places(g)[0], "farmer")))
+		eq(Below.homes(g).size(), n, "%d houses" % n)
+		for x: Dictionary in g.below.houses: x.until = 0
+	return g
+
+func test_a_town_is_founded() -> void:
+	var g := below(51)
+	eq(g.below.state, 0, "nobody has asked")
+	ok(Below.about(g, "cart", {}).is_empty() == g.folks.homes.all(func(o: Dictionary) -> bool: return o.seen == 0) or Renown.grade(g) > 0, "strangers do not come with a bed")
+	var o := family(g, {"seen": 2, "regard": 20.0})
+	var e := Hearth.about(g, "cart")
+	ok(not e.is_empty(), "somebody comes with a cart")
+	e.home = o.id
+	g.event = e
+	Events.choose(g, 0)
+	eq(g.below.state, 1, "they are waiting to be shown a place")
+	ok(not Below.stands(g), "there is no town yet")
+	var gate := Roads.gate_rect(g)
+	ok(Below.field_problem(g, Rect2i(gate.position - Vector2i(5, 4), Below.FIELD)) != "", "not in our gate")
+	var s := Below.suggest(g)
+	eq(Below.field_problem(g, s), "", "there is a place")
+	ok(Below.mark(g, s), "it is theirs")
+	ok(Below.stands(g) and Below.lives(o), "the first family lives there")
+	var x := Below.house_of(g, o)
+	ok(s.encloses(Below.rect(x)), "on the land that was marked out")
+	ok(g.floors.has(Below.door(g, x)), "with the door to a lane")
+	ok(World.path(g, Vector2(Below.door(g, x)), Roads.root(g)).size() > 0, "one can walk up to the gate")
+	ok(Roads.net(g).has(Below.door(g, x)), "all the way on a road")
+	ok(World.place_problem(g, "dorm", x.x, x.y) != "", "nobody builds on top of them")
+	eq(Hearth.where(g, o), g.below.name, "that is where they are from now")
+	var was := Vector2i(x.x, x.y)
+	ok(not Sim._paintable(g, "gravel", was) and not Sim._paintable(g, "lantern", was) and Sim._paintable(g, "wall", was), "nobody paves a kitchen")
+	Below.give_way(g, [was])
+	ok(Vector2i(x.x, x.y) != was and Below.at(g, Vector2i(x.x, x.y)).get("id", -1) == x.id, "whoever is in the way of a wall moves over")
+	# Whoever is not shown a place finds one.
+	var h := below(52)
+	h.below.state = 1
+	h.below.first = family(h, {"seen": 1}).id
+	h.below.at = h.time - 4 * Data.DAY
+	Below.hourly(h)
+	ok(Below.stands(h), "nobody sits on a cart for ever")
+
+func test_a_town_lives() -> void:
+	var g := below(53, 5)
+	var keep: int = g.rng
+	var poor := Below.glad(g)
+	for i in 12:
+		g.time += Data.DAY
+		Below.daily(g)
+	eq(g.rng, keep, "its dice are its own")
+	ok(Below.glad(g) < poor, "without a well and a school they grumble: %.0f" % Below.glad(g))
+	var few := Below.chance(g)
+	for k: String in BelowLore.NEEDS:
+		eq(Below.need_problem(g, k), "", "the town could use a %s" % k)
+		ok(Below.provide(g, k), k)
+		ok(Below.need_problem(g, k) != "", "one thing after another")
+	eq(g.below.houses.filter(func(x: Dictionary) -> bool: return x.k != "home").size(), 5, "five buildings")
+	g.time += 3 * Data.DAY
+	for o: Dictionary in Below.families(g): o.purse = 70.0
+	for i in 30:
+		g.time += Data.DAY
+		g.stock.spirit += 5
+		for k: String in ["well", "school"]: if Below.enough(g, k) == 0: Below.provide(g, k)
+		Hearth.daily(g)
+		Below.daily(g)
+	ok(Below.chance(g) > few, "now people want to live here: %d%% against %d%%" % [Below.chance(g), few])
+	print("    ", Below.appeal(g), Below.homes(g).size(), " rent %.1f cost %.1f " % [Below.rent(g), Below.upkeep(g)], Below.brings(g), " hands %d" % Below.hands(g))
+	ok(Below.glad(g) > 58, "and are glad they came: %.0f" % Below.glad(g))
+	ok(Below.homes(g).size() > 8, "the town has grown: %d" % Below.homes(g).size())
+	ok(Below.homes(g).any(func(x: Dictionary) -> bool: return x.tier >= 1), "huts have become houses")
+	ok(Below.rent(g) > 0 and Below.upkeep(g) > 0, "there is rent, and there are costs")
+	ok(Below.brings(g).size() > 0 and Below.hands(g) > 0 and Below.customers(g) > 0, "they bring what they make, lend a hand and buy")
+	var seen := {}
+	for x: Dictionary in g.below.houses: for p: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+		ok(not seen.has(Vector2i(x.x, x.y) + p) and not g.floors.has(Vector2i(x.x, x.y) + p), "every house has its own ground")
+		seen[Vector2i(x.x, x.y) + p] = true
+	ok(Below.strollers(g) is Array, "people in the lanes")
+	g.time = g.time - g.time % Data.DAY + 12 * Data.HOUR
+	ok(Below.strollers(g).size() > 3, "and there they are")
+	SaveGame.store(g, "user://below.save")
+	var b: Dictionary = SaveGame.load_game("user://below.save")
+	Sim.upgrade(b)
+	Hearth.begin(b)
+	eq(Below.homes(b).size(), Below.homes(g).size(), "it is all still there tomorrow")
+	Below.daily(b)
+
+func test_nobody_stays_where_life_is_hard() -> void:
+	var g := below(54, 6)
+	g.below.rent = 2
+	g.below.scorn = g.time
+	g.below.gate = "none"
+	for o: Dictionary in Below.families(g): o.regard = -30.0
+	for i in 20:
+		g.time += Data.DAY
+		Below.daily(g)
+	ok(Below.homes(g).size() < 4, "they leave: %d" % Below.homes(g).size())
+	ok(g.folks.homes.any(func(o: Dictionary) -> bool: return o.mem.any(func(m: Array) -> bool: return m[1] == BelowLore.MEM.left)), "and do not forget why")
+
+func _raid_on(how: String, walls := false) -> Dictionary:
+	var g := below(55, 9)
+	Below.provide(g, "well")
+	for o: Dictionary in Below.families(g): o.kin.append({"name": "Pear", "r": "parent", "born": g.time - 61 * Data.YEAR, "gift": 0, "at": ""})
+	g.below.stance = how
+	g.raids = 4
+	g.raid_kind = "beast"
+	g.next_raid = g.time + Data.HOUR * 3
+	for i in 30 * Data.HOUR:
+		if g.event: Events.choose(g, 0)
+		Sim.step(g)
+		if g.raids > 4 and not g.raiding and not g.below.raid: break
+	return g
+
+func test_the_town_is_reached_first() -> void:
+	var lost := {}
+	for how: String in ["in", "hold", "shut"]:
+		var g := _raid_on(how)
+		ok(not g.raiding and g.below.raid.is_empty(), "it is over: %s" % how)
+		var ash: int = Below.homes(g).filter(func(x: Dictionary) -> bool: return x.ash).size()
+		lost[how] = [ash, g.below.dead.size()]
+		var o := Below.speaker(g)
+		ok(o.mem.any(func(m: Array) -> bool: return m[1] == BelowLore.MEM[how]), "they remember it: %s" % how)
+		if how == "in": eq(g.below.dead.size(), 0, "whoever is inside is safe")
+		if how == "shut": ok(g.time - g.below.scorn < Data.DAY * 2 and o.regard < 10, "nobody forgets a shut gate")
+	print("    houses burnt and people dead: ", lost)
+
+func test_raiders_burn_houses() -> void:
+	var g := below(56, 9)
+	g.below.raid = {"at": g.next_raid, "how": "shut", "begun": true, "lost": 0, "dead": 0}
+	for o: Dictionary in Below.families(g): for i in 4: o.kin.append({"name": "Pear%d" % i, "r": "child", "born": g.time - 9 * Data.YEAR, "gift": 0, "at": ""})
+	g.raiding = true
+	var e := {"id": 1, "aim": "town", "plain": "people", "atk": 60.0, "pos": Vector2.ZERO, "cool": 0, "kind": "Ash wolf", "human": false}
+	for i in 60:
+		var to: Variant = Below.mark_for(g, e)
+		if to == null: break
+		e.pos = Vector2(to)
+		Below.sacks(g, e)
+	eq(g.below.raid.lost, Below._limit(g), "they burn some, and then have had enough")
+	ok(g.below.dead.size() > 0, "behind a shut gate people die")
+	g.raiding = false
+	Below._raids(g)
+	ok(Hearth.about(g, "ash").size() > 0, "afterwards somebody asks about beams")
+	g.event = Hearth.about(g, "ash")
+	Events.choose(g, 0)
+	ok(Below.homes(g).all(func(x: Dictionary) -> bool: return not x.ash), "and there are roofs again")
+
+func test_the_master_is_asked_what_to_do() -> void:
+	var g := below(57, 6)
+	g.next_raid = g.time + 10 * Data.HOUR
+	g.raid_warned = true
+	Below.hourly(g)
+	eq(g.event.get("m", ""), "below_raid", "the town has come up")
+	eq(Tray.kind(g), "", "this cannot wait")
+	var rice: int = g.stock.rice
+	var v := Events.view(g)
+	eq(v.options.size(), 3, "three ways")
+	Events.choose(g, 0)
+	eq(g.below.raid.how, "in", "the gate is open")
+	ok(g.stock.rice < rice, "they have to eat")
+	Below.hourly(g)
+	ok(g.event.is_empty(), "nobody asks twice")
+	# Whoever says the same thing twice is not asked again.
+	g.below.raid = {}
+	g.next_raid += 1
+	Below.hourly(g)
+	Events.choose(g, 0)
+	eq(g.below.stance, "in", "twice is an order")
+	# A standing order spares the question.
+	var h := below(57, 6)
+	h.below.stance = "hold"
+	h.next_raid = h.time + 10 * Data.HOUR
+	h.raid_warned = true
+	Below.hourly(h)
+	ok(h.event.is_empty() and h.below.raid.how == "hold", "the order stands")
+
+func test_children_of_the_town() -> void:
+	var g := below(58, 3)
+	ok(Below.provide(g, "school"), "a school")
+	g.time += 3 * Data.DAY
+	ok(Below.works(g, "school"), "with a roof on")
+	near(g, "outer")
+	var o := Below.speaker(g)
+	o.glad = 90.0
+	o.kin = []
+	var kid := young_of(g, o, 9)
+	var big := young_of(g, o, 20)
+	var n: int = g.outer.n
+	Hearth._ours(g, func() -> void: for i in 900: Below._children(g, o))
+	ok(kid.gift >= 72, "a teacher sees who hears the stones")
+	eq(big.at, "own", "the others find work")
+	eq(g.outer.n, n + 1, "in the outer court")
+
+func test_matters_of_the_town() -> void:
+	for k: String in BelowLore.LIST:
+		for i in BelowLore.LIST[k].opts.size():
+			var g := below(59, 0 if k == "cart" else 8)
+			if k == "cart": family(g, {"seen": 3, "regard": 40.0})
+			for n: String in BelowLore.NEEDS: if n != "clinic" and k != "cart": Below.provide(g, n)
+			for x: Dictionary in g.below.houses: x.until = 0
+			for r: String in ["wood", "rice", "herbs", "spirit", "meals"]: g.stock[r] = 200
+			if k == "ash": for x: Dictionary in Below.homes(g).slice(0, 3): x.ash = true
+			var e := Hearth.about(g, k)
+			if k == "below_raid": e = {"id": "hearth", "m": k, "home": Below.speaker(g).id, "kid": "", "rival": -1, "one": -1, "elder": "", "town": g.below.name, "new": ""}
+			ok(not e.is_empty(), "%s can happen" % k)
+			if e.is_empty(): continue
+			g.event = e
+			var v := Events.view(g)
+			ok(not "{" in v.title + v.text + str(v.options), "%s says everything: %s" % [k, v.options])
+			ok(v.options[i][2], "%s can be answered" % k)
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "%s is answered" % k)
+			ok(not "{" in g.log[-1].text, g.log[-1].text)
+			if k == "head" and i == 1: eq(g.below.head.home, e.rival, "the other one")
+			if k == "flock" and i == 0: eq(Below.homes(g).size(), 10, "two huts more")
+
+func test_the_town_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	var g := below(61, 8)
+	var o := Below.speaker(g)
+	var fam: String = o.fam
+	var town: String = g.below.name
+	var e := {"id": "hearth", "m": "", "home": o.id, "kid": "", "rival": Below.families(g)[1].id, "one": g.disciples[1].id, "elder": "", "town": town, "new": ""}
+	for k: String in BelowLore.LIST:
+		e.m = k
+		g.event = e
+		var v := Hearth.view(g)
+		said[v.title] = 1
+		said[v.text] = 1
+		for x: Array in v.options:
+			said[x[0]] = 1
+			said[x[1]] = 1
+		for x: Array in BelowLore.LIST[k].opts:
+			for i: int in [2, 3, 7, 8]: if i < x.size() and x[i]: said[Hearth._fill(g, x[i], e)] = 1
+	for k: String in BelowLore.SAID: for x: String in BelowLore.SAID[k]: said[x] = 1
+	for x: String in BelowLore.MEM.values(): said[x % o.kin[0].name if "%s" in x else x] = 1
+	for x: Array in BelowLore.SIZES + BelowLore.GLAD: said[x[1]] = 1
+	for x: Array in BelowLore.GLAD: said[x[1] + "."] = 1
+	for x: Array in BelowLore.RENT: said[x[0]] = 1
+	for x: String in BelowLore.HOUSES + BelowLore.GATE.values() + BelowLore.STANCE.values() + BelowLore.NAMES + BelowPage.TABS + Below.HAS.values() + Below.SHORT.values() + Below.LACKS.values(): said[x] = 1
+	for n: Dictionary in BelowLore.NEEDS.values():
+		said[n.name] = 1
+		said[n.text] = 1
+	# What the rules themselves have to say, by looking for every sentence in them.
+	var quoted := RegEx.create_from_string("\"((?:[^\"\\\\]|\\\\.)*)\"")
+	for f: String in ["res://sim/below.gd", "res://ui/below_page.gd"]:
+		for line: String in FileAccess.get_file_as_string(f).split("\n"):
+			if line.strip_edges().begins_with("##") or line.strip_edges().begins_with("#"): continue
+			for m in quoted.search_all(line):
+				var t := m.get_string(1)
+				if not " " in t or t.begins_with("res:") or t.contains("%+") or t == "%s %s": continue
+				t = t.replace("%.1f", "3.4").replace("%d", "7").replace("%%", "%").strip_edges()
+				said[t.replace("%s", fam)] = 1
+	for x: String in Index.LIST.below.slice(2) + Steward.LESSONS.foot.slice(0, 2) + ["%s at %s" % [HearthLore.WORK[o.work].name, town], "Tap where the town should stand, outside the walls. The houses will stand along its lanes.", "Settle them here", "Land for the town", "What they think of the town", "The town below the gate", "Build it, 26 timber, 5 herbs", "Make it larger, 54 timber, 5 spirit stones"]: said[x] = 1
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)
+
+func test_what_was_said_at_the_gate_holds() -> void:
+	var g := below(62, 6)
+	g.raids = 4
+	g.raid_kind = "beast"
+	g.next_raid = g.time + 5 * Data.HOUR
+	g.raid_warned = true
+	Below.hourly(g)
+	eq(g.event.get("m", ""), "below_raid", "they ask")
+	Events.choose(g, 2)
+	var how := ""
+	for i in 12 * Data.HOUR:
+		if g.event: Events.choose(g, 0)
+		Sim.step(g)
+		if g.below.raid.get("begun", false):
+			how = g.below.raid.how
+			break
+	eq(how, "shut", "and the answer stands when they come")
+	ok(g.enemies.any(func(e: Dictionary) -> bool: return e.aim == "town"), "some of them go for the houses")
+	ok(g.enemies.size() < 3 or g.enemies.any(func(e: Dictionary) -> bool: return e.aim != "town"), "and some for us")

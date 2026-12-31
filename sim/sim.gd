@@ -240,6 +240,7 @@ static func _goods_day(g: Dictionary) -> void:
 	Bank.daily(g)
 	Reckon.daily(g)
 	Hearth.daily(g)
+	Below.daily(g)
 
 static func dailies() -> Array[Callable]:
 	if _daily.is_empty(): _daily = [Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Mart.daily, _goods_day, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Clan.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
@@ -314,6 +315,7 @@ static func _step(g: Dictionary) -> void:
 		First.step(g)
 		Crisis.hourly(g)
 		Hearth.hourly(g)
+		Below.hourly(g)
 		Court.hourly(g)
 		if not many: Person.mingle(g)
 		if not many: for d: Dictionary in g.disciples.duplicate(): _hourly(g, d)
@@ -493,6 +495,7 @@ static func _paintable(g: Dictionary, tool: String, p: Vector2i) -> bool:
 	if tool.begins_with("flag_"): return Flags.problem(g, p) == ""
 	if not World.wonder_at(g, p).is_empty() or g.post == p: return false
 	if not World.reachable(g, p.x, p.y) or World.room_at(g, p) or not decor_at(g, p).is_empty(): return false
+	if tool != "wall" and not Below.at(g, p).is_empty(): return false  # for a wall they move over, see Below.give_way
 	if tool == "wall": return not g.walls.has(p)
 	if Data.DECOR.has(tool): return not g.walls.has(p)
 	return g.floors.get(p, "") != tool and not g.walls.has(p)
@@ -520,6 +523,7 @@ static func paint(g: Dictionary, tool: String, tiles: Array[Vector2i]) -> bool:
 		if tool == "stream": for n: Dictionary in g.nodes.duplicate(): if Vector2i(n.x, n.y) in tiles: _clear_node(g, n)
 		return true
 	pay(g, cost)
+	if tool == "wall": Below.give_way(g, tiles)
 	var hit := {}
 	for p in tiles: hit[p] = true
 	if tool not in ["erase", "unpillar"]:

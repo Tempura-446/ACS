@@ -83,7 +83,7 @@ func run(t: Object, seeds: Array) -> void:
 				if g.event.get("id", "") in ["first", "crisis"]: Events.choose(g, 0)
 			elif g.event.get("id", "") == "hearth":
 				var may_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
-				var one: int = may_[(s + int(g.time / Data.DAY)) % may_.size()]
+				var one: int = 0 if g.event.m == "cart" else may_[(s + int(g.time / Data.DAY)) % may_.size()]
 				print("  d%.0f village %s: %s" % [g.time / float(Data.DAY), g.event.m, Events.view(g).options[one][0]])
 				Events.choose(g, one)
 			elif g.event.get("id", "") == "story": _page(g)
@@ -181,6 +181,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  sky seen %d moved %d failed %d; upper visits %d jade %d heaven %d gifts %s throne %s stayed %d folk %s" % [g.stars.seen, g.stars.turned, g.stars.failed, g.upper.visits, g.upper.jade, g.upper.heaven, g.upper.gifts.keys(), g.upper.throne, g.upper.stayed, g.upper.folk.map(func(f: Dictionary) -> int: return int(f.trust))])
 		print("  wide chair %d votes %d marks %d blame %d veins %s small %d league %s throne %s %d mandate %d falls %d hosted %d caught %d" % [g.concord.chairs, g.concord.votes, g.concord.marks, g.concord.blame, g.concord.veins.keys().map(func(id: int) -> String: return "%s:%.1f" % [Region.site(g, id).owner, Concord.part(g, id)]), Concord.serving(g).size(), Concord.league_of(g, "us").get("of", []), g.throne.temper, g.throne.favour, g.throne.mandate, g.throne.falls, g.envoys.hosted, g.envoys.caught])
 		print("  mights most %d %s casts %d joins %d turns %d" % [Might.most(g), Might.holders(g).map(func(d: Dictionary) -> String: return "%s:st%d:n%d:day%d:%d%%" % [d.might.k, d.stage, d.might.n, int(d.might.at / Data.DAY) + 1, int(d.might.charge)]), g.might.casts, Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.get("joins", 0), 0), Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.turns.size(), 0)])
+		if Below.on(g): print("  town %s: state %d, %d houses %s, glad %.0f, needs %s, rent %.1f against %.1f, dead %d, chance %d, room %d, gate %s, goal %d, wars %d, known %d" % [g.below.name, g.below.state, Below.homes(g).size(), Below.homes(g).map(func(x: Dictionary) -> String: return "ash" if x.ash else str(x.tier)), Below.glad(g), g.below.need.values(), Below.rent(g), Below.upkeep(g), g.below.dead.size(), Below.chance(g), Below.room_left(g), not Roads.of(g).get("gate", {}).is_empty(), g.goal, g.wars.size(), g.folks.homes.filter(func(o: Dictionary) -> bool: return Hearth.town(g, o).known and o.regard >= 0).size()])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
 		print("  form %s now %s; %s" % [g.stature.book, Stature.next_text(g), Stature.asks(g).map(func(a: Dictionary) -> String: return "%s %d/%d%s" % [a.k, a.have, a.n, "*" if a.met else ""])])
 		if OS.has_environment("KEEP"): SaveGame.store(g, OS.get_environment("KEEP"))
@@ -194,7 +195,20 @@ func run(t: Object, seeds: Array) -> void:
 		for res: String in g.stock: t.ok(g.stock[res] >= 0, "stock %s not negative" % res)
 
 ## Hands for the outer court, and a walk in the world every fifteen days.
+## The town gets a well before anything else, and a house in it only when we can spare the beams.
+func _town(g: Dictionary) -> void:
+	if not Below.here(g): return
+	for k: String in BelowLore.NEEDS:
+		if Below.enough(g, k) == 1 or Below.need_problem(g, k): continue
+		var cost := Below.need_cost(g, k)
+		if cost.keys().all(func(res: String) -> bool: return g.stock[res] >= cost[res] * (1.0 if k == "well" else 2.0)): Below.provide(g, k)
+		return
+	if Below.room_left(g) < 2 and g.below.fields.size() < Below.FIELDS:
+		var s := Below.suggest(g)
+		if s.has_area(): Below.mark(g, s)
+
 func _walk(g: Dictionary) -> void:
+	_town(g)
 	if Outer.open(g):
 		if g.stock.spirit > 12: Outer.call_for(g)
 		if g.outer.head < 0 and g.disciples: g.outer.head = g.disciples.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Outer.gift(a) > Outer.gift(b) else b).id

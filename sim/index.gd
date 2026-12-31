@@ -34,7 +34,7 @@ const STRIP := {
 	"way": {"lore": "Library", "teach": "Lectures", "core": "Golden core", "mights": "Great powers", "stars": "Stars"},
 	"craft": {"wares": "Crafts", "furnace": "Pill furnace", "talisman": "Talismans", "arms": "Arms", "refine": "Treasure spirits", "anchors": "Rooms"},
 	"beast": {"beasts": "Garden", "beasts_guard": "Guardians", "signs": "Signs", "treasures": "Treasures"},
-	"trade": {"trade": "Caravans", "mart": "Market", "hearth": "Families", "bank": "Vault", "goods": "Porters"},
+	"trade": {"trade": "Caravans", "mart": "Market", "hearth": "Families", "below": "Town", "bank": "Vault", "goods": "Porters"},
 	"guard": {"battle": "Battle plan", "teams": "Teams", "bastion": "Walls", "aegis": "Great formation", "flags": "Flags", "charts": "Charts", "grand": "Last resort"},
 	"world": {"concord": "Assembly", "nine": "Provinces", "peers": "Other houses", "roam": "Travel", "campaign": "War"},
 	"rule": {"court": "Great hall", "oath": "Creed", "justice": "Discipline", "faith": "Incense", "souls": "Ancestors", "cell": "Prisoners", "dark": "Whispers"},
@@ -65,6 +65,7 @@ const LIST := {
 	"bank": ["Stones and oaths 灵石庄", "trade", "Our spirit notes, loans and heart oaths, shares in spirit veins, and a hoard"],
 	"wares": ["A hundred crafts 百工", "craft", "Workshops, the people in them, our seal, and orders"],
 	"trade": ["Roads of silver 商路", "trade", "What things cost in every town, our caravans, and our houses there"],
+	"below": ["The town below 山下镇", "trade", "Who lives at our feet, what they need, and what happens to them when raiders come"],
 	"hearth": ["Townspeople 众生", "trade", "The families who buy here, what they remember, and how their towns do"],
 	"mart": ["Market street 坊市", "trade", "Shops, rumours, contracts, and a sale under the hammer"],
 	"oath": ["The way of the sect 道统", "rule", "What we swear to, and what it asks of us"],
@@ -135,6 +136,7 @@ static func ready(g: Dictionary, k: String) -> bool:
 		"commons": return g.goal >= 4
 		"mart": return Mart.open(g)
 		"hearth": return Hearth.on(g) and Hearth.open(g)
+		"below": return Below.on(g) and g.below.state > 0
 		"trade": return Trade.open(g)
 		"wares": return Wares.open(g)
 		"bank": return Bank.open(g)

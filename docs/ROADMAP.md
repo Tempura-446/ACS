@@ -481,6 +481,7 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 | 3.4 | the first fifteen minutes | Three founders, a broken gate, a stranger at dusk |
 | 3.5 | moments that matter | Slow time, drama on the mountain, real crises |
 | 3.6 | everybody has a life 众生 | Customers are people with a home, a trade and a family, who come back, remember, get rich and go under. Towns grow and shrink by how they are fed. New villages settle along a road that is safe |
+| 3.7 | the town below the mountain 山下镇 | Families ask to live below the gate. You give them land and lanes, they build. A well, a clinic, a school, a watch and a temple decide who comes and who stays. Rent, goods, hands and children come of it, and raiders reach the town first | houses, needs and people of the town |
 
 ### 2.8, a living market 坊市, built by Claude
 
@@ -508,6 +509,15 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - `sim/ling.gd`: spirit goods 灵品, made in a workshop whose `ling` switch is on, used up by breakthroughs, tribulations, the furnace, the forge and the talisman table, or handed round once a day. `sim/reckon.gd`: what heaven weighs (`Reckon.weighed`), heart oaths that come due, stones burnt in a tribulation, the breath of the vault, beasts and Qi storms on the road, red dust and the Way of trade. Words and numbers in `sim/dao_lore.gd`, everything saved in `g.dao`.
 - There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
 - **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
+
+### 3.7, the town below the mountain 山下镇, built by Claude
+
+- `sim/below.gd` holds the town (`g.below`): its land (`fields`, 15 by 9 steps each, three at most), houses of two by two steps with the door on a lane, five needs, rent and standing orders. Its families are those of `Hearth`, with `below` set and a gladness of their own; `Hearth.where` says where somebody lives. It uses the dice of `Hearth`. `sim/below_lore.gd` holds the words, prices and nine matters, which come in the turn of the village matters, so nothing interrupts more often than before.
+- Whoever asks what stands on a tile must ask `Below.ground` too, as `World._weigh`, `World.place_problem`, `Roads._ground` and `Mart._full` do.
+- In a raid `Below.landing` puts the enemies on the far side of the town and `Below.aims` sends two in three at the houses (aim `town`). While `Below.holding`, `Bastion` lets our people leave the walls.
+- The people in the lanes are only seen, never kept (`Below.strollers`).
+- `ui/below_page.gd` is the page: Town, Houses, Decisions. `ui/below_draw.gd` draws the houses.
+- **For Gemini**: everything in `ui/below_draw.gd` can be painted better. A picture `art/pictures/town/<kind>.png` (352 x 344, the middle of the ground at 176, 232) takes the place of a drawing: `hut0` to `hut2`, `house0` to `house2`, `court0` to `court2`, `great0` to `great2`, `ash`, `frame` (a house being built), `well`, `clinic`, `school`, `watch`, `temple`. Also: plain clothes for the people of the town, who look like disciples now (`Studio.outsider`); a burning roof while raiders are at a house; the town on lantern nights; a sound for the town (hens, a mallet, children reciting) and for the night watch.
 
 ### 3.6, everybody has a life 众生, built by Claude
 

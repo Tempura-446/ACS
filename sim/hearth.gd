@@ -17,6 +17,7 @@ const VILLAGES := 3
 const REST := 22  ## days before the same kind of matter comes again, from another family
 
 static func begin(g: Dictionary) -> void:
+	Below.begin(g)
 	if g.has("folks"): return
 	g.folks = {"rng": hash(int(g.seed) * 149 + 3607) & 0xffffffff, "n": 0, "homes": [], "towns": {}, "next": g.time + 5 * Data.DAY, "did": {}, "later": [], "asked": {}, "built": [], "built_at": g.time}
 	_ours(g, func() -> void:
@@ -91,6 +92,14 @@ static func kid(o: Dictionary, name: String) -> Dictionary:
 
 static func town(g: Dictionary, o: Dictionary) -> Dictionary: return Region.site(g, o.site)
 
+## What the place is called where they live now.
+static func where(g: Dictionary, o: Dictionary) -> String: return g.below.name if Below.lives(o) else town(g, o).name
+
+static var _matters := {}
+static func matters() -> Dictionary:
+	if _matters.is_empty(): _matters = HearthLore.LIST.merged(BelowLore.LIST)
+	return _matters
+
 static func remember(g: Dictionary, o: Dictionary, text: String, v := 0.0) -> void:
 	o.mem.push_front([g.time, text, v])
 	# What weighs most stays longest.
@@ -111,7 +120,7 @@ static func regard_text(v: float) -> String:
 	for x: Array in HearthLore.REGARD: if v >= x[0]: return x[1]
 	return HearthLore.REGARD[-1][1]
 
-static func work_text(g: Dictionary, o: Dictionary) -> String: return "%s at %s" % [HearthLore.WORK[o.work].name, town(g, o).name]
+static func work_text(g: Dictionary, o: Dictionary) -> String: return "%s at %s" % [HearthLore.WORK[o.work].name, where(g, o)]
 
 ## Those of a family who have joined us.
 static func ours(g: Dictionary, o: Dictionary) -> Array: return Person.everyone(g).filter(func(d: Dictionary) -> bool: return d.get("hearth", -1) == o.id)
@@ -183,10 +192,11 @@ static func daily(g: Dictionary) -> void:
 		_towns(g)
 		for o: Dictionary in g.folks.homes.duplicate(): _day(g, o)
 		var near := _places(g)
-		if g.folks.homes.size() < HOMES + 4 * g.folks.built.size() and near: _add(g, Rng.pick(g, near)))
+		if g.folks.homes.filter(func(o: Dictionary) -> bool: return not Below.lives(o)).size() < HOMES + 4 * g.folks.built.size() and near: _add(g, Rng.pick(g, near)))
 
 ## Why a purse fills or empties, for the page: [[why, how much], …].
 static func fortune(g: Dictionary, o: Dictionary) -> Array:
+	if Below.lives(o): return Below.fortune(g, o) + _own(g, o)
 	var s := town(g, o)
 	var out := []
 	var has: Dictionary = Trade.of(g, s).has
@@ -197,6 +207,11 @@ static func fortune(g: Dictionary, o: Dictionary) -> Array:
 	if change(g, s) < -0.5: out.append(["People are leaving the town", -0.8])
 	elif change(g, s) > 0.5: out.append(["The town is growing", 0.6])
 	if Trade.of(g, s).branch: out.append(["Our house there buys from them", 0.5])
+	return out + _own(g, o)
+
+## What does not hang on the place where they live.
+static func _own(g: Dictionary, o: Dictionary) -> Array:
+	var out := []
 	if o.shop >= 0:
 		var x := Mart.shop(g, o.shop)
 		if x: out.append(["Their shop in our street", 1.4 if x.low == 0 else -1.6])
@@ -265,12 +280,13 @@ static func _heir(g: Dictionary, o: Dictionary) -> void:
 	remember(g, o, HearthLore.MEM.elder % old, 3)
 	remember(g, o, HearthLore.MEM.heir % k.name)
 	o.regard *= 0.8
-	if o.seen: Mart.note(g, "%s of %s has died. %s has taken over the house" % [old, town(g, o).name, k.name])
+	if o.seen: Mart.note(g, "%s of %s has died. %s has taken over the house" % [old, where(g, o), k.name])
 
 static func _gone(g: Dictionary, o: Dictionary) -> void:
 	var x := Mart.shop(g, o.shop) if o.shop >= 0 and g.has("mart") else {}
 	if x: Mart.close(g, x, "they have gone away")
 	for d: Dictionary in ours(g, o): Person.feel(g, d, "There is nobody at home any more", -10, 6)
+	Below.gone(g, o)
 	g.folks.homes.erase(o)
 
 ## Whoever has silver and likes us asks for a plot in the street.
@@ -291,7 +307,7 @@ static func _shop(g: Dictionary, o: Dictionary) -> void:
 	a.gift = 0
 	g.mart.asks.append(a)
 	o.shop = a.id
-	Sim.say(g, "%s from %s has done well, and would like a shop in our street." % [o.who.name, town(g, o).name], "good")
+	Sim.say(g, "%s from %s has done well, and would like a shop in our street." % [o.who.name, where(g, o)], "good")
 
 ## Called when the plot is given.
 static func admitted(g: Dictionary, a: Dictionary) -> void:
@@ -347,7 +363,7 @@ static func arrived(g: Dictionary, o: Dictionary) -> void:
 static func says(g: Dictionary, o: Dictionary) -> String:
 	var near := ours(g, o)
 	var pool := "new" if o.seen <= 1 else ("bad" if o.regard < -12 else ("kin" if near and Rng.chance(g, 0.6) else ("poor" if o.purse < 14 else ("rich" if o.purse > 76 and Rng.chance(g, 0.6) else ("good" if o.regard > 20 else "fair")))))
-	return (Rng.pick(g, HearthLore.SAID[pool]) as String).format({"fam": o.fam, "town": town(g, o).name, "kid": Lives.short(near[0]) if near else ""})
+	return (Rng.pick(g, HearthLore.SAID[pool]) as String).format({"fam": o.fam, "town": where(g, o), "kid": Lives.short(near[0]) if near else ""})
 
 ## A child of theirs lives with us: the two find a minute.
 static func meets(g: Dictionary, o: Dictionary) -> void:
@@ -389,6 +405,7 @@ static func about(g: Dictionary, k: String) -> Dictionary:
 	var met: Array = all.filter(func(o: Dictionary) -> bool: return o.seen > 0)
 	var o := {}
 	var out := {"id": "hearth", "m": k, "home": -1, "kid": "", "rival": -1, "one": -1, "elder": "", "town": "", "new": ""}
+	if BelowLore.LIST.has(k): return Below.about(g, k, out)
 	var ours_: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and not d.downed and d.mission < 0)
 	match k:
 		"trust": o = _pick(g, met.filter(func(x: Dictionary) -> bool: return x.purse < 32 and x.regard > -20 and Mart.has(g, ["herb", "pill"])))
@@ -407,12 +424,12 @@ static func about(g: Dictionary, k: String) -> Dictionary:
 		"tablet": o = _pick(g, met.filter(func(x: Dictionary) -> bool: return x.regard >= 34 and town(g, x).kind == "village"))
 		"settle":
 			if g.folks.built.size() >= VILLAGES or g.time - g.folks.built_at < 18 * Data.DAY or g.wars or not quiet(g): return {}
-			o = _pick(g, all.filter(func(x: Dictionary) -> bool: return x.regard > -15 and x.site not in g.folks.built))
+			o = _pick(g, all.filter(func(x: Dictionary) -> bool: return x.regard > -15 and not Below.lives(x) and x.site not in g.folks.built))
 			out.new = HearthLore.VILLAGES.filter(func(n: String) -> bool: return not g.region.sites.any(func(s: Dictionary) -> bool: return s.name == n))[0]
 		"child_comes": return {}  # comes when the time is up, see _ready
 	if o.is_empty(): return {}
 	out.home = o.id
-	out.town = town(g, o).name
+	out.town = where(g, o)
 	match k:
 		"fever": out.kid = _kid(g, o, 2, 13).name
 		"gift": out.kid = _kid(g, o, 11, 15, true).name
@@ -443,7 +460,7 @@ static func hourly(g: Dictionary) -> void:
 		var name: String = o.wait.kid
 		o.wait = {}
 		if kid(o, name).get("at", "gone") != "": continue
-		g.event = {"id": "hearth", "m": "child_comes", "home": o.id, "kid": name, "rival": -1, "one": -1, "elder": "", "town": town(g, o).name, "new": ""}
+		g.event = {"id": "hearth", "m": "child_comes", "home": o.id, "kid": name, "rival": -1, "one": -1, "elder": "", "town": where(g, o), "new": ""}
 		return
 	if h >= 18 and g.folks.get("dusk", {}):
 		var late: Dictionary = g.folks.dusk
@@ -456,12 +473,17 @@ static func hourly(g: Dictionary) -> void:
 		g.folks.next = g.time + int(Rng.between(g, EVERY[0], EVERY[1]) * Data.DAY)
 		# Whoever has lost everything does not wait for their turn.
 		var got := about(g, "ruin")
+		# Whoever wants to live at our feet does not wait in line behind a quarrel about a wall.
+		if got.is_empty() and not g.folks.did.has("cart"): got = about(g, "cart")
 		if got.is_empty():
 			var can := []
-			for k: String in HearthLore.LIST:
+			for k: String in matters():
 				if k == "ruin" or g.time - g.folks.did.get(k, -9999999) < REST * Data.DAY: continue
 				var x := about(g, k)
 				if x: can.append(x)
+			# Those who live below come up the stair as often as all the others together.
+			var near := can.filter(func(x: Dictionary) -> bool: return BelowLore.LIST.has(x.m))
+			if near and Rng.chance(g, 0.5): can = near
 			if can: got = Rng.pick(g, can)
 		e.merge(got))
 	if e.is_empty(): return
@@ -487,7 +509,7 @@ static func _buyer(g: Dictionary) -> String: return g.sects.keys().reduce(func(a
 static func over(g: Dictionary, e: Dictionary) -> bool:
 	return home(g, e.home).is_empty() or e.rival >= 0 and home(g, e.rival).is_empty() or e.kid != "" and kid(home(g, e.home), e.kid).is_empty() or e.one >= 0 and Person.any(g, e.one).is_empty()
 
-static func heavy(e: Dictionary) -> bool: return e.m in ["gift", "ruin", "settle", "child_comes"]
+static func heavy(e: Dictionary) -> bool: return e.m in ["gift", "ruin", "settle", "child_comes"] or Below.heavy(e.m)
 
 static func _feels(v: float) -> String: return "they will never forget it" if v >= 24 else ("they think better of us" if v > 0 else ("they will not forgive it" if v <= -24 else "they think worse of us"))
 
@@ -513,11 +535,12 @@ static func fx_text(g: Dictionary, e: Dictionary, x: Dictionary) -> String:
 			"faith": out.append("faith at %s %+d" % [e.town, x.faith])
 			"house": out.append("the Lamp and Scale's view of us %+d" % x.house)
 			"gone": out.append("the family gives up its house")
+			_: if f.begins_with("b_"): out.append(Below.fx_text(g, e, f, x[f]))
 	return ", ".join(out) if out else "Nothing else"
 
 static func view(g: Dictionary) -> Dictionary:
 	var e: Dictionary = g.event
-	var s: Dictionary = HearthLore.LIST[e.m]
+	var s: Dictionary = matters()[e.m]
 	if over(g, e): return {"title": "Somebody from the villages", "text": "It has settled itself in the meantime.", "options": [["Good", "", true]]}
 	var opts := []
 	for o: Array in s.opts:
@@ -538,7 +561,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if over(g, e):
 		g.event = {}
 		return
-	var o: Array = HearthLore.LIST[e.m].opts[clampi(i, 0, HearthLore.LIST[e.m].opts.size() - 1)]
+	var o: Array = matters()[e.m].opts[clampi(i, 0, matters()[e.m].opts.size() - 1)]
 	if not _pays(g, o[1]): return
 	g.event = {}
 	g.heard = g.time
@@ -592,6 +615,7 @@ static func _do(g: Dictionary, e: Dictionary, o: Dictionary, x: Dictionary) -> v
 			if fate == "maybe":
 				like(o, -20)
 				Sim.say(g, "Word from %s: %s did not live through the fever." % [s.name, k.name], "bad")
+	if Below.on(g): Below.does(g, e, o, x)
 	if x.has("village"): _found(g, o, e.new, x.village)
 	if x.has("gone"): _gone(g, o)
 
@@ -608,7 +632,7 @@ static func _joins(g: Dictionary, o: Dictionary, k: Dictionary, loyal: float) ->
 	d.made = g.time
 	if k.gift: d.roots[Admission.best_root(d)] = maxi(k.gift, d.roots.values().max())
 	d.hearth = o.id
-	Renown.mark(d, "hearth", {}, town(g, o).name)
+	Renown.mark(d, "hearth", {}, where(g, o))
 	d.loyal = loyal
 	Admission.join(g, d)
 	remember(g, o, HearthLore.MEM.came % k.name, 10)

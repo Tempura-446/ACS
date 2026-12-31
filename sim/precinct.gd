@@ -119,6 +119,7 @@ static func problem(g: Dictionary, s: Rect2i, but := -1) -> String:
 	for c: Dictionary in g.courts:
 		# Two courts may share a wall.
 		if c.id != but and s.intersects(inner(c)): return "This would cut into another court"
+	if Below.in_way(g, s): return "The town stands here already"
 	var within := s.grow(-1)
 	for r: Dictionary in g.rooms:
 		var b := World.room_rect(r)
@@ -367,6 +368,7 @@ static func site(g: Dictionary, sizes := [Vector2i(18, 14), Vector2i(15, 12), Ve
 	ley.resize(w * (g.h + 1))
 	var taken := {}
 	for r: Dictionary in g.rooms: _mark(taken, World.room_rect(r).grow(1), 99)
+	if Below.here(g): for f: Rect2i in g.below.fields: _mark(taken, f, 99)
 	for c: Dictionary in g.courts: _mark(taken, rect(c), 99)
 	_mark(taken, Roads.gate_rect(g), 99)
 	for o: Dictionary in g.decor + g.wonders: taken[Vector2i(o.x, o.y)] = 99

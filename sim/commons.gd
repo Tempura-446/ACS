@@ -54,6 +54,7 @@ static func _things(g: Dictionary) -> Dictionary:
 	for o: Dictionary in g.decor + g.wonders: out[Vector2i(o.x, o.y)] = true
 	for t: Dictionary in Giants.of(g): out[Vector2i(t.x, t.y)] = true
 	out[Vector2i(g.post)] = true
+	for p: Vector2i in Below.ground(g): out[p] = true
 	return out
 
 ## The widest open floor: paving, or the ground inside a court. {rect, yard} or nothing. A training yard will do where nothing is paved.

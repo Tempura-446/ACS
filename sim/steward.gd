@@ -473,6 +473,7 @@ const LESSONS := {
 	"wares": ["A hundred crafts 百工", "A workshop makes one thing: tea, wine, silk, paper, incense, ironware or porcelain. Give the same people the same bench, and they become masters. Good pieces make our seal known, and a known seal sells for more. Poor pieces under the seal do the opposite.", "wares"],
 	"trade": ["Roads of silver 商路", "Every town makes some things and lacks others, and its prices follow its stores. Send a caravan round with a purse: it buys where things are cheap and sells where they are dear. Word from a town grows old. Where they know us well, we can open a house of our own.", "trade"],
 	"hearth": ["Everybody has a life 众生", "The people who buy in our street come from real villages. They have families and good years and bad ones, and they remember how they were treated here. Tap one in the street to see who they are. A town that is well fed grows and sends more people. Where the road is quiet, a new village may settle.", "hearth"],
+	"foot": ["The town below 山下镇", "People have settled at the foot of the mountain. They build their houses themselves. They want a well first, and later a clinic, a school, a watch and a temple. They pay rent, bring up what they make and help us build. Raiders reach them before they reach us, and it is for you to say who stands where on that day.", "below"],
 	"mart": ["Market street 坊市", "People from outside ask for a plot in the market street. Let them in: they pay rent, and each kind of shop is good for something. Which shops stand side by side matters. Name somebody to keep the peace, ask in the tea house what will be dear, and buy it before it is.", "mart"],
 	"lines": ["Teacher and pupil 师承", "Every teacher has a manner, and leaves it on those they teach. Half of it reaches the pupils of their pupils. Those who come from one founder are a line, and a line led by an elder may ask for a peak of its own. Lines quarrel. Whether there is peace between them is up to you.", "lines"],
 	"heaven": ["The will of heaven 天道", "Every sect is watched over by a heaven, chosen on the day it is founded. A great danger is always announced days ahead, so leave no wounded lying about when the birds fall silent. A golden core opens the first of nine heavens to the next sect you found.", ""],
@@ -520,6 +521,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"clans": return Clan.on(g)
 		"mart": return Mart.open(g)
 		"hearth": return Hearth.open(g)
+		"foot": return Below.stands(g)
 		"trade": return Trade.open(g) and g.goal >= 5
 		"wares": return Halls.has_room(g, Wares.ROOM)
 		"bank": return Bank.open(g) and g.goal >= 6
