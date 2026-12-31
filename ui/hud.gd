@@ -61,6 +61,7 @@ var lines := LineagePage.new()
 var clans := ClanPage.new()
 var mart := MartPage.new()
 var trade := TradePage.new()
+var hearth := HearthPage.new()
 var wares := WaresPage.new()
 var bank := BankPage.new()
 var dao := DaoPage.new()
@@ -265,7 +266,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -841,6 +842,7 @@ func _default_opener(kind: String) -> Callable:
 		"clans": return clans.show
 		"mart": return mart.show
 		"trade": return trade.show
+		"hearth": return hearth.show
 		"wares": return wares.show
 		"bank": return bank.show
 		"cast": return cast.show
@@ -2488,11 +2490,12 @@ func _show_event() -> void:
 	elif g.event.get("sect", "") and g.event.id != "crisis": face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "crisis": face = Person.any(g, g.event.who)
+	elif g.event.id == "hearth": face = Hearth.home(g, g.event.home).get("who", {})
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.id in ["cast", "might"] or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
 	if face:
-		var p := Portrait.make(face, 128 if g.event.id != "crisis" else 92)
+		var p := Portrait.make(face, 128 if g.event.id not in ["crisis", "hearth"] else 92)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(p)
 		v.move_child(p, 1)

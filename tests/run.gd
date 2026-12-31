@@ -18108,3 +18108,275 @@ func test_vigil_in_chinese() -> void:
 	said.append_array(["Suyin at the gate of Foundation", "You can do one thing for them, once", "They are looking for a quiet place", "Somebody is at the gate already", "I was there when it happened", "Suyin held on to me when it broke", "Standing by, and hardly breathing", "Gu Suyin opened their eyes and got up. It has to wait for a quieter day."])
 	for t: String in said: ok(not latin.search(Zh.of(t)), "in Chinese: %s => %s" % [t, Zh.of(t)])
 	Zh.turn(false)
+
+# --- everybody has a life ---
+
+## A street with shops, and the villages awake.
+func peopled(s := 36) -> Dictionary:
+	var g := street(s)
+	for k: String in ["tea", "herb", "grain", "yard"]: with_shop(g, k)
+	Hearth.begin(g)
+	g.folks.next = 1 << 40
+	g.next_raid = g.time + 200 * Data.DAY
+	g.next_event = 1 << 40
+	return g
+
+func family(g: Dictionary, more := {}) -> Dictionary:
+	var o := {}
+	Hearth._ours(g, func() -> void: o.merge(Hearth._add(g, Hearth._places(g)[0], "farmer")))
+	o = g.folks.homes[-1]
+	o.merge(more, true)
+	Hearth.town(g, o).known = true
+	return o
+
+func young_of(g: Dictionary, o: Dictionary, years: int, gift := 0) -> Dictionary:
+	var k := {}
+	Hearth._ours(g, func() -> void: k.merge(Hearth._kin(g, o, "child", years)))
+	k = o.kin[-1]
+	k.gift = gift
+	return k
+
+func test_customers_have_homes() -> void:
+	var g := peopled()
+	eq(g.folks.homes.size(), Hearth.HOMES, "families in the villages")
+	ok(g.folks.homes.all(func(o: Dictionary) -> bool: return Town.is_town(Hearth.town(g, o))), "each lives somewhere")
+	ok(not Hearth.open(g), "we know none of them yet")
+	var o := family(g, {"wish": {"k": "tea", "until": g.time + 9 * Data.DAY}})
+	var was: float = o.regard
+	Hearth.arrived(g, o)
+	ok(o.regard > was and o.wish.is_empty() and o.seen == 1, "they found what they came for")
+	eq(o.mem[0][1], HearthLore.MEM.found, "and remember it")
+	ok(Hearth.open(g), "now we know somebody")
+	o.wish = {"k": "beast", "until": g.time + 9 * Data.DAY}
+	was = o.regard
+	Hearth.arrived(g, o)
+	ok(o.regard < was, "nobody sells it here")
+	eq(g.folks.asked.get("beast", 0), 1, "and we hear what was asked for")
+	# They come up the road on their own feet.
+	Mart._ground(g)
+	for i in 30:
+		Mart._ours(g, func() -> void: Mart._comes(g))
+		if g.mart.folk.any(func(u: Dictionary) -> bool: return u.has("home")): break
+	var them: Array = g.mart.folk.filter(func(u: Dictionary) -> bool: return u.has("home"))
+	ok(not them.is_empty(), "one of them is on the road")
+	if them:
+		var u: Dictionary = them[0]
+		var home := Hearth.home(g, u.home)
+		var seen: int = home.seen
+		for i in 900: if not u.has("said"): Mart.step(g)
+		eq(home.seen, seen + 1, "they were here")
+		ok(u.get("said", "") != "", "and said something: %s" % u.get("said", ""))
+
+func test_families_rise_and_fall() -> void:
+	var g := peopled(37)
+	while Mart.room_left(g) < 1: g.mart.shops.pop_back()
+	var o := family(g, {"seen": 1, "regard": 30.0, "purse": 90.0})
+	for i in 60:
+		if o.shop >= 0: break
+		o.purse = 90.0
+		Hearth._ours(g, func() -> void: Hearth._shop(g, o))
+	ok(o.shop >= 0, "whoever has done well asks for a plot")
+	var a: Dictionary = g.mart.asks.filter(func(x: Dictionary) -> bool: return x.id == o.shop)[0]
+	eq(a.person.name, o.who.name, "it is them behind the counter")
+	eq(a.k, "grain", "and they sell what they know")
+	ok(Mart.admit(g, a), "they get it")
+	eq(o.mem[0][1], HearthLore.MEM.shop, "they remember")
+	Mart.close(g, a, "nobody came")
+	Hearth._ours(g, func() -> void: Hearth._shop(g, o))
+	eq(o.shop, -1, "the shutters are down")
+	ok(o.mem.any(func(m: Array) -> bool: return m[1] == HearthLore.MEM.shut), "and that stays as well")
+	# A hungry town empties purses.
+	var s := Hearth.town(g, o)
+	Trade.of(g, s).has.rice = 0.2
+	ok(Hearth.fortune(g, o).any(func(x: Array) -> bool: return x[1] < -2), "rice is dear at home")
+	ok(Hearth.change(g, s) < 0, "and people leave")
+	Trade.of(g, s).has.rice = 1.2
+	ok(Hearth.change(g, s) > 0, "a full jar brings them back")
+
+func test_a_house_goes_on() -> void:
+	var g := peopled(38)
+	var o := family(g, {"seen": 2, "regard": 50.0, "kin": []})
+	Hearth.remember(g, o, "They helped us", 20)
+	var k := young_of(g, o, 24)
+	var old: String = Lives.short(o.who)
+	Hearth._ours(g, func() -> void: Hearth._heir(g, o))
+	eq(Lives.short(o.who), k.name, "the child sits at the head of the table")
+	ok(o.mem.any(func(m: Array) -> bool: return m[1] == "They helped us"), "and remembers what the old one did")
+	ok(o.mem.any(func(m: Array) -> bool: return old in m[1]), "and the old one")
+	eq(o.regard, 40.0, "a little of it is lost on the way")
+	Hearth._ours(g, func() -> void: Hearth._heir(g, o))
+	ok(Hearth.home(g, o.id).is_empty(), "without children the house stands empty")
+
+func test_a_child_keeps_their_word() -> void:
+	var g := peopled(39)
+	while Admission.free_beds(g) < 3: near(g, "dorm")
+	var o := family(g, {"seen": 1, "regard": 10.0, "kin": []})
+	var k := young_of(g, o, 14, 88)
+	var e := Hearth.about(g, "gift")
+	ok(not e.is_empty(), "somebody can hear the stones")
+	e.home = o.id
+	e.kid = k.name
+	g.event = e
+	eq(Tray.kind(g), "matter", "it can wait on the desk")
+	Events.choose(g, 1)
+	ok(g.event.is_empty() and not o.wait.is_empty(), "when they are grown")
+	var n: int = g.disciples.size()
+	g.time = o.wait.at - o.wait.at % Data.DAY + Data.DAY + 10 * Data.HOUR
+	Hearth.hourly(g)
+	eq(g.event.get("m", ""), "child_comes", "and there they are")
+	Events.choose(g, 0)
+	eq(g.disciples.size(), n + 1, "one more of us")
+	var d: Dictionary = g.disciples[-1]
+	eq(d.name, "%s %s" % [o.fam, k.name], "with the name of the family")
+	ok(d.roots.values().max() >= 88 and Lives.age(g, d) >= 18, "gifted, and grown")
+	eq(Hearth.ours(g, o).size(), 1, "the family knows where they are")
+	ok("for years" in Renown.why(d), "and so does the sheet: %s" % Renown.why(d))
+	# The other way: a childhood up here goes by faster.
+	var o2 := family(g, {"seen": 1, "kin": []})
+	var k2 := young_of(g, o2, 14, 80)
+	g.event = {"id": "hearth", "m": "gift", "home": o2.id, "kid": k2.name, "rival": -1, "one": -1, "elder": "", "town": "Salt Bridge", "new": ""}
+	Events.choose(g, 0)
+	eq(k2.at, "us", "they live here")
+	n = g.disciples.size()
+	g.time += 3 * Data.DAY
+	Hearth._ours(g, func() -> void: Hearth._ready(g, o2))
+	eq(g.disciples.size(), n, "still a child")
+	g.time += 2 * Data.DAY
+	Hearth._ours(g, func() -> void: Hearth._ready(g, o2))
+	eq(g.disciples.size(), n + 1, "and now not any more")
+
+func test_a_village_on_the_road() -> void:
+	var g := peopled(40)
+	g.trade.runs = 5
+	g.folks.built_at = g.time - 30 * Data.DAY
+	for r: String in ["wood", "rice"]: g.stock[r] = 300
+	var n: int = g.region.sites.size()
+	var towns := Trade.towns(g).size()
+	for i in 3:
+		g.folks.built_at = g.time - 30 * Data.DAY
+		var e := Hearth.about(g, "settle")
+		ok(not e.is_empty(), "they would like to stay")
+		g.event = e
+		ok(e.new in Events.view(g).options[0][1] or "village" in Events.view(g).options[0][1], "it says so")
+		Events.choose(g, i % 2)
+	eq(g.region.sites.size(), n + 3, "three villages")
+	eq(Trade.towns(g).size(), towns + 3, "that buy and sell")
+	var s: Dictionary = g.region.sites[n]
+	ok(s.known and s.id == n and Hearth.known(g).any(func(o: Dictionary) -> bool: return o.site == s.id), "with people we know")
+	ok(Hearth.about(g, "settle").is_empty(), "and that is enough")
+	for i in 5: Sim.dailies().map(func(f: Callable) -> void: f.call(g))
+	SaveGame.store(g, "user://hearth.save")
+	var b: Dictionary = SaveGame.load_game("user://hearth.save")
+	Sim.upgrade(b)
+	eq(b.folks.homes.size(), g.folks.homes.size(), "all of it goes through a save")
+	eq(Region.site(b, n).name, s.name, "the village too")
+	Hearth.daily(b)
+
+func test_matters_of_the_villages() -> void:
+	for k: String in HearthLore.LIST:
+		for i in 3:
+			var g := peopled(41)
+			for r: String in ["wood", "rice", "herbs", "spirit", "meals"]: g.stock[r] = 200
+			while Admission.free_beds(g) < 3: near(g, "dorm")
+			var o := family(g, {"seen": 3, "regard": 40.0, "purse": 30.0, "kin": []})
+			var o2 := family(g, {"seen": 1})
+			for years: int in [6, 14, 25]: young_of(g, o, years, 80)
+			Hearth._ours(g, func() -> void: Hearth._kin(g, o, "parent", 70))
+			g.trade.runs = 5
+			g.folks.built_at = g.time - 30 * Data.DAY
+			if k == "patron": o.purse = 90.0
+			if k == "ruin": o.low = 4
+			if k == "harvest": Trade.of(g, Hearth.town(g, o)).has.rice = 0.2
+			if k == "gambler" or k == "trust": ok(Mart.has(g, ["herb"]), "a street")
+			var e := {"id": "hearth", "m": k, "home": o.id, "kid": o.kin[1 if k != "fever" else 0].name, "rival": o2.id if k == "feud" else -1, "one": g.disciples[1].id if k in ["fever", "last"] else -1, "elder": o.kin[-1].name, "town": Hearth.town(g, o).name, "new": "Pear Bend"}
+			if k != "child_comes": ok(not Hearth.about(g, k).is_empty(), "%s can happen" % k)
+			g.event = e
+			var v := Events.view(g)
+			ok(not "{" in v.title + v.text + str(v.options), "%s says everything: %s" % [k, v.options])
+			ok(v.options[i][2], "%s can be answered" % k)
+			var was: float = o.regard
+			Events.choose(g, i)
+			ok(g.event.is_empty(), "%s is answered" % k)
+			ok(Hearth.home(g, o.id).is_empty() or o.regard != was, "%s %d is not forgotten" % [k, i])
+			g.time += 20 * Data.DAY
+			for x: Dictionary in g.folks.later.duplicate(): Hearth._echo(g, x)
+
+func test_the_villages_change_nothing_else() -> void:
+	var g := peopled(42)
+	var keep: int = g.rng
+	Hearth.daily(g)
+	g.folks.next = 0
+	g.time = g.time - g.time % Data.DAY + 10 * Data.HOUR
+	Hearth.hourly(g)
+	eq(g.rng, keep, "their dice are their own")
+
+func test_a_fever_comes_at_night() -> void:
+	var g := peopled(44)
+	g.folks.homes = []
+	var o := family(g, {"kin": []})
+	young_of(g, o, 6)
+	g.raid_warned = false
+	g.guests = []
+	g.folks.next = 0
+	for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = g.time
+	g.time = g.time - g.time % Data.DAY + Data.DAY + 9 * Data.HOUR
+	Hearth.hourly(g)
+	ok(g.event.is_empty(), "not in the morning")
+	g.time += 9 * Data.HOUR
+	Hearth.hourly(g)
+	eq(g.event.get("m", ""), "fever", "with the lanterns")
+	# It is another family's turn after a while, and not before.
+	g.event = {}
+	young_of(g, family(g, {"kin": []}), 6)
+	for days: int in [10, Hearth.REST]:
+		for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = 1 << 40
+		g.folks.next = 0
+		g.time = g.folks.did.fever - g.folks.did.fever % Data.DAY + days * Data.DAY + 19 * Data.HOUR
+		Hearth.hourly(g)
+		eq(g.event.is_empty(), days == 10, "after %d days" % days)
+
+func test_the_villages_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := {}
+	var g := peopled(43)
+	while Admission.free_beds(g) < 3: near(g, "dorm")
+	var o := family(g, {"seen": 3, "regard": 40.0, "kin": []})
+	var o2 := family(g, {"seen": 1})
+	young_of(g, o, 14, 80)
+	var s := Hearth.town(g, o)
+	var e := {"id": "hearth", "m": "", "home": o.id, "kid": o.kin[0].name, "rival": o2.id, "one": g.disciples[1].id, "elder": o.kin[0].name, "town": s.name, "new": "Pear Bend"}
+	for k: String in HearthLore.LIST:
+		e.m = k
+		g.event = e
+		var v := Hearth.view(g)
+		said[v.title] = 1
+		said[v.text] = 1
+		for x: Array in v.options:
+			said[x[0]] = 1
+			said[x[1]] = 1
+		for x: Array in HearthLore.LIST[k].opts:
+			for i: int in [2, 3, 7, 8]: if i < x.size() and x[i]: said[Hearth._fill(g, x[i], e)] = 1
+	for k: String in HearthLore.ECHO: said[Hearth._fill(g, HearthLore.ECHO[k][1], e)] = 1
+	for k: String in HearthLore.SAID: for x: String in HearthLore.SAID[k]: said[x.format({"fam": o.fam, "town": s.name, "kid": o.kin[0].name})] = 1
+	for k: String in HearthLore.MEM: said[HearthLore.MEM[k] % o.kin[0].name if "%s" in HearthLore.MEM[k] else HearthLore.MEM[k]] = 1
+	for x: Array in HearthLore.LIVES + HearthLore.REGARD + HearthLore.GROWS: said[x[1] + "."] = 1
+	for k: String in HearthLore.WORK:
+		said["%s at %s" % [HearthLore.WORK[k].name, s.name]] = 1
+	for k: String in HearthLore.KIN: said["%s, 9 years old" % HearthLore.KIN[k]] = 1
+	for x: String in HearthLore.VILLAGES: said[x] = 1
+	for x: String in ["There is not enough rice", "Nobody goes hungry", "Trouble in the place", "The beasts have been there", "Our house there gives work", "Our carts come and go", "It is under our wing", "We keep the peace there",
+		"Rice is dear at home", "There is nothing to work with", "The work goes well", "People are leaving the town", "The town is growing", "Our house there buys from them", "Their shop in our street", "A run of good luck", "A run of bad luck",
+		"%s has grown. They have built a second row of houses, and are arguing about a name for the street." % s.name, "People are leaving %s. The last ones out have tied the shutters down." % s.name,
+		"%s from %s has done well, and would like a shop in our street." % [o.who.name, s.name], "%s of %s has died. %s has taken over the house" % [Lives.short(o.who), s.name, o.kin[0].name],
+		"There is nobody at home any more", "Somebody from home was in the street, and had brought buns", "They have only just had something from us", "Send them a sack of rice, 8 rice", "A day in the villages",
+		"%s did not live through the fever" % o.kin[0].name, "Word from %s: %s did not live through the fever." % [s.name, o.kin[0].name], "Their family at %s has known us for years" % s.name, "The towns round us do well", "The towns round us are poor",
+		"Nobody has come up our road yet. Open a market street, and people from the villages will come to buy.", "Families", "Towns", "These people have homes, children and debts. They remember how they were treated here, and so will their children.",
+		"They asked, and nobody sells it", "They are not well", "People we know", "All 19 families", "They get by. They speak well of us.", "42 years old", "Fewer", "The %s family" % o.fam, "Looks for this in our street: Herb shop", "The house", "How it goes with them", "What they remember", "Far away", "Lives with us", "Has moved out",
+		"A town that is fed grows, buys more, and sends more people up our road. A hungry one empties.", "It stands on our road. It is growing.", "480 people", "480 people. It is growing.", "Why people come and go", "People we know there", "What things cost there",
+		"Somebody from the villages", "It has settled itself in the meantime.", "Townspeople 众生"] + Index.LIST.hearth.slice(2) + Steward.LESSONS.hearth.slice(0, 2): said[x] = 1
+	for t: String in said:
+		var zh := Zh.of(t)
+		if OS.get_environment("SAID"): print(t.replace("\n", " / "), "  =>  ", zh.replace("\n", " / "))
+		ok(not latin.search(zh), "in Chinese: %s => %s" % [t, zh])
+	Zh.turn(false)

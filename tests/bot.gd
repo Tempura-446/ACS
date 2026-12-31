@@ -16,6 +16,7 @@ func run(t: Object, seeds: Array) -> void:
 		if not OS.has_environment("NOCRISIS"):
 			First.begin(g)
 			Crisis.begin(g)
+		Hearth.begin(g)
 		# FROM=save: goes on with a game that was put away, for as many days as DAYS says.
 		if OS.has_environment("FROM"):
 			g = SaveGame.load_game(OS.get_environment("FROM"))
@@ -80,6 +81,11 @@ func run(t: Object, seeds: Array) -> void:
 				if g.event.id == "crisis": print("  d%.0f crisis %s, answer %d, %d people" % [g.time / float(Data.DAY), g.event.m, pick, Person.everyone(g).size()])
 				Events.choose(g, pick if ways_[pick][2] else ways_.size() - 1)
 				if g.event.get("id", "") in ["first", "crisis"]: Events.choose(g, 0)
+			elif g.event.get("id", "") == "hearth":
+				var may_: Array = range(Events.view(g).options.size()).filter(func(i: int) -> bool: return Events.view(g).options[i][2])
+				var one: int = may_[(s + int(g.time / Data.DAY)) % may_.size()]
+				print("  d%.0f village %s: %s" % [g.time / float(Data.DAY), g.event.m, Events.view(g).options[one][0]])
+				Events.choose(g, one)
 			elif g.event.get("id", "") == "story": _page(g)
 			elif g.event.get("id", "") == "war": Events.choose(g, int(g.time / Data.DAY) % (3 if g.event.tale == "foot" else Events.view(g).options.size()))
 			elif g.event.get("tale", "") == "book" and OS.has_environment("CREED"): Events.choose(g, 1)

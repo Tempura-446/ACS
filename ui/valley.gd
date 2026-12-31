@@ -682,7 +682,12 @@ func refresh(dt: float, moving: bool) -> void:
 				WorkArt.draw(ci, "fist", t)
 				return
 			Studio.figure(ci, Studio.me.picture(Studio.outsider(u.person), ci.key), Vector2(-48, -72)))
-		_place(f, u.pos, dt, fresh, moving and not u.path.is_empty(), false)
+		# In front of a counter they stand beside each other.
+		var apart := Vector2((u.id % 3 - 1) * 0.34, (u.id / 3 % 2) * 0.3) if u.has("home") and u.path.is_empty() else Vector2.ZERO
+		_place(f, u.pos + apart, dt, fresh, moving and not u.path.is_empty(), false)
+		if u.get("said", ""):
+			if moving: speak(-u.id, u.said, 5.0)
+			u.said = ""
 		var pose := "fight" if u.stage == "fight" and u.path.is_empty() else ("stand" if u.path.is_empty() else "walk%d" % (int(f.bob) % 2))
 		if u.get("act", "") == "drill": f.show_as(["fist", WorkArt.frame("fist", 0, Time.get_ticks_msec() if moving else 0)])
 		else: f.show_as("back_" + pose if f.away and pose != "fight" else pose)
@@ -1755,6 +1760,10 @@ func _draw_over() -> void:
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
 		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	if get_viewport().get_canvas_transform().get_scale().x > 1.1:
+		for u: Dictionary in Mart.folk(g):
+			var o := Hearth.home(g, u.home) if u.has("home") else {}
+			if o and o.seen and figs.has("k%d" % u.id): _label(figs["k%d" % u.id].position + Vector2(0, 18), o.who.name, 14, Look.MALACHITE.lightened(0.3) if o.regard >= 25 else (Look.CINNABAR.lightened(0.3) if o.regard < -10 else Color("c9b89a")))
 	for s: Dictionary in Mart.shops_seen(g): if sight > 0.5: _label(Art.iso(Vector2(s.pos) + Vector2(0.5, 1.4)) + Vector2(0, 20), Mart.title(s), 15, Look.EL[MartLore.TRADES[s.k].el].lightened(0.35))
 	roam.over()
 	if Commons.home(g) and Commons.lanterns(g) > 0: LifeArt.sky(over, Art.iso(Vector2(Commons.square(g).get("rect", Rect2i(World.center(g), Vector2i.ONE)).get_center())), Time.get_ticks_msec() / 1000.0, Commons.lanterns(g))
@@ -1766,7 +1775,8 @@ func _draw_over() -> void:
 		if sight > 0.5: _label(Art.iso(Vector2(t.x + 0.5, t.y + 1.4)), Giants.LIST[t.k].name, 15, Look.GOLD)
 	if sight > 0.5 and g.get("lake", {}) and not Roam.here(g): _label(Art.iso(Vector2(g.lake.x, g.lake.y - 4)), g.lake.name, 17, Color("a9d6c4"))
 	for id: int in _talk:
-		var key := "d%d" % id if figs.has("d%d" % id) else "g%d" % id
+		# Those who come to the market have numbers of their own, and speak below nought.
+		var key := "k%d" % -id if id < 0 else ("d%d" % id if figs.has("d%d" % id) else "g%d" % id)
 		if figs.has(key): _bubble(figs[key].position - Vector2(0, 66), _talk[id][0], clampf((_talk[id][2] - _talk[id][1]) * 3, 0, 1))
 	for b in _bolts:
 		var pts := PackedVector2Array([b.a])

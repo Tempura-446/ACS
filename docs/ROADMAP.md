@@ -509,6 +509,14 @@ for by somebody, and the player can walk up to every one of them. A sect that ne
 - There is no new page on purpose: `ui/dao_page.gd` draws parts of the crafts page and of the vault's page.
 - **For Gemini**: pictures of the seven spirit goods (`DaoLore.LING`), which should glow a little beside their ordinary kind; stones that burn white on the thunder altar, and stones thrown at the lightning (stance `burn`); a Qi storm and beasts around a caravan; the eight moments in `DaoLore.MOMENTS`; a full vault that breathes light.
 
+### 3.6, everybody has a life 众生, built by Claude
+
+- `sim/hearth.gd` holds the families (`g.folks`): a head who is a person like any other, their kin, a purse, what they think of us and what they remember. It has its own dice, and `Main` begins it, so a game made in a test is as quiet as before. `sim/hearth_lore.gd` holds every word and price of the fourteen matters.
+- `Mart._comes` asks `Hearth.comer` who walks up the road. Six in ten customers are somebody we can know. A tap on one opens their family.
+- `Hearth.change` says how a town grows, `Hearth.size` how much more it trades for it (`Trade` asks), `Hearth._found` puts a new village on the map.
+- `ui/hearth_page.gd` is the page: Families, Towns.
+- **For Gemini**: clothes for townspeople, so that a ferryman and a weaver do not look like disciples (`Studio.outsider`; `Hearth.shows` could name the trade), older faces for heads over fifty and a child's figure for those who are brought along; a village on the map in three sizes, from four roofs to a small town (`Hearth.grown`); and pictures for "a new village" and "the little one can hear the stones".
+
 ### 3.5, moments that matter, built by Claude
 
 - `sim/vigil.gd`: a breakthrough to Foundation that takes its time (`g.vigil`), with a ring of onlookers (tasks `vigil` and `witness`) and one thing the master can do. `ui/vigil_bar.gd` stands below it. `Hud._modal(..., low)` is a card for the lower part of the screen, used by the tribulation.
