@@ -26,7 +26,7 @@ static func asks(g: Dictionary) -> Array:
 	var out := []
 	if War.on(g): return out
 	var add := func(key: String, text: String, to: int, acts := []) -> void: out.append({"key": key, "text": text, "to": to, "acts": acts})
-	var letters: int = g.tray.list.size()
+	var letters: int = g.tray.list.filter(func(x: Dictionary) -> bool: return not x.has("small")).size()
 	if g.tray.help and aide(g): letters = g.tray.list.filter(func(x: Dictionary) -> bool: return x.heavy).size()
 	if letters: add.call("letters%d" % g.tray.n, "A letter waits for you" if letters == 1 else "%d letters wait for you" % letters, -34)
 	if g.gate: add.call("gate", "The gate is open: %d hopefuls" % g.gate.people.size(), -5)

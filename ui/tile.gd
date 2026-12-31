@@ -8,7 +8,7 @@ const WORK := {
 	"build": "things/brick", "mend": "things/tile", "farm": "things/hoe", "cook": "things/wok", "tea": "things/bowl", "eat": "things/bowl", "feast": "things/bowl", "nurse": "things/bowl",
 	"gather": "wood", "forage": "herbs", "haul": "stores", "port": "stores", "alchemy": "things/pestle", "forge": "things/tongs", "make": "things/shuttle",
 	"study": "things/inkstone", "copy": "things/inkstone", "write": "things/inkstone", "letters": "things/inkstone", "record": "things/inkstone", "chart": "things/inkstone", "inscribe": "things/inkstone",
-	"lesson": "things/inkstone", "teach": "things/inkstone", "tutor": "things/inkstone", "read": "board",
+	"row": "things/gong", "lesson": "things/inkstone", "teach": "things/inkstone", "tutor": "things/inkstone", "read": "board",
 	"train": "things/dummy", "drill": "things/dummy", "spar": "things/dummy", "arena": "things/dummy", "fight": "things/dummy", "watch": "things/gong", "vigil": "things/censer",
 	"meditate": "qi", "uphold": "qi", "array": "qi", "sleep": "things/pillow", "rest": "things/pillow", "linger": "things/pillow",
 	"treat": "things/needles", "tend": "things/needles", "bear": "things/needles", "mourn": "things/censer", "witness": "things/censer", "divine": "things/censer",

@@ -84,6 +84,7 @@ static func upgrade(g: Dictionary) -> void:
 	Outer.fresh(g)
 	Karma.fresh(g)
 	if not g.has("tray"): g.tray = Tray.fresh()
+	Scenes.fresh(g)
 	Renown.fresh(g)
 	Travel.fresh(g)
 	Relay.fresh(g)
@@ -314,7 +315,9 @@ static func _put_down(g: Dictionary) -> bool:
 static func _end(g: Dictionary) -> bool:
 	var asked: bool = _turn.asked
 	_turn = {}
-	if g.event and Karma.small(g): Karma.settle(g)
+	if g.event and Karma.small(g):
+		if not asked and Scenes.takes(g): Tray.lay(g, true)
+		else: Karma.settle(g)
 	# A question that came up by itself is laid in the tray, if it can wait. What the master began is never taken from their hand.
 	if g.event and not asked and Tray.takes(g): Tray.lay(g)
 	Person.rested()
@@ -342,7 +345,7 @@ static var _hour: Array[Callable] = []
 
 ## What is done in every step once everybody has had their turn, and what comes on top of it on the hour.
 static func _always() -> Array[Callable]:
-	if _all.is_empty(): _all = [Relay.step, Vigil.step, _growth, Combat.step, Bastion.step, Guests.step, Mart.step, _scouts, _rest]
+	if _all.is_empty(): _all = [Relay.step, Vigil.step, _growth, Combat.step, Bastion.step, Guests.step, Scenes.step, Mart.step, _scouts, _rest]
 	return _all
 
 static func _hours() -> Array[Callable]:

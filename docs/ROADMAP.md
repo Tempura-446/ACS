@@ -610,7 +610,7 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 The rule: what stands on the mountain is worked with on the mountain. Pages are only for looking things up.
 
 - **3.8, the hand**: people are picked up and set down at work (`sim/hand.gd`, `ui/palm.gd`); pages show pictures before words (`ui/tile.gd`).
-- **3.9, living events**: quarrels, strangers and gifts are seen in the valley and answered there.
+- **3.9, living events**: quarrels, strangers and gifts are seen in the valley and answered there (built: `sim/scenes.gd`, `ui/scene_play.gd`).
 - **4.0, battle by touch**: teams follow a line drawn with a finger, and powers are drawn as signs.
 
 **For Gemini**, whenever there is time: pictures of work for the signs over the houses, 64 by 64 in `art/pictures/things`: an axe,

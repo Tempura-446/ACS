@@ -17,6 +17,7 @@ const NAMES := {
 	"build": "Build", "farm": "Work the field", "cook": "Cook a meal", "alchemy": "Refine pills", "forge": "Work the forge", "make": "Make goods", "study": "Study", "train": "Train",
 	"meditate": "Meditate", "trade": "Mind the stall", "vault": "Keep the vault", "treat": "Heal the hurt", "tend": "Heal the hurt", "sleep": "Sleep", "gather": "Gather",
 	"chat": "Sit and talk", "spar": "Spar", "teach": "Teach", "stand": "Set down here",
+	"settle": "Let them see to it", "take": "Send them there",
 }
 
 ## Why somebody cannot be picked up now, or "".
@@ -152,6 +153,11 @@ static func drop(g: Dictionary, d: Dictionary, o: Dictionary) -> Dictionary:
 		var bad: Array = why.filter(func(w: Array) -> bool: return w[1] < 0)
 		bad.sort_custom(func(a: Array, b: Array) -> bool: return a[1] < b[1])
 		return {"yes": false, "line": bad[0][0] if bad else "Not today"}
+	if o.has("scene"):
+		var s := Scenes.find(g, o.scene)
+		_land(d, Vector2(Scenes._yard(g, Scenes.spot(g, s))))
+		var said := Scenes.send(g, d, s)
+		return {"yes": said != "", "line": said if said else "Time has settled it"}
 	d.led = {"kind": o.kind, "room": o.get("room", -1), "res": o.get("res", ""), "node": o.get("node", -1), "who": o.get("who", -1), "until": g.time + LONG}
 	var t := _task(g, d, d.led)
 	if t.is_empty():

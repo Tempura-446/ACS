@@ -14,6 +14,7 @@ var valley := Valley.new()
 var hud := Hud.new()
 var cam := Camera2D.new()
 var palm := Palm.new()
+var scenes := ScenePlay.new()
 var sfx := Sound.new()
 var voice := Voice.new()
 var updater := Updater.new()
@@ -75,6 +76,8 @@ func _ready() -> void:
 	valley.paper = hud.draft
 	add_child(hud)
 	palm.setup(self)
+	scenes.setup(self)
+	valley.scenes = scenes
 	valley.raid_at.connect(func(p: Vector2) -> void:
 		speed = 1
 		cam.position = p
@@ -315,6 +318,7 @@ func _process(dt: float) -> void:
 	if running: _watch(dt)
 	voice.tick(g, dt, running)
 	palm.tick(dt, _touch, _moved, _down_at)
+	scenes.tick(dt, running)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
 	valley.refresh(0.0 if hud.moment.on else dt, running)
 	if posing: return
@@ -561,6 +565,7 @@ func _tap(screen: Vector2) -> void:
 	if Roam.walking(g):
 		_stroll(w, c)
 		return
+	if scenes.tap(screen, c): return
 	var best := reach(34.0) if not World.room_at(g, Vector2i(Art.ground_at(c).floor())) else 34.0
 	var who := -1
 	for d: Dictionary in g.disciples:

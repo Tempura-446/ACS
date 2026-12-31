@@ -51,7 +51,7 @@ static func nav_counts(g: Dictionary, left := Steward.left(g)) -> Dictionary:
 	for t: Dictionary in g.get("region", {}).get("trips", []):
 		if str(t.get("stage", "")) == "lost":
 			world_keys["trip%d" % int(t.get("id", 0))] = true
-	out.desk = g.tray.list.size() + g.deeds.luck.size() if g.has("tray") and g.has("deeds") else 0
+	out.desk = g.tray.list.filter(func(x: Dictionary) -> bool: return not x.has("small")).size() + g.deeds.luck.size() if g.has("tray") and g.has("deeds") else 0
 	out.people = people_keys.size()
 	out.world = world_keys.size()
 	return out
