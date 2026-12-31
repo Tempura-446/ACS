@@ -567,7 +567,7 @@ static func hourly(g: Dictionary) -> void:
 		Works.work(g, r, n * Data.HOUR * 0.12)
 		if g.below.hands != today(g):
 			g.below.hands = today(g)
-			Sim.say(g, "People from %s have come up to carry beams." % g.below.name, "good")
+			Sim.say(g, "People from %s have come up to carry beams." % g.below.name, "small")
 		return
 
 # --- when somebody comes who is not a guest ---

@@ -288,7 +288,7 @@ static func _best_chore(g: Dictionary, d: Dictionary) -> Dictionary:
 		var pill := Sim.next_order(g)
 		if pill:
 			for r: Dictionary in _open(g, "alchemy", d):
-				found.append({"kind": "alchemy", "prio": p.alchemy * 1.4, "pos": _spot(g, r), "left": Data.PILLS[pill].work, "extra": {"room": r.id, "pill": pill}})
+				found.append({"kind": "alchemy", "prio": p.alchemy * (1.4 if g.pills[pill] else 2.0), "pos": _spot(g, r), "left": Data.PILLS[pill].work, "extra": {"room": r.id, "pill": pill}})
 	if p.forge:
 		var slot := Items.next_craft(g)
 		if slot:

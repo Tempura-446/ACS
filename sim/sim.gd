@@ -438,7 +438,7 @@ static func build_problem(g: Dictionary, type: String, mat: String, x: int, y: i
 static func build(g: Dictionary, type: String, mat: String, x: int, y: int) -> bool:
 	if build_problem(g, type, mat, x, y): return false
 	pay(g, room_cost(type, mat))
-	var r := {"id": g.next_id, "type": type, "mat": mat, "x": x, "y": y, "progress": 0.0, "done": false, "growth": -1.0, "cool": 0}
+	var r := {"id": g.next_id, "type": type, "mat": mat, "x": x, "y": y, "progress": 0.0, "done": false, "growth": -1.0, "cool": 0, "since": g.time}
 	g.next_id += 1
 	g.rooms.append(r)
 	settle(g, r)

@@ -798,6 +798,12 @@ func test_the_hand() -> void:
 	eq(main.hud.nav.modulate.a, 1.0, "and the bars are back")
 	ok(palm.react.has(d.id), "they bow, or shake their head")
 	eq(palm.react[d.id][0], d.has("led"), "and do as they showed")
+	# From far off a finger is as wide as ever.
+	eq(main.reach(34.0), 34.0, "near by, a finger has to be on them")
+	main.cam.zoom = Vector2(0.3, 0.3)
+	ok(main.reach(34.0) * 0.3 > 25.0, "from far off, close is close enough")
+	main.cam.zoom = Vector2.ONE
+	palm.drawn = false
 	# A stroke over the land.
 	var by := Art.iso(Vector2(tree.x + 0.5, tree.y + 0.5)) - Vector2(0, 14)
 	palm._begin(by)
@@ -807,6 +813,7 @@ func test_the_hand() -> void:
 	palm._finish()
 	ok(Hand.marks(g).size() > 1, "and means every tree in it (%d)" % Hand.marks(g).size())
 	ok(palm.picked.is_empty(), "then the finger is free")
+	ok(palm.drawn, "and the finger is not shown again")
 	main.valley.over.queue_redraw()
 	var many: int = Hand.marks(g).size()
 	var one: Dictionary = Crowd.node(g, Hand.marks(g).keys()[0])
@@ -958,4 +965,25 @@ func test_the_market_street_is_pictures() -> void:
 	hud.mart._plan("smith")
 	ok(hud.modal != null, "what it is good for, before anybody is named")
 	hud.close_modal()
+	_cleanup_hud(pack)
+
+## What waits is a row of small pictures; news about people is mostly a star.
+func test_matters_and_news() -> void:
+	var list := [["A is ready", 4], ["A stands at a fork", 4], ["A chart is worn", -21], ["Nobody is set to refine pills", -1], ["Not enough wood", -1], ["x", -8], ["y", -20], ["z", -25]]
+	var all := Matters.heaps(list)
+	eq([all[0][0], all[0][1].size(), all[2][0], all[3][0]], ["who4", 2, "people", "build"], "matters of one person lie together")
+	for k: int in Matters.PAGE: ok(Tile.PAGE.has(Matters.PAGE[k]), "a picture for %s" % Matters.PAGE[k])
+	eq(Matters._plain("On the road, 12 hours"), Matters._plain("On the road, 9 hours"), "an hour less is not news")
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var row := HBoxContainer.new()
+	hud.root.add_child(row)
+	hud.matters.fill(row, list)
+	eq(row.get_child_count(), Matters.MOST, "never more than a hand full")
+	ok(row.get_combined_minimum_size().x < 300 and row.get_combined_minimum_size().y < 60, "in one line (%s)" % row.get_combined_minimum_size())
+	eq(Look.tone("small"), Look.tone("good"), "a small joy is a joy")
+	g.disciples[1].name = "Lin Yue"
+	Sim.say(g, "small", "small", g.disciples[1].id)
+	ok(Steward.news(g, -1).all(func(l: Dictionary) -> bool: return l.tone != "small"), "and no matter for the morning report")
 	_cleanup_hud(pack)

@@ -18850,3 +18850,17 @@ func test_hand_points_at_the_land() -> void:
 	eq(Person.find(g, porter[0]).task.get("heap", -1) if porter else -1, 77, "goods that are tapped are fetched")
 	var kept: Dictionary = bytes_to_var(var_to_bytes(g))
 	ok(kept.goods.heaps[-1].has("wish"), "and the save remembers")
+
+## A roof that stands open calls louder from day to day, or it would wait behind every chat of a small sect.
+func test_an_open_roof_calls() -> void:
+	var g := Sim.new_game(5, "Roof")
+	var r := {"done": false, "since": g.time}
+	ok(is_equal_approx(Works.call_for(g, r), 1.6), "a new roof calls as it always did")
+	g.time += Data.DAY
+	var later := Works.call_for(g, r)
+	ok(later > 1.6, "after a day it calls louder (%.2f)" % later)
+	g.time += Data.DAY * 9
+	ok(is_equal_approx(Works.call_for(g, r), 1.6 * 1.8), "but never without end")
+	ok(is_equal_approx(Works.call_for(g, {"done": false}), 1.6), "and an old save is no trouble")
+	while Person.folk(g).size() < 18: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	ok(is_equal_approx(Works.call_for(g, r), 1.6), "a large sect needs no such call")
