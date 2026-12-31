@@ -848,3 +848,33 @@ func test_the_desk_is_pictures() -> void:
 	hud.body.add_child(line)
 	ok(line.get_combined_minimum_size().y <= 56, "news takes one line (%d)" % line.get_combined_minimum_size().y)
 	main.queue_free()
+
+## Charts are drawings: a touch opens one, and only the button inside takes or lays it.
+func test_charts_are_drawn() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.hud.enter_game()
+	main.hud.close_modal()
+	g.event = {}
+	var hud: Hud = main.hud
+	for k: String in Charts.KINDS:
+		if k != "plain": g.charts.known.append(Charts.copy(g, k))
+	g.charts.offers = [{"id": 5, "way": "trip", "picks": [Charts.copy(g, "mist"), Charts.copy(g, "stars"), Charts.copy(g, "void")]}]
+	hud.charts.show()
+	var most := 0.0
+	for c: Dictionary in g.charts.known:
+		var t: Control = hud.charts._tile(c, func() -> void: pass)
+		hud.body.add_child(t)
+		most = maxf(most, t.get_combined_minimum_size().x)
+	ok(most <= 128, "three stand side by side on a phone (%d)" % most)
+	hud.charts._open(g.charts.known[-1], [])
+	ok(hud.modal != null and g.charts.offers.size() == 1, "a touch only looks")
+	hud.close_modal()
+	for k: String in Charts.WAYS:
+		ok(Tile.picture(ChartsPage.WAY.get(k, "")) != null, "a picture for %s" % k)
+		hud.charts._way(k)
+		ok(hud.modal != null, "and something to read about it")
+		hud.close_modal()
+	main.queue_free()
