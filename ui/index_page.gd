@@ -117,6 +117,18 @@ func strip(kind: String) -> Control:
 		for t: String in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(t, under)
 		b.add_theme_color_override("font_color", Look.GOLD if k == kind or Index.unseen(g, k) else Look.MUTED)
 		if k == kind: here = b
+		# Each page has a face, so that one finds it again without reading.
+		b.custom_minimum_size = Vector2(76, 66)
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		under.content_margin_top = 36
+		var face := Tile.page(k, Vector2(36, 32))
+		b.add_child(face)
+		face.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+		face.offset_top = 2
+		face.offset_bottom = 34
+		face.offset_left = -18
+		face.offset_right = 18
+		if k != kind: face.modulate.a = 0.75
 		line.add_child(b)
 	var box := ScrollContainer.new()
 	box.name = "Strip"
@@ -155,7 +167,7 @@ func _found(list: VBoxContainer, t: String) -> void:
 			"person":
 				var d := Person.any(g, x[1])
 				list.add_child(h._card(h.row([Portrait.make(d, 44), h.col([h.lab(d.name, 18, Look.TEXT, true), h.lab(Cultivation.title(d), 16, Look.MUTED)], 0)], 10), h.open_disciple.bind(int(d.id))))
-			"room": list.add_child(h._card(h.col([h.lab(Data.ROOMS[x[1]].name, 18, Look.TEXT, true), h.lab("Build one", 16, Look.MUTED)], 0), h.start_place.bind(x[1])))
+			"room": list.add_child(h._card(h.row([_small(Tile.room(x[1], "timber", Vector2(64, 52))), h.col([h.lab(Data.ROOMS[x[1]].name, 18, Look.TEXT, true), h.lab("Build one", 16, Look.MUTED)], 0)], 10), h.start_place.bind(x[1])))
 	if got.is_empty(): list.add_child(h.lab("Nothing by that name.", 17, Look.MUTED))
 	elif got.size() > 14: list.add_child(h.lab("And %d more" % (got.size() - 14), 16, Look.MUTED))
 
@@ -164,13 +176,12 @@ func _all(list: VBoxContainer) -> void:
 	if near:
 		list.add_child(h.section("Close at hand"))
 		list.add_child(shortcuts())
+	var tiles := []
 	for id: String in Index.GROUPS:
 		var all: Array = Index.under(g, id)
 		if id == "bar" or all.is_empty(): continue
-		var words := h.col([h.lab(Index.GROUPS[id], 19, Look.GOLD, true), h.lab(names(id), 16, Look.MUTED)], 0)
-		words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var new_: bool = all.any(func(k: String) -> bool: return k in g.index.fresh)
-		list.add_child(h._card(h.row([words] + ([h.lab("New", 16, Look.GOLD, true, false)] if new_ else []), 8), enter.bind(id)))
+		tiles.append(h.tile(Tile.page(id), Index.GROUPS[id], enter.bind(id), {"call": all.any(func(k: String) -> bool: return k in g.index.fresh)}))
+	list.add_child(h.grid(tiles, 3))
 	if Index.waiting(g): list.add_child(h.lab("More will turn up soon.", 16, Look.MUTED))
 
 ## The name without its second name, for places with little room.
@@ -179,11 +190,15 @@ static func plain(k: String) -> String:
 	var tail := s.substr(s.rfind(" ") + 1)
 	return Zh.of(s) if Zh.on else (s.trim_suffix(" " + tail) if tail and tail.unicode_at(0) >= 0x3000 else s)
 
+static func _small(c: Control) -> Control:
+	c.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return c
+
 func _row(k: String) -> Control:
 	var new_: bool = k in g.index.fresh
 	var words := h.col([h.lab(Index.LIST[k][0], 18, Look.TEXT, true), h.lab(Index.LIST[k][2], 16, Look.MUTED)], 0)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var card := h._card(h.row([words] + ([h.lab("New", 16, Look.GOLD, true, false)] if new_ else []), 8), open.bind(k))
+	var card := h._card(h.row([_small(Tile.page(k, Vector2(48, 44))), words] + ([h.lab("New", 16, Look.GOLD, true, false)] if new_ else []), 8), open.bind(k))
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pinned: bool = k in g.index.pins
 	var star := h.chip("Kept" if pinned else "Keep", pinned, func() -> void:
@@ -195,4 +210,4 @@ func _row(k: String) -> Control:
 
 ## The master's own shortcuts, and what was opened last.
 func shortcuts() -> Control:
-	return h.flow(Index.near(g).map(func(k: String) -> Button: return h.btn(plain(k), open.bind(k), k in g.index.pins)))
+	return h.grid(Index.near(g).map(func(k: String) -> Control: return h.tile(Tile.page(k, Vector2(60, 46)), plain(k), open.bind(k))), 4)

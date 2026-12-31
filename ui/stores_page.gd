@@ -96,7 +96,7 @@ func _armoury() -> void:
 	if g.vault.is_empty(): h.body.add_child(h.lab("Nothing yet. The forge makes gear, and disciples bring things home from the world, though not all of it will reach this room.", 16, Look.MUTED))
 	var all: Array = g.vault.duplicate()
 	all.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return Items.rank(a) > Items.rank(b))
-	for it: Dictionary in all: h.body.add_child(h.person.item_card(it, "Give", func() -> void: _item(it)))
+	h.body.add_child(h.grid(h.few("vault", all, func(it: Dictionary) -> Control: return h.person.item_tile(it, _item.bind(it)), 24), 4))
 	var sale := []
 	for d: Dictionary in g.disciples: for it: Dictionary in d.bag: if it.has("price"): sale.append([d, it])
 	if sale:

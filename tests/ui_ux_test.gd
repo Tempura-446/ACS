@@ -716,3 +716,18 @@ func test_a_large_sect_fits_on_a_page() -> void:
 		h.battle.show(t)
 		ok(h.body.get_child_count() > 1, "the battle page has something under " + t)
 	main.free()
+
+## This is not a game made of text: every page has a face, and every picture named for one is there.
+func test_pages_have_faces() -> void:
+	for k: String in Index.LIST.keys() + Index.GROUPS.keys():
+		ok(Tile.PAGE.has(k), "a face for " + k)
+	for p: String in Tile.PAGE.values() + Tile.WORK.values():
+		if p.begins_with("icon/"): ok(p.get_slice("/", 1) in Icon.KINDS, p)
+		elif p.begins_with("room/"): ok(Data.ROOMS.has(p.get_slice("/", 1)), p)
+		elif "/" in p: ok(Tile.picture(p) != null, p)
+		else: ok(p in Icon.KINDS, p)
+	for k: String in Brain.DOING: ok(Tile.WORK.has(k) or Callings.KINDS.has(k), "a sign for " + k)
+	for j: String in Halls.JOBS:
+		var t := HallsPage.job(j)
+		ok(t.paint.is_valid(), "a picture for the post of " + j)
+		t.free()

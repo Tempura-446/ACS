@@ -103,7 +103,8 @@ func _today() -> void:
 	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
 		if Steward.settle_simple(g): h.main.sfx.play("good")
 		h.main.save(), true))
-	for one: Control in h.few("desk", list.filter(func(a: Dictionary) -> bool: return a.to != -7), _wants, 6, Callable(), "%d more are waiting"): h.body.add_child(one)
+	h.body.add_child(h.grid(list.filter(func(a: Dictionary) -> bool: return a.to != -7).slice(0, 9).map(_wants), 3))
+	if list.size() > 9: h.body.add_child(h.lab("%d more are waiting" % (list.size() - 9), 16, Look.MUTED))
 	_deeds()
 	_quest()
 	_story()
@@ -126,23 +127,37 @@ func _today() -> void:
 		h.body.add_child(h.section("Worth reading"))
 		_reading()
 
-## One thing that waits, with what can be said to it from here.
+## The page a matter without a face belongs to. See Hud.follow.
+func _about(a: Dictionary) -> String:
+	const AT := {-2: "world", -3: "board", -4: "board", -5: "roads", -6: "me", -8: "treasures", -9: "beasts", -10: "flags", -11: "dark", -12: "refine", -13: "core", -14: "souls", -15: "cell", -16: "faith", -17: "roam", -18: "outer", -19: "world",
+		-20: "justice", -21: "aegis", -22: "story", -23: "lines", -24: "anchors", -25: "oath", -26: "concord", -27: "life", -28: "life", -29: "life", -30: "life", -31: "stars", -32: "stars", -40: "beasts_guard"}
+	if a.to == -21 and str(a.text).contains("chart"): return "charts"
+	return AT.get(a.to, "stores")
+
+## One thing that waits, as the face it is about. Pressing it asks for the answer.
 func _wants(a: Dictionary) -> Control:
-	if a.acts.is_empty():
-		# Nothing to decide from here: the line itself leads there.
-		var of := Person.find(g, a.to) if a.to >= 0 else {}
-		var line := h.lab(a.text, 18, Look.TEXT, true)
-		line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		return h._card(h.row([Portrait.make(of, 44), line], 10) if of else line, func() -> void: h.follow(a.text, a.to))
-	var buttons := []
-	for x: Array in a.acts:
-		buttons.append(h.btn(x[0], func() -> void:
-			if Steward.settle(g, a, x[1]): h.main.sfx.play("good")
-			h.main.save(), buttons.is_empty()))
-	buttons.append(h.btn("Look", func() -> void: h.follow(a.text, a.to)))
-	var words := h.lab(a.text, 18, Look.TEXT, true)
 	var who := Person.find(g, a.to) if a.to >= 0 else {}
-	return h.col([h.row([Portrait.make(who, 48), words], 10) if who else words, h.flow(buttons)], 6)
+	var pic: Control = Portrait.make(who, 74) if who else Tile.page(_about(a), Vector2(84, 74))
+	return h.tile(pic, a.text, _ask.bind(a), {"call": not a.acts.is_empty(), "lines": 4})
+
+## The matter itself: whoever it is about stands there and waits.
+func _ask(a: Dictionary) -> void:
+	if a.acts.is_empty():
+		# Nothing to decide from here: it leads there.
+		h.follow(a.text, a.to)
+		return
+	var v := h._scene("Waiting for your word", a.text)
+	h.modal.set_meta("closable", true)
+	var who := Person.find(g, a.to) if a.to >= 0 else {}
+	if who: h._stand(Portrait.make(who, 152))
+	for x: Array in a.acts: v.add_child(h.btn(x[0], func() -> void:
+		h.close_modal()
+		if Steward.settle(g, a, x[1]): h.main.sfx.play("good")
+		h.main.save(), x == a.acts[0]))
+	v.add_child(h.btn("Look", func() -> void:
+		h.close_modal()
+		h.follow(a.text, a.to)))
+	v.add_child(h.btn("Later", h.close_modal))
 
 ## A stroke of fortune: one of three.
 func _luck() -> void:
@@ -155,6 +170,12 @@ func _luck() -> void:
 			if Deeds.take(g, i): h.main.sfx.play("gong", 1.1, -6)
 			h.main.save()))
 
+## Words beside the picture of the page they are about.
+func _with(to: String, words: Control) -> Control:
+	var pic := Tile.page(to.trim_prefix("page:").get_slice(":", 0), Vector2(54, 50))
+	pic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	return h.row([pic, words], 10)
+
 ## What the sect could do next: three small things, each with its bar.
 func _deeds() -> void:
 	if g.deeds.now.is_empty(): return
@@ -162,8 +183,8 @@ func _deeds() -> void:
 	h.hint("deeds", "Small things that are nearly done. Each brings a gift, and every fourth a stroke of fortune.")
 	for k: String in g.deeds.now:
 		if Deeds.need(g, k) == 0: continue
-		h.body.add_child(h._card(h.col([h.row([h.lab(Deeds.LIST[k][0], 18, Look.TEXT, true), h.live(h.lab("", 17, Look.GOLD, true, false), "text", func() -> String: return "%d of %d" % [mini(Deeds.have(g, k), Deeds.need(g, k)), Deeds.need(g, k)])]),
-			h.lab("%s. Gift: %s." % [Deeds.text(g, k), Sim.cost_text(Deeds.gift(g, k))], 16, Look.MUTED), h.bar(func() -> float: return Deeds.share(g, k), Look.GOLD, 8)], 3), h._to.bind(Deeds.where(k))))
+		h.body.add_child(h._card(_with(Deeds.where(k), h.col([h.row([h.lab(Deeds.LIST[k][0], 18, Look.TEXT, true), h.live(h.lab("", 17, Look.GOLD, true, false), "text", func() -> String: return "%d of %d" % [mini(Deeds.have(g, k), Deeds.need(g, k)), Deeds.need(g, k)])]),
+			h.lab("%s. Gift: %s." % [Deeds.text(g, k), Sim.cost_text(Deeds.gift(g, k))], 16, Look.MUTED), h.bar(func() -> float: return Deeds.share(g, k), Look.GOLD, 8)], 3)), h._to.bind(Deeds.where(k))))
 	h.body.add_child(h.lab("%d done so far. %d more until the next stroke of fortune." % [g.deeds.done, Deeds.EVERY - g.deeds.done % Deeds.EVERY], 16, Look.MUTED))
 	var kept: Array = g.deeds.boons.keys().filter(func(k: String) -> bool: return k in Deeds.KEPT)
 	for k: String in kept: h.body.add_child(h.lab("%s. %s." % [Deeds.BOONS[k][0], Deeds.BOONS[k][1] % absi(roundi((Deeds.mod(g, k) - 1) * 100))], 16, Look.tone("good")))

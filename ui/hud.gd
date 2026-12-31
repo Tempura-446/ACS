@@ -175,6 +175,7 @@ func btn(text: String, cb: Callable, primary := false) -> Button:
 func chip(text: String, on: bool, cb: Callable) -> Button:
 	var b := btn(text, cb)
 	b.custom_minimum_size.y = 44
+	b.set_meta("on", on)
 	var sb := Look.pill_box(on)
 	for s: String in ["normal", "hover"]: b.add_theme_stylebox_override(s, sb)
 	if not on: b.add_theme_color_override("font_color", Look.MUTED.lightened(0.1))
@@ -1099,10 +1100,7 @@ func show_build() -> void:
 				_scroll_top())
 			cb.add_theme_font_size_override("font_size", 15)
 			cat_btns.append(cb)
-		var cat_flow := flow(cat_btns)
-		cat_flow.add_theme_constant_override("h_separation", 5)
-		cat_flow.add_theme_constant_override("v_separation", 5)
-		pinned.add_child(cat_flow)
+		pinned.add_child(slide(cat_btns))
 		if _build_cat == "Grounds":
 			body.add_child(_card(row([Icon.make("sight", 28), col([lab("Qi sight is on" if main.valley.want_sight else "Qi sight", 19, Look.GOLD, true), lab("Shows ley lines, and the feng shui and warmth of every room.", 16, Look.MUTED)], 0)]), toggle_sight))
 			for id: String in ["plan", "scene", "guard"]:
@@ -1118,23 +1116,25 @@ func show_build() -> void:
 			quick.append(btn("Everything for the land", func() -> void: _to_grounds()))
 			for qb: Button in quick: qb.add_theme_font_size_override("font_size", 15)
 			body.add_child(flow(quick))
-		# What already stands here needs no introduction. A held finger still tells all about it.
+		# Houses to look at. What each is for is said once it is in the hand.
 		var have := {}
 		for r: Dictionary in g.rooms: have[r.type] = have.get(r.type, 0) + 1
+		var houses := []
 		for type: String in Data.ROOMS:
-			if not UiKit.room_matches_category(type, _build_cat): continue
+			if not UiKit.room_matches_category(type, _build_cat) or not Goals.unlocked(g, type): continue
 			var def: Dictionary = Data.ROOMS[type]
-			if not Goals.unlocked(g, type): continue
-			var el: String = def.el
-			var b := _card(col([row([lab(def.name, 19, Look.TEXT, true), lab(Data.EL_NAME[el] if el else "Any element", 16, Look.EL.get(el, Look.MUTED), true, false)]), lab(def.desc, 16, Look.MUTED), cost_row(Sim.room_cost(type, "timber"))], 2) if not have.has(type) else row([col([lab(def.name, 19, Look.TEXT, true), lab("We have %d" % have[type], 16, Look.MUTED)], 0), cost_row(Sim.room_cost(type, "timber"))], 10), func() -> void: start_place(type))
-			body.add_child(b)
+			var cost := cost_row(Sim.room_cost(type, "timber"))
+			cost.alignment = BoxContainer.ALIGNMENT_CENTER
+			houses.append(tile(Tile.room(type), def.name, start_place.bind(type), {"under": cost, "rim": Look.EL.get(def.el, Look.LINE), "count": have.get(type, 0)}))
+		body.add_child(grid(houses, 3))
 		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t) and UiKit.room_matches_category(t, _build_cat))
 		if locked:
 			body.add_child(chip("Upcoming (%d)" % locked.size(), _locked_open, func() -> void:
 				_locked_open = not _locked_open
 				_rebuild(_sheet_sig.call())))
 			if _locked_open:
-				body.add_child(lab("Reach your next goals to learn: %s." % ", ".join(locked.map(func(t: String) -> String: return Data.ROOMS[t].name.to_lower())), 16, Look.MUTED)))
+				body.add_child(lab("Reach your next goals to learn these.", 16, Look.MUTED))
+				body.add_child(grid(locked.map(func(t: String) -> Control: return tile(Tile.room(t, "timber", Vector2(96, 70), true), Data.ROOMS[t].name, func() -> void: toast(Data.ROOMS[t].desc, "info"), {"soft": true})), 3)))
 
 func _to_grounds() -> void:
 	_build_cat = "Grounds"
@@ -1173,6 +1173,93 @@ func _card(content: Control, cb: Callable) -> Control:
 	p.add_child(b)
 	return p
 
+## One line that can be pushed sideways, for more buttons than fit across.
+func slide(kids: Array) -> ScrollContainer:
+	var line := row(kids, 5)
+	for c: Node in kids: if c is Control: c.mouse_filter = Control.MOUSE_FILTER_PASS
+	var box := ScrollContainer.new()
+	box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	box.scroll_deadzone = 12
+	box.add_child(line)
+	var on: Array = kids.filter(func(c: Node) -> bool: return c.get_meta("on", false))
+	if on: box.ready.connect(_into_view.bind(box, on[0]))
+	return box
+
+func _into_view(box: ScrollContainer, c: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(box) and is_instance_valid(c): box.ensure_control_visible(c)
+
+## Pictures side by side.
+func grid(all: Array, across := 3) -> GridContainer:
+	var out := GridContainer.new()
+	out.columns = across
+	out.add_theme_constant_override("h_separation", 6)
+	out.add_theme_constant_override("v_separation", 6)
+	out.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	out.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c: Control in all: out.add_child(c)
+	return out
+
+## "Beast keeper 驯兽师" is one name too many for a small tile. In Chinese the text is looked up whole.
+static func short_name(s: String) -> String:
+	if Zh.on: return s
+	var cut := s.rfind(" ")
+	return s.left(cut) if cut > 0 and s.unicode_at(cut + 1) >= 0x3000 else s
+
+## A picture with a name under it. how: under (a Control), rim (Color), count (int), sign (what they do), call (true: wants something), soft.
+func tile(pic: Control, name: String, cb: Callable, how := {}) -> Control:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.clip_contents = true
+	var box := Look.card_box(false)
+	for side: String in ["left", "top", "right", "bottom"]: box["content_margin_" + side] = 4
+	if how.has("rim"):
+		box.border_color = Color(how.rim, 0.8)
+		box.border_width_bottom = 3
+	if how.get("call", false):
+		box.border_color = Look.GOLD
+		box.set_border_width_all(2)
+	p.add_theme_stylebox_override("panel", box)
+	var said := lab(short_name(name), 15, Look.MUTED if how.get("soft", false) else Look.TEXT, true)
+	said.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	said.max_lines_visible = how.get("lines", 2)
+	pic.size_flags_horizontal = Control.SIZE_EXPAND_FILL if pic is Tile else Control.SIZE_SHRINK_CENTER
+	var held := col([pic, said] + ([how.under] if how.has("under") else []), 2)
+	held.alignment = BoxContainer.ALIGNMENT_CENTER
+	p.add_child(held)
+	var over := Control.new()
+	p.add_child(over)
+	if how.get("count", 0):
+		# How many we have. Not the red pill: nobody is asking for anything.
+		var n := PanelContainer.new()
+		n.add_theme_stylebox_override("panel", Look.box(Color(Look.LACQUER.darkened(0.35), 0.92), 10, 3, Look.GOLD.darkened(0.25), 1))
+		n.add_child(lab("×%d" % how.count, 14, Look.GOLD, true, false))
+		over.add_child(n)
+	if how.has("sign"):
+		var s := Tile.sign_of(how.sign)
+		s.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		s.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		over.add_child(s)
+	_ignore(p)
+	var b := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 0.92, 0.72, 0.16), 4, 0))
+	b.set_meta("says", name)
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		cb.call())
+	p.add_child(b)
+	return p
+
+## One of ours: the face, what they are at, how far their Qi has come. A gold rim means they want something from you.
+func face_tile(d: Dictionary, cb: Callable, number := "", ask := "") -> Control:
+	var hurt: bool = d.downed or not d.ill.is_empty() or d.hp < Person.max_hp(d) * 0.6
+	var filled := bar(func() -> float: return d.hp / Person.max_hp(d), Look.CINNABAR, 6) if hurt else bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)
+	var under: Control = col([lab(number, 15, Look.GOLD, true, false), filled], 2) if number else filled
+	if number: (under.get_child(0) as Label).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return tile(Portrait.make(d, 74), Lives.short(d), cb, {"under": under, "sign": Tile.work(d), "call": ask != ""})
+
 func _ignore(n: Node) -> void:
 	for c in n.get_children():
 		if c is Control: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1182,30 +1269,14 @@ func show_people() -> void:
 	if _toggle("people"): return
 	if not _suppress_push: _reset_root()
 	_open_sheet("people", "Disciples", func() -> String: return g.standing.call.get("kind", "") + _sort + _who + str(_rows) + str(int(g.time / 200) if _sort else 0) + str(g.gate.size()) + str(Steward.left(g).map(func(a: Dictionary) -> String: return a.key)) + str(g.disciples.map(func(d: Dictionary) -> Array: return [d.id, d.stage, d.focus, d.law, d.rank, d.job.get("id", ""), d.gear.values().map(func(it: Dictionary) -> int: return it.tier)]), g.region.trips.map(func(t: Dictionary) -> String: return t.stage)), func() -> void:
-		body.add_child(_card(row([Portrait.make(Master.face(g), 60), col([row([lab(g.me.name, 19, Look.GOLD, true), lab("You", 16, Look.GOLD, true, false)]), lab("%s. Your name in the world, your heart, and the gate." % Cultivation.title(Myself.of(g)) if Myself.of(g) else "Your name in the world, your heart, and the gate.", 16, Look.MUTED)], 2)], 10), me.show))
-		cast.strip()
 		var asks := {}
 		for a: Dictionary in Steward.left(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
-		if g.disciples.size() > 5:
-			var call: String = g.standing.call.get("kind", "")
-			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))
-			body.add_child(flow([chip("As they were", call == "", func() -> void:
-				Steward.call_all(g, "")
-				main.save())] + Steward.CALLS.keys().map(func(k: String) -> Button: return chip(Steward.CALLS[k][0], call == k, func() -> void:
-				Steward.call_all(g, k)
-				toast(Steward.CALLS[k][1], "info")
-				main.save()))))
-		var ways := []
-		for x: Array in [["oath", "The way of the sect 道统", oath.show], ["lines", "Teachers and pupils 师承", lines.show], ["clans", "Families 家族", clans.show]]: if Index.known(g, x[0]): ways.append(btn(x[1], x[2]))
-		if ways: body.add_child(flow(ways))
-		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		var by := stats.order(_sort)
 		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
 			_sort = k
 			_rebuild(_sheet_sig.call()))))
 		if g.disciples.size() > 12:
-			body.add_child(flow(["All", "Asking", "Hurt or ill", "No post"].map(func(k: String) -> Control: return chip(k, _who == k, _show_who.bind(k)))))
-			body.add_child(flow(range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], Person.folk(g).filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
+			body.add_child(slide(["All", "Asking", "Hurt or ill", "No post"].map(func(k: String) -> Control: return chip(k, _who == k, _show_who.bind(k))) + range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], Person.folk(g).filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
 		var line: Array = Person.folk(g)
 		if _sort: line.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return by[2].call(a) > by[2].call(b))
 		var ordered: Array = line if _sort else line.filter(func(x: Dictionary) -> bool: return asks.has(x.id)) + line.filter(func(x: Dictionary) -> bool: return not asks.has(x.id))
@@ -1220,13 +1291,24 @@ func show_people() -> void:
 		_people_order.clear()
 		for d: Dictionary in ordered: _people_order.append(int(d.id))
 		# Whoever is waiting for an answer stands in front, unless the master asked for an order.
-		for d: Dictionary in ordered.slice(0, ROWS + _rows):
-			var c := col([
-				row([lab(d.name, 19, Look.TEXT, true), lab(by[1] + " " + by[3] % by[2].call(d), 17, Look.GOLD, true, false) if by[3] else lab(Halls.JOBS[d.job.id].name if d.job else (Data.FOCI[d.focus].name if d.focus != "custom" else "Custom"), 16, Look.GOLD, true, false)]),
-				live(lab("", 16, Look.MUTED), "text", func() -> String: return "%s, %s. %s." % [Titles.full(d) if d.title else Data.RANKS[d.rank], Cultivation.title(d), Brain.describe(d, g)]),
-				bar(func() -> float: return d.qi / Cultivation.need(d) if Cultivation.grows(g, d) else 1.0, Look.GOLD, 6)] + ([lab(asks[d.id], 16, Look.GOLD, true)] if asks.has(d.id) else []), 2)
-			body.add_child(_card(row([Portrait.make(d, 60), c], 10), func() -> void: open_disciple(d.id)))
+		var you := [tile(Portrait.make(Master.face(g), 74), "You", me.show, {"rim": Look.GOLD})] if _who == "All" else []
+		body.add_child(grid(you + ordered.slice(0, ROWS + _rows).map(func(d: Dictionary) -> Control: return face_tile(d, open_disciple.bind(d.id), by[3] % by[2].call(d) if by[3] else "", asks.get(d.id, ""))), 4))
 		if ordered.size() > ROWS + _rows: body.add_child(btn("Show more: %d" % (ordered.size() - ROWS - _rows), func() -> void: _rows += ROWS))
+		# The faces come first. What can be said to all of them at once stands below.
+		cast.strip()
+		if g.disciples.size() > 5:
+			var call: String = g.standing.call.get("kind", "")
+			body.add_child(lab("A word to all 传令", 17, Look.GOLD, true))
+			body.add_child(flow([chip("As they were", call == "", func() -> void:
+				Steward.call_all(g, "")
+				main.save())] + Steward.CALLS.keys().map(func(k: String) -> Button: return chip(Steward.CALLS[k][0], call == k, func() -> void:
+				Steward.call_all(g, k)
+				toast(Steward.CALLS[k][1], "info")
+				main.save()))))
+		var ways := []
+		for x: Array in [["oath", "The way of the sect 道统", oath.show], ["lines", "Teachers and pupils 师承", lines.show], ["clans", "Families 家族", clans.show]]: if Index.known(g, x[0]): ways.append(btn(x[1], x[2]))
+		if ways: body.add_child(flow(ways))
+		if Halls.open(g): body.add_child(btn("Life in the sect 门中百态", life.show))
 		if War.on(g): body.add_child(lab("%d more are at home, and know nothing yet." % g.away.disciples.size(), 16, Look.MUTED))
 		for t: Dictionary in g.region.trips:
 			for d: Dictionary in t.party:
@@ -2372,6 +2454,7 @@ func ghost_moved() -> void:
 	list.custom_minimum_size.y = 56 if not wide else 0
 	place.add_child(col([
 		row([title(Data.ROOMS[r.type].name, 22), lab("Moving costs only time", 16, Look.MUTED) if old else cost_row(Sim.room_cost(r.type, r.mat))]),
+	] + ([] if old else [lab(Data.ROOMS[r.type].desc, 16, Look.MUTED)]) + [
 		lab("Now %+d where it stands." % FengShui.score(g, old).score, 16, Look.MUTED) if old else mats,
 		row([lab("Feng shui %+d, %s" % [s.score, FengShui.grade(s.score).to_lower()], 18, Look.signed_color(s.score), true),
 			lab("%d°" % roundi(Climate.reading(g, r).at), 18, Look.heat(Climate.reading(g, r).at), true, false)]),
@@ -2421,6 +2504,40 @@ func close_modal() -> void:
 	_sync_map_bar()
 
 ## `low`: the lower part of the screen only, so that what it is about can be seen above it.
+## A scene: whoever it is about stands large above what is said, and the mountain stays in sight behind them.
+func _scene(head: String, text: String) -> VBoxContainer:
+	var v := _modal(head, text)
+	if wide: return v
+	var shade: ColorRect = modal.get_child(0)
+	shade.color.a = 0.28
+	var c: CenterContainer = modal.get_child(1)
+	var p: Control = c.get_child(0)
+	c.remove_child(p)
+	modal.remove_child(c)
+	c.queue_free()
+	var stand_row := row([], 8)
+	stand_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	stand_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Feet behind the board, as if they stood there.
+	var all := col([stand_row, p], -6)
+	all.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	modal.add_child(all)
+	all.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 10)
+	all.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	modal.set_meta("stand", stand_row)
+	modal.set_meta("scene", true)
+	return v
+
+## Puts a face or a thing on the stage of the open scene.
+func _stand(c: Control) -> void:
+	if modal.has_meta("stand"):
+		c.size_flags_vertical = Control.SIZE_SHRINK_END
+		(modal.get_meta("stand") as Control).add_child(c)
+		return
+	var v: Control = modal.get_meta("body")
+	v.add_child(c)
+	v.move_child(c, 1)
+
 func _modal(head: String, text: String, closable := false, low := false) -> VBoxContainer:
 	Guard.mark("window " + head)
 	close_modal()
@@ -2453,7 +2570,8 @@ func _modal(head: String, text: String, closable := false, low := false) -> VBox
 	var page := modal
 	var fit := func() -> void:
 		if not is_instance_valid(page) or not is_instance_valid(scroll): return
-		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, page.size.y * (0.66 if low and not wide else 1.0) - (52 if low else 80)))
+		var room := page.size.y * 0.52 if page.has_meta("scene") else page.size.y * (0.66 if low and not wide else 1.0) - (52 if low else 80)
+		scroll.custom_minimum_size = Vector2(minf(384, page.size.x - 60), minf(v.get_combined_minimum_size().y, room))
 	v.minimum_size_changed.connect(fit)
 	modal.resized.connect(fit)
 	fit.call_deferred()
@@ -2477,13 +2595,12 @@ func _show_event() -> void:
 		town.open()
 		return
 	var e := Events.view(g)
-	var v := _modal(e.title, e.text)
+	var v := _scene(e.title, e.text)
 	main.sfx.play("good", 0.7)
 	var face: Dictionary = g.event.get("face", g.event.get("recruit", {}))
 	if g.event.id == "relic":
 		var art := RelicArt.make(g, g.event.t, 156)
-		v.add_child(art)
-		v.move_child(art, 1)
+		_stand(art)
 	if g.event.id == "dawn":
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
@@ -2493,13 +2610,11 @@ func _show_event() -> void:
 		else:
 			var art := TenetsPage.plaque(g.event.tenet, 92)
 			art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			v.add_child(art)
-			v.move_child(art, 1)
+			_stand(art)
 	if g.event.id in ["four", "jade"]:
 		var art := SignSeal.guard(g.event.k) if g.event.id == "four" else SignSeal.jade(g.event.item.jade, 96)
 		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(art)
-		v.move_child(art, 1)
+		_stand(art)
 		if g.event.id == "four":
 			main.sfx.play("guard_" + g.event.k)
 			main.valley.burst("ascend", Aegis.heart(g))
@@ -2515,8 +2630,7 @@ func _show_event() -> void:
 				one.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 				return one), 10)
 			line.alignment = BoxContainer.ALIGNMENT_CENTER
-			v.add_child(line)
-			v.move_child(line, 1)
+			_stand(line)
 		if g.event.m == "stone":
 			(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.5)
 			main.valley.burst("dawn", First.who(g, "c").pos, Look.GOLD.lightened(0.35))
@@ -2527,8 +2641,7 @@ func _show_event() -> void:
 		if g.event.beat != "scene": modal.set_meta("mood", (["foe-" + g.story.foe] if g.story.known else []) + ({"heart": ["mourn"], "last": ["tribulation"], "eve": ["night"]}.get(g.event.beat, []) as Array))
 		if g.event.beat == "open" and g.story.chapter == 4: v.add_child(StoryArt.foe(g, "", 104))
 		if art:
-			v.add_child(art)
-			v.move_child(art, 1)
+			_stand(art)
 		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
 	if g.event.id in ["relic", "oath"]: pass
 	elif g.event.get("sect", "") and g.event.id != "crisis": face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
@@ -2538,11 +2651,14 @@ func _show_event() -> void:
 	elif g.event.id == "dark" or g.event.id == "soul" and not face: face = Person.any(g, g.event.get("who", -1))
 	elif g.event.get("tale", "") == "letters": face = Saga._young(g, g.event.child)
 	elif not face and (Tales.LIST.has(g.event.id) or g.event.id in ["cast", "might"] or g.event.get("tale", "") == "vow"): face = Tales._find(g, g.event.who)
+	if not face: face = Person.any(g, int(g.event.get("who", -1))) if g.event.get("who", -1) is int else {}
 	if face:
-		var p := Portrait.make(face, 128 if g.event.id not in ["crisis", "hearth"] else 92)
+		var p := Portrait.make(face, 152 if g.event.id not in ["crisis", "hearth"] else 128)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(p)
-		v.move_child(p, 1)
+		_stand(p)
+		# Whoever it is about as well stands beside them.
+		var too: Dictionary = Person.any(g, int(g.event.other)) if g.event.get("other", -1) is int and g.event.get("other", -1) >= 0 else {}
+		if too and too != face: _stand(Portrait.make(too, 152))
 	cast.picture(v)
 	for i: int in e.options.size():
 		var o: Array = e.options[i]
