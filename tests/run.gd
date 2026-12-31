@@ -18318,7 +18318,7 @@ func test_a_fever_comes_at_night() -> void:
 	g.raid_warned = false
 	g.guests = []
 	g.folks.next = 0
-	for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = g.time
+	for k: String in Hearth.matters(): if k != "fever": g.folks.did[k] = g.time
 	g.time = g.time - g.time % Data.DAY + Data.DAY + 9 * Data.HOUR
 	Hearth.hourly(g)
 	ok(g.event.is_empty(), "not in the morning")
@@ -18329,7 +18329,7 @@ func test_a_fever_comes_at_night() -> void:
 	g.event = {}
 	young_of(g, family(g, {"kin": []}), 6)
 	for days: int in [10, Hearth.REST]:
-		for k: String in HearthLore.LIST: if k != "fever": g.folks.did[k] = 1 << 40
+		for k: String in Hearth.matters(): if k != "fever": g.folks.did[k] = 1 << 40
 		g.folks.next = 0
 		g.time = g.folks.did.fever - g.folks.did.fever % Data.DAY + days * Data.DAY + 19 * Data.HOUR
 		Hearth.hourly(g)
