@@ -520,6 +520,7 @@ func test_the_library_page() -> void:
 	if ids: hud.lore._take(d, ids[0], "heart")
 	eq(d.heart, ids[0] if ids else -1, "and is followed")
 	hud.lore.about(g.arts[g.shelf[0]])
+	ok(hud.modal.visible, "a book opens")
 	for k: String in Canon.SCHOOLS: ok(Tile.picture("items/" + LorePage.SCHOOL.get(k, "")) != null, "a picture for the school %s" % k)
 	hud.lore._read("A book", ItemArt.art(g.arts[g.shelf[0]], 120), [hud.lab("Words")])
 	ok(hud.modal != null, "a book can be opened")
@@ -528,7 +529,6 @@ func test_the_library_page() -> void:
 	var was: int = hud.body.get_child_count()
 	hud.lore._shelf_of("test", long, func(a: Dictionary) -> Control: return hud.lore._book(a, func() -> void: pass))
 	eq(hud.body.get_child_count(), was + 2, "a long shelf is one wall of books and a button for the rest")
-	ok(hud.modal.visible, "a book opens")
 	hud.close_modal()
 	hud.open_disciple(d.id)
 	hud._tab = "Gear"
@@ -703,7 +703,7 @@ func test_a_large_sect_fits_on_a_page() -> void:
 	h.battle.show("Places")
 	var out: Array[Button] = []
 	_all_buttons(h.body, out)
-	ok(out.size() <= 12, "ten places and a way to the rest (%d)" % out.size())
+	eq(out.size(), 17, "sixteen faces and a way to the rest")
 	var more: Array = out.filter(func(b: Button) -> bool: return b.text.begins_with("Show more"))
 	eq(more.size(), 1, "the rest can be asked for")
 	if more:
@@ -824,7 +824,7 @@ func test_the_hand() -> void:
 	main.tool = "path"
 	ok(not palm.able(), "whoever draws a road picks nobody up")
 	main.tool = ""
-	main.queue_free()
+	main.free()
 
 ## On the desk one chooses between pictures, and is asked before it counts.
 func test_the_desk_is_pictures() -> void:
@@ -855,7 +855,7 @@ func test_the_desk_is_pictures() -> void:
 	var line: Control = hud.brief(Icon.make("log", 24), "A long line about something that happened a while ago and matters little now.", "good", "It was settled.")
 	hud.body.add_child(line)
 	ok(line.get_combined_minimum_size().y <= 56, "news takes one line (%d)" % line.get_combined_minimum_size().y)
-	main.queue_free()
+	main.free()
 
 ## Charts are drawings: a touch opens one, and only the button inside takes or lays it.
 func test_charts_are_drawn() -> void:
@@ -885,4 +885,32 @@ func test_charts_are_drawn() -> void:
 		hud.charts._way(k)
 		ok(hud.modal != null, "and something to read about it")
 		hud.close_modal()
-	main.queue_free()
+	main.free()
+
+## The plan for a fight is made with plates and faces.
+func test_the_battle_plan_is_pictures() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	var b: Dictionary = g.battle
+	hud.battle.show("Formations")
+	var k: String = b.known.keys()[0]
+	b.choose = ""
+	hud.battle._look(k)
+	ok(hud.modal != null and b.choose == "", "a formation is looked at before it is chosen")
+	hud.close_modal()
+	for x: String in Forms.LIST:
+		if not b.known.has(x) and b.books.size() < 2: b.books[x] = 1.0
+	var held: Array = b.books.keys()
+	if held.size() > 1:
+		b.book = held[0]
+		hud.battle._look(held[1])
+		eq(b.book, held[0], "a manual too")
+		hud.close_modal()
+	hud.battle.show("Formations")
+	hud.battle.show("Places")
+	var d: Dictionary = g.disciples[0]
+	hud.body.add_child(hud.battle._place(d))
+	eq(Battle.station(g, d), "", "nobody is sent anywhere by being shown")
+	hud.close_sheet()
+	_cleanup_hud(pack)

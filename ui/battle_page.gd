@@ -40,7 +40,9 @@ func _orders() -> void:
 		h.redo()
 		h._scroll_top()))
 	h.body.add_child(h.section("Your own hand, once in each raid"))
-	h.body.add_child(h.flow(Battle.ACTS.keys().map(func(k: String) -> Button: return h.chip(Battle.ACTS[k][0], b.act == k, func() -> void: b.act = k))))
+	h.body.add_child(h.grid(Battle.ACTS.keys().map(func(k: String) -> Control: return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture({"sword": "items/flying-metal", "bell": "items/bell", "spring": "items/talisman-mend"}[k]), Vector2(80, 60)), Battle.ACTS[k][0], func() -> void:
+		h.main.sfx.play("tap")
+		b.act = k, {"call": b.act == k, "soft": b.act != k})), 3))
 	h.body.add_child(h.lab(Battle.ACTS[b.act][1], 16, Look.MUTED))
 	h.body.add_child(h.section("Teams"))
 	h.body.add_child(h._card(h.lab("Each formation holds only so many people. The others make teams of their own beside it." if b.teams.is_empty() else "%d teams of yours, %d people in them" % [b.teams.size(), b.teams.reduce(func(v: int, t: Dictionary) -> int: return v + t.who.size(), 0)], 16, Look.MUTED), h.teams.show))
@@ -56,17 +58,23 @@ func _forms() -> void:
 	for k: String in b.known: order[k] = Forms.LIST[k].tier + (100 if k == b.choose else 0) + (20 if said and Battle.beats(k, said) else 0) - (40 if Battle.problem(g, k) else 0)
 	var mine: Array = b.known.keys()
 	mine.sort_custom(func(x: String, y: String) -> bool: return order[x] > order[y])
-	for one: Control in h.few("forms", mine, _form, 5, Callable(), "%d more we know"): h.body.add_child(one)
+	var few: Array = h.few("forms", mine, _form, 9, Callable(), "%d more we know")
+	var rest: Control = few.pop_back() if few and few[-1] is Button else null
+	h.body.add_child(h.grid(few, 3))
+	if rest: h.body.add_child(rest)
 	_books()
 
 ## Those with a place of their own come first, then the strongest.
 func _places() -> void:
-	h.body.add_child(h.lab("Tap a place to change it. Whoever has none fights where they are needed.", 16, Look.MUTED))
+	h.body.add_child(h.lab("Tap somebody to give them a place. Whoever has none fights where they are needed.", 16, Look.MUTED))
 	var might := {}
 	for d: Dictionary in g.disciples: might[d.id] = Person.might(d) + (100000 if Battle.station(g, d) != "" else 0)
 	var line: Array = g.disciples.duplicate()
 	line.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return might[x.id] > might[y.id])
-	for one: Control in h.few("places", line, _place, 10): h.body.add_child(one)
+	var few: Array = h.few("places", line, _place, 16)
+	var rest: Control = few.pop_back() if few and few[-1] is Button else null
+	h.body.add_child(h.grid(few, 4))
+	if rest: h.body.add_child(rest)
 
 func _coming() -> void:
 	var foe: Dictionary = b.foe
@@ -94,28 +102,76 @@ static func people(k: String) -> String:
 	var f: Dictionary = Forms.LIST[k]
 	return "%d people" % f.need if f.need == f.squad else "%d to %d people" % [f.need, f.squad]
 
+func _middle(text: String, c: Color) -> Control:
+	var l := h.lab(text, 15, c, true)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+## A formation as its plate in the manual. Red: we cannot. Green: it beats what is coming. Gold rim: the first team stands in it.
 func _form(k: String) -> Control:
 	var f: Dictionary = Forms.LIST[k]
 	var said: String = b.foe.get("said", "") if g.raid_warned else ""
 	var why := Battle.problem(g, k)
-	var words := [_title(k), _kind(k), h.lab(f.text, 16)]
-	if why: words.append(h.lab(why, 16, Look.tone("bad")))
-	elif Battle.beats(k, said): words.append(h.lab("Beats what the scouts saw", 16, Look.tone("good")))
-	elif Battle.beats(said, k): words.append(h.lab("What the scouts saw beats this", 16, Look.tone("bad")))
-	words.append(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
-	if b.choose == k: words.append(h.lab("The first team stands in this one", 16, Look.GOLD, true))
-	return h._card(h.row([h.col(words, 0), FormSketch.make(k, Look.TIER[f.tier])], 10), func() -> void: b.choose = k)
+	var note := ""
+	var c := Look.MUTED
+	if b.choose == k:
+		note = "Chosen"
+		c = Look.GOLD
+	elif why == "" and Battle.beats(k, said):
+		note = "Beats them"
+		c = Look.tone("good")
+	elif why == "" and Battle.beats(said, k):
+		note = "Loses to them"
+		c = Look.tone("bad")
+	else: note = people(k)
+	return h.tile(FormSketch.make(k, Look.TIER[f.tier], 0, 88.0), f.name if not Zh.on else f.han, _look.bind(k), {"rim": Look.TIER[f.tier], "call": b.choose == k, "soft": why != "", "under": h.col([_middle(note, c), h.bar(func() -> float: return b.known.get(k, 0.0) / 100.0, Look.GOLD, 5)], 2)})
+
+## One formation, large: what it does, and whether we stand in it.
+func _look(k: String) -> void:
+	h.main.sfx.play("tap")
+	var f: Dictionary = Forms.LIST[k]
+	var said: String = b.foe.get("said", "") if g.raid_warned else ""
+	var v := h._scene("%s %s" % [f.name, f.han], "")
+	h.modal.set_meta("closable", true)
+	var plate := PanelContainer.new()
+	plate.add_theme_stylebox_override("panel", Look.box(Look.LACQUER.darkened(0.45), 4, 6, Look.TIER[f.tier], 2))
+	plate.add_child(FormSketch.make(k, Look.TIER[f.tier], 0, 178.0))
+	h._stand(plate)
+	v.add_child(_kind(k))
+	v.add_child(h.lab(f.text, 17))
+	if b.known.has(k):
+		var why := Battle.problem(g, k)
+		if why: v.add_child(h.lab(why, 16, Look.tone("bad")))
+		elif Battle.beats(k, said): v.add_child(h.lab("Beats what the scouts saw", 16, Look.tone("good")))
+		elif Battle.beats(said, k): v.add_child(h.lab("What the scouts saw beats this", 16, Look.tone("bad")))
+		v.add_child(h.lab("Practice %d%%" % int(b.known[k]), 16, Look.MUTED))
+		if b.choose == k: v.add_child(h.lab("The first team stands in this one", 16, Look.GOLD, true))
+		else: v.add_child(h.btn("The first team takes this one", func() -> void:
+			b.choose = k
+			h.main.sfx.play("good")
+			h.close_modal(), true))
+	elif b.books.has(k):
+		var no := Forms.problem(g, k)
+		v.add_child(h.lab(f.from, 16, Look.MUTED))
+		if no: v.add_child(h.lab(no, 16, Look.tone("bad")))
+		if b.book == k: v.add_child(h.lab("Being read, %d%%" % _read(k), 16, Look.GOLD, true))
+		else: v.add_child(h.btn("Have it read first", func() -> void:
+			b.book = k
+			h.main.sfx.play("tap")
+			h.close_modal(), true))
+	v.add_child(h.btn("Close", h.close_modal))
+
+func _read(k: String) -> int: return int(b.books[k] / Forms.STUDY[Forms.LIST[k].tier] * 100)
 
 ## The manuals we hold and do not understand yet, and where to look for more.
 func _books() -> void:
 	h.body.add_child(h.section("Formation manuals"))
 	if b.books.is_empty(): h.body.add_child(h.lab("No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.", 16, Look.MUTED))
-	for k: String in b.books:
-		var no := Forms.problem(g, k)
-		var words := [_title(k), _kind(k), h.lab(Forms.LIST[k].text, 16), h.lab(Forms.LIST[k].from, 16, Look.MUTED)]
-		words.append(h.lab(no if no else ("Being read, %d%%" if b.book == k else "Waiting, %d%%") % int(b.books[k] / Forms.STUDY[Forms.LIST[k].tier] * 100), 16, Look.tone("bad") if no else (Look.GOLD if b.book == k else Look.MUTED)))
-		h.body.add_child(h._card(h.row([h.col(words, 0), FormSketch.make(k, Color(Look.TIER[Forms.LIST[k].tier], 0.6))], 10), func() -> void: b.book = k))
-	if b.books: h.body.add_child(h.lab("Tap a manual to have it read first. A formation master reads much faster than the rest of us.", 16, Look.MUTED))
+	h.body.add_child(h.grid(b.books.keys().map(func(k: String) -> Control:
+		var now: bool = b.book == k
+		var under := h.col([_middle("Being read" if now else "Waiting", Look.GOLD if now else Look.MUTED), h.bar(func() -> float: return _read(k) / 100.0 if b.books.has(k) else 1.0, Look.GOLD, 5)], 2)
+		return h.tile(FormSketch.make(k, Color(Look.TIER[Forms.LIST[k].tier], 0.6), 0, 88.0), Forms.LIST[k].name if not Zh.on else Forms.LIST[k].han, _look.bind(k), {"rim": Look.TIER[Forms.LIST[k].tier], "call": now, "soft": Forms.problem(g, k) != "", "under": under})), 3))
+	if b.books: h.body.add_child(h.lab("A formation master reads much faster than the rest of us.", 16, Look.MUTED))
 	if b.ware:
 		var w: Dictionary = b.ware
 		var buy := h.btn("Buy it for %d spirit stones" % w.price, func() -> void: if Forms.buy(g): h.main.sfx.play("good"), true)
@@ -136,11 +192,18 @@ func _place(d: Dictionary) -> Control:
 	var keys: Array = Battle.STATIONS.keys().filter(func(k: String) -> bool: return k == at or (k != "eye" or not Flags.figures(g).is_empty()) and (k != "heart" or g.aegis.laid))
 	var note: String = WHERE[at]
 	if at != "back" and not Combat.wants_to_fight(g, d): note = "Will not fight now"
-	var turn := h.btn(Battle.STATIONS[at], func() -> void:
-		b.stations[d.id] = keys[(keys.find(at) + 1) % keys.size()])
-	turn.custom_minimum_size.x = 112
-	turn.size_flags_horizontal = Control.SIZE_SHRINK_END
-	return h.row([Portrait.make(d, 44), h.col([h.lab(Lives.short(d), 17, Look.TEXT, true), h.lab(note, 16, Look.MUTED)], 0), turn], 10)
+	var c := Look.tone("bad") if note == "Will not fight now" else (Look.GOLD if at else Look.MUTED)
+	return h.tile(Portrait.make(d, 64), Lives.short(d), func() -> void:
+		h.main.sfx.play("tap")
+		var v := h._scene(Lives.short(d), "")
+		h.modal.set_meta("closable", true)
+		h._stand(Portrait.make(d, 152))
+		if note == "Will not fight now": v.add_child(h.lab(note, 16, c))
+		for k: String in keys:
+			v.add_child(h._card(h.col([h.lab(Battle.STATIONS[k], 18, Look.GOLD if k == at else Look.TEXT, true), h.lab(WHERE[k], 16, Look.MUTED)], 0), func() -> void:
+				b.stations[d.id] = k
+				h.main.sfx.play("good")
+				h.close_modal())), {"call": at != "", "soft": at == "back", "under": _middle(Battle.STATIONS[at], c)})
 
 # --- during ---
 

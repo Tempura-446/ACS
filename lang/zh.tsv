@@ -13164,7 +13164,6 @@ Formation manuals	阵谱
 No manual lies open. They turn up at our gate, on the road, in secret realms, in the sleeves of fallen captains, and with sects that like us.	目前没有可研读的阵谱。山门前、路途中、秘境里、敌将身上，以及交好的宗门处，都可能得到。
 Being read, %d%%	正在读，%d%%
 Waiting, %d%%	待研读，%d%%
-Tap a manual to have it read first. A formation master reads much faster than the rest of us.	点选一本阵谱，优先研读。阵师的研读速度快得多。
 The seller of old books has	旧书商人现有
 Ask the %s: %d spirit stones	向%s借：%d块灵石
 There are %d more in this world that we have never seen.	世间还有%d种阵法尚未见过。
@@ -18310,7 +18309,6 @@ They have understood, and will not ask again. You can still change your mind on 
 %d more in the drawer	匣中还有%d张
 %d more we know	另有%d种
 We have %d	已有%d处
-Tap a place to change it. Whoever has none fights where they are needed.	点按可改站位。未指定者随机应变。
 They choose from what the scouts say	由他们按探报自行决定
 What people say about us	外人眼中的本门
 Preparation	备战
@@ -18356,3 +18354,12 @@ We gave our word to leave the trees alone	有约在先，不伐树木
 Swear it	立下宏愿
 In place	已布下
 Keep this one	留下这张
+Tap somebody to give them a place. Whoever has none fights where they are needed.	点选弟子，指派守位。未指派者随战局应变。
+Chosen	已选定
+Beats them	克敌
+Loses to them	受制
+Being read	研读中
+Waiting	待读
+The first team takes this one	头队用此阵
+Have it read first	先读这本
+A formation master reads much faster than the rest of us.	阵法师研读远快于旁人。
