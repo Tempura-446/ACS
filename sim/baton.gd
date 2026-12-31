@@ -139,16 +139,20 @@ static func read(p: PackedVector2Array) -> String:
 		left -= at.distance_to(p[i + 1])
 	if q.size() < 12: return ""
 	if q[0].distance_to(q[-1]) > all * 0.9: return "sword"
-	var turn := 0.0
-	var each := 0.0
-	for i in range(3, q.size() - 3, 3):
-		var by := (q[i] - q[i - 3]).angle_to(q[i + 3] - q[i]) if i + 3 < q.size() else 0.0
-		turn += by
-		each += absf(by)
-	# A ring may begin with a tail, or not quite close.
-	if absf(turn) > each * 0.5 and (absf(turn) > 4.3 or q[0].distance_to(q[-1]) < all * 0.22 and absf(turn) > 3.3): return "bell"
-	if each > 1.6 and absf(turn) < each * 0.5: return "spring"
-	return ""
+	# A ring comes back to where it was, going one way round. It may have begun with a hook or a tail.
+	for a in 9: for b in range(q.size() - 9, q.size()):
+		if b - a < 11 or q[a].distance_to(q[b]) > all * 0.12: continue
+		if absf(_turns(q, a, b).x) > 3.9: return "bell"
+	var way := _turns(q, 0, q.size() - 1)
+	return "spring" if way.y > 1.6 and absf(way.x) < way.y * 0.65 else ""
+
+## How far a stroke turns between two of its steps: all in all, and every bend for itself.
+static func _turns(q: PackedVector2Array, a: int, b: int) -> Vector2:
+	var out := Vector2.ZERO
+	for i in range(a + 2, b - 1, 2):
+		var by := (q[i] - q[i - 2]).angle_to(q[i + 2] - q[i])
+		out += Vector2(by, absf(by))
+	return out
 
 ## The power of the peak, where it was drawn. `path` lies on the ground, in tiles.
 static func cast(g: Dictionary, k: String, path: Array) -> bool:
