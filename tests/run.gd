@@ -18862,3 +18862,5 @@ func test_an_open_roof_calls() -> void:
 	g.time += Data.DAY * 9
 	ok(is_equal_approx(Works.call_for(g, r), 1.6 * 1.8), "but never without end")
 	ok(is_equal_approx(Works.call_for(g, {"done": false}), 1.6), "and an old save is no trouble")
+	while Person.folk(g).size() < 18: g.disciples.append(Person.create(g, Vector2(World.center(g))))
+	ok(is_equal_approx(Works.call_for(g, r), 1.6), "a large sect needs no such call")
