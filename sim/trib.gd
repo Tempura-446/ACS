@@ -66,11 +66,12 @@ static func expected(t: Dictionary, stance: String) -> Array:
 	if stance == "burn": v *= 0.35
 	return [roundi(v * 0.85), roundi(v * 1.15)]
 
-static func strike(g: Dictionary, stance: String) -> void:
+## `caught` is how well the master's hand met the bolt, from 0 to 1.
+static func strike(g: Dictionary, stance: String, caught := 0.0) -> void:
 	var t: Dictionary = g.trib
 	if t.is_empty() or t.result or (stance == "guard" and t.qi < 20) or (stance == "burn" and not Reckon.can_burn(g, t)): return
 	var e := expected(t, stance)
-	var dmg := Rng.i(g, e[0], e[1])
+	var dmg := roundi(Rng.i(g, e[0], e[1]) * (1.0 - Baton.CATCH * clampf(caught, 0, 1)))
 	if stance == "guard": t.qi -= 20
 	if stance == "burn": Reckon.burn(g, t)
 	t.hp -= dmg

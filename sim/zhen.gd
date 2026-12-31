@@ -329,7 +329,8 @@ static func _tick(g: Dictionary, side: String, f: Dictionary, before: Array, aga
 		var p: Vector2 = f.at + out + out.orthogonal() * 0.4
 		if World.reachable(g, roundi(p.x), roundi(p.y)): f.at = p
 		break
-	var line: Variant = null if foe else (Siege.rally(g, f) if War.on(g) else Bastion.rally(g))
+	var said := {} if foe else Baton.figure(g, f)
+	var line: Variant = null if foe or said else (Siege.rally(g, f) if War.on(g) else Bastion.rally(g))
 	if line != null:
 		f.way = line[1]
 		var there: Vector2 = line[0] + f.off
@@ -337,6 +338,8 @@ static func _tick(g: Dictionary, side: String, f: Dictionary, before: Array, aga
 		if World.reachable(g, roundi(step.x), roundi(step.y)): f.at = step
 		return
 	var to := _goal(g, f, foe, against)
+	if said.get("kind", "") == "foe": to = Baton.foe(g, said).pos
+	elif said: to = (said.a as Vector2).lerp(said.b, 0.5)
 	if Siege.on(g) and not _met(f, against):
 		var bend: Variant = Siege.road(g, f, to)
 		if bend != null:
@@ -344,6 +347,14 @@ static func _tick(g: Dictionary, side: String, f: Dictionary, before: Array, aga
 			if on.length() > 0.05: f.way = f.way.rotated(clampf(f.way.angle_to(on), -0.06, 0.06))
 			f.at = f.at.move_toward(bend, PACE * (1.0 if f.hold >= 0.3 else 0.5))
 			return
+	if said.get("kind", "") == "line":
+		# To the line that was drawn, and there they look the way it does.
+		var way: Vector2 = said.way
+		f.way = f.way.rotated(clampf(f.way.angle_to(way), -0.12, 0.12))
+		if f.at.distance_to(to) < 0.05: return
+		var on: Vector2 = f.at.move_toward(to, PACE * (2.0 if f.hold >= 0.3 else 1.0))
+		f.at = on if World.reachable(g, roundi(on.x), roundi(on.y)) else _round(g, f.at, to)
+		return
 	var off: Vector2 = to - f.at
 	var turn: float = f.way.angle_to(off) if off.length() > 0.2 else 0.0
 	# It turns no faster than those at its edge can walk, only when they are in place, and not for a trifle.

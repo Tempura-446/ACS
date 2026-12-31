@@ -374,13 +374,14 @@ static func temper_problem(g: Dictionary, it: Dictionary) -> String:
 	return ""
 
 ## 1 it took, 0 it did not, -1 it went back a step. Below the fifth step nothing is ever lost.
-static func temper(g: Dictionary, it: Dictionary) -> int:
+## `skill` is how well the master's own blows fell, from 0 to 1.
+static func temper(g: Dictionary, it: Dictionary, skill := 0.0) -> int:
 	if temper_problem(g, it): return 0
 	Sim.pay(g, temper_cost(it))
 	var d := best_smith(g)
 	if d: Person.learn(d, "craft", 0.3)
 	var n: int = it.get("forged", 0)
-	if Rng.chance(g.arms, temper_odds(g, it) / 100.0):
+	if Rng.chance(g.arms, (temper_odds(g, it) + Baton.FORGE * clampf(skill, 0, 1)) / 100.0):
 		it.forged = n + 1
 		_retally(g, it)
 		if n + 1 == TEMPER[it.tier]: Sim.say(g, "%s has been through the fire %d times, and can take no more. It rings like a bell." % [it.name, n + 1], "good")

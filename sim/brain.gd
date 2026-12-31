@@ -10,7 +10,7 @@ const DOING := {
 	"vigil": "At the gate of Foundation", "witness": "Standing by, and hardly breathing",
 	"forge": "Forging", "forage": "Looking for wild herbs", "watch": "Standing watch", "read": "Reading the mission board", "depart": "Packing for a journey", "write": "Writing an art of their own",
 	"thaw": "Warming up", "shade": "Cooling off", "nurse": "Bringing soup to %s", "copy": "Copying texts", "hunt": "Hunting", "treat": "Dressing wounds for %s", "trade": "Minding the market stall", "vault": "Counting stones in the vault", "letters": "Writing to other sects",
-	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence",
+	"court": "Standing in the great hall", "lesson": "In the teaching hall", "uphold": "Holding up the great formation", "penance": "Serving a sentence", "muster": "Called by the bell",
 	"stall": "Standing behind a stall", "browse": "Looking at the stalls", "arena": "At the small contest", "haul": "Carrying things home", "port": "Fetching what lies out there",
 	"drill": "At morning practice", "feast": "Out under the lanterns", "linger": "Sitting somewhere pleasant", "bear": "Taking %s to the healing house",
 	"make": "At work in the workshop", "mend": "Mending what was broken", "row": "Having words with %s", "douse": "Putting out a fire",
@@ -396,7 +396,7 @@ static func _work(g: Dictionary, d: Dictionary) -> void:
 			var o := Person.find(g, t.with)
 			if o.is_empty() or o.task.get("scene", -1) != t.scene: t.left = 0
 			elif o.task.path.is_empty(): t.left -= 1
-		"court", "penance", "lesson": t.left -= 1
+		"court", "penance", "lesson", "muster": t.left -= 1
 		"haul":
 			Haul.drop(g, d)
 			t.left = 0

@@ -19209,3 +19209,138 @@ func test_scenes_in_chinese() -> void:
 		var t := Zh.of(x).replace("Lin Yun", "")
 		ok(latin.search(t) == null, "%s has its Chinese: %s" % [x, t])
 	Zh.turn(false)
+
+# --- 4.0, the master's hand in the big moments ---
+
+func _fray(s := 5) -> Dictionary:
+	var g := raid(s)
+	var c := Vector2(World.center(g))
+	while g.disciples.size() < 9: g.disciples.append(Person.create(g, c))
+	for d: Dictionary in g.disciples: d.merge({"hp": 9999.0, "pos": c + Vector2(d.id % 3, d.id % 2), "ill": {}, "food": 90.0, "rest": 90.0}, true); d.prio.guard = 3
+	for e: Dictionary in g.enemies: e.hp = 99999.0; e.max_hp = 99999.0
+	g.battle.auto = false
+	for i in 80: Sim.step(g)
+	return g
+
+func test_baton_lines() -> void:
+	var g := _fray()
+	ok(Battle.on(g), "a battle")
+	var f := Zhen.of(g, "us")
+	ok(not f.is_empty(), "somebody stands in a formation")
+	var c := Vector2(World.center(g))
+	var spot := Vector2(-1, -1)
+	for y in range(-7, 8): for x in range(-7, 8):
+		var p := c + Vector2(x, y)
+		if spot.x < 0 and p.distance_to(f.at) > 5 and Baton.line_problem(g, p - Vector2(1.5, 0), p + Vector2(1.5, 0)) == "" and World.path(g, f.at, Vector2i(p)): spot = p
+	ok(spot.x >= 0, "there is room for a line")
+	var n := Baton.line(g, spot - Vector2(1.5, 0), spot + Vector2(1.5, 0), f.who.duplicate())
+	eq(n, f.who.size(), "the whole team takes the line")
+	ok(not g.battle.auto, "the master has spoken")
+	var before: float = f.at.distance_to(spot)
+	for i in 160: Sim.step(g)
+	f = Zhen.of(g, "us")
+	ok(f.at.distance_to(spot) < minf(1.0, before), "and forms up on it")
+	ok(absf(f.way.dot(Vector2.RIGHT)) < 0.3, "with its front to the line")
+	Battle.order(g, "charge")
+	eq(Baton.told(g), [], "an order for everybody takes it back")
+	eq(g.battle.order, "charge", "and holds")
+	ok(Baton.line(g, spot, spot + Vector2(20, 0)) >= 0, "a line without a team asks the nearest")
+	for t: Dictionary in Baton.told(g): for id: int in t.who: eq(Baton.told(g).filter(func(o: Dictionary) -> bool: return id in o.who).size(), 1, "nobody is told two things")
+
+func test_baton_sends_a_team() -> void:
+	var g := _fray(6)
+	var f := Zhen.of(g, "us")
+	var e: Dictionary = g.enemies[-1]
+	var other: Dictionary = g.enemies[0]
+	ok(Baton.send(g, f.who, e), "a team is sent onto somebody")
+	for id: int in f.who:
+		eq(Baton.mark(g, id).id, e.id, "each of them knows whom")
+		eq(Combat._pick(g, Person.find(g, id), Person.find(g, id).pos).id, e.id, "and goes for nobody else")
+	var hp: float = e.hp
+	for i in 200: Sim.step(g)
+	ok(e.hp < hp, "they reach them")
+	g.enemies.erase(e)
+	Baton.tick(g)
+	eq(Baton.told(g), [], "it is over when they are down")
+	ok(not Baton.send(g, f.who, e) and Baton.send(g, [f.who[0]], other), "only somebody who is there")
+
+func test_baton_reads_signs() -> void:
+	var line := PackedVector2Array()
+	var ring := PackedVector2Array()
+	var wave := PackedVector2Array()
+	for i in 40:
+		line.append(Vector2(i * 6, i * 2 + sin(i) * 2))
+		ring.append(Vector2.from_angle(i * TAU / 38) * Vector2(90, 70))
+		wave.append(Vector2(i * 7, sin(i * 0.33) * 45))
+	eq(Baton.read(line), "sword", "a straight cut")
+	eq(Baton.read(ring), "bell", "a ring")
+	var back := ring.duplicate()
+	back.reverse()
+	eq(Baton.read(back), "bell", "either way round")
+	eq(Baton.read(wave), "spring", "a wave")
+	var tail := PackedVector2Array([ring[0] - Vector2(0, 90), ring[0] - Vector2(0, 45)])
+	tail.append_array(ring)
+	eq(Baton.read(tail), "bell", "a ring with a tail is still a ring")
+	eq(Baton.read(PackedVector2Array([Vector2.ZERO, Vector2(3, 3), Vector2(5, 5), Vector2(6, 6)])), "", "a touch is nothing")
+
+func test_baton_casts() -> void:
+	var g := _fray(7)
+	var a: Dictionary = g.enemies[0]
+	for e: Dictionary in g.enemies: e.pos = a.pos + Vector2(9, 9)
+	a.pos -= Vector2(9, 9)
+	var hp: float = a.hp
+	var far: float = g.enemies[-1].hp
+	ok(Baton.cast(g, "sword", [a.pos - Vector2(3, 0), a.pos + Vector2(3, 0)]), "a cut is drawn")
+	ok(a.hp < hp and g.enemies[-1].hp == far, "and takes who stands on it, and nobody else")
+	ok(not Baton.cast(g, "bell", [a.pos, a.pos, a.pos]), "once in a raid")
+	g.battle.used = false
+	for e: Dictionary in g.enemies: e.cool = 0
+	var p: Vector2 = a.pos
+	ok(Baton.cast(g, "bell", [p + Vector2(-2, -2), p + Vector2(2, -2), p + Vector2(2, 2), p + Vector2(-2, 2)]), "a ring is drawn")
+	ok(a.cool > g.enemies[-1].cool and g.enemies[-1].cool > 0, "it holds everybody, those inside for longer")
+
+func test_hands_on_iron_and_lightning() -> void:
+	eq(Baton.timing(0.0), 1.0, "on the beat")
+	eq(Baton.timing(-0.5), 0.0, "far too early")
+	ok(Baton.timing(0.12) > Baton.timing(0.2), "nearer is better")
+	var hurt := [0, 0]
+	for i in 2:
+		var g := staffed(9)
+		var d: Dictionary = g.disciples[0]
+		for k in 40:
+			g.trib = {"who": d.id, "hp": 9999.0, "max_hp": 9999.0, "qi": 100, "wave": 5, "temper": 0, "stage": 6, "ward": 0, "ready": 0, "result": "", "last": ""}
+			Trib.strike(g, "endure", float(i))
+			hurt[i] += 9999 - g.trib.hp
+	ok(hurt[1] < hurt[0] * 0.76 and hurt[1] > hurt[0] * 0.64, "a caught bolt takes a third less")
+	var took := [0, 0]
+	var g := staffed(9)
+	put(g, "forge")
+	for i in 2:
+		for k in 300:
+			var it := Items.make(g, "weapon", "sword", 4)
+			it.forged = 8
+			for r: String in ["ore", "spirit"]: g.stock[r] = 999
+			if Arms.temper_problem(g, it) == "" and Arms.temper(g, it, float(i)) > 0: took[i] += 1
+	ok(took[1] > took[0], "good blows help the iron: %s" % str(took))
+
+func test_the_bell_calls() -> void:
+	var g := staffed(9, 8)
+	ok(Baton.ring_problem(g) != "" and Baton.ring(g) == 0, "without a bell nobody hears it")
+	put(g, "bell")
+	g.disciples[1].task = {"kind": "sleep", "pos": Vector2i(g.disciples[1].pos), "left": 99, "path": [], "room": -1}
+	var n := Baton.ring(g)
+	ok(n >= 6, "they come: %d" % n)
+	eq(g.disciples[1].task.kind, "muster", "those asleep as well")
+	ok(Baton.ring_problem(g) != "", "once a day")
+	for i in 100: Sim.step(g)
+	ok(not g.disciples.any(func(d: Dictionary) -> bool: return d.task.get("kind", "") == "muster" and d.task.left > 0 and d.task.path.is_empty() and d.task.left > Data.HOUR), "and go back to work after a while")
+
+func test_baton_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	for x: String in ["Draw a sign", "Ring the bell and call everyone", "Drag one of ours onto an enemy, and the team follows. Rest a finger on the ground and draw a line, and they form up on it.",
+		"The air did not take that. A cut is straight, a ring closes, a wave goes up and down.", "That one. Come on!", "The gate is shut", "Nobody can stand there", "On the beat!", "Almost!", "Too early", "Too late", "Caught!",
+		"Tap as the ring closes, and catch the bolt", "Strike as the rings close", "Draw the beam back and let it go", "Everybody heard that", "There is no bell to ring", "They are too far away to hear it",
+		"The bell calls once a day, or nobody comes any more", "The bell calls. 12 drop what they are doing and come.", "The bell called, and everyone was there", "the bell calls", Brain.DOING.muster]:
+		ok(latin.search(Zh.of(x)) == null, "%s has its Chinese: %s" % [x, Zh.of(x)])
+	Zh.turn(false)

@@ -1743,6 +1743,11 @@ func open_room(id: int) -> void:
 			body.add_child(section("Warmth %d°, %s" % [roundi(t.at), Climate.word(t.at).to_lower()]))
 			body.add_child(degrees(t.why))
 		if r.type not in Layout.FIELD: body.add_child(flow(_steps_from(r)))
+		if r.done and r.type in ["bell", "great"] and Baton.bell(g) == r:
+			var no := Baton.ring_problem(g)
+			var ring := btn(no if no else "Ring the bell and call everyone", main.hands.bell, true)
+			ring.disabled = no != ""
+			body.add_child(ring)
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "outer": body.add_child(btn("See the outer court", func() -> void: outer.show(), true))
@@ -2850,16 +2855,18 @@ func _show_trib() -> void:
 		var more: Array = [] if can and s in ["endure", "guard"] else [lab(Trib.STANCES[s][1] if can else "Not enough Qi left" if s == "guard" else "Not enough spirit stones", 16, Look.MUTED)]
 		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)])] + more, 0), func() -> void:
 			if not can: return
-			Trib.strike(g, s)
-			main.save()
-			close_modal()
-			_hold = 1.0
 			main.cam.position = Art.iso(d.pos) + (Vector2(0, 40) if not wide else -Vector2(0, 90))
-			main.linger(1.0)
-			main.valley.burst("strike", d.pos)
-			if g.trib.result == "core":
-				_hold = 2.4
-				main.valley.burst("great", d.pos))
+			main.hands.bolt(t.wave, func() -> Vector2: return main.get_viewport().get_canvas_transform() * (Art.iso(d.pos + Vector2(0.5, 0.5)) - Vector2(0, 28)), func(caught: float) -> void:
+				if g.trib.is_empty() or g.trib.result: return
+				Trib.strike(g, s, caught)
+				main.save()
+				_hold = 1.0
+				main.linger(1.0)
+				main.valley.burst("strike", d.pos)
+				if caught > 0.5: main.valley.float_text(d.pos, Zh.of("Caught!"), Look.GOLD)
+				if g.trib.result == "core":
+					_hold = 2.4
+					main.valley.burst("great", d.pos)))
 		if not can: card.modulate.a = 0.5
 		v.add_child(card)
 	v.add_child(btn("Call them back: lose half their Qi, gain a scar", func() -> void:

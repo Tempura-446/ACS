@@ -76,6 +76,9 @@ func tick(dt: float, touch: Dictionary, moved: float, since: int) -> void:
 		else: _carry(dt, touch.values()[0])
 	elif touch.size() == 1 and not _tried and moved < 12 and Time.get_ticks_msec() - since >= WAIT and able():
 		_tried = true
+		if main.baton.on():
+			main.baton.rest()
+			return
 		var who := person_at(main.canvas_at(touch.values()[0]), main.reach(36.0))
 		if who: lift(who)
 		elif not main.scenes.lift(main.canvas_at(touch.values()[0])): _begin(main.canvas_at(touch.values()[0]))
