@@ -97,7 +97,7 @@ static func next(g: Dictionary) -> Dictionary:
 			var d := _first(g)
 			if d.is_empty(): return {}
 			if Cultivation.can_break(d): return {"text": "%s can try now. Their page shows the odds." % d.name, "to": "person:%d" % d.id}
-			return {"text": "%s is closest: %s." % [d.name, Cultivation.title(d)], "to": "person:%d" % d.id, "wait": true}
+			return _toward(g, d, 4)
 		10: return _raise(g, "altar")
 		11:
 			if not _has(g, "forge") and not _has(g, "loom"): return _raise(g, "loom" if g.rooms.any(func(r: Dictionary) -> bool: return r.type == "loom") else "forge")
@@ -108,11 +108,34 @@ static func next(g: Dictionary) -> Dictionary:
 			if d and Golden.near(d):
 				var f := Golden.forecast(g, d)
 				return {"text": "%s could form a core of the %s now. There is more to prepare." % [d.name, Golden.grade_text(f[0])] if Golden.number(f[0]) > 3 else "%s is as ready as anyone has ever been." % d.name, "to": "core:%d" % d.id}
-			return {"text": "%s is closest: %s." % [d.name, Cultivation.title(d)], "to": "person:%d" % d.id} if d else {}
+			return _toward(g, d, 7) if d else {}
 		17: return {"text": "%d of 3 parties have come home." % g.region.done, "to": "world"}
 		13, 15, 18, 19, 22, 23: return {"text": "", "to": "world"}
 		20: return {"text": "", "to": "me"}
 	return {}
+
+## How much of the way from one realm to the next somebody has behind them, 0 to 1.
+static func climbed(d: Dictionary, top: int) -> float:
+	var from := 0 if top <= 4 else 4
+	if d.stage >= top: return 1.0
+	if d.stage < from: return 0.0
+	var all := 0.0
+	var have := minf(d.qi, Cultivation.need(d))
+	for i in range(from, top):
+		all += Data.STAGES[i].need
+		if i < d.stage: have += Data.STAGES[i].need
+	return clampf(have / all, 0.0, 1.0)
+
+## The long wait for the next realm: who is nearest, how far they are, and the one thing that would help most now.
+static func _toward(g: Dictionary, d: Dictionary, top: int) -> Dictionary:
+	var out := {"text": "%s is %d%% of the way there." % [d.name, int(climbed(d, top) * 100)], "to": "person:%d" % d.id, "wait": true, "who": d.id, "top": top}
+	if d.prio.meditate < 3:
+		out.text += " The Cultivate focus would make it quicker."
+		out.to = "work:%d" % d.id
+	elif top == 4 and _has(g, "alchemy") and g.pills.foundation < 1 and g.orders.get("foundation", 0) < 1:
+		out.text += " Order a Foundation pill for the day they try."
+		out.to = "stores:Pills"
+	return out
 
 ## Whether a goal leaves time for something else.
 static func waits(step: Dictionary) -> bool: return not step.get("to", "") or step.get("wait", false)

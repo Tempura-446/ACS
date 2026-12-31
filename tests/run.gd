@@ -5723,6 +5723,44 @@ func test_next_step() -> void:
 		ok(x.is_empty() or x.has("text") and x.has("to"), "goal %d has a next step" % goal)
 		if x and x.to.begins_with("build:"): ok(Data.ROOMS.has(x.to.get_slice(":", 1)) and Goals.unlocked(g, x.to.get_slice(":", 1)), "one that can be taken")
 
+## The long way to the next realm has a measure, and one thing that helps.
+func test_the_way_to_foundation() -> void:
+	var g := game()
+	g.goal = 9
+	var d: Dictionary = g.disciples[0]
+	for x: Dictionary in g.disciples: Person.set_focus(x, "balanced")
+	d.stage = 2
+	d.qi = 210.0
+	var x := Goals.next(g)
+	eq([x.who, x.to], [d.id, "work:%d" % d.id], "whoever is nearest, and what would help them")
+	ok(absf(Goals.climbed(d, 4) - 570.0 / 1480.0) < 0.001 and x.text.contains("38%"), "how far they are: %s" % x.text)
+	ok(Goals.waits(x), "and there is time for something else")
+	_whole(x.text)
+	Person.set_focus(d, "cultivate")
+	g.orders.foundation = 0
+	g.pills.foundation = 0
+	eq(Goals.next(g).to, "person:%d" % d.id, "without a furnace there is only the way")
+	g.rooms.append({"id": 9999, "type": "alchemy", "mat": "timber", "x": 5, "y": 5, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0})
+	x = Goals.next(g)
+	eq(x.to, "stores:Pills", "with one, a pill")
+	_whole(x.text)
+	d.stage = 3
+	d.qi = Cultivation.need(d)
+	ok(Goals.next(g).text.contains("can try now"), "until the day has come")
+	near_enough(Goals.climbed(d, 4), 1.0)
+	d.stage = 5
+	d.qi = 0
+	ok(absf(Goals.climbed(d, 7) - 1000.0 / 4300.0) < 0.001, "and on to the core")
+
+## Not one English word is left of it but the name.
+func _whole(text: String) -> void:
+	Zh.turn(true)
+	var zh := Zh.of(text)
+	Zh.turn(false)
+	ok(zh != text and not Zh.missed.has(text), "in Chinese too: %s" % zh)
+
+func near_enough(a: float, b: float) -> void: ok(absf(a - b) < 0.001, "%s is %s" % [a, b])
+
 ## Someone who only does what the goal's next step says gets through the opening by themselves.
 func test_following_the_steps() -> void:
 	for s in 3:

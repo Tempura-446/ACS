@@ -509,12 +509,21 @@ func _build_top() -> void:
 		c.add_child(lab(aim_[1], 16))
 		var step := Goals.next(g)
 		goal.set_meta("step", _step_sig(step))
-		if step.get("text", ""): c.add_child(live(lab("", 16, Look.GOLD), "text", func() -> String: return Goals.next(g).get("text", "")))
-		if step.get("to", ""):
-			var b := btn("Show me", func() -> void: _to(Goals.next(g).get("to", "")), true)
-			b.custom_minimum_size = Vector2(130, 44)
-			b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-			c.add_child(b)
+		var near := Person.find(g, step.get("who", -1)) if step.has("who") else {}
+		if step.get("text", "") or step.get("to", ""):
+			var bits := []
+			if near: bits.append(Portrait.make(near, 44))
+			var said := live(lab("", 16, Look.GOLD), "text", func() -> String: return Goals.next(g).get("text", "")) as Label
+			var there := col([said], 4)
+			if near: there.add_child(bar(func() -> float: return Goals.climbed(near, step.top), Look.GOLD))
+			there.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			there.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			there.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bits.append(there)
+			if step.get("to", ""): bits.append(_onward(func() -> void: _to(Goals.next(g).get("to", "")), true))
+			var line_ := row(bits, 8)
+			line_.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			c.add_child(line_)
 		# While a goal only wants waiting there is something to lay out.
 		var plan_ := Stature.hint(g) if Goals.waits(step) else {}
 		if not plan_ and Goals.waits(step):
@@ -523,10 +532,8 @@ func _build_top() -> void:
 		if plan_:
 			var pl := lab("Meanwhile: %s." % Zh.of(plan_.text), 16)
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			var pb := btn("Show me", func() -> void: _to(plan_.to))
-			pb.custom_minimum_size = Vector2(130, 44)
-			pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			c.add_child(row([pl, pb], 8))
+			pl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c.add_child(row([pl, _onward(func() -> void: _to(plan_.to))], 8))
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.offset_left = 12
 	c.offset_right = -12
@@ -548,8 +555,23 @@ func _build_top() -> void:
 	fit.call_deferred()
 	_layout.call_deferred()
 
+## A small arrow at the end of a line: there it goes on.
+func _onward(cb: Callable, first := false) -> Button:
+	var b := btn("", cb, first)
+	b.custom_minimum_size = Vector2(48, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.tooltip_text = "Show me"
+	var i := Icon.make("chevron", 22, Look.INK if first else Look.GOLD)
+	i.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var mid := CenterContainer.new()
+	mid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.add_child(i)
+	b.add_child(mid)
+	return b
+
 func _step_sig(step: Dictionary) -> String:
-	return str(step.get("to", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", Deeds.nearest(g)) if Goals.waits(step) else "")
+	return str(step.get("to", "")) + str(step.get("who", "")) + str(step.get("text", "") != "") + (Stature.hint(g).get("k", Deeds.nearest(g)) if Goals.waits(step) else "")
 
 ## Opens whatever a goal's next step is done with.
 func _to(where: String) -> void:
