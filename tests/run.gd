@@ -19281,6 +19281,9 @@ func test_baton_reads_signs() -> void:
 	var tail := PackedVector2Array([ring[0] - Vector2(0, 90), ring[0] - Vector2(0, 45)])
 	tail.append_array(ring)
 	eq(Baton.read(tail), "bell", "a ring with a tail is still a ring")
+	var hook := PackedVector2Array([Vector2(100, 330)])
+	for i in 41: hook.append(Vector2(216, 430) + Vector2.from_angle(PI + i * TAU / 40) * Vector2(116, 90))
+	eq(Baton.read(hook), "bell", "or with a hook")
 	eq(Baton.read(PackedVector2Array([Vector2.ZERO, Vector2(3, 3), Vector2(5, 5), Vector2(6, 6)])), "", "a touch is nothing")
 
 func test_baton_casts() -> void:

@@ -146,8 +146,8 @@ static func read(p: PackedVector2Array) -> String:
 		turn += by
 		each += absf(by)
 	# A ring may begin with a tail, or not quite close.
-	if absf(turn) > each * 0.7 and (absf(turn) > 4.3 or q[0].distance_to(q[-1]) < all * 0.22 and absf(turn) > 3.3): return "bell"
-	if each > 1.6 and absf(turn) < each * 0.65: return "spring"
+	if absf(turn) > each * 0.5 and (absf(turn) > 4.3 or q[0].distance_to(q[-1]) < all * 0.22 and absf(turn) > 3.3): return "bell"
+	if each > 1.6 and absf(turn) < each * 0.5: return "spring"
 	return ""
 
 ## The power of the peak, where it was drawn. `path` lies on the ground, in tiles.
