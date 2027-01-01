@@ -217,7 +217,7 @@ static func fitting(it: Dictionary) -> Array:
 # --- the fifty ---
 
 static func unknown(g: Dictionary, slot: String) -> String:
-	var free: Array = FAMED.keys().filter(func(k: String) -> bool: return FAMED[k][2] == slot and k not in g.arms.famed)
+	var free: Array = FAMED.keys().filter(func(k: String) -> bool: return FAMED[k][2] == slot and k not in g.arms.famed and k != Hunt.now(g).get("k", ""))
 	return Rng.pick(g.arms, free) if free else ""
 
 ## A piece becomes one of the fifty.
@@ -475,6 +475,7 @@ static func daily(g: Dictionary) -> void:
 	fresh(g)
 	_mend_all(g)
 	Pact.daily(g)
+	Hunt.daily(g)
 	var yard := Halls.has_room(g, "yard")
 	Sim.each(g, Person.everyone(g), func(some: Array) -> void: _drill(g, some, yard))
 

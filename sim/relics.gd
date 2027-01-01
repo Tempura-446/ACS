@@ -765,6 +765,7 @@ static func dare(g: Dictionary, id: String) -> bool:
 
 ## The fighter who carries their sect's treasure into a raid.
 static func arm(g: Dictionary) -> void:
+	Hunt.arm(g)
 	if g.time < [60, 40, 30][g.hard] * Data.DAY: return
 	var theirs: Array = with(g, "sect").filter(func(id: String) -> bool: return entry(g, id).sect == g.raid_sect and def(g, id).slot != "beast")
 	var free: Array = g.enemies.filter(func(e: Dictionary) -> bool: return e.get("exile", -1) < 0)
@@ -776,6 +777,7 @@ static func arm(g: Dictionary) -> void:
 	Sim.say(g, "One of them carries %s. Bring them down, and it is ours." % name_of(g, id), "bad")
 
 static func fell(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
+	Hunt.fell(g, e, by)
 	var id: String = e.get("relic", "")
 	if not id or entry(g, id).at != "sect": return
 	win(g, id, "Taken from the %s in our own valley%s" % [Sects.ALL[entry(g, id).sect].name, ", by %s" % by.name if by else ""])

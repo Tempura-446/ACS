@@ -89,7 +89,20 @@ func _coming() -> void:
 	else: lines.append(h.lab("Beasts. They have no captain and no plan.", 19, Look.tone("bad"), true))
 	lines.append(h.lab(Battle.forecast(g) + ".", 17, Look.TEXT, true))
 	h.body.add_child(h.col(lines, 2))
+	_arms()
 	if Baton.ring_problem(g) == "": h.body.add_child(h.btn("Ring the bell and call everyone", h.main.hands.bell, true))
+
+## What they strike with, what is good against it, and how many of us carry that.
+func _arms() -> void:
+	var theirs := Clash.carried(g, g.raid_sect) if b.foe else ""
+	h.body.add_child(h.section("Weapon against weapon 兵器相克"))
+	h.body.add_child(h.clash.rings([theirs] if theirs else []))
+	if not theirs: return
+	var good := Clash.answer(theirs)
+	var who: Array = g.disciples.filter(func(d: Dictionary) -> bool: return Clash.fam(Combat.arm(d)) == good)
+	h.body.add_child(h.lab("They carry: %s. Good against them: %s." % [Clash.FAM[theirs].name.to_lower(), Clash.FAM[good].name.to_lower()], 17, Look.GOLD))
+	if who: h.body.add_child(h.faces("clash", who, func(_d: Dictionary) -> bool: return false, func(d: Dictionary) -> void: h.open_disciple(d.id), Callable(), 4, true))
+	else: h.body.add_child(h.lab("Nobody of ours carries one.", 16, Look.tone("bad")))
 
 func _title(k: String) -> Control:
 	var f: Dictionary = Forms.LIST[k]
@@ -230,7 +243,7 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -270,6 +283,8 @@ func _slim(out: Array) -> Array:
 	if four: all.append(four)
 	var great := h.might.bar()
 	if great: all.insert(1, great)
+	var seals := h.clash.bar()
+	if seals: all.insert(1, seals)
 	var arts := h.spell.bar(2)
 	if arts: all.append(arts)
 	return all
@@ -344,6 +359,8 @@ func _bar() -> Array:
 	if four: out.append(four)
 	var great := h.might.bar()
 	if great: out.append(great)
+	var seals := h.clash.bar()
+	if seals: out.append(seals)
 	var leader := h.peers.bar()
 	if leader: out.append(leader)
 	var arts := h.spell.bar()

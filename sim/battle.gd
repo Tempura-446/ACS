@@ -137,6 +137,7 @@ static func forecast(g: Dictionary) -> String:
 static func begin(g: Dictionary) -> void:
 	g.battle.drawn = {}
 	Baton.clear(g)
+	Clash.begin(g)
 	Grand.begin(g)
 	g.battle.figs = Zhen.fresh()
 	var b: Dictionary = g.battle
@@ -175,6 +176,7 @@ static func tick(g: Dictionary) -> void:
 	var foe: Dictionary = b.foe
 	var head := chief(g)
 	Baton.tick(g)
+	Clash.tick(g)
 	Zhen.tick(g)
 	b.now = {"us": _first(g, "us"), "them": _first(g, "them")}
 	if b.now.us and b.now.us != "grand": b.held = b.now.us

@@ -71,6 +71,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "saga": return Saga.view(g)
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
+	if e.id == "seek": return Hunt.view(g)
 	if e.id == "dawn": return Dawn.view(g)
 	if e.id == "oath": return Tenets.view(g)
 	if e.id == "concord": return Concord.view(g)
@@ -158,6 +159,7 @@ static func choose(g: Dictionary, i: int) -> void:
 		return
 	if g.event.id == "four": return Four.choose(g, i)
 	if g.event.id == "line": return Lineage.choose(g, i)
+	if g.event.id == "seek": return Hunt.choose(g, i)
 	if g.event.id == "clan": return Clan.choose(g, i)
 	if g.event.id == "mart": return Mart.choose(g, i)
 	if g.event.id == "trade": return Trade.choose(g, i)

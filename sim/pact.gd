@@ -42,7 +42,7 @@ static func problem(g: Dictionary, d: Dictionary) -> String:
 	if it.has("bound") and Person.any(g, it.bound.who): return "It is bound to somebody else"
 	if grieves(g, it): return "It still mourns %s" % it.grief.name
 	if it.tier < 1: return "Plain iron does not remember anybody"
-	if Arms.skill(d, it.kind) < KNOWS * (0.6 if d.id in it.get("past", {}).get("of", []) else 1.0) * (0.5 if it.get("hand", false) else 1.0): return "Their hand does not know it well enough yet"
+	if Arms.skill(d, it.kind) < KNOWS * (0.6 if d.id in it.get("past", {}).get("of", []) else 1.0) * (0.5 if it.get("hand", false) or it.get("chose", -1) == d.id else 1.0): return "Their hand does not know it well enough yet"
 	if it.get("held", [-1, 0])[0] != d.id or it.held[1] < DAYS: return "They have not carried it for long enough"
 	return ""
 

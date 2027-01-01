@@ -164,7 +164,7 @@ func facts() -> Dictionary:
 		var p := {"id": s.id, "at": Vector2(s.x, s.y), "known": s.known, "kind": s.kind if s.known else "mist", "sort": ("lodge" if s.has("small") else s.get("sort", "")) if s.known else "", "land": Lands.biome(s) if s.known else "",
 			"town": s.known and Town.is_town(s), "sect": s.sect, "el": Sects.ALL[s.sect].el if s.sect else "", "demonic": s.sect != "" and s.sect == bell,
 			"owner": s.owner if s.known else "", "owner_el": Sects.ALL[s.owner].el if s.owner not in ["", "us"] else "", "threat": not s.threat.is_empty() and s.owner == "us",
-			"treasure": not Relics.here(g, s.id).is_empty(), "gate": g.realm.el if gate else "", "gate_open": gate and g.realm.state != "near", "ready": s.ready <= g.time,
+			"treasure": not Relics.here(g, s.id).is_empty() or Hunt.here(g, s.id), "gate": g.realm.el if gate else "", "gate_open": gate and g.realm.state != "near", "ready": s.ready <= g.time,
 			"picked": s.id == picked, "label": "", "tone": "", "relay": s.known and s.get("relay", false)}
 		if s.known and Concord.open(g) and g.concord.veins.has(s.id): p.vein_el = g.concord.veins[s.id].el
 		if s.kind == "seat":
