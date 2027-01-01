@@ -236,7 +236,7 @@ static func see(g: Dictionary, it: Dictionary) -> void:
 
 ## Tempering lifts it, dents hold it back, and a spirit helps whoever it knows.
 static func edge(it: Dictionary, d := {}) -> float:
-	return (1.0 + 0.035 * it.get("forged", 0)) * (1.0 - 0.08 * it.get("nick", 0)) * (1.1 if awake(it, d) else 1.0)
+	return (1.0 + 0.035 * it.get("forged", 0)) * (1.0 - 0.08 * it.get("nick", 0)) * (1.1 if awake(it, d) else 1.0) * Pact.edge(it, d)
 
 static func awake(it: Dictionary, d: Dictionary) -> bool:
 	return it.get("soul", "") != "" and not d.is_empty() and it.get("friend", -1) == d.get("id", -2)
@@ -248,6 +248,7 @@ static func extra(it: Dictionary, d := {}) -> Dictionary:
 		for k: String in plus: out[k] = out.get(k, 0.0) + plus[k] * (sqrt(Data.TIER_MULT[it.tier]) if k not in ["rise"] else 1.0)
 	for w: String in it.get("words", []): add.call(WORDS[w].plus)
 	if it.get("stuff", ""): add.call(STUFF[it.stuff].plus)
+	if it.has("water"): add.call(Smithy.WATER[it.water][4])
 	return out
 
 ## How many pieces of each set someone wears.
@@ -277,7 +278,7 @@ static func plus(d: Dictionary, it: Dictionary) -> float:
 	if it.get("set", ""):
 		var n: int = worn_sets(d).get(it.set, 0) - int(d.get("gear", {}).get(it.slot, {}) == it)
 		v += [0.2, 1.2, 1.8, 1.0, 3.0][mini(n, 4)]
-	if it.slot == "weapon": v += skill(d, it.kind) * 0.02
+	if it.slot == "weapon": v += skill(d, it.kind) * 0.02 + Pact.clings(d, it)
 	return v
 
 # --- the hand ---
@@ -334,6 +335,7 @@ static func turns(g: Dictionary, d: Dictionary) -> bool:
 
 ## Hard fights leave marks on whatever was in them.
 static func after_fight(g: Dictionary) -> void:
+	Pact.after_fight(g)
 	if not g.has("arms"): return
 	var n := 0
 	for d: Dictionary in g.disciples:
@@ -472,6 +474,7 @@ static func gather(g: Dictionary, s: Dictionary, luck := 0.3) -> String:
 static func daily(g: Dictionary) -> void:
 	fresh(g)
 	_mend_all(g)
+	Pact.daily(g)
 	var yard := Halls.has_room(g, "yard")
 	Sim.each(g, Person.everyone(g), func(some: Array) -> void: _drill(g, some, yard))
 
@@ -543,6 +546,11 @@ static func notes(it: Dictionary) -> Array:
 	for w: String in it.get("words", []): out.append("%s: %s" % [WORDS[w].name, line_of(it, WORDS[w].plus)])
 	if it.get("nick", 0): out.append(["", "One dent", "Badly dented", "Close to breaking"][it.nick])
 	if it.get("soul", ""): out.append("Its spirit answers to %s" % it.soul)
+	if it.get("hand", false): out.append("Forged by the master's own hand")
+	if it.has("water"): out.append("%s: %s" % [Smithy.WATER[it.water][1], line_of(it, Smithy.WATER[it.water][4])])
+	if it.get("storm", false): out.append("Heaven tried it, and it held")
+	if it.has("grief"): out.append("It mourns %s" % it.grief.name)
+	if it.get("past", {}): out.append("It was %s's" % it.past.name)
 	return out
 
 static func line_of(it: Dictionary, plus_: Dictionary) -> String:

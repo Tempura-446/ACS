@@ -162,7 +162,7 @@ static func all_of(d: Dictionary) -> Array:
 # --- wearing ---
 
 static func better(d: Dictionary, it: Dictionary) -> bool:
-	return it.slot != "manual" and (not d.gear.has(it.slot) or rank_for(d, d.gear[it.slot]) < rank_for(d, it))
+	return it.slot != "manual" and it.get("bound", {}).get("who", d.id) == d.id and (not d.gear.has(it.slot) or rank_for(d, d.gear[it.slot]) < rank_for(d, it))
 
 static func wear(g: Dictionary, d: Dictionary, it: Dictionary) -> void:
 	if it.slot == "manual": return
@@ -361,6 +361,7 @@ static func sell(g: Dictionary, it: Dictionary) -> void:
 
 ## Someone is gone. Loans go back; the rest passes to those they loved, or to the sect.
 static func inherit(g: Dictionary, d: Dictionary, died: bool) -> void:
+	Pact.parted(g, d, died)
 	var heir := {}
 	if died:
 		for id: int in [d.partner, d.student]:
@@ -396,6 +397,10 @@ static func next_craft(g: Dictionary) -> String:
 
 ## Whether a new piece is called for: the racks are short, or an outsider's order is not yet met.
 static func wanted(g: Dictionary, slot: String) -> bool:
+	if slot == "weapon" and Smithy.next(g): return true
+	return _short(g, slot)
+
+static func _short(g: Dictionary, slot: String) -> bool:
 	if not Sim.can_afford(g, craft_cost(g, slot)): return false
 	if g.smith[slot] > g.vault.filter(func(it: Dictionary) -> bool: return Arms.family(it.slot) == slot).size(): return true
 	return g.market.orders.any(func(o: Dictionary) -> bool: return o.taken and o.kind == "gear" and o.what == slot and not Market.order_ready(g, o))
@@ -418,6 +423,11 @@ static func craft_odds(d: Dictionary, fine: int) -> Array:
 	return out.map(func(w: float) -> int: return roundi(w / sum * 100))
 
 static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
+	# What the smith was asked for goes first, then spares and orders, and then whoever stands there with empty hands.
+	var job := Board.find(g, d.mission)
+	if slot == "weapon" and not (job and job.kind == "craft" and job.what == slot) and not _short(g, slot):
+		var who := Smithy.next(g)
+		return Smithy.arm(g, d, who) if who else {}
 	var cost := craft_cost(g, slot)
 	if not Sim.can_afford(g, cost): return {}
 	Sim.pay(g, cost)

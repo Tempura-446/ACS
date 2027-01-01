@@ -62,7 +62,13 @@ func _pills() -> void:
 
 func _armoury() -> void:
 	if Goals.unlocked(g, "forge"):
-		h.body.add_child(h.btn("Work the forge by hand", func() -> void: h.furnace.show(true), true))
+		h.body.add_child(h.btn("Forge with your own hands 亲手铸兵", func() -> void: h.anvil.show(), true))
+		h.body.add_child(h.section("Empty hands"))
+		var bare := Smithy.bare(g)
+		if bare: h.body.add_child(h.faces("bare", bare, func(_d: Dictionary) -> bool: return false, func(d: Dictionary) -> void: h.anvil.show(d.id), Callable(), 6))
+		else: h.body.add_child(h.lab("Everybody here carries a weapon.", 16, Look.MUTED))
+		h.body.add_child(h.flow([h.chip("Arm everybody with simple weapons", g.smithy.arm, func() -> void: g.smithy.arm = not g.smithy.arm)]))
+		if g.smithy.arm and bare: h.body.add_child(h.cost_row(Smithy.PLAIN))
 		if Fabao.open(g): h.body.add_child(h.btn("Wake a treasure" if g.refine.is_empty() else "The %s in the fire" % g.refine.thing.name, h.refine.show, not g.refine.is_empty() and not g.refine.offer.is_empty()))
 		h.body.add_child(h.section("Keep spare"))
 		for s: String in Data.CRAFT:

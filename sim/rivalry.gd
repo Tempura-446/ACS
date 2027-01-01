@@ -153,7 +153,7 @@ static func end(g: Dictionary, r: Dictionary) -> void:
 
 # --- what is only worth a word ---
 
-const WORD := {"friend": "%d new friendships", "layer": "%d a layer further", "learn": "%d arts begun", "mark": "%d marks set", "aim": "%d small wishes fulfilled", "rank": "%d new robes", "pill": "%d pills from the fire", "away": "%d gone for a walk of several days"}
+const WORD := {"friend": "%d new friendships", "layer": "%d a layer further", "learn": "%d arts begun", "mark": "%d marks set", "aim": "%d small wishes fulfilled", "rank": "%d new robes", "pill": "%d pills from the fire", "armed": "%d armed by our forge", "away": "%d gone for a walk of several days"}
 
 ## Small news. Among many, only what concerns those near the master is told one by one. The rest is counted, and told at dawn.
 static func murmur(g: Dictionary, kind: String, text: String, tone := "info", who := -1) -> void:

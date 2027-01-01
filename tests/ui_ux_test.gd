@@ -1179,6 +1179,7 @@ func test_the_baton() -> void:
 	main.hands.bolt(3, func() -> Vector2: return Vector2(200, 200), func(s: float) -> void: got.append(s))
 	main.hands.tick(5.0)
 	eq(got[-1], 0.0, "whoever does nothing catches nothing")
+	_forge_it(main, g, c)
 	g.rooms.append({"id": 9998, "type": "bell", "mat": "timber", "x": int(c.x), "y": int(c.y) + 4, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
 	for x: Dictionary in g.disciples: x.task = {}
 	main.hands.bell()
@@ -1237,3 +1238,63 @@ func test_the_baton() -> void:
 	ok(main.hud.modal != null, "two rivals can be looked at")
 	main.hud.close_modal()
 	main.free()
+
+## A weapon from the bellows to somebody's hands, with a finger.
+func _forge_it(main: Node, g: Dictionary, c: Vector2) -> void:
+	var hands: HandsPlay = main.hands
+	if not Halls.has_room(g, "forge"): g.rooms.append({"id": 9997, "type": "forge", "mat": "timber", "x": int(c.x) + 4, "y": int(c.y) + 4, "progress": 1.0, "done": true, "growth": -1.0, "cool": 0, "grade": 1})
+	for k: String in ["ore", "wood", "spirit"]: g.stock[k] = 300
+	g.arms.stuff = {"meteor": 2}
+	g.smithy.day = -1
+	var d: Dictionary = g.disciples[2]
+	main.hud.anvil.show(d.id)
+	eq(main.hud._sheet_kind, "anvil", "the anvil has its page")
+	eq(main.hud.anvil.p.who, d.id, "and knows whom it is for")
+	main.hud.anvil.p.kind = "axe"
+	main.hud.anvil.p.stuff = "meteor"
+	main.hud.anvil.begin()
+	eq(hands.kind, "bellows", "first the fire")
+	for i in 400:
+		if hands.kind != "bellows": break
+		hands._hold = hands.heat < hands.right()
+		hands.tick(0.02)
+	eq(hands.kind, "iron", "then the iron")
+	for b: float in hands.beats.duplicate():
+		hands.t = b
+		hands.tap()
+	hands.tick(1.0)
+	eq(hands.kind, "water", "then the water")
+	ok(g.smithy.day < 0 and g.stock.ore == 300, "nothing is spent before it is done")
+	hands.t = HandsPlay.COOL * 0.5
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	hands._input(e)
+	for i in 3:
+		if main.hud.modal == hands.pad and hands.kind == "bolt": hands.tick(5.0)
+	eq(g.stock.ore, 300 - Smithy.COST.ore, "now it is paid for")
+	var it: Dictionary = {}
+	for x: Dictionary in Items.all_of(d) + g.vault: if x.get("hand", false): it = x
+	ok(it and it.kind == "axe" and it.stuff == "meteor" and it.water == 1, "and somebody has an axe (%s)" % [it.get("name", "")])
+	ok(main.hud.modal != null, "everybody looks at it")
+	main.hud.close_modal()
+	# A great one has to come through the storm.
+	var big := Items.make(g, "weapon", "sword", 4, "", 3, "metal")
+	big.water = 0
+	main.hud.anvil._bolts(big, d.id, [])
+	for i in 3:
+		eq(hands.kind, "bolt", "bolt %d" % (i + 1))
+		hands.tick(5.0)
+	eq(big.tier, 3, "whoever stands there and does nothing loses by it")
+	main.hud.close_modal()
+	d.gear.weapon = Items.make(g, "weapon", "sword", 2, "", 2, "metal")
+	d.arms.sword = 60.0
+	d.gear.weapon.held = [d.id, 20]
+	main.hud._tab = "Gear"
+	main.hud.open_disciple(d.id)
+	var tie := _find_button(main.hud.body, "Bind the two to each other 结契")
+	ok(tie != null and not tie.disabled, "the two can be bound")
+	if tie: tie.pressed.emit()
+	ok(not Pact.of(d).is_empty(), "and are")
+	main.hud.close_sheet()
+	main.hud.close_modal()

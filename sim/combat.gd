@@ -302,7 +302,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if Might.tall(g, d): blow *= 3
 			if Relics.has(d, "stagger"): for e: Dictionary in g.enemies: if e.pos.distance_to(foe.pos) < 2.2: e.cool = maxi(e.cool, 0) + 12
 			var clean := Rng.chance(g, (Stats.crit(d) + way.get("crit", 0.0)) / 100.0)
-			if clean: g.fx.append({"pos": foe.pos, "text": "critical", "kind": "hit"})
+			if clean: g.fx.append({"pos": foe.pos, "text": Pact.cry(g, d), "kind": "hit"})
 			blow *= (Stats.CRIT if clean else 1.0) * (Bastion.ACROSS if best > reach(d) + 1.5 and Bastion.arm(g, d, foe) > 0 else 1.0)
 			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
 			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
@@ -368,6 +368,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	if by:
 		by.kills += 1
 		Relics.slew(g, by)
+		Pact.slew(g, by)
 		if e.human: by.demon = minf(100, by.demon + 1.5)
 		Person.check_ambition(g, by)
 	if e.human:
