@@ -35,7 +35,8 @@ jobs:
 
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The bot plays until it wins. With luck that is day 90, without it a sect of three hundred, which takes three times as long.
+    timeout-minutes: 60
     env:
       V: 4.8-stable
     steps:
