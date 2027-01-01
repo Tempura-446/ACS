@@ -423,8 +423,9 @@ static func craft_odds(d: Dictionary, fine: int) -> Array:
 	return out.map(func(w: float) -> int: return roundi(w / sum * 100))
 
 static func craft(g: Dictionary, d: Dictionary, slot: String) -> Dictionary:
-	# Spares and orders go first; then whoever stands there with empty hands.
-	if slot == "weapon" and not _short(g, slot):
+	# What the smith was asked for goes first, then spares and orders, and then whoever stands there with empty hands.
+	var job := Board.find(g, d.mission)
+	if slot == "weapon" and not (job and job.kind == "craft" and job.what == slot) and not _short(g, slot):
 		var who := Smithy.next(g)
 		return Smithy.arm(g, d, who) if who else {}
 	var cost := craft_cost(g, slot)

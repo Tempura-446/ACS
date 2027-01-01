@@ -19700,6 +19700,14 @@ func test_everybody_is_armed() -> void:
 	eq(ore - int(g.stock.ore), n, "for one ore each")
 	ok(not Items.wanted(g, "weapon") and Items.craft(g, smith, "weapon").is_empty(), "and then they stop")
 	for d: Dictionary in g.disciples: if not Myself.is_me(d): eq(d.gear.weapon.kind, Smithy.suits(g, d), "it is the kind that suits them")
+	# Somebody who was asked for a weapon makes that one, whoever stands there with empty hands.
+	g.disciples[3].gear.erase("weapon")
+	g.disciples[3].bag = []
+	var m := Board.make(g, Board.BOSS, "craft", "weapon", 1, 2)
+	Board.post(g, m)
+	smith.mission = m.id
+	ok(Smithy.next(g) and not Items.craft(g, smith, "weapon").loan, "an order goes first")
+	smith.mission = -1
 	# It never eats the last of the stores.
 	g.disciples[3].gear.erase("weapon")
 	g.stock.ore = Smithy.KEEP
