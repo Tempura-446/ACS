@@ -1192,4 +1192,27 @@ func test_the_baton() -> void:
 	eq(g.get("rung", -1), g.time, "a long one is")
 	main.hands.tick(2.0)
 	ok(main.hud.modal == null, "and then the bell is left alone")
+	# The long road: several goals, one of them chosen, and a burden that stands in the valley.
+	g.goal = 12
+	g.erase("paths")
+	Goals.fit(g)
+	main.hud._goal_open = true
+	main.hud._build_top()
+	main.hud._to("page:goals")
+	eq(main.hud._sheet_kind, "goals", "the long road has its page")
+	main.hud.long_road._look(Goals.all_open(g)[1])
+	ok(main.hud.modal != null, "a goal opens when it is touched")
+	Goals.point(g, Goals.all_open(g)[1])
+	main.hud._build_top()
+	eq(Goals.lead(g), Goals.all_open(g)[1], "the chosen one leads")
+	g.stock.herbs = 999
+	for k: String in Burden.LIST:
+		Burden.begin(g, k)
+		main.scenes.open(main.scenes._burden()[0])
+		ok(main.hud.modal != null, "%s has its board" % k)
+	main.hud.close_modal()
+	g.burden.now = {}
+	main.hud.long_road.show()
+	main.hud.long_road.burden()
+	ok(main.hud.modal == null, "nothing weighs, nothing opens")
 	main.free()

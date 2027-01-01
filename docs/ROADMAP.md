@@ -605,6 +605,16 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 | `ui/sound.gd` | Gemini's. Claude only calls `play` with a name that exists, and asks for new ones. |
 | `lang/zh.tsv` | Claude's. Gemini writes new English text in the pull request, and Claude adds both. |
 
+## The long game, 4.1 to 4.3
+
+Measured before this: from the eleventh goal on, a sect had three weeks or more with almost nothing to aim for, and then five goals in one day.
+
+- **4.1, the long road 长路**: from the ninth goal on several are open at once and count whenever they are reached (`sim/goals.gd`, `ui/goals_page.gd`). Each size of sect has burdens of its own, which cost something daily until they are dealt with (`sim/burden.gd`; built by Claude).
+- **4.2, people you know**: fewer and deeper friendships, real rivals, a small inner circle, fewer messages (proposed).
+- **4.3, another life**: a second game that plays differently, shaped by what the last sect left behind (proposed).
+
+Gemini: each burden is shown with a picture that exists already (`pic` in `Burden.LIST`). Scenes of their own would be welcome.
+
 ## The master's hand 御物, 3.8 to 4.0
 
 The rule: what stands on the mountain is worked with on the mountain. Pages are only for looking things up.

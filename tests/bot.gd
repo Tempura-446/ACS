@@ -53,6 +53,8 @@ func run(t: Object, seeds: Array) -> void:
 				t.ok(false, "the bot does not get stuck")
 				break
 			for x: Dictionary in g.fx: if x.kind == "joint": struck[int(x.foe)] += 1
+			# A burden is carried for a while, in the hope that what we do anyway ends it. Then it is paid for.
+			if Burden.on(g) and g.time - g.burden.now.since > 5 * Data.DAY: Burden.pay(g)
 			if g.deeds.luck: Deeds.take(g, int(g.time / Data.DAY) % 3)
 			# Over breakfast the letters are read, one after another.
 			if g.tray.list and not g.event and int(g.time) % Data.DAY >= 8 * Data.HOUR and int(g.time) % Data.DAY < 10 * Data.HOUR and not g.trib and not g.bout and not g.enemies and Tray.open(g, g.tray.list[0]): g.event.read = true
@@ -134,6 +136,7 @@ func run(t: Object, seeds: Array) -> void:
 				_spent = {}
 				_walked = 0
 				_seen = 0
+				if g.burden.past: print("   burdens ", g.burden.past, " now ", g.burden.now.get("k", ""))
 				print("day %d: %d people of %d beds, goal %d, mood %.0f, fame %d, fallen %d, rice %d meals %d wood %d stone %d spirit %d herbs %d, rooms %d, %.1f s" % [g.time / Data.DAY, all.size(), Events.beds(g), g.goal,
 					all.reduce(func(v: float, d: Dictionary) -> float: return v + d.mood, 0.0) / maxi(1, all.size()), g.fame, g.fallen.size(), g.stock.rice, g.stock.meals, g.stock.wood, g.stock.stone, g.stock.spirit, g.stock.herbs, g.rooms.size(), (Time.get_ticks_msec() - start) / 1000.0])
 			if OS.has_environment("LOG") and int(g.time) % (Data.DAY * 3) == 0: print("  rooms %s" % [g.rooms.map(func(r: Dictionary) -> String: return "%s@%d,%d%s%s" % [r.type, r.x, r.y, " " + r.mat, "" if r.done else " %.2f" % r.progress])]); print("d%d built=%d %s nodes=%d jobs=%s" % [g.time / Data.DAY, built, g.stock, g.nodes.filter(func(n: Dictionary) -> bool: return n.kind == "crystal" and n.regrow <= g.time).size(), g.disciples.map(func(d: Dictionary) -> String: return "%s/%d/%s" % [Brain.describe(d), d.mood, d.focus])])

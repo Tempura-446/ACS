@@ -21,7 +21,7 @@ const PAGE := {
 	"bar": "room/great", "plan": "items/map", "scene": "trees/cherry", "folk": "room/dorm", "way": "room/library", "craft": "room/forge", "beast": "guards/tiger", "trade": "items/satchel",
 	"guard": "room/tower", "world": "items/compass", "rule": "room/great", "tale": "story/chapter-1", "game": "heavens/steady",
 	"build": "icon/build", "people": "icon/people", "stores": "icon/stores", "board": "icon/board", "log": "icon/log", "settings": "icon/gear",
-	"me": "items/seal", "handbook": "items/page", "stature": "trees/pine", "roads": "things/brick", "battle": "banners/sword", "courts": "room/guest", "qi": "things/censer",
+	"me": "items/seal", "handbook": "items/page", "stature": "trees/pine", "goals": "tenets/road", "roads": "things/brick", "battle": "banners/sword", "courts": "room/guest", "qi": "things/censer",
 	"story": "story/chapter-2", "cast": "items/lantern", "lines": "banners/book", "clans": "tenets/kin", "bank": "room/bank", "wares": "room/workshop", "below": "room/outer", "hearth": "tenets/hearth", "mart": "room/market",
 	"oath": "tenets/incense", "commons": "trees/maple", "draft": "items/pen-plain", "land": "items/map", "bastion": "room/tower", "teams": "items/twins-plain", "goods": "items/bundle",
 	"furnace": "room/alchemy", "lore": "room/library", "talisman": "items/talisman-flame", "arms": "items/sword-plain", "life": "tenets/coin", "outer": "things/broom", "roam": "items/shoes-plain", "peers": "items/fan-plain",

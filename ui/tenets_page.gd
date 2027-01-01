@@ -41,7 +41,7 @@ func _held(t: Dictionary) -> Control:
 func _offers() -> void:
 	var n := Tenets.slots(g)
 	if not Tenets.room(g):
-		if n < Tenets.SLOTS.size(): h.body.add_child(h.lab("One more can be sworn after this: %s." % Goals.LIST[Tenets.SLOTS[n] - 1][0], 16, Look.MUTED))
+		if n < Tenets.SLOTS.size(): h.body.add_child(h.lab("One more can be sworn after this: %s." % Goals.after(Tenets.SLOTS[n]), 16, Look.MUTED))
 		return
 	h.body.add_child(h.section("What we could swear to"))
 	if g.oath.offer.is_empty():

@@ -116,6 +116,7 @@ var bastion := BastionPage.new()
 var qi := QiPage.new()
 var commons := CommonsPage.new()
 var stature := StaturePage.new()
+var long_road := GoalsPage.new()
 var cast := CastPage.new()
 var might := MightPage.new()
 var peers := PeersPage.new()
@@ -271,7 +272,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -529,6 +530,7 @@ func _build_top() -> void:
 		if not plan_ and Goals.waits(step):
 			var k := Deeds.nearest(g)
 			if k: plan_ = {"k": k, "text": Deeds.text(g, k), "to": Deeds.where(k)}
+		if GoalsPage.open(g): c.add_child(_others())
 		if plan_:
 			var pl := lab("Meanwhile: %s." % Zh.of(plan_.text), 16)
 			pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -554,6 +556,37 @@ func _build_top() -> void:
 	c.resized.connect(fit)
 	fit.call_deferred()
 	_layout.call_deferred()
+
+## What else is open, as small pictures. They all lead to the long road.
+func _others() -> Control:
+	var at := Goals.lead(g)
+	var b := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, Look.box(Color(Look.INK, 0.35), 6, 2))
+	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 0.92, 0.72, 0.16), 6, 2))
+	b.custom_minimum_size.y = 50
+	b.tooltip_text = "The long road 长路"
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		_reset_root()
+		long_road.show())
+	var kids := []
+	for i: int in Goals.all_open(g).filter(func(x: int) -> bool: return x != at).slice(0, 5):
+		var p := GoalsPage.picture(i, Vector2(48, 42))
+		p.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		kids.append(p)
+	var say_ := lab("The long road 长路", 15, Look.GOLD, true, false)
+	say_.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	say_.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	say_.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	kids.append(say_)
+	kids.append(Icon.make("chevron", 14, Look.GOLD))
+	var line := row(kids, 4)
+	line.set_anchors_preset(Control.PRESET_FULL_RECT)
+	line.offset_left = 6
+	line.offset_right = -6
+	b.add_child(line)
+	_ignore(b)
+	return b
 
 ## A small arrow at the end of a line: there it goes on.
 func _onward(cb: Callable, first := false) -> Button:
@@ -604,6 +637,9 @@ func _to(where: String) -> void:
 				"qi": qi.show()
 				"bastion": bastion.show()
 				"stature": stature.show()
+				"goals": long_road.show()
+				"halls": board.show("Posts")
+				"guests": show_people()
 				"cast": cast.show()
 				"mights": might.show()
 				"peers": peers.show()
@@ -615,7 +651,7 @@ func _to(where: String) -> void:
 
 ## Endless goals count down, so the strip is redrawn as they do.
 func _goal_sig() -> String:
-	return str(g.goal) if g.goal < Goals.LIST.size() else str(Goals.now(g))
+	return str([g.goal, g.get("paths", {}).get("eye", -1)]) if g.goal < Goals.LIST.size() else str(Goals.now(g))
 
 func _build_nav() -> void:
 	for c in nav.get_children(): c.queue_free()

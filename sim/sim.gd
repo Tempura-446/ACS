@@ -85,6 +85,8 @@ static func upgrade(g: Dictionary) -> void:
 	Karma.fresh(g)
 	if not g.has("tray"): g.tray = Tray.fresh()
 	Scenes.fresh(g)
+	Burden.fresh(g)
+	Goals.fit(g)
 	Renown.fresh(g)
 	Travel.fresh(g)
 	Relay.fresh(g)
@@ -350,7 +352,7 @@ static func _always() -> Array[Callable]:
 
 static func _hours() -> Array[Callable]:
 	if _hour.is_empty(): _hour = [
-		_few_climate, First.step, Crisis.hourly, Hearth.hourly, Below.hourly, Court.hourly, _few_mingle, _few_hourly, Region.hourly, War.hourly,
+		_few_climate, First.step, Crisis.hourly, Burden.hourly, Hearth.hourly, Below.hourly, Court.hourly, _few_mingle, _few_hourly, Region.hourly, War.hourly,
 		Campaign.hourly, Realm.hourly, Relics.hourly, Dawn.hourly, Zodiac.hourly, Four.hourly, Heaven.hourly, Lecture.hourly, Essence.hourly, Tenets.hourly,
 		Concord.hourly, Lore.hourly, Flags.hourly, Aegis.hourly, Demonic.hourly, Husk.hourly, Golden.hourly, Fabao.hourly, _few_spells, Faith.hourly,
 		Quest.hourly, Story.hourly, Year.hourly, Outer.hourly, Afoot.hourly, Myself.hourly, Layout.hourly, Precinct.hourly, Draft.hourly, Bastion.hourly,

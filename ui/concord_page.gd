@@ -23,7 +23,7 @@ func _key() -> String:
 func _body() -> void:
 	h.hint("concord", "What others own, whom they serve and how they vote. All of it can be won without a sword, and all of it can be lost without one.")
 	if not Concord.open(g):
-		h.body.add_child(h.lab("The world has not noticed us yet. It will after this: %s." % Goals.LIST[Concord.OPEN - 1][0], 17, Look.MUTED))
+		h.body.add_child(h.lab("The world has not noticed us yet. It will after this: %s." % Goals.after(Concord.OPEN), 17, Look.MUTED))
 		return
 	if g.concord.doom: _doom()
 	h.body.add_child(h.flow(TABS.map(func(t: String) -> Button: return h.chip(t, tab == t, func() -> void: show(t)))))
@@ -57,7 +57,7 @@ func _doom() -> void:
 func _assembly() -> void:
 	var c: Dictionary = g.concord
 	h.body.add_child(h.section("The assembly of all sects 万宗大会"))
-	if not Concord.met_open(g): _say("We are not asked yet. We will be after this: %s." % Goals.LIST[Concord.MEET_GOAL - 1][0])
+	if not Concord.met_open(g): _say("We are not asked yet. We will be after this: %s." % Goals.after(Concord.MEET_GOAL))
 	elif c.next: h.body.add_child(h.lab("It sits in %d days." % Concord.days(g, c.next), 18, Look.GOLD, true))
 	_say("Three matters are laid on the table, and everyone votes. A quiet word can turn one sect, and the ring another. At the end somebody is chosen to lead them all.")
 	h.body.add_child(h.row([h.lab("Head of all sects", 17, Look.TEXT, true), h.lab(("Nobody" if not c.chair else (g.sect if c.chair == "us" else Sects.ALL[c.chair].name)), 17, Look.GOLD, true, false)]))

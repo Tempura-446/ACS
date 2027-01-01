@@ -1,5 +1,12 @@
 class_name Goals
-## The guided path. Each goal unlocks the next system (see Data.ROOMS.unlock).
+## The guided path, and the open road behind it. The first goals come one after the other and teach. From FREE on several are open at once:
+## they count in whatever order they are done, and the master points at the one that matters most to them.
+## g.goal is how many have been reached; that is what the rest of the game asks for (see Data.ROOMS.unlock).
+## g.paths: done [goals beyond FREE, in the order they were reached], eye (the one pointed at, or -1), since (when it was pointed at)
+
+const FREE := 8
+## With how many behind us each of the others opens. None opens later than its own place in the list.
+const OPENS := {8: 8, 9: 8, 10: 10, 11: 8, 12: 8, 13: 9, 14: 10, 15: 9, 16: 12, 17: 9, 18: 9, 19: 13, 20: 11, 21: 12, 22: 13, 23: 14}
 
 const LIST := [
 	["A roof before nightfall", "Build a dormitory. Open Build, pick it, drag it where the score is good.", {"wood": 10}],
@@ -31,8 +38,59 @@ const LIST := [
 static func _has(g: Dictionary, type: String) -> bool:
 	return g.rooms.any(func(r: Dictionary) -> bool: return r.type == type and r.done)
 
-static func met(g: Dictionary) -> bool:
-	match int(g.goal):
+# --- the open road ---
+
+## Keeps the two counts in step. A sect from before this has reached them in the order of the list.
+static func fit(g: Dictionary) -> void:
+	if not g.has("paths"): g.paths = {"done": [], "eye": -1, "since": 0}
+	var n := clampi(int(g.goal), FREE, LIST.size()) - FREE
+	if g.paths.done.size() != n: g.paths.done = range(FREE, FREE + n)
+	if g.paths.eye >= 0 and not is_open(g, g.paths.eye): g.paths.eye = -1
+
+static func reached(g: Dictionary, i: int) -> bool:
+	return i < g.goal if i < FREE else g.goal > FREE and g.has("paths") and i in g.paths.done
+
+static func is_open(g: Dictionary, i: int) -> bool:
+	return i == g.goal if g.goal < FREE else OPENS.has(i) and g.goal >= OPENS[i] and not reached(g, i)
+
+static func all_open(g: Dictionary) -> Array: return range(LIST.size()).filter(func(i: int) -> bool: return is_open(g, i))
+
+## The one that is spoken of: what the master points at, or the next on the list. -1 when none is left.
+static func lead(g: Dictionary) -> int:
+	if g.goal >= LIST.size(): return -1
+	if g.goal < FREE: return g.goal
+	fit(g)
+	if g.paths.eye >= 0: return g.paths.eye
+	return int(g.goal) if is_open(g, g.goal) else all_open(g)[0]
+
+static func point(g: Dictionary, i: int) -> void:
+	fit(g)
+	if not is_open(g, i) or g.goal < FREE: return
+	g.paths.eye = -1 if g.paths.eye == i else i
+	g.paths.since = g.time
+
+## What we set our hearts on a day or more ago is worth twice as much.
+static func gift(g: Dictionary, i: int) -> Dictionary:
+	var out: Dictionary = LIST[i][2].duplicate()
+	if g.goal >= FREE and g.get("paths", {}).get("eye", -1) == i and g.time - g.paths.since >= Data.DAY: for r: String in out: out[r] *= 2
+	return out
+
+## How a page says what has to come first.
+static func after(n: int) -> String: return LIST[n - 1][0] if n <= FREE else "%d goals reached" % n
+
+## How far along one of them is: [have, of].
+static func so_far(g: Dictionary, i: int) -> Array:
+	match i:
+		9, 16:
+			var d := _first(g)
+			return [int(climbed(d, 4 if i == 9 else 7) * 100) if d else 0, 100]
+		12: return [mini(3, g.tasks_done), 3]
+		17: return [mini(3, g.region.done), 3]
+		23: return [mini(4, Region.held(g).size()), 4]
+	return [1 if met(g, i) else 0, 1]
+
+static func met(g: Dictionary, i := lead(g)) -> bool:
+	match i:
 		0: return _has(g, "dorm")
 		1: return _has(g, "field")
 		2: return _has(g, "kitchen")
@@ -66,9 +124,11 @@ static func met(g: Dictionary) -> bool:
 ## "wait" says that nothing has to be done there, only time has to pass.
 static func next(g: Dictionary) -> Dictionary:
 	var war := Campaign.word(g)
-	if war: return {"text": war, "to": "page:campaign"}
-	if g.goal >= LIST.size() or met(g) or War.on(g): return {}
-	match int(g.goal):
+	return {"text": war, "to": "page:campaign"} if war else way(g, lead(g))
+
+static func way(g: Dictionary, i: int) -> Dictionary:
+	if i < 0 or met(g, i) or War.on(g): return {}
+	match i:
 		0: return _raise(g, "dorm")
 		1: return _raise(g, "field")
 		2: return _raise(g, "kitchen")
@@ -161,15 +221,24 @@ static func _raise(g: Dictionary, type: String) -> Dictionary:
 
 ## What the sect is working towards: [name, how, gift], or [] when there is nothing left to ask.
 static func now(g: Dictionary) -> Array:
-	return LIST[g.goal] if g.goal < LIST.size() else Endless.goal(g)
+	var i := lead(g)
+	return LIST[i] if i >= 0 else Endless.goal(g)
 
 static func step(g: Dictionary) -> void:
-	if g.goal >= LIST.size(): Endless.step(g)
-	if g.goal >= LIST.size() or not met(g): return
-	var gift: Dictionary = LIST[g.goal][2]
-	for res: String in gift: g.stock[res] += gift[res]
-	Sim.say(g, "Goal reached: %s.%s" % [LIST[g.goal][0], " Gift: %s." % Sim.cost_text(gift) if gift else ""], "good")
+	if g.goal >= LIST.size(): return Endless.step(g)
+	fit(g)
+	for i: int in all_open(g):
+		if not met(g, i): continue
+		_reach(g, i)
+		return  # one in an hour, so that each has its moment
+
+static func _reach(g: Dictionary, i: int) -> void:
+	var gift_ := gift(g, i)
+	for res: String in gift_: g.stock[res] += gift_[res]
+	Sim.say(g, "Goal reached: %s.%s" % [LIST[i][0], " Gift: %s." % Sim.cost_text(gift_) if gift_ else ""], "good")
+	if i >= FREE: g.paths.done.append(i)
 	g.goal += 1
+	fit(g)
 	if g.goal == 3: Sim.say(g, "The mist on the pass has thinned. Open World to send parties out and deal with other sects.", "good")
 	if g.goal == 4: Sim.say(g, "Halls are open. Offer posts and wages in Missions, and watch prices in Stores.", "good")
 	if g.goal == 7: g.next_raid = mini(g.next_raid, g.time + 2 * Data.DAY)
