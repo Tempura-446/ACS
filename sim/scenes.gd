@@ -10,7 +10,7 @@ class_name Scenes
 const MOST := 4  ## more than this many at once would be a fair
 const SOON := 12  ## hours until a small matter settles itself
 const STAND := 7 * Data.HOUR  ## how long two of us stay with it before life goes on
-const HOT := ["quarrel", "rivals", "bet", "cookoff", "rainroof"]  ## where voices are raised
+const HOT := ["quarrel", "rivals", "bet", "cookoff", "rainroof", "race_dawn", "race_strap", "race_ahead", "race_praise", "race_bowl", "race_last"]  ## where voices are raised
 ## What leading them in and showing them out mean: numbers of the answers, or -1.
 const WAYS := {"wanderer": [0, 2], "refugees": [0, 1], "merchant": [-1, 2], "tribute": [-1, 1]}
 const THINGS := {"herbs": "flowers", "manuscript": "book", "rain": "rain"}

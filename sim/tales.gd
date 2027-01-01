@@ -192,6 +192,18 @@ const LIST := {
 		"options": [{"label": "Break the door and sit beside them", "chance": "heart", "win": {"demon": -70, "learn": 14, "mine": ["The master came through the door", 10]}, "fail": {"demon": -30, "scar": "demon"}}, {"label": "Burn herbs until it sleeps", "gain": {"herbs": -10}, "demon": -45}, {"label": "Let {who} win this alone", "chance": "alone", "win": {"demon": -100, "learn": 30, "mine": ["I beat it myself", 14]}, "fail": {"scar": "meridian", "hurt": 60, "demon": -20}}]},
 	"feudduel": {"at": "called", "two": true, "title": "Dawn, behind the kitchen", "text": "{who} has sent {other} a formal letter. It is four words long, and one of them is \"dawn\".",
 		"options": [{"label": "Let them settle it", "duel": "blood"}, {"label": "Wooden swords, and you hold the towel", "duel": "wood", "bond": 26}, {"label": "Stand between them", "chance": 50, "win": {"bond": 50}, "fail": {"loyal2": -8, "bond": -8}}]},
+	"race_dawn": {"at": "called", "two": true, "title": "Who was up first", "text": "{who} has been in the yard before dawn all week, because {other} was there before dawn the week before. Nobody has told either of them to. Both look dreadful, and neither has ever been better.",
+		"options": [{"label": "Tell both that you have seen it", "race": 1, "pair": ["The master noticed us both", 6]}, {"label": "Hang up a board and keep count", "race": -1, "learn": 6, "pair": ["Our names on one board", 4]}, {"label": "Let them be", "race": 0}]},
+	"race_strap": {"at": "called", "two": true, "title": "A strap, cut halfway", "text": "{other} fell in front of everyone when a strap gave way. It had been cut halfway through, and neatly. {who} is standing a little too far away, and has not laughed.",
+		"options": [{"label": "Ask {who} to their face", "chance": "loyal", "win": {"race": 2, "loyal1": 4}, "fail": {"race": -2, "loyal1": -6}}, {"label": "Have them sew it together, one needle for two", "race": 1, "pair": ["One needle for two", -3]}, {"label": "Straps break", "race": -2, "demon": 8}]},
+	"race_ahead": {"at": "called", "two": true, "title": "Ahead by a breath", "text": "{who} got there first. There was cheering. {other} cheered as well, and has not been seen since breakfast.",
+		"options": [{"label": "Send {who} to look for them", "race": 2, "mine": ["I found them by the water, and stayed", 4]}, {"label": "Take {other} a bowl yourself, and say nothing", "race": 1, "gain": {"meals": -2}, "pair": ["The master sat down with us", 3]}, {"label": "Tell them that second is a place too", "race": -2, "learn": 8}]},
+	"race_praise": {"at": "called", "two": true, "title": "The wrong name", "text": "A visitor praised {who} at length for something that {other} did. {who} did not correct them. {other} is waiting to see how long that goes on.",
+		"options": [{"label": "Put it right, in front of everyone", "race": -1, "pair": ["It was said aloud whose work it was", 2], "fame": 1}, {"label": "Leave it to {who} to put right", "chance": "alone", "win": {"race": 3, "mine": ["I said whose work it was", 6]}, "fail": {"race": -2}}, {"label": "Praise them both for it", "race": 1}]},
+	"race_bowl": {"at": "called", "two": true, "title": "One bowl, two spoons", "text": "There was one helping left, and {who} and {other} have been looking at it across the table for as long as it takes to burn a stick of incense. It is cold by now. That is no longer what it is about.",
+		"options": [{"label": "Give each of them a spoon", "race": 2, "pair": ["It was cold, and very good", 4]}, {"label": "Whoever holds the plank longest gets it", "race": -1, "qi": 10}, {"label": "Eat it yourself", "race": 1, "pair": ["The master ate it", -4]}]},
+	"race_last": {"at": "called", "two": true, "title": "Once and for all", "text": "{who} and {other} are at the door, washed and combed. They have agreed on something for the first time in weeks: you are to say how this ends.",
+		"options": [{"label": "A bout in the yard, with wooden swords", "duel": "wood", "race": -1, "settle": true}, {"label": "Over the pass and back, tied to one rope", "chance": 62, "win": {"race": 3, "settle": true}, "fail": {"race": -3, "hurt": 25, "settle": true}}, {"label": "You are both right. Go to bed", "race": 0, "pair": ["Nobody won", -2], "settle": true}]},
 	"wander": {"at": "called", "sect": [-100, 59], "title": "Shoes by the door", "text": "{who} has mended their travelling shoes three times this week. They would like to see what is on the other side of the pass, for a few years, and have been practising how to say it.",
 		"options": [{"label": "Bless the road and pack them lunch", "gain": {"rice": -4}, "depart": 1}, {"label": "Give them stones for the way", "gain": {"spirit": -6}, "depart": 1, "loyal": 2}, {"label": "Tell them to stay", "chance": "loyal", "win": {"loyal1": -6, "mine": ["The master said no", -9]}, "fail": {"betray": true}}]},
 	"ashes": {"at": "called", "title": "What was left over", "text": "{newcomer} is the last of the {was}, as far as anyone knows. They have the great bell's clapper in a sack, and will not say why.",
@@ -637,6 +649,8 @@ static func _list(g: Dictionary, e: Dictionary, o: Dictionary) -> String:
 	if o.has("gone"): out.append("%s leaves us" % who)
 	if o.has("close"): out.append("%s's closeness to you %+d" % [who, o.close])
 	if o.has("lean"): out.append("it will %s when the day comes" % ("help" if o.lean > 0 else "weigh on them"))
+	if o.has("race"): out.append("it brings them closer" if o.race > 0 else ("it drives them apart" if o.race < 0 else "it goes on as before"))
+	if o.has("settle"): out.append("and that will settle it")
 	if o.has("end"): out.append("and that will be the end of it")
 	if o.has("then"): out.append("something may come of it")
 	return ", ".join(out)
@@ -728,6 +742,7 @@ static func _apply(g: Dictionary, e: Dictionary, o: Dictionary) -> void:
 		Sim.say(g, "%s went down the steps two at a time, and waved from the pass." % who.name, "info")
 		Person.remove(g, who, false)
 	if who and (o.has("close") or o.has("lean") or o.has("end")): Cast.answer(g, who, o)
+	if o.has("race"): Rivalry.answer(g, e, o)
 	if o.has("fame"): g.fame = maxi(0, g.fame + o.fame)
 	if o.has("virtue"):
 		g.virtue = clampf(g.virtue + o.virtue, -100, 100)

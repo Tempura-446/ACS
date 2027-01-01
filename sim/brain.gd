@@ -638,7 +638,7 @@ static func _finish_pill(g: Dictionary, d: Dictionary, pill: String) -> void:
 		Furnace.store(g, pill, 2 if two else 1, Ling.bottled(g, clampi(Items.roll_grade(g, d.skills.alchemy) - 1, 0, 2)))
 		d.brewed += 1
 		Board.did(g, d, "brew", pill)
-		Sim.say(g, "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)
+		Rivalry.murmur(g, "pill", "%s refined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "info", d.id)
 		Person.check_ambition(g, d)
 	else:
 		Sim.say(g, "The furnace cracked: %s ruined a %s." % [d.name, def.name[0].to_lower() + def.name.substr(1) if pill != "qi" else def.name], "bad", d.id)

@@ -79,6 +79,8 @@ static func _own_last(g: Dictionary, d: Dictionary) -> Array:
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])
 	if Relics.on(g, "waterclock"): out.append([Relics.MYTH.waterclock.name, 30])
 	if roundi(d.skills.qisense * 0.8): out.append(["Qi Sense %d" % d.skills.qisense, roundi(d.skills.qisense * 0.8)])
+	var match_ := Rivalry.other(g, d)
+	if match_: out.append(["Keeping up with %s" % Lives.short(match_), 10])
 	if d.traits.has("dreamer"): out.append(["Dreamer", 15])
 	if d.traits.has("proud"): out.append(["Proud", 10])
 	if d.traits.has("prodigy"): out.append(["Prodigy", 20])
@@ -164,7 +166,8 @@ static func _advance(g: Dictionary, d: Dictionary) -> void:
 	g.fx.append({"kind": "rise", "pos": d.pos, "who": d.id, "el": Data.LAWS[d.law].el if d.law else "wood", "big": d.stage in [4, 7]})
 	if d.stage in [4, 7, 8]: Might.stir(d, "break")
 	Person.feel(g, d, "A step along the Way", 8, 3)
-	Sim.say(g, "%s reached %s." % [d.name, title(d)], "good" if d.stage >= 4 or d.stage == 1 or Myself.is_me(d) else "small", d.id)
+	if d.stage >= 4 or Myself.is_me(d): Sim.say(g, "%s reached %s." % [d.name, title(d)], "good", d.id)
+	else: Rivalry.murmur(g, "layer", "%s reached %s." % [d.name, title(d)], "good" if d.stage == 1 else "small", d.id)
 	Person.check_ambition(g, d)
 
 static func choose_law(g: Dictionary, d: Dictionary, law: String) -> void:

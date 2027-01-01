@@ -125,7 +125,7 @@ static func _done(g: Dictionary, d: Dictionary) -> void:
 		"friend", "pupil":
 			var o := Person.find(g, p.with)
 			if o: Person.change_bond(g, d, o, 6)
-	Sim.say(g, "%s set their heart on something, and did it: %s. Insight +5." % [d.name, what[0].to_lower() + what.substr(1)], "small", d.id)
+	Rivalry.murmur(g, "aim", "%s set their heart on something, and did it: %s. Insight +5." % [d.name, what[0].to_lower() + what.substr(1)], "small", d.id)
 
 ## What counts towards the step at hand.
 static func verbs(d: Dictionary) -> Array:

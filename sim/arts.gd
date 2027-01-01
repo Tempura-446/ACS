@@ -143,7 +143,7 @@ static func practise(g: Dictionary, d: Dictionary, heart: bool, by: float) -> vo
 	var best := {}
 	for id: int in g.shelf:
 		if (g.arts[id].type == "heart") == heart and Lore.may_read(g, d, id) and wants(g, d, id) and (best.is_empty() or rank_for(d, g.arts[id]) > rank_for(d, best)): best = g.arts[id]
-	if best and learn(g, d, best.id): Sim.say(g, "%s has begun to learn %s." % [d.name, best.name], "info", d.id)
+	if best and learn(g, d, best.id): Rivalry.murmur(g, "learn", "%s has begun to learn %s." % [d.name, best.name], "info", d.id)
 	if heart: return
 	Person.learn(d, "arts", 0.5)
 	for id: int in d.forms:

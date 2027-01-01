@@ -198,6 +198,56 @@ static func friends(d: Dictionary) -> int:
 	for id: int in d.bonds: if d.bonds[id] >= 40: n += 1
 	return n
 
+## Family, and those who share a lamp or a lesson. They take no room away from friends.
+static func tied(a: Dictionary, b: Dictionary) -> bool:
+	return a.partner == b.id or a.master == b.id or b.master == a.id or a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents)
+
+## Nobody has a heart for everybody: how many close friends somebody can have.
+static func room(d: Dictionary) -> int: return 3 + (1 if d.traits.has("warm") else 0) + (1 if Mind.temper(d).social > 0.7 else 0)
+
+## The friend who has to make room for a new one. {full, id, v}: id is the one who means least.
+static func _least(g: Dictionary, d: Dictionary) -> Dictionary:
+	var n := 0
+	var out := {"full": false, "id": -1, "v": 999.0}
+	for id: int in d.bonds:
+		if d.bonds[id] < 40: continue
+		var o := any(g, id)
+		if o.is_empty() or o.get("me", false) or tied(d, o): continue
+		n += 1
+		if d.bonds[id] < out.v: out.merge({"id": id, "v": d.bonds[id]}, true)
+	out.full = n >= room(d)
+	return out
+
+## Whether there is room for a friendship between them. Something great between two people makes its own.
+static func _room(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> bool:
+	if a.get("me", false) or b.get("me", false) or tied(a, b): return true
+	var out := []
+	for d: Dictionary in [a, b]:
+		var x := _least(g, d)
+		if not x.full: continue
+		if v < 10 or x.v >= 70: return false
+		out.append([d, any(g, x.id)])
+	for p: Array in out:
+		p[0].bonds[p[1].id] = 38.0
+		p[1].bonds[p[0].id] = 38.0
+	return true
+
+## For a sect from before there was such a thing as room: everybody keeps the friends who mean the most.
+static func sift(g: Dictionary) -> void:
+	var all := {}
+	for d: Dictionary in everyone(g): all[d.id] = d
+	var pairs := []
+	for d: Dictionary in all.values():
+		for id: int in d.bonds: if id > d.id and d.bonds[id] >= 40 and all.has(id) and not (d.get("me", false) or all[id].get("me", false) or tied(d, all[id])): pairs.append([d.bonds[id], d, all[id]])
+	pairs.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0] if x[0] != y[0] else [x[1].id, x[2].id] < [y[1].id, y[2].id])
+	var n := {}
+	for p: Array in pairs:
+		if n.get(p[1].id, 0) < room(p[1]) and n.get(p[2].id, 0) < room(p[2]):
+			for d: Dictionary in [p[1], p[2]]: n[d.id] = n.get(d.id, 0) + 1
+		else:
+			p[1].bonds[p[2].id] = 38.0
+			p[2].bonds[p[1].id] = 38.0
+
 static func rivals(d: Dictionary) -> int:
 	var n := 0
 	for id: int in d.bonds: if d.bonds[id] <= -30: n += 1
@@ -261,7 +311,7 @@ static func check_ambition(g: Dictionary, d: Dictionary) -> void:
 	if ok:
 		d.ambition_done = true
 		d.insight = minf(100, d.insight + 20)
-		Sim.say(g, "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "small", d.id)
+		Rivalry.murmur(g, "aim", "%s fulfilled an ambition: %s. Insight +20." % [d.name, Data.AMBITIONS[d.ambition][0].to_lower()], "small", d.id)
 
 ## How naturally two people get on, 0 to 1. Fixed for each pair.
 static func click(a: Dictionary, b: Dictionary) -> float:
@@ -290,11 +340,12 @@ static func mingle(g: Dictionary) -> void:
 static func _bond(g: Dictionary, a: Dictionary, b: Dictionary, v: float) -> void:
 	var old: float = a.bonds.get(b.id, 0.0)
 	var now := clampf(old + v, -100, 100)
+	if old < 40 and now >= 40 and not _room(g, a, b, v): now = 39.0
 	a.bonds[b.id] = now
 	b.bonds[a.id] = now
 	if old < 40 and now >= 40:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "friend", "%s became a true friend" % x[1].name.get_slice(" ", 1), 8, x[1].id)
-		Sim.say(g, "%s and %s have become close friends." % [a.name, b.name], "good" if a.get("mine", false) or b.get("mine", false) or Myself.is_me(a) or Myself.is_me(b) else "small", a.id)
+		Rivalry.murmur(g, "friend", "%s and %s have become close friends." % [a.name, b.name], "good" if a.get("mine", false) or b.get("mine", false) or Myself.is_me(a) or Myself.is_me(b) else "small", a.id)
 	elif old > -30 and now <= -30:
 		for x: Array in [[a, b], [b, a]]: Mind.remember(g, x[0], "rival", "%s crossed me once too often" % x[1].name.get_slice(" ", 1), -8, x[1].id)
 		Sim.say(g, "%s and %s have become rivals." % [a.name, b.name], "bad", a.id)

@@ -20,6 +20,7 @@ var sheet := PanelContainer.new()
 var place := PanelContainer.new()
 var toasts := VBoxContainer.new()
 var map_bar := VBoxContainer.new()
+var near_bar := FacesBar.new()  ## the people near the master, at the lower edge of the valley
 var pinned: VBoxContainer
 var body: VBoxContainer
 var _live: Array = []
@@ -277,7 +278,10 @@ func _ready() -> void:
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
-	for c: Control in [top, alerts, toasts, map_bar, orders, sheet, place, nav, vigil, moment]: root.add_child(c)
+	near_bar.h = self
+	near_bar.add_theme_constant_override("separation", 4)
+	near_bar.hide()
+	for c: Control in [top, alerts, toasts, map_bar, near_bar, orders, sheet, place, nav, vigil, moment]: root.add_child(c)
 	for c: Control in [top, alerts, toasts]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	map_bar.add_theme_constant_override("separation", 6)
 	map_bar.hide()
@@ -383,6 +387,8 @@ func _place_layout() -> void:
 func _sync_map_bar() -> void:
 	var show_bar: bool = main != null and bool(main.playing) and modal == null and not (_tall and not wide and sheet.visible)
 	map_bar.visible = show_bar
+	near_bar.visible = show_bar and not sheet.visible and not place.visible and not orders.visible and not draft.on
+	near_bar.position = Vector2(8.0 if not wide else maxf(8.0, top.position.x + 8.0), nav.position.y - 10.0 - near_bar.get_combined_minimum_size().y)
 	if not show_bar: return
 	var s := root.size
 	var bar_sz := Vector2(44.0, maxf(194.0, map_bar.get_combined_minimum_size().y))
@@ -403,12 +409,12 @@ func _sync_map_bar() -> void:
 
 ## Everything but the clock and the stores makes room while the master's hand holds somebody.
 func stand_aside(yes: bool) -> void:
-	for c: Control in [nav, alerts, toasts, map_bar]:
+	for c: Control in [nav, alerts, toasts, map_bar, near_bar]:
 		c.modulate.a = 0.0 if yes else 1.0
 
 func covers(p: Vector2) -> bool:
 	if modal: return true
-	for c: Control in [nav, sheet, place, orders, map_bar]:
+	for c: Control in [nav, sheet, place, orders, map_bar, near_bar]:
 		if c.visible and c.get_global_rect().has_point(p): return true
 	for box: Control in [top, alerts, toasts]:
 		for c: Control in box.get_children():
@@ -761,6 +767,7 @@ func _process(dt: float) -> void:
 			var s: String = _sheet_sig.call()
 			if s != _sig: _rebuild(s)
 		_refresh_alerts(left)
+		if main.playing: near_bar.refresh(left)
 		battle.refresh()
 		if top.get_child_count() > 1 and top.get_child(-1).get_meta("goal", _goal_sig()) != _goal_sig():
 			_goal_open = true

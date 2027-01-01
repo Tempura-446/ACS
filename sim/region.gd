@@ -148,7 +148,7 @@ static func send(g: Dictionary, ids: Array, site_id: int, aim := "journey", own 
 		t.cargo = Market.cargo(g, s, Travel.load_of(ride, party.size()))
 		for k: String in t.cargo: g.stock[k] -= t.cargo[k]
 	var where: String = s.name if s.known else "the mist"
-	if own: Sim.say(g, ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info")
+	if own: Rivalry.murmur(g, "away", ("%s has gone to %s for a few days of doing nothing. Elders are allowed." if party[0].rank == 3 else "%s packed a bag and left for %s. Nobody told them to.") % [names(party), where], "info", party[0].id)
 	else: Sim.say(g, "%s set%s out for %s%s." % [names(party), "s" if party.size() == 1 else "", where, {"hold": " to defend it", "seize": " to take it", "rescue": " to bring someone home", "seek": " to look for a child who knows us", "scout": " to look for talent", "trade": " with a loaded cart", "affair": " to see what can be done", "fair": ", washed and on time, for the gathering"}.get(aim, "")], "info")
 	return true
 

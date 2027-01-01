@@ -86,6 +86,7 @@ static func upgrade(g: Dictionary) -> void:
 	if not g.has("tray"): g.tray = Tray.fresh()
 	Scenes.fresh(g)
 	Burden.fresh(g)
+	Rivalry.fresh(g)
 	Goals.fit(g)
 	Renown.fresh(g)
 	Travel.fresh(g)
@@ -227,11 +228,14 @@ static func say(g: Dictionary, text: String, tone := "info", who := -1) -> void:
 	g.log_n += 1
 	g.log.append({"n": g.log_n, "t": g.time, "text": plain(text), "tone": tone, "who": who})
 	if g.log.size() > 150: g.log.pop_front()
-	# What mattered to someone stays with them longer than the chronicle keeps it.
+	keep(g, text, tone, who)
+
+## What mattered to someone stays with them longer than the chronicle keeps it.
+static func keep(g: Dictionary, text: String, tone: String, who: int) -> void:
 	if who < 0 or tone == "info": return
 	var d := Person.any(g, who)
-	if d.is_empty() or d.story.any(func(s: Dictionary) -> bool: return s.text == g.log[-1].text): return
-	d.story.append({"t": g.time, "text": g.log[-1].text, "tone": tone})
+	if d.is_empty() or d.story.any(func(s: Dictionary) -> bool: return s.text == plain(text)): return
+	d.story.append({"t": g.time, "text": plain(text), "tone": tone})
 	if d.story.size() > 40: d.story.remove_at(1)
 
 ## What is done once a day, in this order.
@@ -246,7 +250,7 @@ static func _goods_day(g: Dictionary) -> void:
 	Below.daily(g)
 
 static func dailies() -> Array[Callable]:
-	if _daily.is_empty(): _daily = [Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Mart.daily, _goods_day, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Clan.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
+	if _daily.is_empty(): _daily = [Rivalry.dawn, Haul.daily, Deeds.daily, Goods.daily, Relay.daily, Roads.daily, Renown.daily, Market.daily, Mart.daily, _goods_day, Halls.daily, Sects.daily, War.daily, Realm.daily, Furnace.daily, Charts.daily, Story.daily, Region.daily, Lives.daily, Lineage.daily, Clan.daily, Cast.daily, Peers.daily, Tenets.daily, Concord.daily, Far.daily, Rivals.daily, Nine.daily, Board.daily, Cup.daily, Endless.daily, Fairs.daily, Master.daily, Admission.daily, Elders.daily, Beasts.daily, Hardship.daily, Heir.daily, Saga.daily, Above.daily, Peak.daily, Relics.daily, Dawn.daily, Stats.daily, Titles.daily, Arms.daily, Kin.daily, Demonic.daily, Souls.daily, Husk.daily, Spirits.daily, Laws.daily, Lore.daily, Flesh.daily, Captives.daily, Justice.daily, Faith.daily, Climate.daily, Year.daily, Habit.daily, Outer.daily, Afoot.daily, Myself.daily, Bazaar.daily, Debts.daily, Circles.daily, Contest.daily, Rivalry.daily, Heads.daily, Upper.daily, Forms.daily, Teams.daily, Grand.daily, Wardens.daily, Marvels.daily, Campaign.daily]
 	return _daily
 
 ## Does up to `n` of today's things that are still due. A crowd's day begins over the first hour instead of in one step.

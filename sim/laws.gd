@@ -121,7 +121,7 @@ static func daily(g: Dictionary) -> void:
 		var k := fancy(d)
 		if k == "" or points(d) < COST[k]: continue
 		d.free += 1
-		if d.free > WAIT and set_mark(g, d, k): Sim.say(g, "%s has set a mark in their law by themselves: %s." % [d.name, TREE[d.law][k][0]], "info", d.id)
+		if d.free > WAIT and set_mark(g, d, k): Rivalry.murmur(g, "mark", "%s has set a mark in their law by themselves: %s." % [d.name, TREE[d.law][k][0]], "info", d.id)
 
 # --- lost laws ---
 
