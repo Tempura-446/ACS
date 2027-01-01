@@ -19726,6 +19726,7 @@ func test_a_pact_grows() -> void:
 	for i in 99: Pact.live(g, d, "storm")
 	eq(it.bound.lv, Pact.TOP, "there is an end to it")
 	eq(it.bound.moves.size(), 3, "with three moves")
+	ok(Pact.cry(g, d) in Pact.MOVES.keys().map(func(k: String) -> String: return Pact.MOVES[k][0]), "its moves are called out")
 	# In another hand it is only half itself, and nobody reaches for it. Its own person does not lay it down.
 	var o: Dictionary = g.disciples[3]
 	ok(Items.stats(it, o).attack < Items.stats(it, d).attack * 0.6, "a stranger gets little out of it")

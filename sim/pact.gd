@@ -97,6 +97,11 @@ static func sums(d: Dictionary) -> Dictionary:
 	if it: for k: String in it.bound.moves: for s: String in MOVES[k][3]: out[s] = out.get(s, 0.0) + MOVES[k][3][s] * (0.7 + 0.3 * it.tier)
 	return out
 
+## What stands over a clean blow: the name of a move the two have learned, if there is one.
+static func cry(g: Dictionary, d: Dictionary) -> String:
+	var it := of(d)
+	return "critical" if it.is_empty() or it.bound.moves.is_empty() else MOVES[it.bound.moves[int(g.time) % it.bound.moves.size()]][0]
+
 ## Nobody lays it down for a prettier one, and nobody else reaches for it.
 static func clings(d: Dictionary, it: Dictionary) -> float:
 	if not it.has("bound"): return 0.0

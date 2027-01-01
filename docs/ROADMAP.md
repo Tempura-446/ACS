@@ -605,15 +605,17 @@ string, a flute, a bell and a drum play short phrases in five notes, one mood fo
 | `ui/sound.gd` | Gemini's. Claude only calls `play` with a name that exists, and asks for new ones. |
 | `lang/zh.tsv` | Claude's. Gemini writes new English text in the pull request, and Claude adds both. |
 
-## The long game, 4.1 to 4.3
+## The long game, 4.1 to 4.4
 
 Measured before this: from the eleventh goal on, a sect had three weeks or more with almost nothing to aim for, and then five goals in one day.
 
 - **4.1, the long road 长路**: from the ninth goal on several are open at once and count whenever they are reached (`sim/goals.gd`, `ui/goals_page.gd`). Each size of sect has burdens of its own, which cost something daily until they are dealt with (`sim/burden.gd`; built by Claude).
 - **4.2, people you know 知交**: nobody has more than three to five close friends besides family and teachers (`Person.room`); two of similar standing measure themselves by each other for a week or two and end as friends, as equals or in a feud (`sim/rivalry.gd`, state in `g.duels`); the people near the master stand at the lower edge of the valley (`ui/faces_bar.gd`, chosen with `Cast.watch`); small news of everybody else is counted and told at dawn (`Rivalry.murmur`). In the sects measured, close friends went from 12 each to 2 (the best liked from 69 to 8), and messages from about 190 to 100 a day with 150 people.
-- **4.3, another life**: a second game that plays differently, shaped by what the last sect left behind (proposed).
+- **4.3, a weapon of one's own 本命神兵**: the forge makes simple weapons for whoever has none, of the kind that suits them (`Smithy.next`, `Smithy.arm`). Whoever is at home with a weapon may bind themselves to it; it grows with what the two live through, mourns, and goes to an heir (`sim/pact.gd`, state in `it.bound`, `it.past`, `it.grief`). The master forges by hand: bellows, hammer, water, and three bolts for a great one (`sim/smithy.gd`, `ui/anvil_page.gd`, `ui/hands_play.gd`).
+- **4.4, the duel of arms** (proposed): kinds of weapon that are strong or weak against each other, legendary weapons to be looked for, and weapons that are seen on racks and in hands.
+- **Later, another life**: a second game that plays differently, shaped by what the last sect left behind (proposed).
 
-Gemini: each burden is shown with a picture that exists already (`pic` in `Burden.LIST`). Scenes of their own would be welcome. The small sword on the faces of two rivals is `banners/sword`; a sign of its own for rivals would be welcome too.
+Gemini: each burden is shown with a picture that exists already (`pic` in `Burden.LIST`). Scenes of their own would be welcome. The small sword on the faces of two rivals is `banners/sword`; a sign of its own for rivals would be welcome too. For 4.3 the fire, the water and the heat bar at the anvil are drawn in `ui/hands_play.gd`; a painted hearth and trough (360 by 360, clear background) would be welcome.
 
 ## The master's hand 御物, 3.8 to 4.0
 
