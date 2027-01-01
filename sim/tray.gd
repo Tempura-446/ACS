@@ -138,7 +138,7 @@ static func elder(g: Dictionary) -> Dictionary: return Steward.aide(g)
 ## `d` answers the open question the way they are.
 static func answer(g: Dictionary, d: Dictionary) -> void:
 	var v := Events.view(g)
-	var best := Roam.lean(g, v, d)
+	var best: int = Rivalry.drift(g, v) if str(g.event.id).begins_with("race_") else Roam.lean(g, v, d)
 	var o: Array = v.options[best]
 	var by := "bold" if "%" in str(o[1]) else ("open" if str(o[1]).to_lower().contains("lose") else "calm")
 	var heard: int = g.get("heard", -9999)

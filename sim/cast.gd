@@ -12,7 +12,7 @@ const WORDS := ["A stranger to you", "Knows you a little", "Talks freely with yo
 const APART := 2.5  ## days between two chapters, whoever tells them
 const REST := 3  ## days before the same person goes on
 const HOURS := 2  ## times a day the master has an hour for somebody
-const EYES := 8  ## people the master can keep an eye on, besides their own pupils
+const EYES := 6  ## people the master can keep an eye on, besides their own pupils
 const LIVES := 40  ## lives the book holds
 const GAIN := [12.0, 7.0, 2.0]  ## closeness from company they love, like well enough, or sit through
 

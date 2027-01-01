@@ -118,7 +118,9 @@ static func promote(g: Dictionary, d: Dictionary) -> void:
 	loyalty(g, d, 10, "Raised to %s" % Data.RANKS[d.rank].to_lower())
 	Person.feel(g, d, "Raised to %s" % Data.RANKS[d.rank].to_lower(), 14, 5)
 	kept(g, d, "rank")
-	Sim.say(g, "%s is now %s of the sect." % [d.name, "an elder" if d.rank == 3 else "an " + Data.RANKS[d.rank].to_lower() if d.rank == 1 else "a " + Data.RANKS[d.rank].to_lower()], "good" if d.rank >= 3 else "small", d.id)
+	var said: String = "%s is now %s of the sect." % [d.name, "an elder" if d.rank == 3 else "an " + Data.RANKS[d.rank].to_lower() if d.rank == 1 else "a " + Data.RANKS[d.rank].to_lower()]
+	if d.rank >= 3: Sim.say(g, said, "good", d.id)
+	else: Rivalry.murmur(g, "rank", said, "small", d.id)
 	for o: Dictionary in g.disciples:
 		if o.id != d.id and o.traits.has("proud") and o.rank < d.rank and o.stage >= d.stage: Mind.remember(g, o, "slight", "%s was raised above me" % short(d), -5, d.id)
 

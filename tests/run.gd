@@ -19498,7 +19498,7 @@ func test_long_road_in_chinese() -> void:
 		said += [x.name, x.omen, x.cost, x.fail, x.pay[2], "%s: it is getting worse. Nobody has done anything about it yet." % x.name] + x.ends
 		for w: Array in x.ways: said.append(w[2] % w[1] if "%d" in w[2] else w[2])
 	for s: String in said:
-		var t := Zh.of(s)
+		var t := Zh.of(Sim.plain(s))
 		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(40), t])
 	Zh.turn(false)
 
@@ -19519,3 +19519,145 @@ func test_no_army_against_a_handful() -> void:
 				if Campaign.now(g): break
 			if Campaign.now(g): came += 1
 		ok(came == 0 if n < 50 else came > 0, "%d people: an army came %d times of 6" % [n, came])
+
+# --- 4.2, people you know ---
+
+func test_room_for_friends() -> void:
+	var g := staffed(61, 14)
+	var a: Dictionary = g.disciples[0]
+	a.traits = []
+	var n := Person.room(a)
+	ok(n in [3, 4], "a few, and not everybody")
+	for i in range(1, 12): for k in 30: Person._bond(g, a, g.disciples[i], 2.0)
+	eq(Person.friends(a), n, "slow friendships stop when there is no room")
+	ok(a.bonds[g.disciples[11].id] == 39.0, "the others are on good terms")
+	var late: Dictionary = g.disciples[11]
+	late.traits = []
+	Person._bond(g, a, late, 30.0)
+	ok(a.bonds[late.id] >= 40 and Person.friends(a) == n, "something great makes its own room")
+	a.partner = g.disciples[10].id
+	g.disciples[10].partner = a.id
+	Person._bond(g, a, g.disciples[10], 5.0)
+	eq(Person.friends(a), n + 1, "whoever shares the lamp takes nobody's place")
+	# A sect from before.
+	for x: Dictionary in g.disciples: for y: Dictionary in g.disciples: if x.id < y.id:
+		x.bonds[y.id] = 41.0 + (x.id * 7 + y.id) % 50
+		y.bonds[x.id] = x.bonds[y.id]
+	g.erase("duels")
+	g.time = 5 * Data.DAY
+	Sim.upgrade(g)
+	for d: Dictionary in g.disciples:
+		if Myself.is_me(d): continue
+		var own: int = d.bonds.keys().filter(func(id: int) -> bool: return d.bonds[id] >= 40 and not Person.tied(d, Person.any(g, id)) and not Myself.is_me(Person.any(g, id))).size()
+		ok(own <= Person.room(d), "%s keeps %d of them" % [d.name, own])
+		for id: int in d.bonds: ok(is_equal_approx(d.bonds[id], Person.any(g, id).bonds[d.id]), "both feel the same")
+
+func test_friends_of_a_very_old_sect() -> void:
+	var g := staffed(65, 8)
+	g.time = 5 * Data.DAY
+	g.erase("duels")
+	for x: Dictionary in g.disciples:
+		for k: String in ["partner", "master", "parents"]: if not Myself.is_me(x): x.erase(k)
+		for y: Dictionary in g.disciples: if x.id != y.id: x.bonds[y.id] = 50.0
+	Rivalry.fresh(g)
+	for d: Dictionary in g.disciples: if not Myself.is_me(d): ok(Person.friends(d) <= Person.room(d) + 1, "the clean-up gets through")
+
+func test_rivalry() -> void:
+	var g := staffed(62, 14)
+	g.goal = 9
+	g.raid_warned = false
+	g.raiding = false
+	g.enemies = []
+	var a: Dictionary = g.disciples[2]
+	var b: Dictionary = g.disciples[3]
+	for d: Dictionary in g.disciples: d.rank = 0
+	var r := Rivalry.start(g, a, b)
+	eq(Rivalry.other(g, a).id, b.id, "each has the other in mind")
+	ok(Cultivation._own_last(g, a).any(func(x: Array) -> bool: return x[1] == 10 and x[0].contains(Lives.short(b))), "and it makes them work")
+	# Nobody near the master: it runs its course by itself.
+	g.event = {}
+	for i in 4:
+		g.time = r.at
+		Rivalry.daily(g)
+		ok(g.event.is_empty(), "nobody is bothered with it")
+	ok(Rivalry.of(g, a.id).is_empty() and g.duels.past.size() >= 1, "and comes to an end")
+	# Somebody near: the master is asked, and has a say.
+	g.duels.list = []
+	g.duels.next = g.time + 99 * Data.DAY
+	Cast.of(g, a).eye = true
+	for want: Array in [["friend", 3], ["foe", -5], ["even", 0]]:
+		for d: Dictionary in [a, b]: d.feud = -1
+		a.bonds[b.id] = 0.0
+		b.bonds[a.id] = 0.0
+		r = Rivalry.start(g, a, b)
+		for i in 4:
+			g.event = {}
+			g.time = r.at
+			Rivalry.daily(g)
+			ok(str(g.event.get("id", "")).begins_with("race_"), "beat %d is a scene" % i)
+			ok(Scenes.kind(g, g.event) == "pair", "of two people")
+			if i < 3: continue
+			r.lean = want[1]
+			Events.choose(g, 2)
+		eq(g.duels.past[-1][2], want[0], "it ends as it has to")
+		ok(a.feud == b.id if want[0] == "foe" else a.feud < 0, "and a feud is a feud")
+	ok(Person.friends(a) <= Person.room(a) + 1, "friends have room")
+	# Every answer of every scene can be given and read.
+	for id: String in Tales.LIST:
+		if not id.begins_with("race_"): continue
+		for i in 3:
+			g.duels.list = []
+			for d: Dictionary in [a, b]: d.feud = -1
+			r = Rivalry.start(g, a, b)
+			g.stock.meals = 9
+			g.event = {"id": id, "who": a.id, "other": b.id}
+			var v := Tales.view(g)
+			ok(v.options[i][1] != "" and not "{" in v.text, v.options[i][1])
+			Tales.choose(g, i)
+			ok(Rivalry.of(g, a.id).is_empty() == (id == "race_last"), "%s %d" % [id, i])
+
+func test_murmur() -> void:
+	var g := staffed(63, 30)
+	for d: Dictionary in g.disciples: d.rank = 0
+	ok(Crowd.many(g), "a crowd")
+	var d: Dictionary = g.disciples[5]
+	var n: int = g.log_n
+	Rivalry.murmur(g, "pill", "%s refined a gathering pill." % d.name, "info", d.id)
+	Rivalry.murmur(g, "layer", "%s reached layer 2." % d.name, "small", d.id)
+	Rivalry.murmur(g, "layer", "%s reached layer 3." % d.name, "small", d.id)
+	eq(g.log_n, n, "nothing is said")
+	ok(d.story[-1].text.contains("layer 3"), "but it is in their life")
+	Rivalry.dawn(g)
+	eq(g.log[-1].text, "Yesterday on the mountain: 2 a layer further, 1 pill from the fire.", "one line in the morning")
+	Rivalry.dawn(g)
+	eq(g.log_n, n + 1, "and only one")
+	Cast.of(g, d).eye = true
+	Rivalry.murmur(g, "pill", "%s refined a gathering pill." % d.name, "info", d.id)
+	eq(g.log_n, n + 2, "whoever is near the master is told of by name")
+
+func test_people_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["Yesterday on the mountain: 2 a layer further, 11 pills from the fire, 1 new friendships.", "Yesterday on the mountain: 1 new friendships, 1 arts begun, 1 marks set, 1 small wishes fulfilled, 1 new robes, 1 pills from the fire, 1 gone for a walk of several days.", "Measuring themselves by each other 较劲", "Keeping score", "Choose people to keep near"]
+	for k: String in Rivalry.OVER: said.append("It is about this: %s." % Rivalry.OVER[k])
+	for id: String in Tales.LIST: if id.begins_with("race_"):
+		said += [Tales.LIST[id].title, Tales.LIST[id].text.format({"who": "云", "other": "海"})]
+		for o: Dictionary in Tales.LIST[id].options:
+			said.append(o.label.format({"who": "云", "other": "海"}))
+			for x: Dictionary in [o, o.get("win", {})]: for k: String in ["pair", "mine"]: if x.has(k): said.append(x[k][0])
+	for s: String in said:
+		var t := Zh.of(Sim.plain(s))
+		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(40), t])
+	Zh.turn(false)
+
+func test_rivalry_is_saved() -> void:
+	var g := staffed(64, 14)
+	Rivalry.start(g, g.disciples[2], g.disciples[3])
+	var at := "user://test_rivalry.bin"
+	for i in 2:
+		ok(SaveGame.store(g, at), "it is saved")
+		g = SaveGame.load_game(at)
+		Sim.upgrade(g)
+		eq(Rivalry.of(g, g.disciples[2].id).get("b", -1), g.disciples[3].id, "and they still keep score, after %d times" % (i + 1))
+		ok(g.sects.iron.rel is int or g.sects.iron.rel is float, "nobody else is touched by it")
+	DirAccess.remove_absolute(at)

@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v4.1.0`)
+## Latest Release (`v4.2.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-4.1.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.1.0/Cloudroot-4.1.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.1.0/Cloudroot-4.1.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-4.2.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.2.0/Cloudroot-4.2.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.2.0/Cloudroot-4.2.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v4.2.0, people you know 知交**: A few real friends each instead of dozens. Rivals who measure themselves by each other, and may end as friends or as enemies. The people you keep near stand at the lower edge of the valley, and everybody else's small news waits for the morning.
 - **v4.1.0, the long road 长路**: Several goals open at once, in any order, and one your heart is set on. Each size of sect has burdens of its own, which stand in the valley until you do something about them.
 - **v4.0.1, a story does not end a quarrel 小修**: Quarrels, finds and strangers at the gate no longer vanish while a scene of the story waits for you.
 - **v4.0.0, battle by touch 令旗**: Drag one of yours onto an enemy and the team follows. Draw a line and they form up on it. Draw a cut, a ring or a wave in the air to call down the power of the peak. Strike iron in time, catch lightning, and ring the great bell.

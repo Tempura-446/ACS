@@ -24,6 +24,7 @@ static func all(g_: Dictionary, d: Dictionary) -> Array:
 		if d.master == o.id: words.append("Teacher")
 		if d.student == o.id or o.get("master", -1) == d.id: words.append("Student")
 		if d.feud == o.id: words.append("In a feud")
+		if Rivalry.between(g_, d.id, o.id): words.append("Keeping score")
 		kind = "love" if d.partner == o.id else ("foe" if d.feud == o.id else ("teach" if o.id in [d.master, d.student] or o.get("master", -1) == d.id else ("kin" if words else "")))
 		if not kind: kind = "friend" if v >= 40 else ("foe" if v <= -30 else "plain")
 		if not words: words.append(word(v))
