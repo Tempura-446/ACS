@@ -46,6 +46,7 @@ static func over(r: Dictionary) -> String: return OVER[r.k]
 static func near(g: Dictionary, r: Dictionary) -> bool: return [r.a, r.b].any(func(id: int) -> bool: return Tray._close(g, id))
 
 static func daily(g: Dictionary) -> void:
+	dawn(g)
 	if not g.has("duels"): return
 	var all: Array = Person.folk(g)
 	for r: Dictionary in g.duels.list.duplicate():

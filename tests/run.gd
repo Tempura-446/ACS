@@ -19552,6 +19552,16 @@ func test_room_for_friends() -> void:
 		ok(own <= Person.room(d), "%s keeps %d of them" % [d.name, own])
 		for id: int in d.bonds: ok(is_equal_approx(d.bonds[id], Person.any(g, id).bonds[d.id]), "both feel the same")
 
+func test_friends_of_a_very_old_sect() -> void:
+	var g := staffed(65, 8)
+	g.time = 5 * Data.DAY
+	g.erase("duels")
+	for x: Dictionary in g.disciples:
+		for k: String in ["partner", "master", "parents"]: if not Myself.is_me(x): x.erase(k)
+		for y: Dictionary in g.disciples: if x.id != y.id: x.bonds[y.id] = 50.0
+	Rivalry.fresh(g)
+	for d: Dictionary in g.disciples: if not Myself.is_me(d): ok(Person.friends(d) <= Person.room(d) + 1, "the clean-up gets through")
+
 func test_rivalry() -> void:
 	var g := staffed(62, 14)
 	g.goal = 9

@@ -200,7 +200,9 @@ static func friends(d: Dictionary) -> int:
 
 ## Family, and those who share a lamp or a lesson. They take no room away from friends.
 static func tied(a: Dictionary, b: Dictionary) -> bool:
-	return a.partner == b.id or a.master == b.id or b.master == a.id or a.id in b.parents or b.id in a.parents or a.parents.any(func(p: int) -> bool: return p in b.parents)
+	var pa: Array = a.get("parents", [])
+	var pb: Array = b.get("parents", [])
+	return a.get("partner", -1) == b.id or a.get("master", -1) == b.id or b.get("master", -1) == a.id or a.id in pb or b.id in pa or pa.any(func(p: int) -> bool: return p in pb)
 
 ## Nobody has a heart for everybody: how many close friends somebody can have.
 static func room(d: Dictionary) -> int: return 3 + (1 if d.traits.has("warm") else 0) + (1 if Mind.temper(d).social > 0.7 else 0)
