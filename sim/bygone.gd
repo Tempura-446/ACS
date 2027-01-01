@@ -29,7 +29,7 @@ const SIGNS := {
 	"seal": {"name": "Your old seal", "how": "Bring it home from the tomb"},
 	"book": {"name": "Your own handwriting", "how": "Bring the book home from the tomb"},
 	"face": {"name": "Somebody who remembers you", "how": "An old face remembers everything"},
-	"self": {"name": "Your own memory", "how": "You remember everything yourself"},
+	"self": {"name": "Your own memory", "how": "It comes back slowly, and faster with every old thing you find"},
 }
 ## do: numbers are read through Fate.sum, like a fate card.
 const LIVES := {
@@ -212,8 +212,8 @@ static func hit(g: Dictionary, d: Dictionary) -> float:
 static func beds(g: Dictionary, n: int) -> int: return mini(n, MOST) if life(g) == "few" else n
 static func crowd(g: Dictionary) -> int: return 2 if life(g) == "many" else 1
 static func gap(g: Dictionary) -> float: return 0.55 if life(g) == "war" else 1.0
-## How quickly old lives come back to somebody. A master remembers by what is found, hardly by waiting.
-static func stirs(g: Dictionary, d: Dictionary) -> float: return 0.2 if on(g) and Myself.is_me(d) else (2.0 if life(g) == "debt" else 1.0)
+## How quickly old lives come back to somebody. A master remembers mostly by what is found.
+static func stirs(g: Dictionary, d: Dictionary) -> float: return 0.35 if on(g) and Myself.is_me(d) else (2.0 if life(g) == "debt" else 1.0)
 
 static func held(g: Dictionary) -> void:
 	if life(g) != "war": return

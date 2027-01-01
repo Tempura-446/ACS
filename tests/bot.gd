@@ -17,6 +17,8 @@ func run(t: Object, seeds: Array) -> void:
 			First.begin(g)
 			Crisis.begin(g)
 		Hearth.begin(g)
+		# PAST=will file, LIFE=fate: founds the sect in the world another one left behind.
+		if OS.has_environment("PAST"): Bygone.begin(g, str_to_var(FileAccess.get_file_as_string(OS.get_environment("PAST"))), OS.get_environment("LIFE"))
 		# FROM=save: goes on with a game that was put away, for as many days as DAYS says.
 		if OS.has_environment("FROM"):
 			g = SaveGame.load_game(OS.get_environment("FROM"))
@@ -186,6 +188,7 @@ func run(t: Object, seeds: Array) -> void:
 		print("  mights most %d %s casts %d joins %d turns %d" % [Might.most(g), Might.holders(g).map(func(d: Dictionary) -> String: return "%s:st%d:n%d:day%d:%d%%" % [d.might.k, d.stage, d.might.n, int(d.might.at / Data.DAY) + 1, int(d.might.charge)]), g.might.casts, Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.get("joins", 0), 0), Person.everyone(g).reduce(func(n: int, d: Dictionary) -> int: return n + d.turns.size(), 0)])
 		if Below.on(g): print("  town %s: state %d, %d houses %s, glad %.0f, needs %s, rent %.1f against %.1f, dead %d, chance %d, room %d, gate %s, goal %d, wars %d, known %d" % [g.below.name, g.below.state, Below.homes(g).size(), Below.homes(g).map(func(x: Dictionary) -> String: return "ash" if x.ash else str(x.tier)), Below.glad(g), g.below.need.values(), Below.rent(g), Below.upkeep(g), g.below.dead.size(), Below.chance(g), Below.room_left(g), not Roads.of(g).get("gate", {}).is_empty(), g.goal, g.wars.size(), g.folks.homes.filter(func(o: Dictionary) -> bool: return Hearth.town(g, o).known and o.regard >= 0).size()])
 		print("  dawns %d gifts %s treasures %s" % [g.dawns, g.disciples.map(func(d: Dictionary) -> Array: return d.traits.filter(func(x: String) -> bool: return x in Data.TRAITS.keys().slice(Data.BORN))).filter(func(a: Array) -> bool: return a.size() > 0), g.treasures.list.keys().filter(func(id: String) -> bool: return g.treasures.list[id].at != "unheard").map(func(id: String) -> String: return "%s:%s%s" % [id, g.treasures.list[id].at, " " + str(g.treasures.list[id].log.map(func(l: Array) -> String: return "d%d %s" % [l[0] / Data.DAY, l[1]])) if OS.has_environment("LORE") else ""])])
+		if Bygone.on(g): print("  life %s: %s signs %s dug %s done %s faces %s reborn %d" % [g.bygone.life, "stood" if g.bygone.will.stood else "fell", g.bygone.signs, g.bygone.dug, g.bygone.done, g.tablets.filter(func(t: Dictionary) -> bool: return t.has("before")).map(func(t: Dictionary) -> String: return t.state), g.reborn])
 		print("  form %s now %s; %s" % [g.stature.book, Stature.next_text(g), Stature.asks(g).map(func(a: Dictionary) -> String: return "%s %d/%d%s" % [a.k, a.have, a.n, "*" if a.met else ""])])
 		if OS.has_environment("KEEP"): SaveGame.store(g, OS.get_environment("KEEP"))
 		if g.endless:
@@ -506,6 +509,7 @@ func _manage(g: Dictionary, built: int) -> int:
 				Region.send(g, ids, spot.id, "affair")
 				goal = {}
 				break
+		if Bygone.on(g) and Region.site(g, g.bygone.site).known and Bygone.here(g, g.bygone.site) and fit and Region.odds(g, fit, Region.site(g, g.bygone.site)) >= 50: goal = Region.site(g, g.bygone.site)
 		if goal: Region.send(g, fit.map(func(d: Dictionary) -> int: return d.id), goal.id)
 	return built
 
