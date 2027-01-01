@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v4.0.0`)
+## Latest Release (`v4.0.1`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-4.0.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.0.0/Cloudroot-4.0.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.0.0/Cloudroot-4.0.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-4.0.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.0.1/Cloudroot-4.0.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.0.1/Cloudroot-4.0.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v4.0.1, a story does not end a quarrel 小修**: Quarrels, finds and strangers at the gate no longer vanish while a scene of the story waits for you.
 - **v4.0.0, battle by touch 令旗**: Drag one of yours onto an enemy and the team follows. Draw a line and they form up on it. Draw a cut, a ring or a wave in the air to call down the power of the peak. Strike iron in time, catch lightning, and ring the great bell.
 - **v3.9.0, living events 山中有事**: What happens, happens in the valley. Two people quarrel in the yard, a stranger waits at the gate, flowers glow by the path. Pull them apart, lead the stranger in, or carry somebody there to see to it.
 - **v3.8.0, the master's hand 御物**: Rest a finger on a disciple and a cloud lifts them. Houses light up with how well they would do there. Set them down on a forge, a tree or a friend, and they bow and begin, or shake their head.

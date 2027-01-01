@@ -22,7 +22,14 @@ const SAY := {
 	"tribute": ["Handsome roofs.", "And no walls. Interesting.", "The Iron Lotus sends its regards."],
 }
 
-static func fresh(g: Dictionary) -> void: if not g.has("scenes"): g.scenes = []
+## An event that is played out keeps the number of its scene as "staged". Up to 4.0.0 that was "scene", a word the story and the
+## revelations use for something else.
+static func fresh(g: Dictionary) -> void:
+	if not g.has("scenes"): g.scenes = []
+	for e: Dictionary in [g.get("event", {})] + g.get("tray", {}).get("list", []).map(func(x: Dictionary) -> Dictionary: return x.e):
+		if e.get("scene") is int:
+			e.staged = e.scene
+			e.erase("scene")
 
 static func home(g: Dictionary) -> bool: return not War.on(g) and not Roam.here(g)
 
@@ -31,11 +38,11 @@ static func find(g: Dictionary, sid: int) -> Dictionary:
 	return {}
 
 static func letter(g: Dictionary, sid: int) -> Dictionary:
-	for x: Dictionary in g.tray.list: if x.e.get("scene", -1) == sid: return x
+	for x: Dictionary in g.tray.list: if x.e.get("staged", -1) == sid: return x
 	return {}
 
 ## The scene the open question belongs to, or {}.
-static func now(g: Dictionary) -> Dictionary: return find(g, g.event.get("scene", -1)) if g.event and home(g) else {}
+static func now(g: Dictionary) -> Dictionary: return find(g, g.event.get("staged", -1)) if g.event and home(g) else {}
 
 ## What an event looks like from outside, or "" when there is nothing to see.
 static func kind(g: Dictionary, e: Dictionary) -> String:
@@ -53,7 +60,7 @@ static func takes(g: Dictionary) -> bool:
 # --- setting it up ---
 
 static func stage(g: Dictionary, e: Dictionary) -> void:
-	if e.has("scene") or not home(g) or g.scenes.size() >= MOST: return
+	if e.has("staged") or e.has("scene") or not home(g) or g.scenes.size() >= MOST: return
 	var k := kind(g, e)
 	if k == "": return
 	g.next_id += 1
@@ -65,7 +72,7 @@ static func stage(g: Dictionary, e: Dictionary) -> void:
 		"one": s.who = [e.who]
 		"thing": s.at = _lies(g, e)
 		"gate": _callers(g, s, e)
-	e.scene = s.sid
+	e.staged = s.sid
 	g.scenes.append(s)
 	if k == "pair": _meet(g, s)
 
@@ -290,7 +297,7 @@ static func step(g: Dictionary) -> void:
 ## Closes what has been answered, by whomever.
 static func sweep(g: Dictionary) -> void:
 	for s: Dictionary in g.scenes.duplicate():
-		if g.event.get("scene", -1) == s.sid or letter(g, s.sid): continue
+		if g.event.get("staged", -1) == s.sid or letter(g, s.sid): continue
 		g.scenes.erase(s)
 		for id: int in s.who:
 			var d := Person.find(g, id)
