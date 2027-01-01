@@ -19661,3 +19661,145 @@ func test_rivalry_is_saved() -> void:
 		eq(Rivalry.of(g, g.disciples[2].id).get("b", -1), g.disciples[3].id, "and they still keep score, after %d times" % (i + 1))
 		ok(g.sects.iron.rel is int or g.sects.iron.rel is float, "nobody else is touched by it")
 	DirAccess.remove_absolute(at)
+
+# --- 4.3, a weapon of one's own ---
+
+func _armed(seed_: int, n := 14) -> Dictionary:
+	var g := staffed(seed_, n)
+	g.goal = maxi(g.goal, 12)
+	g.raiding = false
+	g.raid_warned = false
+	g.enemies = []
+	for k: String in ["ore", "wood", "spirit"]: g.stock[k] = 500
+	return g
+
+func _bound(g: Dictionary, d: Dictionary, kind := "sword", tier := 2) -> Dictionary:
+	var it := Items.make(g, "weapon", kind, tier, "", 1, "metal")
+	Items.wear(g, d, it)
+	d.arms[kind] = 60.0
+	it.held = [d.id, 20]
+	ok(Pact.bind(g, d), "they can be bound: %s" % Pact.problem(g, d))
+	return it
+
+func test_everybody_is_armed() -> void:
+	var g := _armed(71)
+	g.smith.weapon = 1
+	g.vault = []
+	for d: Dictionary in g.disciples: d.gear.erase("weapon")
+	var smith: Dictionary = g.disciples[0]
+	smith.skills.craft = 8.0
+	var n := Smithy.bare(g).size()
+	ok(n >= 13, "everybody stands there with empty hands")
+	var spare := Items.craft(g, smith, "weapon")
+	ok(not spare.loan, "the spare for the racks comes first")
+	g.vault.append(spare)
+	var ore: int = g.stock.ore
+	ok(Items.wanted(g, "weapon"), "and the smiths go on")
+	for i in n: if Smithy.next(g): Items.craft(g, smith, "weapon")
+	eq(Smithy.bare(g).size(), 0, "until everybody has one")
+	eq(ore - int(g.stock.ore), n, "for one ore each")
+	ok(not Items.wanted(g, "weapon") and Items.craft(g, smith, "weapon").is_empty(), "and then they stop")
+	for d: Dictionary in g.disciples: if not Myself.is_me(d): eq(d.gear.weapon.kind, Smithy.suits(g, d), "it is the kind that suits them")
+	# It never eats the last of the stores.
+	g.disciples[3].gear.erase("weapon")
+	g.stock.ore = Smithy.KEEP
+	ok(Smithy.next(g).is_empty(), "not with the last ore")
+	g.stock.ore = 99
+	g.smithy.arm = false
+	ok(Smithy.next(g).is_empty(), "nor when we said no")
+
+func test_a_pact_grows() -> void:
+	var g := _armed(72)
+	var d: Dictionary = g.disciples[2]
+	var it := Items.make(g, "weapon", "spear", 0, "", 1, "")
+	Items.wear(g, d, it)
+	ok(Pact.problem(g, d) != "", "plain iron binds nobody")
+	it = _bound(g, d, "spear")
+	var was: float = Items.stats(it, d).attack
+	for i in 400: if it.bound.lv < 3: Pact.live(g, d, "drill")
+	eq(it.bound.lv, 3, "it grows with the days")
+	eq(it.bound.moves, ["drill"], "and learns from them")
+	ok(Items.stats(it, d).attack > was, "it hits harder")
+	ok(d.sum.get("crit", 0.0) > 0, "and the move counts")
+	for i in 60: if it.bound.lv < 6: Pact.slew(g, d)
+	eq(it.bound.moves[1], "slain", "the next one comes from what came next")
+	for i in 99: Pact.live(g, d, "storm")
+	eq(it.bound.lv, Pact.TOP, "there is an end to it")
+	eq(it.bound.moves.size(), 3, "with three moves")
+	# In another hand it is only half itself, and nobody reaches for it. Its own person does not lay it down.
+	var o: Dictionary = g.disciples[3]
+	ok(Items.stats(it, o).attack < Items.stats(it, d).attack * 0.6, "a stranger gets little out of it")
+	ok(not Items.better(d, Items.make(g, "weapon", "sword", 4, "", 3, "metal")), "no prettier one takes its place")
+	ok(not Items.better(o, it), "nobody else wants it")
+	Sim.upgrade(g)
+	ok(Pact.of(d) == it, "it outlasts a new version")
+
+func test_a_weapon_mourns() -> void:
+	var g := _armed(73)
+	var d: Dictionary = g.disciples[2]
+	var o: Dictionary = g.disciples[3]
+	d.partner = o.id
+	o.partner = d.id
+	o.gear.erase("weapon")
+	var it := _bound(g, d, "saber", 3)
+	for i in 500: if it.bound.lv < 6: Pact.live(g, d, "drill")
+	g.raiding = true
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	Person.remove(g, d, true)
+	ok(not it.has("bound") and it.past.lv == 6 and it.grief.foe == "iron", "it mourns, and knows whom it hates")
+	ok(o.gear.get("weapon", {}) == it or it in o.bag, "the one they loved has it now")
+	Items.wear(g, o, it)
+	o.arms.saber = 16.0
+	it.held = [o.id, 20]
+	ok(Pact.problem(g, o).contains("mourns"), "not while it mourns")
+	Pact.slew(g, o)
+	ok(not it.has("grief"), "one of theirs falls, and it is quiet")
+	eq(Pact.problem(g, o), "", "those who were close need less")
+	ok(Pact.bind(g, o), "and it lets them")
+	eq(it.bound.lv, 4, "much of it is still there")
+	eq(it.bound.moves.size(), 1, "and the first move")
+	g.raiding = false
+
+func test_forged_by_hand() -> void:
+	var g := _armed(74)
+	put(g, "forge")
+	var d: Dictionary = g.disciples[2]
+	g.arms.stuff = {"meteor": 1}
+	var p := {"who": d.id, "kind": "halberd", "stuff": "meteor"}
+	eq(Smithy.problem(g, p), "", "the anvil is free")
+	var sums := [0, 0]
+	for i in 30:
+		for k in 2:
+			g.smithy.day = -1
+			g.arms.stuff = {"meteor": 1}
+			sums[k] += Smithy.forge(g, p, float(k), float(k), 0.5).tier
+	ok(sums[1] > sums[0] + 20, "good hands make better things (%s)" % [sums])
+	g.smithy.day = -1
+	g.arms.stuff = {"meteor": 1}
+	var it := Smithy.forge(g, p, 1, 1, 0.5)
+	ok(it.water == 1 and it.stuff == "meteor" and it.kind == "halberd", "it is what we made of it")
+	ok(Smithy.problem(g, p) != "" and Smithy.forge(g, p, 1, 1, 1).is_empty(), "once a day")
+	eq([Smithy.water(0.1), Smithy.water(0.5), Smithy.water(1.0)], [0, 1, 2], "the water decides")
+	it.tier = 3
+	eq(Smithy.storm(g, it.duplicate(true), [0.0, 0.1, 0.0]), 0, "heaven may win")
+	var hurt := it.duplicate(true)
+	Smithy.storm(g, hurt, [0, 0, 0])
+	ok(hurt.tier == 2 and hurt.words.size() <= Arms.room_for(2), "then it is less")
+	Smithy.storm(g, it, [1.0, 1.0, 0.9])
+	ok(it.storm and it.forged >= 4 and it.tier == 3, "or it is more")
+	d.gear.erase("weapon")
+	Smithy.hand_over(g, it, d.id)
+	ok(d.gear.weapon == it and not it in g.vault, "it goes to whom it was made for")
+	for n: String in Arms.notes(it): ok(n != "", n)
+
+func test_weapons_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["Bind the two to each other 结契", "At the anvil", "Arm everybody with simple weapons", "It mourns 云.", "Your arms are tired. Tomorrow", "Yesterday on the mountain: 3 armed by our forge."]
+	for k: String in Pact.MOVES: said += [Pact.MOVES[k][0], Pact.MOVES[k][2] + ".", "云 and 剑 have learned a move together: %s. %s." % [Pact.MOVES[k][0], Pact.MOVES[k][2]]]
+	for w: Array in Smithy.WATER: said += ["%s. %s." % [w[1], w[3]], "%s: %s" % [w[1], Arms.line_of({"tier": 2}, w[4])]]
+	for s: String in said:
+		var t := Zh.of(s)
+		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(50), t])
+	Zh.turn(false)

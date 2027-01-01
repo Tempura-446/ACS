@@ -358,6 +358,7 @@ static func duel(g: Dictionary, a: Dictionary, b: Dictionary, to_blood: bool) ->
 	top.hp = maxf(3, top.hp * 0.75)
 	Mind.remember(g, low, "slight" if to_blood else "spar", "%s beat me in front of everyone" % short(top), -6 if to_blood else -1, top.id)
 	Person.feel(g, top, "Won a duel", 9, 3)
+	Pact.live(g, top, "duel")
 	if to_blood and Rng.chance(g, 0.3): Person.scar(g, low, "limp")
 	Sim.say(g, "%s defeated %s." % [top.name, low.name], "info", top.id)
 	return top

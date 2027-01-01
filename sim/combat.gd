@@ -368,6 +368,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	if by:
 		by.kills += 1
 		Relics.slew(g, by)
+		Pact.slew(g, by)
 		if e.human: by.demon = minf(100, by.demon + 1.5)
 		Person.check_ambition(g, by)
 	if e.human:

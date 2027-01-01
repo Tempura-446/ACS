@@ -172,6 +172,7 @@ static func tally(g: Dictionary, d: Dictionary, common := []) -> void:
 	for id: int in d.forms: add.call(effects(g.arts[id], d.forms[id], d))
 	if d.path: add.call(Data.PATHS[d.path])
 	add.call(Arms.sums(d))
+	add.call(Pact.sums(d))
 	add.call(Laws.sums(d))
 	add.call(Flesh.sums(d))
 	add.call(Golden.sums(d))

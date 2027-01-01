@@ -8,7 +8,7 @@ const BEATS := [1.1, 1.85, 2.5, 3.1, 3.6]
 
 var h: Hud
 var pad: Control = null
-var kind := ""  ## "bolt", "iron", "bell"
+var kind := ""  ## "bolt", "iron", "bell", "bellows", "water"
 var t := 0.0
 var beats := []
 var hits := []  ## how well each beat was met, -1 while it is still to come
@@ -20,6 +20,12 @@ var _word := ["", 0.0]
 var _sparks := []  ## [from, speed, age]
 var _hold := false
 var _rung := -1.0
+var heat := 0.3  ## how hot the coals are, 0 to 1
+var _even := 0.0  ## seconds the fire was just right
+
+const FIRE := 6.5  ## seconds at the bellows
+const COOL := 3.0  ## seconds until the water has taken all the heat
+const BAND := 0.13
 
 func on() -> bool: return pad != null and is_instance_valid(pad) and h.modal == pad
 
@@ -55,6 +61,24 @@ func iron(pic: Texture2D, done: Callable) -> void:
 	_pic = pic
 	_open("iron", done, true)
 
+## Hold to blow, let go to let it sink, and stay where the iron is the right colour.
+func bellows(pic: Texture2D, done: Callable) -> void:
+	beats = []
+	_pic = pic
+	heat = 0.3
+	_even = 0.0
+	_open("bellows", done, true)
+
+## Where the right heat is just now.
+func right() -> float: return 0.62 + 0.14 * sin(t * 1.1) + 0.05 * sin(t * 2.7)
+
+## It goes into the water white. One touch takes it out, and the colour it has then is what it will be.
+func water(pic: Texture2D, done: Callable) -> void:
+	beats = []
+	_pic = pic
+	_open("water", done, true)
+	h.main.sfx.play("bubble", 0.7)
+
 func bell() -> void:
 	beats = []
 	_pic = Tile.picture("items/bell")
@@ -72,10 +96,20 @@ func tick(dt: float) -> void:
 	if kind == "bell":
 		if not _hold and _rung < 0: pulled = maxf(0, pulled - dt * 3)
 		if _rung >= 0 and t > _rung + 1.6: _close()
+	elif kind == "bellows":
+		heat = clampf(heat + (0.62 if _hold else -0.42) * dt, 0, 1)
+		if absf(heat - right()) < BAND and t > 0.8: _even += dt
+		if _hold and _sparks.size() < 40: _sparks.append([centre() + Vector2(randf_range(-60, 60), 90), Vector2(randf_range(-40, 40), -randf_range(120, 300)), 0.0])
+		if t > FIRE: _close()
+	elif kind == "water":
+		if t > COOL: _close()
 	elif t > beats[-1] + 0.45: _close()
 	if pad: pad.queue_redraw()
 
-func score() -> float: return hits.reduce(func(a: float, x: float) -> float: return a + maxf(0, x), 0.0) / maxf(1, hits.size())
+func score() -> float:
+	if kind == "bellows": return clampf(_even / (FIRE - 1.6), 0, 1)
+	if kind == "water": return clampf(t / COOL, 0, 1)
+	return hits.reduce(func(a: float, x: float) -> float: return a + maxf(0, x), 0.0) / maxf(1, hits.size())
 
 func _close() -> void:
 	var s := score()
@@ -89,6 +123,9 @@ func _input(e: InputEvent) -> void:
 		if kind == "bell":
 			if e.pressed: _hold = _rung < 0
 			else: _swing()
+		elif kind == "bellows": _hold = e.pressed
+		elif kind == "water":
+			if e.pressed and t > 0.35: _close()
 		elif e.pressed: tap()
 	elif e is InputEventMouseMotion and kind == "bell" and _hold: pulled = clampf(pulled + e.relative.x / (pad.size.x * 0.34), 0, 1)
 
@@ -118,7 +155,7 @@ func _swing() -> void:
 
 func centre() -> Vector2:
 	if kind == "bolt": return _where.call()
-	return Vector2(pad.size.x / 2, pad.size.y * (0.46 if kind == "iron" else 0.4))
+	return Vector2(pad.size.x / 2, pad.size.y * (0.4 if kind == "bell" else 0.46))
 
 # --- the picture ---
 
@@ -137,6 +174,8 @@ func _draw() -> void:
 		"bolt": _bolt(c)
 		"iron": _iron(c)
 		"bell": _bell(c)
+		"bellows": _fire(c)
+		"water": _pool(c)
 	for x: Array in _sparks:
 		var p: Vector2 = x[0] + x[1] * x[2] + Vector2(0, 260) * x[2] * x[2]
 		pad.draw_line(p, p - x[1] * 0.04, Color(Color("ffd98a") if kind == "iron" else Color("cfe4ff"), 1.0 - x[2] / 0.6), 3, true)
@@ -176,6 +215,50 @@ func _iron(c: Vector2) -> void:
 		if hits[i] > 0: pad.draw_circle(at, 5 + 6 * hits[i], Look.GOLD, true, -1, true)
 		pad.draw_arc(at, 12, 0, TAU, 24, Look.GOLD if hits[i] < 0 else (Look.GOLD if hits[i] > 0 else Look.MUTED), 2, true)
 	_text(Vector2(pad.size.x / 2, c.y + 250), "Strike as the rings close", 20, Color("fff3da"))
+
+static func glow(v: float) -> Color:
+	return Color("3a2a30").lerp(Color("c8321e"), clampf(v * 2.2, 0, 1)).lerp(Color("ffb347"), clampf(v * 2.2 - 1.0, 0, 1)).lerp(Color("fff6dc"), clampf(v * 4.0 - 3.0, 0, 1))
+
+func _fire(c: Vector2) -> void:
+	# Tongues of flame: round below, thin above, each swaying in its own time.
+	for layer in 3:
+		for i in 9:
+			var x := (i - 4) * 27.0
+			var tall := (50 + 165 * heat) * (0.8 + 0.2 * sin(t * 8 + i * 2.1)) * (1.0 - absf(i - 4) * 0.13) * (1.0 - layer * 0.26)
+			for n in 9:
+				var up := n / 8.0
+				pad.draw_circle(c + Vector2(x + sin(t * 6 + i * 1.7 + up * 3.0) * 11 * up, 108 - tall * up), (21 - layer * 5) * (1.0 - up * 0.82), Color([Color("e0401c"), Color("ff8a2b"), Color("ffe08a")][layer], 0.2), true, -1, true)
+	pad.draw_rect(Rect2(c + Vector2(-140, 106), Vector2(280, 34)), Color("2c2228"))
+	for i in 12: pad.draw_circle(c + Vector2(-126 + i * 23, 112 + (i % 2) * 8), 12, glow(heat * (0.7 + 0.2 * sin(t * 5 + i))), true, -1, true)
+	if _pic: pad.draw_texture_rect(_pic, Rect2(c - Vector2(64, 70), Vector2(128, 128)), false, Color.WHITE.lerp(glow(heat), 0.65))
+	# How hot it is, and how hot it ought to be.
+	var bar := Rect2(c + Vector2(-150, 176), Vector2(300, 20))
+	pad.draw_rect(bar.grow(3), Look.INK)
+	for i in 30: pad.draw_rect(Rect2(bar.position + Vector2(i * 10, 0), Vector2(10, 20)), glow(i / 30.0))
+	var ok := absf(heat - right()) < BAND
+	pad.draw_rect(Rect2(bar.position + Vector2((right() - BAND) * 300, -7), Vector2(BAND * 600, 34)), Look.GOLD if ok else Color("fff3da"), false, 3)
+	pad.draw_colored_polygon(PackedVector2Array([bar.position + Vector2(heat * 300, 22), bar.position + Vector2(heat * 300 - 10, 40), bar.position + Vector2(heat * 300 + 10, 40)]), Color("fff3da"))
+	pad.draw_arc(c, 128, -PI / 2, -PI / 2 + TAU * clampf(t / FIRE, 0, 1), 48, Color(Look.GOLD, 0.6), 4, true)
+	_text(Vector2(pad.size.x / 2, c.y + 262), "Hold to blow, and stay inside the frame", 20, Color("fff3da"))
+
+func _pool(c: Vector2) -> void:
+	var left := 1.0 - clampf(t / COOL, 0, 1)
+	pad.draw_circle(c + Vector2(0, 20), 132, Color("20394a"), true, -1, true)
+	for i in 4: pad.draw_arc(c + Vector2(0, 20), 40 + fmod(t * 50 + i * 34, 132 - 40), 0, TAU, 48, Color(0.7, 0.86, 0.95, 0.28), 2, true)
+	if _pic: pad.draw_texture_rect(_pic, Rect2(c - Vector2(64, 50), Vector2(128, 128)), false, Color.WHITE.lerp(glow(left), 0.25 + 0.6 * left))
+	for i in 10:
+		var up := fmod(t * 0.7 + i * 0.13, 1.0)
+		pad.draw_circle(c + Vector2(sin(i * 4.1) * 80 + sin(t * 2 + i) * 8, -20 - up * 190), 14 + 26 * up, Color(0.9, 0.94, 1.0, 0.2 * (1 - up) * (0.35 + left)), true, -1, true)
+	# The three colours it goes through.
+	var from := 0.0
+	for i in Smithy.WATER.size():
+		var to: float = minf(1, Smithy.WATER[i][0])
+		pad.draw_arc(c + Vector2(0, 20), 150, -PI / 2 + TAU * from + 0.03, -PI / 2 + TAU * to - 0.03, 40, [Color("f4d27a"), Color("b58bd6"), Color("7fb2e6")][i], 12, true)
+		var mid := Vector2.from_angle(-PI / 2 + TAU * (from + to) / 2) * 184
+		_text(c + Vector2(0, 26) + mid, Smithy.WATER[i][2], 24, Color("fff3da"))
+		from = to
+	pad.draw_circle(c + Vector2(0, 20) + Vector2.from_angle(-PI / 2 + TAU * (1 - left)) * 150, 10, Color.WHITE, true, -1, true)
+	_text(Vector2(pad.size.x / 2, c.y + 262), "Touch to take it out of the water", 20, Color("fff3da"))
 
 func _bell(c: Vector2) -> void:
 	var swing := sin((t - _rung) * 7) * 0.09 * exp(-(t - _rung)) if _rung >= 0 else 0.0

@@ -620,7 +620,7 @@ static func _rare(g: Dictionary, d: Dictionary, great: float, air := INF) -> voi
 
 static func _finish_craft(g: Dictionary, d: Dictionary, t: Dictionary) -> void:
 	var it := Items.craft(g, d, t.slot)
-	if it.is_empty(): return
+	if it.is_empty() or it.loan: return
 	var m := Board.find(g, d.mission)
 	var by := Person.find(g, m.by) if m and m.kind == "craft" and m.what == t.slot else {}
 	if by: Items.receive(g, by, it)

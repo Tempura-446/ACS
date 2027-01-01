@@ -55,6 +55,7 @@ var board := BoardPage.new()
 var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var arms := ArmsPage.new()
+var anvil := AnvilPage.new()
 var lore := LorePage.new()
 var signs := SignsPage.new()
 var teams := TeamsPage.new()
@@ -273,7 +274,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1791,6 +1792,7 @@ func open_room(id: int) -> void:
 			var ring := btn(no if no else "Ring the bell and call everyone", main.hands.bell, true)
 			ring.disabled = no != ""
 			body.add_child(ring)
+		if r.done and r.type == "forge": body.add_child(btn("Forge with your own hands 亲手铸兵", func() -> void: anvil.show(), true))
 		if r.done and r.type == "ancestral": body.add_child(btn("See the tablets", func() -> void: soul.show(), true))
 		if r.done and r.type == "cell": body.add_child(btn("See the prisoners", func() -> void: cell.show(), true))
 		if r.done and r.type == "outer": body.add_child(btn("See the outer court", func() -> void: outer.show(), true))

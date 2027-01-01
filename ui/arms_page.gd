@@ -163,7 +163,35 @@ func hand(d: Dictionary) -> void:
 	h.body.add_child(h.lab("Born for the %s. They learn it twice as fast." % Data.GEAR.weapon[born].name, 16, Look.GOLD))
 	if w and Arms.MANNER.has(w.kind):
 		var t := Arms.hand_text(d, w.kind)
+		pact(d, w)
 		h.body.add_child(h.row([h.lab(t[1], 16, Look.TEXT, true), h.bar(func() -> float: return Arms.skill(d, w.kind) / 100.0, Look.GOLD, 8), h.lab("Hits %d%% harder" % roundi(Arms.skill(d, w.kind) * 0.12), 16, Look.MUTED, false, false)]))
+
+## The bond between the two of them: nine steps, and a move at every third.
+func pact(d: Dictionary, w: Dictionary) -> void:
+	if Pact.of(d).is_empty():
+		if w.has("grief"): h.body.add_child(h.lab("It mourns %s." % w.grief.name, 17, Look.tone("bad")))
+		if not Arms.plain(w): return
+		var no := Pact.problem(g, d)
+		var b := h.btn("Bind the two to each other 结契", func() -> void:
+			if Pact.bind(g, d):
+				h.main.sfx.play("gong", 1.2)
+				h.main.save(), true)
+		b.disabled = no != ""
+		h.body.add_child(b)
+		if no: h.body.add_child(h.lab(no + ".", 16, Look.MUTED))
+		return
+	var steps := h.row([], 4)
+	for i in range(1, Pact.TOP + 1):
+		var big: bool = i in Pact.LEARNS
+		var dot := Panel.new()
+		dot.custom_minimum_size = Vector2.ONE * (20 if big else 12)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		dot.add_theme_stylebox_override("panel", Look.box(Look.GOLD if i <= w.bound.lv else Color(Look.INK, 0.6), 10, 0, Look.GOLD, 1))
+		steps.add_child(dot)
+	h.body.add_child(h._card(h.row([ItemArt.of(g, w, 64), h.col([h.lab("Bound to each other 结契", 18, Look.GOLD, true), steps] + ([h.bar(func() -> float: return w.bound.xp / Pact.need(w.bound.lv), Look.GOLD, 6)] if w.bound.lv < Pact.TOP else []), 6)], 12), func() -> void: pass))
+	for k: String in w.bound.moves:
+		var m: Array = Pact.MOVES[k]
+		h.body.add_child(h.row([h.lab(m[0] if Zh.on else "%s %s" % [m[0], m[1]], 17, Look.GOLD, true), h.lab(Arms.line_of(w, m[3]), 15, Look.MUTED)], 10))
 
 func sets(d: Dictionary) -> void:
 	var n := Arms.worn_sets(d)
