@@ -19376,3 +19376,146 @@ func test_scene_and_story_side_by_side() -> void:
 	g.scenes.clear()
 	Scenes.stage(g, g.event)
 	eq(g.scenes.size(), 0, "a revelation has a page of its own")
+
+# --- 4.1, the long road ---
+
+func test_goals_open_side_by_side() -> void:
+	var g := game(5)
+	g.goal = 3
+	eq(Goals.all_open(g), [3], "at first there is one thing at a time")
+	g.goal = Goals.FREE
+	Goals.fit(g)
+	ok(Goals.all_open(g).size() >= 4, "then several are open")
+	g.stock.spirit = 0
+	g.tasks_done = 3
+	ok(Goals.met(g, 12), "the missions are done")
+	Goals.step(g)
+	ok(Goals.reached(g, 12) and not Goals.reached(g, 8) and g.goal == 9, "and count before the library")
+	eq(Goals.lead(g), 9 if Goals.is_open(g, 9) else 8, "something else is spoken of")
+	Goals.point(g, 18)
+	eq(Goals.now(g)[0], "A voice among the sects", "the master points at another")
+	eq(Goals.gift(g, 18).spirit, 12, "the plain gift")
+	g.time += Data.DAY
+	eq(Goals.gift(g, 18).spirit, 24, "what the heart is set on is worth more")
+	g.sects.reed.ally = true
+	Goals.step(g)
+	ok(Goals.reached(g, 18) and g.paths.eye == -1, "reached, and the finger comes down")
+	Goals.point(g, 22)
+	eq(g.paths.eye, -1, "nobody points at what is not open yet")
+	# Two at once: one in an hour.
+	g.crafted = 1
+	put(g, "library")
+	var n: int = g.goal
+	Goals.step(g)
+	eq(g.goal, n + 1, "each has its own hour")
+	Goals.step(g)
+	eq(g.goal, n + 2, "and the next in the next")
+	# However one gets there, something is always open until all is done.
+	for s in 12:
+		var x := game(s)
+		x.goal = Goals.FREE
+		Goals.fit(x)
+		while x.goal < Goals.LIST.size():
+			var open := Goals.all_open(x)
+			if open.is_empty():
+				ok(false, "a dead end at %d" % x.goal)
+				break
+			Goals._reach(x, Rng.pick(x, open))
+		ok(x.goal == Goals.LIST.size() and Goals.lead(x) == -1, "every order leads to the end")
+	# A sect from before this.
+	var old := game(9)
+	old.goal = 14
+	old.erase("paths")
+	Sim.upgrade(old)
+	ok(Goals.reached(old, 13) and not Goals.reached(old, 14) and Goals.lead(old) == 14, "an old sect goes on where it was")
+
+func test_burden() -> void:
+	var g := staffed(41, 12)
+	g.goal = 12
+	g.burden.next = 0
+	eq(Burden.form(g), 2, "twelve people have small troubles")
+	Burden.begin(g, "road")
+	g.stock.rice = 100
+	Burden._toll(g, 1.0)
+	eq(int(g.stock.rice), 92, "rice goes out of the gate")
+	eq(Burden.have(g, 1), 0, "none yet")
+	g.region.done += 1
+	eq(Burden.have(g, 1), 1, "one journey of two")
+	Burden.hourly(g)
+	ok(Burden.on(g), "not yet")
+	g.region.done += 1
+	var fame: float = g.fame
+	Burden.hourly(g)
+	ok(not Burden.on(g) and g.fame > fame, "two are enough")
+	ok(g.burden.next > g.time + 3 * Data.DAY, "and there is a breather")
+	# Paid.
+	Burden.begin(g, "watched")
+	g.stock.spirit = 0
+	ok(not Burden.pay(g), "nobody takes promises")
+	g.stock.spirit = 100
+	var p := Burden.price(g)
+	ok(Burden.pay(g) and not Burden.on(g), "paid")
+	eq(int(g.stock.spirit), 100 - p[1], "what was asked")
+	# Left alone.
+	Burden.begin(g, "watched")
+	g.stock.wood = 100
+	g.time += 7 * Data.DAY
+	Burden.hourly(g)
+	ok(g.burden.now.worse, "halfway it gets worse")
+	g.time += 6 * Data.DAY
+	Burden.hourly(g)
+	ok(not Burden.on(g) and g.stock.wood < 100, "and in the end it takes its toll")
+	# Every one of them can come, cost and be ended each way.
+	for k: String in Burden.LIST:
+		for i in 2:
+			Burden.begin(g, k)
+			Burden._toll(g, 1.0)
+			g.burden.now.base[Burden.LIST[k].ways[i][0]] = -99
+			ok(Burden.way(g, i) != "" and not "%" in Burden.way(g, i), Burden.way(g, i))
+			Burden.hourly(g)
+			ok(not Burden.on(g), "%s ends by way %d" % [k, i])
+	# It comes by itself, by day, when it is quiet, and a larger sect has larger troubles.
+	var big := staffed(42, 26)
+	big.goal = 12
+	big.burden.next = 0
+	big.time = 10 * Data.HOUR
+	Burden.hourly(big)
+	ok(Burden.on(big) and Burden.what(big).form == 3, "twenty-six people have the troubles of a sect of courts")
+	var keep: int = big.rng
+	Burden._press(big)
+	eq(big.rng, keep, "its dice are its own")
+	var old := game(3)
+	old.erase("burden")
+	Sim.upgrade(old)
+	ok(not Burden.on(old) and old.burden.next > old.time, "an old sect gets a few days")
+
+func test_long_road_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["The long road 长路", "%d goals reached" % 12, "Set our hearts on it", "It will weigh on us for %d more days." % 5]
+	for k: String in Burden.LIST:
+		var x: Dictionary = Burden.LIST[k]
+		said += [x.name, x.omen, x.cost, x.fail, x.pay[2], "%s: it is getting worse. Nobody has done anything about it yet." % x.name] + x.ends
+		for w: Array in x.ways: said.append(w[2] % w[1] if "%d" in w[2] else w[2])
+	for s: String in said:
+		var t := Zh.of(s)
+		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(40), t])
+	Zh.turn(false)
+
+func test_no_army_against_a_handful() -> void:
+	for n: int in [20, 55]:
+		var came := 0
+		for s in 6:
+			var g := staffed(50 + s, n)
+			g.goal = 18
+			g.time = 50 * Data.DAY
+			g.host.next = 0
+			g.hard = 2
+			g.sects.iron.rel = -90.0
+			g.sects.iron.power = 9999.0
+			for i in 60:
+				g.raid_warned = false
+				Campaign.daily(g)
+				if Campaign.now(g): break
+			if Campaign.now(g): came += 1
+		ok(came == 0 if n < 50 else came > 0, "%d people: an army came %d times of 6" % [n, came])

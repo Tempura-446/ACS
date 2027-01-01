@@ -103,7 +103,7 @@ static func problem(g: Dictionary, r: Dictionary) -> String:
 	if not r.done: return "Finish it first"
 	if r.has("up") or r.has("remake"): return "The work is under way"
 	var n := grade(r) + 1
-	if g.goal < GOAL[n]: return "Not before this: %s" % Goals.LIST[GOAL[n] - 1][0]
+	if g.goal < GOAL[n]: return "Not before this: %s" % Goals.after(GOAL[n])
 	if r.type != "great" and best(g.rooms, "great") < n: return "The great hall must reach %s first" % NAMES[n] if best(g.rooms, "great") else "Build the great hall first"
 	return short(g, cost(r, n))
 

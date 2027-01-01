@@ -34,7 +34,7 @@ func _body() -> void:
 	h.hint("stars", "Signs come over us one after another, good ones and bad ones. Whoever keeps the terrace makes them out by night, and each can be wrestled with once.")
 	h.body.add_child(h.flow(tabs().map(func(t: String) -> Button: return h.chip(t, tab == t, func() -> void: show(t)))))
 	if not Stars.grade(g) and tab in ["Sky", "Gate"]:
-		_say("Build a star terrace, and somebody can keep watch there." if Goals.unlocked(g, "stars") else "A star terrace can be built after this: %s." % Goals.LIST[Data.ROOMS.stars.unlock - 1][0], "", 17)
+		_say("Build a star terrace, and somebody can keep watch there." if Goals.unlocked(g, "stars") else "A star terrace can be built after this: %s." % Goals.after(Data.ROOMS.stars.unlock), "", 17)
 		return
 	match tab:
 		"Sky": _sky()

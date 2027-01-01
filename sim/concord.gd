@@ -168,7 +168,7 @@ static func helps(g: Dictionary, id: String) -> bool:
 	return id == (l.head if l.head != "us" else l.of.filter(func(x: String) -> bool: return x != "us")[0])
 
 static func join_problem(g: Dictionary, l: Dictionary) -> String:
-	if g.goal < MEET_GOAL: return "Not before this: %s" % Goals.LIST[MEET_GOAL - 1][0]
+	if g.goal < MEET_GOAL: return "Not before this: %s" % Goals.after(MEET_GOAL)
 	if league_of(g, "us"): return "We sit in a league already"
 	if l.of.any(func(x: String) -> bool: return War.foe(g) == x): return "We are at war with one of them"
 	if g.sects[l.head].rel < 20: return "Needs relations of 20 with the %s" % Sects.ALL[l.head].name
@@ -185,7 +185,7 @@ static func found_with(g: Dictionary) -> Array:
 	return g.sects.keys().filter(func(x: String) -> bool: return g.sects[x].rel >= 40 and league_of(g, x).is_empty() and War.foe(g) != x)
 
 static func found_problem(g: Dictionary) -> String:
-	if g.goal < MEET_GOAL: return "Not before this: %s" % Goals.LIST[MEET_GOAL - 1][0]
+	if g.goal < MEET_GOAL: return "Not before this: %s" % Goals.after(MEET_GOAL)
 	if league_of(g, "us"): return "We sit in a league already"
 	if g.fame < 25: return "Needs 25 fame"
 	if found_with(g).size() < 2: return "Needs two sects without a league, with relations of 40"

@@ -303,7 +303,7 @@ static func swear_problem(g: Dictionary, k: String) -> String:
 	if has(g, k): return "We have sworn that already"
 	if not room(g):
 		var n := slots(g)
-		return "Not before this: %s" % Goals.LIST[SLOTS[n] - 1][0] if n < SLOTS.size() else "Three are enough for any sect"
+		return "Not before this: %s" % Goals.after(SLOTS[n]) if n < SLOTS.size() else "Three are enough for any sect"
 	if g.time < g.oath.rest: return "The last oath is still in the air. Wait %d days" % ceili((g.oath.rest - g.time) / float(Data.DAY))
 	if clash(g, k): return "It cannot stand beside this: %s" % LIST[clash(g, k)].name
 	if not g.oath.offer.any(func(o: Array) -> bool: return o[0] == k): return "Nobody has thought of it"

@@ -29,7 +29,7 @@ const GROUPS := {
 const STRIP := {
 	"bar": {"build": "Build", "people": "Disciples", "board": "Missions", "world": "World", "stores": "Stores"},
 	"plan": {"plan": "Plan", "draft": "Drawing", "courts": "Courts", "roads": "Paths", "qi": "Feng shui", "land": "Map"},
-	"scene": {"commons": "Daily life", "stature": "Outlook", "relay": "Relays", "peak": "Second peak"},
+	"scene": {"commons": "Daily life", "stature": "Outlook", "goals": "Long road", "relay": "Relays", "peak": "Second peak"},
 	"folk": {"life": "Cliques", "clans": "Families", "lines": "Teachers", "cast": "Known faces", "outer": "Outer court", "me": "Yourself"},
 	"way": {"lore": "Library", "teach": "Lectures", "core": "Golden core", "mights": "Great powers", "stars": "Stars"},
 	"craft": {"wares": "Crafts", "furnace": "Pill furnace", "talisman": "Talismans", "arms": "Arms", "refine": "Treasure spirits", "anchors": "Rooms"},
@@ -53,6 +53,7 @@ const LIST := {
 	"board": ["Missions", "bar", "Tasks, posts and paid work"],
 	"world": ["World", "bar", "The map beyond the pass, and everybody on it"],
 	"stature": ["Forms of the sect 宗门五境", "scene", "What we look like from the foot of the mountain"],
+	"goals": ["The long road 长路", "scene", "What is open to us, and what we have behind us"],
 	"roads": ["Gate and roads 山门与道路", "plan", "The mountain gate, the main way, a path to every door"],
 	"battle": ["Battle plan", "guard", "Who stands where when somebody comes"],
 	"courts": ["Courts 院落", "plan", "A piece of ground with a purpose and a wall round it"],
@@ -127,6 +128,7 @@ static func ready(g: Dictionary, k: String) -> bool:
 		"board": return Halls.open(g) or not g.board.is_empty()
 		"world": return Region.open(g)
 		"stature": return g.goal > 0
+		"goals": return g.goal >= Goals.FREE
 		"roads", "battle": return g.goal >= (1 if k == "roads" else 6) or k == "battle" and g.raid_warned
 		"courts", "plan", "qi": return g.goal >= 3
 		"draft": return g.goal >= 4

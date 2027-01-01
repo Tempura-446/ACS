@@ -41,7 +41,7 @@ func _seller() -> void:
 func _plans() -> void:
 	h.body.add_child(h.section("What can be built"))
 	if not Refit.open(g):
-		h.body.add_child(h.lab("Not before this: %s." % Goals.LIST[Refit.OPEN - 1][0], 16, Look.MUTED))
+		h.body.add_child(h.lab("Not before this: %s." % Goals.after(Refit.OPEN), 16, Look.MUTED))
 		return
 	var types := []
 	for k: String in Refit.LIST: if Goals.unlocked(g, Refit.LIST[k].type) and Refit.LIST[k].type not in types: types.append(Refit.LIST[k].type)

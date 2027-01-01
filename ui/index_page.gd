@@ -20,6 +20,7 @@ func open(k: String) -> void:
 		"board": h.board.show("Missions")
 		"world": h.show_world()
 		"stature": h.stature.show()
+		"goals": h.long_road.show()
 		"roads": h.roads.show()
 		"battle": h.battle.show()
 		"courts": h.precinct.show()

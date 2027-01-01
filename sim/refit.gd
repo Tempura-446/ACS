@@ -113,7 +113,7 @@ static func fee(key: String, tier: int) -> int: return ceili(Data.ROOMS[LIST[key
 
 static func problem(g: Dictionary, r: Dictionary, key: String, tier: int) -> String:
 	if War.on(g) or Roam.here(g): return "Not out here"
-	if not open(g): return "Not before this: %s" % Goals.LIST[OPEN - 1][0]
+	if not open(g): return "Not before this: %s" % Goals.after(OPEN)
 	if not r.done: return "Finish it first"
 	if r.has("up") or r.has("remake"): return "The work is under way"
 	if r.has("spec") and r.spec.key == key and r.spec.tier >= tier: return "It is that already"

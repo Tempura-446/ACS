@@ -765,7 +765,8 @@ static func daily(g: Dictionary) -> void:
 	for id: String in g.sects: if g.sects[id].has("branch") and not War.bowed(g, id):
 		loosen(g.sects[id])
 		Sim.say(g, "The %s has taken our board down. It is no branch of ours any more." % name_of(id), "bad")
-	if now(g) or g.hard == 0 or g.goal < 10 or g.time < g.host.next or g.time < 45 * Data.DAY or g.disciples.size() < NEED + 2 or _busy(g) or g.raid_warned or War.marching(g): return
+	# Nobody raises a whole army against a handful. It was the tenth goal once, but goals say nothing about our size any more.
+	if now(g) or g.hard == 0 or g.goal < 10 or Burden.form(g) < 4 or g.time < g.host.next or g.time < 45 * Data.DAY or g.disciples.size() < NEED + 2 or _busy(g) or g.raid_warned or War.marching(g): return
 	_ours(g, func() -> void:
 		var id := War.foe(g)
 		if id == "":

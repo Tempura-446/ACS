@@ -10,7 +10,8 @@ const SIDE := 22.0
 const SIGNS := [["spirit stone", "icons/spirit"], ["rice", "icons/rice"], ["timber", "icons/wood"], ["ore", "icons/ore"], ["stone", "icons/stone"], ["herb", "icons/herbs"], ["hide", "icons/hide"], ["meal", "icons/meals"],
 	["disciple", "tenets/kin"], ["joins", "tenets/kin"], ["bond", "things/bowl"], ["relations", "tenets/letters"], ["qi", "things/censer"], ["insight", "items/page"], ["learn", "items/page"], ["health", "things/needles"], ["hurt", "things/needles"],
 	["attack", "tenets/sword"], ["raid", "tenets/sword"], ["ripen", "things/hoe"], ["rested", "things/pillow"], ["loyal", "tenets/hearth"], ["mood", "tenets/hearth"], ["nothing", "tenets/road"]]
-const RIM := {"pair": "ff9a5c", "gate": "9ad9b8", "thing": "8fc8ff", "one": "f5cc66"}
+const BURDEN := -7  ## stands for the burden among the seals
+const RIM := {"burden": "e0523c", "pair": "ff9a5c", "gate": "9ad9b8", "thing": "8fc8ff", "one": "f5cc66"}
 
 var main: Node
 var front := Node2D.new()
@@ -83,9 +84,10 @@ func _draw() -> void:
 	var z: float = main.cam.zoom.x
 	var by: Transform2D = main.get_viewport().get_canvas_transform()
 	var view: Rect2 = _room()
-	for s: Dictionary in g.scenes:
+	for s: Dictionary in g.scenes + _burden():
 		var foot := _over(s)
-		if s.thing: _thing(s, foot)
+		if s.sid == BURDEN: _weight(foot)
+		elif s.thing: _thing(s, foot)
 		if s.kind == "pair" and Scenes.there(g, s): _anger(foot)
 		if held and held.s.sid == s.sid or main.palm.busy() or main.hud.modal or main.valley.ghost: continue
 		var c := by * (foot - Vector2(0, HIGH if s.kind != "thing" else 46.0))
@@ -116,7 +118,8 @@ func _seal(s: Dictionary, way: float) -> void:
 	front.draw_colored_polygon(PackedVector2Array([c + t * (SIDE + 11), c + t.rotated(0.5) * (SIDE + 1), c + t.rotated(-0.5) * (SIDE + 1)]), tint)
 	front.draw_circle(c, SIDE + 3.5, Color(Look.INK, 0.9), true, -1, true)
 	front.draw_circle(c, SIDE, Look.LACQUER.darkened(0.3), true, -1, true)
-	if s.thing: _picture(c, {"flowers": "simples/orchid", "book": "items/page", "rain": "items/talisman-rain"}[s.thing])
+	if s.sid == BURDEN: _picture(c, Burden.what(main.g).pic)
+	elif s.thing: _picture(c, {"flowers": "simples/orchid", "book": "items/page", "rain": "items/talisman-rain"}[s.thing])
 	else:
 		var d: Dictionary = s.guests[0].person if s.guests else Person.any(main.g, s.who[0])
 		var other := Person.any(main.g, s.who[1]) if s.kind == "pair" else {}
@@ -125,7 +128,23 @@ func _seal(s: Dictionary, way: float) -> void:
 			_face(c, other, 1)
 			front.draw_line(c + Vector2(4, -SIDE + 1), c + Vector2(-4, SIDE - 1), tint, 2.5, true)
 	front.draw_arc(c, SIDE + 1.5, -PI / 2, -PI / 2 + TAU, 40, Color(tint, 0.3), 3.0, true)
-	front.draw_arc(c, SIDE + 1.5, -PI / 2, -PI / 2 + TAU * Scenes.left(main.g, s), 40, tint, 3.0, true)
+	front.draw_arc(c, SIDE + 1.5, -PI / 2, -PI / 2 + TAU * (Burden.left(main.g) if s.sid == BURDEN else Scenes.left(main.g, s)), 40, tint, 3.0, true)
+
+## The burden in the shape of a scene, so that its seal is drawn and touched like the others.
+func _burden() -> Array:
+	if not Burden.on(main.g): return []
+	return [{"sid": BURDEN, "kind": "burden", "thing": "burden", "at": main.g.burden.now.at, "who": [], "guests": [], "id": ""}]
+
+## A dark breath over the ground where it weighs.
+func _weight(foot: Vector2) -> void:
+	for i in 4:
+		var k := fmod(_age * 0.22 + i / 4.0, 1.0)
+		var pts := PackedVector2Array()
+		for j in 24: pts.append(foot + Vector2.from_angle(j * TAU / 24) * Vector2(1, 0.5) * (14.0 + 46.0 * k))
+		front.draw_colored_polygon(pts, Color(0.32, 0.05, 0.06, 0.2 * (1.0 - k)))
+
+func go_burden(high := false) -> void:
+	for s: Dictionary in _burden(): go(s, high)
 
 func _picture(c: Vector2, what: String) -> void:
 	var tex: Texture2D = main.palm._image(what)
@@ -186,7 +205,7 @@ func tap(screen: Vector2, c: Vector2) -> bool:
 	if not on() or not main.g.event.is_empty(): return false
 	for x: Array in _seals:
 		if x[1].distance_to(screen) > SIDE + 10: continue
-		var s := Scenes.find(main.g, x[0])
+		var s: Dictionary = Scenes.find(main.g, x[0]) if x[0] != BURDEN else (_burden() + [{}])[0]
 		if not s: continue
 		# Out of sight, the seal leads there first.
 		if not main.get_viewport().get_visible_rect().grow_individual(0, -90, 0, -90).has_point(main.get_viewport().get_canvas_transform() * _over(s)):
@@ -210,6 +229,11 @@ func go(s: Dictionary, high := false) -> void:
 
 func open(s: Dictionary) -> void:
 	var g: Dictionary = main.g
+	if s.sid == BURDEN:
+		main.hud.close_sheet()
+		go(s, true)
+		main.hud.long_road.burden()
+		return
 	var x := Scenes.letter(g, s.sid)
 	if not x: return
 	main.hud.close_sheet()
