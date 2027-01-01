@@ -19797,7 +19797,7 @@ func test_forged_by_hand() -> void:
 func test_weapons_in_chinese() -> void:
 	Zh.turn(true)
 	var latin := RegEx.create_from_string("[A-Za-z]")
-	var said := ["Bind the two to each other 结契", "At the anvil", "Arm everybody with simple weapons", "It mourns 云.", "Your arms are tired. Tomorrow", "Yesterday on the mountain: 3 armed by our forge."]
+	var said := ["Unarmed", "Peerless grade dharma treasure", "Bind the two to each other 结契", "At the anvil", "Arm everybody with simple weapons", "It mourns 云.", "Your arms are tired. Tomorrow", "Yesterday on the mountain: 3 armed by our forge."]
 	for k: String in Pact.MOVES: said += [Pact.MOVES[k][0], Pact.MOVES[k][2] + ".", "云 and 剑 have learned a move together: %s. %s." % [Pact.MOVES[k][0], Pact.MOVES[k][2]]]
 	for w: Array in Smithy.WATER: said += ["%s. %s." % [w[1], w[3]], "%s: %s" % [w[1], Arms.line_of({"tier": 2}, w[4])]]
 	for s: String in said:

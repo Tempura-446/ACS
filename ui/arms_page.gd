@@ -188,7 +188,7 @@ func pact(d: Dictionary, w: Dictionary) -> void:
 		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		dot.add_theme_stylebox_override("panel", Look.box(Look.GOLD if i <= w.bound.lv else Color(Look.INK, 0.6), 10, 0, Look.GOLD, 1))
 		steps.add_child(dot)
-	h.body.add_child(h._card(h.row([ItemArt.of(g, w, 64), h.col([h.lab("Bound to each other 结契", 18, Look.GOLD, true), steps] + ([h.bar(func() -> float: return w.bound.xp / Pact.need(w.bound.lv), Look.GOLD, 6)] if w.bound.lv < Pact.TOP else []), 6)], 12), func() -> void: pass))
+	h.body.add_child(h.row([ItemArt.of(g, w, 64), h.col([h.lab("Bound to each other 结契", 18, Look.GOLD, true), steps] + ([h.bar(func() -> float: return w.bound.xp / Pact.need(w.bound.lv), Look.GOLD, 6)] if w.bound.lv < Pact.TOP else []), 6)], 12))
 	for k: String in w.bound.moves:
 		var m: Array = Pact.MOVES[k]
 		h.body.add_child(h.row([h.lab(m[0] if Zh.on else "%s %s" % [m[0], m[1]], 17, Look.GOLD, true), h.lab(Arms.line_of(w, m[3]), 15, Look.MUTED)], 10))

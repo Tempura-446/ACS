@@ -53,7 +53,7 @@ func _body() -> void:
 
 func _person(d: Dictionary) -> Control:
 	var w: Dictionary = d.gear.get("weapon", {})
-	var under := h.lab("Empty hands" if w.is_empty() else ("Bound to theirs" if Pact.of(d) else ArmsPage.title(Data.GEAR.weapon[w.kind].name) if Data.GEAR.weapon.has(w.kind) else w.name), 14, Look.GOLD if w.is_empty() else Look.MUTED)
+	var under := h.lab("Unarmed" if w.is_empty() else ("Bound to theirs" if Pact.of(d) else ArmsPage.title(Data.GEAR.weapon[w.kind].name) if Data.GEAR.weapon.has(w.kind) else w.name), 14, Look.GOLD if w.is_empty() else Look.MUTED)
 	under.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return h.tile(Portrait.make(d, 56), Lives.short(d), func() -> void: _for(d.id), {"under": under, "call": p.who == d.id})
 
@@ -99,7 +99,7 @@ func shown(it: Dictionary, who: int, bolts: int) -> void:
 	Smithy.hand_over(g, it, who)
 	var d := Person.find(g, who)
 	h.main.sfx.play("gong" if it.tier >= 3 else "good")
-	var v := h._modal(it.name, Items.tier_text(it), true)
+	var v := h._modal(it.name, Items.cap(Items.tier_text(it)), true)
 	v.add_child(CastPage._middle(ItemArt.of(g, it, 150)))
 	var w: Array = Smithy.WATER[it.water]
 	v.add_child(h.lab("%s. %s." % [w[1], w[3]], 17, Look.GOLD))
