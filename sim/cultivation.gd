@@ -74,6 +74,7 @@ static func _there(g: Dictionary, d: Dictionary, room: Dictionary) -> Array:
 static func _own_last(g: Dictionary, d: Dictionary) -> Array:
 	var out := []
 	if Fate.sum(g, "qi"): out.append(["Our fate", int(Fate.sum(g, "qi"))])
+	if Bygone.qi(g, d): out.append([Bygone.LIVES.lone.name, Bygone.qi(g, d)])
 	if Heaven.qi(g): out.append(["The will of heaven", Heaven.qi(g)])
 	out.append_array(Reckon.qi(d))
 	if Story.sapped(g): out.append(["Pegs in the ley line", -15])

@@ -57,6 +57,7 @@ var arms := ArmsPage.new()
 var anvil := AnvilPage.new()
 var clash := ClashBar.new()
 var seek := SeekPage.new()
+var bygone := BygonePage.new()
 var lore := LorePage.new()
 var signs := SignsPage.new()
 var teams := TeamsPage.new()
@@ -275,7 +276,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, clash, seek, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, clash, seek, bygone, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2240,6 +2241,7 @@ func _site_panel() -> void:
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
 	if Hunt.here(g, s.id) or s.sect and Hunt.now(g).get("sect", "") == s.sect: seek.card(into)
+	bygone.place(into, s.id)
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
 	afoot.place(into, s)
 	_land(into, s)
@@ -2794,6 +2796,7 @@ func _show_event() -> void:
 		var art := RelicArt.make(g, g.event.t, 156)
 		_stand(art)
 	if g.event.id == "seek" and Hunt.now(g): _stand(SeekPage.pic(Hunt.now(g).k, 150))
+	if g.event.id == "bygone" and g.event.tale == "tomb": _stand(bygone.stand())
 	if g.event.id == "dawn":
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
@@ -2937,6 +2940,7 @@ func _show_won() -> void:
 		v.add_child(btn("Keep playing as before", close_modal))
 
 func _show_lost() -> void:
+	Cycle.keep(g)
 	var v := _modal("The mountain is sealed" if g.concord.sealed else "The mountain is quiet", ("%s stood for %d days. The seals of all sects hang on the gate, and nobody had to draw a sword." if g.concord.sealed else "%s stood for %d days. The mist has taken the steps back.") % [g.sect, int(g.time / Data.DAY) + 1] if g.time >= Data.DAY else "%s stood for a single day. The mist has taken the steps back." % g.sect)
 	if g.karma.falls >= Karma.STAND[g.hard]: v.add_child(lab("The gate fell once too often. What led to it stands in the chronicle.", 17, Look.MUTED))
 	for old: Dictionary in SaveGame.earlier().filter(func(x: Dictionary) -> bool: return not x.lost and x.sect == g.sect).slice(0, 2):
@@ -3027,14 +3031,15 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "kind": "plain", "place": -1, "heaven": HeavenPage.fresh()}
+var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "kind": "plain", "place": -1, "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
 
 ## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
 func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	if fresh and replaces and place < 0:
 		place = SaveGame.free_spot()
 		replaces = place < 0
-	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "kind": "plain", "heaven": HeavenPage.fresh()}
+	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "kind": "plain", "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
+	if fresh: Cycle.keep(g)
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
 		var e := LineEdit.new()
@@ -3047,6 +3052,7 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	v.add_child(row([col([Portrait.make({"look": _new.look, "law": "", "stage": 5, "mood": 60, "scars": [], "focus": "balanced"}, 92), btn("Another", func() -> void:
 		_new.look = Portraits.next_look(_new.look)
 		_new_sect(replaces, false))], 4), col([lab("The sect", 16, Look.MUTED), field.call("name", 20), lab("You, its master", 16, Look.MUTED), field.call("me", 18)], 4)], 12))
+	bygone.choose(v, _new.past, func() -> void: _new_sect(replaces, false))
 	var pick := func(key: String, names: Array) -> void:
 		var ways := row([], 6)
 		for i in names.size():
@@ -3088,7 +3094,8 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 		if _new.endless: Endless.begin(g)
 		Tenets.begin(g, _new.kind)
 		if _new.scroll: Story.begin(g, _new.start, Cycle.open(), Cycle.book().last)
-		Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
+		Bygone.begin(g, BygonePage.chosen(_new.past), _new.past.life)
+		Zh.leave([g.sect, g.me.name] + Bygone.names(g) + ([g.story.name] if g.story.on else []))
 		main.save(), true)]))
 
 # --- the contest ---

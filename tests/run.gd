@@ -19977,3 +19977,203 @@ func test_seals_in_chinese() -> void:
 	for s: String in ["Touch it again.", "Rest a finger on a seal, and it says what it does.", "A touch does it.", "On the shelf", "Raise the last formation.", "90 spirit stones now.", "Danger 30%.", "Their flags.", "Everyone who can walk goes home.", "What the whole line does.", "Every blow with such a weapon fills the ring.", "Light closes over the whole sect for 5 spirit stones.", "云 could not hold Gate of Hammers, and is limping home."]:
 		ok(latin.search(Zh.of(s)) == null, "%s: %s" % [s, Zh.of(s)])
 	Zh.turn(false)
+
+# --- another life ---
+
+## A sect worth remembering, and the world a hundred years after it.
+func _lived(seed_: int, fell := false) -> Dictionary:
+	var g := _armed(seed_)
+	g.sect = "Old Pine"
+	g.goal = 12
+	g.lost = fell
+	g.sects.reed.rel = 60.0
+	g.sects.iron.rel = -60.0
+	var d: Dictionary = Person.folk(g)[0]
+	d.stage = 5
+	Myself.of(g).bonds[d.id] = 90.0
+	g.vault.append(Arms.famous(g, "pearblossom", Items.make(g, "weapon", "spear", 4)))
+	return Bygone.will(g)
+
+func _again(seed_: int, w: Dictionary, life := "") -> Dictionary:
+	var g := game(seed_)
+	Bygone.begin(g, w, life)
+	return g
+
+func test_what_a_sect_leaves_behind() -> void:
+	var w := _lived(301)
+	eq(w.sect, "Old Pine", "its name")
+	ok(w.stood and not _lived(301, true).stood, "whether it stands")
+	eq(w.friend[0], "reed", "its friend")
+	eq(w.foe[0], "iron", "its enemy")
+	eq(w.blade.get("famed", ""), "pearblossom", "its best weapon")
+	ok(w.souls.size() > 0 and w.souls[0].stage == 5, "whoever was closest comes first")
+	ok(var_to_bytes(w).size() < 60000, "it is small: %d" % var_to_bytes(w).size())
+	var young := game(302)
+	ok(not Bygone.ready(young), "a sect of one day leaves nothing")
+	var was := Cycle.path
+	Cycle.path = "user://wills_test.save"
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.keep(young)
+	eq(Cycle.wills().size(), 0, "and nothing is written")
+	for i in 8:
+		var g := staffed(310 + i, 3)
+		g.goal = 9
+		Cycle.keep(g)
+		Cycle.keep(g)
+	eq(Cycle.wills().size(), Bygone.KEEP, "the last few are kept, each once")
+	Cycle._read = ""
+	eq(Cycle.wills().size(), Bygone.KEEP, "and read again")
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.path = was
+	Cycle._read = ""
+
+func test_the_old_sect_is_still_there() -> void:
+	var g := _again(303, _lived(301))
+	var b: Dictionary = g.bygone
+	eq(Sects.ALL[b.sect].name, "Old Pine", "one of the great sects carries our old name")
+	ok(b.sect not in ["reed", "iron"], "friend and enemy are still themselves")
+	ok(g.region.sites.any(func(s: Dictionary) -> bool: return s.sect == b.sect and s.name == "Old Pine"), "on the map as well")
+	ok(g.sects.reed.rel > 30 and g.sects.iron.rel < -30, "old friends and old enemies remember")
+	var back: Dictionary = bytes_to_var(var_to_bytes(g))
+	Sects.wake(back)
+	eq(Sects.ALL[b.sect].name, "Old Pine", "also after saving")
+	var fell := _again(304, _lived(301, true))
+	eq(fell.bygone.sect, "", "a fallen one is gone")
+	eq(Region.site(fell, fell.bygone.site).name, "Ruins of Old Pine", "but for its ruins")
+	fell.goal = 3
+	for i in 6 * 480:
+		if fell.event: Events.choose(fell, 0)
+		Sim.step(fell)
+	ok(Region.site(fell, fell.bygone.site).known, "a dream shows the way")
+	ok(not game(305).has("bygone"), "a new world has no past")
+
+func test_the_tomb_gives_one_thing_at_a_time() -> void:
+	var g := _again(306, _lived(301))
+	var b: Dictionary = g.bygone
+	var s := Region.site(g, b.site)
+	s.known = true
+	var d: Dictionary = Person.folk(g)[0]
+	var t := {"id": 9001, "party": [d], "own": false, "finds": [], "site": s.id, "stage": "out", "aim": "journey"}
+	g.region.trips.append(t)
+	eq(Bygone.risk(g), 0, "the first visit is safe")
+	ok(Bygone.arrive(g, t, s), "they stand before the door")
+	eq(Events.view(g).options.size(), 4, "three things, or none")
+	Events.choose(g, 0)
+	ok(t.finds.size() == 1 and t.finds[0][1].name == Arms.FAMED.pearblossom[0], "the old blade is on its way home")
+	ok("blade" in b.signs and Myself.of(g).past.step >= 1, "a sign, and a memory")
+	ok("pearblossom" in g.arms.famed, "there is only one of it")
+	eq(Bygone.risk(g), 30, "the next visit is not")
+	b.key = true
+	eq(Bygone.risk(g), 10, "unless you know the way")
+	g.event = {}
+	ok(Bygone.arrive(g, t, s) and Events.view(g).options.size() == 3, "two are left")
+	Events.choose(g, 2)
+	eq(b.visits, 1, "a closed door costs nothing")
+	# The roof comes down sooner or later, and then what was reached for is gone.
+	var falls := 0
+	var n := _again(400, _lived(301))
+	for i in 40:
+		n.bygone.merge({"visits": 2, "dug": [], "signs": []}, true)
+		var p: Dictionary = Person.folk(n)[0]
+		p.hp = 50.0
+		Bygone._take(n, {"id": 1, "party": [p], "finds": []}, "seal")
+		if "seal" not in n.bygone.signs:
+			falls += 1
+			ok(p.hp >= 4 and "seal" in n.bygone.dug, "they live, it does not")
+	ok(falls > 10 and falls < 32, "about half the time: %d of 40" % falls)
+
+func test_old_faces_come_back() -> void:
+	var g := _again(307, _lived(301), "debt")
+	var b: Dictionary = g.bygone
+	ok(b.souls.size() > 0 and b.wait.size() == b.souls.size(), "they wait to be born")
+	ok(b.wait.all(func(x: Dictionary) -> bool: return x.t.person.id == x.t.id), "each under a number of this world")
+	g.event = {"id": "bygone", "tale": "dream"}
+	Events.choose(g, 1)
+	eq(Souls.sought(g).size(), 1, "we know where to look for the first")
+	var t: Dictionary = Souls.sought(g)[0]
+	Souls.fetch(g, t)
+	var d := Person.any(g, t.life.who)
+	if d.is_empty(): for c: Dictionary in g.children: if c.id == t.life.who: d = c
+	ok(d.past.id == t.id, "they come home")
+	if not g.disciples.has(d):
+		g.children.erase(d)
+		g.disciples.append(d)
+	Souls.stir(g, d, 100)
+	ok(d.bonds.get(Myself.of(g).id, 0.0) > 30, "and know their master: %s" % d.bonds.get(Myself.of(g).id, 0.0))
+	g.event = {}
+	b.dreamt = true
+	Bygone.daily(g)
+	ok("face" in b.signs, "which is a sign")
+	ok(b.souls.size() >= mini(Bygone.SOULS * 2, b.will.souls.size()), "unfinished business brings twice as many")
+
+func test_the_old_house_is_decided() -> void:
+	for fell: bool in [false, true]:
+		for i in 3:
+			var g := _again(320 + i, _lived(301, fell))
+			var b: Dictionary = g.bygone
+			b.dreamt = true
+			for k: String in ["blade", "seal"]: Bygone.sign_(g, k)
+			Bygone.daily(g)
+			ok(g.event.is_empty(), "two signs are not enough")
+			Bygone.sign_(g, "book")
+			Bygone.daily(g)
+			eq(g.event.get("tale", ""), "house", "three are")
+			eq(Events.view(g).options.size(), 3, "three ways")
+			var stone: int = g.stock.stone
+			Events.choose(g, i)
+			ok(b.done != "" and g.event.is_empty(), "it is settled: %s" % b.done)
+			match b.done:
+				"seat": ok(g.sects[b.sect].ally and g.sects[b.sect].rel > 60, "they are ours")
+				"foe": ok(g.sects[b.sect].rel < -40, "they are not")
+				"banner": eq(Region.site(g, b.site).owner, "us", "the banner flies")
+				"stones": ok(g.stock.stone >= stone + 180, "good stones")
+			Bygone.daily(g)
+			ok(g.event.is_empty(), "once")
+			ok(not Bygone.here(g, b.site), "and the tomb is closed")
+
+func test_fates_change_how_a_life_is_played() -> void:
+	var w := _lived(301)
+	var plain := _again(330, w)
+	for k: String in Bygone.LIVES:
+		var g := _again(330, w, k)
+		for x: String in Bygone.LIVES[k].do: eq(Fate.sum(g, x) - Fate.sum(plain, x), float(Bygone.LIVES[k].do[x]), "%s: %s" % [k, x])
+	eq(Person.everyone(_again(330, w, "many")).size(), Person.everyone(plain).size() + 3, "three more")
+	var few := staffed(331, 20)
+	var beds := Events.beds(few)
+	Bygone.begin(few, w, "few")
+	ok(Events.beds(few) == mini(beds, 12), "never more than twelve")
+	few.gate = {"people": [Admission.applicant(few)], "trials": 1, "seen": {}, "taken": 0}
+	if Person.everyone(few).size() >= 12: eq(Admission.admit_problem(few), "A handful was the promise", "and we say why")
+	var lone := _again(332, w, "lone")
+	var me := Myself.of(lone)
+	var d: Dictionary = Person.folk(lone)[0]
+	ok(Bygone.hit(lone, me) > 1.5 and Bygone.hit(lone, d) < 1.0, "one peak above the others")
+	ok(Bygone.qi(lone, me) == 100 and Bygone.qi(lone, d) == -20, "in learning too")
+	var war := _again(333, w, "war")
+	ok(Bygone.gap(war) < 0.6 and Bygone.gap(plain) == 1.0, "attacks come sooner")
+	var had: int = war.stock.spirit
+	Bygone.held(war)
+	ok(war.stock.spirit > had, "and feed us")
+	var three := Bygone.deal()
+	ok(three.size() == 3 and three[0] != three[1] and three[1] != three[2], "three are dealt")
+
+func test_another_life_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var all := []
+	for l: Dictionary in Bygone.LIVES.values(): all.append_array([l.name, l.text, l.text + "."])
+	for t: Dictionary in Bygone.THINGS.values(): all.append(t.name)
+	for t: Dictionary in Bygone.SIGNS.values(): all.append_array([t.name, t.how, t.how + ".", "%s. That is 2 of 3 signs of who you were." % t.name, "%s. Nobody could doubt it now." % t.name])
+	for fell: bool in [false, true]:
+		var g := _again(340, _lived(301, fell))
+		g.bygone.will.sect = "古松"
+		g.bygone.will.master = "云"
+		g.bygone.will.blade.name = "霜"
+		for tale: String in ["dream", "tomb", "house"]:
+			g.bygone.visits = 1
+			g.event = {"id": "bygone", "tale": tale, "trip": -1}
+			var v := Events.view(g)
+			all.append_array([v.title, v.text])
+			for o: Array in v.options: all.append_array([o[0], o[1]])
+	for s: String in all: ok(latin.search(Zh.of(s)) == null, "%s: %s" % [s, Zh.of(s)])
+	Zh.turn(false)

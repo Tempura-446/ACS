@@ -115,6 +115,7 @@ static func peace_text(t: Dictionary) -> String:
 # --- time passing ---
 
 static func daily(g: Dictionary) -> void:
+	Bygone.daily(g)
 	var home := not hall(g).is_empty()
 	for t: Dictionary in here(g): t.peace = move_toward(t.peace, 25.0 if home else 5.0, 1.0)
 	var v := steady(g)
@@ -127,7 +128,7 @@ static func daily(g: Dictionary) -> void:
 		elif t.state == "born": _growing(g, t)
 	for c: Dictionary in g.children: if c.has("past"): c.past.wake = minf(30, c.past.wake + 1)
 	for d: Dictionary in g.disciples:
-		if d.has("past") and d.past.step < 4 and Rng.chance(g, 0.07):
+		if d.has("past") and d.past.step < 4 and Rng.chance(g, 0.07) and not (Bygone.on(g) and Myself.is_me(d)):
 			Sim.say(g, "%s stopped halfway down the stairs, and remembered a whole winter." % d.name, "good", d.id)
 			stir(g, d, 22)
 	_dream(g)
@@ -135,7 +136,7 @@ static func daily(g: Dictionary) -> void:
 ## Once an hour, for everyone at home.
 static func turns(g: Dictionary, d: Dictionary) -> void:
 	if not d.has("past"): return
-	if d.past.step < 4: stir(g, d, 0.2 * (2.0 if Fabao.of(d) and str(Fabao.of(d).fab.get("was", -1)) == str(d.past.id) else 1.0))
+	if d.past.step < 4: stir(g, d, 0.2 * Bygone.stirs(g, d) * (2.0 if Fabao.of(d) and str(Fabao.of(d).fab.get("was", -1)) == str(d.past.id) else 1.0))
 	elif d.past.get("due", false) and find(g, d.past.id).is_empty(): d.past.due = false
 	elif d.past.get("due", false) and not Saga._busy(g):
 		g.event = {"id": "soul", "tale": "remember", "who": d.id, "t": d.past.id}
@@ -316,7 +317,8 @@ static func _recall(g: Dictionary, d: Dictionary, step: int) -> void:
 			Sim.say(g, "%s tied a knot this morning that only %s ever tied." % [d.name, t.name], "good", d.id)
 		2:
 			for o: Dictionary in Person.everyone(g):
-				var v: float = p.bonds.get(o.id, 0.0)
+				var v: float = p.bonds.get(o.id, p.bonds.get(o.get("past", {}).get("id", -1), 0.0))
+				if Myself.is_me(o) and p.has("dear"): v = maxf(v, p.dear)
 				if o.id == d.id or absf(v) < 25: continue
 				Person.change_bond(g, d, o, v * 0.55)
 				if v > 0:
@@ -508,6 +510,7 @@ static func _whole(g: Dictionary, d: Dictionary, t: Dictionary, back: bool) -> v
 	if back:
 		var was: String = d.name
 		d.name = t.name
+		if Myself.is_me(d): g.me.name = d.name
 		g.fallen.erase(t.name)
 		Lives.loyalty(g, d, 12, "They gave me my name back")
 		for o: Dictionary in Person.everyone(g): if o.id != d.id and d.bonds.get(o.id, 0.0) >= 25: Person.feel(g, o, "%s came back to us" % Lives.short(d), 12, 6)

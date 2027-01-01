@@ -12,7 +12,7 @@ const SLEEP := ["dorm", "long"]  ## where people sleep
 ## The beds we have. A house that is only being carried elsewhere keeps its beds: nobody is turned away for the sake of half a day.
 static func beds(g: Dictionary) -> int:
 	var up: Array = g.rooms.map(func(r: Dictionary) -> Dictionary: return r if not r.has("moved") else r.merged({"done": true}, true))
-	return SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(up, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size()
+	return Bygone.beds(g, SLEEP.reduce(func(v: int, t: String) -> int: return v + Works.room(up, t, Data.ROOMS[t].cap, Works.bunk(t)), 0) + Peak.here(g).size())
 
 ## The first weeks, when everything is new.
 static func young(g: Dictionary) -> bool: return g.time < 20 * Data.DAY
@@ -72,6 +72,7 @@ static func view(g: Dictionary) -> Dictionary:
 	if e.id == "seat": return Heir.view(g)
 	if e.id == "relic": return Relics.view(g)
 	if e.id == "seek": return Hunt.view(g)
+	if e.id == "bygone": return Bygone.view(g)
 	if e.id == "dawn": return Dawn.view(g)
 	if e.id == "oath": return Tenets.view(g)
 	if e.id == "concord": return Concord.view(g)
@@ -160,6 +161,7 @@ static func choose(g: Dictionary, i: int) -> void:
 	if g.event.id == "four": return Four.choose(g, i)
 	if g.event.id == "line": return Lineage.choose(g, i)
 	if g.event.id == "seek": return Hunt.choose(g, i)
+	if g.event.id == "bygone": return Bygone.choose(g, i)
 	if g.event.id == "clan": return Clan.choose(g, i)
 	if g.event.id == "mart": return Mart.choose(g, i)
 	if g.event.id == "trade": return Trade.choose(g, i)
