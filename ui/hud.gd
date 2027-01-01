@@ -56,6 +56,8 @@ var person := PersonPage.new()
 var treasure := TreasurePage.new()
 var arms := ArmsPage.new()
 var anvil := AnvilPage.new()
+var clash := ClashBar.new()
+var seek := SeekPage.new()
 var lore := LorePage.new()
 var signs := SignsPage.new()
 var teams := TeamsPage.new()
@@ -274,7 +276,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, clash, seek, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -2237,6 +2239,7 @@ func _site_panel() -> void:
 		campaign.panel(into, s.sect)
 	var trail := Relics.here(g, s.id)
 	if trail: into.add_child(_card(row([RelicArt.make(g, trail, 60), col([lab("The trail of %s leads here" % Relics.name_of(g, trail), 18, treasure.ink(trail), true), lab("Send a party to follow it, and send your best to the last stop.", 16, Look.MUTED)], 0)], 10), func() -> void: treasure.open(trail)))
+	if Hunt.here(g, s.id) or s.sect and Hunt.now(g).get("sect", "") == s.sect: seek.card(into)
 	for id: String in Relics.with(g, "sect"): if s.sect and Relics.entry(g, id).sect == s.sect: into.add_child(treasure.card(id))
 	afoot.place(into, s)
 	_land(into, s)
@@ -2790,6 +2793,7 @@ func _show_event() -> void:
 	if g.event.id == "relic":
 		var art := RelicArt.make(g, g.event.t, 156)
 		_stand(art)
+	if g.event.id == "seek" and Hunt.now(g): _stand(SeekPage.pic(Hunt.now(g).k, 150))
 	if g.event.id == "dawn":
 		face = Person.any(g, g.event.who)
 		(modal.get_child(0) as ColorRect).color = Color(0.2, 0.14, 0.04, 0.66)
@@ -2832,7 +2836,7 @@ func _show_event() -> void:
 		if art:
 			_stand(art)
 		face = Person.any(g, g.event.get("who", -1)) if g.event.beat == "scene" and str(Story.scene(g)).contains("%s") else {}
-	if g.event.id in ["relic", "oath"]: pass
+	if g.event.id in ["relic", "oath", "seek"]: pass
 	elif g.event.get("sect", "") and g.event.id != "crisis": face = Portraits.tag_leader(g, Sects.leader(g.event.sect))
 	elif g.event.id == "seat": face = Master.face(g)
 	elif g.event.id == "crisis": face = Person.any(g, g.event.who)

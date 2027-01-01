@@ -198,6 +198,7 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 	var least := 1e9
 	var hit := Elements.strikes(d)
 	var skin := Elements.guards(d)
+	var mine := arm(d)
 	var suits := {}  ## element to how much better we stand against it
 	var pulled: bool = Battle.on(g) and (g.battle.order in ["captain", "protect"] or Battle.station(g, d) == "stores")
 	var two: bool = Siege.on(g) and g.away.duel
@@ -207,7 +208,7 @@ static func _pick(g: Dictionary, d: Dictionary, at: Vector2) -> Dictionary:
 		if two and Siege.barred(g, d.id, e.id): continue
 		var el: String = e.get("el", "")
 		if not suits.has(el): suits[el] = (Elements.edge(hit, el) - Elements.edge(el, skin)) * 4
-		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e)
+		var worth: float = at.distance_to(e.pos) - (1.0 - e.hp / e.max_hp) * 2.5 - suits[el] - judge(d, e) - (Clash.edge(mine, arm(e)) - 1.0) * 6.0
 		if pulled: worth -= Battle.pull(g, d, e)
 		if e.has("storm") and at.distance_to(e.pos) < Bastion.OVER: worth -= 5.0
 		if worth < least:
@@ -284,7 +285,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 		if d.cool <= 0:
 			var way := Arms.manner(d)
 			d.cool = way.get("cool", 10)
-			var blow := Person.attack(d) * Arms.weight(d, foe) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0) * (1.08 if g.foretold and g.raiding and g.band.get("kind", "") != "thief" else 1.0)
+			var blow := Person.attack(d) * Arms.weight(d, foe) * Clash.edge(Combat.arm(d), Combat.arm(foe)) * Rng.between(g, 0.8, 1.2) * (1.12 if g.band.get("woken", false) else 1.0) * (1.08 if g.foretold and g.raiding and g.band.get("kind", "") != "thief" else 1.0)
 			if Relics.spares(g, d, foe):
 				_lets_go(g, d, foe)
 				return
@@ -315,6 +316,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if Person.sum(d, "wide") and Rng.chance(g, 0.2):
 				for e: Dictionary in g.enemies.duplicate(): if e != foe and e.pos.distance_to(foe.pos) < 2.2: _hit_enemy(g, e, blow * Person.sum(d, "wide"), d, Elements.strikes(d))
 			Beasts.strike(g, d, foe)
+			Clash.blow(g, d)
 			Person.learn(d, "combat", 0.05)
 	else:
 		# Meet attackers near home rather than chasing them across the valley.
@@ -651,7 +653,8 @@ static func _enemy(g: Dictionary, e: Dictionary) -> void:
 				e.drawn = true
 				blow *= 2.5
 			if e.get("power", "") == "stagger": foe.cool += 8
-			blow = Lore.strikes(g, e, foe, blow)
+			blow = Lore.strikes(g, e, foe, blow) * Clash.edge(Combat.arm(e), Combat.arm(foe))
+			Clash.blow(g, e)
 			_swing(g, e, foe.pos, e.get("el", ""), 1.3 if e.get("captain", false) else 1.0)
 			_hurt(g, foe, blow, e.get("el", ""), e)
 			if Relics.has(foe, "eel"): _hit_enemy(g, e, blow * 0.4, foe, "water")

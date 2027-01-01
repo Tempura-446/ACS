@@ -475,6 +475,7 @@ static func daily(g: Dictionary) -> void:
 	fresh(g)
 	_mend_all(g)
 	Pact.daily(g)
+	Hunt.daily(g)
 	var yard := Halls.has_room(g, "yard")
 	Sim.each(g, Person.everyone(g), func(some: Array) -> void: _drill(g, some, yard))
 

@@ -62,6 +62,7 @@ static func upgrade(g: Dictionary) -> void:
 	Depths.fresh(g)
 	Arms.fresh(g)
 	Smithy.fresh(g)
+	Hunt.fresh(g)
 	Lore.fresh(g)
 	Court.fresh(g)
 	Flags.fresh(g)

@@ -11,7 +11,7 @@ var _word := ""  ## what the last stroke of the hammer came to
 
 func show() -> void:
 	h.close_modal()
-	h._open_sheet("arms", "The hundred arms 百兵谱", func() -> String: return str([tab, Arms.known(g), g.arms.stuff, g.arms.sets, g.arms.set, g.vault.size()]), _body)
+	h._open_sheet("arms", "The hundred arms 百兵谱", func() -> String: return str([tab, Hunt.now(g), Arms.known(g), g.arms.stuff, g.arms.sets, g.arms.set, g.vault.size()]), _body)
 
 static func shape(kind: String, px := 56.0, el := "plain", rim := Look.LINE) -> ItemArt:
 	return ItemArt.make(ItemArt.picture("%s-%s" % [kind, el]) if not Data.GEAR.charm.has(kind) else ItemArt.picture(kind), px, rim, Look.EL.get(el, Look.GOLD))
@@ -28,13 +28,20 @@ func _body() -> void:
 	h.body.add_child(h.bar(func() -> float: return Arms.known(g) / float(Arms.total()), Look.GOLD, 8))
 	h.body.add_child(h.tabs(["Weapons", "Armour", "Named", "Sets", "Materials"], tab, func(t: String) -> void: tab = t))
 	match tab:
-		"Weapons": for k: String in Data.GEAR.weapon: _shape("weapon", k)
+		"Weapons":
+			h.body.add_child(h.clash.rings())
+			for f: String in Clash.FAM:
+				var c: Dictionary = Clash.FAM[f]
+				h.body.add_child(h.section(c.name if Zh.on else "%s %s" % [c.name, c.han]))
+				h.body.add_child(h.lab("%s: %s. %s." % [c.move, c.does, c.why], 16, Look.GOLD))
+				for k: String in c.kinds: _shape("weapon", k)
 		"Armour":
 			for slot: String in Arms.BODY + ["charm"]:
 				h.body.add_child(h.section(Data.SLOTS[slot]))
 				for k: String in Data.GEAR[slot]: _shape(slot, k)
 		"Named":
 			h.body.add_child(h.lab("Fifty pieces have a name of their own, and there is one of each. Ruins, lairs, market stalls and beaten enemies may have them.", 16, Look.MUTED))
+			h.seek.card(h.body)
 			for k: String in Arms.FAMED: _named(k)
 		"Sets": for k: String in Arms.SETS: _pattern(k)
 		"Materials": _stuffs()

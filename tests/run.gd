@@ -19812,3 +19812,144 @@ func test_weapons_in_chinese() -> void:
 		var t := Zh.of(s)
 		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(50), t])
 	Zh.turn(false)
+
+# --- 4.4, weapon against weapon ---
+
+func test_weapon_rings() -> void:
+	var kinds := []
+	for f: String in Clash.FAM:
+		kinds += Clash.FAM[f].kinds
+		ok(Clash.beats(f, Clash.FAM[f].beats) and not Clash.beats(Clash.FAM[f].beats, f), "%s beats one and is not beaten by it" % f)
+		eq(Clash.answer(Clash.FAM[f].beats), f, "and is the answer to it")
+	kinds.sort()
+	var all: Array = Arms.MANNER.keys()
+	all.sort()
+	eq(kinds, all, "every kind has its family")
+	ok(Clash.edge("spear", "sword") > 1 and Clash.edge("sword", "spear") < 1 and Clash.edge("sword", "claw") == 1 and Clash.edge("fist", "sword") == 1, "only weapons count against weapons")
+	for s: String in Sects.ALL: ok(Clash.carried(game(), s) != "", "%s carries something" % s)
+
+func _clashing(seed_: int, kind: String, n := 6) -> Dictionary:
+	var g := _armed(seed_)
+	g.raid_kind = "rival"
+	g.raid_sect = "iron"
+	g.raiding = true
+	g.band = {"kind": "rival", "seen": true, "next": 0, "waves": 0}
+	Battle.begin(g)
+	var c := Vector2(World.center(g))
+	for i in n:
+		var d: Dictionary = g.disciples[i]
+		d.pos = c + Vector2(i * 0.5, 0)
+		d.hp = Person.max_hp(d)
+		d.task = {"kind": "fight", "path": [], "room": -1, "left": 1, "pos": Vector2i.ZERO}
+		Items.wear(g, d, Items.make(g, "weapon", kind, 1, "", 1, "metal"))
+		g.enemies.append({"id": 9000 + i, "kind": "Iron Lotus blade", "el": "metal", "pos": c + Vector2(i * 0.5, 1.5), "hp": 5000.0, "max_hp": 5000.0, "atk": 6.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}})
+	for i in range(n, g.disciples.size()): g.disciples[i].task = {}
+	g.battle.auto = false
+	return g
+
+func test_great_moves() -> void:
+	for f: String in Clash.FAM:
+		var g := _clashing(80, Clash.FAM[f].kinds[0])
+		ok(not Clash.cast(g, f), "%s has to be earned" % f)
+		for i in 60: if not Clash.ready(g, f): Clash.blow(g, g.disciples[i % 6])
+		ok(Clash.ready(g, f), "%s is ready after enough blows" % f)
+		for d: Dictionary in g.disciples: d.hp *= 0.5
+		var hp: float = g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0)
+		var own: float = g.disciples[0].hp
+		ok(Clash.cast(g, f) and not Clash.ready(g, f), "%s is made, once" % f)
+		if f == "sound": ok(g.disciples[0].hp > own, "the song heals")
+		else: ok(g.enemies.reduce(func(v: float, e: Dictionary) -> float: return v + e.hp, 0.0) < hp, "%s hurts" % f)
+
+func test_their_move_can_be_broken() -> void:
+	var g := _clashing(81, "spear")
+	for i in 400: if not Clash.state(g).coming:
+		Clash.blow(g, g.enemies[i % 6])
+		Clash.tick(g)
+	eq(Clash.state(g).coming.get("fam", ""), "edge", "six swords draw together")
+	Clash.state(g).us.long = 1.0
+	ok(Clash.cast(g, "long"), "spears answer")
+	ok(Clash.state(g).coming.is_empty() and Clash.state(g).broke == 1, "and it is broken")
+	Clash.state(g).coming = {"fam": "edge", "at": int(g.time)}
+	var hp: float = g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0)
+	Clash.tick(g)
+	ok(g.disciples.reduce(func(v: float, d: Dictionary) -> float: return v + d.hp, 0.0) < hp, "unanswered, it lands")
+	g.battle.erase("clash")
+	Clash.tick(g)
+	ok(g.battle.has("clash"), "a fight from before this version goes on")
+	# Left alone they use what they have.
+	g.battle.auto = true
+	Clash.state(g).us.long = 1.0
+	g.time = int(g.time / 10) * 10
+	Clash.tick(g)
+	eq(Clash.state(g).us.long, 0.0, "nobody has to tell them")
+
+func test_looking_for_a_weapon() -> void:
+	var g := _armed(82)
+	g.event = {}
+	ok(Hunt.start(g, "pearblossom", "tomb"), "somebody has heard of it")
+	eq(g.event.id, "seek", "we are told")
+	ok(Events.view(g).options.size() == 1, "and can remember it")
+	Events.choose(g, 0)
+	var n := Hunt.now(g)
+	ok(Hunt.here(g, n.site), "it is somewhere")
+	var d: Dictionary = g.disciples[2]
+	var low := Hunt.likes(g, d)
+	d.arms.spear = 90.0
+	ok(Hunt.likes(g, d) > low + 30, "it likes a hand that knows")
+	eq(Hunt.best(g)[0].id, d.id, "we see whom it would like")
+	ok(Region.send(g, [d.id], n.site), "they can be sent: %s" % Region.problem(g, [d.id], Region.site(g, n.site), "journey"))
+	var t: Dictionary = g.region.trips[-1]
+	ok(Hunt.arrive(g, t, Region.site(g, n.site)), "they arrive")
+	eq(Events.view(g).options.size(), 2, "one may reach for it")
+	Events.choose(g, 1)
+	ok(Hunt.now(g) and t.finds.is_empty(), "they may leave it")
+	for i in 40:
+		if t.finds: break
+		Hunt.now(g).tried = []
+		Hunt.reach_for(g, t, d)
+	var it: Dictionary = t.finds[0][1]
+	ok(it.famed == "pearblossom" and it.chose == d.id and Hunt.now(g).is_empty(), "it came")
+	ok("pearblossom" in g.arms.famed and "pearblossom" not in Hunt.unmet(g), "there is only one")
+	# Three refusals, and it is gone.
+	Hunt.start(g, "noedge", "keeper")
+	g.event = {}
+	for x: Dictionary in g.disciples: x.arms = {}
+	for i in 30:
+		if Hunt.now(g).is_empty(): break
+		Hunt.reach_for(g, t, g.disciples[i % g.disciples.size()])
+	ok(Hunt.now(g).is_empty(), "it does not wait for ever")
+	# In the hand of a rival.
+	ok(Hunt.start(g, "butcher", "rival"), "a rival has one")
+	g.event = {}
+	var who: String = Hunt.now(g).sect
+	g.sects[who].rel = 10.0
+	g.stock.spirit = 500
+	eq(Hunt.buy_problem(g), "", "they might sell")
+	g.raid_sect = who
+	g.enemies = [{"id": 1, "human": true, "hp": 10.0, "max_hp": 10.0, "atk": 1.0, "pos": Vector2.ZERO}]
+	Hunt.arm(g)
+	eq(g.enemies[0].get("famed", ""), "butcher", "or bring it")
+	Hunt.fell(g, g.enemies[0], d)
+	ok(g.vault.any(func(x: Dictionary) -> bool: return x.get("famed", "") == "butcher") and Hunt.now(g).is_empty(), "and lose it")
+	g.enemies = []
+	# Nobody went: it goes its own way.
+	Hunt.start(g, "", "tomb")
+	g.time = Hunt.now(g).until
+	Hunt.daily(g)
+	ok(Hunt.now(g).is_empty() or Hunt.now(g).from == "rival", "a cold trail ends, or ends with somebody else")
+	g.erase("seek")
+	Sim.upgrade(g)
+	ok(g.has("seek"), "older saves begin to listen")
+
+func test_clash_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	var said := ["They draw together: Forest of Spears", "They carry: blades. Good against them: long arms.", "They draw together for A Thousand Leaves. Long arms could break it.", "Forest of Spears breaks A Thousand Leaves before it has begun.",
+		"A Thousand Leaves of theirs comes down on us.", "云 reaches for it", "48%: it goes with them", "Waiting at Gate of Hammers", "The trail is warm for 3 days", "The trail is warm for 1 day"]
+	for f: String in Clash.FAM: said += [Clash.FAM[f].name, Clash.FAM[f].move, "%s: %s. %s." % [Clash.FAM[f].move, Clash.FAM[f].does, Clash.FAM[f].why]]
+	for k: String in Hunt.TELL: said.append(Hunt.TELL[k][0] % ("Iron Lotus" if k == "rival" else "Gate of Hammers"))
+	for k: String in Arms.FAMED: if Arms.FAMED[k][2] == "weapon": said += [Arms.FAMED[k][0], "云 would not go with 云. Somebody else may try, and they have learned something.", "Word of %s: %s" % [Arms.FAMED[k][0], Hunt.TELL.rival[0] % "Iron Lotus"]]
+	for s: String in said:
+		var t := Zh.of(s)
+		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(60), t])
+	Zh.turn(false)

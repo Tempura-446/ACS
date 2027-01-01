@@ -589,7 +589,9 @@ func refresh(dt: float, moving: bool) -> void:
 				if ci.key[2] < -3: LifeArt.master(ci, ci.key[4], u, -3 - ci.key[2], ci.key[5])
 				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 				return
-			Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72)))
+			Carried.draw(ci, d, ci.key[1], true)
+			Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+			Carried.draw(ci, d, ci.key[1], false))
 		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
 		_place(f, d.pos, dt, fresh, moving and walking, lying)
@@ -601,7 +603,7 @@ func refresh(dt: float, moving: bool) -> void:
 			if f.away and not lying: pose = "back_" + pose
 		var carry := Haul.seen(d) if not lying and not d.has("cart") else ""
 		# What somebody wears hardly ever changes: it is looked at a few times a second, not in every picture.
-		if fresh or f.key == null or not _worn.has(d.id) or (_turn + int(d.id)) % 20 == 0: _worn[d.id] = Studio.look_key(d)
+		if fresh or f.key == null or not _worn.has(d.id) or (_turn + int(d.id)) % 20 == 0: _worn[d.id] = Studio.look_key(d) + Carried.key(d)
 		if d.has("aboard"): f.show_as([_worn[d.id], "stand", -2])
 		elif walking and Travel.riding(d): f.show_as([_worn[d.id], "back_stand" if f.away else "sit", 100 + (Time.get_ticks_msec() / 90 + int(d.id)) % 10, d.gear.beast.kind])
 		elif Relay.waiting(d): f.show_as([_worn[d.id], "stand"])
@@ -617,7 +619,16 @@ func refresh(dt: float, moving: bool) -> void:
 			if palm.holds(d.id): f.show_as([_worn[d.id], "stand"])
 			palm.pose(d, f)
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard" and not (walking and Travel.riding(d)): _beast(d, seen, dt, moving)
-	if not War.on(g): _garden(seen, dt, moving)
+	if not War.on(g):
+		_garden(seen, dt, moving)
+		for r: Dictionary in g.rooms:
+			if r.type != "forge" or not r.done: continue
+			var id := "rack%d" % r.id
+			seen[id] = true
+			var f := _fig(id, actors, func(ci: Figure) -> void: Carried.rack(ci, Carried.on_rack(g)))
+			var size := World.room_rect(r).size
+			f.position = Art.iso(Vector2(r.x + size.x - 0.6, r.y + size.y + 0.1))
+			f.show_as(Carried.on_rack(g).map(func(it: Dictionary) -> int: return it.id))
 	if Precinct.home(g):
 		for c: Dictionary in g.courts:
 			var id := "court%d" % c.id
