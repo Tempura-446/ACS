@@ -1165,8 +1165,32 @@ func test_the_baton() -> void:
 	eq(baton.mode, "sign", "a sign is drawn")
 	baton.release()
 	ok(g.battle.used and g.battle.act == "sword", "a straight one is the sword")
+	# The weapon seals.
+	main.hud.battle._sig = ""
+	main.hud.battle.refresh()
+	var seals: Array = main.hud.orders.find_children("*", "Control", true, false).filter(func(x: Node) -> bool: return x is ClashBar.Seal_)
+	eq(seals.size(), Clash.ours(g).size(), "a seal for every family of ours")
+	if seals:
+		var fam: String = seals[0].fam
+		Clash.state(g).us[fam] = 1.0
+		var press := InputEventMouseButton.new()
+		press.button_index = MOUSE_BUTTON_LEFT
+		press.pressed = true
+		seals[0]._gui_input(press)
+		eq(Clash.state(g).us[fam], 0.0, "a touch makes the move")
 	g.enemies.clear()
 	g.raiding = false
+	# A weapon with a name.
+	g.event = {}
+	ok(Hunt.start(g, "", "keeper"), "a rumour")
+	main.hud._show_event()
+	ok(main.hud.modal != null, "is told")
+	g.event = {}
+	main.hud.close_modal()
+	main.hud.seek.open()
+	ok(main.hud.modal != null, "and can be looked at")
+	main.hud.close_modal()
+	g.seek.now = {}
 	# Iron and lightning.
 	var got := []
 	main.hands.iron(Tile.picture("items/bell"), func(s: float) -> void: got.append(s))

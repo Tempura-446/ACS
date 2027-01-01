@@ -88,7 +88,7 @@ static func _cools(g: Dictionary) -> void:
 static func likes(g: Dictionary, d: Dictionary, k := "") -> int:
 	if not k: k = now(g).k
 	var f: Array = Arms.FAMED[k]
-	var v: float = 34.0 + Arms.skill(d, f[3]) * 0.75 + d.stage * 3.0 - f[5] * 13.0
+	var v: float = 42.0 + Arms.skill(d, f[3]) * 0.75 + d.stage * 3.0 - f[5] * 13.0
 	if Arms.knack(d) == f[3]: v += 14
 	if Admission.best_root(d) == f[4]: v += 8
 	# Whoever belongs to another blade already is not what it is looking for.

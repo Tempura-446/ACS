@@ -429,6 +429,8 @@ func _fig(id: String, layer: Node2D, fn: Callable) -> Figure:
 
 var _floor_of := {}  ## tile to the room that covers it
 var _worn := {}  ## number to how they look now
+var _racks := {}  ## forge to the tile its rack stands on
+var _hung := []
 var _inside := {}  ## rooms with somebody in them
 
 func refresh(dt: float, moving: bool) -> void:
@@ -442,6 +444,8 @@ func refresh(dt: float, moving: bool) -> void:
 	if full:
 		_slow = 0.35
 		_grounds()
+		_racks = Carried.spots(g)
+		_hung = Carried.on_rack(g).map(func(it: Dictionary) -> int: return it.id)
 	for o: Dictionary in (g.decor if full else []):
 		var id := "o%d_%d" % [o.x, o.y]
 		seen[id] = true
@@ -590,7 +594,7 @@ func refresh(dt: float, moving: bool) -> void:
 				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 				return
 			Carried.draw(ci, d, ci.key[1], true)
-			Studio.figure(ci, Studio.me.picture(d, ci.key[1]), Vector2(-48, -72))
+			Studio.figure(ci, Studio.me.picture(d, Carried.stance(d, ci.key[1])), Vector2(-48, -72))
 			Carried.draw(ci, d, ci.key[1], false))
 		var lying: bool = not d.has("aboard") and (d.downed or (d.task.get("kind", "") == "sleep" and d.task.path.is_empty()))
 		var walking: bool = not lying and not d.task.is_empty() and not d.task.path.is_empty()
@@ -621,14 +625,12 @@ func refresh(dt: float, moving: bool) -> void:
 		if d.gear.has("beast") and d.gear.beast.get("duty", "") != "guard" and not (walking and Travel.riding(d)): _beast(d, seen, dt, moving)
 	if not War.on(g):
 		_garden(seen, dt, moving)
-		for r: Dictionary in g.rooms:
-			if r.type != "forge" or not r.done: continue
-			var id := "rack%d" % r.id
+		for n: int in _racks:
+			var id := "rack%d" % n
 			seen[id] = true
 			var f := _fig(id, actors, func(ci: Figure) -> void: Carried.rack(ci, Carried.on_rack(g)))
-			var size := World.room_rect(r).size
-			f.position = Art.iso(Vector2(r.x + size.x - 0.6, r.y + size.y + 0.1))
-			f.show_as(Carried.on_rack(g).map(func(it: Dictionary) -> int: return it.id))
+			f.position = Art.iso(Vector2(_racks[n]) + Vector2(0.5, 0.6))
+			f.show_as(_hung)
 	if Precinct.home(g):
 		for c: Dictionary in g.courts:
 			var id := "court%d" % c.id

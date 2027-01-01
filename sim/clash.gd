@@ -72,6 +72,9 @@ static func blow(g: Dictionary, x: Dictionary) -> void:
 	if not f: return
 	var s: Dictionary = state(g)[side]
 	s[f] = minf(1.0, s.get(f, 0.0) + 1.0 / ((BLOWS if side == "us" else THEIRS) * maxi(1 if side == "us" else CROWD, hands(g, side, f).size())))
+	if side == "us" and s[f] >= 1.0 and not g.arms.get("moves", false):
+		g.arms.moves = true
+		Sim.say(g, "A weapon seal is full. Touch it, and everybody who carries that weapon strikes together.", "good")
 
 static func ready(g: Dictionary, f: String) -> bool: return Battle.on(g) and state(g).us.get(f, 0.0) >= 1.0 and not hands(g, "us", f).is_empty()
 
