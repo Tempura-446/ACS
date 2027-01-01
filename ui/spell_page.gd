@@ -129,19 +129,16 @@ func _sure(d: Dictionary, aim: Dictionary) -> void:
 func ready() -> int:
 	return g.enemies.filter(func(e: Dictionary) -> bool: return e.has("wet") and e.wet.until > g.time).size() + 100 * Spells.KINDS.keys().reduce(func(n: int, k: String) -> int: return n * 2 + int(not Spells.who(g, k).is_empty()), 0)
 
-func bar(most := 4) -> Control:
-	var line := []
+func seals(most := 4) -> Array:
+	var out := []
 	for k: String in Spells.KINDS:
-		if not Spells.KINDS[k].aim in ["foe", "ours", "ground"] or k == "rain": continue
+		var x: Dictionary = Spells.KINDS[k]
+		if not x.aim in ["foe", "ours", "ground"] or k == "rain": continue
 		var them := Spells.who(g, k)
 		if them.is_empty(): continue
-		var how := ""
-		if Spells.KINDS[k].aim == "foe": for e: Dictionary in g.enemies: if how == "": how = {"feeds": " 相生", "breaks": " 相克", "": ""}[Spells.answers(e, Spells.KINDS[k].el, g.time)]
-		var c := h.chip(Zh.of("%s: %s" % [Lives.short(them[0]), Spells.KINDS[k].name.to_lower()]) + how, how != "", func() -> void: start(them[0], k))
-		c.add_theme_font_size_override("font_size", 16)
-		c.add_theme_color_override("font_color", Look.EL[Spells.KINDS[k].el])
-		line.append(c)
-	return h.flow(line.slice(0, most)) if line else null
+		var best: bool = x.aim == "foe" and g.enemies.any(func(e: Dictionary) -> bool: return Spells.answers(e, x.el, g.time) != "")
+		out.append(PowerSeal.make(h.battle, "spell" + k, {"pic": PowerSeal.face(them[0]), "face": true, "glyph": x.han.left(1), "rim": Look.EL[x.el], "on": best, "name": "%s: %s" % [Lives.short(them[0]), x.name], "does": Spells.does(them[0], k), "act": func() -> void: start(them[0], k)}))
+	return out.slice(0, most)
 
 func panel(into: VBoxContainer, s: Dictionary) -> void:
 	var all := []

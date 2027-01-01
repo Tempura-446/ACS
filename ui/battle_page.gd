@@ -243,7 +243,8 @@ func refresh() -> void:
 			h._build_top()
 		h._layout()
 	if not on: return
-	var sig := str([full, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), h.might.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	if said and Time.get_ticks_msec() > said.until: forget()
+	var sig := str([full, armed, said, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), g.disciples.map(func(d: Dictionary) -> bool: return not d.has("might") or d.might.is_empty() or Might.problem(g, d) == "").count(true), h.might.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -255,42 +256,63 @@ func refresh() -> void:
 ## All the orders, or only a line about the fight and the few buttons that matter most, so that the fight can be seen.
 var full := false
 
-func _toggle() -> Button:
-	var c := h.chip("Less" if full else "Command", false, func() -> void: full = not full)
-	c.add_theme_font_size_override("font_size", 16)
-	return c
+## The seal that waits for a second touch, and the line that says what a seal is.
+var armed := ""
+var said := {}
+
+func tell(id: String, x: Dictionary, wait: bool) -> void:
+	armed = id if wait else ""
+	said = {"id": id, "name": x.name, "does": x.does, "wait": wait, "until": Time.get_ticks_msec() + 4000}
+	_sig = ""
+
+func forget() -> void:
+	armed = ""
+	said = {}
+	_sig = ""
+
+func _seal(id: String, pic: String, name: String, does: String, act: Callable, more := {}) -> PowerSeal:
+	return PowerSeal.make(self, id, {"pic": pic, "name": name, "does": does, "act": act}.merged(more, true))
+
+func _said() -> Control:
+	var line: String = said.name + (". " + said.does + "." if said.does else ".")
+	return h.lab(Zh.of(said.name + ".") + ("" if Zh.on else " ") + Zh.of(said.does + ".") + ((("" if Zh.on else " ") + Zh.of("Touch it again.")) if said.wait else "") if said.does else line, 16, Look.GOLD, true)
+
+## Everything that can be done, as round pictures in one field: what the player's own hand does comes first.
+func _powers() -> Control:
+	var all := []
+	if not b.used: all.append(_seal("sign", "items/brush", "Put the brush down" if h.main.baton.signing else "Draw a sign", "Once in a battle, a sign drawn over the field", h.main.baton.arm, {"on": h.main.baton.signing}))
+	all.append_array(h.might.seals())
+	all.append_array(h.aegis.seals())
+	all.append_array(h.signs.seals())
+	all.append_array(h.grand.seals())
+	all.append_array(h.spell.seals(6 if full else 3))
+	if full or b.used: all.append(_seal("auto", "banners/book", "They decide" if b.auto else "Let them decide", "Whether they choose for themselves when you give no word", func() -> void: b.auto = not b.auto, {"on": b.auto}))
+	if full:
+		for k: String in (Talisman.in_fight(g) if g.fu.thrown < Talisman.THROWN and not b.auto else []):
+			all.append(_seal("fu" + k, "items/talisman-" + k, SHORT[k], "One sheet is thrown into the fight", func() -> void:
+				if Talisman.throw(g, k): h.main.sfx.play("gong", 1.5, -8), {"badge": str(Talisman.count(g, k)), "off": Talisman.throw_problem(g, k), "rim": Look.EL[Talisman.KINDS[k].el]}))
+		if Flags.target(g): all.append(_seal("flags", "banners/craft", "Their flags", "Two of us break their flags" if b.get("flags", true) else "We leave their flags alone", func() -> void: b.flags = not b.get("flags", true), {"on": b.get("flags", true)}))
+	if War.on(g): all.append(_seal("leave", "relics/lastgate", "Retreat", "Everyone who can walk goes home", _leave))
+	all.append(_seal("more", "banners/sword", "Less" if full else "Command", "What the whole line does", func() -> void: full = not full, {"on": full}))
+	var f := h.flow(all)
+	f.add_theme_constant_override("h_separation", 5)
+	f.add_theme_constant_override("v_separation", 5)
+	f.alignment = FlowContainer.ALIGNMENT_CENTER
+	return f
 
 func _slim(out: Array) -> Array:
-	# One line of what is going on: their sign if they gave one, else how the formations meet.
+	# One line of what is going on: what a finger asks about, their sign if they gave one, else how the formations meet.
 	var line: Control = out[0] if out else h.lab("They are coming.", 17, Look.MUTED)
 	for c: Control in out: if c is Label and (c.text.begins_with("It draws") or c.text.begins_with("Their captain:")): line = c
 	for c: Control in out: if c != line: c.queue_free()
-	var last := [_toggle()]
-	if not b.used: last.append(h.btn("Put the brush down" if h.main.baton.signing else "Draw a sign", h.main.baton.arm, true))
-	if War.on(g): last.append(_leave())
-	elif b.used: last.append(h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto))
-	for c: Control in last:
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.add_theme_font_size_override("font_size", 16)
-	var all := [line, h.row(last, 6)]
-	var wall := h.campaign.bar()
-	if wall: all.insert(1, wall)
-	var light := h.aegis.bar()
-	if light: all.append(light)
-	var last_ := h.grand.bar()
-	if last_: all.append(last_)
-	var four := h.signs.bar()
-	if four: all.append(four)
-	var great := h.might.bar()
-	if great: all.insert(1, great)
-	var seals := h.clash.bar()
-	if seals: all.insert(1, seals)
-	var arts := h.spell.bar(2)
-	if arts: all.append(arts)
-	return all
+	# While they gather for a move of their own, nothing else needs saying.
+	if Clash.state(g).coming:
+		line.queue_free()
+		return []
+	return [line]
 
-func _leave() -> Button:
-	return h.btn("Retreat", func() -> void: h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on"))
+func _leave() -> void:
+	h._confirm("Call them back?", "Everyone who can walk goes home. Those who are down may be kept there.", "Retreat", func() -> void: War.retreat(g), "Fight on")
 
 func _bar() -> Array:
 	var out := []
@@ -313,69 +335,24 @@ func _bar() -> Array:
 		out.append(h.lab(o[1] % (Lives.short(who) if who else "one of us") if "%s" in o[1] else o[1], 16))
 	elif head: out.append(h.lab("Their captain is watching us.", 17, Look.MUTED))
 	elif foe: out.append(h.lab("Their captain is down. They fight each for themselves.", 17, Look.tone("good")))
-	if not full: return _slim(out)
-	var grid := GridContainer.new()
-	grid.columns = 3
-	for s: String in ["h_separation", "v_separation"]: grid.add_theme_constant_override(s, 6)
-	for k: String in Battle.ORDERS:
-		if k == "captain" and head.is_empty(): continue
-		var ward := _ward()
-		var words: String = Battle.ORDERS[k][0]
-		if k == "protect" and ward: words = "Protect %s" % Lives.short(ward).get_slice(" ", 0)
-		var c := h.chip(words, b.order == k, func() -> void:
-			if k == "protect" and ward.is_empty(): return
-			Battle.order(g, k, ward.id if k == "protect" else -1))
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.custom_minimum_size.y = 48
-		c.clip_text = true
-		for s: String in ["normal", "hover", "pressed"]:
-			var sb: StyleBox = c.get_theme_stylebox(s).duplicate() if c.has_theme_stylebox_override(s) else h.root.theme.get_stylebox(s, "Button").duplicate()
-			sb.content_margin_left = 4
-			sb.content_margin_right = 4
-			c.add_theme_stylebox_override(s, sb)
-		c.add_theme_font_size_override("font_size", 16)
-		c.tooltip_text = Battle.ORDERS[k][1]
-		grid.add_child(c)
-	out.append(grid)
-	var last := [_toggle(), h.chip("They decide" if b.auto else "Let them decide", b.auto, func() -> void: b.auto = not b.auto)]
-	if not b.used: last.push_front(h.btn("Put the brush down" if h.main.baton.signing else "Draw a sign", h.main.baton.arm, true))
-	if War.on(g): last.append(_leave())
-	for c: Control in last:
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		c.add_theme_font_size_override("font_size", 16)
-	if Flags.target(g):
-		var on: bool = b.get("flags", true)
-		var c := h.chip("Two of us break their flags" if on else "Leave their flags alone", on, func() -> void: b.flags = not on)
-		c.add_theme_font_size_override("font_size", 16)
-		out.append(c)
-	var wall := h.campaign.bar()
-	if wall: out.append(wall)
-	out.append(h.row(last, 6))
-	var light := h.aegis.bar()
-	if light: out.append(light)
-	var last_ := h.grand.bar()
-	if last_: out.append(last_)
-	var four := h.signs.bar()
-	if four: out.append(four)
-	var great := h.might.bar()
-	if great: out.append(great)
-	var seals := h.clash.bar()
-	if seals: out.append(seals)
-	var leader := h.peers.bar()
-	if leader: out.append(leader)
-	var arts := h.spell.bar()
-	if arts: out.append(arts)
-	var papers := Talisman.in_fight(g)
-	if papers and g.fu.thrown < Talisman.THROWN and not b.auto:
-		var line := papers.slice(0, 5).map(func(k: String) -> Button:
-			var c := h.chip("%s %d" % [SHORT[k], Talisman.count(g, k)], false, func() -> void:
-				if Talisman.throw(g, k): h.main.sfx.play("gong", 1.5, -8))
-			c.disabled = Talisman.throw_problem(g, k) != ""
-			c.add_theme_font_size_override("font_size", 16)
-			c.add_theme_color_override("font_color", Look.EL[Talisman.KINDS[k].el])
-			return c)
-		out.append(h.flow(line))
+	if not full: out = _slim(out)
+	else:
+		var leader := h.peers.bar()
+		if leader: out.append(leader)
+	for part: Control in [h.campaign.bar(), h.grand.bar(), h.might.bar(), h.clash.bar()]: if part: out.append(part)
+	if full: out.append(_commands())
+	if said: out.append(_said())
+	out.append(_powers())
 	return out
+
+const ORDER_PIC := {"free": "banners/sword", "hold": "items/helm-metal", "charge": "items/spear-fire", "captain": "items/crown-metal", "back": "relics/lastgate", "protect": "items/parasol-wood"}
+
+func _commands() -> Control:
+	var head := Battle.chief(g)
+	var ward := _ward()
+	return h.grid(Battle.ORDERS.keys().filter(func(k: String) -> bool: return (k != "captain" or not head.is_empty()) and (k != "protect" or not ward.is_empty())).map(func(k: String) -> Control:
+		return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture(ORDER_PIC[k]), Vector2(44, 34)), "Protect %s" % Lives.short(ward).get_slice(" ", 0) if k == "protect" else Battle.ORDERS[k][0],
+			func() -> void: Battle.order(g, k, ward.id if k == "protect" else -1), {"rim": Look.GOLD if b.order == k else Look.MUTED.darkened(0.5)})), 3)
 
 ## Talismans in one word, for a bar as wide as a phone.
 const SHORT := {"ward": "Guard paper", "flame": "Fire paper", "mend": "Spring paper", "bind": "Binding paper", "thunder": "Thunder paper"}

@@ -88,16 +88,12 @@ func sig() -> String:
 	return str([a.laid, a.up, int(a.power * 20), Aegis.raise_problem(g) if a.laid and not a.up else "", Aegis.back_problem(g) if a.up else ""])
 
 ## One line under the orders: how much is left in it, and the button that matters now.
-func bar() -> Control:
+func seals() -> Array:
 	var a: Dictionary = g.aegis
-	if not Aegis.home(g) or not a.laid: return null
+	if not Aegis.home(g) or not a.laid: return []
 	var no := Aegis.back_problem(g) if a.up else Aegis.raise_problem(g)
-	var b := h.btn("Strike back" if a.up else "Raise the formation: %d" % Aegis.price(g), func() -> void:
-		if not a.up: Aegis.raise(g)
-		elif Aegis.strike(g): h.main.sfx.play("aegis_strike", 1.0, -5), a.up)
-	b.disabled = no != ""
-	if no: b.text = no
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	b.add_theme_font_size_override("font_size", 16)
-	var l := h.live(h.lab("", 16, Look.GOLD, true, false), "text", func() -> String: return "Formation %d%%" % int(a.power * 100))
-	return h.row([l, b], 6)
+	return [PowerSeal.make(h.battle, "aegis", {"pic": "items/compass", "glyph": "阵", "off": no, "on": a.up, "full": func() -> float: return a.power, "badge": "" if a.up else str(Aegis.price(g)), "careful": not a.up,
+		"name": "Strike back" if a.up else "Raise the formation", "does": "Everything they have beaten into it goes back to them" if a.up else "Light closes over the whole sect for %d spirit stones" % Aegis.price(g),
+		"act": func() -> void:
+			if not a.up: Aegis.raise(g)
+			elif Aegis.strike(g): h.main.sfx.play("aegis_strike", 1.0, -5)})]

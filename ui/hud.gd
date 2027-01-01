@@ -8,9 +8,8 @@ var main: Node
 var g: Dictionary
 var wide := false
 var modal: Control
-const CALM := 8.0
 var matters := Matters.new(self)
-var _calm := 0.0  ## seconds until good news about somebody is put into words again
+var _quiet := 99.0  ## seconds since something was put into words
 var _hold := 0.0  ## seconds in which no dialog opens, so that what just happened can be seen
 var root := Control.new()
 var top := VBoxContainer.new()
@@ -745,7 +744,7 @@ func _process(dt: float) -> void:
 	if g.is_empty() or not main.playing: return
 	_tick -= dt
 	_hold = maxf(0, _hold - dt)
-	_calm = maxf(0, _calm - dt)
+	_quiet += dt
 	if _tick > 0: return
 	_tick = 0.15
 	if g.has("done_vigil"): _broke()
@@ -880,13 +879,14 @@ func follow(text: String, to: int) -> void:
 ## News about somebody: a sign over their head, and one short line beside their face. A tap goes to them.
 func news(line: Dictionary) -> void:
 	var d := Person.find(g, line.who) if line.who >= 0 else {}
+	var words := Hush.words(g, line, (Time.get_ticks_msec() - main.touched) / 1000.0, _quiet)
+	if words: _quiet = 0.0
 	if d.is_empty():
-		if line.tone != "small": toast(line.text, line.tone)
+		if words: toast(line.text, line.tone)
 		return
 	main.palm.notes[d.id] = [line.tone, 0.0]
-	# Small joys are only a star over their head, and so is good news that comes close behind other good news. The chronicle has it all.
-	if line.tone == "small" or line.tone == "good" and _calm > 0: return
-	if line.tone == "good": _calm = CALM
+	# Most of it is only a sign over their head (sim/hush.gd). The chronicle has it all.
+	if not words: return
 	var said := lab(line.text, 15, Look.tone(line.tone))
 	said.max_lines_visible = 1
 	said.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -920,7 +920,7 @@ func toast(text: String, tone := "info") -> void:
 	_show_toast(p)
 
 func _show_toast(p: Control) -> void:
-	if toasts.get_child_count() >= 2:
+	if toasts.get_child_count() >= (1 if Battle.on(g) else 2):
 		var old := toasts.get_child(0)
 		toasts.remove_child(old)
 		old.queue_free()

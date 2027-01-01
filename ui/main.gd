@@ -363,7 +363,10 @@ func canvas_at(screen: Vector2) -> Vector2:
 func world_at(screen: Vector2) -> Vector2:
 	return Art.ground_at(canvas_at(screen)) * Art.T
 
+var touched := -9999  ## when a finger last came down
+
 func _input(e: InputEvent) -> void:
+	if (e is InputEventScreenTouch or e is InputEventMouseButton) and e.pressed: touched = Time.get_ticks_msec()
 	if (e is InputEventScreenTouch or e is InputEventMouseButton or e is InputEventKey) and SaveGame.packing():
 		SaveGame.drop()
 		_save_in = 0.3

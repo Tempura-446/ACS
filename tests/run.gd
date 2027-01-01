@@ -19953,3 +19953,20 @@ func test_clash_in_chinese() -> void:
 		var t := Zh.of(s)
 		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(60), t])
 	Zh.turn(false)
+
+func test_what_is_worth_words() -> void:
+	var g := staffed(83, 30)
+	var far: Dictionary = g.disciples[12]
+	far.rank = 0
+	far.erase("mine")
+	g.cast.near = [] if g.get("cast", {}).has("near") else []
+	var line := {"tone": "good", "who": far.id, "text": "x"}
+	ok(Crowd.many(g) and not Tray._close(g, far.id), "a big sect, and somebody we hardly know")
+	ok(not Hush.words(g, line, 99, 99), "their good news is a sign over their head")
+	ok(Hush.words(g, line, 0.1, 0), "unless it answers the player's own hand")
+	ok(Hush.words(g, {"tone": "bad", "who": -1, "text": "x"}, 99, 0), "a threat is always told")
+	ok(not Hush.words(g, {"tone": "good", "who": -1, "text": "x"}, 99, 2), "good news waits its turn")
+	ok(Hush.words(g, {"tone": "good", "who": -1, "text": "x"}, 99, 20), "and then is told")
+	far.rank = 2
+	ok(Hush.words(g, line, 99, 99), "elders are known to everybody")
+	ok(Hush.words(staffed(84, 5), {"tone": "good", "who": -1, "text": "x"}, 99, 20), "small sects hear it all")

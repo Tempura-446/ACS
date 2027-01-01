@@ -75,14 +75,12 @@ func _guard(b: VBoxContainer, k: String) -> void:
 	b.add_child(h.lab("Called in battle: %s." % x.call, 16))
 
 ## In a battle: one button for each seal, while one may still be called.
-func bar() -> Control:
-	if g.four.seals.is_empty() or Four.left(g) <= 0: return null
-	var line := []
+func seals() -> Array:
+	if g.four.seals.is_empty() or Four.left(g) <= 0: return []
+	var out := []
 	for k: String in Four.LIST:
 		if Four.call_problem(g, k): continue
-		var c := h.chip("Call the %s" % Four.LIST[k].name, false, func() -> void:
-			if Four.call_down(g, k): h.main.sfx.play("aegis_strike", 0.8, -4))
-		c.add_theme_font_size_override("font_size", 16)
-		c.add_theme_color_override("font_color", Look.EL[Four.LIST[k].el])
-		line.append(c)
-	return h.flow(line) if line else null
+		var x: Dictionary = Four.LIST[k]
+		out.append(PowerSeal.make(h.battle, "four" + k, {"pic": "guards/" + k, "glyph": x.char, "rim": Look.EL[x.el], "careful": true, "name": x.name, "does": x.call,
+			"act": func() -> void: if Four.call_down(g, k): h.main.sfx.play("aegis_strike", 0.8, -4)}))
+	return out

@@ -90,18 +90,18 @@ func bar() -> Control:
 	var out := []
 	var foe := Might.gathering(g)
 	if foe: out.append(h.lab("Their captain gathers a great power: %s. %d breaths." % [Zh.of(Might.LIST[g.might.foe.k].name), Might.left(g)], 18, Look.tone("bad"), true))
-	var line := []
+	return h.col(out, 6) if out else null
+
+func seals() -> Array:
+	var out := []
+	var foe := Might.gathering(g)
 	for d: Dictionary in g.disciples:
 		if Might.of(d).is_empty() or not Might.LIST[d.might.k].war or Might.problem(g, d): continue
-		var words := "%s: %s" % [Lives.short(d), Zh.of(Might.LIST[d.might.k].name).to_lower()]
-		if foe: words += ", %d%%" % Might.odds(g, d)
-		elif Might.risk(d): words += ", danger %d%%" % Might.risk(d)
-		var c := h.btn(words, func() -> void: start(d), true)
-		c.add_theme_font_size_override("font_size", 16)
-		c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.append(c)
-	if line: out.append(h.flow(line))
-	return h.col(out, 6) if out else null
+		var x: Dictionary = Might.LIST[d.might.k]
+		var risk := Might.risk(d)
+		out.append(PowerSeal.make(h.battle, "might%d" % d.id, {"pic": PowerSeal.face(d), "face": true, "glyph": x.han.left(1), "rim": Look.EL[x.el], "on": foe, "full": func() -> float: return d.might.charge / Might.FULL, "careful": risk > 0,
+			"badge": "%d%%" % Might.odds(g, d) if foe else "", "name": "%s: %s" % [Lives.short(d), x.name], "does": "Danger %d%%" % risk if risk else Might.does(d, d.might.k), "act": func() -> void: start(d)}))
+	return out
 
 # --- the page about all of them ---
 

@@ -116,19 +116,17 @@ func bar() -> Control:
 		var down := h.btn("Let it go out", func() -> void: Grand.lower(g, "us", "The master let it go out"))
 		down.add_theme_font_size_override("font_size", 16)
 		out.append(h.row([h.lab("%s: %d spirit stones so far" % [Grand.title(g)[1] if Zh.on else Grand.title(g)[0], g.battle.great.us.spent], 16, Look.GOLD, true), down], 6))
-	elif g.grand.rank and (Grand.problem(g) == "" or Grand.problem(g).begins_with("Needs %d spirit" % (Grand.RAISE[g.grand.rank - 1] + Grand.RUN[g.grand.rank - 1]))):
-		var r: int = g.grand.rank
-		var up := h.btn("Raise the last formation: %d spirit stones" % Grand.RAISE[r - 1], func() -> void:
-			h._confirm("Raise the last formation?", "It costs %d spirit stones now and %d for every hour. Everyone in it will be worn out, and it cannot be raised again for %d days." % [Grand.RAISE[r - 1], Grand.RUN[r - 1], Grand.REST], "Raise the formation", func() -> void: Grand.raise(g), "Not yet"))
-		up.disabled = Grand.problem(g) != ""
-		up.add_theme_font_size_override("font_size", 16)
-		out.append(up)
-	var line := []
+	return h.col(out, 6) if out else null
+
+func seals() -> Array:
+	var out := []
+	var r: int = g.grand.rank
+	if r and not Grand.standing(g, "us") and (Grand.problem(g) == "" or Grand.problem(g).begins_with("Needs %d spirit" % (Grand.RAISE[r - 1] + Grand.RUN[r - 1]))):
+		out.append(PowerSeal.make(h.battle, "grand", {"pic": "items/form-metal", "glyph": "绝", "off": Grand.problem(g), "badge": str(Grand.RAISE[r - 1]), "name": "Raise the last formation", "does": "%d spirit stones now" % Grand.RAISE[r - 1], "act": func() -> void:
+			h._confirm("Raise the last formation?", "It costs %d spirit stones now and %d for every hour. Everyone in it will be worn out, and it cannot be raised again for %d days." % [Grand.RAISE[r - 1], Grand.RUN[r - 1], Grand.REST], "Raise the formation", func() -> void: Grand.raise(g), "Not yet")}))
 	for k: String in g.wardens.kept:
 		if Wardens.call_problem(g, k): continue
-		var c := h.chip("Call the %s" % Wardens.LIST[k].name, false, func() -> void: if Wardens.call_down(g, k): h.main.sfx.play("aegis_strike", 0.8, -4))
-		c.add_theme_font_size_override("font_size", 16)
-		c.add_theme_color_override("font_color", Look.EL[Wardens.LIST[k].el])
-		line.append(c)
-	if line: out.append(h.flow(line))
-	return h.col(out, 6) if out else null
+		var x: Dictionary = Wardens.LIST[k]
+		out.append(PowerSeal.make(h.battle, "warden" + k, {"pic": "anchors/stone", "glyph": x.char, "rim": Look.EL[x.el], "careful": true, "name": x.name, "does": Wardens.DO[x.do][0],
+			"act": func() -> void: if Wardens.call_down(g, k): h.main.sfx.play("aegis_strike", 0.8, -4)}))
+	return out

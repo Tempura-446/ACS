@@ -1177,7 +1177,30 @@ func test_the_baton() -> void:
 		press.button_index = MOUSE_BUTTON_LEFT
 		press.pressed = true
 		seals[0]._gui_input(press)
+		press.pressed = false
+		seals[0]._gui_input(press)
 		eq(Clash.state(g).us[fam], 0.0, "a touch makes the move")
+	# What can be done, as round pictures.
+	var page: BattlePage = main.hud.battle
+	var rounds := func() -> Array:
+		page._sig = ""
+		page.refresh()
+		return main.hud.orders.find_children("*", "Control", true, false).filter(func(x: Node) -> bool: return x is PowerSeal)
+	g.four.seals = {"dragon": 1} if g.four.seals is Dictionary else ["dragon"]
+	var all: Array = rounds.call()
+	ok(all.size() > 1, "round seals on the bar")
+	for x: PowerSeal in all: ok(x._tex != null and x.x.name != "", "%s has a picture and a name" % x.id)
+	var words: Array = main.hud.orders.find_children("*", "Button", true, false).filter(func(x: Node) -> bool: return x is Button and x.text != "")
+	ok(words.is_empty(), "and no buttons to read: %s" % str(words.map(func(x: Button) -> String: return x.text)))
+	var dear: Array = all.filter(func(x: PowerSeal) -> bool: return x.x.get("careful", false) and x.x.get("off", "") == "")
+	if dear:
+		dear[0].press()
+		eq(page.armed, dear[0].id, "what is dear asks once more")
+		ok(page.said.wait, "and says what it does")
+	page.full = true
+	page.forget()
+	ok(rounds.call().size() >= all.size(), "more of them on request")
+	page.full = false
 	g.enemies.clear()
 	g.raiding = false
 	# A weapon with a name.
