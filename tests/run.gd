@@ -19501,3 +19501,21 @@ func test_long_road_in_chinese() -> void:
 		var t := Zh.of(s)
 		ok(latin.search(t) == null, "%s has its Chinese: %s" % [s.left(40), t])
 	Zh.turn(false)
+
+func test_no_army_against_a_handful() -> void:
+	for n: int in [20, 55]:
+		var came := 0
+		for s in 6:
+			var g := staffed(50 + s, n)
+			g.goal = 18
+			g.time = 50 * Data.DAY
+			g.host.next = 0
+			g.hard = 2
+			g.sects.iron.rel = -90.0
+			g.sects.iron.power = 9999.0
+			for i in 60:
+				g.raid_warned = false
+				Campaign.daily(g)
+				if Campaign.now(g): break
+			if Campaign.now(g): came += 1
+		ok(came == 0 if n < 50 else came > 0, "%d people: an army came %d times of 6" % [n, came])
