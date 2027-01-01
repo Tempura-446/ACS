@@ -1218,8 +1218,8 @@ func test_the_baton() -> void:
 	# The people near the master.
 	main.hud.close_sheet()
 	g.event = {}
-	var near := g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and not Cast.pupil(g, d))
-	for d: Dictionary in g.disciples: if Cast.of(g, d).eye: Cast.watch(g, d)
+	var near: Array = g.disciples.filter(func(d: Dictionary) -> bool: return not Myself.is_me(d) and not Cast.pupil(g, d))
+	for x: Dictionary in g.disciples: if Cast.of(g, x).eye: Cast.watch(g, x)
 	Cast.watch(g, near[0])
 	Cast.watch(g, near[1])
 	var race := Rivalry.start(g, near[0], near[1])
@@ -1230,7 +1230,7 @@ func test_the_baton() -> void:
 	(main.hud.near_bar.get_child(at) as Button).pressed.emit()
 	eq(main.valley.selected, near[0].id, "a touch goes to them")
 	(main.hud.near_bar.get_child(at) as Button).pressed.emit()
-	eq(main.hud._sheet_kind, "disciple", "a second one opens their page")
+	eq(main.hud._sheet_kind, "person", "a second one opens their page")
 	main.hud.cast.show()
 	eq(main.hud._sheet_kind, "cast", "people you know have their page")
 	main.hud.cast.rivals(race)
