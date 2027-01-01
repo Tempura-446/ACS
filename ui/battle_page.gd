@@ -244,6 +244,10 @@ func refresh() -> void:
 		h._layout()
 	if not on: return
 	if said and Time.get_ticks_msec() > said.until: forget()
+	if not g.hints.has("seals"):
+		g.hints.seals = -1
+		tell("", {"name": "Rest a finger on a seal, and it says what it does", "does": "A touch does it"}, false)
+		said.until += 8000
 	var sig := str([full, armed, said, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), g.disciples.map(func(d: Dictionary) -> bool: return not d.has("might") or d.might.is_empty() or Might.problem(g, d) == "").count(true), h.might.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig

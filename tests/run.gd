@@ -19970,3 +19970,10 @@ func test_what_is_worth_words() -> void:
 	far.rank = 2
 	ok(Hush.words(g, line, 99, 99), "elders are known to everybody")
 	ok(Hush.words(staffed(84, 5), {"tone": "good", "who": -1, "text": "x"}, 99, 20), "small sects hear it all")
+
+func test_seals_in_chinese() -> void:
+	Zh.turn(true)
+	var latin := RegEx.create_from_string("[A-Za-z]")
+	for s: String in ["Touch it again.", "Rest a finger on a seal, and it says what it does.", "A touch does it.", "On the shelf", "Raise the last formation.", "90 spirit stones now.", "Danger 30%.", "Their flags.", "Everyone who can walk goes home.", "What the whole line does.", "Every blow with such a weapon fills the ring.", "Light closes over the whole sect for 5 spirit stones.", "云 could not hold Gate of Hammers, and is limping home."]:
+		ok(latin.search(Zh.of(s)) == null, "%s: %s" % [s, Zh.of(s)])
+	Zh.turn(false)
