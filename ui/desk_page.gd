@@ -29,7 +29,7 @@ func toggle() -> void:
 func _key() -> String:
 	var all := [tab, g.standing, g.karma, g.tray.list.size(), g.tray.stop, g.tray.help, g.tray.trust]
 	match tab:
-		"Today": all += [h.left(), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
+		"Today": all += [shelf, h.left(), g.want, g.plan, g.raid_warned, g.vault.size(), g.report.get("at", 0), Steward.unread(g), g.deeds.luck, g.deeds.now, g.deeds.done]
 		"Letters": all += [g.tray.done.map(func(x: Dictionary) -> int: return x.said), g.tray.done.size(), g.tray.n, int(g.time / Data.HOUR)]
 		"Pages": all = [tab, g.index.pins, g.index.fresh, g.index.known.size()]
 		"Chronicle": all = [tab, g.log_n, h._log_important]
@@ -109,31 +109,50 @@ func _today() -> void:
 	var shown: Array = many.values().map(func(x: Array) -> Array: return [x[0], x.size()])
 	h.body.add_child(h.grid(shown.slice(0, 9).map(func(x: Array) -> Control: return _wants(x[0], x[1])), 3))
 	if shown.size() > 9: h.body.add_child(h.lab("And %d more" % (shown.size() - 9), 16, Look.MUTED))
-	_deeds()
-	_quest()
-	_story()
-	_karma()
+	_shelf()
+
+var shelf := ""  ## what has been taken down from the shelf
+
+## Everything that is good to know and waits for nobody stands on a shelf as a picture, and is taken down with a touch.
+func _shelf() -> void:
+	var did := Steward.did(g)
+	var news: Array = g.report.get("news", [])
+	var unread := Steward.unread(g).size()
+	var karma: bool = Karma.threads(g).size() + g.karma.yokes.size() > 0 or Karma.toll(g) and g.karma.falls > 0
+	var things := [
+		["deeds", "Within reach 近功", "items/hammer-plain", not g.deeds.now.is_empty(), 0, false, _deeds],
+		["quest", "Our undertaking 宏愿", "tenets/letters", not g.quest.now.is_empty() or not g.quest.offers.is_empty(), 0, g.quest.now.is_empty(), _quest],
+		["story", "The long scroll 长卷", "items/map", true, 0, false, _story],
+		["karma", "Cause and effect 因果", "items/mirror", karma, 0, false, _karma],
+		["year", "The year 四时", "trees/" + ["cherry", "pine", "wisteria", "maple", "pine-snow"][int(g.time / Data.DAY / Data.SEASON_DAYS) % 5], true, 0, false, _year],
+		["did", "Settled without you", "things/abacus", not did.is_empty(), did.size(), false, _settled.bind(did)],
+		["news", "Since yesterday", "tenets/incense", not news.is_empty(), news.size(), false, _news.bind(news)],
+		["read", "Worth reading", "items/page", unread > 0, unread, false, _reading],
+	].filter(func(x: Array) -> bool: return x[3])
+	h.body.add_child(h.section("On the shelf"))
+	h.body.add_child(h.grid(things.map(func(x: Array) -> Control: return h.tile(Tile.pic(func() -> Texture2D: return Tile.picture(x[2]), Vector2(56, 44)), x[1], func() -> void:
+		h.main.sfx.play("tap")
+		shelf = "" if shelf == x[0] else x[0], {"count": x[4] if x[4] > 1 else 0, "call": x[5], "rim": Look.GOLD if shelf == x[0] else Look.MUTED.darkened(0.5)})), 4))
+	for x: Array in things: if x[0] == shelf: x[6].call()
+
+func _year() -> void:
 	h.body.add_child(h.section("The year 四时"))
-	var bough := Tile.pic(func() -> Texture2D: return Tile.picture("trees/" + ["cherry", "pine", "wisteria", "maple", "pine-snow"][int(g.time / Data.DAY / Data.SEASON_DAYS) % 5]), Vector2(72, 66))
-	bough.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	h.body.add_child(h.row([bough, h.live(h.lab("", 16), "text", func() -> String: return Year.text(g))], 10))
+	h.body.add_child(h.live(h.lab("", 16), "text", func() -> String: return Year.text(g)))
 	var soon := Year.next(g)
 	if soon: h.body.add_child(h.lab(("%s, today. %s." % [Year.LIST[soon.id].name, Year.LIST[soon.id].soon]) if soon.days == 0 else "%s in %d days. %s." % [Year.LIST[soon.id].name, soon.days, Year.LIST[soon.id].soon], 16, Look.GOLD))
 	var wood := Foresight.winter_need(g)
 	if wood: h.body.add_child(h.lab("The stoves will still burn about %d timber this winter. We have %d." % [wood, g.stock.wood], 16, Look.tone("bad") if g.stock.wood < wood else Look.MUTED))
-	var did := Steward.did(g)
-	if did:
-		h.body.add_child(h.section("Settled without you"))
-		for x: Dictionary in did.slice(0, 4): h.body.add_child(h.brief(Tile.page(_about({"to": x.get("to", 0), "text": x.text}), Vector2(34, 34)) if x.get("to", 0) < 0 else (Portrait.make(Person.any(g, x.to), 34) if x.has("to") and Person.any(g, x.to) else Tile.page("annals", Vector2(34, 34))), x.text, "info", x.how))
-		if did.size() > 4: h.body.add_child(h.lab("And %d more" % (did.size() - 4), 16, Look.MUTED))
-	if g.report.get("news", []):
-		h.body.add_child(h.section("Since yesterday"))
-		for l: Dictionary in g.report.news:
-			var who := Person.any(g, l.get("who", -1))
-			h.body.add_child(h.brief(Portrait.make(who, 34) if who else Icon.make("log", 24, Look.tone(l.tone)), l.text, l.tone))
-	if Steward.unread(g):
-		h.body.add_child(h.section("Worth reading"))
-		_reading()
+
+func _settled(did: Array) -> void:
+	h.body.add_child(h.section("Settled without you"))
+	for x: Dictionary in did.slice(0, 4): h.body.add_child(h.brief(Tile.page(_about({"to": x.get("to", 0), "text": x.text}), Vector2(34, 34)) if x.get("to", 0) < 0 else (Portrait.make(Person.any(g, x.to), 34) if x.has("to") and Person.any(g, x.to) else Tile.page("annals", Vector2(34, 34))), x.text, "info", x.how))
+	if did.size() > 4: h.body.add_child(h.lab("And %d more" % (did.size() - 4), 16, Look.MUTED))
+
+func _news(news: Array) -> void:
+	h.body.add_child(h.section("Since yesterday"))
+	for l: Dictionary in news:
+		var who := Person.any(g, l.get("who", -1))
+		h.body.add_child(h.brief(Portrait.make(who, 34) if who else Icon.make("log", 24, Look.tone(l.tone)), l.text, l.tone))
 
 ## The page a matter without a face belongs to. See Hud.follow.
 func _about(a: Dictionary) -> String:

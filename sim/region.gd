@@ -271,7 +271,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 				Sim.say(g, "%s won %s from the %s." % [names(t.party), s.name, Sects.ALL[foe].name], "good")
 			else:
 				if t.aim == "hold": _taken(g, s)
-				Sim.say(g, "%s could not hold %s, and are limping home." % [names(t.party), s.name], "bad")
+				Sim.say(g, ("%s could not hold %s, and is limping home." if t.party.size() == 1 else "%s could not hold %s, and are limping home.") % [names(t.party), s.name], "bad")
 			if t.aim == "seize": Concord.blame(g, 10, "We took land by force")
 			Sects.change(g, foe, -14 if t.aim == "seize" else -5, "Blood at %s" % s.name)
 			return

@@ -28,7 +28,9 @@ func press(f: String) -> void:
 	if Clash.ready(g, f):
 		h.main.sfx.play("gong", 1.2)
 		Clash.cast(g, f)
-	else: h.main.sfx.play("tap", 0.8)
+	else:
+		h.main.sfx.play("tap", 0.8)
+		h.battle.tell(f, {"name": Clash.FAM[f].move, "does": "Every blow with such a weapon fills the ring"}, false)
 
 ## Both rings of three, drawn: who beats whom. `mark` are families to light up.
 func rings(mark := []) -> Control:
@@ -64,6 +66,8 @@ class Seal_ extends Control:
 	var fam := ""
 	var theirs := false
 	var picture: Texture2D
+	var _since := 0
+	var _told := 0
 
 	static func make(b: ClashBar, f: String, them := false) -> Seal_:
 		var s := Seal_.new()
@@ -76,12 +80,19 @@ class Seal_ extends Control:
 		s.set_meta("says", Clash.FAM[f].move)
 		return s
 
-	func _process(_dt: float) -> void: if is_visible_in_tree(): queue_redraw()
+	func _process(_dt: float) -> void:
+		if not is_visible_in_tree(): return
+		queue_redraw()
+		# A finger that rests is told what the move does.
+		if not theirs and _since > _told and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) and Time.get_ticks_msec() - _since > PowerSeal.REST * 1000:
+			_told = _since
+			bar.h.battle.tell(fam, {"name": Clash.FAM[fam].move, "does": Clash.FAM[fam].does}, false)
 
 	func _gui_input(e: InputEvent) -> void:
-		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
-			accept_event()
-			bar.press(fam)
+		if not (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT): return
+		accept_event()
+		if e.pressed: _since = Time.get_ticks_msec()
+		elif Time.get_ticks_msec() - _since < PowerSeal.REST * 1000: bar.press(fam)
 
 	func _draw() -> void:
 		if not Battle.on(bar.g): return
