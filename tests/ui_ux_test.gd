@@ -1536,7 +1536,12 @@ func test_blows_are_felt() -> void:
 	v.refresh(0.02, true)
 	ok(not v.figs.has("e9000") and v.impact.falls.size() == 1 and is_instance_valid(f), "it falls where it stood")
 	for i in 20: v.refresh(0.02, true)
-	ok(absf(f.rotation) > 1.0, "it lies there")
+	ok(absf(f.rotation) < 0.3 and absf(f.scale.y) < 0.6, "a beast goes down on its legs")
+	var man := Figure.make(func(_ci: Figure) -> void: pass)
+	v.actors.add_child(man)
+	v.impact.down(man, Vector2.ZERO, Vector2(1, 0), true)
+	for i in 20: v.impact.apply(v.figs, 0.02)
+	ok(absf(man.rotation) > 1.0, "a person goes over")
 	for i in 60: v.refresh(0.02, true)
 	eq(v.impact.falls.size(), 0, "and is gone")
 	# The day runs on afterwards.
