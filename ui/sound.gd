@@ -89,6 +89,7 @@ var _music_pool: Array[AudioStreamPlayer] = []
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _amb_pool: Array[AudioStreamPlayer] = []
 var _air: AudioStreamPlayer
+var _air_out: AudioStreamPlayer
 var _buses_ready := false
 var _task := -1
 var _rng := RandomNumberGenerator.new()
@@ -101,6 +102,8 @@ var _mood_override := ""
 var mode: Dictionary = TITLE
 var soft := 0.0  ## quiet hours attenuation in dB
 var danger := false
+
+const HUMANIZE_CLIPS := ["tap", "hit", "thwack", "clack", "coin", "anvil"]
 
 func _ready() -> void:
 	_setup_buses()
@@ -122,6 +125,9 @@ func _ready() -> void:
 	_air = AudioStreamPlayer.new()
 	_air.bus = &"Ambience"
 	add_child(_air)
+	_air_out = AudioStreamPlayer.new()
+	_air_out.bus = &"Ambience"
+	add_child(_air_out)
 	apply_volumes()
 	_task = WorkerThreadPool.add_task(_make)
 
@@ -177,7 +183,7 @@ func apply_volumes() -> void:
 	if not _buses_ready: _setup_buses()
 	_apply_bus("Music", music, music_vol)
 	_apply_bus("SFX", effects, effects_vol)
-	_apply_bus("Ambience", ambience and effects, ambience_vol)
+	_apply_bus("Ambience", ambience, ambience_vol)
 	if not music or music_vol <= 0.001:
 		_tune.clear()
 
@@ -241,7 +247,9 @@ func select_mode(g: Dictionary, playing: bool, running: bool, precomputed_alarm 
 	return MODES.get(season, MODES.Spring)
 
 func play(clip: String, pitch := 1.0, db := -8.0) -> void:
-	if effects: _play_on(_sfx_pool, clip, pitch, db)
+	if not effects: return
+	var p := pitch * _rng.randf_range(0.96, 1.04) if (absf(pitch - 1.0) < 0.001 and clip in HUMANIZE_CLIPS) else pitch
+	_play_on(_sfx_pool, clip, p, db)
 
 func _play_on(pool: Array[AudioStreamPlayer], clip: String, pitch: float, db: float) -> void:
 	if not _clips.has(clip) or pool.is_empty(): return
@@ -319,8 +327,13 @@ func _weather(g: Dictionary, dt: float, running: bool, playing: bool) -> void:
 			want = "night_air"; target_db = -33.0
 		else:
 			want = "stream"; target_db = -33.0
-	var on := effects and ambience and playing and running and want != "" and _clips.has(want)
+	var on := ambience and ambience_vol > 0.001 and playing and running and want != "" and _clips.has(want)
 	if on and _air.stream != _clips[want]:
+		# Swap active deck to _air_out so the outgoing bed crossfades smoothly instead of hard-cutting
+		if _air_out != null and _air.playing and _air.volume_db > -58.0:
+			var prev := _air
+			_air = _air_out
+			_air_out = prev
 		_air.stream = _clips[want]
 		_air.volume_db = -60.0
 		_air.play()
@@ -329,9 +342,13 @@ func _weather(g: Dictionary, dt: float, running: bool, playing: bool) -> void:
 	_air.volume_db = move_toward(_air.volume_db, target_db if on else -60.0, dt * 24.0)
 	if _air.volume_db <= -59.0 and _air.playing and not on:
 		_air.stop()
+	if _air_out != null and _air_out.playing:
+		_air_out.volume_db = move_toward(_air_out.volume_db, -60.0, dt * 24.0)
+		if _air_out.volume_db <= -59.0:
+			_air_out.stop()
 
 func _nature(g: Dictionary, reach: float, dt: float, running: bool, playing: bool) -> void:
-	if not (effects and ambience and playing and running) or danger or g.is_empty() or reach > 18.0: return
+	if not (ambience and ambience_vol > 0.001 and playing and running) or danger or g.is_empty() or reach > 18.0: return
 	if Sim.weather(g) == "rain": return
 	_nature_cd -= dt
 	if _nature_cd > 0.0: return

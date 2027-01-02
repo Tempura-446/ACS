@@ -34,7 +34,31 @@ void fragment() {
 		COLOR = vec4(rgb, 1.0);
 	} else {
 		float near = 0.0;
-		if (edge) near = max(max(cell(p + ivec2(1, 0)).a, cell(p - ivec2(1, 0)).a), max(cell(p + ivec2(0, 1)).a, cell(p - ivec2(0, 1)).a));
-		COLOR = near >= 0.5 ? vec4(0.11, 0.07, 0.06, 1.0) : vec4(0.05, 0.03, 0.05, c.a > 0.12 ? 0.42 : 0.0);
+		vec3 near_rgb = vec3(0.0);
+		float near_w = 0.0;
+		float sun_rim = 0.0;
+		if (edge) {
+			vec4 nr = cell(p + ivec2(1, 0));
+			vec4 nl = cell(p - ivec2(1, 0));
+			vec4 nd = cell(p + ivec2(0, 1));
+			vec4 nu = cell(p - ivec2(0, 1));
+			near = max(max(nr.a, nl.a), max(nd.a, nu.a));
+			if (nr.a >= 0.5) { near_rgb += nr.rgb / nr.a; near_w += 1.0; sun_rim += 1.0; }
+			if (nd.a >= 0.5) { near_rgb += nd.rgb / nd.a; near_w += 1.0; sun_rim += 1.0; }
+			if (nl.a >= 0.5) { near_rgb += nl.rgb / nl.a; near_w += 1.0; }
+			if (nu.a >= 0.5) { near_rgb += nu.rgb / nu.a; near_w += 1.0; }
+		}
+		if (near >= 0.5) {
+			vec3 base = near_w > 0.0 ? (near_rgb / near_w) : vec3(0.11, 0.07, 0.06);
+			float luma = dot(base, vec3(0.299, 0.587, 0.114));
+			// Selective outlining (Sel-Out): darken local hue & shift gently toward cool ink,
+			// keeping top-left sunlit rims softer on snow/blossoms/steam while grounding shadow rims.
+			float rim_k = mix(0.24, 0.44, smoothstep(0.42, 0.92, luma));
+			float dir_k = sun_rim > 0.0 ? 1.14 : 0.88;
+			vec3 sel = mix(base * rim_k * dir_k, vec3(0.08, 0.07, 0.11), 0.24);
+			COLOR = vec4(clamp(sel, 0.04, 0.48), 1.0);
+		} else {
+			COLOR = vec4(0.05, 0.03, 0.05, c.a > 0.12 ? 0.42 : 0.0);
+		}
 	}
 }
