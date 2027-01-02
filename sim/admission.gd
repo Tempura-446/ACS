@@ -57,7 +57,7 @@ static func daily(g: Dictionary) -> void:
 	var left := days_left(g)
 	if g.goal >= 1 and left == 3: Sim.say(g, "In three days it is the first of spring. The gate opens once a year, and people are already on the road.", "good")
 	if left == YEAR and g.time > Data.DAY:
-		var n := clampi(5 + g.fame / 15 + Person.everyone(g).size() / 8 + Rng.i(g, 0, 3), 5, 20)
+		var n := clampi(5 + g.fame / 15 + Person.everyone(g).size() / 8 + Rng.i(g, 0, 3), 5, 20) * Bygone.crowd(g)
 		var people := []
 		for i in n: people.append(Renown.stranger(g))
 		var own: Dictionary = Outer.reader(g)
@@ -111,7 +111,7 @@ static func test(g: Dictionary, id: int, what: String) -> bool:
 	return true
 
 static func admit_problem(g: Dictionary) -> String:
-	return "No free bed" if free_beds(g) < 1 else ""
+	return "" if free_beds(g) > 0 else ("A handful was the promise" if Bygone.life(g) == "few" and Person.everyone(g).size() >= Bygone.MOST else "No free bed")
 
 static func admit(g: Dictionary, id: int) -> bool:
 	if g.gate.is_empty() or admit_problem(g): return false

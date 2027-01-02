@@ -9,7 +9,7 @@ static var _read := ""
 static func book() -> Dictionary:
 	if _read == path: return _book
 	_read = path
-	_book = {"v": 1, "runs": 0, "ends": {}, "foes": {}, "last": {}, "step": -1}
+	_book = {"v": 1, "runs": 0, "ends": {}, "foes": {}, "last": {}, "step": -1, "wills": []}
 	if FileAccess.file_exists(path):
 		var f := FileAccess.open(path, FileAccess.READ)
 		var whole: bool = f != null and f.get_length() >= 8 and f.get_32() + 4 == f.get_length()
@@ -52,6 +52,18 @@ static func climb(g: Dictionary) -> bool:
 		book().step = g.heaven.step
 		_store()
 	return reach() > was
+
+## The sects that can be found again in another life, the latest first (see Bygone).
+static func wills() -> Array: return book().wills.filter(func(w: Variant) -> bool: return w is Dictionary and w.has("me") and w.has("souls"))
+
+## Keeps what a sect leaves behind. One that goes on afterwards is written down anew.
+static func keep(g: Dictionary) -> void:
+	if not Bygone.ready(g): return
+	var w := Bygone.will(g)
+	var b := book()
+	b.wills = [w] + wills().filter(func(o: Dictionary) -> bool: return o.id != w.id)
+	b.wills = b.wills.slice(0, Bygone.KEEP)
+	_store()
 
 static func _store() -> void:
 	var f := FileAccess.open(path + ".tmp", FileAccess.WRITE)

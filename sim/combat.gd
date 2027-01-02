@@ -348,7 +348,7 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 	var k := Elements.edge(el, e.get("el", ""))
 	if by and Battle.evens(g, by): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
-	if by: dmg *= Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
+	if by: dmg *= Bygone.hit(g, by) * Zodiac.beside(g, by) * (1.1 if Four.on(g, "tiger") else 1.0) * Wardens.gift(g, "hit")
 	if Bastion.climbs(g, e.pos): dmg *= Bastion.BARE
 	if e.get("glass", 0) > g.time: dmg *= 1.5
 	if e.get("tall", 0) > g.time: dmg *= 0.6
@@ -483,6 +483,7 @@ static func _won(g: Dictionary) -> void:
 	_turn(g)
 	Karma.held(g)
 	g.raids += 1
+	Bygone.held(g)
 	g.fame += 5 if g.band.get("kind", "") == "siege" else 1
 	if g.raid_kind in ["rival", "siege"]: Zodiac.turn_up(g, 14, "One of them dropped something green in the grass: %s.")
 	Sim.say(g, "The siege is broken." if g.band.get("kind", "") == "siege" else "The attackers are beaten back.", "good")
@@ -512,7 +513,7 @@ static func _schedule(g: Dictionary) -> void:
 	g.array *= 0.5
 	g.plan = ""
 	Saga.scattered(g)
-	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Heaven.gap(g) * Reckon.lure(g) * Data.DAY)
+	g.next_raid = g.time + int(Rng.between(g, 5, 8) * [1.25, 1.0, 0.8][g.hard] * (1.0 + 0.3 * mini(3, g.band.get("dead", 0))) * (1.9 if Relics.on(g, "banner") else 1.0) * Heaven.gap(g) * Bygone.gap(g) * Reckon.lure(g) * Data.DAY)
 	g.raid_warned = false
 	g.raid_sect = Sects.most_hostile(g)
 	g.raid_kind = "rival" if g.raid_sect and Rng.chance(g, [0.5, 0.7, 0.75][g.hard]) else "beast"

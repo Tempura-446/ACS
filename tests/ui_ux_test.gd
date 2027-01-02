@@ -1345,3 +1345,57 @@ func _forge_it(main: Node, g: Dictionary, c: Vector2) -> void:
 	ok(not Pact.of(d).is_empty(), "and are")
 	main.hud.close_sheet()
 	main.hud.close_modal()
+
+## A new sect may stand in the world an old one left behind: chosen by faces, and played from the first touch.
+func test_another_life_is_founded() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var was := Cycle.path
+	Cycle.path = "user://wills_page.save"
+	DirAccess.remove_absolute(Cycle.path)
+	var old: Dictionary = Sim.new_game(7, "Old Pine")
+	main._open(old)
+	var hud: Hud = main.hud
+	hud._new_sect(false)
+	ok(_find_button(hud.modal, "Deal again, once") == null and Cycle.wills().is_empty(), "the first sect has no past to choose")
+	old.goal = 9
+	hud._new_sect(false)
+	eq(Cycle.wills().size(), 1, "a sect worth it is remembered when the next is founded")
+	hud._new.past.id = Cycle.wills()[0].id
+	hud._new.past.deal = ["few", "war", "lone"]
+	hud._new.past.life = "lone"
+	hud._new_sect(false, false)
+	var again := _find_button(hud.modal, "Deal again, once")
+	ok(again != null, "three fates lie there")
+	again.pressed.emit()
+	ok(hud._new.past.deal.size() == 3 and "war" not in hud._new.past.deal and hud._new.past.life == "", "three others")
+	ok(_find_button(hud.modal, "Deal again, once") == null, "once")
+	hud._new.past.life = hud._new.past.deal[0]
+	hud._new.place = 2
+	_find_button(hud.modal, "Begin").pressed.emit()
+	var g: Dictionary = main.g
+	ok(Bygone.on(g) and g.bygone.will.sect == "Old Pine" and Bygone.life(g) == hud._new.past.life, "the new life has a past and a fate")
+	g.event = {}
+	hud.close_modal()
+	hud.desk.shelf = "bygone"
+	hud.desk.show("Today")
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	ok(said.any(func(t: String) -> bool: return t.contains("Signs of who you were")), "it lies on the shelf")
+	g.goal = 4
+	for t: String in ["dream", "tomb", "house"]:
+		g.event = {"id": "bygone", "tale": t, "trip": -1}
+		hud._show_event()
+		ok(hud.modal != null, "%s is asked" % t)
+		hud.close_modal()
+		g.event = {}
+	Region.site(g, g.bygone.site).known = true
+	hud._site = g.bygone.site
+	hud.show_world()
+	ok(Bygone.here(g, g.bygone.site), "the door is on the map")
+	main.free()
+	for end: String in ["", ".old"]: DirAccess.remove_absolute(SaveGame.at(2) + end)
+	SaveGame.spot = 0
+	DirAccess.remove_absolute(Cycle.path)
+	Cycle.path = was
+	Cycle._read = ""

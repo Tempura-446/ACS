@@ -131,7 +131,7 @@ func _open(game: Dictionary) -> void:
 	if Karma.on(g): Crisis.begin(g, true)
 	Hearth.begin(g)
 	hud.g = g
-	Zh.leave([g.sect, g.me.name] + ([g.story.name] if g.story.on else []))
+	Zh.leave([g.sect, g.me.name] + Bygone.names(g) + ([g.story.name] if g.story.on else []))
 	_look()
 	cam.zoom = Vector2(1.1, 1.1)
 

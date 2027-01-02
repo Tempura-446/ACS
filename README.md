@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v4.5.0`)
+## Latest Release (`v4.6.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-4.5.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.5.0/Cloudroot-4.5.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.5.0/Cloudroot-4.5.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-4.6.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.6.0/Cloudroot-4.6.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.6.0/Cloudroot-4.6.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v4.6.0, another life 来生**: Found your next sect in the world the last one left behind. Your old house stands there and does not know you, your tomb can be opened, the people you loved are born again, and a fate changes how this life has to be played.
 - **v4.5.0, less but better 删繁就简**: Battle powers as round pictures instead of word buttons, about a third as many messages, and a desk you can take in at a glance.
 - **v4.4.0, the duel of arms 兵道争锋**: Six families of weapons that beat each other, each with a great move that everybody who carries it makes together. Rumours of famous weapons that choose their own people. Weapons on backs, in hands and on the rack beside the forge.
 - **v4.3.0, a weapon of one's own 本命神兵**: Nobody stands there with empty hands. Weapons that belong to one person, grow with them, learn moves from what they live through, and mourn them. Forge one yourself: bellows, hammer, water and thunder.

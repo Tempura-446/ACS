@@ -104,7 +104,7 @@ static func problem(g: Dictionary, ids: Array, s: Dictionary, aim := "journey") 
 	var trail := Relics.here(g, s.id)
 	if aim == "journey" and trail:
 		if Relics.entry(g, trail).get("rest", 0) > g.time: return "Let it settle for %d hours" % ceili((Relics.entry(g, trail).rest - g.time) / float(Data.HOUR))
-	elif aim == "journey" and s.ready > g.time and not Hunt.here(g, s.id): return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
+	elif aim == "journey" and s.ready > g.time and not Hunt.here(g, s.id) and not Bygone.here(g, s.id): return "Nothing new there for %d days" % ceili((s.ready - g.time) / float(Data.DAY))
 	if aim == "hold" and not s.threat: return "Nobody threatens it now"
 	if aim == "rescue" and stranded(g, s.id).is_empty(): return "Nobody is lost there"
 	if aim == "trade":
@@ -294,6 +294,7 @@ static func _arrive(g: Dictionary, t: Dictionary, s: Dictionary) -> void:
 		if wild: t.flame = Rng.pick(g, wild)
 	if Relics.arrive(g, t, s): return
 	if Hunt.arrive(g, t, s): return
+	if Bygone.arrive(g, t, s): return
 	if t.own and Dawn.road(g, t.party[0], s): return
 	_story(g, t, s, s.kind)
 	# Going alone to a place that is too much for you can end there.

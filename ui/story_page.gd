@@ -113,6 +113,7 @@ func ending() -> void:
 	var s: Dictionary = g.story
 	s.told = true
 	var first := Cycle.record(g)
+	Cycle.keep(g)
 	var e: Dictionary = Scroll.ENDS[s.ending]
 	var v := h._modal("%s %s" % [e.name, e.han], "")
 	h.modal.set_meta("mood", ["end-" + s.ending, {"friend": "wedding", "fall": "mourn", "fight": "title", "seal": "night", "ascend": "title"}[s.ending]])

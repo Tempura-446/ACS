@@ -123,6 +123,7 @@ func _shelf() -> void:
 		["deeds", "Within reach 近功", "items/hammer-plain", not g.deeds.now.is_empty(), 0, false, _deeds],
 		["quest", "Our undertaking 宏愿", "tenets/letters", not g.quest.now.is_empty() or not g.quest.offers.is_empty(), 0, g.quest.now.is_empty(), _quest],
 		["story", "The long scroll 长卷", "items/map", true, 0, false, _story],
+		["bygone", "A former life 前尘", "finds/jade", Bygone.on(g), 0, false, func() -> void: h.bygone.card(h.body)],
 		["karma", "Cause and effect 因果", "items/mirror", karma, 0, false, _karma],
 		["year", "The year 四时", "trees/" + ["cherry", "pine", "wisteria", "maple", "pine-snow"][int(g.time / Data.DAY / Data.SEASON_DAYS) % 5], true, 0, false, _year],
 		["did", "Settled without you", "things/abacus", not did.is_empty(), did.size(), false, _settled.bind(did)],
