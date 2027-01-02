@@ -135,12 +135,33 @@ class Cell extends RefCounted:
 				leafy(Vector2(7, -18), 8.5, base, 90)
 				leafy(Vector2(0, -25), 10, base, 130)
 				if kind == "pale":
-					for i in 26: ci.draw_circle(Vector2(rng.randf_range(-14, 14), rng.randf_range(-33, -11)), 0.9, Color("f0a69a"))
+					var hubs := [[Vector2(-7, -16), 7.2], [Vector2(7, -18), 7.2], [Vector2(0, -25), 8.6]]
+					for i in 28:
+						var h: Array = hubs[i % 3]
+						var ang := rng.randf() * TAU
+						var rad := sqrt(rng.randf()) * float(h[1])
+						var pt: Vector2 = h[0] + Vector2(cos(ang) * rad, sin(ang) * rad * 0.70)
+						ci.draw_circle(pt, rng.randf_range(0.85, 1.25), Color("f7c0b6") if i % 3 == 0 else Color("ec9a92"))
 				elif kind == "maple":
-					for i in 22: ci.draw_circle(Vector2(rng.randf_range(-14, 13), rng.randf_range(-34, -12)), 1.1, Color("f29338") if i % 2 else Color("e85636"))
+					for i in 22: ci.draw_circle(Vector2(rng.randf_range(-12, 11), rng.randf_range(-31, -13)), 1.1, Color("f29338") if i % 2 else Color("e85636"))
 				elif kind == "oak_snow":
-					for p: Vector2 in [Vector2(-7, -20), Vector2(6, -22), Vector2(0, -30)]:
-						Art.oval(ci, p, Vector2(6.2, 3.0), Color("f5f9fc"))
+					for cap: Array in [[Vector2(-7, -18.5), 7.6], [Vector2(7, -20.5), 7.6], [Vector2(0, -28.0), 9.2]]:
+						var cp: Vector2 = cap[0]
+						var rw: float = float(cap[1])
+						# Shaded blue-white underside drift + sunlit pure snow crest
+						var drift := [
+							cp + Vector2(-rw, 2.2), cp + Vector2(-rw * 0.65, -rw * 0.42),
+							cp + Vector2(0.0, -rw * 0.56), cp + Vector2(rw * 0.68, -rw * 0.36),
+							cp + Vector2(rw, 2.4), cp + Vector2(rw * 0.42, 0.8),
+							cp + Vector2(-0.5, 2.0), cp + Vector2(-rw * 0.48, 0.7),
+						]
+						Art.poly(ci, drift, Color("d4e4f0"), Color("8ba4b8"), 0.5)
+						var crest := [
+							cp + Vector2(-rw * 0.82, 0.2), cp + Vector2(-rw * 0.48, -rw * 0.40),
+							cp + Vector2(0.0, -rw * 0.54), cp + Vector2(rw * 0.52, -rw * 0.32),
+							cp + Vector2(rw * 0.25, -0.4), cp + Vector2(-rw * 0.32, 0.2),
+						]
+						Art.poly(ci, crest, Color("f6fbff"))
 			"bridge_deck":
 				# Dressed warm-stone & timber isometric bridge decking matching fl_* diamond mask.
 				var sq := func(x: float, y: float, w: float, d: float, col: Color) -> void:
@@ -241,7 +262,12 @@ class Cell extends RefCounted:
 				stone_body([Vector2(15, -6), Vector2(15, -15), Vector2(19, -15), Vector2(19, -6)], Color("9b9586"))
 				ci.draw_rect(Rect2(15.6, -19, 2.8, 3.6), Color("ffcf6a"))
 				stone_body([Vector2(13, -19), Vector2(17, -23), Vector2(21, -19)], Color("737065"))
-				for i in 6: ci.draw_arc(Vector2(-11 + i * 4.5, -12 - (i % 3) * 5.5), 3.6, PI * 0.55, PI * 1.65, 8, Color(0.94, 0.99, 0.97, 0.78), 1.8)
+				# Delicate rising hot-spring steam wisps (soft pale-jade mist so Sel-Out frames them gently)
+				for i in 4:
+					var sx := -8.5 + i * 5.2
+					var sy := -8.5 - (i % 2) * 3.5
+					ci.draw_arc(Vector2(sx, sy), 3.4, PI * 0.65, PI * 1.55, 8, Color("bfeae4"), 1.35)
+					ci.draw_arc(Vector2(sx + 1.8, sy - 4.8), 2.5, -PI * 0.45, PI * 0.45, 7, Color("e6faf7"), 1.05)
 			"stele":
 				shadow(14)
 				stone_body([Vector2(-13, 1), Vector2(-11, -5.5), Vector2(11, -5.5), Vector2(13, 1)], Color("6b675c"))
