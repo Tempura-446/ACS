@@ -170,6 +170,7 @@ static func upgrade(g: Dictionary) -> void:
 	if g.disciples: Myself.fresh(g)
 	Cast.fresh(g)
 	Might.fresh(g)
+	Beyond.fresh(g)
 	Clan.fresh(g)
 	Mart.fresh(g)
 	Trade.fresh(g)
@@ -370,7 +371,7 @@ static func _hours() -> Array[Callable]:
 		Concord.hourly, Lore.hourly, Flags.hourly, Aegis.hourly, Demonic.hourly, Husk.hourly, Golden.hourly, Fabao.hourly, _few_spells, Faith.hourly,
 		Quest.hourly, Story.hourly, Year.hourly, Outer.hourly, Afoot.hourly, Myself.hourly, Layout.hourly, Precinct.hourly, Draft.hourly, Bastion.hourly,
 		Goods.hourly, Bazaar.hourly, Mart.hourly, Contest.hourly, Commons.hourly, Sightseers.hourly, Stature.hourly, Stars.hourly, Upper.hourly,
-		Karma.hourly, Tray.hourly, Index.hourly, Deeds.hourly, Deeds._guest, Cast.hourly, Might.hourly, Peers.hourly, Board.meet, _day, _few_steward,
+		Karma.hourly, Tray.hourly, Index.hourly, Deeds.hourly, Deeds._guest, Cast.hourly, Might.hourly, Beyond.hourly, Peers.hourly, Board.meet, _day, _few_steward,
 		Goals.step]
 	return _hour
 

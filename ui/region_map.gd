@@ -187,7 +187,7 @@ func facts() -> Dictionary:
 		if t.stage == "kept" or t.stage == "roam" and Upper.on(g): continue
 		var ends := Afoot.trip_ends(g, t)
 		var u := clampf((g.time - t.start) / maxf(1.0, t.at - t.start), 0.0, 1.0)
-		out.roads.append({"from": ends[0], "to": ends[1], "at": 1.0 - u if t.stage == "back" else u, "walk": t.stage == "roam", "ride": t.get("ride", "foot"), "n": maxi(1, t.get("party", []).size()),
+		out.roads.append({"from": ends[0], "to": ends[1], "at": 1.0 - u if t.stage == "back" else u, "walk": t.stage == "roam", "ride": "sword" if t.get("ride", "") == "void" else t.get("ride", "foot"), "n": maxi(1, t.get("party", []).size()),
 			"left": (ends[1].x < ends[0].x) != (t.stage == "back"), "robe": t.get("party", []).slice(0, 3).map(func(d: Dictionary) -> Color: return Painter.robe(d))})
 		# The master alone on the road leads nobody whose colours could be shown.
 		if out.roads[-1].robe.is_empty(): out.roads[-1].erase("robe")

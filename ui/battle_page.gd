@@ -248,7 +248,7 @@ func refresh() -> void:
 		g.hints.seals = -1
 		tell("", {"name": "Rest a finger on a seal, and it says what it does", "does": "A touch does it"}, false)
 		said.until += 8000
-	var sig := str([full, armed, said, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), g.disciples.map(func(d: Dictionary) -> bool: return not d.has("might") or d.might.is_empty() or Might.problem(g, d) == "").count(true), h.might.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
+	var sig := str([full, armed, said, h.campaign.sig(), h.aegis.sig(), h.grand.sig(), h.spell.ready(), g.disciples.map(func(d: Dictionary) -> bool: return not d.has("might") or d.might.is_empty() or Might.problem(g, d) == "").count(true), h.might.sig(), h.beyond.sig(), h.clash.sig(), b.order, b.ward, b.auto, b.used, h.main.baton.signing, b.act, b.foe.get("order", ""), b.foe.get("mark", -1), b.foe.get("fled", false), Battle.chief(g).is_empty(), b.now, Realm.drawing(g), b.get("flags", true), Flags.target(g).is_empty(), Talisman.in_fight(g).map(func(k: String) -> int: return Talisman.count(g, k)), g.fu.thrown, g.time - g.fu.at < Talisman.GAP])
 	if sig == _sig and h.orders.get_child_count(): return
 	_sig = sig
 	for c in h.orders.get_children():
@@ -286,6 +286,7 @@ func _powers() -> Control:
 	var all := []
 	if not b.used: all.append(_seal("sign", "items/brush", "Put the brush down" if h.main.baton.signing else "Draw a sign", "Once in a battle, a sign drawn over the field", h.main.baton.arm, {"on": h.main.baton.signing}))
 	all.append_array(h.might.seals())
+	all.append_array(h.beyond.seals())
 	all.append_array(h.aegis.seals())
 	all.append_array(h.signs.seals())
 	all.append_array(h.grand.seals())
