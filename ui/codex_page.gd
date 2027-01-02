@@ -83,7 +83,7 @@ func deeds() -> void:
 ## Looks once an hour of the sect's time, and says what was done.
 func look(g: Dictionary) -> void:
 	if Cycle.climb(g): h.toast("Heaven %d is open to the next sect you found." % Cycle.reach(), "good")
-	for id: String in Ledger.look(g): h.toast("A deed 功绩: %s" % Ledger.DEEDS[id][0], "good")
+	for id: String in Ledger.look(g): h.when_quiet("A deed 功绩: %s" % Ledger.DEEDS[id][0], "good")
 
 # --- a word under a finger ---
 

@@ -10,7 +10,7 @@ var tab := "Goods"
 func show(at := "") -> void:
 	if at: tab = at
 	elif h._toggle("stores"): return
-	h._open_sheet("stores", "Stores", func() -> String: return str([tab, g.elixirs.size(), g.star, g.cores, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
+	h._open_sheet("stores", "Stores", func() -> String: return str([tab, Shelf.ORDER.map(func(r: String) -> int: return Shelf.heap(g, r)) if tab == "Goods" else [], g.elixirs.size(), g.star, g.cores, g.pills, g.orders, g.targets, g.goal, g.smith, g.vault.map(func(it: Dictionary) -> int: return it.id), g.shelf, int(g.stock.ore), int(g.stock.hide), [g.market.now, g.market.deal, g.market.loan, g.market.book, int(g.stock.spirit)] if tab == "Market" else []]), _body)
 
 func _body() -> void:
 	# Shelves that are still empty, and cannot be filled yet, are not shown.
@@ -25,26 +25,43 @@ func _body() -> void:
 		"Armoury": _armoury()
 		"Arts": h.lore.shelf()
 
+## A storeroom to look at. What lies on the boards is what we have; a touch says the rest, and how much to keep.
 func _goods() -> void:
-	h.body.add_child(h.section("Rice, each day"))
-	larder()
-	h.body.add_child(h.section("Gather until we have"))
-	for res: String in g.targets: h.body.add_child(h._stepper(res, Data.RES_NAME[res], "", g.targets, res, 10 if res != "spirit" else 5, 200))
-	if Beasts.all(g) or g.eggs: h.body.add_child(h.btn("Spirit beasts, %d" % Beasts.all(g).size(), func() -> void: h.beasts.show()))
-	if Talisman.open(g): h.body.add_child(h.btn("Talismans, %d ready" % Talisman.total(g), h.talisman.show))
-	h.body.add_child(h.section("Craft materials"))
-	for r: Array in [["ore", "Turns up in boulders, spirit veins and ruins"], ["hide", "From beasts we defeat, lairs and vales"]]:
-		h.body.add_child(h.row([Icon.make(r[0], 24), h.col([h.lab(Data.RES_NAME[r[0]], 17, Look.TEXT, true), h.lab(r[1], 16, Look.MUTED)], 0), h.lab(str(int(g.stock[r[0]])), 19, Look.TEXT, true, false)]))
-	h.body.add_child(h.lab("The sect's name: %d. Contests, missions, land and fine work spread it, and better recruits follow." % g.fame, 16, Look.MUTED))
-
-## What goes into the pot and what comes out of the fields. Also shown beside the rule of the gate.
-func larder() -> void:
 	var need := Larder.eats(g, Larder.cooked(g))
 	var gets := Larder.brings(g)
-	h.body.add_child(h.row([Icon.make("rice", 24), h.col([h.lab("We eat %.1f, our fields bring %.1f" % [need, gets], 18, Look.tone("bad") if gets < need else Look.TEXT, true),
+	if gets < need and Larder.lasts(g) < 20: h.body.add_child(h.row([Icon.make("rice", 24), h.lab("We eat %.1f, our fields bring %.1f" % [need, gets], 17, Look.tone("bad"), true)], 8))
+	h.body.add_child(h.grid(Shelf.ORDER.map(func(res: String) -> Control: return Shelf.make(h, res, _keep.bind(res))), 3))
+	var ways := []
+	if Beasts.all(g) or g.eggs: ways.append(h.tile(Tile.page("beasts", Vector2(84, 60)), "Spirit beasts", func() -> void: h.beasts.show(), {"count": Beasts.all(g).size()}))
+	if Talisman.open(g): ways.append(h.tile(Tile.page("talisman", Vector2(84, 60)), "Talismans", h.talisman.show, {"count": Talisman.total(g)}))
+	if ways: h.body.add_child(h.grid(ways, 3))
+
+const ABOUT := {"meals": "Cooked from rice in the kitchen. A warm meal fills more than twice as well", "herbs": "From the herb garden and the hills", "ore": "Turns up in boulders, spirit veins and ruins", "hide": "From beasts we defeat, lairs and vales"}
+
+## One shelf, looked at closely.
+func _keep(res: String) -> void:
+	var v := h._modal(Data.RES_NAME[res], "%s." % ABOUT[res] if ABOUT.has(res) else "", true)
+	var big := Icon.make(res, 64)
+	big.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(big)
+	var n := h.live(h.lab("", 26, Look.TEXT, true, false), "text", func() -> String: return str(int(g.stock[res]))) as Label
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(n)
+	if g.targets.has(res): v.add_child(h._stepper("", "Gather until we have", "", g.targets, res, 10 if res != "spirit" else 5, 200))
+	if res in ["rice", "meals"]: larder(v)
+	v.add_child(h.btn("Close", func() -> void:
+		h.close_modal()
+		h.redo(), true))
+
+## What goes into the pot and what comes out of the fields. Also shown beside the rule of the gate.
+func larder(into: Container = null) -> void:
+	if not into: into = h.body
+	var need := Larder.eats(g, Larder.cooked(g))
+	var gets := Larder.brings(g)
+	into.add_child(h.row([Icon.make("rice", 24), h.col([h.lab("We eat %.1f, our fields bring %.1f" % [need, gets], 18, Look.tone("bad") if gets < need else Look.TEXT, true),
 		h.lab("The land feeds %d people; %d live here" % [Larder.feeds(g), g.disciples.size()], 16, Look.MUTED)], 0)], 8))
-	h.body.add_child(h.lab("The stores would last %d days without a harvest." % int(Larder.lasts(g)), 16, Look.MUTED))
-	if not Larder.cooked(g): h.body.add_child(h.lab("Raw rice fills less than half as well as a meal. A kitchen would bring this down to %.1f." % Larder.eats(g, true), 16, Look.GOLD))
+	into.add_child(h.lab("The stores would last %d days without a harvest." % int(Larder.lasts(g)), 16, Look.MUTED))
+	if not Larder.cooked(g): into.add_child(h.lab("Raw rice fills less than half as well as a meal. A kitchen would bring this down to %.1f." % Larder.eats(g, true), 16, Look.GOLD))
 
 func _pills() -> void:
 	if not Goals.unlocked(g, "alchemy"):

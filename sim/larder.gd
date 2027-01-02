@@ -38,3 +38,18 @@ static func feeds(g: Dictionary) -> int:
 static func lasts(g: Dictionary) -> float:
 	var full: float = g.stock.meals * BOWL + g.stock.rice * (BOWL / POT if cooked(g) else RAW)
 	return full / maxf(1, eats(g, true) * BOWL / POT)
+
+## What is running out: food for less than three days, or a store that has sunk far below what we said we would keep.
+static func low(g: Dictionary) -> Array:
+	var out := []
+	if lasts(g) < 3: out.append("rice")
+	for res: String in ["spirit", "wood", "stone"]: if g.targets[res] > 0 and g.stock[res] < g.targets[res] * 0.2: out.append(res)
+	if g.stock.herbs < 3 and Halls.has_room(g, "alchemy"): out.append("herbs")
+	return out
+
+## How full a shelf is, from 0 to 1. Food is measured in days, goods by what we said we would keep.
+static func full(g: Dictionary, res: String) -> float:
+	match res:
+		"rice": return clampf(lasts(g) / 10.0, 0, 1)
+		"meals": return clampf(g.stock.meals / maxf(4, g.disciples.size() * 2.0), 0, 1)
+	return clampf(g.stock[res] / maxf(1, float(g.targets.get(res, 20)) if g.targets.get(res, 1) > 0 else 60.0), 0, 1)
