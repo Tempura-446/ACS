@@ -23,12 +23,23 @@ const CLIP_SPECS := [
 	["might_road", 93], ["might_sun", 94],
 ]
 
+const EXTRA_SPECS := [
+	["slash", 101], ["blunt", 102], ["parry", 103], ["crit_gong", 104],
+	["paper_flip", 105], ["jade_chime", 106], ["wood_clack", 107],
+]
+
 static func build_all() -> Dictionary:
-	var n := CLIP_SPECS.size()
+	return _build_specs(CLIP_SPECS)
+
+static func build_extra() -> Dictionary:
+	return _build_specs(EXTRA_SPECS)
+
+static func _build_specs(specs: Array) -> Dictionary:
+	var n := specs.size()
 	var built: Array = []
 	built.resize(n)
 	var job := func(idx: int) -> void:
-		var spec: Array = CLIP_SPECS[idx]
+		var spec: Array = specs[idx]
 		var r := RandomNumberGenerator.new()
 		r.seed = int(spec[1])
 		built[idx] = _build_one(str(spec[0]), r)
@@ -36,7 +47,7 @@ static func build_all() -> Dictionary:
 	WorkerThreadPool.wait_for_group_task_completion(tid)
 	var out := {}
 	for i in n:
-		out[str(CLIP_SPECS[i][0])] = built[i]
+		out[str(specs[i][0])] = built[i]
 	return out
 
 static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV:
@@ -96,6 +107,13 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 		"might_gold": return _might_gold(r)
 		"might_road": return _might_road(r)
 		"might_sun": return _might_sun()
+		"slash": return _sword_slash(r)
+		"blunt": return _blunt_impact(r)
+		"parry": return _bronze_parry(r)
+		"crit_gong": return _crit_gong(r)
+		"paper_flip": return _paper_flip(r)
+		"jade_chime": return _jade_chime()
+		"wood_clack": return _wood_clack(r)
 		_: return _wood_tap(r)
 
 # --- packing & normalization ---
@@ -103,9 +121,23 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 static func _pack(v: PackedFloat32Array, peak_target := 0.8, loop := false) -> AudioStreamWAV:
 	var n := v.size()
 	var peak := 0.0001
+	var sum_sq := 0.0
 	for i in n:
-		var a := absf(v[i])
+		var x := v[i]
+		var a := absf(x)
 		if a > peak: peak = a
+		sum_sq += x * x
+	var rms := sqrt(sum_sq / float(maxi(1, n)))
+	var crest := peak / maxf(rms, 0.0001)
+	# Soft-knee warmth strictly for ultra-spiky transient SFX (crest > 6.5, e.g. ember/thunder/anvil/coin)
+	# so percussive crackles read clearly alongside sustained instruments with zero clipping.
+	if not loop and crest > 6.5:
+		var drive := clampf((crest - 5.5) * 0.45, 1.0, 2.8)
+		var norm := peak_target / tanh(drive)
+		var inv_p := drive / peak
+		for i in n:
+			v[i] = tanh(v[i] * inv_p) * norm
+		peak = peak_target
 	var scale := peak_target / peak
 	if not loop:
 		var fade := mini(400, n / 4)
@@ -1148,6 +1180,142 @@ static func _might_sun() -> AudioStreamWAV:
 	for dn: Array in dawn:
 		_mix_chime(out, float(dn[0]), float(dn[1]), float(dn[2]), 1.9, 2.002)
 	return _pack(out, 0.84)
+
+# --- Tactile Combat & UI Palette v2 ---
+
+## Crisp steel sword slash: aerodynamic pitch-sweeping blade air-cut + bright cold steel ring.
+static func _sword_slash(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.22
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var lp1 := 0.0; var lp2 := 0.0
+	var ph1 := 0.0; var ph2 := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var u := t / secs
+		var wn := r.randf_range(-1.0, 1.0)
+		var cut := clampf(0.18 + 0.58 * sin(PI * minf(1.0, u * 1.4)), 0.1, 0.85)
+		lp1 = lerpf(lp1, wn, cut)
+		lp2 = lerpf(lp2, lp1, cut * 0.45)
+		var swish := (lp1 - lp2) * sin(PI * pow(u, 0.55)) * exp(-t * 9.5)
+		ph1 += TAU * (2620.0 - 480.0 * u) * inv_r
+		ph2 += TAU * (4180.0 - 620.0 * u) * inv_r
+		var steel := (sin(ph1) * 0.42 + sin(ph2) * 0.24) * exp(-t * 24.0) * minf(1.0, t * 180.0)
+		out[i] = swish * 0.92 + steel * 0.55
+	return _pack(out, 0.82)
+
+## Heavy blunt weapon / martial palm strike: deep sub-thud pitch drop + damped oak-wood body punch.
+static func _blunt_impact(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.24
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var ph := 0.0; var wph := 0.0; var low := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		ph += TAU * (56.0 + 96.0 * exp(-t * 34.0)) * inv_r
+		wph += TAU * 295.0 * inv_r
+		low = lerpf(low, r.randf_range(-1.0, 1.0), 0.18)
+		var thud := sin(ph) * exp(-t * 14.0)
+		var wood := sin(wph) * 0.34 * exp(-t * 36.0)
+		var grit := low * 0.48 * exp(-t * 48.0)
+		out[i] = (thud + wood + grit) * minf(1.0, t * 280.0)
+	return _pack(out, 0.84)
+
+## Bright steel-on-bronze parry clash: crisp metallic transient + shimmering inharmonic ring.
+static func _bronze_parry(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.46
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var modes := [[1610.0, 0.72, 11.0], [2540.0, 0.58, 14.5], [3890.0, 0.36, 20.0], [5120.0, 0.18, 28.0]]
+	for m: Array in modes:
+		var w := TAU * float(m[0]) * inv_r
+		var cw := cos(w); var sw := sin(w)
+		var k := exp(-float(m[2]) * inv_r)
+		var c := 1.0; var s := 0.0; var amp := float(m[1])
+		for i in n:
+			out[i] += s * amp
+			var nc := c * cw - s * sw; s = s * cw + c * sw; c = nc
+			amp *= k
+	for i in mini(int(0.03 * RATE), n):
+		var t := float(i) * inv_r
+		out[i] += r.randf_range(-1.0, 1.0) * 0.55 * exp(-t * 140.0)
+	return _pack(out, 0.80)
+
+## Weight-3 critical impact war-gong accent: punchy bronze bloom with warm low sub-harmonic resonance.
+static func _crit_gong(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 1.35
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var modes := [[82.4, 0.95, 1.8], [130.8, 0.78, 2.2], [244.0, 0.52, 3.6], [412.0, 0.34, 5.4], [690.0, 0.18, 8.5]]
+	for m: Array in modes:
+		var w := TAU * float(m[0]) * inv_r
+		var cw := cos(w); var sw := sin(w)
+		var k := exp(-float(m[2]) * inv_r)
+		var c := 1.0; var s := 0.0; var amp := float(m[1])
+		for i in n:
+			out[i] += s * amp
+			var nc := c * cw - s * sw; s = s * cw + c * sw; c = nc
+			amp *= k
+	for i in n:
+		var t := float(i) * inv_r
+		var atk := minf(1.0, t * 75.0)
+		var mal := r.randf_range(-1.0, 1.0) * 0.25 * exp(-t * 65.0)
+		out[i] = (out[i] * (0.88 + 0.12 * cos(TAU * 4.2 * t)) + mal) * atk
+	return _pack(out, 0.82)
+
+## Soft xuan-paper scroll flip for opening sheets, chronicles, and handbook pages.
+static func _paper_flip(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.20
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var lp1 := 0.0; var lp2 := 0.0
+	for i in n:
+		var t := float(i) * inv_r
+		var u := t / secs
+		var wn := r.randf_range(-1.0, 1.0)
+		lp1 = lerpf(lp1, wn, 0.52)
+		lp2 = lerpf(lp2, lp1, 0.18)
+		var env := sin(PI * u) * (0.65 + 0.35 * sin(PI * minf(1.0, u * 2.2))) * exp(-t * 5.2)
+		out[i] = (lp1 - lp2) * env
+	return _pack(out, 0.74)
+
+## Luminous 3-note pentatonic jade-pendant chime for breakthroughs, Golden Cores, and relics.
+static func _jade_chime() -> AudioStreamWAV:
+	var secs := 1.15
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var notes := [[0.0, 783.99, 0.72], [0.085, 987.77, 0.82], [0.175, 1174.66, 0.92]]
+	for nt: Array in notes:
+		_mix_chime(out, float(nt[0]), float(nt[1]), float(nt[2]), 3.6, 2.003)
+	return _pack(out, 0.80)
+
+## Warm lacquered rosewood / Go-stone snap for desk cards, board tiles, and building placement.
+static func _wood_clack(r: RandomNumberGenerator) -> AudioStreamWAV:
+	var secs := 0.078
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array(); out.resize(n)
+	var inv_r := 1.0 / float(RATE)
+	var w1 := TAU * 540.0 * inv_r; var cw1 := cos(w1); var sw1 := sin(w1)
+	var w2 := TAU * 1190.0 * inv_r; var cw2 := cos(w2); var sw2 := sin(w2)
+	var w3 := TAU * 2420.0 * inv_r; var cw3 := cos(w3); var sw3 := sin(w3)
+	var c1 := 1.0; var s1 := 0.0; var c2 := 1.0; var s2 := 0.0; var c3 := 1.0; var s3 := 0.0
+	var k1 := exp(-48.0 * inv_r); var e1 := 1.0
+	var k2 := exp(-74.0 * inv_r); var e2 := 0.58
+	var k3 := exp(-125.0 * inv_r); var e3 := 0.28
+	var nk := exp(-260.0 * inv_r); var ne := 0.32
+	for i in n:
+		out[i] = s1 * e1 + s2 * e2 + s3 * e3 + r.randf_range(-1.0, 1.0) * ne
+		var nc1 := c1 * cw1 - s1 * sw1; s1 = s1 * cw1 + c1 * sw1; c1 = nc1
+		var nc2 := c2 * cw2 - s2 * sw2; s2 = s2 * cw2 + c2 * sw2; c2 = nc2
+		var nc3 := c3 * cw3 - s3 * sw3; s3 = s3 * cw3 + c3 * sw3; c3 = nc3
+		e1 *= k1; e2 *= k2; e3 *= k3; ne *= nk
+	return _pack(out, 0.78)
+
 
 
 
