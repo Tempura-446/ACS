@@ -367,7 +367,9 @@ func test_hud_build_paint_mapbar_and_placement_ergonomics() -> void:
 	eq(hud._build_cat, "All", "Build defaults to All category")
 	var b_texts: Array[String] = []
 	_find_texts(hud.sheet, b_texts)
-	ok("Qi sight" in b_texts and "Dormitory" in b_texts, "Build -> All keeps Qi sight and Dormitory immediately visible")
+	ok("Everything for the land" in b_texts and "Dormitory" in b_texts, "Build -> All shows houses, and the way to the land")
+	ok(b_texts.find("Dormitory") < b_texts.find("Everything for the land"), "the houses come first")
+	ok(hud.map_bar.get_child(0).tooltip_text == "Qi sight", "Qi sight is among the tools over the valley")
 	ok(b_texts.any(func(s: String) -> bool: return s.begins_with("Upcoming (")), "Locked rooms collapse behind Upcoming (%d)")
 	hud._build_cat = "Defense"
 	hud._rebuild(hud._sheet_sig.call())
@@ -1399,3 +1401,73 @@ func test_another_life_is_founded() -> void:
 	DirAccess.remove_absolute(Cycle.path)
 	Cycle.path = was
 	Cycle._read = ""
+
+## The valley keeps its room: one strip on top, one button at the edge, and only what runs out speaks up.
+func test_room_for_the_mountain() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	g.goal = 9
+	for k: String in Data.RES: g.stock[k] = 200
+	g.raids = 1
+	main._open(g)
+	var hud: Hud = main.hud
+	hud.enter_game()
+	hud._goal_open = false
+	hud._build_top()
+	ok((hud.top.get_child(0) as Control).get_combined_minimum_size().y <= 66 and not hud.top.get_child(-1).visible, "one slim strip (%d)" % hud.top.get_child(0).get_combined_minimum_size().y)
+	var said: Array[String] = []
+	_find_texts(hud.top.get_child(0), said)
+	ok(Goals.now(g)[0] in said and not "200" in said, "the goal is named, and full stores are silent: %s" % str(said))
+	g.stock.spirit = 0
+	ok("spirit" in Larder.low(g), "nothing left is little")
+	hud._build_top()
+	ok(hud.top.get_child(0).find_children("*", "Button", true, false).any(func(b: Button) -> bool: return b.tooltip_text.begins_with("Running low")), "what runs out is in the strip")
+	hud._goal_open = true
+	hud._build_top()
+	said.clear()
+	_find_texts(hud.top.get_child(0), said)
+	ok("200" in said and hud.top.get_child(-1).visible, "a touch shows every store and the goal")
+	main.set_speed(1)
+	var by_name := func(t: String) -> Button: return hud.top.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.tooltip_text == t)[0]
+	for want: int in [2, 3, 1]:
+		by_name.call("Faster").pressed.emit()
+		eq(main.speed, want, "faster, and round again")
+	main.set_speed(3)
+	by_name.call("Pause").pressed.emit()
+	eq(main.speed, 0, "stopped")
+	by_name.call("Pause").pressed.emit()
+	eq(main.speed, 3, "and on as before")
+	eq(hud.map_bar.get_children().filter(func(c: Control) -> bool: return c.visible).size(), 1, "one button over the valley")
+	hud._fold(true)
+	eq(hud.map_bar.get_children().filter(func(c: Control) -> bool: return c.visible).size(), 6, "which opens the others")
+	hud._fold(false)
+	# Honours wait until the swords are put away.
+	for c in hud.toasts.get_children(): c.free()
+	g.enemies = [{"id": 9000, "kind": "Ash wolf", "el": "", "pos": Vector2(3, 3), "hp": 9.0, "max_hp": 9.0, "atk": 1.0, "human": false, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}]
+	hud.when_quiet("A deed")
+	hud._tell_later()
+	eq(hud.toasts.get_child_count(), 0, "nothing stands before a fight")
+	g.enemies = []
+	hud._tell_later()
+	eq(hud.toasts.get_child_count(), 0 if Battle.on(g) else 1, "it is told afterwards")
+	# The storeroom.
+	hud.stores.show("Goods")
+	var boards := hud.body.find_children("*", "Control", true, false).filter(func(c: Node) -> bool: return c is Shelf)
+	eq(boards.size(), Shelf.ORDER.size(), "a board for everything")
+	eq(Shelf.heap(g, "spirit"), 0, "an empty board")
+	eq(Shelf.heap(g, "wood"), Shelf.MOST, "a full one")
+	for res: String in Shelf.ORDER:
+		hud.stores._keep(res)
+		ok(hud.modal != null, "%s can be looked at" % res)
+		hud.close_modal()
+	# An army camped below another mountain does not empty the page under the map.
+	var trip := {"id": 77, "site": g.region.sites[0].id, "party": [g.disciples[0]], "stage": "siege", "aim": "war", "at": g.time + 99, "own": false, "lost": false}
+	g.region.trips.append(trip)
+	g.region.sites[0].known = true
+	hud.show_world()
+	said.clear()
+	_find_texts(hud.modal.get_meta("info"), said)
+	ok(g.region.sites[0].name in said, "the army is on the map page")
+	g.region.trips.erase(trip)
+	main.free()

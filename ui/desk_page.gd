@@ -90,25 +90,28 @@ func _today() -> void:
 	if g.raid_warned and g.plan:
 		h.body.add_child(h.col([h.lab(Combat.PLANS[g.plan].name, 19, Look.tone("bad"), true), h.lab(Combat.sign_text(g) + " " + Combat.PLANS[g.plan].tip, 16)], 0))
 	if g.raid_warned and Elements.raid(g): _coming(Elements.raid(g))
-	var wait := h.btn("Wait for news", _wait)
-	# Before the first raid nobody needs a plan for one.
-	h.body.add_child(h.row([h.btn("Battle plan", h.battle.show, g.raid_warned), wait]) if g.raid_warned or g.raids > 0 or g.goal >= 3 else wait)
 	if g.index.pins: h.body.add_child(h.index.shortcuts())
 	if g.want: h.body.add_child(h.col([h.lab(Hardship.LIST[g.want.id].name, 19, Look.tone("bad"), true), h.lab(Hardship.text(g), 16)], 0))
 	h.body.add_child(h.section("Waiting for your word"))
 	var list := Steward.left(g)
 	if list.is_empty(): h.body.add_child(h.lab("Nothing. The mountain can look after itself today.", 17, Look.MUTED))
-	var easy := Steward.simple(g, list).size()
-	if easy > 1 and Steward.aide(g).is_empty() and Steward.aides(g): h.body.add_child(h.btn("Let somebody keep the desk", _pick))
-	if easy > 1: h.body.add_child(h.btn("Settle the %d simple ones" % easy, func() -> void:
-		if Steward.settle_simple(g): h.main.sfx.play("good")
-		h.main.save(), true))
 	# The same matter several times over is one picture with a number on it.
 	var many := {}
 	for a: Dictionary in list: if a.to != -7: many[a.text] = many.get(a.text, []) + [a]
 	var shown: Array = many.values().map(func(x: Array) -> Array: return [x[0], x.size()])
 	h.body.add_child(h.grid(shown.slice(0, 9).map(func(x: Array) -> Control: return _wants(x[0], x[1])), 3))
 	if shown.size() > 9: h.body.add_child(h.lab("And %d more" % (shown.size() - 9), 16, Look.MUTED))
+	# The faces come first. What settles many of them at once stands below.
+	var below := []
+	var easy := Steward.simple(g, list).size()
+	if easy > 1 and Steward.aide(g).is_empty() and Steward.aides(g): below.append(h.btn("Let somebody keep the desk", _pick))
+	if easy > 1: below.append(h.btn("Settle the %d simple ones" % easy, func() -> void:
+		if Steward.settle_simple(g): h.main.sfx.play("good")
+		h.main.save(), true))
+	below.append(h.btn("Wait for news", _wait))
+	# Before the first raid nobody needs a plan for one.
+	if g.raid_warned or g.raids > 0 or g.goal >= 3: below.append(h.btn("Battle plan", h.battle.show, g.raid_warned))
+	h.body.add_child(h.flow(below))
 	_shelf()
 
 var shelf := ""  ## what has been taken down from the shelf

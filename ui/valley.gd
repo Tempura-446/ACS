@@ -1807,6 +1807,8 @@ func _draw_over() -> void:
 			var s: int = FengShui.score(g, r).score
 			_label(c + Vector2(0, 5), "%+d" % s, 24, Look.signed_color(s))
 			if r.done: _label(c + Vector2(0, 24), "%d°" % roundi(Climate.air(g, r)), 17, Look.heat(Climate.air(g, r)))
+	# In a fight one watches the swords: only the master and whoever was touched are named.
+	var fight: bool = not g.enemies.is_empty() and Battle.on(g)
 	# In a crowd the newest go without a name until one looks closer.
 	var every := _going.size() <= 8 and not Crowd.many(g) or get_viewport().get_canvas_transform().get_scale().x > 1.25
 	for d: Dictionary in g.disciples:
@@ -1817,7 +1819,7 @@ func _draw_over() -> void:
 			for i in 25: pts.append(p + Vector2.from_angle(i * TAU / 24) * Vector2(17, 8))
 			over.draw_polyline(pts, Look.GOLD, 2, true)
 		var dear := Cast.close(g, d)
-		if every or d.rank > 0 or d.id == selected or d.downed or dear: _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) or dear else Look.TEXT)
+		if (d.id == selected or Myself.is_me(d)) if fight else (every or d.rank > 0 or d.id == selected or d.downed or dear): _label(p + Vector2(0, 18), d.name if Myself.is_me(d) else d.name.get_slice(" ", 1), 14, Look.GOLD if Myself.is_me(d) or dear else Look.TEXT)
 		if dear and d.task.get("kind", "") != "sleep": _mark(p + Vector2(0, -72))
 		if g.enemies and d.task.get("kind", "") == "fight": _seal(p + Vector2(-23, -64), Elements.strikes(d))
 		if d.hp < Person.max_hp(d) * 0.95: _bar(p - Vector2(0, 66), d.hp / Person.max_hp(d), Look.CINNABAR)
@@ -1829,8 +1831,8 @@ func _draw_over() -> void:
 			if e.has("name"): _label(figs["e%d" % e.id].position + Vector2(0, 18), e.name, 15, Look.CINNABAR.lightened(0.35))
 			if e.get("captain", false): _banner(figs["e%d" % e.id].position)
 	for u: Dictionary in g.guests:
-		if u.title and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
-	if get_viewport().get_canvas_transform().get_scale().x > 1.1:
+		if u.title and not fight and figs.has("g%d" % u.id): _label(figs["g%d" % u.id].position + Vector2(0, 18), u.title, 14, Look.GOLD)
+	if not fight and get_viewport().get_canvas_transform().get_scale().x > 1.1:
 		for u: Dictionary in Mart.folk(g):
 			var o := Hearth.home(g, u.home) if u.has("home") else {}
 			if o and o.seen and figs.has("k%d" % u.id): _label(figs["k%d" % u.id].position + Vector2(0, 18), o.who.name, 14, Look.MALACHITE.lightened(0.3) if o.regard >= 25 else (Look.CINNABAR.lightened(0.3) if o.regard < -10 else Color("c9b89a")))

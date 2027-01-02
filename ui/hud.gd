@@ -34,6 +34,8 @@ var _goal_open := true
 var _tall := false  ## sheets reach up to the top bar
 var _help := false  ## show every hint again
 var _hinted := false
+var _peek := false  ## the stores were asked for while a page is open
+var _tools := false  ## the small buttons over the valley are unfolded
 var _covered := false  ## a sheet lies over the lower half of the map
 var _ask: Button
 var _seen_log := 0
@@ -305,10 +307,15 @@ func _build_map_bar() -> void:
 		c.queue_free()
 	var specs: Array = [
 		["sight", "Qi sight", toggle_sight],
-		["find", "Look for something", func() -> void: desk.show("Pages")],
-		["home", "Center on sect", func() -> void: main.center_sect()],
+		["find", "Look for something", func() -> void:
+			_fold(false)
+			desk.show("Pages")],
+		["home", "Center on sect", func() -> void:
+			_fold(false)
+			main.center_sect()],
 		["zoom_in", "Zoom in", func() -> void: main.zoom_step(1.25)],
-		["zoom_out", "Zoom out", func() -> void: main.zoom_step(0.8)]]
+		["zoom_out", "Zoom out", func() -> void: main.zoom_step(0.8)],
+		["tools", "Tools for looking around", func() -> void: _fold(not _tools)]]
 	for sp: Array in specs:
 		var kind: String = sp[0]
 		var b := Button.new()
@@ -320,9 +327,17 @@ func _build_map_bar() -> void:
 		b.add_theme_stylebox_override("hover", box_off)
 		b.add_theme_stylebox_override("pressed", box_on)
 		b.add_theme_stylebox_override("hover_pressed", box_on)
-		var ic := Icon.make(kind, 22)
-		ic.position = Vector2(11, 11)
+		b.visible = _tools or kind == "tools"
+		var ic: Control
+		if kind == "tools" and not _tools:
+			ic = Tile.pic(func() -> Texture2D: return Tile.picture("items/compass"), Vector2(34, 34))
+			ic.size = Vector2(34, 34)
+			ic.position = Vector2(5, 5)
+		else:
+			ic = Icon.make("close" if kind == "tools" else kind, 22)
+			ic.position = Vector2(11, 11)
 		b.add_child(ic)
+		if kind == "tools": live(ic, "modulate", func() -> Color: return Color(1.35, 1.2, 0.7) if not _tools and (main.valley.want_sight or not g.is_empty() and g.index.fresh) else Color.WHITE)
 		if kind == "find": live(ic, "modulate", func() -> Color: return Look.GOLD if not g.is_empty() and g.index.fresh else Look.TEXT)
 		if kind == "sight":
 			b.toggle_mode = true
@@ -333,6 +348,12 @@ func _build_map_bar() -> void:
 			main.sfx.play("tap")
 			fn.call())
 		map_bar.add_child(b)
+
+## The small buttons over the valley stand behind one, so that they cover nothing while nobody needs them.
+func _fold(open: bool) -> void:
+	_tools = open
+	_build_map_bar()
+	_sync_map_bar()
 
 func set_wide(w: bool) -> void:
 	wide = w
@@ -394,7 +415,7 @@ func _sync_map_bar() -> void:
 	near_bar.position = Vector2(8.0 if not wide else maxf(8.0, top.position.x + 8.0), nav.position.y - 10.0 - near_bar.get_combined_minimum_size().y)
 	if not show_bar: return
 	var s := root.size
-	var bar_sz := Vector2(44.0, maxf(194.0, map_bar.get_combined_minimum_size().y))
+	var bar_sz := Vector2(44.0, map_bar.get_combined_minimum_size().y)
 	map_bar.size = bar_sz
 	var right_x := s.x - _safe_r - 8.0
 	if wide and (sheet.visible or place.visible or orders.visible):
@@ -433,6 +454,8 @@ func enter_game() -> void:
 	_build_nav()
 	_build_map_bar()
 	_alert_sig = ""
+	_later.clear()
+	_low_at = [-1, []]
 	matters.forget()
 	_layout()
 
@@ -442,79 +465,104 @@ func _build_top() -> void:
 		c.queue_free()
 	var p := PanelContainer.new()
 	p.add_theme_stylebox_override("panel", Look.box(Color(Look.INK, 0.94), 0, 8, Color(Look.LINE, 0.35), 0))
+	var aim_ := Goals.now(g)
+	var open_goal := _goal_open and not _covered and not place.visible
+	# The left of the strip opens what hangs under it: every store, the weather, the settings and the goal.
 	var day_lab := lab("", 17, Look.TEXT, true, false)
 	day_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	day_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var hour_lab := lab("", 15, Look.MUTED, false, false)
-	hour_lab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hour_lab.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var when := col([
-		live(day_lab, "text", func() -> String: return "%s, day %d" % [Cultivation.season(g)[0], int(g.time / Data.DAY) + 1]),
-		live(hour_lab, "text", func() -> String: return "%02d:00, %d°" % [int(Brain.hour(g)), roundi(Climate.outside(g))])], -2)
-	var first := row([when], 3)
-	for i in 4:
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(44, 44)
-		b.tooltip_text = ["Pause", "Normal speed", "Double speed", "Five times speed"][i]
-		b.pressed.connect(func() -> void:
-			main.set_speed(i)
-			main.sfx.play("tap"))
-		var ic := Icon.make(["pause", "play1", "play2", "play3"][i], 22)
-		ic.position = Vector2(11, 11)
-		b.add_child(ic)
-		live(b, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed == i else Color(1, 1, 1, 0.65))
-		live(ic, "modulate", func() -> Color: return Look.GOLD if main.speed == i else Color.WHITE)
-		first.add_child(b)
-	var gear := Button.new()
-	gear.custom_minimum_size = Vector2(44, 44)
-	gear.tooltip_text = "Settings"
-	gear.pressed.connect(func() -> void:
+	var under := lab(aim_[0], 15, Look.GOLD, true, false) if aim_ else lab("", 15, Look.MUTED, false, false)
+	under.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	under.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var clock := func() -> String: return "%02d:00, %d°" % [int(Brain.hour(g)), roundi(Climate.outside(g))]
+	if aim_.is_empty(): live(under, "text", clock)
+	var when := col([live(day_lab, "text", func() -> String: return "%s, day %d" % [Cultivation.season(g)[0], int(g.time / Data.DAY) + 1]),
+		row([Icon.make("up" if open_goal else "down", 14, Look.GOLD), under], 4)], -2)
+	when.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	when.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	when.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var pull := PanelContainer.new()
+	pull.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	pull.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pull.add_child(when)
+	var pull_btn := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: pull_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	pull_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+	pull_btn.custom_minimum_size.y = 44
+	pull_btn.tooltip_text = "The goal and the stores"
+	pull_btn.pressed.connect(func() -> void:
 		main.sfx.play("tap")
-		show_settings(false))
-	var gic := Icon.make("gear", 20)
-	gic.position = Vector2(12, 12)
-	gear.add_child(gic)
-	live(gic, "modulate", func() -> Color: return Look.GOLD if sheet.visible and _sheet_kind == "settings" else Look.MUTED)
-	first.add_child(gear)
-	var stock := row([], 3)
-	stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for res: String in Data.RES:
-		var ic := Icon.make(res, 22)
-		ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		stock.add_child(ic)
-		var sl := lab("", 17, Look.TEXT, true, false)
-		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		stock.add_child(live(sl, "text", func() -> String: return str(int(g.stock[res]))))
-	var stock_wrap := PanelContainer.new()
-	stock_wrap.add_theme_stylebox_override("panel", Look.box(Color.TRANSPARENT, 4, 2))
-	var stock_btn := Button.new()
-	for s: String in ["normal", "hover", "disabled"]: stock_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	stock_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
-	stock_btn.custom_minimum_size.y = 36
-	stock_btn.tooltip_text = "Stores"
-	stock_btn.pressed.connect(func() -> void:
-		main.sfx.play("tap")
-		_reset_root()
-		stores.show("Goods"))
-	stock_wrap.add_child(stock)
-	stock_wrap.add_child(stock_btn)
-	p.add_child(col([first, stock_wrap], 5))
-	top.add_child(p)
-	top.add_theme_constant_override("separation", 0)
-	var aim_ := Goals.now(g)
-	if aim_.is_empty(): return
-	var goal := Button.new()
-	goal.add_theme_stylebox_override("normal", Look.box(Color(Look.RAISED, 0.94), 0, 10))
-	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
-	goal.pressed.connect(func() -> void:
-		if _covered: close_sheet()
+		if _covered: _peek = not _peek
 		elif place.visible: return
 		else: _goal_open = not _goal_open
 		_build_top())
-	var open_goal := _goal_open and not _covered and not place.visible
-	var goal_head := row([lab(aim_[0], 18, Look.GOLD, true), Icon.make("down" if open_goal else "chevron", 16, Look.GOLD)], 4)
-	goal_head.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var c := col([goal_head], 2)
+	pull.add_child(pull_btn)
+	var first := row([pull], 3)
+	# What runs out is the only store that says so by itself.
+	var open_stock := open_goal or _stock_wanted()
+	if not open_stock:
+		for res: String in _low().slice(0, 2): first.add_child(_short(res))
+	var stop := _round_btn("Pause", func() -> void: main.set_speed(0 if main.speed else maxi(1, main.get("before_pause") if main.get("before_pause") else 1)))
+	var fast := _round_btn("Faster", func() -> void: main.set_speed(main.speed % 3 + 1 if main.speed else maxi(1, main.get("before_pause") if main.get("before_pause") else 1)))
+	for x: Array in [["pause", stop, func() -> bool: return main.speed > 0], ["play1", stop, func() -> bool: return main.speed == 0]]:
+		var ic := Icon.make(x[0], 22)
+		ic.position = Vector2(11, 11)
+		ic.visible = x[2].call()
+		(x[1] as Button).add_child(live(ic, "visible", x[2]))
+	# How fast, as a number: an arrow beside the arrow that starts the day would say the same twice.
+	fast.add_theme_font_size_override("font_size", 17)
+	live(fast, "text", func() -> String: return "×%d" % int(main.SPEEDS[main.speed if main.speed else maxi(1, main.get("before_pause") if main.get("before_pause") else 1)]))
+	live(stop, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed == 0 else Color(1, 1, 1, 0.8))
+	live(fast, "self_modulate", func() -> Color: return Color(1.5, 1.7, 1.4) if main.speed > 1 else Color(1, 1, 1, 0.8))
+	first.add_child(stop)
+	first.add_child(fast)
+	p.set_meta("low", _low())
+	p.set_meta("stock", _stock_wanted())
+	var rows := col([first], 4)
+	if open_stock:
+		var stock := row([], 2)
+		stock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for res: String in Data.RES:
+			var ic := Icon.make(res, 20)
+			ic.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			stock.add_child(ic)
+			var sl := lab("", 16, Look.tone("bad") if res in _low() else Look.TEXT, true, false)
+			sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			stock.add_child(live(sl, "text", func() -> String: return str(int(g.stock[res]))))
+		var stock_wrap := PanelContainer.new()
+		stock_wrap.add_theme_stylebox_override("panel", Look.box(Color.TRANSPARENT, 4, 2))
+		stock_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var stock_btn := Button.new()
+		for s: String in ["normal", "hover", "disabled"]: stock_btn.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+		stock_btn.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.08), 4, 0))
+		stock_btn.custom_minimum_size.y = 44
+		stock_btn.tooltip_text = "Stores"
+		stock_btn.pressed.connect(func() -> void:
+			main.sfx.play("tap")
+			_reset_root()
+			stores.show("Goods"))
+		stock_wrap.add_child(stock)
+		stock_wrap.add_child(stock_btn)
+		var gear := _round_btn("Settings", func() -> void: show_settings(false))
+		var gic := Icon.make("gear", 20)
+		gic.position = Vector2(12, 12)
+		gear.add_child(gic)
+		rows.add_child(row([stock_wrap, gear], 4))
+	p.add_child(rows)
+	top.add_child(p)
+	top.add_theme_constant_override("separation", 0)
+	if aim_.is_empty():
+		_layout.call_deferred()
+		return
+	var goal := Button.new()
+	goal.visible = open_goal
+	goal.add_theme_stylebox_override("normal", Look.box(Color(Look.RAISED, 0.94), 0, 10))
+	goal.add_theme_stylebox_override("hover", Look.box(Color(Look.RAISED, 0.94), 0, 10))
+	goal.pressed.connect(func() -> void:
+		_goal_open = false
+		_build_top())
+	var c := col([], 2)
+	if open_goal: c.add_child(live(lab("", 15, Look.MUTED, false, false), "text", clock))
 	if open_goal:
 		c.add_child(lab(aim_[1], 16))
 		var step := Goals.next(g)
@@ -565,6 +613,52 @@ func _build_top() -> void:
 	c.resized.connect(fit)
 	fit.call_deferred()
 	_layout.call_deferred()
+
+## A store that has to be seen while one works with it: building, buying, and whoever asked for it.
+const SPENDS := ["build", "room", "mart", "trade", "wares", "bank", "goods", "furnace", "anvil", "talisman", "refine", "draft_build", "draft_court", "draft_list"]
+
+func _stock_wanted() -> bool:
+	return place.visible or _peek or sheet.visible and (_sheet_kind in SPENDS or _sheet_kind == "stores" and stores.tab != "Goods")
+
+var _low_at := [-1, []]
+## What is running out, looked up once in an hour of the sect.
+func _low() -> Array:
+	var now := int(g.time / Data.HOUR) * 1000 + int(g.stock.spirit > 4) + 2 * int(g.stock.wood > 11) + 4 * int(g.stock.stone > 11) + 8 * int(g.stock.rice + g.stock.meals > 20)
+	if _low_at[0] != now: _low_at = [now, Larder.low(g)]
+	return _low_at[1]
+
+## One store that runs out, red, in the strip. It leads to the shelves.
+func _short(res: String) -> Control:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Look.box(Color(Look.CINNABAR.darkened(0.55), 0.9), 6, 0, Look.CINNABAR, 1))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var n := live(lab("", 16, Look.TEXT, true, false), "text", func() -> String: return str(int(g.stock[res] + (g.stock.meals if res == "rice" else 0.0))))
+	var gap := MarginContainer.new()
+	for side: String in ["left", "right"]: gap.add_theme_constant_override("margin_" + side, 6)
+	gap.add_child(row([Icon.make(res, 20), n], 3))
+	p.add_child(gap)
+	_ignore(p)
+	var b := Button.new()
+	for s: String in ["normal", "hover", "disabled"]: b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	b.add_theme_stylebox_override("pressed", Look.box(Color(1, 1, 1, 0.12), 6, 0))
+	b.custom_minimum_size = Vector2(44, 44)
+	b.tooltip_text = "Running low: %s" % Data.RES_NAME[res]
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		_reset_root()
+		stores.show("Goods"))
+	p.add_child(b)
+	return p
+
+func _round_btn(says: String, cb: Callable) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(44, 44)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	b.tooltip_text = says
+	b.pressed.connect(func() -> void:
+		main.sfx.play("tap")
+		cb.call())
+	return b
 
 ## What else is open, as small pictures. They all lead to the long road.
 func _others() -> Control:
@@ -764,6 +858,7 @@ func _process(dt: float) -> void:
 	if not held:
 		if _covered != (sheet.visible and not wide):
 			_covered = not _covered
+			_peek = false
 			alerts.visible = not _covered
 			_build_top()
 		if sheet.visible and _sheet_sig.is_valid():
@@ -772,6 +867,8 @@ func _process(dt: float) -> void:
 		_refresh_alerts(left)
 		if main.playing: near_bar.refresh(left)
 		battle.refresh()
+		_tell_later()
+		if top.get_child_count() and (top.get_child(0).get_meta("low", []) != _low() or top.get_child(0).get_meta("stock", false) != _stock_wanted()): _build_top()
 		if top.get_child_count() > 1 and top.get_child(-1).get_meta("goal", _goal_sig()) != _goal_sig():
 			_goal_open = true
 			_build_top()
@@ -930,6 +1027,17 @@ func _show_toast(p: Control) -> void:
 	tw.tween_interval(4.5)
 	tw.tween_property(p, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(p.queue_free)
+
+var _later := []  ## good news that would only stand in front of a fight
+## Honours are told when the swords are put away.
+func when_quiet(text: String, tone := "good") -> void:
+	if Battle.on(g) or g.enemies: _later.append([text, tone])
+	else: toast(text, tone)
+
+func _tell_later() -> void:
+	if _later.is_empty() or Battle.on(g) or g.enemies or modal or toasts.get_child_count(): return
+	var x: Array = _later.pop_front()
+	toast(x[0], x[1])
 
 # --- sheets ---
 
@@ -1243,14 +1351,6 @@ func show_build() -> void:
 			if g.goal > 0: body.add_child(_card(col([lab("Shape the grounds", 19, Look.GOLD, true), lab("Draw floors, carpets and walls. Place pagodas, lions and lotus basins.", 16, Look.MUTED)], 2), func() -> void: start_paint("slate")))
 			if g.goal > 0: body.add_child(_card(col([lab("Slopes and water 依山傍水", 19, Look.GOLD, true), lab("Raise terraces, cut stairs, bridge the river, and lead a stream through a court.", 16, Look.MUTED)], 2), func() -> void: start_paint("raise")))
 			return
-		if Refit.open(g) and _build_cat == "All": body.add_child(_card(col([lab("Specialty rooms 五行秘室", 19, Look.GOLD, true), lab("Rebuild a room with things full of one element. It takes the element and does its work much better.", 16, Look.MUTED)], 2), anchors.show))
-		if _build_cat == "All":
-			var quick: Array = [chip("Qi sight is on" if main.valley.want_sight else "Qi sight", main.valley.want_sight, toggle_sight)]
-			# What has just turned up for the land stands here until somebody has looked at it. The rest is a page away.
-			for k: String in g.index.fresh: if Index.LIST[k][1] in ["plan", "scene"]: quick.append(btn(IndexPage.plain(k), index.open.bind(k), true))
-			quick.append(btn("Everything for the land", func() -> void: _to_grounds()))
-			for qb: Button in quick: qb.add_theme_font_size_override("font_size", 15)
-			body.add_child(flow(quick))
 		# Houses to look at. What each is for is said once it is in the hand.
 		var have := {}
 		for r: Dictionary in g.rooms: have[r.type] = have.get(r.type, 0) + 1
@@ -1261,6 +1361,12 @@ func show_build() -> void:
 			var cost := cost_row(Sim.room_cost(type, "timber"))
 			cost.alignment = BoxContainer.ALIGNMENT_CENTER
 			houses.append(tile(Tile.room(type), def.name, start_place.bind(type), {"under": cost, "rim": Look.EL.get(def.el, Look.LINE), "count": have.get(type, 0)}))
+		# What has just turned up for the land stands in front until somebody has looked at it.
+		if _build_cat == "All":
+			var fresh: Array = g.index.fresh.filter(func(k: String) -> bool: return Index.LIST[k][1] in ["plan", "scene"]).map(func(k: String) -> Control: return tile(Tile.page(Index.LIST[k][1], Vector2(96, 84)), IndexPage.plain(k), index.open.bind(k), {"call": true}))
+			houses = fresh + houses
+			houses.append(tile(Tile.pic(func() -> Texture2D: return Tile.picture("trees/cherry"), Vector2(96, 84)), "Everything for the land", _to_grounds))
+			if Refit.open(g): houses.append(tile(Tile.pic(func() -> Texture2D: return Tile.picture("anchors/crow"), Vector2(96, 84)), "Specialty rooms 五行秘室", anchors.show))
 		body.add_child(grid(houses, 3))
 		var locked: Array = Data.ROOMS.keys().filter(func(t: String) -> bool: return not Goals.unlocked(g, t) and UiKit.room_matches_category(t, _build_cat))
 		if locked:
@@ -1385,7 +1491,7 @@ func tile(pic: Control, name: String, cb: Callable, how := {}) -> Control:
 		n.add_theme_stylebox_override("panel", Look.box(Color(Look.LACQUER.darkened(0.35), 0.92), 10, 3, Look.GOLD.darkened(0.25), 1))
 		n.add_child(lab("×%d" % how.count, 14, Look.GOLD, true, false))
 		over.add_child(n)
-	if how.has("sign"):
+	if how.get("sign", ""):
 		var s := Tile.sign_of(how.sign)
 		s.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 		s.grow_horizontal = Control.GROW_DIRECTION_BEGIN
@@ -1421,9 +1527,6 @@ func show_people() -> void:
 		var asks := {}
 		for a: Dictionary in Steward.left(g): if a.to >= 0 and not asks.has(a.to): asks[a.to] = a.text
 		var by := stats.order(_sort)
-		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
-			_sort = k
-			_rebuild(_sheet_sig.call()))))
 		if g.disciples.size() > 12:
 			body.add_child(slide(["All", "Asking", "Hurt or ill", "No post"].map(func(k: String) -> Control: return chip(k, _who == k, _show_who.bind(k))) + range(Data.RANKS.size()).map(func(i: int) -> Control: return chip("%s %d" % [Data.RANKS[i], Person.folk(g).filter(func(d: Dictionary) -> bool: return d.rank == i).size()], _who == Data.RANKS[i], _show_who.bind(Data.RANKS[i])))))
 		var line: Array = Person.folk(g)
@@ -1444,6 +1547,9 @@ func show_people() -> void:
 		body.add_child(grid(you + ordered.slice(0, ROWS + _rows).map(func(d: Dictionary) -> Control: return face_tile(d, open_disciple.bind(d.id), by[3] % by[2].call(d) if by[3] else "", asks.get(d.id, ""))), 4))
 		if ordered.size() > ROWS + _rows: body.add_child(btn("Show more: %d" % (ordered.size() - ROWS - _rows), func() -> void: _rows += ROWS))
 		# The faces come first. What can be said to all of them at once stands below.
+		body.add_child(btn("Sorted by: %s" % by[1].to_lower(), func() -> void: stats.ask_order(_sort, func(k: String) -> void:
+			_sort = k
+			_rebuild(_sheet_sig.call()))))
 		cast.strip()
 		if g.disciples.size() > 5:
 			var call: String = g.standing.call.get("kind", "")
@@ -2170,11 +2276,11 @@ func _trip(t: Dictionary, s: Dictionary, said: String) -> Control:
 	faces.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var stuck: bool = t.stage in ["kept", "lost"]
 	var ink := Look.tone("bad") if stuck else Look.GOLD
-	var sign := Icon.make("home" if t.stage == "back" else ("close" if stuck else ("pause" if t.stage in ["camp", "inside"] else "next")), 20, ink)
+	var sign := Icon.make("home" if t.stage == "back" else ("close" if stuck else ("pause" if t.stage in ["camp", "inside", "siege"] else "next")), 20, ink)
 	var where := lab(g.sect if t.stage == "back" else (s.name if s.known else "Lost in mist"), 16, ink, true)
 	where.max_lines_visible = 1
 	where.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var hours := lab("%d hours" % maxi(1, ceili((t.at - g.time) / float(Data.HOUR))), 16, Look.MUTED, false, false)
+	var hours := lab("" if t.stage == "siege" else "%d hours" % maxi(1, ceili((t.at - g.time) / float(Data.HOUR))), 16, Look.MUTED, false, false)
 	var card := _card(row([faces, sign, where, hours], 6), func() -> void: toast(said))
 	if t.stage != "out" or t.own: return card
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2213,7 +2319,7 @@ func _site_panel() -> void:
 	for t: Dictionary in g.region.trips:
 		if t.party.is_empty() or t.stage == "roam": continue
 		var s := Region.site(g, t.site)
-		var said: String = "%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))]
+		var said: String = "%s: camped below %s" % [Region.names(t.party), s.name] if t.stage == "siege" else "%s: %s, %d hours left" % [Region.names(t.party), "to meet them on the road" if t.stage == "out" else "home from the road", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))] if t.has("meet") else "%s: %s %s, %d hours left" % [Region.names(t.party), {"out": "marching on" if t.aim == "war" else "to", "camp": "waiting below", "inside": "inside, at", "kept": "behind the gate at", "back": "home from", "lost": "held by" if t.get("captive", "") else "trapped at"}[t.stage], s.name if s.known else "the mist", maxi(1, ceili((t.at - g.time) / float(Data.HOUR)))]
 		if not Zh.on: said = said.replace(", 1 hours", ", 1 hour")
 		into.add_child(_trip(t, s, said))
 	if afoot.panel(into):
