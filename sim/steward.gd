@@ -448,6 +448,7 @@ const LESSONS := {
 	"refine": ["Waking a treasure 炼宝", "Anything can become a magic treasure: a blade, a beast's core, a frying pan. Someone at Foundation feeds it for some days, and three times you choose a rune for it. It grows with whoever carries it, and fights by itself.", "refine"],
 	"spell": ["Spells 神通", "From Qi Refining on, people learn spells: one at first, four in the end. They spend force, which comes back with sleep and meditation. Open someone's Qi tab, choose a spell and tap the valley where it should fall. In battle the world waits while you aim.", "person"],
 	"might": ["A great power 大神通", "One of us carries a power that stories are told about. It gathers for some days and is spent in one breath. Some are for a battle, some for quiet days. It can be forced before it has gathered, but then it may turn on whoever calls it.", "mights"],
+	"beyond": ["Above the Golden Core 金丹之上", "Every realm opens something new, and it is used where it happens: on the map, in a fight, or from somebody's Qi page. Each storm on the way has a face of its own, and the altar says which. Somebody who has come further can stand beside it. Old ancestors of other houses will hear of it.", "world"],
 	"host": ["An army 宗门大战", "On the World map, choose a sect and raise an army instead of a small party. It camps below their mountain for days: look around, take the road and the spring they live on, then storm the wall. A team that climbs the cliff can open the gate from within.", "world"],
 	"below": ["A siege of our own 兵临城下", "They camp below our gate for a week and storm it more than once. The page about it says what can be done at night. If they get in twice, they name the terms.", "campaign"],
 	"peers": ["Somebody remembers us 江湖", "People of other houses remember what happened between us. They grow, and come back with a sword, a letter, a warning or one bag. When one of them lies in the grass, you decide what becomes of them, and every answer comes back in its own time.", "peers"],
@@ -549,6 +550,7 @@ static func _due(g: Dictionary, id: String) -> bool:
 		"heads": return Halls.open(g) and Person.folk(g).size() >= 12 and Halls.HALLS.keys().any(func(k: String) -> bool: return not Elders.leader(g, k).is_empty())
 		"spell": return Person.folk(g).any(func(d: Dictionary) -> bool: return Spells.can_learn(d))
 		"might": return not Might.holders(g).is_empty()
+		"beyond": return Beyond.top(g) >= 8
 		"host": return Campaign.open(g) and g.lessons.has("war") and not g.feud.is_empty()
 		"below": return Campaign.theirs(g)
 		"peers": return g.has("peers") and not g.peers.list.is_empty()

@@ -99,7 +99,7 @@ static func too_green(g: Dictionary, d: Dictionary) -> bool:
 	return _firm >= ENOUGH
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
-	if Golden.hidden(d) or Aegis.holds(g, d): return false
+	if Golden.hidden(d) or Beyond.empty(g, d) or Aegis.holds(g, d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	# Whoever was carried out of the last one steps back sooner in this one.
 	var wary: float = 0.08 * d.scare.get("fight", 0.0)
@@ -788,6 +788,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		_hit_enemy(g, from, raw, {}, el)
 		return
 	if Might.tall(g, d): raw *= 0.5
+	raw *= Beyond.taken(g, d)
 	var k := Elements.edge(el, Elements.guards(d))
 	if Battle.evens(g, d): k = minf(k, 1.0)
 	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d, from) * (Battle.PACE if Battle.on(g) else 1.0)
@@ -839,6 +840,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 	d.hp = 0.0
 	d.downed = true
 	felt.fell = true
+	Beyond.struck(g, d)
 	Might.stir(d, "near")
 	Bastion.note(g, d.pos, 0.0, false, true)
 	if Myself.is_me(d): Myself.struck(g)
@@ -922,6 +924,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 		Relics.arm(g)
 		Battle.captain(g)
 		Might.arm(g)
+		Beyond.arm(g)
 	if low != Vector2i.ZERO: Below.aims(g)
 	if what != "thief" and Relics.home(g, "wind"):
 		for e: Dictionary in g.enemies: e.hp *= 0.75

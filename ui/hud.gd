@@ -125,6 +125,7 @@ var stature := StaturePage.new()
 var long_road := GoalsPage.new()
 var cast := CastPage.new()
 var might := MightPage.new()
+var beyond := BeyondPage.new()
 var peers := PeersPage.new()
 var moment := MightMoment.new()
 var vigil := VigilBar.new(self)
@@ -278,7 +279,7 @@ func section(text: String) -> Control:
 # --- frame ---
 
 func _ready() -> void:
-	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, clash, seek, bygone, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
+	for p: RefCounted in [below, hearth, dao, bank, wares, trade, mart, campaign, might, beyond, peers, qi, commons, stature, long_road, cast, postcard, teams, grand, relay, precinct, draft, goods, self_, board, court, aegis, charts, story, justice, person, stores, halls, me, desk, index, peak, treasure, arms, anvil, clash, seek, bygone, lore, signs, heaven, lines, clans, lecture, land, anchors, oath, concord, stars, stats, ties, life, battle, updates, war, realm, furnace, beasts, flags, dark, soul, law, core, talisman, refine, spell, cell, faith, roam, town, outer, afoot, saves, codex, plan, roads, bastion, nine]: p.h = self
 	root.theme = Look.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1702,6 +1703,7 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(btn("Prepare the golden core", func() -> void: core.show(d.id), true))
 	elif d.stage >= 6 and Cultivation.grows(g, d):
 		body.add_child(section("Heavenly tribulation"))
+		beyond.storm(body, d.stage)
 		var why := Trib.wards(g, d, _use_pill and g.pills.thunder > 0)
 		if why:
 			body.add_child(lab("These soften every strike:", 16, Look.MUTED))
@@ -1721,6 +1723,7 @@ func _tab_qi(d: Dictionary) -> void:
 		body.add_child(btn("Let them ascend", func() -> void: _confirm("Let %s ascend?" % Lives.short(d), "They leave the mountain for ever, and take only what they carry.", "Say goodbye", func() -> void: Endless.ascend(g, d)), true))
 	elif d.stage == 7:
 		body.add_child(lab("The core turns by itself now. Hunger and sleep barely touch them.", 17))
+	beyond.section(d)
 	if Cultivation.grows(g, d):
 		var halls: Array = g.rooms.filter(func(r: Dictionary) -> bool: return r.type in Data.SEATS and r.done)
 		var best := {}
@@ -2337,6 +2340,7 @@ func _site_panel() -> void:
 		if Region.held(g).is_empty() and g.region.trips.is_empty(): into.add_child(lab("Tap a place. Send up to three disciples and they bring back what they find. The strongest are not always the ones you can spare.", 17, Look.MUTED))
 		realm.panel(into)
 		nine.panel(into)
+		beyond.over_map(into)
 		_doors(into)
 		afoot.list(into)
 		_news(into)
@@ -2360,6 +2364,7 @@ func _site_panel() -> void:
 	_land(into, s)
 	faith.panel(into, s)
 	spell.panel(into, s)
+	beyond.place(into, s)
 	var aims := _aims(s)
 	if not aims.has(_aim): _aim = aims[0]
 	into.add_child(section("Send a party"))
@@ -3008,14 +3013,15 @@ func _show_trib() -> void:
 		lab("Health %d of %d" % [t.hp, t.max_hp], 17, Look.TEXT, true), bar(func() -> float: return t.hp / t.max_hp, Look.CINNABAR, 12),
 		lab("Qi %d" % t.qi, 17, Look.TEXT, true), bar(func() -> float: return t.qi / 100.0, Look.GOLD, 12),
 	] + ([lab("Tempered once" if t.temper == 1 else "Tempered %d times" % t.temper, 16, Look.MUTED)] if t.temper else []) + ([lab("On the way to a core of the %s" % Golden.grade_text(Golden.grade_of(t.ready + Golden.storm(t))), 16, Look.GOLD, true)] if t.get("stage", 6) == 6 and t.has("ready") else []), 4)], 12))
+	beyond.storm(v, t.get("stage", 6))
 	for s: String in Trib.STANCES:
-		var x := Trib.expected(t, s)
-		var can: bool = (s != "guard" or t.qi >= 20) and (s != "burn" or Reckon.can_burn(g, t))
+		var x := Trib.expected(g, t, s)
+		var can: bool = (s != "guard" or t.qi >= Beyond.guard_cost(t)) and (s != "burn" or Reckon.can_burn(g, t))
 		var note := "%d to %d damage" % x
 		var deadly: bool = x[1] >= t.hp
 		if deadly: note += ", could be fatal"
 		if s == "burn": note += ". Costs %d" % Reckon.burn_cost(t)
-		if s == "guard": note += ", 20 Qi"
+		if s == "guard": note += ", %d Qi" % Beyond.guard_cost(t)
 		# What the two plain ones do is said by their numbers. The valley needs the room.
 		var more: Array = [] if can and s in ["endure", "guard"] else [lab(Trib.STANCES[s][1] if can else "Not enough Qi left" if s == "guard" else "Not enough spirit stones", 16, Look.MUTED)]
 		var card := _card(col([row([lab(Trib.STANCES[s][0], 19, Look.TEXT, true), lab(note, 16, Look.tone("bad") if deadly else Look.GOLD, true, false)])] + more, 0), func() -> void:

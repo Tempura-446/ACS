@@ -778,6 +778,7 @@ static func arm(g: Dictionary) -> void:
 
 static func fell(g: Dictionary, e: Dictionary, by: Dictionary) -> void:
 	Hunt.fell(g, e, by)
+	Beyond.fell(g, e, by)
 	var id: String = e.get("relic", "")
 	if not id or entry(g, id).at != "sect": return
 	win(g, id, "Taken from the %s in our own valley%s" % [Sects.ALL[entry(g, id).sect].name, ", by %s" % by.name if by else ""])

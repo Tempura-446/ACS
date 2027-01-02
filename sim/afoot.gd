@@ -53,7 +53,7 @@ static func hours_left(g: Dictionary, m: Dictionary) -> int:
 
 ## Word only comes from roads we know. Nobody can hide a march on our own land.
 static func seen(g: Dictionary, m: Dictionary) -> bool:
-	if m.kind in ["raid", "threat"]: return true
+	if m.kind in ["raid", "threat"] or Beyond.senses(g): return true
 	var p := pos(g, m)
 	return p.distance_to(Region.HOME) < 90 or g.region.sites.any(func(s: Dictionary) -> bool: return s.known and p.distance_to(Vector2(s.x, s.y)) < 48)
 

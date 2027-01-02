@@ -9,18 +9,19 @@ No account and no ads. Plays without a connection; it goes online only to look f
 
 ---
 
-## Latest Release (`v4.6.2`)
+## Latest Release (`v4.7.0`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-4.6.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.6.2/Cloudroot-4.6.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.6.2/Cloudroot-4.6.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-4.7.0-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.7.0/Cloudroot-4.7.0-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.7.0/Cloudroot-4.7.0-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v4.7.0, beyond the Golden Core 金丹之上**: Each of the six realms above the Golden Core opens something new: a soul that leaves the body, a mind over the whole province, a step through the void, one word that comes true. Every storm on the way has its own face, and old ancestors of other houses come to look.
 - **v4.6.2, blows with weight 力道**: Whoever is struck gives way, whoever is beaten goes down, and a great blow holds the fight for a blink. The Golden Core is no longer the last page of any game.
 - **v4.6.1, room for the mountain 开阔**: One slim strip instead of three rows, names out of the way in a fight, pictures first on every page, and a storeroom with shelves that look as full as they are.
 - **v4.6.0, another life 来生**: Found your next sect in the world the last one left behind. Your old house stands there and does not know you, your tomb can be opened, the people you loved are born again, and a fate changes how this life has to be played.

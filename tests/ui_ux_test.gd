@@ -1560,3 +1560,45 @@ func test_blows_are_felt() -> void:
 	_find_texts(main.hud.body, said)
 	ok("No shaking" in said and "Bright flashes" in said, "both can be turned off")
 	main.free()
+
+## What the realms above the Golden Core open is used where it happens.
+func test_beyond_the_golden_core() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 9
+	var d: Dictionary = g.disciples[0]
+	d.law = "tide"
+	d.stage = 13
+	hud.open_disciple(d.id)
+	hud._tab = "Qi"
+	hud._rebuild("")
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	for k: String in Beyond.LIST: ok(said.any(func(t: String) -> bool: return BeyondPage.title(k) in t), "%s is on the page" % k)
+	hud.beyond._words(d)
+	said = []
+	_find_texts(hud.modal, said)
+	ok("Grow" in said and "Say nothing" in said, "the words can be chosen")
+	hud.close_modal()
+	hud.show_world()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return Zh.of(Beyond.LIST.sense.name) in t), "the map offers what is for the map")
+	hud._site = g.region.sites[0].id
+	hud._site_panel()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return "soul sits down here" in t), "and a place offers to hold a soul")
+	Beyond.use(g, d, "soul", {"site": g.region.sites[0].id})
+	hud._site_panel()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return "sits here unseen" in t), "which is then said there")
+	hud.close_modal()
+	ok(not hud.beyond.seals().any(func(c: Control) -> bool: return (c as PowerSeal).id == "beyondsky"), "no lightning without a fight, or a soul")
+	Beyond.return_soul(g, d)
+	g.enemies.append({"id": 9001, "kind": "Thief", "pos": Vector2(2, 2), "hp": 9.0, "max_hp": 9.0, "atk": 1.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}})
+	var ids: Array = hud.beyond.seals().map(func(c: Control) -> String: return (c as PowerSeal).id)
+	ok("beyondsky" in ids and "beyondword" in ids and "beyondhill" in ids, "in a fight they are seals")
+	_cleanup_hud(pack)

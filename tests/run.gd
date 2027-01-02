@@ -2381,6 +2381,183 @@ func test_endless() -> void:
 		ok(Endless.AGES.has(g.age.id), "an age")
 		Market.pull(g, "rice")
 
+# --- 4.7: above the Golden Core ---
+
+func high(seed_: int, stage: int, n := 5) -> Dictionary:
+	var g := staffed(seed_, n)
+	g.goal = maxi(g.goal, 8)
+	var d: Dictionary = g.disciples[0]
+	d.law = "tide"
+	d.stage = stage
+	d.hp = Person.max_hp(d)
+	g.next_raid = g.time + 30 * Data.DAY
+	return g
+
+func test_beyond_gifts() -> void:
+	for k: String in Beyond.LIST:
+		var low := high(5, Beyond.LIST[k].stage - 1)
+		ok(Beyond.problem(low, low.disciples[0], k) != "", "%s is not for the realm below" % k)
+		ok(Travel.ways(low, [low.disciples[0]]).has("void") == (Beyond.LIST[k].stage - 1 >= 10), "the void opens at Void Refining")
+	var g := high(6, 8)
+	var d: Dictionary = g.disciples[0]
+	var far: Dictionary = g.region.sites.filter(func(s: Dictionary) -> bool: return not s.known).back()
+	var before := Region.odds(g, [g.disciples[1]], far)
+	ok(Beyond.use(g, d, "soul", {"site": far.id}) and far.known and Beyond.empty(g, d), "the soul finds a place")
+	eq(Region.odds(g, [g.disciples[1]], far), mini(94, before + Beyond.HELP), "and helps whoever goes there")
+	ok(Region.can_go(d) != "" and not Combat.wants_to_fight(g, d) and Hand.problem(g, d) != "", "the body stays where it is")
+	eq(Beyond.taken(g, d), 2.0, "and is easy to hurt")
+	d.qi = 100.0
+	var hurt := d.duplicate(true)
+	Beyond.struck(g, d)
+	ok(not d.has("soul") and d.qi < hurt.qi, "a blow calls it back")
+	ok(Beyond.problem(g, d, "soul") != "", "and then it has to rest")
+	d.gifts.clear()
+	Beyond.use(g, d, "soul", {"site": far.id})
+	run_to(g, 0.6)
+	ok(not d.has("soul"), "it comes home by itself")
+
+func test_beyond_sense_and_void() -> void:
+	var g := high(7, 10)
+	var d: Dictionary = g.disciples[0]
+	Husk.seize(g, g.disciples[2], "Somebody")
+	var known: int = g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size()
+	ok(Beyond.use(g, d, "sense"), "a mind over the land")
+	ok(g.region.sites.filter(func(s: Dictionary) -> bool: return s.known).size() > known and g.husk.sure == g.disciples[2].id, "it finds places and people")
+	ok(Afoot.seen(g, {"kind": "cart", "from": -1, "to": -1, "start": 0, "at": 1}), "every road lies open")
+	var far: Dictionary = g.region.sites.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if Region.hours(a) > Region.hours(b) else b)
+	ok(Region.road(far, [d, g.disciples[1]], g) <= 3, "the far end of the map is two hours away")
+	ok(Beyond.problem(g, d, "home") != "", "nobody to fetch yet")
+	var two: Dictionary = g.disciples[1]
+	ok(Region.send(g, [two.id], far.id), "one sets out alone")
+	var n: int = g.disciples.size()
+	g.enemies.append({"id": 1, "kind": "Ash wolf", "pos": Vector2(2, 2), "hp": 9.0, "max_hp": 9.0, "atk": 1.0, "human": false, "path": [], "cool": 9, "aim": "people", "loot": {}, "item": {}})
+	ok(Beyond.use(g, d, "home") and g.disciples.size() == n + 1 and g.region.trips.is_empty(), "and is fetched home, even in a fight")
+	ok(two.pos.distance_to(d.pos) < 2, "beside whoever fetched them")
+
+func test_beyond_high() -> void:
+	var g := high(8, 13)
+	var d: Dictionary = g.disciples[0]
+	var two: Dictionary = g.disciples[1]
+	two.hp = 5.0
+	ok(Beyond.use(g, d, "hill") and is_equal_approx(Beyond.taken(g, two), 0.6), "blows do less on an awake mountain")
+	Beyond.hourly(g)
+	ok(two.hp > 5.0, "and wounds close")
+	for w: String in Beyond.WORDS:
+		var x := high(9, 12)
+		var e: Dictionary = x.disciples[0]
+		for id: String in x.sects: x.sects[id].rel = 0.0
+		var id: String = x.sects.keys()[0]
+		x.sects[id].rel = -60.0
+		if w == "halt": x.enemies = [{"id": 1, "kind": "Thief", "pos": Vector2(2, 2), "hp": 9.0, "max_hp": 9.0, "atk": 1.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}}]
+		if w == "grow": x.nodes.filter(func(q: Dictionary) -> bool: return q.kind == "tree")[0].regrow = x.time + 999
+		var raid: int = x.next_raid
+		x.disciples[1].downed = true
+		ok(Beyond.use(x, e, "word", {"word": w}), "a word: %s" % w)
+		match w:
+			"halt": ok(x.enemies[0].still > x.time, "they stand")
+			"back": eq(x.next_raid, raid + 4 * Data.DAY, "they come later")
+			"grow": ok(x.nodes.all(func(q: Dictionary) -> bool: return q.kind != "tree" or q.regrow <= x.time), "the trees stand")
+			"peace": ok(x.sects[id].rel > -35, "they forget half of it")
+			"well": ok(not x.disciples[1].downed, "they get up")
+	g.enemies = []
+	for i in 3: g.enemies.append({"id": 50 + i, "kind": "Thief", "pos": Vector2(4 + i, 4), "hp": 1e6, "max_hp": 1e6, "atk": 1.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}, "captain": i == 0})
+	g.raiding = true
+	ok(Beyond.use(g, d, "sky") and g.enemies[0].hp < g.enemies[0].max_hp - Person.attack(d) * 5, "the sky remembers who leads")
+
+func test_beyond_storms() -> void:
+	for stage in range(7, 13):
+		ok(Beyond.face(stage).size() == 2, "a face for the storm out of %d" % stage)
+	var g := high(10, 7)
+	var d: Dictionary = g.disciples[0]
+	var t := {"who": d.id, "wave": 0, "ward": 40, "temper": 0, "stage": 7, "qi": 100}
+	d.demon = 0.0
+	var calm := Trib.expected(g, t, "endure")
+	d.demon = 100.0
+	ok(Trib.expected(g, t, "endure")[1] > calm[1] * 1.3, "the fire burns what is not forgiven")
+	t.stage = 8
+	eq(Beyond.guard_cost(t), 30, "the wind loosens")
+	t.stage = 9
+	var wild := Trib.expected(g, t, "endure")
+	ok(wild[1] > wild[0] * 2.5, "the empty storm")
+	t.stage = 11
+	t.wave = 2
+	var beast := Trib.expected(g, t, "endure")
+	t.wave = 1
+	ok(beast[1] > Trib.expected(g, t, "endure")[1] * 1.5, "every third is a beast")
+	var two: Dictionary = g.disciples[1]
+	two.stage = 11
+	ok(Beyond.beside(g, d)[0][1] == 16 and Beyond.beside(g, two).is_empty(), "whoever came further stands beside them")
+
+func test_beyond_old_ones() -> void:
+	for i in 3:
+		for sure: bool in [true, false]:
+			var g := high(20 + i, 13 if sure else 8)
+			g.stock.spirit = 60
+			g.fame = 30
+			g.beyond.next = g.time
+			Beyond.hourly(g)
+			ok(g.event.get("id", "") == "beyond", "an old one comes to look")
+			g.sects[g.event.sect].rel = 20.0
+			var v := Events.view(g)
+			ok(v.options.size() == 3 and not v.text.contains("%"), "they can be answered")
+			Events.choose(g, i)
+			ok(g.event.is_empty() and g.beyond.met == 1, "and go again")
+	var came := 0
+	for s in 12:
+		var g := high(40 + s, 11)
+		g.raid_sect = "kite" if g.sects.has("kite") else g.sects.keys()[0]
+		g.raid_kind = "rival"
+		g.enemies = [{"id": 1, "kind": "Swordsman", "pos": Vector2(2, 2), "hp": 100.0, "max_hp": 100.0, "atk": 10.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}, "captain": true}]
+		g.beyond.rng = hash(s * 977) & 0xffffffff
+		Beyond.arm(g)
+		if g.enemies[0].has("ancestor"):
+			came += 1
+			ok(g.enemies[0].hp > 150 and g.enemies[0].atk > 12, "and is strong")
+			var fame: int = g.fame
+			Beyond.fell(g, g.enemies[0], g.disciples[0])
+			ok(g.fame > fame, "it counts to have beaten one")
+		g.enemies[0].erase("ancestor")
+		g.sects[g.raid_sect].fear = g.time + 99
+		Beyond.arm(g)
+		ok(not g.enemies[0].has("ancestor"), "a house that was stared down leaves them asleep")
+	ok(came > 2 and came < 12, "sometimes an ancestor comes: %d of 12" % came)
+
+func test_beyond_in_chinese() -> void:
+	Zh.on = true
+	Zh.missed = {}
+	var latin := RegEx.create_from_string("[A-Za-z]{2,}")
+	var said := []
+	for k: String in Beyond.LIST: said.append_array([Beyond.LIST[k].name, Beyond.LIST[k].does + "."])
+	for w: String in Beyond.WORDS: said.append_array([Beyond.WORDS[w][0], Beyond.WORDS[w][2] + "."])
+	for f: Array in Beyond.FACES.values(): said.append_array(f)
+	for stage in [8, 12]:
+		for i in 3:
+			var g := high(60 + i, stage)
+			g.stock.spirit = 60
+			g.log = []
+			var d: Dictionary = g.disciples[0]
+			for k: String in ["sense", "home"]: if Beyond.can(d, k): Beyond.use(g, d, k)
+			for w: String in Beyond.WORDS if stage == 12 else {}:
+				d.gifts = {}
+				Beyond.use(g, d, "word", {"word": w})
+			d.gifts = {}
+			Beyond.use(g, d, "soul", {"site": g.region.sites.filter(func(s: Dictionary) -> bool: return s.sect != "")[i].id})
+			said.append(Beyond.problem(g, d, "soul"))
+			Beyond.struck(g, d)
+			Beyond.opened(g, d)
+			said.append(Beyond.problem(g, d, "soul"))
+			g.beyond.next = g.time
+			g.enemies = []
+			Beyond.hourly(g)
+			g.sects[g.event.sect].rel = 20.0
+			var v := Events.view(g)
+			said.append_array([v.title, v.text])
+			for o: Array in v.options: said.append_array([o[0], o[1]])
+			Events.choose(g, i)
+			for l: Dictionary in g.log: said.append(l.text)
+	for t: String in said: ok(latin.search(Zh.of(t)) == null, "in Chinese: %s -> %s" % [t, Zh.of(t)])
+	Zh.turn(false)
+
 # --- 0.6 ---
 
 func run_to(g: Dictionary, days: float) -> void:
@@ -17516,7 +17693,7 @@ func test_wealth_burns_for_heaven() -> void:
 	eq(g.stock.spirit, 80, "they are gone")
 	eq(g.dao.offer, 0, "and the altar is empty")
 	var t: Dictionary = g.trib
-	ok(Trib.expected(t, "burn")[1] < Trib.expected(t, "guard")[1], "burning takes the most out of a strike")
+	ok(Trib.expected(g, t, "burn")[1] < Trib.expected(g, t, "guard")[1], "burning takes the most out of a strike")
 	Trib.strike(g, "burn")
 	eq(g.stock.spirit, 65, "fifteen")
 	Trib.strike(g, "burn")

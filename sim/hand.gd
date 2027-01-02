@@ -25,6 +25,7 @@ static func problem(g: Dictionary, d: Dictionary) -> String:
 	if d.downed: return "They cannot stand"
 	if Combat.alarm(g) or d.task.get("kind", "") in ["fight", "flee", "uphold"]: return "They have to fight"
 	if d.has("aboard") or d.has("cart") or d.task.has("hop") or d.task.get("kind", "") in ["depart", "bear"]: return "They are on their way"
+	if Beyond.empty(g, d): return "Their soul is somewhere else"
 	if Golden.hidden(d) or Myself.is_me(d) and Myself.shut(g): return "They have shut the door"
 	if d.has("penance"): return "They are serving their penance"
 	return ""
