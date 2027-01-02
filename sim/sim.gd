@@ -33,6 +33,8 @@ static func _elsewhere(g: Dictionary) -> Array:
 
 ## Gives a sect saved by an older version whatever has been added since.
 static func upgrade(g: Dictionary) -> void:
+	# The Golden Core used to be the last page for whoever had not asked for more.
+	if g.get("won", false): g.endless = true
 	if not g.has("sects"): g.sects = Sects.fresh(g)
 	if g.has("rivalry"):
 		g.sects.iron.rel -= g.rivalry * 12

@@ -146,8 +146,8 @@ static func is_full(d: Dictionary) -> bool:
 	return d.stage < Endless.TOP and d.qi >= need(d)
 
 ## Whether Qi still does anything for them.
-static func grows(g: Dictionary, d: Dictionary) -> bool:
-	return d.stage < (Endless.TOP if g.endless else 7)
+static func grows(_g: Dictionary, d: Dictionary) -> bool:
+	return d.stage < Endless.TOP
 
 static func gain(g: Dictionary, d: Dictionary, qi: float) -> void:
 	if not grows(g, d):

@@ -111,6 +111,7 @@ static func strike(g: Dictionary, stance: String, caught := 0.0) -> void:
 		t.last = "The clouds part. A %s golden core of the %s turns in %s's dantian." % [d.core.to_lower(), Data.CORES[d.core][0], d.name]
 		Sim.say(g, "%s survived the tribulation and formed a %s golden core." % [d.name, d.core.to_lower()], "good", d.id)
 		g.won = true
+		Endless.begin(g)
 		for o: Dictionary in g.disciples: Person.feel(g, o, "Our sect has a Golden Core", 15, 10)
 
 static func withdraw(g: Dictionary) -> void:

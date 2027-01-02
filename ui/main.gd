@@ -66,6 +66,8 @@ func _ready() -> void:
 	plain = config.get_value("play", "plain", "auto")
 	SaveGame.spot = clampi(int(config.get_value("play", "place", 0)), 0, SaveGame.SPOTS - 1)
 	WarLight.simple = plain == "on" or Guard.careful
+	Impact.force = clampf(float(config.get_value("play", "blows", 1.0)), 0, 1)
+	Impact.flashes = bool(config.get_value("play", "flashes", true))
 	if not Guard.careful: add_child(sfx)
 	add_child(Studio.new())
 	add_child(voice)
@@ -93,6 +95,10 @@ func _ready() -> void:
 		hud.moment.begin(x, {} if x.foe else Person.any(g, x.who))
 		sfx.play("might_" + x.k, 1.0, -3)
 		sfx.play("thunder", 0.6, -11))
+	valley.blow.connect(func(w: int, with: String) -> void:
+		var s := valley.impact.sound(w, with)
+		if s: sfx.play("hit", s[0], s[1])
+		if w >= 2 and Impact.force > 0 and speed == 1: Input.vibrate_handheld(18 if w == 2 else 45))
 	valley.sound.connect(func(c: String) -> void: sfx.play(c, 1.6, -14))
 	valley.burst_at.connect(func(k: String) -> void:
 		var s: Array = {"rise": ["rise", 1.25, -16.0], "great": ["rise", 0.85, -7.0], "broke": ["bad", 0.8, -8.0], "strike": ["thunder", randf_range(0.85, 1.1), -4.0], "ascend": ["gong", 1.0, -5.0], "dawn": ["gong", 1.7, -9.0]}[k]
@@ -264,6 +270,8 @@ func save_settings() -> void:
 	config.set_value("play", "chinese", Zh.on)
 	config.set_value("play", "saver", Engine.max_fps == Look.SAVING)
 	config.set_value("play", "plain", plain)
+	config.set_value("play", "blows", Impact.force)
+	config.set_value("play", "flashes", Impact.flashes)
 	config.set_value("play", "place", SaveGame.spot)
 	config.save("user://settings.cfg")
 
@@ -299,9 +307,12 @@ func _process(dt: float) -> void:
 	var running: bool = playing and speed > 0 and not hud.draft.on and not hud.modal and g.trib.is_empty() and valley.ghost.is_empty() and tool == "" and casting.is_empty() and not hud.moment.on
 	if playing: _save_in -= dt
 	var packing := playing and _save_in <= 0 and Crowd.many(g)
-	if running: _debt = minf(_debt + dt * steps(), 12)
+	# A heavy blow holds everything for a blink, except the hand on the screen.
+	valley.impact.even = speed == 1
+	var held: bool = running and valley.impact.held()
+	if running and not held: _debt = minf(_debt + dt * steps(), 12)
 	if packing: _pack()
-	elif running:
+	elif running and not held:
 		# Steps that take long are spread over the coming pictures instead of holding one up.
 		# As long as we are not behind, they take no more than a third of a picture's time.
 		var until := Time.get_ticks_usec() + int(clampf(3000 + 2000 * _debt, 5000, 9000))
@@ -326,7 +337,8 @@ func _process(dt: float) -> void:
 	baton.tick(dt)
 	hands.tick(dt)
 	valley.tempo = clampf(steps() / 10.0, 0.25, 1.0) if running else 1.0
-	valley.refresh(0.0 if hud.moment.on else dt, running)
+	valley.refresh(0.0 if hud.moment.on or held else dt, running)
+	valley.shake = maxf(0, valley.shake - dt * 2)
 	if posing: return
 	sfx.listen(g, Art.ISO.affine_inverse() * cam.position / Art.T, 11.0 / cam.zoom.x, running, dt, playing)
 	if playing: _dome_sound()
@@ -354,7 +366,7 @@ func _process(dt: float) -> void:
 		_glide = _glide.lerp(Vector2.ZERO, minf(1, dt * 6))
 	var edge: float = g.w * Art.T
 	cam.position = Art.ISO * (Art.ISO.affine_inverse() * cam.position).clamp(Vector2.ZERO, Vector2(edge, edge))
-	cam.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * valley.shake * 8
+	cam.offset = Impact.quake(valley.shake)
 
 ## A touch in slanted world units, and the same point on the flat ground (32 to a tile).
 func canvas_at(screen: Vector2) -> Vector2:

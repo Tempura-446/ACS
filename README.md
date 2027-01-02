@@ -2,25 +2,26 @@
 
 **An offline cultivation sect sim for Android: raise a mountain full of stubborn people from mortal dust to heaven.**
 
-Raise disciples from Qi Refining (炼气) to the Golden Core (金丹), shape the valley by feng shui, and survive the tribulation,
-or play endless mode, where the realms go on to the edge of the sky and the world changes age every year.
+Raise disciples from Qi Refining (炼气) to the Golden Core (金丹), shape the valley by feng shui, and survive the tribulation.
+Then the long road begins: six realms stand above it, up to the edge of the sky, and the world changes age every year.
 No account and no ads. Plays without a connection; it goes online only to look for a newer version of itself, which can be switched off. Plays in Chinese (简体中文) or English; change it on the title screen or in Settings. Made with Godot 4.8; all art and sound is made by code in this repository.
 "Cloudroot" is a working title.
 
 ---
 
-## Latest Release (`v4.6.1`)
+## Latest Release (`v4.6.2`)
 
 Download from the [**Latest Release**](https://github.com/Tempura-446/ACS/releases/latest) page. The APK ships with a matching `.sha256` checksum.
 
 | Platform | Recommended Download | Checksum | Install Notes |
 | --- | --- | --- | --- |
-| **Android (7.0+, 64-bit)** | [`Cloudroot-4.6.1-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.6.1/Cloudroot-4.6.1-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.6.1/Cloudroot-4.6.1-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
+| **Android (7.0+, 64-bit)** | [`Cloudroot-4.6.2-android.apk`](https://github.com/Tempura-446/ACS/releases/download/v4.6.2/Cloudroot-4.6.2-android.apk) | [`.sha256`](https://github.com/Tempura-446/ACS/releases/download/v4.6.2/Cloudroot-4.6.2-android.apk.sha256) | Open the file on the phone and allow installs from that app when Android asks. New builds install over old ones and keep the save. |
 
 ---
 
 ## Highlights
 
+- **v4.6.2, blows with weight 力道**: Whoever is struck gives way, whoever is beaten goes down, and a great blow holds the fight for a blink. The Golden Core is no longer the last page of any game.
 - **v4.6.1, room for the mountain 开阔**: One slim strip instead of three rows, names out of the way in a fight, pictures first on every page, and a storeroom with shelves that look as full as they are.
 - **v4.6.0, another life 来生**: Found your next sect in the world the last one left behind. Your old house stands there and does not know you, your tomb can be opened, the people you loved are born again, and a fate changes how this life has to be played.
 - **v4.5.0, less but better 删繁就简**: Battle powers as round pictures instead of word buttons, about a third as many messages, and a desk you can take in at a glance.
