@@ -6,6 +6,10 @@ var draw_fn: Callable
 var key: Variant
 var target := Vector2.ZERO
 var bob := 0.0
+var nudge := Vector2.ZERO  ## what a blow adds for a moment, see Impact
+var tilt := 0.0
+var squash := Vector2.ONE
+var moved := false
 var away := false  ## walking up the screen, so seen from behind
 
 static func make(fn: Callable) -> Figure:

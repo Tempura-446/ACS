@@ -155,7 +155,7 @@ const REALMS := [
 ]
 ## need = Qi to leave the stage. Leaving 3 is a realm breakthrough, leaving 6 is the tribulation.
 ## Within a stage people climb in thirds: three layers each in Qi Refining, then early, middle and late.
-## Everything after the Golden Core is only walked in endless play, and every step of it is a tribulation.
+## From the Golden Core on, every step is a tribulation.
 const STAGES := [
 	{"name": "Mortal", "realm": 0, "need": 100.0},
 	{"name": "Qi Refining, layer 1", "realm": 1, "need": 260.0},

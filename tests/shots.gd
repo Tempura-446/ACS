@@ -754,13 +754,11 @@ func beyond() -> void:
 	await wait(20)
 	await shot("B2-endless")
 	g.won = true
-	g.endless = false
 	g.erase("won_seen")
 	main.hud.close_sheet()
 	await wait(20)
 	await shot("B3-won")
-	await reach("Go on without an end")
-	print("endless by touch: ", g.endless)
+	await reach("Go on")
 	main.hud.show_title(true)
 	await wait(6)
 	await press("Found a new sect")

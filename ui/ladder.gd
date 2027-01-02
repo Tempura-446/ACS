@@ -11,7 +11,7 @@ static func realms(h: Hud, d: Dictionary) -> void:
 		var lines := [h.row([h.lab("%s %s" % [r[0], r[1]], 18, ink, true), h.lab(years, 16, ink, false, false)])]
 		if i <= at + 1: lines.append(h.lab(r[2], 16, Look.MUTED))
 		v.add_child(h.col(lines, 0))
-	v.add_child(h.lab("The years are how long most people live there. Realms past the Golden Core open in endless play.", 16, Look.MUTED))
+	v.add_child(h.lab("The years are how long most people live there. From the Golden Core on, heaven tests every step.", 16, Look.MUTED))
 	v.add_child(h.btn("Close", h.close_modal))
 
 static func things(h: Hud) -> void:

@@ -2332,11 +2332,28 @@ func test_endless() -> void:
 	g.trib = {}
 	d.stage = 7
 	d.law = "tide"
+	ok(Cultivation.grows(g, d), "the Golden Core is not the end for anybody")
 	Cultivation.gain(g, d, 99999)
-	ok(d.qi == 0 and not Cultivation.grows(g, d), "the story ends at the Golden Core")
+	ok(Cultivation.is_full(d) and d.stage == 7, "and the next step is a storm")
+	# A sect that stopped there in an older version goes on.
+	var old := Sim.new_game(3, "Old")
+	old.won = true
+	old.endless = false
+	Sim.upgrade(old)
+	ok(old.endless, "an older sect goes on as well")
+	# The first core opens the years of the world by itself.
+	var young := staffed(4, 3, 6)
+	put(young, "altar")
+	var c: Dictionary = young.disciples[0]
+	c.law = "tide"
+	Cultivation.gain(young, c, 99999)
+	c.hp = Person.max_hp(c)
+	Trib.start(young, c, false)
+	while not young.trib.result:
+		young.trib.hp = 500
+		Trib.strike(young, "endure")
+	ok(young.won and young.endless and c.stage == 7, "the first core, and the road goes on")
 	Endless.begin(g)
-	Cultivation.gain(g, d, 99999)
-	ok(Cultivation.is_full(d) and d.stage == 7, "endless play goes on")
 	if Trib.altar(g).is_empty(): put(g, "altar")
 	for i in Endless.TOP - 7:
 		Cultivation.gain(g, d, 99999)

@@ -2006,7 +2006,7 @@ func _mood() -> void:
 func show_settings(from_log := false) -> void:
 	if not from_log and _toggle("settings"): return
 	if not from_log and not _suppress_push: _reset_root()
-	_open_sheet("settings", "Settings", func() -> String: return str([main.sfx.music, main.sfx.effects, main.sfx.ambience, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on]), func() -> void:
+	_open_sheet("settings", "Settings", func() -> String: return str([main.sfx.music, main.sfx.effects, main.sfx.ambience, main.pace, Look.scale, Engine.max_fps, WarLight.simple, Zh.on, Impact.force, Impact.flashes]), func() -> void:
 		body.add_child(section("Audio"))
 		body.add_child(flow([
 			chip("Music on" if main.sfx.music else "Music off", main.sfx.music, func() -> void:
@@ -2034,7 +2034,14 @@ func show_settings(from_log := false) -> void:
 				WarLight.simple = not WarLight.simple
 				main.plain = "on" if WarLight.simple else "off"
 				main.save_settings()),
+			chip("Bright flashes", Impact.flashes, func() -> void:
+				Impact.flashes = not Impact.flashes
+				main.save_settings()),
 			btn(Zh.other(), _speak)]))
+		body.add_child(section("Blows in a fight"))
+		body.add_child(flow([["Heavy blows", 1.0], ["Soft blows", 0.5], ["No shaking", 0.0]].map(func(x: Array) -> Control: return chip(x[0], Impact.force == x[1], func() -> void:
+			Impact.force = x[1]
+			main.save_settings()))))
 		body.add_child(section("Day pace"))
 		var days := []
 		for i in main.PACES.size(): days.append(chip(main.PACES[i][0], main.pace == i, func() -> void:
@@ -3037,13 +3044,9 @@ func _show_won() -> void:
 	var core: Array = g.disciples.filter(func(d: Dictionary) -> bool: return d.stage >= 7)
 	var v := _modal("The sect has a Golden Core", "On day %d, %s became the first of %s to outlast the storm. %s The mountain is yours now, and so is everything that will come looking for it." % [int(g.time / Data.DAY) + 1, core[0].name if core else "a disciple", g.sect, "Nobody was lost on the way." if g.fallen.is_empty() else "Remember %s." % ", ".join(g.fallen)], true)
 	main.sfx.play("good")
-	if g.endless: v.add_child(btn("Go on", close_modal, true))
-	else:
-		v.add_child(lab("Endless play opens the realms beyond, brings a new age every year, and never runs out of goals.", 16, Look.MUTED))
-		v.add_child(btn("Go on without an end", func() -> void:
-			Endless.begin(g)
-			close_modal(), true))
-		v.add_child(btn("Keep playing as before", close_modal))
+	v.add_child(lab("This is where the long road begins. Six realms stand above it, and the next is the Nascent Soul. From now on the world changes its age every year.", 17))
+	if core: v.add_child(btn("The long road up", Ladder.realms.bind(self, core[0])))
+	v.add_child(btn("Go on", close_modal, true))
 
 func _show_lost() -> void:
 	Cycle.keep(g)
@@ -3137,14 +3140,14 @@ func _speak() -> void:
 func _show_bars() -> void:
 	for c: Control in [top, alerts, nav]: c.show()
 
-var _new := {"hard": 1, "endless": false, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "kind": "plain", "place": -1, "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
+var _new := {"hard": 1, "look": 0, "name": "", "me": "", "scroll": true, "start": "plain", "kind": "plain", "place": -1, "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
 
 ## place: where the new sect is kept. -1 takes a free place if there is one, so that nothing has to go.
 func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	if fresh and replaces and place < 0:
 		place = SaveGame.free_spot()
 		replaces = place < 0
-	if fresh: _new = {"place": place, "hard": 1, "endless": false, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "kind": "plain", "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
+	if fresh: _new = {"place": place, "hard": 1, "look": randi() % 10000, "name": ["Quiet Peak", "Nine Pines", "Lantern Ridge", "Heron Gate", "Still Water"].pick_random(), "me": Master.NAMES.pick_random(), "scroll": true, "start": "plain", "kind": "plain", "heaven": HeavenPage.fresh(), "past": BygonePage.fresh()}
 	if fresh: Cycle.keep(g)
 	var v := _modal("Found a sect", "This replaces %s. It cannot be undone." % g.sect if replaces else ("Three disciples are waiting for an answer. Your other sects stay where they are." if _new.place >= 0 and can_go_on else "Three disciples are waiting for an answer."))
 	var field := func(key: String, most: int) -> LineEdit:
@@ -3176,8 +3179,6 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 	v.add_child(heaven.card(how, func() -> void: heaven.choose(how, func() -> void:
 		_new.hard = how.hard
 		_new_sect(replaces, false))))
-	pick.call("endless", ["To the Golden Core", "Endless"])
-	v.add_child(lab("No last page. Realms beyond the Golden Core, a new age every year, and goals that never run out." if _new.endless else "Raise the first Golden Core. You can go on without an end after that.", 16, Look.MUTED))
 	pick.call("scroll", ["The long scroll", "No story"])
 	v.add_child(lab("Five chapters, and an enemy drawn by chance. No two games tell the same one." if _new.scroll else "Nobody is behind anything. The sect goes where you take it.", 16, Look.MUTED))
 	var ways: Array = Scroll.STARTS.keys().filter(func(k: String) -> bool: return Scroll.STARTS[k].lock in [""] + Cycle.open())
@@ -3197,7 +3198,6 @@ func _new_sect(replaces: bool, fresh := true, place := -1) -> void:
 		g.me.look = _new.look
 		if _new.me.strip_edges(): g.me.name = _new.me.strip_edges()
 		Myself.wear_name(g)
-		if _new.endless: Endless.begin(g)
 		Tenets.begin(g, _new.kind)
 		if _new.scroll: Story.begin(g, _new.start, Cycle.open(), Cycle.book().last)
 		Bygone.begin(g, BygonePage.chosen(_new.past), _new.past.life)

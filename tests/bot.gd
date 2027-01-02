@@ -38,7 +38,8 @@ func run(t: Object, seeds: Array) -> void:
 		var most: int = int(OS.get_environment("ENDLESS")) if OS.has_environment("ENDLESS") else (int(OS.get_environment("DAYS")) if OS.has_environment("DAYS") else 260)
 		if OS.has_environment("FROM"): most += int(g.time / Data.DAY)
 		if OS.has_environment("ENDLESS"): Endless.begin(g)
-		while g.time < most * Data.DAY and (g.endless or not g.won or Story.open(g)) and not g.lost:
+		var on := OS.has_environment("ENDLESS") or OS.has_environment("FROM")
+		while g.time < most * Data.DAY and (on or not g.won or Story.open(g)) and not g.lost:
 			Sim.step(g)
 			still = still + 1 if g.time == last_time else 0
 			if OS.has_environment("ASKS"):
@@ -191,7 +192,7 @@ func run(t: Object, seeds: Array) -> void:
 		if Bygone.on(g): print("  life %s: %s signs %s dug %s done %s faces %s reborn %d" % [g.bygone.life, "stood" if g.bygone.will.stood else "fell", g.bygone.signs, g.bygone.dug, g.bygone.done, g.tablets.filter(func(t: Dictionary) -> bool: return t.has("before")).map(func(t: Dictionary) -> String: return t.state), g.reborn])
 		print("  form %s now %s; %s" % [g.stature.book, Stature.next_text(g), Stature.asks(g).map(func(a: Dictionary) -> String: return "%s %d/%d%s" % [a.k, a.have, a.n, "*" if a.met else ""])])
 		if OS.has_environment("KEEP"): SaveGame.store(g, OS.get_environment("KEEP"))
-		if g.endless:
+		if on:
 			t.ok(not g.lost, "seed %d lasts" % s)
 			continue
 		t.ok(g.won, "seed %d reaches Golden Core" % s)
