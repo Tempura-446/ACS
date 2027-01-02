@@ -1,12 +1,12 @@
 shader_type canvas_item;
 // Subtle painterly guofeng state overlays: deep dark-ink contrast preserved while adding
 // gentle elemental backdrop mist, mood tone, and refined high-realm golden rim shimmer.
-uniform vec3 el_color = vec3(0.0);
+uniform vec3 el_color : source_color = vec3(0.0);
 uniform float el_strength = 0.0;
 uniform float mood_desat = 0.0;
 uniform float mood_warmth = 0.0;
 uniform float realm_glow = 0.0;
-uniform vec3 realm_color = vec3(0.96, 0.80, 0.42);
+uniform vec3 realm_color : source_color = vec3(0.96, 0.80, 0.42);
 
 varying vec4 v_mod;
 
@@ -19,7 +19,7 @@ void fragment() {
 	vec3 col = tex.rgb;
 	float luma = dot(col, vec3(0.299, 0.587, 0.114));
 	// Strictly confine atmospheric tint and halo to dark backdrop pixels so faces and brushwork stay rich.
-	float bg_mask = 1.0 - smoothstep(0.08, 0.28, luma);
+	float bg_mask = 1.0 - smoothstep(0.08, 0.32, luma);
 	float lower_edge = smoothstep(0.76, 1.0, UV.y) * (0.25 + 0.75 * bg_mask);
 
 	if (el_strength > 0.001) {
