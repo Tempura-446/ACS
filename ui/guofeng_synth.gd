@@ -103,9 +103,23 @@ static func _build_one(name: String, r: RandomNumberGenerator) -> AudioStreamWAV
 static func _pack(v: PackedFloat32Array, peak_target := 0.8, loop := false) -> AudioStreamWAV:
 	var n := v.size()
 	var peak := 0.0001
+	var sum_sq := 0.0
 	for i in n:
-		var a := absf(v[i])
+		var x := v[i]
+		var a := absf(x)
 		if a > peak: peak = a
+		sum_sq += x * x
+	var rms := sqrt(sum_sq / float(maxi(1, n)))
+	var crest := peak / maxf(rms, 0.0001)
+	# Soft-knee warmth strictly for ultra-spiky transient SFX (crest > 6.5, e.g. ember/thunder/anvil/coin)
+	# so percussive crackles read clearly alongside sustained instruments with zero clipping.
+	if not loop and crest > 6.5:
+		var drive := clampf((crest - 5.5) * 0.45, 1.0, 2.8)
+		var norm := peak_target / tanh(drive)
+		var inv_p := drive / peak
+		for i in n:
+			v[i] = tanh(v[i] * inv_p) * norm
+		peak = peak_target
 	var scale := peak_target / peak
 	if not loop:
 		var fade := mini(400, n / 4)
