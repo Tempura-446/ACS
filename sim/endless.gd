@@ -1,5 +1,5 @@
 class_name Endless
-## Play without an ending: realms beyond the Golden Core, ages that change the world, and goals that never run out.
+## The road goes on by itself from the day the first Golden Core turns: realms beyond the Golden Core, ages that change the world, and goals that never run out.
 
 const TOP := 13  ## the last stage. From there the only way is up
 const AGES := {
@@ -20,7 +20,7 @@ const DECREES := {
 static func begin(g: Dictionary) -> void:
 	if g.endless: return
 	g.endless = true
-	Sim.say(g, "There is no last page now. Beyond the Golden Core are realms nobody here has names for yet.", "good")
+	Sim.say(g, "The Golden Core is only the first great step. Above it wait the Nascent Soul, the Spirit Transformation, and four realms more.", "good")
 
 static func mod(g: Dictionary, key: String, normal: float) -> float:
 	var v: float = AGES[g.age.id].get(key, normal) if g.age else normal

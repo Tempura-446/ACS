@@ -1471,3 +1471,134 @@ func test_room_for_the_mountain() -> void:
 	ok(g.region.sites[0].name in said, "the army is on the map page")
 	g.region.trips.erase(trip)
 	main.free()
+
+## A blow moves those who are in it, and then everything is where it was.
+func test_blows_are_felt() -> void:
+	var main: Node = load("res://ui/main.tscn").instantiate()
+	root.add_child(main)
+	var g: Dictionary = Sim.new_game(7, "Test")
+	main._open(g)
+	main.playing = true
+	main.hud.enter_game()
+	main.hud.close_modal()
+	g.event = {}
+	var v: Valley = main.valley
+	var d: Dictionary = g.disciples[0]
+	var e := {"id": 9000, "kind": "Ash wolf", "el": "", "pos": d.pos + Vector2(1, 0), "hp": 1e6, "max_hp": 1e6, "atk": 1.0, "human": false, "path": [], "cool": 99, "aim": "people", "loot": {}, "item": {}}
+	g.enemies = [e]
+	v.refresh(0.01, true)
+	var f: Figure = v.figs["e9000"]
+	var at := f.position
+	# What weighs how much.
+	Combat._hit_enemy(g, e, 10.0, d, "")
+	eq(Impact.weight(g.fx[-1]), 0, "a scratch weighs nothing")
+	g.fx[-1].clean = true
+	eq(Impact.weight(g.fx[-1]), 2 if Myself.is_me(d) else 1, "a clean blow weighs more")
+	eq(Impact.weight({"kind": "hit", "fell": true, "chief": true}), 3, "a captain falls heavily")
+	eq(Impact.weight({"kind": "hurt", "fell": true}), 2, "one of ours falls")
+	eq(Impact.weight({"kind": "hurt", "fell": true, "me": true}), 3, "the master falls")
+	v.refresh(0.01, true)
+	ok(f.position.distance_to(at) > 1.5 and f.self_modulate.r > 1.2, "it gives way and lights up (%.1f)" % f.position.distance_to(at))
+	for i in 40: v.refresh(0.02, true)
+	ok(f.position.distance_to(at) < 0.01 and f.scale.abs().is_equal_approx(Vector2.ONE) and is_zero_approx(f.rotation) and f.self_modulate == Color.WHITE, "and stands where it stood")
+	# A hundred blows leave nobody crooked.
+	for i in 100:
+		Combat._swing(g, e, d.pos, "")
+		Combat._hit_enemy(g, e, 10.0, d, "", i % 3 == 0)
+		v.refresh(0.03, true)
+	for i in 20: v.refresh(0.02, true)
+	ok(f.position.distance_to(at) < 0.01 and f.scale.abs().is_equal_approx(Vector2.ONE), "after a hundred blows too")
+	# One held moment at a time, short, and never at speed.
+	var m := Impact.new()
+	m.hold(0)
+	ok(not m.held(), "a scratch holds nothing")
+	m.hold(3)
+	ok(m.held(), "a great blow holds the fight")
+	var until := m._until
+	m.hold(3)
+	eq(m._until, until, "a second one does not make it longer")
+	OS.delay_msec(140)
+	ok(not m.held(), "it goes on by itself")
+	m = Impact.new()
+	m.even = false
+	m.hold(3)
+	ok(not m.held(), "fast days are not held up")
+	var was := Impact.force
+	Impact.force = 0.0
+	m.even = true
+	m.hold(3)
+	ok(not m.held() and Impact.quake(1.0) == Vector2.ZERO, "no shaking means none")
+	Impact.force = was
+	# Whoever is beaten goes down, and is gone soon after.
+	e.hp = 1.0
+	Combat._hit_enemy(g, e, 50.0, d, "")
+	ok(g.enemies.is_empty(), "beaten")
+	v.refresh(0.02, true)
+	ok(not v.figs.has("e9000") and v.impact.falls.size() == 1 and is_instance_valid(f), "it falls where it stood")
+	for i in 20: v.refresh(0.02, true)
+	ok(absf(f.rotation) < 0.3 and absf(f.scale.y) < 0.6, "a beast goes down on its legs")
+	var man := Figure.make(func(_ci: Figure) -> void: pass)
+	v.actors.add_child(man)
+	v.impact.down(man, Vector2.ZERO, Vector2(1, 0), true)
+	for i in 20: v.impact.apply(v.figs, 0.02)
+	ok(absf(man.rotation) > 1.0, "a person goes over")
+	for i in 60: v.refresh(0.02, true)
+	eq(v.impact.falls.size(), 0, "and is gone")
+	# The day runs on afterwards.
+	var t: int = g.time
+	main.set_speed(1)
+	v.impact._free = 0
+	v.impact.even = true
+	v.impact.hold(2)
+	main._process(0.1)
+	eq(g.time, t, "held")
+	OS.delay_msec(100)
+	for i in 5: main._process(0.1)
+	ok(g.time > t, "and released")
+	main.hud.show_settings(true)
+	var said: Array[String] = []
+	_find_texts(main.hud.body, said)
+	ok("No shaking" in said and "Bright flashes" in said, "both can be turned off")
+	main.free()
+
+## What the realms above the Golden Core open is used where it happens.
+func test_beyond_the_golden_core() -> void:
+	var pack := _make_hud()
+	var hud: Hud = pack[0]
+	var g: Dictionary = pack[3]
+	g.goal = 9
+	var d: Dictionary = g.disciples[0]
+	d.law = "tide"
+	d.stage = 13
+	hud.open_disciple(d.id)
+	hud._tab = "Qi"
+	hud._rebuild("")
+	var said: Array[String] = []
+	_find_texts(hud.body, said)
+	for k: String in Beyond.LIST: ok(said.any(func(t: String) -> bool: return BeyondPage.title(k) in t), "%s is on the page" % k)
+	hud.beyond._words(d)
+	said = []
+	_find_texts(hud.modal, said)
+	ok("Grow" in said and "Say nothing" in said, "the words can be chosen")
+	hud.close_modal()
+	hud.show_world()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return Zh.of(Beyond.LIST.sense.name) in t), "the map offers what is for the map")
+	hud._site = g.region.sites[0].id
+	hud._site_panel()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return "soul sits down here" in t), "and a place offers to hold a soul")
+	Beyond.use(g, d, "soul", {"site": g.region.sites[0].id})
+	hud._site_panel()
+	said = []
+	_find_texts(hud.modal, said)
+	ok(said.any(func(t: String) -> bool: return "sits here unseen" in t), "which is then said there")
+	hud.close_modal()
+	ok(not hud.beyond.seals().any(func(c: Control) -> bool: return (c as PowerSeal).id == "beyondsky"), "no lightning without a fight, or a soul")
+	Beyond.return_soul(g, d)
+	g.enemies.append({"id": 9001, "kind": "Thief", "pos": Vector2(2, 2), "hp": 9.0, "max_hp": 9.0, "atk": 1.0, "human": true, "path": [], "cool": 0, "aim": "people", "loot": {}, "item": {}})
+	var ids: Array = hud.beyond.seals().map(func(c: Control) -> String: return (c as PowerSeal).id)
+	ok("beyondsky" in ids and "beyondword" in ids and "beyondhill" in ids, "in a fight they are seals")
+	_cleanup_hud(pack)

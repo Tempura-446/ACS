@@ -200,6 +200,11 @@ static func _choose(g: Dictionary, d: Dictionary) -> void:
 		Justice.go(g, d)
 		return
 
+	if Beyond.empty(g, d):
+		d.why = "nobody is at home in there"
+		var seat := _seats(g, d)
+		_start(g, d, "meditate", _spot(g, seat[0]) if seat else c + Vector2i(d.id % 5 - 2, 3), 60, {"room": seat[0].id if seat else -1})
+		return
 	if Myself.is_me(d) and (Hand.again(g, d) or Myself.choose(g, d)): return
 	if Golden.hidden(d):
 		d.why = "a core has to settle"

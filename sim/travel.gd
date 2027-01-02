@@ -11,6 +11,7 @@ const RIDES := {
 	"crane": {"name": "On a cloud crane 乘鹤", "fast": 1.9, "text": "Two to a crane, from our station."},
 	"roc": {"name": "On a mountain roc 乘鹏", "fast": 2.0, "text": "Up to eight in one cabin, and room for more goods."},
 	"sword": {"name": "On the sword 御剑", "fast": 2.2, "text": "From Foundation on, with a weapon to stand on."},
+	"void": {"name": "Through the void 踏虚", "fast": 40.0, "text": "Somebody at Void Refining takes the others by the hand. They are there in two hours, however far it is."},
 }
 const PRICE := {"horses": {"spirit": 6, "rice": 10}, "carts": {"wood": 30, "ore": 6}}
 const SEATS := 4
@@ -42,12 +43,13 @@ static func ways(g: Dictionary, party: Array) -> Array:
 	if fly < party.size() and fly * 2 >= party.size(): out.append("pair")
 	for k: String in ["crane", "roc"]: if Relay.carries(g, k, party.size()): out.append(k)
 	if fly == party.size(): out.append("sword")
+	if party.size() <= SEATS and party.any(func(d: Dictionary) -> bool: return d.stage >= Beyond.LIST.home.stage and not d.get("downed", false)): out.append("void")
 	return out
 
 ## What they choose by themselves. A trader takes the carriage if there is one, since it is the goods that pay.
 static func best(g: Dictionary, party: Array, aim := "", own := false) -> String:
 	var all := ways(g, party)
-	if own: return "sword" if "sword" in all else "foot"
+	if own: return "void" if "void" in all else ("sword" if "sword" in all else "foot")
 	return "carriage" if aim == "trade" and "carriage" in all else all[-1]
 
 static func pick(g: Dictionary, party: Array, aim: String, own: bool, wish: String) -> String:

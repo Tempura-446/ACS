@@ -77,7 +77,7 @@ static func might(party: Array) -> float:
 static func odds(g: Dictionary, party: Array, s: Dictionary, aim := "journey", own := []) -> int:
 	if aim == "steal" and s.sect: return Lore.steal_odds(g, party, s.sect)
 	if own.is_empty(): own = bearing(g, party)
-	return clampi(own[0] + Elements.odds(party, Elements.site(s, aim)) + roundi(50 + (own[1] / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
+	return clampi(own[0] + Elements.odds(party, Elements.site(s, aim)) + Beyond.help(g, s.id) + roundi(50 + (own[1] / maxf(1, danger(g, s, aim)) - 1) * 45), 6, 94)
 
 ## What a party brings along wherever it goes: [how well it sees and hides, its might].
 static func bearing(g: Dictionary, party: Array) -> Array:
@@ -90,6 +90,7 @@ static func bearing(g: Dictionary, party: Array) -> Array:
 
 static func can_go(d: Dictionary) -> String:
 	if d.downed: return "Down"
+	if d.has("soul"): return "Their soul is somewhere else"
 	if d.traits.has("treeborn"): return "Rooted here"
 	if d.hp < Person.max_hp(d) * 0.6: return "Wounded"
 	return ""

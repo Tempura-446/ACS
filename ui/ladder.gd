@@ -10,8 +10,9 @@ static func realms(h: Hud, d: Dictionary) -> void:
 		var years: String = "%d years" % Data.LIFESPAN[i] if Data.LIFESPAN[i] < 99999 else "no end"
 		var lines := [h.row([h.lab("%s %s" % [r[0], r[1]], 18, ink, true), h.lab(years, 16, ink, false, false)])]
 		if i <= at + 1: lines.append(h.lab(r[2], 16, Look.MUTED))
+		for k: String in Beyond.LIST: if Data.STAGES[Beyond.LIST[k].stage].realm == i: lines.append(h.lab("%s %s" % [Zh.of(Beyond.LIST[k].name), Beyond.LIST[k].han] if not Zh.on else Beyond.LIST[k].han, 17, Look.EL[Beyond.LIST[k].el].lightened(0.15), true))
 		v.add_child(h.col(lines, 0))
-	v.add_child(h.lab("The years are how long most people live there. Realms past the Golden Core open in endless play.", 16, Look.MUTED))
+	v.add_child(h.lab("The years are how long most people live there. From the Golden Core on, heaven tests every step.", 16, Look.MUTED))
 	v.add_child(h.btn("Close", h.close_modal))
 
 static func things(h: Hud) -> void:

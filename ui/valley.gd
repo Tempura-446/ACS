@@ -57,6 +57,8 @@ var _rings: Array[Dictionary] = []  ## Qi spreading out from an art
 var _grain: NoiseTexture2D
 var _glow_tex: GradientTexture2D
 var shake := 0.0
+var impact := Impact.new()
+signal blow(w: int, with: String)
 signal raid_at(pos: Vector2)
 signal sound(clip: String)
 signal burst_at(kind: String)
@@ -230,6 +232,7 @@ func show_game(game: Dictionary) -> void:
 	g = game
 	for f: Node in figs.values(): f.queue_free()
 	figs = {}
+	impact.clear()
 	_built = {}
 	for f: Node in _trees.values(): f.queue_free()
 	_trees = {}
@@ -435,6 +438,7 @@ var _inside := {}  ## rooms with somebody in them
 
 func refresh(dt: float, moving: bool) -> void:
 	if g.is_empty(): return
+	impact.undo(figs)
 	var seen := {}
 	_slow -= dt
 	# What stands still is looked over a few times a second, and at once when something is built, moved or torn down.
@@ -748,6 +752,11 @@ func refresh(dt: float, moving: bool) -> void:
 			f.scale = Vector2.ONE * e.get("size", 1.0) * (1.06 if e.get("drawing", false) and int(Time.get_ticks_msec() / 120) % 2 else 1.0)
 			f.modulate = Color.WHITE.lerp(Look.EL[e.el], 0.45).lightened(0.12)
 		_place(f, e.pos, dt, fresh, moving and not e.path.is_empty(), false)
+	# Those who have just been beaten go down before they are gone.
+	for x: Dictionary in g.fx:
+		if x.kind != "hit" or not x.get("fell", false) or not figs.has("e%d" % x.id): continue
+		impact.down(figs["e%d" % x.id], x.from, x.pos, x.human)
+		figs.erase("e%d" % x.id)
 	for id: String in (figs.keys() if full or _turn % 6 == 0 else []):
 		if not seen.has(id) and (full or id[0] == "e"):
 			figs[id].queue_free()
@@ -757,6 +766,7 @@ func refresh(dt: float, moving: bool) -> void:
 	for q in _mights: q.age += dt
 	_mights = _mights.filter(func(q: Dictionary) -> bool: return q.age < q.long)
 	_giants()
+	impact.apply(figs, dt)
 	_scarred()
 	for f in _floats: f.age += dt
 	_floats = _floats.filter(func(f: Dictionary) -> bool: return f.age < 1.1)
@@ -791,7 +801,6 @@ func refresh(dt: float, moving: bool) -> void:
 	light.tick(dt)
 	war.tick(dt, g, figs)
 	tint.color = sky()
-	shake = maxf(0, shake - dt * 2)
 	over.queue_redraw()
 	_aloft.queue_redraw()
 	glow.queue_redraw()
@@ -1314,7 +1323,31 @@ func _clings(at: Vector2, w: Dictionary) -> void:
 	for i in 3: over.draw_circle(at + Vector2.from_angle(t + i * TAU / 3) * 7, 4.4, Look.INK)
 	for i in 3: over.draw_circle(at + Vector2.from_angle(t + i * TAU / 3) * 7, 3.2, Look.EL[w.el].lightened(0.15))
 
+## A soul that is away leaves a thread of light behind it, and whoever is one with the mountain can be seen to be.
+func _souls() -> void:
+	var t := Time.get_ticks_msec() / 1000.0
+	for d: Dictionary in g.disciples:
+		if not figs.has("d%d" % d.id): continue
+		var at: Vector2 = figs["d%d" % d.id].position
+		if Beyond.empty(g, d):
+			var last := at - Vector2(0, 62)
+			for i in range(1, 15):
+				var p := at - Vector2(sin(t * 1.4 + i * 0.5) * (3 + i * 1.3), 62 + i * 9)
+				over.draw_line(last, p, Color(0.55, 0.85, 1.0, 0.4 * (1.0 - i / 15.0)), 9.0 - i * 0.4, true)
+				over.draw_line(last, p, Color(0.92, 1.0, 1.0, 0.95 * (1.0 - i / 15.0)), 3.4 - i * 0.16, true)
+				last = p
+			over.draw_texture_rect(_glow_tex, Rect2(at - Vector2(48, 114), Vector2(96, 96)), false, Color(0.65, 0.92, 1.0, 0.8 + 0.2 * sin(t * 2)))
+		if Beyond.awake(g) and g.beyond.hill.who == d.id:
+			for i in 2: over.draw_arc(at - Vector2(0, 4), 40 + fmod(t * 26 + i * 60, 120), 0, TAU, 48, Color(Look.EL.wood.lightened(0.3), 0.5 * (1.0 - fmod(t * 26 + i * 60, 120) / 120)), 2.5, true)
+
+	# An ancestor does not hide what they are.
+	for e: Dictionary in g.enemies: if e.get("ancestor", false) and figs.has("e%d" % e.id):
+		var at: Vector2 = figs["e%d" % e.id].position
+		over.draw_texture_rect(_glow_tex, Rect2(at - Vector2(70, 110), Vector2(140, 150)), false, Color(WarLight.THEIRS, 0.35 + 0.12 * sin(t * 3)))
+		for i in 3: over.draw_arc(at - Vector2(0, 46), 34 + i * 9, t * (1.1 - i * 0.7), t * (1.1 - i * 0.7) + 2.2, 24, Color(WarLight.THEIRS.lightened(0.3), 0.8), 2.5, true)
+
 func _powers() -> void:
+	_souls()
 	if not g.has("might"): return
 	var now := Time.get_ticks_msec() / 1000.0
 	var m: Dictionary = g.might
@@ -1349,7 +1382,7 @@ func night() -> float:
 
 func sky() -> Color:
 	# No sun reaches a secret realm. It has a light of its own.
-	if Realm.fighting(g): return Color(0.74, 0.74, 0.84).lerp(Look.EL[g.realm.el], 0.34).lerp(Color(1.35, 1.3, 1.2), light.flash())
+	if Realm.fighting(g): return Color(0.74, 0.74, 0.84).lerp(Look.EL[g.realm.el], 0.34).lerp(Color(1.35, 1.3, 1.2), (light.flash() if Impact.flashes else 0.0))
 	var c := Color.WHITE.lerp(Color(0.42, 0.52, 0.80), night())
 	c *= RoamView.light(g)
 	var h := Brain.hour(g)
@@ -1358,7 +1391,7 @@ func sky() -> Color:
 	if Sim.weather(g) == "rain": c = c.lerp(Color(0.62, 0.7, 0.8), 0.45)
 	if RoamView.season(g) == "Winter": c = c.lerp(Color(0.88, 0.95, 1.05), 0.4)
 	c = c.lerp(Color(0.3, 0.3, 0.55), _gloom * 0.75)
-	return c.lerp(Color(1.35, 1.3, 1.2), light.flash())
+	return c.lerp(Color(1.35, 1.3, 1.2), (light.flash() if Impact.flashes else 0.0))
 
 ## The flying beasts of the relay stations 驿站. Whoever rides sits in the cabin on their back.
 const PERCH := {"crane": [34.0, 74.0], "roc": [66.0, 112.0]}  ## half their length, how high they fly
@@ -1440,6 +1473,12 @@ func _effect(x: Dictionary) -> void:
 			_mights.append({"k": x.k, "a": x.pos, "b": x.to, "foe": x.foe, "age": 0.0, "long": MightArt.LONG[x.k]})
 			shake = maxf(shake, 1.0)
 			moment.emit(x)
+		"beyond":
+			sound.emit("thunder" if x.k == "sky" else "gong")
+			burst("ascend", x.pos)
+			_floats.append({"pos": _mid(x.pos) - Vector2(0, 110), "text": x.text, "color": Look.EL[x.el].lightened(0.45), "age": -1.0, "size": 40 if x.k == "word" else 24})
+			for i in 3: _rings.append({"pos": _mid(x.pos), "color": Look.EL[x.el].lightened(0.2), "age": 0.0, "wide": (420.0 if x.k in ["hill", "sense", "word"] else 150.0) * (1.0 - 0.3 * i)})
+		"strike": burst("strike", x.pos)
 		"clash":
 			_mights.append({"k": "", "a": x.pos, "b": x.to, "el": [x.a, x.b], "foe": false, "age": 0.0, "long": 1.5})
 			sound.emit("aegis_strike")
@@ -1484,7 +1523,9 @@ func _effect(x: Dictionary) -> void:
 			_floats.append({"pos": _mid(x.pos) - Vector2(0, 92), "text": x.text, "color": WarLight.ink(x.el, x.foe).lightened(0.3), "age": -0.4, "size": 23})
 			shake = maxf(shake, 0.45)
 			sound.emit("thunder")
-		"swing": war.swing(_mid(x.pos) - Vector2(0, 26), _mid(x.to) - Vector2(0, 24), WarLight.ink(x.el, x.foe) if x.foe or x.el else Color("ffe2a0"), x.with, x.big)
+		"swing":
+			if x.has("id"): impact.lunge(("e%d" if x.foe else "d%d") % x.id, x.pos, x.to, x.big)
+			war.swing(_mid(x.pos) - Vector2(0, 26), _mid(x.to) - Vector2(0, 24), WarLight.ink(x.el, x.foe) if x.foe or x.el else Color("ffe2a0"), x.with, x.big)
 		"bolt" when x.get("el", ""):
 			war.beam(_mid(x.pos) - Vector2(0, 30), _mid(x.to) - Vector2(0, 22), WarLight.ink(x.el), x.get("with", ""))
 			sound.emit("tap")
@@ -1492,8 +1533,18 @@ func _effect(x: Dictionary) -> void:
 			_bolts.append({"a": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 108), "b": Art.iso(x.to + Vector2(0.5, 0.5)) - Vector2(0, 14), "age": 0.0})
 			sound.emit("tap")
 		_:
-			if x.kind == "hit" and not x.get("weak", false) and (x.text as String).is_valid_int(): war.spark(_mid(x.pos) - Vector2(0, 24), WarLight.ink(x.get("el", "")) if x.get("el", "") else Color("ffcf7a"), 0.8 if x.get("el", "") else 0.55)
-			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": _ink(x), "age": 0.0, "size": 21 if x.get("el", "") else (13 if x.get("weak", false) else 16)})
+			var w := _felt(x) if x.has("share") else 0
+			if x.kind == "hit" and not x.get("weak", false) and (x.text as String).is_valid_int(): war.spark(_mid(x.pos) - Vector2(0, 24), WarLight.ink(x.get("el", "")) if x.get("el", "") else Color("ffcf7a"), (0.8 if x.get("el", "") else 0.55) + 0.3 * w)
+			_floats.append({"pos": Art.iso(x.pos + Vector2(0.5, 0.5)) - Vector2(0, 62), "text": x.text, "color": _ink(x), "age": 0.0, "size": (21 if x.get("el", "") else (13 if x.get("weak", false) else 16)) + 3 * w})
+
+## A blow that landed, as it is felt.
+func _felt(x: Dictionary) -> int:
+	var w := Impact.weight(x)
+	if not x.get("fell", false) or x.kind == "hurt": impact.struck(("e%d" if x.kind == "hit" else "d%d") % x.id, x.from, x.pos, w)
+	impact.hold(w)
+	shake = maxf(shake, Impact.QUAKE[w])
+	blow.emit(w, x.with)
+	return w
 
 static func _mid(p: Vector2) -> Vector2: return Art.iso(p + Vector2(0.5, 0.5))
 

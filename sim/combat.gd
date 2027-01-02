@@ -99,7 +99,7 @@ static func too_green(g: Dictionary, d: Dictionary) -> bool:
 	return _firm >= ENOUGH
 
 static func wants_to_fight(g: Dictionary, d: Dictionary) -> bool:
-	if Golden.hidden(d) or Aegis.holds(g, d): return false
+	if Golden.hidden(d) or Beyond.empty(g, d) or Aegis.holds(g, d): return false
 	if Battle.station(g, d) == "back" and g.band.get("kind", "") != "thief": return false
 	# Whoever was carried out of the last one steps back sooner in this one.
 	var wary: float = 0.08 * d.scare.get("fight", 0.0)
@@ -148,7 +148,7 @@ static func reach(x: Dictionary) -> float:
 static func _swing(g: Dictionary, x: Dictionary, at: Vector2, el: String, big := 1.0) -> void:
 	var foe: bool = not x.has("skills")
 	if not foe and x.gear.has("weapon"): big *= 1.0 + 0.12 * x.gear.weapon.tier
-	g.fx.append({"kind": "swing", "pos": x.pos, "to": at, "with": arm(x), "el": el, "foe": foe, "big": big})
+	g.fx.append({"kind": "swing", "pos": x.pos, "to": at, "with": arm(x), "el": el, "foe": foe, "big": big, "id": x.id})
 
 ## Who needs help and who has enough of it, looked at a few times a second. Each enemy gets how badly the friend beside
 ## them is doing, and how many of us are on them already.
@@ -306,7 +306,7 @@ static func fight(g: Dictionary, d: Dictionary) -> void:
 			if clean: g.fx.append({"pos": foe.pos, "text": Pact.cry(g, d), "kind": "hit"})
 			blow *= (Stats.CRIT if clean else 1.0) * (Bastion.ACROSS if best > reach(d) + 1.5 and Bastion.arm(g, d, foe) > 0 else 1.0)
 			_swing(g, d, foe.pos, Elements.strikes(d), 1.5 if clean else 1.0)
-			_hit_enemy(g, foe, blow, d, Elements.strikes(d))
+			_hit_enemy(g, foe, blow, d, Elements.strikes(d), clean)
 			if Might.tall(g, d): for e: Dictionary in g.enemies.duplicate(): if e != foe and e.pos.distance_to(d.pos) < 3.6: _hit_enemy(g, e, blow * 0.6, d, Elements.strikes(d))
 			if Might.doubled(g, d) and g.enemies.has(foe):
 				_swing(g, d, foe.pos, Elements.strikes(d))
@@ -344,7 +344,7 @@ static func _thunder(g: Dictionary, d: Dictionary) -> void:
 	g.fx.append({"pos": d.pos, "to": e.pos, "kind": "bolt"})
 	_hit_enemy(g, e, Person.attack(d) * (0.5 + 0.35 * age), d, "wood")
 
-static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "") -> void:
+static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary, el := "", clean := false) -> void:
 	var k := Elements.edge(el, e.get("el", ""))
 	if by and Battle.evens(g, by): k = maxf(k, 1.0)
 	dmg *= k * (Battle.ours(g, by, e) if by else 1.0) * (Battle.PACE if Battle.on(g) else 1.0) * Flags.shield(g, e.pos, true) * (Flags.aim(g, by.pos) * (1.0 + Fate.sum(g, "hit") / 100.0) if by else 1.0)
@@ -356,7 +356,8 @@ static func _hit_enemy(g: Dictionary, e: Dictionary, dmg: float, by: Dictionary,
 		dmg *= 0.65
 		_hurt(g, by, dmg * 0.25, el)
 	e.hp -= dmg
-	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1})
+	g.fx.append({"pos": e.pos, "text": str(roundi(dmg)), "kind": "hit", "el": el if k > 1 else "", "weak": k < 1,
+		"id": e.id, "share": dmg / maxf(1, e.get("max_hp", 1.0)), "clean": clean, "fell": e.hp <= 0 and g.enemies.has(e), "chief": e.get("captain", false), "human": e.get("human", false), "from": by.pos if by else e.pos, "with": arm(by) if by else "", "me": not by.is_empty() and by.has("skills") and Myself.is_me(by)})
 	Battle.note_hit(g, by, dmg, e.hp <= 0)
 	Bastion.note(g, e.pos, dmg, true, e.hp <= 0)
 	if e.hp > 0 or not g.enemies.has(e): return
@@ -787,6 +788,7 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		_hit_enemy(g, from, raw, {}, el)
 		return
 	if Might.tall(g, d): raw *= 0.5
+	raw *= Beyond.taken(g, d)
 	var k := Elements.edge(el, Elements.guards(d))
 	if Battle.evens(g, d): k = minf(k, 1.0)
 	raw *= (1.0 - Fate.sum(g, "take") / 100.0) * k * Battle.theirs(g, d, from) * (Battle.PACE if Battle.on(g) else 1.0)
@@ -821,7 +823,9 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 	d.hp -= dmg
 	Bastion.note(g, d.pos, dmg, false, false)
 	Flesh.gain(d, dmg * 0.35)
-	g.fx.append({"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1})
+	var felt := {"pos": d.pos, "text": str(roundi(dmg)), "kind": "hurt", "el": el if k > 1 else "", "weak": k < 1,
+		"id": d.id, "share": dmg / maxf(1, Person.max_hp(d)), "from": from.pos if from else d.pos, "with": arm(from) if from else "", "me": Myself.is_me(d)}
+	g.fx.append(felt)
 	if d.hp > 0: return
 	if Relics.beast_age(d, "bird") >= 3 and not d.get("lifted", false):
 		d.lifted = true
@@ -835,6 +839,8 @@ static func _hurt(g: Dictionary, d: Dictionary, raw: float, el := "", from := {}
 		return
 	d.hp = 0.0
 	d.downed = true
+	felt.fell = true
+	Beyond.struck(g, d)
 	Might.stir(d, "near")
 	Bastion.note(g, d.pos, 0.0, false, true)
 	if Myself.is_me(d): Myself.struck(g)
@@ -918,6 +924,7 @@ static func _spawn(g: Dictionary, what: String) -> void:
 		Relics.arm(g)
 		Battle.captain(g)
 		Might.arm(g)
+		Beyond.arm(g)
 	if low != Vector2i.ZERO: Below.aims(g)
 	if what != "thief" and Relics.home(g, "wind"):
 		for e: Dictionary in g.enemies: e.hp *= 0.75
