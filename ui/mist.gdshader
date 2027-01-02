@@ -6,8 +6,8 @@ uniform float wide = 96.0; // tiles along one side of the ground; the bank of cl
 
 void fragment() {
 	float span = (wide + 36.0) / 132.0;
-	float a = texture(grain, UV * span * 1.45 + vec2(TIME * 0.0045, -TIME * 0.0015)).r;
-	float b = texture(grain, UV * span * 2.70 - vec2(TIME * 0.0065, TIME * 0.0025)).r;
+	float a = texture(grain, UV * span * 1.45 + vec2(TIME * (16.0 / 3600.0), -TIME * (5.0 / 3600.0))).r;
+	float b = texture(grain, UV * span * 2.70 - vec2(TIME * (23.0 / 3600.0), TIME * (9.0 / 3600.0))).r;
 	float puffs = clamp(a * 0.62 + b * 0.48, 0.0, 1.0);
 
 	// Valley ground ends at |UV - 0.5| * 2 == 96 / 132 == 0.727.

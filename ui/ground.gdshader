@@ -124,15 +124,15 @@ void fragment() {
 	vec3 shallow = mix(vec3(0.42, 0.62, 0.55), vec3(0.55, 0.70, 0.72), season_w.w * 0.55);
 	vec3 deep_c = mix(vec3(0.20, 0.41, 0.42), vec3(0.28, 0.43, 0.49), season_w.w * 0.4);
 	vec3 wcol = mix(shallow, deep_c, smoothstep(0.50, 1.0, m.g + (n - 0.5) * 0.22 + (f - 0.5) * 0.06));
-	float wave1 = sin(t.y * 4.6 + sin(t.x * 1.2 + TIME * 0.38) * 1.4 + TIME * 0.55) + (f - 0.5) * 1.3;
-	float wave2 = sin(t.x * 3.4 - t.y * 2.1 + TIME * 0.45) + (o - 0.5) * 1.2;
+	float wave1 = sin(t.y * 4.6 + sin(t.x * 1.2 + TIME * (218.0 * TAU / 3600.0)) * 1.4 + TIME * (315.0 * TAU / 3600.0)) + (f - 0.5) * 1.3;
+	float wave2 = sin(t.x * 3.4 - t.y * 2.1 + TIME * (258.0 * TAU / 3600.0)) + (o - 0.5) * 1.2;
 	float ripple = smoothstep(1.02, 1.32, wave1) * 0.14 + smoothstep(1.15, 1.45, wave2) * 0.08;
-	float foam = smoothstep(0.47, 0.53, m.g) * (1.0 - smoothstep(0.53, 0.62, m.g)) * (0.65 + 0.35 * sin(t.x * 3.0 + TIME * 0.9));
+	float foam = smoothstep(0.47, 0.53, m.g) * (1.0 - smoothstep(0.53, 0.62, m.g)) * (0.65 + 0.35 * sin(t.x * 3.0 + TIME * (516.0 * TAU / 3600.0)));
 	wcol += vec3(0.75, 0.92, 0.94) * (ripple + foam * 0.22);
 	// Open water carries the sky: long pale bands that drift, brighter far from any shore.
-	float sheen = smoothstep(0.46, 0.80, texture(grain, vec2((t.x - t.y) * 0.016, (t.x + t.y) * 0.060) + vec2(TIME * 0.004, 0.0)).r);
+	float sheen = smoothstep(0.46, 0.80, texture(grain, vec2((t.x - t.y) * 0.016, (t.x + t.y) * 0.060) + vec2(TIME * (14.0 / 3600.0), 0.0)).r);
 	wcol = mix(wcol, vec3(0.60, 0.77, 0.72), sheen * 0.55 * smoothstep(0.80, 1.0, m.g));
-	float puff = texture(grain, t * 0.09 + vec2(TIME * 0.006, -TIME * 0.002)).r * 0.6 + texture(grain, t * 0.21 - vec2(TIME * 0.009, 0.0)).r * 0.4;
+	float puff = texture(grain, t * 0.09 + vec2(TIME * (22.0 / 3600.0), -TIME * (7.0 / 3600.0))).r * 0.6 + texture(grain, t * 0.21 - vec2(TIME * (32.0 / 3600.0), 0.0)).r * 0.4;
 	wcol = mix(wcol, mix(vec3(0.66, 0.74, 0.88), vec3(0.97, 0.98, 1.0), smoothstep(0.34, 0.62, puff)), cloudy);
 	col = mix(col, wcol, water);
 
@@ -203,7 +203,7 @@ void fragment() {
 				float streak2 = texture(grain, vec2(px.x * 0.17 + 0.31, px.y * 0.070 - TIME * 1.35)).r;
 				float silk = smoothstep(0.44, 0.78, streak1 * 0.6 + streak2 * 0.4);
 				float crest = (1.0 - smoothstep(0.16, 0.32, wall)) * (0.65 + 0.35 * streak2);
-				float spray = smoothstep(0.68, 0.96, wall) * (0.55 + 0.45 * sin(px.x * 0.35 + TIME * 4.5));
+				float spray = smoothstep(0.68, 0.96, wall) * (0.55 + 0.45 * sin(px.x * 0.35 + TIME * (2578.0 * TAU / 3600.0)));
 				vec3 fall_col = mix(vec3(0.22, 0.52, 0.56), vec3(0.42, 0.72, 0.74), side > 0.5 ? 0.35 : 0.72);
 				fall_col = mix(fall_col, vec3(0.76, 0.91, 0.94), silk * 0.68);
 				fall_col = mix(fall_col, vec3(0.92, 0.97, 0.99), clamp(crest * 0.62 + spray * 0.72, 0.0, 0.92));
@@ -268,13 +268,13 @@ void fragment() {
 				float p_w = below_w * smoothstep(0.42, 0.56, g_w) * (1.0 - smoothstep(0.0, 0.65, in_t.x));
 				float p_nw = below_nw * smoothstep(0.42, 0.56, g_nw) * (1.0 - smoothstep(0.0, 0.65, length(in_t)));
 				float plunge = max(max(p_n, p_w), p_nw);
-				float swirl = 0.60 + 0.40 * sin(px.x * 0.28 + px.y * 0.18 - TIME * 3.8);
+				float swirl = 0.60 + 0.40 * sin(px.x * 0.28 + px.y * 0.18 - TIME * (2177.0 * TAU / 3600.0));
 				col = mix(col, vec3(0.88, 0.96, 0.98), plunge * swirl * 0.72);
 			}
 			// Soft drifting valley mist hugging the lower edge & wrapping cleanly around SE corners
 			float m_band = (1.0 - smoothstep(0.08, 0.92, foot_d));
-			float wisp1 = texture(grain, t * 0.065 + vec2(TIME * 0.014, -TIME * 0.005)).r;
-			float wisp2 = texture(grain, t * 0.14 - vec2(TIME * 0.009, TIME * 0.004)).r;
+			float wisp1 = texture(grain, t * 0.065 + vec2(TIME * (50.0 / 3600.0), -TIME * (18.0 / 3600.0))).r;
+			float wisp2 = texture(grain, t * 0.14 - vec2(TIME * (32.0 / 3600.0), TIME * (14.0 / 3600.0))).r;
 			float mist_a = smoothstep(0.38, 0.74, wisp1 * 0.6 + wisp2 * 0.4) * m_band * 0.24;
 			vec3 mist_col = mix(mix(vec3(0.82, 0.89, 0.86), vec3(0.90, 0.86, 0.76), season_w.z), vec3(0.92, 0.95, 0.98), season_w.w);
 			col = mix(col, mist_col, mist_a);
@@ -285,7 +285,7 @@ void fragment() {
 	if (sight > 0.0) {
 		float grey = dot(col, vec3(0.30, 0.50, 0.20));
 		vec3 wash = mix(col, vec3(grey) * vec3(0.48, 0.62, 0.78), 0.78);
-		float pulse = 0.70 + 0.30 * sin(TIME * 2.2 - m.b * 10.0 + n * 4.0);
+		float pulse = 0.70 + 0.30 * sin(TIME * (1261.0 * TAU / 3600.0) - m.b * 10.0 + n * 4.0);
 		float vein_core = smoothstep(0.12, 0.95, m.b);
 		vec3 vein_col = mix(vec3(0.32, 0.86, 0.72), vec3(1.0, 0.78, 0.34), smoothstep(0.38, 0.85, m.b));
 		wash += vein_col * vein_core * pulse * 0.88;
