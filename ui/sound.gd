@@ -85,6 +85,7 @@ var ambience_vol := 0.75:
 		if _buses_ready: apply_volumes()
 
 var _clips := {}
+var _extra := {}
 var _music_pool: Array[AudioStreamPlayer] = []
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _amb_pool: Array[AudioStreamPlayer] = []
@@ -103,7 +104,7 @@ var mode: Dictionary = TITLE
 var soft := 0.0  ## quiet hours attenuation in dB
 var danger := false
 
-const HUMANIZE_CLIPS := ["tap", "hit", "thwack", "clack", "coin", "anvil"]
+const HUMANIZE_CLIPS := ["tap", "hit", "thwack", "clack", "coin", "anvil", "slash", "blunt", "parry", "paper_flip", "wood_clack"]
 
 func _ready() -> void:
 	_setup_buses()
@@ -248,11 +249,29 @@ func select_mode(g: Dictionary, playing: bool, running: bool, precomputed_alarm 
 
 func play(clip: String, pitch := 1.0, db := -8.0) -> void:
 	if not effects: return
+	if clip == "hit" and not _extra.is_empty():
+		# Automatically enrich Impact.sound() blows: blunt weapons pass low pitch (~0.36..0.64),
+		# edged weapons pass higher pitch (~0.85..1.12), and weight-3 criticals arrive at db >= -7.5.
+		if pitch <= 0.72 and _extra.has("blunt"):
+			_play_on(_sfx_pool, "blunt", clampf(pitch * 1.48, 0.72, 1.18), db)
+		elif pitch >= 0.84 and _extra.has("slash") and _rng.randf() < 0.55:
+			_play_on(_sfx_pool, "slash", pitch * _rng.randf_range(0.95, 1.05), db)
+		else:
+			_play_on(_sfx_pool, clip, pitch, db)
+		if db >= -7.5 and _extra.has("crit_gong"):
+			_play_on(_sfx_pool, "crit_gong", _rng.randf_range(0.94, 1.06), db - 5.5)
+		return
 	var p := pitch * _rng.randf_range(0.96, 1.04) if (absf(pitch - 1.0) < 0.001 and clip in HUMANIZE_CLIPS) else pitch
 	_play_on(_sfx_pool, clip, p, db)
 
+func _clip_stream(clip: String) -> AudioStream:
+	if _clips.has(clip): return _clips[clip]
+	if _extra.has(clip): return _extra[clip]
+	return null
+
 func _play_on(pool: Array[AudioStreamPlayer], clip: String, pitch: float, db: float) -> void:
-	if not _clips.has(clip) or pool.is_empty(): return
+	var stream := _clip_stream(clip)
+	if stream == null or pool.is_empty(): return
 	var target: AudioStreamPlayer = null
 	for p in pool:
 		if not p.playing:
@@ -274,7 +293,7 @@ func _play_on(pool: Array[AudioStreamPlayer], clip: String, pitch: float, db: fl
 				oldest_prog = prog
 				oldest = p
 		target = quiet_best if quiet_best != null else oldest
-	target.stream = _clips[clip]
+	target.stream = stream
 	target.pitch_scale = pitch
 	target.volume_db = db
 	target.play()
@@ -442,11 +461,12 @@ func phrase(m: Dictionary) -> Array:
 
 # --- making the sounds ---
 
-func _set_clips(c: Dictionary) -> void:
+func _set_clips(c: Dictionary, extra: Dictionary = {}) -> void:
 	_clips = c
+	_extra = extra
 
 func _make() -> void:
-	call_deferred("_set_clips", clips())
+	call_deferred("_set_clips", clips(), GuofengSynth.build_extra())
 
 func clips() -> Dictionary:
 	return GuofengSynth.build_all()
