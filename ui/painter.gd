@@ -493,7 +493,8 @@ static func _way_over_accent(ci: CanvasItem, way: String, back: bool, pose: Stri
 				Art.poly(ci, m.call([Vector2(s * 2.4, -32.6), Vector2(s * 7.8, -32.0), Vector2(s * 6.6, -26.6), Vector2(s * 3.0, -28.4)]), Color("2b1224"), o, 0.65)
 				ci.draw_line(Vector2(s * 3.2, -31.8) + up, Vector2(s * 7.2, -31.2) + up, Color("d02e46"), 1.05, true)
 
-## Poses: stand, sit, fight, walk0, walk1. Add "back_" to stand or walk to see them from behind.
+## Poses: stand, sit, fight, fight_open (empty-hand weapon stance), hurt, down, walk0, walk1.
+## Add "back_" to stand or walk to see them from behind.
 static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var back := pose.begins_with("back_")
 	if back: pose = pose.substr(5)
@@ -501,17 +502,24 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	var t := map_traits(d)
 	var soft: bool = bool(t.soft)
 	var way := _way_key(d)
-	var c := robe(d)
-	var el_col := _el_tint(d)
 	var stage_i: int = clampi(int(d.get("stage", 0)), 0, Data.STAGES.size() - 1)
 	var full_realm: int = int(Data.STAGES[stage_i].realm)
 	var realm: int = mini(3, full_realm)
+	var is_folk := (not d.has("id")) and str(d.get("law", "")) == "" and stage_i == 0 and way == ""
+	var c := robe(d)
+	var el_col := _el_tint(d)
 	var o := Color("1a1416")
 	var trim: Color = c.darkened(0.42) if realm < 2 else Color("dfb458")
 	var rib: Color = t.ribbon
-	var up := Vector2(0, 11) if pose == "sit" else Vector2(stride * 0.45, -absf(stride) * 1.1)
-	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
 	var gown := c.darkened(0.22) if realm < 1 else c.lerp(Color("f2ead8"), 0.72)
+	if is_folk:
+		var folk_pal := [Color("a6967a"), Color("566a82"), Color("6f8064"), Color("9a684a"), Color("7d606c")]
+		c = folk_pal[posmod(int(d.get("look", 0)), folk_pal.size())]
+		gown = Color("dfd4bc") if posmod(int(d.get("look", 0)) / 5, 2) == 0 else c.darkened(0.28)
+		trim = c.darkened(0.36)
+		rib = c.darkened(0.25)
+	var up := Vector2(0, 11) if pose == "sit" else (Vector2(-2.2, 2.0) if pose == "hurt" else Vector2(stride * 0.45, -absf(stride) * 1.1))
+	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
 	if way != "":
 		var wd: Dictionary = WAY_DRESS[way]
 		c = c.lerp(wd.tint as Color, float(wd.mix))
@@ -521,6 +529,9 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	if back: gown = c.darkened(0.06)
 	var c_lit := c.lightened(0.18)
 	var c_sh := c.darkened(0.30).lerp(Color("221c34"), 0.18)
+	if pose == "down":
+		_body_down(ci, d, t, c, c_lit, c_sh, gown, trim, o, realm, is_folk)
+		return
 	var hair: Color = t.hair
 	var style: int = t.style
 	var mane := [
@@ -553,7 +564,7 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 		brush(ci, tail_r, sash_sh, 2.3)
 		brush(ci, tail_r, sash_col, 1.5)
 		stroke(ci, m.call([Vector2(17.0, -18.6), Vector2(15.0, -12.0) + tuck * 0.45, Vector2(18.2, -8.2) + tuck * 0.85]), sash_hi, 0.7)
-	if full_realm >= 3 and pose != "fight":
+	if full_realm >= 3 and pose not in ["fight", "fight_open", "hurt"]:
 		# Crisp beveled spirit sword hovering diagonally behind shoulder
 		var blade_lit := el_col.lerp(Color("f8fdff"), 0.74)
 		var blade_core := el_col.lerp(Color("3e5a74"), 0.38)
@@ -569,9 +580,9 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 		_way_behind_accent(ci, way, back, pose, d, up, o, el_col)
 
 	if not back:
-		# Trailing waist ribbons behind body (hidden cleanly during lotus sit)
-		if pose != "sit":
-			var sw := stride * 1.4
+		# Trailing waist ribbons behind body (hidden cleanly during lotus sit or plain townsfolk clothes)
+		if pose != "sit" and not is_folk:
+			var sw := stride * 1.4 + (-3.2 if pose == "hurt" else 0.0)
 			for r: Array in [[Vector2(-2, -24), Vector2(-8.5 - sw, -19.5), Vector2(-10.8 - sw, -11), Vector2(-15.2 - sw, -5.5)], [Vector2(-2, -24), Vector2(-7.0 - sw * 0.7, -17.5), Vector2(-7.8 - sw * 0.7, -9.5), Vector2(-10.6 - sw * 0.7, -3.2)]]:
 				brush(ci, m.call(r), rib.lerp(trim, 0.35), 1.75)
 		_hair_behind_front(ci, t, style, hair, rib, o, stride, up, mane)
@@ -579,7 +590,7 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	if pose == "sit":
 		_lap(ci, c, c_lit, c_sh, gown, trim, o, soft)
 	else:
-		var wide := 3.2 if pose == "fight" else 0.0
+		var wide := 3.2 if pose in ["fight", "fight_open"] else (2.4 if pose == "hurt" else 0.0)
 		var flare := 1.1 if soft else 0.0
 		# Grounded boots with lively stride step & heel lift
 		for s: float in [-1.0, 1.0]:
@@ -661,6 +672,8 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 		_way_torso_accent(ci, way, back, pose, up, stride, o)
 
 	if pose == "fight": _arms_fight(ci, c, c_lit, c_sh, trim, gown, o, t.skin, el_col, realm)
+	elif pose == "fight_open": _arms_fight_open(ci, c, c_lit, c_sh, trim, gown, o, t.skin, realm)
+	elif pose == "hurt": _arms_hurt(ci, c, c_lit, c_sh, trim, gown, o, t.skin, up, realm)
 	elif stride != 0 or back: _arms_swing(ci, c, c_lit, c_sh, trim, gown, o, t.skin, up, stride, realm)
 	else: _arms_calm(ci, c, c_lit, c_sh, trim, gown, o, t.skin, up, pose == "sit", realm)
 	if way != "":
@@ -668,14 +681,14 @@ static func body(ci: CanvasItem, d: Dictionary, pose := "stand") -> void:
 	# Foreground 3D wrap-around Feitian celestial ribbon loops across the forearms/elbows (Nascent+)
 	if full_realm >= 4:
 		_feitian_front(ci, pose, back, up, sash_col, sash_hi, sash_sh)
-	if str(d.get("focus", "")) == "guard" and pose != "fight":
+	if str(d.get("focus", "")) == "guard" and pose not in ["fight", "fight_open", "hurt"]:
 		if back:
 			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, o, 3.2, true)
 			ci.draw_line(Vector2(6.4, -31) + up, Vector2(-7, -13) + up, c.darkened(0.4), 2.0, true)
 		ci.draw_line(Vector2(6.8, -31.6) + up, Vector2(9.2, -34.9) + up, Look.GOLD, 1.7, true)
 		ci.draw_line(Vector2(8, -29.9) + up, Vector2(5.4, -31.8) + up, el_col.lerp(Look.GOLD, 0.5), 1.1, true)
 	if back: _head_back(ci, t, c, realm, up, stride, mane)
-	else: _head(ci, d, t, c, realm, up, pose == "sit")
+	else: _head(ci, d, t, c, realm, up, pose in ["sit", "hurt"])
 
 ## Foreground 3D silk ribbon wraps curving continuously from the outer back loop across the forearms/elbows.
 static func _feitian_front(ci: CanvasItem, pose: String, back: bool, up: Vector2, sash_col: Color, sash_hi: Color, sash_sh: Color) -> void:
@@ -847,6 +860,78 @@ static func _arms_fight(ci: CanvasItem, c: Color, c_lit: Color, c_sh: Color, tri
 	brush(ci, [Vector2(6.4, -27.8), Vector2(8.8, -23.4), Vector2(10.4, -18.8)], c_sh, 0.9)
 	Art.oval(ci, Vector2(12.0, -26.8), Vector2(1.55, 1.45), skin)
 
+## Empty-hand martial combat stance for non-sword weapons (spear, halberd, staff, fan, flute, bow, zither).
+static func _arms_fight_open(ci: CanvasItem, c: Color, c_lit: Color, c_sh: Color, trim: Color, gown: Color, o: Color, skin: Color, realm := 0) -> void:
+	# Left off-hand raised in open Daoist palm-ward
+	_sleeve(ci, [
+		Vector2(-3.8, -31.6), Vector2(-8.2, -29.0), Vector2(-11.0, -22.6),
+		Vector2(-9.6, -16.6), Vector2(-6.0, -17.6), Vector2(-6.4, -22.2),
+		Vector2(-3.6, -25.4), Vector2(-4.4, -27.4)
+	], [Vector2(-10.4, -22.2), Vector2(-9.2, -17.2), Vector2(-6.4, -18.0)], c.lightened(0.08), trim, o)
+	if realm >= 1: stroke(ci, [Vector2(-9.6, -22.0), Vector2(-8.8, -18.0), Vector2(-6.6, -18.4)], gown, 0.8)
+	stroke(ci, [Vector2(-7.8, -28.4), Vector2(-10.2, -22.6)], c_lit, 0.75)
+	Art.oval(ci, Vector2(-3.4, -26.4), Vector2(1.5, 1.4), skin)
+	# Right weapon-bearing arm extended cleanly with gripping fist (no baked sword)
+	_sleeve(ci, [
+		Vector2(3.8, -31.6), Vector2(8.2, -30.4), Vector2(12.0, -28.0),
+		Vector2(11.6, -22.6), Vector2(11.8, -16.6), Vector2(7.8, -18.4), Vector2(4.2, -24.8)
+	], [Vector2(11.8, -27.2), Vector2(11.2, -22.0), Vector2(11.4, -17.4)], c.darkened(0.10), trim, o)
+	if realm >= 1: stroke(ci, [Vector2(11.2, -26.6), Vector2(10.6, -22.0), Vector2(10.6, -18.0)], gown, 0.8)
+	brush(ci, [Vector2(6.4, -27.8), Vector2(8.8, -23.4), Vector2(10.2, -18.8)], c_sh, 0.9)
+	Art.oval(ci, Vector2(11.8, -26.8), Vector2(1.6, 1.5), o)
+	Art.oval(ci, Vector2(11.8, -26.8), Vector2(1.25, 1.15), skin)
+
+## Struck recoil guard: left forearm braced across chest, right sleeve whipped backward.
+static func _arms_hurt(ci: CanvasItem, c: Color, c_lit: Color, c_sh: Color, trim: Color, gown: Color, o: Color, skin: Color, up: Vector2, realm := 0) -> void:
+	var m := func(p: Array) -> Array: return p.map(func(v: Vector2) -> Vector2: return v + up)
+	# Right sleeve flung back by blow momentum
+	_sleeve(ci, m.call([
+		Vector2(3.8, -31.0), Vector2(8.4, -31.8), Vector2(13.0, -29.8),
+		Vector2(14.2, -24.4), Vector2(10.6, -22.4), Vector2(7.2, -24.8), Vector2(4.2, -26.8)
+	]), m.call([Vector2(13.4, -29.0), Vector2(13.8, -24.8), Vector2(10.8, -23.0)]), c.darkened(0.14), trim, o)
+	Art.oval(ci, Vector2(13.2, -27.2) + up, Vector2(1.45, 1.35), skin)
+	# Left forearm thrown defensively across chest
+	_sleeve(ci, m.call([
+		Vector2(-3.8, -31.0), Vector2(-7.8, -27.8), Vector2(-8.6, -21.2),
+		Vector2(-2.2, -20.0), Vector2(3.2, -23.0), Vector2(1.8, -26.4), Vector2(-3.6, -26.2)
+	]), m.call([Vector2(-7.8, -21.6), Vector2(-2.2, -20.6), Vector2(2.6, -23.2)]), c.lightened(0.06), trim, o)
+	if realm >= 1: stroke(ci, m.call([Vector2(-7.2, -22.2), Vector2(-2.0, -21.2), Vector2(2.0, -23.6)]), gown, 0.8)
+	brush(ci, m.call([Vector2(-6.2, -26.6), Vector2(-4.4, -22.6), Vector2(0.8, -23.4)]), c_sh, 0.85)
+	stroke(ci, m.call([Vector2(-7.4, -27.2), Vector2(-7.8, -22.2)]), c_lit, 0.7)
+	Art.oval(ci, Vector2(3.4, -24.6) + up, Vector2(1.5, 1.35), skin)
+
+## Fallen defeated pose: cultivator collapsed low onto the ground with sprawled robes and eyes shut.
+static func _body_down(ci: CanvasItem, d: Dictionary, t: Dictionary, c: Color, c_lit: Color, c_sh: Color, gown: Color, trim: Color, o: Color, realm: int, is_folk: bool) -> void:
+	var hair: Color = t.hair
+	var skin: Color = t.skin
+	# Grounded soft shadow beneath fallen form
+	Art.oval(ci, Vector2(0, 1.2), Vector2(20.0, 5.4), Color(0, 0, 0, 0.34))
+	# Spilled dark hair cushion beneath head on left
+	shape(ci, [Vector2(-18.5, -5.5), Vector2(-22.0, -2.5), Vector2(-20.2, 1.2), Vector2(-13.5, 1.6), Vector2(-11.0, -3.5)], hair, o, 0.65)
+	# Sprawled lower robes & bent boots extending rightward along the ground
+	shape(ci, [Vector2(10.5, -5.0), Vector2(19.0, -3.6), Vector2(20.4, -0.4), Vector2(16.0, 1.8), Vector2(8.5, 0.6)], Color("2a2226"), o, 0.55)
+	shape(ci, [Vector2(-2.0, -8.2), Vector2(11.5, -7.2), Vector2(15.6, -2.4), Vector2(12.2, 1.8), Vector2(-3.2, 1.4)], gown, o, 0.6)
+	shape(ci, [Vector2(-10.2, -9.8), Vector2(6.5, -9.2), Vector2(12.6, -4.6), Vector2(10.2, 0.8), Vector2(-9.5, 0.4), Vector2(-12.2, -4.8)], c, o, 0.8)
+	shape(ci, [Vector2(-9.4, -9.2), Vector2(5.4, -8.6), Vector2(9.2, -5.4), Vector2(-8.6, -6.2)], c_lit)
+	brush(ci, [Vector2(-8.0, -2.6), Vector2(1.5, -2.0), Vector2(9.6, -1.0)], c_sh, 1.5)
+	stroke(ci, [Vector2(9.8, -6.6), Vector2(11.8, -3.6), Vector2(9.8, 0.4)], trim, 1.25)
+	# Waist sash & thrown-out foreground arm
+	ci.draw_line(Vector2(-1.2, -9.2), Vector2(-0.6, 0.4), trim, 2.2, true)
+	_sleeve(ci, [
+		Vector2(-7.8, -8.4), Vector2(-2.6, -5.6), Vector2(4.2, -3.8),
+		Vector2(6.4, 0.2), Vector2(1.4, 1.8), Vector2(-5.4, -1.2), Vector2(-9.0, -4.4)
+	], [Vector2(4.6, -3.4), Vector2(5.8, -0.2), Vector2(1.8, 1.2)], c.darkened(0.08), trim, o)
+	Art.oval(ci, Vector2(6.8, -1.0), Vector2(1.5, 1.25), skin)
+	# Resting head tilted on the ground with eyes shut
+	Art.oval(ci, Vector2(-13.8, -5.6), Vector2(4.3, 3.6), o)
+	Art.oval(ci, Vector2(-13.8, -5.6), Vector2(3.7, 3.0), skin)
+	shape(ci, [Vector2(-17.8, -6.4), Vector2(-16.0, -9.2), Vector2(-11.8, -9.0), Vector2(-10.4, -6.4), Vector2(-13.2, -7.2), Vector2(-16.2, -6.8)], hair, o, 0.5)
+	# Closed eyes & calm/grimacing mouth
+	stroke(ci, [Vector2(-15.8, -5.6), Vector2(-14.6, -5.2), Vector2(-13.4, -5.7)], o, 0.55)
+	stroke(ci, [Vector2(-12.8, -5.4), Vector2(-11.6, -5.0), Vector2(-10.8, -5.5)], o, 0.55)
+	if not is_folk and realm >= 1:
+		ci.draw_circle(Vector2(-16.8, -8.6), 1.3, Color("f5cc62") if realm >= 3 else Color("7fd4b8"))
+
 static func _head(ci: CanvasItem, _d: Dictionary, t: Dictionary, c: Color, realm: int, up: Vector2, eyes_shut: bool) -> void:
 	var o := Color("1a1416")
 	var skin: Color = t.skin
@@ -964,6 +1049,15 @@ static func _raider_head(ci: CanvasItem, o: Color, skin: Color, hair: Color, off
 
 static func enemy(ci: CanvasItem, kind: String) -> void:
 	var o := Color("15110f")
+	if kind.ends_with("_down"):
+		_enemy_down(ci, kind.substr(0, kind.length() - 5), o)
+		return
+	if kind.ends_with("_hurt"):
+		var base_k := kind.substr(0, kind.length() - 5)
+		ci.draw_set_transform(Vector2(-2.4, 1.4), -0.14, Vector2(0.96, 1.04))
+		enemy(ci, base_k)
+		ci.draw_set_transform(Vector2.ZERO)
+		return
 	match kind:
 		"blade":
 			# Iron Lotus blade (Metal): 3/4 low cleaving lunge, bamboo wuxia hat, crimson veil, lamellar iron armor, flared Dadao
@@ -1386,5 +1480,54 @@ static func enemy(ci: CanvasItem, kind: String) -> void:
 			Art.oval(ci, Vector2(15.6, -19.0), Vector2(1.6, 1.15), Color("98f4b2"))
 			Art.oval(ci, Vector2(15.8, -19.0), Vector2(0.5, 1.05), o)
 			ci.draw_circle(Vector2(15.1, -19.4), 0.32, Color.WHITE, true, -1, true)
+
+## Collapsed defeated enemy pose: beasts slump low on folded legs; raiders collapse in their signature armor/robes.
+static func _enemy_down(ci: CanvasItem, kind: String, o: Color) -> void:
+	Art.oval(ci, Vector2(0, 1.4), Vector2(19.0, 5.2), Color(0, 0, 0, 0.34))
+	if kind in ["wolf", "boar", "lynx"]:
+		var coat: Color = {"wolf": Color("7d828c"), "boar": Color("6b4938"), "lynx": Color("c9d8d4")}[kind]
+		var coat_hi := coat.lightened(0.18)
+		var coat_sh := coat.darkened(0.32)
+		# Slumped furry torso resting low on tucked paws
+		shape(ci, [Vector2(-15.5, -3.2), Vector2(-12.0, -9.8), Vector2(-2.0, -11.4), Vector2(8.5, -9.4), Vector2(13.0, -3.8), Vector2(10.5, 0.8), Vector2(-13.5, 0.6)], coat, o, 0.85)
+		shape(ci, [Vector2(-11.0, -8.8), Vector2(-1.5, -10.4), Vector2(7.0, -8.4), Vector2(4.0, -5.2), Vector2(-9.5, -5.8)], coat_hi)
+		brush(ci, [Vector2(-11.5, -1.5), Vector2(0.0, -0.8), Vector2(9.5, -1.2)], coat_sh, 1.6)
+		# Tucked forepaws & resting snout with closed eye
+		for px: float in [-8.5, 7.5]: Art.oval(ci, Vector2(px, 0.4), Vector2(3.2, 1.2), coat_sh)
+		shape(ci, [Vector2(9.0, -6.8), Vector2(14.5, -7.2), Vector2(19.2, -3.6), Vector2(18.0, -0.8), Vector2(11.0, -0.8)], coat_hi, o, 0.8)
+		if kind == "boar":
+			Art.poly(ci, [Vector2(16.0, -2.0), Vector2(19.8, -4.6), Vector2(17.6, -0.8)], Color("f4ecd8"), o, 0.6)
+			Art.poly(ci, [Vector2(10.0, -7.2), Vector2(11.4, -10.0), Vector2(13.2, -7.2)], coat_sh, o, 0.6)
+			stroke(ci, [Vector2(-10.0, -9.8), Vector2(-2.0, -11.8), Vector2(6.5, -9.8)], coat_sh, 1.3)
+		elif kind == "wolf":
+			for ex: float in [10.4, 13.0]:
+				Art.poly(ci, [Vector2(ex - 1.3, -6.8), Vector2(ex - 0.6, -10.8), Vector2(ex + 1.3, -6.8)], coat, o, 0.65)
+			shape(ci, [Vector2(-14.8, -4.0), Vector2(-19.2, -2.6), Vector2(-18.2, 0.8), Vector2(-12.8, 0.4)], coat_sh, o, 0.65)
+		elif kind == "lynx":
+			for ex: float in [10.6, 13.4]:
+				Art.poly(ci, [Vector2(ex - 1.4, -7.0), Vector2(ex - 0.4, -11.2), Vector2(ex + 1.4, -7.0)], coat, o, 0.65)
+		stroke(ci, [Vector2(12.2, -4.6), Vector2(13.8, -4.2), Vector2(15.2, -4.8)], o, 0.65)
+		return
+	var pal: Array = {
+		"blade": [Color("494f5c"), Color("242832"), Color("b02e24")],
+		"reed_sword": [Color("6a98b8"), Color("dceef6"), Color("4a7a9e")],
+		"cinder_adept": [Color("9c2e24"), Color("2a1a1c"), Color("e8a63c")],
+		"moss_monk": [Color("b28b3c"), Color("567a44"), Color("8f3224")],
+		"kite_duelist": [Color("468a64"), Color("eef2e8"), Color("d8b24c")],
+	}.get(kind, [Color("5a5652"), Color("2e2a28"), Color("a8382c")])
+	var c: Color = pal[0]
+	var gown: Color = pal[1]
+	var trim: Color = pal[2]
+	# Fallen raider silhouette sprawled sideways with signature tunic & trim
+	shape(ci, [Vector2(10.0, -4.8), Vector2(18.6, -3.4), Vector2(19.8, -0.2), Vector2(15.2, 1.8), Vector2(8.0, 0.6)], Color("262226"), o, 0.55)
+	shape(ci, [Vector2(-10.5, -9.6), Vector2(7.0, -9.0), Vector2(13.2, -4.2), Vector2(10.5, 0.8), Vector2(-9.6, 0.4), Vector2(-12.4, -4.8)], c, o, 0.8)
+	shape(ci, [Vector2(-9.2, -9.0), Vector2(5.6, -8.4), Vector2(9.2, -5.2), Vector2(-8.4, -6.0)], c.lightened(0.16))
+	ci.draw_line(Vector2(-1.0, -9.0), Vector2(-0.4, 0.4), trim, 2.2, true)
+	stroke(ci, [Vector2(9.8, -6.6), Vector2(12.2, -3.4), Vector2(9.8, 0.4)], gown, 1.2)
+	Art.oval(ci, Vector2(-13.8, -5.4), Vector2(4.2, 3.5), o)
+	Art.oval(ci, Vector2(-13.8, -5.4), Vector2(3.6, 2.9), Color("e6c5a3"))
+	stroke(ci, [Vector2(-15.6, -5.4), Vector2(-14.2, -5.0), Vector2(-12.8, -5.5)], o, 0.6)
+	stroke(ci, [Vector2(-12.4, -5.2), Vector2(-11.2, -4.8), Vector2(-10.4, -5.3)], o, 0.6)
+
 
 
